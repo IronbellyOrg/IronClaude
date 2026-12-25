@@ -1,0 +1,464 @@
+{
+  "chunk": "primitives-commands-agents-core",
+  "findings": [
+    {
+      "title": "Audit agents must write their batch report but have no Write tool",
+      "category": "correctness",
+      "severity": "high",
+      "file": "src/superclaude/agents/audit-scanner.md",
+      "line": 4,
+      "line_range_end": 18,
+      "evidence": "tools: Read, Grep, Glob",
+      "why": "The agent body says it may only write its output report and gives an incremental save protocol that creates the output file before auditing, but the tools roster has no Write, Edit or Bash, so the agent cannot create any file. audit-analyzer, audit-comparator and audit-validator have the same roster and the same duty, and all four also carry permissionMode: plan. The cleanup-audit skill relies on each agent writing batch reports to disk, so the reports are either missing or must be rebuilt by the parent from reply text, which the protocol does not describe.",
+      "recommendation": "Add Write to the four rosters and drop permissionMode: plan, or change the agents and the skill so the agent returns the report as text and the parent saves it.",
+      "cross_references": [
+        "src/superclaude/agents/audit-scanner.md:18",
+        "src/superclaude/agents/audit-analyzer.md:4",
+        "src/superclaude/agents/audit-analyzer.md:26",
+        "src/superclaude/agents/audit-comparator.md:4",
+        "src/superclaude/agents/audit-comparator.md:27",
+        "src/superclaude/agents/audit-validator.md:4",
+        "src/superclaude/agents/audit-validator.md:23",
+        "src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:68"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "audit-consolidator runs in plan mode but must write reports",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/agents/audit-consolidator.md",
+      "line": 7,
+      "line_range_end": null,
+      "evidence": "permissionMode: plan",
+      "why": "The consolidator has Write in its roster and its job is to write the pass summary and the final report, but plan mode is the read-only mode, so the write is refused whenever the mode is honoured. The file also names its templates as templates/pass-summary.md and templates/final-report.md, a relative path that resolves to nothing from an agent installed in ~/.claude/agents.",
+      "recommendation": "Remove permissionMode: plan from this agent and name the templates by their installed path under ~/.claude/skills/sc-cleanup-audit-protocol/ (with the project .claude copy as the second surface).",
+      "cross_references": [
+        "src/superclaude/agents/audit-consolidator.md:4",
+        "src/superclaude/agents/audit-consolidator.md:128",
+        "src/superclaude/agents/audit-consolidator.md:129"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "spec-panel tells the agent to read a src/superclaude/examples path that is never installed",
+      "category": "layering",
+      "severity": "medium",
+      "file": "src/superclaude/commands/spec-panel.md",
+      "line": 220,
+      "line_range_end": null,
+      "evidence": "- **Read**: Specification content analysis and parsing; `src/superclaude/examples/release-spec-template.md` — read when generating scoped release spec output from TDD input (Step 6b / `--downstream roadmap` mode)",
+      "why": "The repository CLAUDE.md forbids installed primitives from pointing an agent at a src/superclaude path and states that src/superclaude/examples is not installed to ~/.claude. In any other project the Read fails and the downstream roadmap output is produced without its template. The same line is copied into spec-panel-stoprule.md.",
+      "recommendation": "Ship the template under an installed location (for example ~/.claude/templates/) and name that path first, with the in-checkout path only as a labelled fallback.",
+      "cross_references": [
+        "src/superclaude/commands/spec-panel-stoprule.md:229",
+        "CLAUDE.md"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "closeout names an /sc:issue --plan flag that does not exist",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/commands/closeout.md",
+      "line": 98,
+      "line_range_end": null,
+      "evidence": "| `/sc:issue` | Claims or files an issue; `/sc:issue --plan <N>` is how the orchestrator updates a plan after a not-done result |",
+      "why": "issue.md has no --plan flag, and its own rule says exactly one of --claim or --create is required and anything else stops with the Usage block. An orchestrator that follows closeout after a not-done result runs a command that stops at once, so the plan is never updated. The same wording is repeated in the closeout skill's settle reference.",
+      "recommendation": "Replace the reference with the real route for updating a plan after a not-done result (for example /sc:workflow on the existing plan), in both closeout.md and the skill reference.",
+      "cross_references": [
+        "src/superclaude/commands/issue.md:56",
+        "src/superclaude/skills/sc-closeout-protocol/refs/settle.md:138"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "validate-tests defaults to a tests/sc-task folder that does not exist",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/commands/validate-tests.md",
+      "line": 22,
+      "line_range_end": null,
+      "evidence": "- `target`: Test file or directory (default: `tests/sc-task/`)",
+      "why": "No tracked file exists under tests/sc-task, so a run with no target has nothing to validate, and the category table and examples in the same file describe a suite that is not there. The routing guide itself records that the advertised default is absent, which confirms the defect is known and unfixed. The command also points at skills/sc-validate-tests-protocol/classification-algorithm.yaml by a relative path that does not resolve from an installed command.",
+      "recommendation": "Make target required (stop with usage when it is absent) or ship the suite, and name the classification file by its installed path under ~/.claude/skills/.",
+      "cross_references": [
+        "src/superclaude/commands/validate-tests.md:72",
+        "src/superclaude/core/HOW-WE-WORK.md:241",
+        "src/superclaude/core/HOW-WE-WORK.md:406"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "task.md forbids any tool call before classification but also makes the Skill call mandatory first",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/commands/task.md",
+      "line": 56,
+      "line_range_end": 59,
+      "evidence": "1. **TEXT-ONLY**: Do NOT invoke ANY tools (Skill, Read, Grep, etc.) for classification. Tool invocation begins AFTER classification.",
+      "why": "The same file's Activation section makes the sc:task-protocol Skill call mandatory, and the core CLAUDE.md says the skill must be invoked before any other output and that this step is blocking. Line 59 demands the classification header as the very first output, and line 101 says EXEMPT and LIGHT need no Skill call at all. An agent cannot satisfy both rules, and the routing guide only notes the conflict instead of removing it.",
+      "recommendation": "Pick one order and state it once: either move classification into the skill, or exempt /sc:task by name in the core skill-first rule.",
+      "cross_references": [
+        "src/superclaude/commands/task.md:59",
+        "src/superclaude/commands/task.md:101",
+        "src/superclaude/core/CLAUDE.md:90",
+        "src/superclaude/core/HOW-WE-WORK.md:248"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "task.md classes commit and push as EXEMPT and runs them at once with no gate",
+      "category": "security",
+      "severity": "medium",
+      "file": "src/superclaude/commands/task.md",
+      "line": 82,
+      "line_range_end": 101,
+      "evidence": "- Keywords: explain, search, commit, push, plan, discuss, brainstorm, what, how, why",
+      "why": "EXEMPT is defined at line 101 as execute immediately with no Skill call and no verification, and it is described there as a read-only operation, yet commit and push are in its keyword list. Line 175 confirms these are real operations, refused only under --unattended. In an attended run /sc:task with the word push performs an outward action with no approval step, against the routing guide's rule to never push without approval.",
+      "recommendation": "Remove commit and push from the EXEMPT keywords, or add an explicit rule that a commit or push always needs the person's go whatever the tier.",
+      "cross_references": [
+        "src/superclaude/commands/task.md:101",
+        "src/superclaude/commands/task.md:175",
+        "src/superclaude/core/HOW-WE-WORK.md:261"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Level 2 guidance attributes the STANDARD, LIGHT and EXEMPT tiers to /sc:implement",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/core/HOW-WE-WORK.md",
+      "line": 16,
+      "line_range_end": null,
+      "evidence": "| **2. Make a small, direct change** | The change is in one source file (plus its test file), needs five edits or fewer, and you already know exactly what it should be. | Ask Claude to make the change and run the related test, or use `/sc:implement \"Rename recieved_at to received_at in src/jobs/runner.py and update its tests\"`. Inspect the actual classification and verification evidence: STANDARD permits affected tests or documented manual verification; LIGHT includes scope/sanity checks; EXEMPT covers non-code operations. Do not assume every tier ran tests, describe LIGHT as unchecked, or report manual verification as a test pass. Run the related test if it has not run. | The bounded edit and its recorded verification, including an observed related-test result when available. |",
+      "why": "The STANDARD, LIGHT and EXEMPT tiers are defined by /sc:task; the sc-implement-protocol skill contains none of these words, so /sc:implement prints no such classification to inspect. A reader told to inspect a classification that never appears cannot tell whether verification ran. The row is copied word for word into core/CLAUDE.md, which is loaded into every session.",
+      "recommendation": "Either name /sc:task as the level 2 command, or replace the tier sentence with what /sc:implement really records for a prompt-form run.",
+      "cross_references": [
+        "src/superclaude/core/CLAUDE.md:79",
+        "src/superclaude/core/HOW-WE-WORK.md:378",
+        "src/superclaude/commands/task.md:82"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "rf-qa agents run with bypassPermissions and a broad tool set",
+      "category": "security",
+      "severity": "medium",
+      "file": "src/superclaude/agents/rf-qa.md",
+      "line": 4,
+      "line_range_end": null,
+      "evidence": "permissionMode: bypassPermissions",
+      "why": "The agent's roster includes write, shell, web and delegation tools, and it reviews documents that can hold text from other people or from the web. With permission checks switched off, an instruction hidden in a reviewed document can run a command or an outward call with no prompt. rf-qa-qualitative has the same line. Only the frontmatter of these two files was read, so a guard in the body may narrow this.",
+      "recommendation": "Drop bypassPermissions and give each agent the smallest roster its job needs, as workflow-reviser does for untrusted review reports.",
+      "cross_references": [
+        "src/superclaude/agents/rf-qa-qualitative.md:4",
+        "src/superclaude/agents/workflow-reviser.md:5"
+      ],
+      "confidence": "low"
+    },
+    {
+      "title": "spec-panel example uses a /sc:code-to-spec command that does not exist",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/commands/spec-panel.md",
+      "line": 431,
+      "line_range_end": null,
+      "evidence": "/sc:code-to-spec ./authentication_service --type api --format yaml",
+      "why": "There is no code-to-spec command file in src/superclaude/commands, so the documented workflow fails at its first step. The same example is in spec-panel-stoprule.md.",
+      "recommendation": "Remove the example or replace it with a command that exists.",
+      "cross_references": [
+        "src/superclaude/commands/spec-panel.md:430",
+        "src/superclaude/commands/spec-panel-stoprule.md:437"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "socratic-mentor names /sc:socratic commands that do not exist",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/agents/socratic-mentor.md",
+      "line": 174,
+      "line_range_end": null,
+      "evidence": "explicit_commands: [\"/sc:socratic-clean-code\", \"/sc:socratic-patterns\"]",
+      "why": "No command file exists for /sc:socratic, /sc:socratic-clean-code or /sc:socratic-patterns, so the activation triggers the agent documents can never fire and a user who types them gets an unknown command.",
+      "recommendation": "Remove the command names or add the commands.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "spec-panel gives Whittaker two different review positions",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/commands/spec-panel.md",
+      "line": 84,
+      "line_range_end": null,
+      "evidence": "- **Review Order**: 11 (after Fowler at 4 and Nygard at 5)",
+      "why": "The review sequence later in the same file lists James Whittaker at position 6, not 11. The file also uses a --downstream roadmap flag in step 6b that its Usage block does not list.",
+      "recommendation": "State one position and add --downstream to Usage or remove it from step 6b.",
+      "cross_references": [
+        "src/superclaude/commands/spec-panel.md:108",
+        "src/superclaude/commands/spec-panel.md:38"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "pm.md passes an --agent flag that /sc:implement does not accept",
+      "category": "api-contract",
+      "severity": "low",
+      "file": "src/superclaude/commands/pm.md",
+      "line": 33,
+      "line_range_end": null,
+      "evidence": "/sc:implement \"user profile\" --agent backend",
+      "why": "implement.md lists no --agent flag, and the implement skill treats unknown trailing tokens as prompt text, so the flag changes the request text instead of choosing a sub-agent. Line 112 repeats the claim as an override rule.",
+      "recommendation": "Remove the flag from the example and from the override line.",
+      "cross_references": [
+        "src/superclaude/commands/pm.md:112"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "help and recommend speak of six process levels; the level table has three",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/commands/help.md",
+      "line": 3,
+      "line_range_end": null,
+      "evidence": "description: \"List the SuperClaude commands and skills installed here, show the six process levels, and point to the routing guide\"",
+      "why": "The level table in HOW-WE-WORK.md and in core/CLAUDE.md has three levels. /sc:help is told to show a six-level table that no longer exists, and /sc:recommend prints a line about a six-level scale.",
+      "recommendation": "Change six to three in help.md and recommend.md.",
+      "cross_references": [
+        "src/superclaude/commands/help.md:65",
+        "src/superclaude/commands/recommend.md:74",
+        "src/superclaude/core/HOW-WE-WORK.md:16"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Routing guide says eight owner standing orders; the worker contract lists nine",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/core/HOW-WE-WORK.md",
+      "line": 431,
+      "line_range_end": null,
+      "evidence": "- **Outward actions stay with the coordinator.** Every push, PR, merge, comment, install and paid run is done by the coordinator, on `IronbellyOrg/IronClaude` only, never on the SuperClaude upstream. The one exception is the governed Full Submit agent's own scoped commit, push and pull request (A5 in `~/.claude/WORKER-CONTRACT.md`, or a `/sc:pr-submit` run after the coordinator's O2 instruction; never a merge): the coordinator cannot reuse that go for its own push or merge, which need the person's go or an owner standing order. PRs go through `/sc:pr-submit --monitor 3` as section 4 says. The coordinator commits, pushes and opens the pull request for a guarded worker only under standing order O3. The eight owner orders live under `Owner standing orders` in `~/.claude/WORKER-CONTRACT.md`.",
+      "why": "WORKER-CONTRACT.md lists orders O1 to O9, and closeout.md cites O9. A coordinator that trusts the count of eight may treat O9 as not an order.",
+      "recommendation": "Say nine, or drop the count.",
+      "cross_references": [
+        "src/superclaude/core/WORKER-CONTRACT.md:336",
+        "src/superclaude/commands/closeout.md:77"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Never-as-worker list omits /sc:release-pipeline",
+      "category": "api-contract",
+      "severity": "low",
+      "file": "src/superclaude/core/WORKER-CONTRACT.md",
+      "line": 24,
+      "line_range_end": null,
+      "evidence": "- **Never-as-worker list**: `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers. These are never dispatched as workers and get no `--unattended` mode. The list changes only when the coordinator-only command set or D3 changes, never per phase. If D3 adds a worker route for pr-submit, D3 also states how that route passes the brief guard. The one exception is a governed work agent at level `full-submit`, which runs `/sc:pr-submit --monitor 3` in its own session under the Full Submit go; every other worker still never runs it, and the coordinator runs it only under standing order O3. A governed work agent that finished /sc:implement and that the coordinator told to run it under standing order O2 is the same kind of exception; the coordinator never runs it as a worker.",
+      "why": "release-pipeline.md says to reject any worker invocation and the routing guide says it never runs as a worker, but the contract's list, which the dispatch guard is written from, does not name it. The refusal then depends only on the command's own text.",
+      "recommendation": "Add /sc:release-pipeline to the list.",
+      "cross_references": [
+        "src/superclaude/commands/release-pipeline.md:21",
+        "src/superclaude/core/HOW-WE-WORK.md:237"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "RULES.md sends reports to claudedocs/, against the output-path rule in CLAUDE.md",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/core/RULES.md",
+      "line": 209,
+      "line_range_end": null,
+      "evidence": "- **Claude-Specific Documentation**: Put reports, analyses, summaries in `claudedocs/` directory",
+      "why": "core/CLAUDE.md rule 5 says files go next to their source or to the command's --output directory. Both files are installed and both are named as binding, so an agent gets two different places for the same report.",
+      "recommendation": "Remove the claudedocs rule or make it agree with rule 5.",
+      "cross_references": [
+        "src/superclaude/core/CLAUDE.md:38"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "RULES.md recommends the retired MultiEdit tool and an MCP server the core table does not list",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/core/RULES.md",
+      "line": 196,
+      "line_range_end": null,
+      "evidence": "- **Batch Operations**: Use MultiEdit over multiple Edits, batch Read calls, group operations",
+      "why": "MultiEdit is no longer a Claude Code tool, so the rule cannot be followed; cleanup.md, spec-panel.md and business-panel.md name it too. Line 195 recommends morphllm for bulk edits, a server that the MCP table in core/CLAUDE.md does not list.",
+      "recommendation": "Replace MultiEdit with Edit and drop or qualify the morphllm advice.",
+      "cross_references": [
+        "src/superclaude/core/RULES.md:195",
+        "src/superclaude/commands/cleanup.md:54",
+        "src/superclaude/commands/spec-panel.md:225",
+        "src/superclaude/commands/business-panel.md:88"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "cleanup promises rollback that the same file calls unverified",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/commands/cleanup.md",
+      "line": 43,
+      "line_range_end": null,
+      "evidence": "- Safety-first approach with backup and rollback capabilities",
+      "why": "Line 104 of the same file says every changed file is listed because the rollback mechanism is unverified. A user who trusts the promise may run a destructive cleanup without committing first.",
+      "recommendation": "Replace the promise with the real safeguard: commit first and review git diff.",
+      "cross_references": [
+        "src/superclaude/commands/cleanup.md:104"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "sweep says it writes only the one report but also rewrites and deletes other files",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/commands/sweep.md",
+      "line": 72,
+      "line_range_end": null,
+      "evidence": "- Change anything in Orca, git or a worktree, or write any file except the one report",
+      "why": "Line 14 of the same file says the run adds a JSON pair, rewrites latest.json, copies latest.json.bak and deletes its own reports older than one hour. The boundary line understates what the command changes on disk.",
+      "recommendation": "List the files the sweep writes and deletes in the boundary line.",
+      "cross_references": [
+        "src/superclaude/commands/sweep.md:14"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "reflect says mixed legacy and new flags both stop the run and continue it",
+      "category": "api-contract",
+      "severity": "low",
+      "file": "src/superclaude/commands/reflect.md",
+      "line": 126,
+      "line_range_end": null,
+      "evidence": "Legacy callers do not need to be migrated. Mixing legacy + new flags (e.g., `--type task --analyze --mode post`) is a STOP condition — explicit `--mode` wins and `--type/--analyze/--validate` are reported as ignored in the contract.",
+      "why": "One sentence calls the mix a STOP condition and then describes the run continuing with --mode winning. A caller cannot tell which happens. This was not checked against the reflect skill.",
+      "recommendation": "State one behaviour: stop, or continue with the legacy flags ignored.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "spec-panel-stoprule states a wrong line count for its base file",
+      "category": "docs",
+      "severity": "nit",
+      "file": "src/superclaude/commands/spec-panel-stoprule.md",
+      "line": 18,
+      "line_range_end": null,
+      "evidence": "Under `--unattended` this command runs as a worker and applies the `## Unattended mode` section below; its base is the 472-line Arm B `spec-panel.md`.",
+      "why": "spec-panel.md is 488 lines today, so the count is stale and the two files have drifted from the stated base.",
+      "recommendation": "Drop the line count.",
+      "cross_references": [],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Known contract gaps are recorded in the routing guide instead of fixed in the command files",
+      "category": "docs",
+      "severity": "medium",
+      "affected_files": [
+        "src/superclaude/core/HOW-WE-WORK.md",
+        "src/superclaude/commands/task.md",
+        "src/superclaude/commands/validate-tests.md",
+        "src/superclaude/commands/cleanup.md"
+      ],
+      "why": "HOW-WE-WORK.md section 3.14 (about lines 241 to 250) and line 406 list defects of installed commands (the task skill-first conflict, the absent validate-tests default suite) as notes. An agent that runs the command reads only the command file and never sees the note. The guide also says cleanup's preview control is example-only (line 163) while cleanup.md now documents --preview.",
+      "recommendation": "Fix each gap in its command file and delete the note.",
+      "confidence": "high"
+    },
+    {
+      "title": "Relative or checkout-only paths in installed primitives",
+      "category": "layering",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/commands/validate-tests.md",
+        "src/superclaude/agents/audit-consolidator.md",
+        "src/superclaude/commands/issue.md",
+        "src/superclaude/commands/brainstorm.md",
+        "src/superclaude/commands/reflect.md",
+        "src/superclaude/agents/eval-docs-loader.md",
+        "src/superclaude/agents/eval-suite-author.md"
+      ],
+      "why": "Several files name another file by a bare or relative path that resolves only in this checkout: issue.md line 16 cites sc-issue-launch-level-hook.md, which lives only under docs/designs; brainstorm.md and reflect.md frontmatter point at .dev/eval-workspaces; the two eval agents read and write src/superclaude/cli/eval, which is package code and exists only in this repository.",
+      "recommendation": "Use installed paths, or say plainly in the file that the primitive works only inside the IronClaude checkout.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Flags used in the body but missing from the options list, and a very broad allowed-tools grant",
+      "category": "api-contract",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/commands/troubleshoot.md",
+        "src/superclaude/commands/spec-panel.md",
+        "src/superclaude/commands/worktrees.md"
+      ],
+      "why": "troubleshoot.md line 177 uses --diagnosability-handoff, which its options table does not list (the skill does define it); spec-panel uses --downstream roadmap without listing it. worktrees.md line 10 grants allowed-tools: Bash with no pattern for a command that removes worktrees, where graph.md narrows its grant to exact patterns.",
+      "recommendation": "List every accepted flag in the options table, and narrow the Bash grant of worktrees.md to the commands it runs.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Model preference prose disagrees with the model line in agent frontmatter",
+      "category": "docs",
+      "severity": "nit",
+      "affected_files": [
+        "src/superclaude/agents/eval-docs-loader.md",
+        "src/superclaude/agents/eval-run-reporter.md",
+        "src/superclaude/agents/merge-executor.md"
+      ],
+      "why": "eval-docs-loader and eval-run-reporter say Sonnet is sufficient while the frontmatter pins claude-gw-tier1b; merge-executor asks for opus or sonnet while it inherits the session model. Also the name field is prefixed sc: in agent.md and recommend.md and bare in the other commands.",
+      "recommendation": "Delete the Model Preference sections or make them repeat the frontmatter.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/commands/*.md (all 46 command files; spec-panel-stoprule.md through a full diff against spec-panel.md)",
+      "src/superclaude/core/CLAUDE.md",
+      "src/superclaude/core/RULES.md",
+      "src/superclaude/core/CODEGRAPH.md",
+      "src/superclaude/core/ISSUE-TIERS.md",
+      "src/superclaude/core/PRINCIPLES.md",
+      "src/superclaude/core/HOW-WE-WORK.md",
+      "src/superclaude/core/BASH_INSPECTION_POLICY.md",
+      "src/superclaude/agents/audit-scanner.md",
+      "src/superclaude/agents/audit-validator.md",
+      "src/superclaude/agents/audit-consolidator.md",
+      "src/superclaude/agents/troubleshoot-analyst.md",
+      "src/superclaude/agents/repo-index.md",
+      "src/superclaude/agents/self-review.md",
+      "src/superclaude/agents/merge-executor.md",
+      "src/superclaude/agents/debate-orchestrator.md",
+      "src/superclaude/agents/finding-grader.md",
+      "src/superclaude/agents/workflow-reviser.md",
+      "src/superclaude/agents/iterplan-worker.md",
+      "src/superclaude/agents/implement-retry-adviser.md",
+      "src/superclaude/agents/issue-worker-t1.md",
+      "src/superclaude/agents/issue-estimator.md",
+      "src/superclaude/agents/eval-docs-loader.md",
+      "src/superclaude/agents/eval-suite-author.md",
+      "src/superclaude/agents/eval-run-reporter.md"
+    ],
+    "files_skimmed": [
+      "src/superclaude/core/WORKER-CONTRACT.md (lines 1-60 and 282-347 read, the rest only searched)",
+      "src/superclaude/agents/*.md not listed above (frontmatter of every agent checked; bodies only searched for /sc: names, skill names and src/superclaude paths)"
+    ],
+    "files_not_read": [
+      "src/superclaude/rules/** (21 files)",
+      "src/superclaude/modes/** (7 files)",
+      "src/superclaude/output-styles/** (2 files)",
+      "src/superclaude/core/BUSINESS_PANEL_EXAMPLES.md",
+      "src/superclaude/core/BUSINESS_SYMBOLS.md",
+      "src/superclaude/core/ISSUE-BACKLOG.md",
+      "src/superclaude/core/ISSUE-FULL.md",
+      "src/superclaude/core/ISSUE-HANDOFF.md",
+      "src/superclaude/core/ISSUE-STANDARD.md",
+      "src/superclaude/core/RESEARCH_CONFIG.md"
+    ],
+    "notes": "All command files and the main core files were read; about half of the agent bodies and all of rules, modes and output-styles were not, so this chunk has no findings for those folders and they need a second pass. Checks that passed: every sc-*-protocol skill a command names exists; every superclaude CLI subcommand named in the read files is registered under src/superclaude/cli; every agent has frontmatter with a name matching its file; no secret values were seen. The rf-qa finding rests on frontmatter only. The audit-agent findings assume the tools roster and plan mode are enforced as Claude Code documents them; this was not tested live. A skill named task-builder is referenced by rf-qa.md and rf-qa-qualitative.md and has no folder under src/superclaude/skills; it was not reported as a finding because the lines were not read in context."
+  }
+}

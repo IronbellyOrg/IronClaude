@@ -1,0 +1,399 @@
+{
+  "chunk": "cli-review-a",
+  "findings": [
+    {
+      "title": "Unhashed files in the frozen folder can replace the frozen scorer without verify noticing",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/review/decide/eval/freeze.py",
+      "line": 715,
+      "line_range_end": 721,
+      "evidence": "if path.suffix in (\".py\", \".md\") and \"__pycache__\" not in path.parts:",
+      "why": "The scorers group hashes only .py and .md files under frozen/superclaude plus frozen_entry.py. The generated entry script puts frozen/ first on sys.path, so a file added after the freeze at frozen/json.py (shadows the standard library) or a compiled extension such as frozen/superclaude/cli/review/decide/eval/stats.so (extension modules are found before .py source) is loaded by the scorer, yet verify builds no item for it and reports neither 'unlisted' nor 'changed'. The frozen proxy script (frozen/proxy/), which writes the served-model lines every gateway proof rests on, is likewise only in the environment record, which never gates and whose changes runner.open_study does not even print.",
+      "recommendation": "Hash every file under frozen/ (or refuse any file that is not an expected item) in collect_scorer_items, add the frozen proxy copy to a gated group, and run the entry script in isolated mode so its own folder cannot shadow the standard library.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/freeze.py:115",
+        "src/superclaude/cli/review/decide/eval/freeze.py:482",
+        "src/superclaude/cli/review/decide/eval/runner.py:273",
+        "src/superclaude/cli/review/decide/eval/runner.py:220"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Leak checks 1 and 5 silently check nothing when the owner's typed answer is short",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/review/decide/eval/leak.py",
+      "line": 113,
+      "line_range_end": null,
+      "evidence": "return any(q[i : i + RUN_LEN] in t for i in range(len(q) - RUN_LEN + 1))",
+      "why": "For an owner answer shorter than 25 characters the range is empty, so has_char_run is always False, and with fewer than 6 words six_grams is empty, so check 5 is always False too. A typed answer such as 'use sonnet for the seats' that appears word for word in an excerpt therefore passes leak-check with 'OK cNN' and no flag. The audit command prints a NOTE for such keys, but check_case (and the same six-word rule in cases._six_word_overlap for standing rules) says nothing.",
+      "recommendation": "When the typed words are shorter than RUN_LEN characters, search for the whole folded quote (above a small minimum length) and at least emit a FLAG finding that the case could not be checked, as audit_main already does.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/leak.py:107",
+        "src/superclaude/cli/review/decide/eval/leak.py:232",
+        "src/superclaude/cli/review/decide/eval/leak.py:404",
+        "src/superclaude/cli/review/decide/eval/cases.py:518"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A malformed file written by the decide session crashes the run and leaves the cell blocked for good",
+      "category": "error-handling",
+      "severity": "medium",
+      "file": "src/superclaude/cli/review/decide/eval/decide_arm.py",
+      "line": 618,
+      "line_range_end": null,
+      "evidence": "return [json.loads(line) for line in lines if line.strip()]",
+      "why": "out/models.jsonl and out/result.json sit in the run folder that the session under test may write (the profile allows Write on that folder). One line that is not JSON, a row that is not an object (row.get at line 740), a row without call_evidence (line 627) or a result.json that is a list (line 614) raises ValueError, AttributeError or KeyError, none of which runner.guarded catches, and Supervisor.gather re-raises it and stops every launch. Because stdout.jsonl already exists and no completion record was written, the next run takes the _arrived branch: the cell is marked interrupted, blocks scoring and is never launched again.",
+      "recommendation": "Parse these files defensively (skip or reject non-object rows, catch ValueError and UnicodeDecodeError) and turn any such fault into an invalid, non-retryable attempt with a reason, so the attempt still gets its completion record.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:293",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:627",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:740",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:785",
+        "src/superclaude/cli/review/decide/eval/runner.py:138"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Decide-arm served-model proof is read from a file the session under test can write",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/review/decide/eval/decide_arm.py",
+      "line": 627,
+      "line_range_end": 647,
+      "evidence": "checks = [r[\"call_evidence\"] for r in rows]",
+      "why": "A seat counts as served with gateway proof purely from the call_evidence fields of rows in the models file that result.json names inside the run folder. The session's own Write tool is allowed on that folder (line 293), and result.json itself chooses which file is read. The runner never compares these rows with the proxy log it owns (attempt-N/proxy.log), so the rule 'no score without gateway proof' rests on text the orchestrating model could have written or rewritten.",
+      "recommendation": "After the session ends, recompute or cross-check each seat's served model from the runner's own proxy log (as evidence.capture does for the other arm kinds) and treat a mismatch with the session's rows as invalid.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:293",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:612",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:679",
+        "src/superclaude/cli/review/decide/eval/evidence.py:308"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A refused preflight marks the cell complete and invalid, so it is never run again",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/review/decide/eval/decide_arm.py",
+      "line": 797,
+      "line_range_end": 810,
+      "evidence": "valid, reason = [False] * len(keys), \"preflight refused\"",
+      "why": "When preflight_record returns None (for example one smoke call hit a gateway fault), run_cell skips the attempt loop, writes the cell's complete.json through run.marker and sets every unit to complete-invalid. On the next run the completion record exists, so the cell returns at once: no session ever ran, yet the cell is permanently invalid and counts toward the 10 percent arm stop. The module's own text says an infrastructure fault is retried at most twice; this path has no retry, and because no preflight record is saved every later cell of that arm and repeat repeats the smoke calls and can fail the same way.",
+      "recommendation": "Do not write a completion marker when preflight was refused for an infrastructure reason: leave the units pending (or interrupted with a departure line) so a rerun tries again, and retry the smoke calls with the RETRY_DELAYS schedule.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:521",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:779",
+        "src/superclaude/cli/review/decide/eval/runner.py:642",
+        "src/superclaude/cli/review/decide/eval/runner.py:721"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A standing rule read from outside the repository is taken at its current content, with the date only claimed by the spec",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/review/decide/eval/cases.py",
+      "line": 789,
+      "line_range_end": 792,
+      "evidence": "text = Path(path).read_text(encoding=\"utf-8\")",
+      "why": "For a rule whose 'from' is not 'repo', build_case checks only that the spec's 'dated' value is before the cutoff, then reads whatever the file holds today and stamps the excerpt with the claimed date. A memory or rule file edited after the owner answered (for example a note that records the decision in other words) enters the case context as pre-cutoff text. The only guard is the six-word overlap with the owner's words, which a paraphrase or a short answer passes.",
+      "recommendation": "Refuse a non-repository rule file whose modification time is at or after the cutoff (or require a content hash recorded before the cutoff), and record the file's sha256 in the build record.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/cases.py:786",
+        "src/superclaude/cli/review/decide/eval/cases.py:793"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Harvest crashes on a question entry that is not an object, while build-case skips it",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/review/decide/eval/harvest.py",
+      "line": 342,
+      "line_range_end": null,
+      "evidence": "raw = [o for o in q.get(\"options\") or [] if isinstance(o, dict)]",
+      "why": "_asks_in calls q.get on every element of an AskUserQuestion call's 'questions' without checking its type. A recorded tool call whose 'questions' is a string (a model that passed the list as JSON text) or holds a non-object makes q a character or other value, and q.get raises AttributeError. harvest() catches only CaseError and UnicodeDecodeError per transcript, so one such line in any session file aborts the whole harvest with a traceback. The twin reader cases._selection_answer filters with isinstance(q, dict), so the two functions that must count asks the same way disagree on this input.",
+      "recommendation": "Filter with isinstance(q, dict) in _asks_in exactly as cases._selection_answer does (ideally share one helper), and guard a non-object 'input' the same way.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/cases.py:602",
+        "src/superclaude/cli/review/decide/eval/harvest.py:733"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A freeze that fails after the frozen copy is written leaves the study reported as already frozen",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/freeze.py",
+      "line": 1142,
+      "line_range_end": 1143,
+      "evidence": "view = committed_view(manifest)",
+      "why": "The cleanup that removes frozen/ and the resolved files covers only the try block that ends at line 1129. committed_view (which raises E-COMMITTED-VIEW, for example for a frozen skill file whose name holds a character outside the public id pattern) and the write of freeze.json run after it. If either fails, frozen/ stays and no manifest exists, so the next freeze stops with E-ALREADY-FROZEN ('a change needs a new study id'), which contradicts the comment 'A refused freeze leaves nothing behind'.",
+      "recommendation": "Move the manifest build, committed_view and the manifest write inside the try block so the same cleanup runs.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/freeze.py:1071",
+        "src/superclaude/cli/review/decide/eval/freeze.py:1125"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The glm-5.4 ban is checked only at run time, after the study is frozen",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/runner.py",
+      "line": 510,
+      "line_range_end": 514,
+      "evidence": "if any(name in seat for name in OUT_OF_TESTING):",
+      "why": "freeze_study resolves and freezes every arm without this check, and a frozen study cannot be changed ('a change needs a new study id'). The shipped tier file still lists glm-5.4 first in tier3 (and in tier2 and tier2b), and the shipped eval templates decide-eval-small2 and decide-eval-solo-t3 take a fixed tier3 seat, so if the fixed strategy takes the first listed model such a study freezes cleanly and then every run stops with E-ARMS.",
+      "recommendation": "Apply the same OUT_OF_TESTING check to the resolutions and judges in freeze_study before anything is written.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/runner.py:328",
+        "src/superclaude/cli/review/decide/eval/freeze.py:1104",
+        "src/superclaude/cli/review/data/review-tiers.default.json:9",
+        "src/superclaude/cli/review/data/review-panel.decide-eval-solo-t3.json:9"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "leak-guard does not search the case folder of a study whose case_dir is not dev",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/leak.py",
+      "line": 512,
+      "line_range_end": 517,
+      "evidence": "private = _private_sources(study, \"\")",
+      "why": "guard_staged reads excerpts and keys from the study folder, the sibling dev folder and probes* folders only. freeze._case_root lets study.json name any plain sibling folder as case_dir; for such a study the real excerpts and key quotes are in that folder and are never searched, while dev or probes still supply some sources, so the guard prints a clean result instead of E-NOTHING-AUDITED.",
+      "recommendation": "Resolve the case folder with the same rule as freeze._case_root (read study.json) and add it to the roots and private sources.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/freeze.py:353",
+        "src/superclaude/cli/review/decide/eval/leak.py:503"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The recommendation filter misses 'recommending' and similar forms",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/cases.py",
+      "line": 99,
+      "line_range_end": 100,
+      "evidence": "r\"(?i)\\b(?:recommend(?:s|ed|ation|ations)?|my (?:pick|choice)\"",
+      "why": "The pattern ends in a word boundary, so 'recommending' (and 'suggesting') does not match: a line such as 'I am recommending option B' stays in the question and in every transcript excerpt although the case is stamped recommendation_stripped true. Nothing later checks excerpts for the agent's recommendation.",
+      "recommendation": "Match the stems (recommend\\w*, suggest\\w*) and add a test with the -ing forms.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/cases.py:473",
+        "src/superclaude/cli/review/decide/eval/cases.py:1005"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "build-case can leave a half-built case that it then refuses to rebuild",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/cases.py",
+      "line": 1032,
+      "line_range_end": 1058,
+      "evidence": "write_json(public_path, public)",
+      "why": "The public file is written before the request, the key and the build record. If a later step fails (load_public raises E-KEYS-PATH when the root's real path has a folder named keys, or a write fails), the public file stays without a key, and the next build stops at 'case cNN already exists'. The operator has to delete files by hand in the private root.",
+      "recommendation": "Write the public file last (after request, key and build record), or remove the files written so far when a later step fails.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/cases.py:886",
+        "src/superclaude/cli/review/decide/eval/cases.py:331"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A spec with a wrongly shaped field ends build-case with a traceback instead of E-SPEC",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/cases.py",
+      "line": 692,
+      "line_range_end": null,
+      "evidence": "for first, last in ranges:",
+      "why": "transcript_ranges, issues, standing_rules and files are used without a type check: a range that is not a pair of integers, or an issues or standing_rules entry that is not an object (item.get at line 737, rule.get at line 775), raises TypeError, ValueError or AttributeError. build_case_main catches only OSError and CaseError, so the documented exit 2 with E-SPEC becomes a Python traceback.",
+      "recommendation": "Validate these fields up front and raise CaseError with E-SPEC.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/cases.py:737",
+        "src/superclaude/cli/review/decide/eval/cases.py:775",
+        "src/superclaude/cli/review/decide/eval/cases.py:1090"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Two lists of launcher files disagree and neither names the decide-arm launcher",
+      "category": "architecture",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/freeze.py",
+      "line": 69,
+      "line_range_end": 76,
+      "evidence": "LAUNCHERS = (",
+      "why": "freeze.LAUNCHERS (the environment record) lists runner.py, evidence.py, process.py, runner_env.py, runner_supervisor.py and runner_judge.py; runner_env.launcher_files (the files re-hashed before each launch) lists runner*.py, evidence.py, proxy.py and process.py. proxy.py is missing from the first, and decide_arm.py (which builds the permission profile and the guarded launcher of every decide session) and case_view.py are in neither, so an edit to them during a study is neither reported nor refused.",
+      "recommendation": "Keep one list (derive one from the other) and add decide_arm.py, proxy.py and case_view.py.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/runner_env.py:412"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The comment says no study seat uses the orchestrator model, but nothing checks it",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/cli/review/decide/eval/decide_arm.py",
+      "line": 61,
+      "line_range_end": null,
+      "evidence": "ORCHESTRATOR = \"muse-spark-1.3\"  # a model no seat of a study uses",
+      "why": "The shipped tier file lists muse-spark-1.3 in tier2, so a panel seat can resolve to the same model that runs the session. Neither freeze nor Run refuses that, and _seat_row falls back to ORCHESTRATOR as the requested model of a seat with no rows, so a seat's evidence and the orchestrator's own calls could then name the same model. I could not verify how models.read_served tells them apart.",
+      "recommendation": "Refuse, at freeze and at run start, a decide arm whose resolved seats include ORCHESTRATOR, or drop the claim from the comment.",
+      "cross_references": [
+        "src/superclaude/cli/review/data/review-tiers.default.json:7",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:637"
+      ],
+      "confidence": "low"
+    },
+    {
+      "title": "stage_limit accepts a boolean where the sibling number checks refuse one",
+      "category": "correctness",
+      "severity": "nit",
+      "file": "src/superclaude/cli/review/decide/contract.py",
+      "line": 454,
+      "line_range_end": null,
+      "evidence": "if limit != \"none set\" and not (isinstance(limit, (int, float)) and limit > 0):",
+      "why": "True is an int in Python and is above 0, so stage_limit: true passes, while stage_timeout_s (line 145) and the timings checks (line 382) exclude bool explicitly.",
+      "recommendation": "Add the same 'not isinstance(limit, bool)' test.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/contract.py:145",
+        "src/superclaude/cli/review/decide/contract.py:382"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The env argument of _smoke is never used",
+      "category": "dead-code",
+      "severity": "nit",
+      "file": "src/superclaude/cli/review/decide/eval/decide_arm.py",
+      "line": 561,
+      "line_range_end": null,
+      "evidence": "env: dict[str, str],",
+      "why": "preflight_record passes the profile environment it built, but _smoke builds its own (call_env at line 569) and ignores the argument, which suggests to a reader that the passed environment is the one used.",
+      "recommendation": "Remove the parameter and the argument at the call site.",
+      "cross_references": [
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:515",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py:569"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "The same small helpers are written several times with different guarantees",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/review/decide/contract.py",
+        "src/superclaude/cli/review/decide/eval/calls.py",
+        "src/superclaude/cli/review/decide/eval/cases.py",
+        "src/superclaude/cli/review/decide/eval/runner_env.py",
+        "src/superclaude/cli/review/decide/eval/report.py",
+        "src/superclaude/cli/review/decide/eval/leak.py",
+        "src/superclaude/cli/review/decide/eval/evidence.py"
+      ],
+      "why": "There are five write-then-rename helpers (contract._write_atomic, calls.write_run_state, cases.write_text, runner_env.atomic_write, report._write). Only two sync the file to disk, and cases.write_text uses a fixed '<name>.tmp' that two processes would share. The duplicate-key JSON loader exists in contract.py and cases.py, _strings in leak.py and evidence.py, and secret patterns in cases.py and runner_env.py with different rules. Part of this is forced by the frozen-copy rule (scorer modules may import only the decide package), but the copies have already drifted.",
+      "recommendation": "Put one atomic-write and one strict-JSON helper in a module inside the decide package that the frozen closure can hold, and use it everywhere.",
+      "confidence": "high"
+    },
+    {
+      "title": "Command entry points catch a fixed list of error classes, so other faults end as tracebacks",
+      "category": "error-handling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/review/decide/eval/runner.py",
+        "src/superclaude/cli/review/decide/eval/case_audit.py",
+        "src/superclaude/cli/review/decide/eval/freeze.py",
+        "src/superclaude/cli/review/decide/eval/cases.py",
+        "src/superclaude/cli/review/decide/eval/harvest.py"
+      ],
+      "why": "runner.guarded and case_audit_main catch RunnerError, FreezeError, CallsError and CaseError only. ValueError from decide_arm._case_request, proxy.ProxyError, evidence.EvidenceError, subprocess.TimeoutExpired or FileNotFoundError from _proc.run_readonly (cases._git, freeze._resolve_arm) and UnicodeDecodeError from read_pool all escape. The exit status is still 1, but the documented 'CODE: message' line is replaced by a traceback that may print private paths.",
+      "recommendation": "Catch these classes at the command boundary and print a named code, or make them subclasses of one eval error base.",
+      "confidence": "high"
+    },
+    {
+      "title": "Modules reach into each other's private names",
+      "category": "coupling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/review/card_convert.py",
+        "src/superclaude/cli/review/cluster.py",
+        "src/superclaude/cli/review/cluster_cmd.py",
+        "src/superclaude/cli/review/decide/eval/harvest.py",
+        "src/superclaude/cli/review/decide/eval/leak.py",
+        "src/superclaude/cli/review/decide/eval/runner.py",
+        "src/superclaude/cli/review/decide/eval/decide_arm.py"
+      ],
+      "why": "Examples: findings._ID and findings_v2._check_citation (card_convert, cluster), card_convert._snapshot_entries (cluster_cmd), cases._entry_text, _blocks, _role, _parse_iso, _secret_hit, _DN_RE, _PAIR_RE (harvest, leak), freeze._case_root (runner), and decide_arm.guarded_cli assigning contract.NOT_READY at run time. A rename or a change of meaning in one module breaks another without any public signature changing.",
+      "recommendation": "Export the shared names without the underscore (or through __all__) and pass the switched-off set as a parameter instead of assigning a module global.",
+      "confidence": "high"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/cli/review/__init__.py",
+      "src/superclaude/cli/review/card_convert.py",
+      "src/superclaude/cli/review/cluster.py",
+      "src/superclaude/cli/review/cluster_cmd.py",
+      "src/superclaude/cli/review/decide/__init__.py",
+      "src/superclaude/cli/review/decide/commands.py",
+      "src/superclaude/cli/review/decide/contract.py",
+      "src/superclaude/cli/review/decide/eval/__init__.py",
+      "src/superclaude/cli/review/decide/eval/_proc.py",
+      "src/superclaude/cli/review/decide/eval/calls.py",
+      "src/superclaude/cli/review/decide/eval/canary.py",
+      "src/superclaude/cli/review/decide/eval/case_audit.py",
+      "src/superclaude/cli/review/decide/eval/case_view.py",
+      "src/superclaude/cli/review/decide/eval/cases.py",
+      "src/superclaude/cli/review/decide/eval/cli.py",
+      "src/superclaude/cli/review/decide/eval/decide_arm.py",
+      "src/superclaude/cli/review/decide/eval/evidence.py",
+      "src/superclaude/cli/review/decide/eval/freeze.py",
+      "src/superclaude/cli/review/decide/eval/harvest.py",
+      "src/superclaude/cli/review/decide/eval/judge.py",
+      "src/superclaude/cli/review/decide/eval/leak.py",
+      "src/superclaude/cli/review/decide/eval/probes.py",
+      "src/superclaude/cli/review/decide/eval/proxy.py",
+      "src/superclaude/cli/review/decide/eval/report.py",
+      "src/superclaude/cli/review/decide/eval/runner.py",
+      "src/superclaude/cli/review/decide/eval/runner_env.py",
+      "src/superclaude/cli/review/decide/eval/data/chair-prompt.md",
+      "src/superclaude/cli/review/decide/eval/data/judge-prompt.md",
+      "src/superclaude/cli/review/decide/eval/data/leak-audit-prompt.md",
+      "src/superclaude/cli/review/decide/eval/data/limits-text.md",
+      "src/superclaude/cli/review/decide/eval/data/limits-text-n15.md",
+      "src/superclaude/cli/review/decide/eval/data/limits-text-n16.md",
+      "src/superclaude/cli/review/data/review-default.json",
+      "src/superclaude/cli/review/data/review-grader-evaluated.json",
+      "src/superclaude/cli/review/data/review-panel.classic.json",
+      "src/superclaude/cli/review/data/review-panel.decide-eval-small2.json",
+      "src/superclaude/cli/review/data/review-panel.decide-eval-small3.json",
+      "src/superclaude/cli/review/data/review-panel.decide-eval-solo-t1b.json",
+      "src/superclaude/cli/review/data/review-panel.decide-eval-solo-t3.json",
+      "src/superclaude/cli/review/data/review-panel.grader-a.json",
+      "src/superclaude/cli/review/data/review-panel.grader-b.json",
+      "src/superclaude/cli/review/data/review-panel.live7.json",
+      "src/superclaude/cli/review/data/review-panel.reflect-enterprise.json",
+      "src/superclaude/cli/review/data/review-panel.reflect-lite.json",
+      "src/superclaude/cli/review/data/review-panel.reflect-post-x2.json",
+      "src/superclaude/cli/review/data/review-panel.reflect-post.json",
+      "src/superclaude/cli/review/data/review-panel.reflect-pre-x2.json",
+      "src/superclaude/cli/review/data/review-panel.reflect-pre.json",
+      "src/superclaude/cli/review/data/review-panel.wonsol.json"
+    ],
+    "files_skimmed": [
+      "src/superclaude/cli/review/data/review-tiers.default.json"
+    ],
+    "files_not_read": [],
+    "notes": "Every Python file of the chunk was read in full. review-tiers.default.json was read with one long 'note' line cut at 600 characters. Not verified, because the code is outside this chunk: runner_supervisor.py (only gather, the input check and the lock were looked at), score.py, runner_judge.py, the decide pipeline modules (resolve, preflight, models), panel.py, findings.py and findings_v2.py beyond the functions grepped, and cli/pipeline/process.py beyond wait and terminate. Three points rest on those and are marked medium or low confidence: how the 'fixed' panel strategy picks a model (the glm-5.4 finding), how models.read_served separates the orchestrator's calls from a seat's (the orchestrator-model finding), and whether any other code cross-checks the decide session's models file against the runner's proxy log (none was found in decide_arm.py or runner.py). No test was run and no file other than the result file was written. The sign-test and interval figures in the three limits-text files were recomputed by hand and agree."
+  }
+}

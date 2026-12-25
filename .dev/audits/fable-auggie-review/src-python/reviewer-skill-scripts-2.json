@@ -1,0 +1,532 @@
+{
+  "chunk": "skill-scripts-2",
+  "findings": [
+    {
+      "title": "A piece id such as \"Complexity:\" or \"spec-route:\" forges a headline line inside the estimate block",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+      "line": 304,
+      "line_range_end": null,
+      "evidence": "_TOKEN = re.compile(r\"^[^\\s|]+$\")",
+      "why": "A piece id only has to be free of spaces and pipes, and the block writes each piece as `- <id> | <kind> | ...` at the start of a line. A piece line `- Complexity: | code | 3 hours | a.py | x` from the estimate agent (which reads issue text written by other people) passes validation and then matches the `^- Complexity:` pattern, so the summary holds two Complexity lines: every later `apply` is refused with `two Complexity lines`, and an id of `spec-route:` makes the route-raise rule see two route lines and skip. The same re-check in `_usable_breakdown` also lets a newline in `text` through when the validated JSON file was edited.",
+      "recommendation": "Restrict id and kind to a closed character set (for example `[A-Za-z0-9_.-]+`, no colon) in `parse_piece` and `_usable_breakdown`, and reject a newline in any piece field.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:377",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:712",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1271",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1339",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1382"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The revert check compares the repository name with exact letter case, so a revert can be missed",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py",
+      "line": 1085,
+      "line_range_end": 1091,
+      "evidence": "start = f\"Reverts {reader.repo}#{pr}\"",
+      "why": "The search query is case-insensitive, but the jq filter keeps a hit only when its body `startswith` this exact string. `reader.repo` is the owner/repo text of the origin remote as typed, so with a remote written in another letter case than GitHub's own name (for example all lower case) no revert pull request ever matches and a reverted precedent is handed to create and claim as a starting set of files. Every other repository comparison in this file lowers both sides (lines 247, 725, 878).",
+      "recommendation": "Compare case-insensitively in the jq program (`ascii_downcase` on the body prefix and on `start`).",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:1078",
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:247",
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:725"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A failed exclude-baseline write is thrown away and the launch still reports the pre-push hook as owned",
+      "category": "error-handling",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+      "line": 2122,
+      "line_range_end": 2124,
+      "evidence": "install_l2(wt)",
+      "why": "`install_l2` returns `(\"unavailable\", why)` when `_l2_write_exclude_baseline` fails (for example no `/usr/bin/git`, or the hooks folder is not writable), but its answer is discarded and `l2_status`, which never looks at the baseline file, answers `owned`. The claim then prints `L2 pre-push: owned` and starts the agent, and the hook later refuses every governed push with `no exclude baseline for this worktree`, with nothing in the launch result that explains it.",
+      "recommendation": "Keep install_l2's answer when it is `unavailable` for a baseline reason and add it as a W-L2-ABSENT note, or make `l2_status` check that the baseline file exists.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1679",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1611",
+        "src/superclaude/hooks/scripts/launch-level-pre-push.sh:705"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A failed read of the issues still replaces candidates.json with an empty list and deletes the index parts",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py",
+      "line": 181,
+      "line_range_end": 192,
+      "evidence": "records, skipped = result if result is not None else ([], 0)",
+      "why": "The docstring says a failed read is never an empty list of issues, yet on a failed `gh` call the script writes `[]` to `candidates.json` and removes every `index-*.txt` before it exits 1. Run on that folder, `build_shortlist.py` exits 0 with zero parts and `merge_related_issues.py` writes the row `the screen flagged no issue`, so the only thing between a GitHub outage and a clean \"no related issue\" result is the caller obeying the exit code; a good earlier fetch in the same folder is lost too.",
+      "recommendation": "On a failed read write nothing (or remove candidates.json and the index parts) and return 1, so the later steps exit 2 on the missing file.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py:26",
+        "src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py:130",
+        "src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py:55"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "An unwritable --out makes issue_prepare exit 1 with a traceback after its GitHub writes were made",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py",
+      "line": 1482,
+      "line_range_end": 1484,
+      "evidence": "target.write_text(",
+      "why": "The documented meaning of exit 1 is `the issue could not be read (nothing written)`. `write_out` runs after every assignee, label, field and Project write, and an OSError there (a folder that cannot be created, `--out` naming a directory) is not caught, so the run ends with a traceback and exit 1 although the issue was changed. The skill turns exit 1 into the one line `prepare unchecked`, so the person is told nothing was checked when writes happened.",
+      "recommendation": "Catch OSError around `write_out`, print a `note:` line and keep the exit code the report gives; write the file through a temporary file and a rename.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:46",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:1527",
+        "src/superclaude/skills/sc-issue-protocol/SKILL.md:115"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A project copy of the estimator is accepted when it equals a file of the same repository, and the path is split to dodge the source-path check",
+      "category": "security",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+      "line": 1850,
+      "line_range_end": 1875,
+      "evidence": "shipped = base / \"src\" / (\"super\" + \"claude\") / \"agents\" / AGENT_FILE",
+      "why": "`preflight` is meant to refuse a project copy of the estimate agent that is not a vetted one. In any repository that holds both `.claude/agents/issue-estimator.md` and an identical `src/superclaude/agents/issue-estimator.md`, the project copy counts as `identical to a vetted copy` although both files come from the repository being worked on; `declares_guard` checks the front matter only, so the prompt body is free. The name is also built as `\"super\" + \"claude\"`, which hides this in-checkout path from the `grep 'src/superclaude'` check that the project rules require for installed scripts.",
+      "recommendation": "Accept the in-checkout fallback only when origin is this project's own repository (or drop it and compare with the user-level file only), and write the path plainly so the grep check sees and justifies it.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1866",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1904"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The estimate block markers are counted anywhere in the summary, also inside quoted text or code",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+      "line": 1315,
+      "line_range_end": 1322,
+      "evidence": "begins, ends = text.count(BEGIN_MARKER), text.count(END_MARKER)",
+      "why": "A summary that quotes `<!-- estimate:begin -->` once (an issue about the estimate feature itself, or text copied from an issue) makes every `apply` end as refused; a summary that quotes both markers in order gets everything between the two quotes replaced by the block. `issue_criteria.find_blocks` matches whole lines and skips fenced code; this function and `place_block` of precedent_lookup.py (line 1515) do neither, and the `^- Complexity:` and `^- Effort estimate:` patterns match inside fenced code as well.",
+      "recommendation": "Match the markers as whole lines outside fenced code, as `find_blocks` of issue_criteria.py does.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:1515",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py:348"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The summary is replaced through a temporary file with a fixed name",
+      "category": "data-integrity",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+      "line": 1607,
+      "line_range_end": 1610,
+      "evidence": "scratch = target.with_name(target.name + \".estimate-tmp\")",
+      "why": "`write_bytes` on a fixed name follows a symlink planted at that name and two runs on one summary write the same scratch file; `write_record` does the same with `result.json.tmp` (line 1684), and the restore of a kept summary (line 1760) is a plain in-place write that a crash leaves half written. `atomic_write_text` of orca_worktry's sibling script explains in its docstring why a fixed temp name is unsafe and uses `mkstemp`.",
+      "recommendation": "Use `tempfile.mkstemp` in the target folder plus `os.replace`, as the other scripts of this folder do.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1684",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1760",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:194"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The full-submit pending record reads its branch from any folder the caller names",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+      "line": 1870,
+      "line_range_end": 1874,
+      "evidence": "branch = issue_branch(args.worktree, args.number)",
+      "why": "The comment says the branch comes from the worktree and never from the agent, but `--worktree` is an unchecked path: `launch` and `enforce` accept a worktree only when it shares the git common directory of this checkout (`guarded_record_path`), while `pending` runs `git symbolic-ref` in whatever folder is passed. Any git folder with a branch named `issue-<N>` therefore yields a record that grants the push permission for that branch name.",
+      "recommendation": "In `cmd_pending` require that `--worktree` is a linked worktree of the current repository (compare `git_common_dir(args.worktree)` with `git_common_dir()`), as `guarded_record_path` does.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:385",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1806"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The launch report calls the pre-push hook \"version 1\" while the code requires version 6",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+      "line": 1780,
+      "line_range_end": 1781,
+      "evidence": "\"L2 pre-push: owned (the launch-level pre-push hook, version 1, refuses \"",
+      "why": "`L2_VERSION_LINE` is `# launch-level-pre-push-version: 6` (line 1023) and the docstring of `l2_status` also says `packaged version-1 hook` (line 1235). The same line tells the person the hook refuses pushes `to main and master`, while the self-test at line 1509 requires a refusal for main, master, integration and staging. A person who reads the layer line gets a wrong version and a narrower protection than the one in force.",
+      "recommendation": "Build the text from `L2_VERSION_LINE` and the same branch list the self-test uses.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1023",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1235",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1509"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The enforce subcommand requires --level but never reads it, and the module text does not list the subcommand",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+      "line": 2386,
+      "line_range_end": null,
+      "evidence": "\"--level\", required=True, choices=[\"worktree\", \"full\", \"full-submit\"]",
+      "why": "`cmd_enforce` (lines 2134 to 2172) uses only `args.source` and `args.number`, so `--level full-submit` is checked exactly like `--level worktree`: no branch check runs, although a caller would expect the full-submit rules of `launch` and `pending`. The module docstring names the subcommands as preflight, worktree, prompt, launch and pending, and its `prompt` usage line leaves out `--stage`, `--round` and `--prior-pr`.",
+      "recommendation": "Either drop the argument or use it (run `issue_branch` for full-submit), and add `enforce` and the three prompt options to the module text.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2134",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:5"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "run() promises never to raise, but output that is not valid text for the locale raises",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+      "line": 159,
+      "line_range_end": 176,
+      "evidence": "text=True,",
+      "why": "`subprocess.run(text=True)` decodes with the locale encoding in strict mode; a byte that does not decode raises UnicodeDecodeError, a ValueError that none of the three except clauses catches. The script then ends with a traceback instead of the one JSON object every caller reads. `find_related_comment.run_gh` (line 41), `issue_criteria._fetch_body` and `eval_allowed_files.call_model` have the same gap, while `fetch_candidates.run_gh`, `issue_prepare.make_runner` and `precedent_lookup._run` pass `encoding=\"utf-8\", errors=\"replace\"`.",
+      "recommendation": "Pass `encoding=\"utf-8\", errors=\"replace\"` in every runner, as three of the scripts already do.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/find_related_comment.py:41",
+        "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py:76",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py:504"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The copy into the worktree follows symlinked source files",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+      "line": 525,
+      "line_range_end": null,
+      "evidence": "shutil.copyfile(src_file, dst_file)",
+      "why": "A symlinked folder in the source is named and not copied (lines 483 to 486) and every destination component is checked for symlinks, but a symlinked file in `.dev/issues/<N>/` is read through: `copyfile` copies the content of whatever it points at into the worktree that the launched agent reads. The two halves of the same walk treat links differently.",
+      "recommendation": "Skip a source file for which `src_file.is_symlink()` is true and name it in the result, as is done for folders.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:483"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The watcher config is matched to the repository with exact letter case",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py",
+      "line": 528,
+      "line_range_end": null,
+      "evidence": "if not data or data.get(\"repo\") != repo:",
+      "why": "GitHub repository names are not case-sensitive, and `--repo` is the text of the origin remote. With `--repo` in another letter case than the config file, no config is found: the run only prints `watcher config: not found`, the defaults-file Project (line 517, also an exact lookup) and the per-repository trigger label are ignored, and the `project_mismatch` protection of `resolve_project` never fires, so Status and Pipeline can be written on a Project the watcher does not read.",
+      "recommendation": "Compare with `casefold()` on both sides, here and for the `projects` lookup of the defaults file.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:517",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:975"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A failed read of the issue's field values is treated as \"no value set\"",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py",
+      "line": 857,
+      "line_range_end": 866,
+      "evidence": "current = read_field_values(ctx) or {}",
+      "why": "`read_field_values` returns None when the read failed, and `or {}` turns that into an empty answer. The priority check then prints `field unset` and `mismatch (field)` for a value it never read, and the script sends the POST without knowing the current value. The Project side of the same check has an explicit `unread` state (`_project_unread`); the field side has none.",
+      "recommendation": "Keep None apart: report `lookup failed` for the item and mark the field as unread in `priority_seen`, as is done for the Project.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:1190",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:1284"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "An issue body can close its own block in the judge file and add text outside it",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py",
+      "line": 102,
+      "line_range_end": null,
+      "evidence": "wrap(r[\"body\"]),",
+      "why": "The judge is told that everything between the `======== issue #N ========` lines is data. The body is written unchanged, so a body that holds the line `======== end of issue #N ========` followed by its own text, or by a fake block for another issue of the group, moves that text outside the fence the judge was told to distrust. The quote check of `validate_related_issues.py` limits the damage to wrong rulings, but a wrong Duplicate or None ruling is what decides whether an issue is filed.",
+      "recommendation": "Change any body or title line that starts with `========` before writing it (for example prefix it with a space or a backslash).",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py:98",
+        "src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py:104"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Issue text can add its own \"Merged pull requests\" or \"Commits\" section to the estimate input",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py",
+      "line": 257,
+      "line_range_end": null,
+      "evidence": "lines.append(line)",
+      "why": "Body and comment lines are kept as they are unless a mask pattern matches, and the heading pattern masks only headings that name effort, size or hours. A body line `## Merged pull requests` followed by `- #1 | title | date | many paths` therefore appears in `input.md` exactly like the section the script builds from the scout report, and the estimate agent cannot tell the two apart; the paths it predicts decide `complex` or `not-complex`.",
+      "recommendation": "Mask or escape a body or comment line that starts with `#` and equals one of the fixed section headings of input.md (or indent every kept untrusted line).",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py:168",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py:390"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The criteria and precedent writers leave the summary readable by its owner only",
+      "category": "anti-pattern",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+      "line": 471,
+      "line_range_end": 477,
+      "evidence": "handle, temp = tempfile.mkstemp(",
+      "why": "`mkstemp` creates the file with mode 0600 and the rename keeps that mode, so `append` turns a 0644 `issue-summary.md` into 0600. `issue_allowed_files._atomic_write` copies the old mode first (its comment says why), `precedent_lookup._atomic_write` (line 663) does not either, and `estimate_lookup._finish` writes with the default mode again, so the mode of the one summary file depends on which of the four scripts wrote it last.",
+      "recommendation": "Copy the mode of an existing target before the rename (`shutil.copymode`), or share one helper.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py:209",
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:663",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1609"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "append crashes or hides the block when the target ends inside an unclosed code fence",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+      "line": 594,
+      "line_range_end": null,
+      "evidence": "end = find_blocks(result)[0][1]",
+      "why": "`find_blocks` ignores everything after an opening fence that is never closed. When the target has such a fence and no block yet, the new block is added at the end, inside the open fence: with a handed-off record this line raises IndexError (a traceback instead of the documented exit codes), and without one the command prints `appended` and exits 0 although `verify --document` on the same file then exits 4 with `no criteria block`.",
+      "recommendation": "After building the result, run `find_blocks` on it and raise a CriteriaError (exit 3) when the new block is not found.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py:348",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py:585"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The wait after HTTP 429 has no upper limit",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py",
+      "line": 99,
+      "line_range_end": null,
+      "evidence": "return max(0.0, float(headers.get(\"Retry-After\", \"1\")))",
+      "why": "The script sleeps for whatever number the server sends, so `Retry-After: 3600` blocks the claim for an hour inside one Bash call, and a search of up to 20 pages can hit that on each page. The value is read from a remote reply and is never capped.",
+      "recommendation": "Cap the wait (for example at 30 seconds) and return `rate_limited` when the header asks for more.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py:121"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The ClickUp token follows a redirect to another address",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py",
+      "line": 114,
+      "line_range_end": null,
+      "evidence": "with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:",
+      "why": "The default opener of urllib follows a redirect of a GET and sends the request headers, the `Authorization` header with the personal token included, to the new address. `jev_trial.py` installs a `_NoRedirect` handler for exactly this reason (`never send the key on to another address`); this script, which the docstring says sends the token only in the Authorization header to api.clickup.com, has no such guard.",
+      "recommendation": "Build an opener with a redirect handler that returns None, as `jev_trial.post` does.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:435"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The trial sender is started even when the record update did not happen",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py",
+      "line": 968,
+      "line_range_end": 970,
+      "evidence": "update_record(store, filing, fields, figures)",
+      "why": "`update_record` returns False when the lock is not had within 2 seconds, and the return value is ignored. The sender then runs and later stores status `ok`, but the record never received `withheld`, the planned request count or today's Duplicate and Overlap rulings, so the report counts that filing as usable with no rulings to cover and no held-back issues, which shifts the coverage figures without a trace.",
+      "recommendation": "When `update_record` returns False, do not launch; record nothing more and return a reason such as `locked`.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:383",
+        "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:683"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A closing reference with a null repository crashes the derived-precedent lookup",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py",
+      "line": 873,
+      "line_range_end": 874,
+      "evidence": "repo_of = ref.get(\"repository\", {}) if isinstance(ref, dict) else {}",
+      "why": "`ref.get(\"repository\", {})` returns None when the key is present with a null value, and the next line calls `.get` on it: an AttributeError that `cmd_find` does not catch, so the lookup ends with a traceback and exit 1 instead of the documented exit 0 with a status. In the same function every validation failure of the derived entry is reported as `bad_merge_commit` (line 923), whatever rule failed.",
+      "recommendation": "Use `ref.get(\"repository\") or {}` and check it is a dict; return a separate closed word for a derived entry that fails validation.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:923"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The base commit of a case is passed to git archive without a check",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py",
+      "line": 985,
+      "line_range_end": 993,
+      "evidence": "[\"git\", \"archive\", commit], cwd=repo, stdout=subprocess.PIPE",
+      "why": "`base_commit` comes from `cases.json` and is never checked to be a commit id, so a value that starts with a dash is read by git as an option (`--output=<file>`, `--remote=`, `--exec=`). The picker id and the case number of the same files also go into file names (`replies/<role>-<picker_id>-<number>-<attempt>.md`) with no check for a slash. If `tar` is missing, `subprocess.run` raises and the started `git archive` process is left behind.",
+      "recommendation": "Require `[0-9a-f]{7,40}` for `base_commit`, a closed character set for picker ids and case numbers, and wrap the tar call so the archive process is always waited for.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:1217",
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:1269"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The proxy is taken as ready when anything listens on the chosen port",
+      "category": "concurrency",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py",
+      "line": 902,
+      "line_range_end": 903,
+      "evidence": "with socket.create_connection((\"127.0.0.1\", port), timeout=0.2):",
+      "why": "`free_port` closes its socket before the proxy binds the port. If another process takes the port in between, the first connect succeeds against that process before the proxy has had time to fail, the function returns its address as `ANTHROPIC_BASE_URL`, and the model call with its credentials goes to the wrong local listener. The row is then `unknown` at best, but the request was already sent.",
+      "recommendation": "Let the proxy bind port 0 and report its port, or after the connect check that the proxy process is still alive and that its log file shows its start line.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:855"
+      ],
+      "confidence": "low"
+    },
+    {
+      "title": "select picks the model from whatever results.json is on disk",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py",
+      "line": 610,
+      "line_range_end": 627,
+      "evidence": "results = load_json(work_dir / \"results.json\")",
+      "why": "`select` verifies the frozen inputs and the gold list, then reads `results.json` without checking that it belongs to the current `calls.jsonl` or the current rule: the `rule_sha256` stored in the file is not compared, and rows added after the last `report` (or an edit by hand) are not seen. The chosen model that the agent is pinned to can therefore come from an older or altered report while the command prints `chosen:`.",
+      "recommendation": "Recompute the summary in `select` (as `report` does) or store and compare a hash of `calls.jsonl` and the rule in `results.json`.",
+      "cross_references": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:582",
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:596"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Six different ways to replace a state file, three of them not atomic",
+      "category": "data-integrity",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py"
+      ],
+      "why": "issue_allowed_files, issue_criteria, precedent_lookup, orca_worktree and jev_trial each have their own mkstemp-plus-rename helper (with three different rules for the file mode); estimate_lookup uses a fixed scratch name; estimate_filter writes the active-run pointer that a guard hook reads with a plain `write_bytes` (line 512), and merge_related_issues (207), build_shortlist (139 to 143), fetch_candidates (183), issue_prepare (1482) and eval_allowed_files (`write_json`, the manifest and `gold.json` included) write in place, so a crash or a second run leaves a half-written file. build_shortlist also deletes the old group files (line 134) before it looks the flagged numbers up, so a KeyError there leaves the folder without groups.",
+      "recommendation": "Keep one small atomic-write helper (mkstemp in the target folder, copy the old mode, os.replace) and use it in every script; the scripts are standard library only, so the helper can be a sibling module imported the way jev_trial imports its siblings.",
+      "confidence": "high"
+    },
+    {
+      "title": "The repository argument is checked by six different patterns, and by none in two scripts",
+      "category": "security",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/find_related_comment.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/origin_repo.py"
+      ],
+      "why": "Every script takes the repository from `--repo` and none falls back to the GitHub CLI's default, which is right. But `issue_criteria.py extract --repo` passes the value to `gh issue view --repo` unchecked (a `HOST/OWNER/REPO` value reaches another host), and the patterns of fetch_candidates, find_related_comment, precedent_lookup and clickup_claim accept `.` and `..` as owner or name (`../..` matches), which then stand in an API path such as `repos/<repo>/issues`. Only origin_repo.py rejects those two names and only issue_prepare.py uses GitHub's real name rules. The normal flow feeds these scripts from origin_repo.py, so this is a second line of defence that is uneven, not an open hole.",
+      "recommendation": "Use one pattern (the one of issue_prepare.py) in every script, issue_criteria.py included.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Three scripts start git or gh with no timeout",
+      "category": "error-handling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/origin_repo.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py"
+      ],
+      "why": "`issue_criteria._fetch_body` (line 492), `origin_repo.read_origin` (line 159), `jev_trial.store_dir` (line 285) and `eval_allowed_files.extract_checkout` (line 984) call subprocess with no timeout, so a `gh` that waits for a sign-in or a hanging network read blocks the claim until the Bash tool gives up; `store_dir` also lets a missing `git` raise. The other scripts of the folder all set a timeout and map it to a failed result.",
+      "recommendation": "Add a timeout and treat its expiry as the same failure as a non-zero exit.",
+      "confidence": "high"
+    },
+    {
+      "title": "The constants block of refs/estimate.md is found by three different parsers",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py"
+      ],
+      "why": "`estimate_filter.registry_from_constants` (lines 446 to 468) and `estimate_lookup.read_registry_path` (557 to 579) use a regex that needs the fence at the start of a line and JSON that parses, but count blocks by different rules (a dict value versus the key being present); `estimate_lookup._constants_span` (805 to 811), used by `apply`, takes any fenced block in which the word `estimate_constants` appears on some line. A second fenced example that only mentions the word makes `apply` see no constants (phase 1, `definitions changed`) while `classify` and the filter still find the registry, although the filter's docstring says the classifier resolves its registry the same way.",
+      "recommendation": "Keep one function for finding the block and import it in both scripts.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Two scripts that work only in this project's own checkout ship inside the installed skill",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py",
+        "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py"
+      ],
+      "why": "`jev_trial.py` is fixed to IronbellyOrg/IronClaude (line 50), keeps its state under `.dev/issues/1728/` of the main checkout and its docstring names test files of this repository; the create flow of every other project still runs `jev_trial.py start` on each filing, where it can only print `jev trial: off`. `eval_allowed_files.py` is a model eval that needs the sibling skill folder `ccsession-tag` (line 863), a checkout that holds the case commits and a gateway; it is frozen together with `issue_allowed_files.py`, so it has to sit beside it, but it is not a claim step. Neither does harm elsewhere (both refuse or switch off), they add code that agents in other projects can run by mistake.",
+      "recommendation": "Leave them out of the installed copy (or move them to a development-only folder) once the trial and the eval are over; the trial's own docstring already lists what to delete.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/find_related_comment.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/origin_repo.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py",
+      "src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py"
+    ],
+    "files_skimmed": [],
+    "files_not_read": [],
+    "notes": "All 17 files were read from first to last line. Nothing was run: every finding comes from reading, so none is confirmed by a test. Not verified: the exact behaviour of the long regular expressions of comment_scan.py and of the mask patterns of estimate_filter.py on real text (no finding is reported on them); whether GitHub writes the repository name of a revert pull request in its own letter case (the basis of the precedent_lookup finding, confidence medium); whether Claude Code matches a hook matcher as a search or as a whole-name match (orca_worktree.fires_for uses a search; not reported); the reply shapes of the GitHub issue-field endpoints and of the Orca CLI. The two hook scripts (launch-level-guard.sh, launch-level-pre-push.sh) are outside this chunk and were read only at the lines cited, to check that a missing pending record and a missing exclude baseline both fail closed. No secret or token value was found in any file. origin_repo.py, comment_scan.py, issue_allowed_files.py, merge_related_issues.py and validate_related_issues.py have no finding of their own. The tests of these scripts were not read, so no claim is made about test coverage."
+  }
+}

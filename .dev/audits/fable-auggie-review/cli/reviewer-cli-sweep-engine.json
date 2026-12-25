@@ -1,0 +1,358 @@
+{
+  "chunk": "cli-sweep-engine",
+  "findings": [
+    {
+      "title": "Ledger build indexes Run rows without checking their shape or id",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/sweep/ledger.py",
+      "line": 171,
+      "line_range_end": null,
+      "evidence": "run_id = run[\"id\"]",
+      "why": "The shared run-list reader passes rows through even when they are not objects or have no string id, yet decide and build_ledger call run.get and run[\"id\"] on every row, so one malformed row ends `sweep ledger` with a traceback instead of the OrcaFailure exit the command documents. The id is also never matched against RUN_ID_RE before it is put in an Orca argv and written to the ledger, while read_ledger rejects the whole file when any id fails that pattern, so the builder can write a ledger its own reader refuses.",
+      "recommendation": "Validate each Run row once at the top of build_ledger (object, string id matching RUN_ID_RE) and raise OrcaFailure or skip the row with a count.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/ledger.py:496",
+        "src/superclaude/cli/sweep/ledger.py:499",
+        "src/superclaude/cli/sweep/ledger.py:597",
+        "src/superclaude/cli/sweep/ledger.py:173"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "One serial Orca call per Run ever kept on every ledger build",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/ledger.py",
+      "line": 499,
+      "line_range_end": 515,
+      "evidence": "_call(runner, [\"orchestration\", \"task-list\", \"--run\", run[\"id\"], \"--json\"]),",
+      "why": "build_ledger runs a task-list subprocess for every non-legacy Run and a worker-list for most of them, one after another, each with its own 30 second timeout. The module's own header says Orca keeps every Run for ever, so the cost of a build grows without limit as the project ages.",
+      "recommendation": "Skip Runs that the previous ledger already settled as out and that are older than a cutoff, or cap the number of per-Run calls and report the rest as not read.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/ledger.py:512"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Ledger Orca call catches two exception types only",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/ledger.py",
+      "line": 254,
+      "line_range_end": 259,
+      "evidence": "except FileNotFoundError:",
+      "why": "_call turns a missing binary and a timeout into OrcaFailure, but any other OSError from starting the process (permission denied, exec format error) escapes. ledger_command catches only OrcaFailure and Implausible, so the user gets a traceback and exit 1 instead of the documented failure message.",
+      "recommendation": "Catch OSError in _call and raise OrcaFailure with the error name.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/ledger.py:804"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Engine Orca resolver falls back to bare orca, which the sweep forbids",
+      "category": "architecture",
+      "severity": "low",
+      "file": "src/superclaude/cli/engine/orca.py",
+      "line": 107,
+      "line_range_end": null,
+      "evidence": "for name in (configured,) if configured else (\"orca-ide\", \"orca\"):",
+      "why": "The docstring says the binary is resolved the way the sweep does, but the sweep's default is orca-ide with a comment that it is never bare orca (INV-017). The ledger build, Run discovery and the watcher's send can therefore run a different binary than the probes of the same tick when orca-ide is not on PATH.",
+      "recommendation": "Decide one rule and keep it in one place: either drop the orca fallback here or have probes use this resolver, and correct the docstring.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/probes.py:68"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Watcher contract list omits the lifecycle field the watcher reads",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/contract.py",
+      "line": 50,
+      "line_range_end": 68,
+      "evidence": "WATCH_CONSUMED_FIELDS = (",
+      "why": "The list is described as the paths the change watcher reads and a test pins each name against report.to_json. It lists detail.dimensions.result and progress but not detail.dimensions.lifecycle, which coord_watch/observation.py reads for its settled logic, so renaming or dropping that key would pass the contract test and silently change the watcher.",
+      "recommendation": "Add rows[].detail.dimensions.lifecycle to WATCH_CONSUMED_FIELDS.",
+      "cross_references": [
+        "src/superclaude/cli/coord_watch/observation.py:234",
+        "src/superclaude/cli/sweep/report.py:942"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "One timeout value reused for several git calls of a worktree read",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/probes.py",
+      "line": 2164,
+      "line_range_end": 2174,
+      "evidence": "timeout = budget.call_timeout()",
+      "why": "The timeout is taken once and then passed to the config read and the ls-files call inside _filter_blocks_status and to git status, so one budget check can cover several full per-call timeouts. With many slow worktrees the 90 second scan budget can be overrun by a multiple of the per-call limit, unlike pr_source.read, which asks the budget again before each call.",
+      "recommendation": "Call budget.call_timeout() before each git call, as pr_source.read does.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/probes.py:1681",
+        "src/superclaude/cli/sweep/probes.py:1686"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Every transcript file of each project folder is read on every tick",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/probes.py",
+      "line": 3368,
+      "line_range_end": 3383,
+      "evidence": "for file_name in files:",
+      "why": "The loop reads the tail of every .jsonl file in the folder, with no check of the file's modification time against the sweep window before the read. Project folders only grow, so the only limit is the time budget, and when that is spent the remaining files become unscanned sources and ask coverage turns incomplete.",
+      "recommendation": "Stat each file first and skip (as a named, counted outcome) files not modified inside the window plus a margin.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/probes.py:3370"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Quadratic identity scan to list removed workers",
+      "category": "performance",
+      "severity": "nit",
+      "file": "src/superclaude/cli/sweep/probes.py",
+      "line": 2498,
+      "line_range_end": null,
+      "evidence": "removed = [w for w in workers if not any(w is a for a in admitted)]",
+      "why": "Each worker is compared against every admitted worker, which is quadratic in the worker count of a Run. With the paging cap this can be millions of comparisons for one Run.",
+      "recommendation": "Build a set of id(a) for the admitted rows and test membership.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "Stalled (proved) and fenced rules can never match",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/classify.py",
+      "line": 296,
+      "line_range_end": 297,
+      "evidence": "and orca.worker_done_seen is False",
+      "why": "The only places worker_done_seen and fenced_evidence appear in the package are their defaults in models.py (None and unreadable) and these comparisons; no probe sets them. Rule 2 and the fenced rule are therefore unreachable, while the watcher's wake classes and the report's inspection table still carry both. The report does print that they are not observed in Phase 1, so this is known but unmarked in the code.",
+      "recommendation": "Mark both rules as not reachable until a probe fills the fields, or remove them and the two fields until that probe exists.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/classify.py:365",
+        "src/superclaude/cli/sweep/models.py:225",
+        "src/superclaude/cli/sweep/models.py:226",
+        "src/superclaude/cli/sweep/report.py:99"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Fallback evidence text names eight rules; there are more now",
+      "category": "docs",
+      "severity": "nit",
+      "file": "src/superclaude/cli/sweep/classify.py",
+      "line": 611,
+      "line_range_end": null,
+      "evidence": "evidence = f\"no rule 1 to 8 matched ({seen}; person_started {row.person_started})\"",
+      "why": "The rule list now holds more than eight rules before the fallback (the terminal ask and silent rules were added), so the text printed in every could-not-determine row is out of date.",
+      "recommendation": "Say \"no earlier rule matched\" or derive the count from the rule list.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "One repository name is hardcoded in installed package code",
+      "category": "anti-pattern",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/pr_source.py",
+      "line": 28,
+      "line_range_end": null,
+      "evidence": "WATCHED_REPO = \"ironbellyorg/ironclaude\"",
+      "why": "The package is installed and run in other projects, where this constant makes the pull request source permanently unscanned and the report's issue links always null. The same literal is repeated in report.py.",
+      "recommendation": "Read the allowed repositories from one configuration value, with this repository as the default.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/report.py:897"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Workspace tick reports nothing_due when projects failed or were skipped",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/engine/cli.py",
+      "line": 62,
+      "line_range_end": null,
+      "evidence": "\"ran\" if any(p.status == \"ran\" for p in result.projects) else \"nothing_due\"",
+      "why": "The overall status word is nothing_due whenever no project ran, including when every project's controller failed or was skipped for overlap. A caller or cron wrapper that reads only the top-level status cannot tell a healthy idle tick from a tick in which nothing worked.",
+      "recommendation": "Use a distinct overall word (or a non-zero exit) when any project status is a failure.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "end_group can return while the process group is still alive",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/cli/engine/worker.py",
+      "line": 263,
+      "line_range_end": 282,
+      "evidence": "Returns only when no process of the group is left, so the caller can keep the lock until then.",
+      "why": "Both wait loops stop after a grace period and the function returns whether or not the group is gone, so the promise the tick lock relies on is not kept in the worst case. _group_alive also treats a permission error as alive while _signal_group lets that same error propagate.",
+      "recommendation": "Return a flag (or raise) when the group outlives the last grace period so the caller can record it, and correct the docstring.",
+      "cross_references": [
+        "src/superclaude/cli/engine/worker.py:250",
+        "src/superclaude/cli/engine/worker.py:256"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Pending slot check misses keys the resend reads",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/coord_watch/state.py",
+      "line": 153,
+      "line_range_end": null,
+      "evidence": "and all(isinstance(slot.get(name), kind) for name, kind in _SLOT_TYPES.items())",
+      "why": "The docstring says the slot has every key the resend reads, but _SLOT_TYPES has no supersedes or first_tried_at, the payload's inner keys are not checked, and a change kind is checked only to be a string although KIND_ORDER.index raises on an unknown one. A damaged or older watch.json then fails every tick with an exception instead of ending as invalid state.",
+      "recommendation": "Add the missing keys and a kind-in-KIND_ORDER test to the validators.",
+      "cross_references": [
+        "src/superclaude/cli/coord_watch/pending.py:145",
+        "src/superclaude/cli/coord_watch/pending.py:434",
+        "src/superclaude/cli/coord_watch/pending.py:436",
+        "src/superclaude/cli/coord_watch/pending.py:124",
+        "src/superclaude/cli/coord_watch/changes.py:166"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Candidate fields agree_count and last_obs_id are written once and never updated",
+      "category": "dead-code",
+      "severity": "nit",
+      "file": "src/superclaude/cli/coord_watch/changes.py",
+      "line": 331,
+      "line_range_end": 332,
+      "evidence": "\"agree_count\": 1,",
+      "why": "agree_count is never read or incremented, and last_obs_id always equals first_obs_at, so the comparison against it in confirmed() adds nothing beyond the hysteresis test. The stored state suggests an agreement counter that does not exist.",
+      "recommendation": "Remove both fields (keeping the state validator in step) or update them on each agreeing observation.",
+      "cross_references": [
+        "src/superclaude/cli/coord_watch/changes.py:321",
+        "src/superclaude/cli/coord_watch/state.py:143"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "send.sender is used only by its own test",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/cli/coord_watch/send.py",
+      "line": 80,
+      "line_range_end": null,
+      "evidence": "def sender(ctx: ModuleContext, run_id: str) -> Sender:",
+      "why": "The module that runs the watcher imports only send_wake and builds its own sender; a search of src and tests finds this function called only in tests/coord_watch/test_send.py. The test therefore covers a path production never takes.",
+      "recommendation": "Use this function from module.py or delete it and point the test at the real sender.",
+      "cross_references": [
+        "src/superclaude/cli/coord_watch/module.py:51"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "owned command catches OwnedFailure only",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/coord_standing/commands.py",
+      "line": 321,
+      "line_range_end": null,
+      "evidence": "except owned_mod.OwnedFailure as exc:",
+      "why": "build_report also calls Run discovery and the sweep's binding code, whose own exception types are not OwnedFailure. Such a failure exits 1 with a traceback although the docstring promises exit 3 with a message for a failed Orca read.",
+      "recommendation": "Wrap the non-Owned failures of resolve_run in OwnedFailure, or widen the except to the known types.",
+      "cross_references": [],
+      "confidence": "low"
+    },
+    {
+      "title": "Ask detection rescans the rest of the transcript for every record",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/cli/sweep/asks.py",
+      "line": 123,
+      "line_range_end": 125,
+      "evidence": "if any(_is_human_reply(r) for r in records[last + 1 :]):",
+      "why": "For each assistant record the code slices and scans all later records, and the same pattern repeats in the selection, dispatch and file ask detectors. For a long worker transcript with no human reply this is quadratic in the record count, on every tick.",
+      "recommendation": "Walk the records once from the end, keeping the index of the last human reply and of the last assistant record.",
+      "cross_references": [],
+      "confidence": "medium"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Orca calling and paging logic is copied in four places",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/engine/orca.py",
+        "src/superclaude/cli/sweep/ledger.py",
+        "src/superclaude/cli/coord_standing/owned.py",
+        "src/superclaude/cli/sweep/probes.py"
+      ],
+      "why": "Each file has its own call wrapper and its own worker or Run paging loop, with different page caps and different sets of caught exceptions, and several patterns and reason strings are copied between modules and kept equal only by tests. Fixes such as the exception handling in the ledger's _call have to be repeated in each copy.",
+      "recommendation": "Move one call wrapper and one paging helper into engine/orca.py and have the other three use it.",
+      "confidence": "medium"
+    },
+    {
+      "title": "probes.py is one 3,400 line module and the sweep and watcher import each other",
+      "category": "coupling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/sweep/probes.py",
+        "src/superclaude/cli/sweep/inbox_source.py",
+        "src/superclaude/cli/coord_watch/module.py"
+      ],
+      "why": "All subprocess, git, Orca, transcript and worktree reading lives in one file, which makes its allowlist rules hard to review as a unit. coord_watch imports the sweep, and sweep/inbox_source imports coord_watch.target inside a function to avoid the import cycle.",
+      "recommendation": "Split probes.py by source (git, orca, transcripts) behind the same public names, and move the shared target lookup to the engine package.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/cli/engine/state.py",
+      "src/superclaude/cli/engine/worker.py",
+      "src/superclaude/cli/engine/workspace.py",
+      "src/superclaude/cli/engine/cli.py",
+      "src/superclaude/cli/engine/discover.py",
+      "src/superclaude/cli/engine/orca.py",
+      "src/superclaude/cli/engine/allowlist.py",
+      "src/superclaude/cli/engine/schedule.py",
+      "src/superclaude/cli/engine/registry.py",
+      "src/superclaude/cli/engine/contract.py",
+      "src/superclaude/cli/engine/clock.py",
+      "src/superclaude/cli/coord_watch/changes.py",
+      "src/superclaude/cli/coord_watch/module.py",
+      "src/superclaude/cli/coord_watch/observation.py",
+      "src/superclaude/cli/coord_watch/pending.py",
+      "src/superclaude/cli/coord_watch/state.py",
+      "src/superclaude/cli/coord_watch/send.py",
+      "src/superclaude/cli/coord_watch/target.py",
+      "src/superclaude/cli/coord_watch/policy.py",
+      "src/superclaude/cli/coord_standing/commands.py",
+      "src/superclaude/cli/coord_standing/decide.py",
+      "src/superclaude/cli/coord_standing/evidence.py",
+      "src/superclaude/cli/coord_standing/owned.py",
+      "src/superclaude/cli/coord_standing/store.py",
+      "src/superclaude/cli/coord_standing/waiting.py",
+      "src/superclaude/cli/sweep/ledger.py",
+      "src/superclaude/cli/sweep/module.py",
+      "src/superclaude/cli/sweep/commands.py",
+      "src/superclaude/cli/sweep/contract.py",
+      "src/superclaude/cli/sweep/scope.py",
+      "src/superclaude/cli/sweep/inbox_source.py",
+      "src/superclaude/cli/sweep/pr_source.py",
+      "src/superclaude/cli/sweep/probes.py",
+      "src/superclaude/cli/sweep/models.py",
+      "src/superclaude/cli/sweep/classify.py",
+      "src/superclaude/cli/sweep/asks.py",
+      "src/superclaude/cli/sweep/ask_format.py",
+      "src/superclaude/cli/sweep/report.py"
+    ],
+    "files_skimmed": [],
+    "files_not_read": [
+      "src/superclaude/cli/sweep/__init__.py",
+      "src/superclaude/cli/engine/__init__.py",
+      "src/superclaude/cli/coord_watch/__init__.py",
+      "src/superclaude/cli/coord_standing/__init__.py"
+    ],
+    "notes": "All source files of the chunk were read in full except the four small __init__.py files (28 lines together). The files were read across two context windows; every cited line was read again before writing. No tests were run and no test file was read, so findings that depend on runtime behaviour (the transcript read cost, the owned command's uncaught exception types, the candidate fields) carry medium or low confidence. The code search tool and codegraph were not used."
+  }
+}

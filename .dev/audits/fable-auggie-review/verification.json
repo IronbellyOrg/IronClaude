@@ -1,0 +1,80 @@
+{
+ "cli-audit-reflect-evidence#1": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "src/superclaude/cli/reflect/commands.py:431-432 exits through _launch_tmux before the runner's dry-run check (runner.py:745), and _build_inner_command (commands.py:529-573) forwards no --dry-run, --print-command, --fix or --max-fix-iterations, so the inner run is a real audit that writes reflect_post. It only happens when tmux is installed and the caller is not already inside tmux (commands.py:507-511). Orchestrator's own read: commands.py:431-432 leaves for tmux before the foreground path, and the inner command at 529-573 has no --dry-run.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-audit-reflect-evidence#2": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "commands.py:576-600 never removes .reflect-exitcode before launching, the only writer is _write_exit_sentinel (commands.py:478, 490), and the default folder is keyed by HEAD[:12] (config.py:398). The inner run writes no sentinel on the re-raise path (commands.py:484) nor on a config error (commands.py:428), and attach returning after a detach is not checked, so the outer process reads the earlier run's value. Orchestrator's own read: commands.py:576-600 reads the exit-code file without removing an old one before the launch.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-eval#1": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "src/superclaude/cli/eval/commands.py:1782-1794 narrows specs to the --eval selection and 1834-1841 passes that narrowed list to coverage_gate with the operator's ~/.claude/settings.json, exiting 2 on any uncovered matcher. Only real.yaml lines 60-167 declare a matching expect_tool_call, the shipped matcher is at src/superclaude/hooks/hooks.json:179, and this host's ~/.claude/settings.json carries the same matcher at line 297, so a filtered run or any other suite is refused. Orchestrator's own read: commands.py:1783-1794 narrows the list and 1834-1841 gives that narrowed list to the coverage gate.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-eval#2": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "commands.py:1383-1389 returns exit code 0 with empty output, 1478 passes expect_callables=(), runner.py:419 scores an empty expect list as PASS, and commands.py:2014-2016 then exits 0; the only warning (1891) is skipped under --json and no summary field marks the run as non-authoritative. The docstring at 1437-1440 admits the stub, but the reports still say PASS for evals that never ran. Orchestrator's own read: commands.py:1383-1389 returns exit code 0 with empty output and 1478 passes an empty expect list.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-root-pipeline#11": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "src/superclaude/cli/install_mcp.py:31 points at the head of a branch of an outside source, 278-289 downloads it with curl with no checksum, and 398-412 starts it with docker compose up; the interactive menu defaults to this gateway (line 1398). The codegraph path checks a SHA-256 (install_codegraph.py:328-330), so the gap is real. Orchestrator's own read: install_mcp.py:31 names a file at the head of a branch and 278-285 downloads it with curl, with no checksum.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-swarm#1": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "src/superclaude/cli/swarm/commands.py:1875-1879 passes only the --output value to run_preflight, and preflight.py:1897-1899 writes manifest.json only when that argument is set, so with output.dir set only in the spec, manifest_path is None, state_output_dir stays None (commands.py:1904-1909) and the whole normalize/reduce/done block at 2159-2285 is skipped while dispatch still runs at 2010 and the command exits 0 at 2294. dispatch.py writes no files itself, so worker bodies are lost; line 1870 does read the spec's output.dir for the in-process lock, which shows the inconsistency. Orchestrator's own read: commands.py:1875-1879 passes only the command-line output value; 1904-1909 leaves the state folder unset without a manifest.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-swarm#2": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "commands.py:1073 does a plain str.replace of {target_content} with the target text, and the bare-review template at lenses/bare_review.py:54 wraps it in <<<TARGET>>> / <<<END TARGET>>>. A search of src/ finds _neutralize_bypass and wrap_target_with_delimiters only at their definitions and export list (preflight.py:1311, 1339, 1370, 2120), so a target containing the close marker is not neutralized on the fresh path or the resume path (commands.py:2781). Orchestrator's own read: commands.py:1073 is a plain replace; a search of src/superclaude finds the two neutralizing functions only at their definitions and export list.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-swarm#4": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "The detached branch at commands.py:1760-1778 applies only --target, --output and --transport and returns before the --reviewers (1816), --target-line-cap (1839), --timeout-sec (1850) and --label (1861) blocks; the child command line at 1348-1357 carries only --output and the snapshot path, so --auto-inject-guard is also lost. The --detached help text at 1583-1584 says the staged spec has the command-line overrides applied, which is not true for these five. Orchestrator's own read: commands.py:1760-1778 applies three overrides and returns before the others.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-swarm#5": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "commands.py:1769 stores str(target_path) unresolved (the --target option at 1476 has no resolve_path), the snapshot is staged as is, and line 1362 starts the tmux session with cwd=output_path (tmux.py:171 passes it as -c). The child then reads a relative target.path against the output directory (preflight.py:1563, 1774), fails preflight before any manifest, state file or done marker exists, while the parent already printed the detached line and exited 0 at 1386-1389. Orchestrator's own read: commands.py:1769 stores the path as typed and 1362 starts the child in the output folder.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "src-hooks-skill-scripts#2": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "launch-level-guard.sh:600 matches the base name orca exactly and the send/ask pattern at line 645 names only orca; a search of the file finds no orca-ide and no ORCA_CLI_COMMAND. src/superclaude/cli/sweep/probes.py:68 and cli/engine/orca.py:107 make orca-ide the default name, and both orca and orca-ide are on PATH on this host, so the standard program name passes with no ESCAPE class. Orchestrator's own read: launch-level-guard.sh:600 and 645 name only orca; the file holds no orca-ide; engine/orca.py:107 tries orca-ide first.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "skill-scripts-1#1": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "bootstrap_scan.sh:15 stores the --since text unchecked and lines 16, 60 and 126 put it inside $(( )), where bash evaluates an array subscript holding a command substitution; no digit check exists anywhere. One part of the why is wrong: under the script's set -u a plain non-number such as 'abch' does not become 0, bash stops with 'unbound variable' (checked with a one-line snippet), so the scan fails instead of reporting nothing. Orchestrator's own read: bootstrap_scan.sh:13-16 takes the third argument as typed and line 16 puts it inside $(( )) with no digit check.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "primitives-second-pass#1": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "src/superclaude/agents/rf-qa-qualitative.md:4 sets permissionMode: bypassPermissions and lines 5-32 grant Write, Edit, Bash, Agent, Task and the web tools; the body tells the agent to fetch outside pages (the Web Research Tooling heading is at line 115, not 123). Graded as a latent security weakness. Corrections: the same mode is in rf-qa.md at line 4 (not line 2) and is the stated pattern of templates/documents/agent_template_qa.md:6, so it is a deliberate design, and the agent has a fix-in-place mode that needs Write or Edit; whether the host applies the field was not tested (hooks/scripts/estimate-agent-guard.sh:86-89 quotes the host docs saying it is ignored for plugin installs). Orchestrator's own read: rf-qa-qualitative.md:4 reads permissionMode: bypassPermissions and lines 5-11 list Write, Edit and Bash.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ },
+ "cli-root-pipeline-second-pass#1": {
+  "verdict": "confirmed",
+  "severity": "high",
+  "note": "src/superclaude/cli/user_settings_defaults.json:41 enables the plugin and lines 52-56 give its marketplace as a GitHub repo with no ref or sha, while the catalog at 59-86 pins its two plugins; install_user_setup.py:487-494 adds that repo as a marketplace and runs `plugin install ... -y`, and line 647 runs this on every install. What the plugin contains does not matter to the claim: the code installs whatever the repo holds that day. Orchestrator's own read: user_settings_defaults.json:41 switches the plugin on by default; the missing pin and the install call were read by the checker only, not by the orchestrator.",
+  "by": "claude reviewer + independent verifier agent + orchestrator's own read (both)"
+ }
+}

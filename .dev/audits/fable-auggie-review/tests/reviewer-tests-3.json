@@ -1,0 +1,409 @@
+{
+  "chunk": "tests-3",
+  "findings": [
+    {
+      "title": "Reflexion lookup tests pass a string to a function that takes a dict, so the lookup can never match",
+      "category": "tests",
+      "severity": "medium",
+      "file": "tests/unit/test_reflexion.py",
+      "line": 65,
+      "line_range_end": 69,
+      "evidence": "solution = reflexion.get_solution(error_signature)\n\n# Note: Actual implementation might return None if not implemented yet\n# This test documents expected behavior\nassert solution is None or isinstance(solution, str)",
+      "why": "get_solution takes the error as a dict and builds its search text from the keys error_type, error_message and test_name. The test passes a plain string, so the key checks become substring checks that are false, the search text is empty and the result is always None. The assertion then accepts None, and its other half (a string) is a type the function never returns: a real hit is a dict and would fail the test. The test named test_get_solution_for_known_error therefore never looks up the error it just recorded. The same pattern repeats at lines 94-96 and 132-135.",
+      "recommendation": "Pass the same kind of dict that record_error received and assert that the returned dict holds the recorded solution text.",
+      "cross_references": [
+        "src/superclaude/pm_agent/reflexion.py:84",
+        "src/superclaude/pm_agent/reflexion.py:155",
+        "src/superclaude/pm_agent/reflexion.py:238",
+        "tests/unit/test_reflexion.py:94",
+        "tests/unit/test_reflexion.py:132"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Release gate tests assert only inside an if, so they pass when nothing is detected",
+      "category": "tests",
+      "severity": "medium",
+      "file": "tests/pipeline/test_release_gate_validation.py",
+      "line": 40,
+      "line_range_end": 43,
+      "evidence": "if output.has_blocking_violations:\n    # Verify blocking condition\n    for v in output.release_gate_violations:\n        assert not v.accepted, \"Unresolved violations must block\"",
+      "why": "test_silent_corruption_blocks_progression says the pipeline refuses to advance with unresolved silent corruption, but every assertion sits under an if that is true only when a violation was found. If the detector stops finding the violation, the body is skipped and the test still passes. test_acceptance_unblocks_progression at lines 62-68 has the same shape.",
+      "recommendation": "Assert output.has_blocking_violations is True before the loop in both tests, so a detector that finds nothing fails them.",
+      "cross_references": [
+        "tests/pipeline/test_release_gate_validation.py:62"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Exit-criteria test reads a hardcoded absolute path of another machine and always skips",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/pipeline/test_release_gate_validation.py",
+      "line": 132,
+      "line_range_end": 135,
+      "evidence": "if not os.path.isdir(base):",
+      "why": "The variable base on line 130 is an absolute path under /config/workspace that exists on no current checkout and is not derived from the repository root. The test test_all_deliverable_types_present therefore skips on every run and checks nothing. It is also outside tmp_path and outside the repository.",
+      "recommendation": "Delete the test, or point it at a tracked folder computed from the file's own location.",
+      "cross_references": [
+        "tests/pipeline/test_release_gate_validation.py:130"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Assertion ends in `or True`, so the auto-marker test can never fail",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/integration/test_pytest_plugin.py",
+      "line": 206,
+      "line_range_end": null,
+      "evidence": "assert \"integration\" in markers or True  # Auto-marker should be applied",
+      "why": "test_auto_markers_applied claims to check that the plugin adds the integration marker to tests under an integration folder. The `or True` makes the assertion true whatever the marker list holds, so removing the auto-marker code would not fail it. Two autouse guards (tests/sweep/conftest.py:26-28 and tests/run_ledger/conftest.py) are written around that auto-marker behaviour, so it is relied on.",
+      "recommendation": "Drop `or True` and assert the marker is present.",
+      "cross_references": [
+        "tests/sweep/conftest.py:26"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Plugin tests with an empty body or `assert True`",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/integration/test_pytest_plugin.py",
+      "line": 184,
+      "line_range_end": null,
+      "evidence": "pass",
+      "why": "test_pytest_markers_registered has only comments and `pass`, so the marker registration it names is not checked. test_plugin_loaded (line 194) and test_integration_marker_works (line 216) assert the constant True. All three pass whatever the plugin does.",
+      "recommendation": "Assert the four marker names against request.config.getini('markers'), and delete the two constant tests (the provenance class above them already proves the plugin is loaded).",
+      "cross_references": [
+        "tests/integration/test_pytest_plugin.py:194",
+        "tests/integration/test_pytest_plugin.py:216"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Reflexion tests with no assertion, and one that asserts True",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/unit/test_reflexion.py",
+      "line": 35,
+      "line_range_end": null,
+      "evidence": "reflexion.record_error(error_info)",
+      "why": "test_record_error_basic (line 23), test_record_error_with_solution (line 37) and test_reflexion_memory_persistence (line 98) call record_error and assert nothing, so they only prove that no exception is raised. The persistence test never reads the memory folder it is named after. test_reflexion_with_real_exception ends with `assert True` at line 183.",
+      "recommendation": "After record_error, read solutions_learned.jsonl in the redirected folder and assert the recorded entry is there.",
+      "cross_references": [
+        "tests/unit/test_reflexion.py:48",
+        "tests/unit/test_reflexion.py:109",
+        "tests/unit/test_reflexion.py:183"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Conflict detection test asserts a length is at least zero",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/pipeline/test_dataflow_pass.py",
+      "line": 169,
+      "line_range_end": null,
+      "evidence": "assert len(output.contracts) >= 1 or len(output.conflicts) >= 0",
+      "why": "A length is never negative, so the second half is always true and the whole assertion cannot fail. test_conflicts_detected and its comment (a scope mismatch between D4.1 and D5.1) say a conflict is found, yet an empty conflict list passes.",
+      "recommendation": "Assert len(output.conflicts) >= 1, or name the expected conflict.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "Usage tracking test asserts only if the attribute exists",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/unit/test_token_budget.py",
+      "line": 55,
+      "line_range_end": 59,
+      "evidence": "if hasattr(manager, \"used\"):",
+      "why": "Both assertions of test_token_usage_tracking are guarded by hasattr checks on `used` and `remaining`. If the class lacks them, or loses them later, the test runs no assertion and passes.",
+      "recommendation": "Assert the attributes unconditionally, or delete the test if the class has no usage tracking.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "Runtime-checkable test is true for every Protocol class",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/pipeline/test_trailing_gate.py",
+      "line": 551,
+      "line_range_end": 553,
+      "evidence": "assert hasattr(TrailingGatePolicy, \"__protocol_attrs__\") or hasattr(",
+      "why": "The second name checked, _is_runtime_protocol, is a class attribute of typing.Protocol itself (value False until the runtime_checkable decorator sets it True), so hasattr is true for any Protocol subclass. test_protocol_is_runtime_checkable would still pass if the decorator were removed.",
+      "recommendation": "Assert TrailingGatePolicy._is_runtime_protocol is True, or rely on an isinstance check against a conforming class.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "Performance tests fail on a 50 ms wall-clock limit measured on a shared runner",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/pipeline/test_gate_performance.py",
+      "line": 95,
+      "line_range_end": null,
+      "evidence": "assert median < 50.0, (",
+      "why": "The test times ten real calls and fails if the median is 50 ms or more. test_gate_performance_deterministic (lines 129-137) allows only one of twenty calls to reach 50 ms. CI runs four test processes side by side (tests/conftest.py:97), so a busy runner can fail these with no code change.",
+      "recommendation": "Keep the limit but move these tests to a lane that runs alone, or raise the limit well above the measured time and report the measurement.",
+      "cross_references": [
+        "tests/pipeline/test_gate_performance.py:137",
+        "tests/conftest.py:97"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Seven placeholder tests that always skip",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/hooks/test_launch_level_observations.py",
+      "line": 453,
+      "line_range_end": null,
+      "evidence": "pytest.skip(f\"{item}: needs a real governed session and has not been run\")",
+      "why": "test_pending_live_observation is parametrized over the seven names in _PENDING (line 101) and its whole body is an unconditional skip. It shows seven skipped results on every run and can never run or fail; it is a to-do list kept as tests.",
+      "recommendation": "Keep the list as data (the gate test at line 128 already reads it) and drop the always-skipped test, or link each item to its issue.",
+      "cross_references": [
+        "tests/hooks/test_launch_level_observations.py:101",
+        "tests/hooks/test_launch_level_observations.py:128"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Skip condition for finished work can silently skip 31 push-hook tests",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/hooks/test_launch_level_pre_push.py",
+      "line": 1364,
+      "line_range_end": 1367,
+      "evidence": "needs_seam = pytest.mark.skipif(",
+      "why": "The mark skips a test when the hook has no line starting with L2_GIT=, with the reason that the hook has none until Task 10 (version 5). The same file already vendors the version 5 hook and speaks of a version 6 edit (line 1358), so that work is done. If a later edit renames or reformats that one line, the 31 tests marked needs_seam (and the two inline copies at lines 1530 and 1802) turn into skips instead of failures.",
+      "recommendation": "Replace the skip with a plain assertion that the hook has the line, so losing it fails the run.",
+      "cross_references": [
+        "tests/hooks/test_launch_level_pre_push.py:1358",
+        "tests/hooks/test_launch_level_pre_push.py:1530",
+        "tests/hooks/test_launch_level_pre_push.py:1802"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Expected-failure test is not strict, so a fix of the known gap goes unnoticed",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/hooks/test_launch_level_pre_push.py",
+      "line": 3468,
+      "line_range_end": 3471,
+      "evidence": "@pytest.mark.xfail(",
+      "why": "The test documents a known gap (a marker file that exists only during one git call) and is marked as an expected failure with strict=False. If the hook starts refusing that case, the test passes quietly and the stated gap stays written down as open. Other expected failures in this suite use strict=True (tests/hooks/test_launch_level_guard.py:1850).",
+      "recommendation": "Set strict=True so an unexpected pass fails the run and the note is updated.",
+      "cross_references": [
+        "tests/hooks/test_launch_level_guard.py:1850"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Privacy check depends on an untracked file and never runs in a clean checkout",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/org_rulesets/test_page.py",
+      "line": 137,
+      "line_range_end": 139,
+      "evidence": "@pytest.mark.skipif(",
+      "why": "test_no_real_private_repo_name_is_written_in_a_tracked_file reads its list of names from .dev/issues/838/issue-summary.md (line 13), which is not tracked (git ls-files returns nothing for that folder). In CI and in any fresh checkout the file is absent, so the check that no private repository name is committed is skipped everywhere except on the one machine that holds the file.",
+      "recommendation": "State in the test docstring that it is a local-only check, or replace it with a tracked check that does not need the names (for example an allow-list of the synthetic names).",
+      "cross_references": [
+        "tests/org_rulesets/test_page.py:13"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Marker contract test reads the real home folder",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/issue_watch/test_marker_contract.py",
+      "line": 24,
+      "line_range_end": null,
+      "evidence": "\"installed ~/.claude\": Path.home() / \".claude\",",
+      "why": "The test reads the skill files installed under the developer's real ~/.claude when they exist and asserts they hold the claim marker. A developer whose installed copy is older than the source gets a failing repository test for a reason outside the repository, while CI (no installed copy) never runs that branch. The docstring says this is intended, but the result still depends on machine state.",
+      "recommendation": "Move the installed-copy check to the doctor or install verification command and keep the test to the tracked copies.",
+      "cross_references": [
+        "tests/issue_watch/test_marker_contract.py:34"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Pollution fingerprint test depends on the local date and on test order",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/unit/test_reflexion_pollution_guard.py",
+      "line": 50,
+      "line_range_end": 52,
+      "evidence": "today = datetime.now().strftime(\"%Y-%m-%d\")",
+      "why": "The test fails when docs/mistakes holds a file named for today's local date. It runs at whatever point the scheduler gives it, so it sees only files written by tests that ran before it in the same process, and a run that crosses midnight looks for the wrong date. A real mistake file a developer adds today with the name pattern test_*-<date>.md also fails it. The session snapshot in tests/conftest.py:121 already covers the same risk without these limits.",
+      "recommendation": "Delete this test and rely on the session snapshot fixture.",
+      "cross_references": [
+        "tests/conftest.py:121"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Stale exclusion entry makes every load of the lane table emit a warning",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "tests/ci_support/lanes.yaml",
+      "line": 14,
+      "line_range_end": 15,
+      "evidence": "- path: tests/sprint/test_property_based.py",
+      "why": "The folder tests/sprint does not exist (the comment on line 13 says so). The loader warns for every exclusion path that is missing (tests/ci_support/lanes.py:90-94), and tests/conftest.py:21 loads the table at import, so each pytest process and each parallel worker raises the warning. The comment in tests/conftest.py:18 still explains the entry as a missing dependency, and tests/ci_support/test_lanes.py:220 pins the stale value.",
+      "recommendation": "Remove the entry and update the comment and the pinning test.",
+      "cross_references": [
+        "tests/ci_support/lanes.py:90",
+        "tests/conftest.py:18",
+        "tests/ci_support/test_lanes.py:220"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Shared Orca fake skips its argument check if the checker is renamed",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/sweep/conftest.py",
+      "line": 157,
+      "line_range_end": 164,
+      "evidence": "check = getattr(probes, \"check_orca_argv\", None)",
+      "why": "The fake that every sweep test uses looks up the real argument checker by name and runs it only if found; the comment says the checker was to be added by a later item. The checker exists now (src/superclaude/cli/sweep/probes.py:351). If it is renamed or removed, the fake quietly stops checking arguments and every sweep test keeps passing. Line 164 has the same fallback for the result class.",
+      "recommendation": "Call probes.check_orca_argv and probes.OrcaResult directly so a rename fails at once.",
+      "cross_references": [
+        "src/superclaude/cli/sweep/probes.py:351",
+        "src/superclaude/cli/sweep/probes.py:193"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Second half of the assertion can never matter",
+      "category": "style",
+      "severity": "nit",
+      "file": "tests/sweep/test_probes_allowlist.py",
+      "line": 1575,
+      "line_range_end": null,
+      "evidence": "assert elapsed == 90.0 and elapsed < 120",
+      "why": "Once elapsed equals 90.0 it is below 120, so the second comparison adds nothing. The test name speaks of finishing under 120 s while the real check is exactly 90 s.",
+      "recommendation": "Keep `assert elapsed == 90.0` and say 90 s in the name, or keep only the bound.",
+      "cross_references": [],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "The oldest test files (pm_agent and early pipeline) hold most of the tests that cannot fail",
+      "category": "tests",
+      "severity": "low",
+      "affected_files": [
+        "tests/unit/test_reflexion.py",
+        "tests/unit/test_token_budget.py",
+        "tests/integration/test_pytest_plugin.py",
+        "tests/pipeline/test_dataflow_pass.py",
+        "tests/pipeline/test_release_gate_validation.py",
+        "tests/pipeline/test_trailing_gate.py"
+      ],
+      "why": "Searches for `or True`, `assert True`, length-at-least-zero, hasattr guards and assertions under an if found hits almost only in these files. The newer folders (asks, sweep, issue_watch, hooks, vcs, observe) came up clean on the same searches.",
+      "recommendation": "Give these six files one cleanup pass instead of fixing single lines.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Skip conditions and fallbacks written for work that is now finished",
+      "category": "tests",
+      "severity": "low",
+      "affected_files": [
+        "tests/hooks/test_launch_level_pre_push.py",
+        "tests/vcs/conftest.py",
+        "tests/sweep/test_cli_contract.py",
+        "tests/sweep/conftest.py"
+      ],
+      "why": "tests/vcs/conftest.py:505-506 skips when the helper scripts folder 'does not exist yet' (it exists), tests/sweep/test_cli_contract.py:494-497 skips when a tracked fixture is missing, and the push-hook and sweep cases are listed as findings. Each one turns a later loss of that file or line into skipped tests instead of a failure.",
+      "recommendation": "Turn each of these guards into an assertion.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Short wall-clock limits in tests that run four processes at a time",
+      "category": "tests",
+      "severity": "low",
+      "affected_files": [
+        "tests/pipeline/test_gate_performance.py",
+        "tests/engine/test_schedule.py",
+        "tests/engine/test_cli.py",
+        "tests/asks/test_module_relay.py"
+      ],
+      "why": "Besides the 50 ms limit reported above, tests/engine/test_schedule.py:192 allows 0.5 s, tests/engine/test_cli.py:119 allows 1.0 s and tests/asks/test_module_relay.py:520 allows 5 s for work on 2,000 real file appends. These measure real time and can fail on a loaded runner. I did not observe a failure; this is a risk note.",
+      "recommendation": "Where the point is 'does not wait', assert on a fake clock or on the call that would block instead of on elapsed time.",
+      "confidence": "low"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "tests/conftest.py",
+      "tests/__init__.py",
+      "tests/asks/conftest.py",
+      "tests/audit-trail/conftest.py",
+      "tests/ci_support/conftest.py",
+      "tests/ci_support/lanes.py",
+      "tests/ci_support/lanes.yaml",
+      "tests/ci_support/record.py",
+      "tests/ci_support/test_quiet_run.py",
+      "tests/estimate/conftest.py",
+      "tests/evidence/conftest.py",
+      "tests/identity/conftest.py",
+      "tests/issue_watch/conftest.py",
+      "tests/issue_watch/test_marker_contract.py",
+      "tests/lifecycle/conftest.py",
+      "tests/observe/conftest.py",
+      "tests/org_rulesets/conftest.py",
+      "tests/pipeline/conftest.py",
+      "tests/pipeline/test_release_gate_validation.py",
+      "tests/recommend/conftest.py",
+      "tests/release_prep/conftest.py",
+      "tests/run_ledger/conftest.py",
+      "tests/sweep/conftest.py",
+      "tests/vcs/conftest.py",
+      "tests/worktree_cleanup/conftest.py",
+      "tests/integration/test_pytest_plugin.py",
+      "tests/unit/test_reflexion.py",
+      "tests/unit/test_reflexion_pollution_guard.py",
+      "tests/unit/test_token_budget.py",
+      "tests/unit/test_confidence.py",
+      "tests/unit/test_self_check.py"
+    ],
+    "files_skimmed": [
+      "tests/run_ledger/test_store.py",
+      "tests/pipeline/test_gate_performance.py",
+      "tests/pipeline/test_process_hooks.py",
+      "tests/pipeline/test_dataflow_pass.py",
+      "tests/pipeline/test_trailing_gate.py",
+      "tests/docs/test_post_release_docs.py",
+      "tests/sweep/test_probes_allowlist.py",
+      "tests/sweep/test_cli_contract.py",
+      "tests/hooks/test_launch_level_observations.py",
+      "tests/hooks/test_launch_level_pre_push.py",
+      "tests/hooks/test_launch_level_guard.py",
+      "tests/hooks/test_worker_stop_guard.py",
+      "tests/issue_watch/test_record.py",
+      "tests/issue_watch/test_runner.py",
+      "tests/issue_watch/test_dispatch.py",
+      "tests/engine/test_cli.py",
+      "tests/engine/test_schedule.py",
+      "tests/asks/test_module_relay.py",
+      "tests/audit-trail/test_audit_writer.py",
+      "tests/core/test_how_we_work_routing_table.py",
+      "tests/org_rulesets/test_page.py",
+      "tests/unit/test_session_keep.py",
+      "tests/worktree_cleanup/test_verbs.py",
+      "tests/worktree_cleanup/test_retire_copy.py"
+    ],
+    "files_not_read": [
+      "all other tracked files in scope (about 595 of 650): searched with Grep and awk only, not read",
+      "shared helper modules not read: tests/hooks/git_mode.py, tests/lifecycle/fake_orca.py, tests/lifecycle/jobs.py, tests/lifecycle/launch_superclaude.py, tests/paid/budget.py, tests/paid/harness.py, tests/paid/overlay.py, tests/paid/timing.py, tests/coord_watch/dry_seed.py, tests/engine/fake_modules.py, tests/audit-trail/audit_writer.py, tests/evidence/cli_repo.py, tests/observe/record_golden.py, tests/hooks/fixtures/launch_level/*.py",
+      "all fixture data files (json, jsonl, txt, md, tsv, sh) under tests/*/fixtures and tests/ci_support/trials"
+    ],
+    "notes": "No test was run; every finding comes from reading the cited lines. Searches run over the whole scope: skip, xfail and skipif marks and pytest.skip calls; constant or always-true assertions; except-then-pass blocks; sleep and elapsed-time checks; clock reads; the real home folder and absolute paths; /tmp and chdir; gh, git remote and network calls; token-shaped strings; module-level mutable state; duplicated test, class and method names in one module (none found); test functions with no assertion-like word (about 80 hits, most were helper calls that assert inside; only the ones I read are reported). Markers: every marker used in scope is registered. stand_in is registered in tests/asks/conftest.py and real_framework in tests/vcs/conftest.py, not in pyproject.toml, which works with --strict-markers; alpha and beta appear only inside sample test text in tests/ci_support/test_record.py. Token-shaped strings: twelve matches, all ordinary words containing 'sk-' (for example inside 'task-'); no real-looking credential found. Not checked: mocks that replace the function under test (the search needed a regex feature the tool lacks), and whether the lane-table warning is filtered somewhere in CI. The four largest files (tests/unit/test_ccsession_tag.py, tests/unit/test_ccsession_tiers.py, tests/hooks/test_launch_level_guard.py, tests/issue_watch/test_cycle.py) were only searched."
+  }
+}

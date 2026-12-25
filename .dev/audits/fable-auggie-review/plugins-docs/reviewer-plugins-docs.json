@@ -1,0 +1,508 @@
+{
+  "chunk": "plugins-docs",
+  "findings": [
+    {
+      "title": "Plugin commands activate skills that the plugin copy does not contain",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "plugins/superclaude/commands/brainstorm.md",
+      "line": 141,
+      "line_range_end": null,
+      "evidence": "> Skill sc:brainstorm-protocol",
+      "why": "plugins/superclaude/skills/ holds only seven folders (confidence-check, sc-closeout-protocol, sc-git-protocol, sc-implement-protocol, sc-recommend, sc-spec-panel-stoprule-protocol, sc-workflow-protocol). The plugin commands brainstorm, task, pm and reflect each hand off to a skill that is not among them (sc-brainstorm-protocol, sc-task-protocol, sc-pm-protocol, sc-reflect-protocol). On an install that only has the plugin copy, these four commands stop at their activation step because the skill cannot be found.",
+      "recommendation": "Either copy the four skill folders into plugins/superclaude/skills/ or remove the four commands from the plugin copy, and add a test that every 'Skill sc:<name>' line in a plugin command resolves to a plugin skill folder.",
+      "cross_references": [
+        "plugins/superclaude/commands/task.md:159",
+        "plugins/superclaude/commands/pm.md:52",
+        "plugins/superclaude/commands/reflect.md:140",
+        "docs/developer-guide/plugin-mirror.md:24"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Plugin hook registration is far behind the source and points outside the plugin",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "plugins/superclaude/hooks/hooks.json",
+      "line": 8,
+      "line_range_end": 154,
+      "evidence": "\"command\": \"~/.claude/hooks/session-init.sh\",",
+      "why": "The plugin file is 154 lines against 252 in src/superclaude/hooks/hooks.json. It has no Stop or SessionEnd section, and lacks the registrations for block-detached-background.sh, ask-format-check.sh, sc-recommend-phase0.sh, worker-stop-guard.sh and pragmatic-subagent.js; it also still marks freshness-subagent-start.sh as async, which the source made synchronous so it can inject the Bash inspection policy. Every command path is under ~/.claude/hooks/, a folder only 'superclaude install' fills, so a plugin-only install registers hooks whose scripts are not there.",
+      "recommendation": "Regenerate the plugin hooks.json from the source file (or delete it and let the build copy the source), and decide whether plugin hook paths should use the plugin root instead of ~/.claude/hooks.",
+      "cross_references": [
+        "plugins/superclaude/hooks/hooks.json:136",
+        "src/superclaude/hooks/hooks.json:1",
+        "docs/testing/release/plugin-drift.md:11"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Plugin copy of the edit gate blocks creating new files and fails closed on one corrupt log line",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "plugins/superclaude/hooks/scripts/freshness-pre-edit.sh",
+      "line": 70,
+      "line_range_end": 72,
+      "evidence": "if [ \"$LAST_READ_TS_UNIX\" -le 0 ] 2>/dev/null; then",
+      "why": "When no earlier Read of the target is recorded the plugin copy always blocks with exit 2, so a Write that creates a brand-new file is refused with 'You have not Read ...' although the file cannot be read. The source copy allows the call when the path does not exist. The lookup at lines 60-62 also feeds the whole reads.jsonl to one jq run, so a single torn line stops the stream and every later record is hidden, which blocks edits that were preceded by a valid Read; the source parses line by line with 'fromjson? // empty'.",
+      "recommendation": "Copy src/superclaude/hooks/scripts/freshness-pre-edit.sh over the plugin file and remove it from the drift list.",
+      "cross_references": [
+        "plugins/superclaude/hooks/scripts/freshness-pre-edit.sh:60",
+        "src/superclaude/hooks/scripts/freshness-pre-edit.sh:78"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Plugin copy of the read tracker can leave a torn record and nothing ever trims the log",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "plugins/superclaude/hooks/scripts/freshness-post-read.sh",
+      "line": 42,
+      "line_range_end": 45,
+      "evidence": "jq -nc --arg ts \"$NOW_ISO\" --argjson tu \"$NOW_UNIX\" --arg sid \"$SESSION_ID\" \\",
+      "why": "The plugin copy streams jq output straight into reads.jsonl, so an interrupted write (for example a full disk) leaves a partial line with no newline and the next append joins onto it. The source builds the whole line first and writes it with one printf. The plugin copy of freshness-session-start.sh also lacks the start-up compaction that drops corrupt lines and trims to seven days, so the file grows without bound and, together with the plugin edit gate, one bad line keeps blocking edits. Graded medium and not higher because the plugin copy is not the path 'superclaude install' uses.",
+      "recommendation": "Copy the source versions of freshness-post-read.sh, freshness-file-changed.sh and freshness-session-start.sh into the plugin folder.",
+      "cross_references": [
+        "plugins/superclaude/hooks/scripts/freshness-session-start.sh:19",
+        "plugins/superclaude/hooks/scripts/freshness-file-changed.sh:37"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Plugin copy of the subagent counter builds a file path from an unchecked session id",
+      "category": "security",
+      "severity": "medium",
+      "file": "plugins/superclaude/hooks/scripts/freshness-subagent-start.sh",
+      "line": 11,
+      "line_range_end": 23,
+      "evidence": "BG_FILE=\"$STATE_DIR/bg-agents/$SESSION_ID.txt\"",
+      "why": "session_id is read from the hook input with jq and placed in a path with no check, then the script writes to that path and to '<path>.lock'. A session id that contains '../' makes the hook create or overwrite a file outside ~/.claude/state/bg-agents. The source copy rejects any id with characters outside A-Z, a-z, 0-9, dot, underscore and hyphen; the plugin copy never got that guard, and it also blocks on flock with no time limit where the source waits 0.2 seconds. The id normally comes from Claude Code itself, so this is a missing hardening step, not a known exploit.",
+      "recommendation": "Copy src/superclaude/hooks/scripts/freshness-subagent-start.sh over the plugin file, and apply the same id check in the other plugin freshness scripts that build per-session paths.",
+      "cross_references": [
+        "src/superclaude/hooks/scripts/freshness-subagent-start.sh:16",
+        "plugins/superclaude/hooks/scripts/freshness-pre-edit.sh:39",
+        "plugins/superclaude/hooks/scripts/freshness-post-read.sh:31"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Plugin agent copies miss the tool policy and safety line added in the source",
+      "category": "docs",
+      "severity": "low",
+      "file": "plugins/superclaude/agents/deep-research.md",
+      "line": 16,
+      "line_range_end": null,
+      "evidence": "- Execute searches in parallel using approved tools (Tavily, WebFetch, Context7, Sequential).",
+      "why": "The source deep-research agent has a tools list and a rule to use the Tavily server first and fall back to WebSearch and WebFetch; the plugin copy (35 lines against 92) has neither and still names a 'Sequential' tool. deep-research-agent.md is 59 lines behind in the same way, and ten persona agents (backend-architect, performance-engineer, python-expert, quality-engineer, refactoring-expert, root-cause-analyst, security-engineer, self-review, system-architect, technical-writer) lack the one line that limits codegraph use to a fresh index. src/superclaude/agents/README.md tells editors to copy every agent change to the plugin when a copy exists, and that was not done.",
+      "recommendation": "Copy the 13 differing agent files from src/superclaude/agents/ to plugins/superclaude/agents/ and shrink the drift list.",
+      "cross_references": [
+        "plugins/superclaude/agents/backend-architect.md:1",
+        "plugins/superclaude/agents/deep-research-agent.md:1",
+        "src/superclaude/agents/README.md:12"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Thirteen plugin commands are old versions, five untouched since May",
+      "category": "docs",
+      "severity": "low",
+      "file": "plugins/superclaude/commands/troubleshoot.md",
+      "line": 3,
+      "line_range_end": null,
+      "evidence": "description: \"Diagnose and resolve issues in code, builds, deployments, and system behavior\"",
+      "why": "The plugin troubleshoot command is 100 lines and has no skill hand-off, while the source is 226 lines and hands off to sc-troubleshoot-protocol, so the two give different behaviour under the same command name. analyze, design, document and test were also last changed on 2026-05-22 in the plugin and months later in the source; brainstorm, business-panel, cleanup, explain, reflect, research, spec-panel and task differ too. Only six commands are held equal by a test.",
+      "recommendation": "Refresh the 13 commands from src/superclaude/commands/ or delete the ones the plugin is not meant to carry; keep the one deliberate difference in spec-panel.md.",
+      "cross_references": [
+        "src/superclaude/commands/troubleshoot.md:84",
+        "src/superclaude/commands/README.md:9",
+        "docs/testing/release/plugin-drift.md:11"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Command name cleanup script cannot find its project root and always exits 1",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "plugins/superclaude/scripts/clean_command_names.py",
+      "line": 38,
+      "line_range_end": 42,
+      "evidence": "if (current_dir / \"plugin.json\").exists():",
+      "why": "The script looks for a file named plugin.json in plugins/superclaude, plugins and the repository root. The only tracked manifest is .claude-plugin/plugin.json, so none of the three folders matches and the script raises FileNotFoundError and returns 1 on every run. Even with a root found, it would process '<root>/commands', which at the repository root is the stale sc-*.md folder and not plugins/superclaude/commands.",
+      "recommendation": "Delete the script (nothing calls it) or make it take the commands folder as an argument.",
+      "cross_references": [
+        ".claude-plugin/plugin.json:1",
+        "plugins/superclaude/scripts/clean_command_names.py:141"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Cleanup script removes every line that starts with name:, not only the frontmatter one",
+      "category": "correctness",
+      "severity": "low",
+      "file": "plugins/superclaude/scripts/clean_command_names.py",
+      "line": 57,
+      "line_range_end": 64,
+      "evidence": "name_pattern = re.compile(r\"^\\s*name\\s*:\\s*.*$\", re.MULTILINE | re.IGNORECASE)",
+      "why": "The docstring and the comment say the pattern removes the name attribute from the YAML frontmatter, but the pattern is applied to the whole file with MULTILINE. Any body line that begins with 'name:' (for example inside a YAML example in a command file) is deleted too, and the file is written back in place with no backup. Graded low because the root lookup failure above stops the script before it reaches this code in this repository.",
+      "recommendation": "Limit the substitution to the text between the first two '---' lines.",
+      "cross_references": [
+        "plugins/superclaude/scripts/clean_command_names.py:109"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Root agents and commands READMEs tell editors to edit the plugin copy first",
+      "category": "docs",
+      "severity": "medium",
+      "file": "agents/sc-README.md",
+      "line": 16,
+      "line_range_end": 20,
+      "evidence": "1. Edit files in `plugins/superclaude/agents/`",
+      "why": "Both root READMEs say the plugin folder is where edits are made and that src/superclaude is the copy ('Copy changes to src/superclaude/agents/'). The repository CLAUDE.md and src/superclaude/agents/README.md say the opposite: src/superclaude is the source of truth. A contributor who follows the root README edits a file that no installer reads and that a later copy from the source overwrites. The same file lists three agents and promises a change 'in v5.0' while the package is at 6.5.0.",
+      "recommendation": "Delete the two root READMEs or replace their text with a pointer to src/superclaude/agents/README.md and src/superclaude/commands/README.md.",
+      "cross_references": [
+        "commands/sc-README.md:16",
+        "src/superclaude/agents/README.md:7",
+        "CLAUDE.md:120"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Three root agent files have no source file any more",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "agents/sc-business-panel-experts.md",
+      "line": 2,
+      "line_range_end": null,
+      "evidence": "name: sc-business-panel-experts",
+      "why": "docs/developer-guide/agent-dispositions.md records that business-panel-experts, frontend-architect and learning-guide were removed by issue 1188 together with their plugin copies. The root copies agents/sc-business-panel-experts.md, agents/sc-frontend-architect.md and agents/sc-learning-guide.md were left behind and have no file in src/superclaude/agents/ or plugins/superclaude/agents/.",
+      "recommendation": "Remove the three root files after checking the two tests that name root agent paths.",
+      "cross_references": [
+        "agents/sc-frontend-architect.md:1",
+        "agents/sc-learning-guide.md:1",
+        "docs/developer-guide/agent-dispositions.md:26"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Root commands, agents and skills folders are a stale third copy that a root plugin manifest still exposes",
+      "category": "architecture",
+      "severity": "medium",
+      "file": "commands/sc-recommend.md",
+      "line": 2,
+      "line_range_end": null,
+      "evidence": "name: sc:recommend",
+      "why": "All 20 root command files, all 18 root agent files that still have a source file, and skills/confidence-check/SKILL.md differ from src/superclaude. The gaps are large: commands/sc-recommend.md has 999 lines against 154 in the source, commands/sc-pm.md 591 against 112, commands/sc-reflect.md 87 against 315. .claude-plugin/plugin.json at the repository root (name 'sc', version 4.3.0) makes the repository root loadable as a plugin, so anyone who adds it gets these old commands. No Makefile target, sync step or drift list covers the root folders; only three tests pin single lines in four of the files.",
+      "recommendation": "Delete the root agents, commands and skills folders and the root manifest, or add them to the same drift baseline as plugins/superclaude so the state is at least recorded.",
+      "cross_references": [
+        ".claude-plugin/plugin.json:3",
+        "commands/sc-pm.md:2",
+        "tests/commands/test_help_text_fixes.py:17"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "README test command points at a folder that does not exist",
+      "category": "docs",
+      "severity": "medium",
+      "file": "README.md",
+      "line": 124,
+      "line_range_end": null,
+      "evidence": "uv run pytest tests/pm_agent/ -v",
+      "why": "There is no tests/pm_agent folder; the confidence tests live in tests/unit/ (for example tests/unit/test_confidence.py). A new contributor who copies the 'Run tests' block gets a pytest 'file or directory not found' error on the second line.",
+      "recommendation": "Replace the line with a path that exists, for example 'uv run pytest tests/unit/test_confidence.py -v'.",
+      "cross_references": [
+        "docs/generated/contributor-knowledge-base/contributor-workflow.md:22",
+        "docs/developer-guide/technical-architecture.md:637"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Security policy sends vulnerability reports and questions to the upstream project",
+      "category": "docs",
+      "severity": "medium",
+      "file": "SECURITY.md",
+      "line": 711,
+      "line_range_end": 733,
+      "evidence": "- **Security Advisories**: <https://github.com/SuperClaude-Org/SuperClaude_Framework/security/advisories>",
+      "why": "The repository CLAUDE.md forbids any issue, comment or other interaction on the upstream repository, and this fork is private. SECURITY.md names the upstream advisories page (line 711), the upstream discussions page (line 733) and, at lines 16 and 20, the personal mailbox of an upstream author as the only reporting contacts. A reader who follows the policy discloses a weakness in private fork code to people outside the fork, and the fork's own maintainers never hear of it.",
+      "recommendation": "Replace the contacts with the fork's own private reporting channel (for example private vulnerability reporting on IronbellyOrg/IronClaude) and remove the upstream links.",
+      "cross_references": [
+        "SECURITY.md:16",
+        "SECURITY.md:733",
+        "SECURITY.md:871",
+        "CLAUDE.md:41"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Security policy describes version 4.1.5 and a command that does not exist",
+      "category": "docs",
+      "severity": "low",
+      "file": "SECURITY.md",
+      "line": 842,
+      "line_range_end": null,
+      "evidence": "**Version**: 4.1.5 (Updated for v4 architectural changes)",
+      "why": "The package is at 6.5.0 (pyproject.toml line 7), yet the policy says it was last updated in December 2024 for version 4.1.5 and its supported-versions table at line 178 lists 4.1.x as current. Line 48 tells reporters to run 'SuperClaude --version'; the installed command is the lower-case 'superclaude' (pyproject.toml line 66), so on Linux the documented command is not found.",
+      "recommendation": "Update the version table and footer to the 6.x line and change the command to 'superclaude --version'.",
+      "cross_references": [
+        "SECURITY.md:48",
+        "SECURITY.md:178",
+        "pyproject.toml:66"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Security policy links to documentation paths that do not exist",
+      "category": "docs",
+      "severity": "low",
+      "file": "SECURITY.md",
+      "line": 773,
+      "line_range_end": 794,
+      "evidence": "- [Quick Start Practices Guide](docs/Reference/quick-start-practices.md) - Security-focused usage patterns",
+      "why": "Nine links use the folder names docs/Reference, docs/Developer-Guide and docs/User-Guide. The real folders are lower case (docs/reference, docs/developer-guide, docs/user-guide), so the links are dead on a case-sensitive file system and on GitHub. quick-start-practices.md does not exist under either spelling.",
+      "recommendation": "Lower-case the folder names and drop or replace the two links to quick-start-practices.md.",
+      "cross_references": [
+        "SECURITY.md:735",
+        "SECURITY.md:774",
+        "SECURITY.md:780",
+        "SECURITY.md:787"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Security policy names PyPI and npm as official download sources, the README says PyPI is a different product",
+      "category": "docs",
+      "severity": "low",
+      "file": "SECURITY.md",
+      "line": 400,
+      "line_range_end": null,
+      "evidence": "- Download SuperClaude only from official sources (PyPI, npm, GitHub releases)",
+      "why": "README.md line 57 states that the 'superclaude' package on PyPI is the upstream framework and not this project, and that the package must be installed from this repository. A user who follows the security advice installs a different code base while believing it is the safe choice.",
+      "recommendation": "Change the line to name only the IronbellyOrg/IronClaude repository as the source.",
+      "cross_references": [
+        "README.md:57",
+        "docs/developer-guide/release-procedure.md:277"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Canonical eval validation sequence starts with a make target that does not exist",
+      "category": "docs",
+      "severity": "medium",
+      "file": "docs/eval/validation-commands.md",
+      "line": 175,
+      "line_range_end": null,
+      "evidence": "make dev",
+      "why": "The Makefile has no 'dev' target (its install target is 'install'), so the first step of the document's copy-and-run block fails with 'No rule to make target dev'. The document calls itself the canonical sequence an operator or CI must run.",
+      "recommendation": "Change the line to 'make install'.",
+      "cross_references": [
+        "Makefile:6",
+        "docs/generated/contributor-knowledge-base/contributor-workflow.md:32"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Generated contributor guide lists a missing make target and a missing test folder",
+      "category": "docs",
+      "severity": "low",
+      "file": "docs/generated/contributor-knowledge-base/contributor-workflow.md",
+      "line": 32,
+      "line_range_end": 40,
+      "evidence": "make dev",
+      "why": "The 'Setup and verification' block tells the reader to run 'make dev', which the Makefile does not define, and lines 22 and 40 use 'uv run pytest tests/pm_agent/ -v' although tests/pm_agent does not exist. The page says its sources are the Makefile and CLAUDE.md, and neither contains these.",
+      "recommendation": "Replace 'make dev' with 'make install' and the pytest path with one that exists, or regenerate the page.",
+      "cross_references": [
+        "docs/generated/contributor-knowledge-base/contributor-workflow.md:22",
+        "docs/generated/contributor-knowledge-base/contributor-workflow.md:40",
+        "Makefile:1"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Agent disposition table still marks two removed agents as kept",
+      "category": "docs",
+      "severity": "low",
+      "file": "docs/developer-guide/agent-dispositions.md",
+      "line": 40,
+      "line_range_end": 42,
+      "evidence": "| issue-judge-t1 | keep | Tier 1 judge of related issues for /sc:issue --create; it is named by 4 callers and no defect is tracked. | `skills/sc-issue-protocol/SKILL.md`, `skills/sc-issue-protocol/refs/create.md`, `skills/sc-issue-protocol/refs/tiers.md`, `skills/sc-issue-protocol/templates/related-issues.md` | 5: `tests/agents/test_agent_frontmatter_policy.py`, `tests/skills/test_issue_judge_agents.py`, `tests/skills/test_issue_protocol.py` ... | no |",
+      "why": "README.md line 75 says release 6.5.0 removed the agents issue-judge-t1 and issue-judge-t3, and src/superclaude/agents/ holds only issue-judge-t2.md. The table rows at lines 40 and 42 still say 'keep' for both, and the opening paragraph's count of 46 agents does not match the 58 agent files now in the source folder.",
+      "recommendation": "Mark the two rows as removed with the release that removed them and correct the count in the first paragraph.",
+      "cross_references": [
+        "README.md:75",
+        "docs/developer-guide/agent-dispositions.md:3"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Project index is a 4.3.5 snapshot that contradicts itself and the code",
+      "category": "docs",
+      "severity": "low",
+      "file": "PROJECT_INDEX.md",
+      "line": 36,
+      "line_range_end": 81,
+      "evidence": "- Groups: `eval`, `swarm`, `recommend`, `init-lite`, `reflect`",
+      "why": "src/superclaude/cli/main.py registers 16 groups; the index lists five. The index says the package is version 4.3.5 (it is 6.5.0), gives '36 skill packages' at line 16 and 'Skills (26)' at line 73, names a cli/prd/ subpackage that does not exist, and lists uv.lock, which is not tracked. PROJECT_INDEX.json carries the same numbers. README.md line 225 warns that the file is old, but the file itself carries no such warning.",
+      "recommendation": "Regenerate both index files or delete them; if kept, put the 'old snapshot' warning at the top of the files themselves.",
+      "cross_references": [
+        "PROJECT_INDEX.md:4",
+        "PROJECT_INDEX.md:73",
+        "PROJECT_INDEX.json:5",
+        "src/superclaude/cli/main.py:570"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "CLAUDE.md says make install includes ruff, but it does not install ruff",
+      "category": "docs",
+      "severity": "low",
+      "file": "CLAUDE.md",
+      "line": 109,
+      "line_range_end": null,
+      "evidence": "make install       # editable install with dev dependencies (ruff included)",
+      "why": "make install runs 'uv pip install -e \".[dev]\"' (Makefile line 8) and the dev extras in pyproject.toml lines 46-51 are pytest-cov, pytest-benchmark, scipy and mypy. Ruff is run through scripts/ruff.sh, which downloads the pinned version with uvx at call time. CONTRIBUTING.md line 52 already says a bare 'ruff' or 'uv run ruff' is not a supported gate, so the comment misleads a reader into expecting ruff in the environment.",
+      "recommendation": "Drop '(ruff included)' or replace it with 'ruff runs through scripts/ruff.sh'.",
+      "cross_references": [
+        "Makefile:8",
+        "pyproject.toml:46",
+        "CONTRIBUTING.md:52"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Memory documents show bare python and pip commands that the repository rules forbid",
+      "category": "docs",
+      "severity": "low",
+      "file": "docs/memory/WORKFLOW_METRICS_SCHEMA.md",
+      "line": 203,
+      "line_range_end": 217,
+      "evidence": "python scripts/analyze_workflow_metrics.py --period week",
+      "why": "The repository CLAUDE.md says never to run 'python script.py', 'python -m' or 'pip install' directly, and a hook (block-bare-python.sh) rejects such calls. This file, docs/memory/last_session.md (lines 102, 103, 119) and docs/memory/next_actions.md (lines 22, 25, 27, 92, 131) present those forms as the commands to run.",
+      "recommendation": "Rewrite the examples as 'uv run python scripts/...' and 'uv pip install ...', or mark the three files as historical records.",
+      "cross_references": [
+        "docs/memory/last_session.md:102",
+        "docs/memory/next_actions.md:22",
+        "CLAUDE.md:7"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A blocked task file from June sits at the repository root, assigned to a removed agent",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "POST-REFLECT-TASK.md",
+      "line": 11,
+      "line_range_end": null,
+      "evidence": "assigned_to: \"rf-task-executor\"",
+      "why": "The file is a 650-line task list with status Blocked (line 6), 90 checked and 20 unchecked items, last changed on 2026-06-25. Its assignee, the agent rf-task-executor, was removed (docs/developer-guide/agent-dispositions.md), and the task folder it reads from under .dev/tasks/to-do/ no longer exists. Task files belong under .dev/tasks/ by the repository rules; the only thing that names this root file is one test fixture string.",
+      "recommendation": "Move the file to .dev/tasks/archive/ (updating tests/review/test_review_card_convert.py line 338 if the path matters there) or delete it.",
+      "cross_references": [
+        "POST-REFLECT-TASK.md:6",
+        "tests/review/test_review_card_convert.py:338"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "The plugin copy is a recorded, hand-kept stale mirror that still ships in the wheel",
+      "category": "architecture",
+      "severity": "medium",
+      "affected_files": [
+        "plugins/superclaude/hooks/hooks.json",
+        "plugins/superclaude/hooks/scripts/freshness-user-prompt.sh",
+        "plugins/superclaude/core/RESEARCH_CONFIG.md",
+        "plugins/superclaude/core/BUSINESS_PANEL_EXAMPLES.md",
+        "plugins/superclaude/mcp/MCP_Tavily.md",
+        "plugins/superclaude/examples/deep_research_workflows.md",
+        "docs/testing/release/plugin-drift.md",
+        "docs/developer-guide/plugin-mirror.md",
+        "pyproject.toml"
+      ],
+      "why": "48 of the plugin files that have a source twin differ from it; the list in docs/testing/release/plugin-drift.md matches today's tree exactly and a test freezes it, so the drift is known and deliberate. The plugin also lacks 24 commands, 30 skills, 38 agents and 7 hook scripts that the source has. pyproject.toml lines 77 and 82 still pack the whole plugins folder into the wheel, and 'make build-plugin' cannot run because plugins/superclaude/manifest/ does not exist (the Makefile help text says so). The mirror therefore costs upkeep (six commands, seven hook scripts and one skill must be copied by hand on every change) while no working path delivers it to a user.",
+      "recommendation": "Decide whether the plugin install path is still wanted. If not, delete plugins/superclaude apart from what tests need and drop it from the wheel; if yes, generate it from src/superclaude in the build so no hand copy is needed.",
+      "confidence": "high"
+    },
+    {
+      "title": "Four tracked files give four different version numbers",
+      "category": "docs",
+      "severity": "low",
+      "affected_files": [
+        "pyproject.toml",
+        ".claude-plugin/plugin.json",
+        "VERSION",
+        "src/superclaude/__version__.py"
+      ],
+      "why": "pyproject.toml and src/superclaude/__init__.py say 6.5.0, .claude-plugin/plugin.json says 4.3.0, the root VERSION file says 3.7 and src/superclaude/__version__.py says 0.4.0. scripts/build_superclaude_plugin.py line 25 would stamp a built plugin with the VERSION file value, 3.7. Three of these files are outside this chunk; they are listed because the plugin manifest depends on them.",
+      "recommendation": "Keep one source for the version and delete or generate the others.",
+      "confidence": "high"
+    },
+    {
+      "title": "Current documentation matched the command line program in every scripted check",
+      "category": "docs",
+      "severity": "nit",
+      "affected_files": [
+        "docs/user-guide/cli-groups.md",
+        "docs/getting-started/installation.md",
+        "docs/getting-started/upgrading.md"
+      ],
+      "why": "Every 'superclaude <group> <subcommand>' pair and every '--option' found in docs/user-guide, docs/getting-started, docs/reference, docs/developer-guide, docs/guides, docs/swarm, docs/eval, docs/mcp, README.md and CONTRIBUTING.md was looked up in src/superclaude/cli. All were found, apart from names the documents themselves mark as removed (for example 'superclaude mcp --uninstall' and 'superclaude uninstall'). Mentions of removed groups (sprint, roadmap, prd, cli-portify, tasklist, cleanup-audit) occur only in release notes, the changelog and the per-release test records under docs/testing, which are history. The check was a text search, so an option that exists on one subcommand but is documented on another would not be caught.",
+      "recommendation": "No action; recorded so the reader knows what the search covered.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "plugins/superclaude/hooks/hooks.json",
+      "plugins/superclaude/hooks/scripts/freshness-subagent-start.sh",
+      "plugins/superclaude/hooks/scripts/freshness-pre-edit.sh",
+      "plugins/superclaude/hooks/scripts/freshness-post-read.sh",
+      "plugins/superclaude/hooks/scripts/freshness-file-changed.sh",
+      "plugins/superclaude/hooks/scripts/freshness-session-start.sh",
+      "plugins/superclaude/scripts/clean_command_names.py",
+      "plugins/superclaude/scripts/session-init.sh",
+      "plugins/superclaude/__init__.py",
+      "agents/sc-README.md",
+      "commands/sc-README.md",
+      "README.md",
+      "CONTRIBUTING.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "PROJECT_INDEX.md",
+      "docs/developer-guide/plugin-mirror.md",
+      ".claude-plugin/plugin.json",
+      "Makefile",
+      "pyproject.toml",
+      "scripts/build_superclaude_plugin.py"
+    ],
+    "files_skimmed": [
+      "SECURITY.md",
+      "KNOWLEDGE.md",
+      "PROJECT_INDEX.json",
+      "POST-REFLECT-TASK.md",
+      "docs/testing/release/plugin-drift.md",
+      "docs/generated/contributor-knowledge-base/contributor-workflow.md",
+      "docs/eval/validation-commands.md",
+      "docs/developer-guide/agent-dispositions.md",
+      "docs/swarm/rollback-procedure.md",
+      "docs/developer-guide/git-standards-protocols.md",
+      "plugins/superclaude/hooks/scripts/freshness-user-prompt.sh",
+      "plugins/superclaude/agents/deep-research.md",
+      "plugins/superclaude/commands/brainstorm.md",
+      "plugins/superclaude/commands/troubleshoot.md",
+      "plugins/superclaude/skills/confidence-check/confidence.ts",
+      "src/superclaude/cli/main.py",
+      "src/superclaude/cli/install_commands.py",
+      "src/superclaude/commands/README.md",
+      "src/superclaude/agents/README.md"
+    ],
+    "files_not_read": [
+      "CHANGELOG.md",
+      "docs/** (all files not named above: about 325 files, searched with grep only)",
+      "plugins/superclaude/** (all files not named above: compared with their source twin by cmp and diff, not read; the 100 files that are byte-equal to src/superclaude belong to the source chunk)",
+      "agents/sc-*.md, commands/sc-*.md, skills/confidence-check/* (compared by cmp and line count against src/superclaude, not read)"
+    ],
+    "notes": "The chunk was far too large to read, so the work was by proof. Mirrors: every plugin file was compared with its source twin (diff -rq, cmp, and a diff of the hook scripts, hooks.json and several agents); the root agents, commands and skills folders were compared by cmp and line count only, so their content was not reviewed for defects. Docs: searched for make targets, 'superclaude' subcommands and options, repository file paths, bare python and pip, pull request and git instructions, and upstream references, then verified hits against the Makefile, pyproject.toml and src/superclaude/cli/main.py; only user-facing and developer folders were checked for paths, while docs/testing, docs/releases, docs/designs and docs/memory were treated as history and only sampled. Options were verified by text search over src/superclaude/cli and src/superclaude/skills, not per subcommand. No command was run to confirm a failure (no make, no pytest, no superclaude); every 'fails' statement is read from source. Secrets: a pattern search over the whole chunk found only ordinary hyphenated words; no secret was found. Not verified: whether 'superclaude update' really skips codegraph as README says, the content of CHANGELOG.md, and any claim inside the 135 files under docs/testing. Deviation from the brief: one doc-option check wrote two temporary files under /tmp and removed them in the same command; nothing else was written outside the result file."
+  }
+}

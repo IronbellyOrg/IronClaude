@@ -1,0 +1,376 @@
+{
+  "chunk": "cli-issue",
+  "findings": [
+    {
+      "title": "The sweep picks a repository's config by its Orca name only and never checks that the config belongs to that repository",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/issue_watch/dispatch.py",
+      "line": 424,
+      "line_range_end": 486,
+      "evidence": "config_path = _config_path(base, repo.name)",
+      "why": "The config file is looked up as issue-watch.d/<Orca repo name>.json, and from then on only the config's own repo and worktree are used (the pre-checks and the child). The repository's real origin (repo.slug) is never compared with the config's repo key. Two Orca repositories with the same name, or a new repository that reuses the name of a removed one, are both served by the first one's config: the child runs twice for the first repository, the second is never watched, and the report still prints it as ran. The name pattern check lives only in ensure_config, on the path where the file does not exist yet, so a name from the Orca list that holds a slash or dot-dot and points at an existing JSON file is used as a config path without that check.",
+      "recommendation": "After loading the config, skip the repository with a closed reason when config.repo does not equal repo.slug (ignoring case), and apply the generate._NAME check before building the config path.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/dispatch.py:206",
+        "src/superclaude/cli/issue_watch/dispatch.py:298",
+        "src/superclaude/cli/issue_watch/generate.py:178",
+        "src/superclaude/cli/issue_watch/repos.py:87"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "reset --rate-limit says the rate limit is cleared but the sweep's own wait file still blocks every repository",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/cli/issue_watch/cli.py",
+      "line": 423,
+      "line_range_end": 424,
+      "evidence": "_save(store, record.reset_rate_limit(doc))",
+      "why": "The verb clears next_permitted_at in one repository's dispatch.json and prints 'rate limit cleared'. The run-all sweep keeps a second copy of the wait in account-rate-wait.json and returns before listing any repository while that time is in the future. Nothing ever deletes or shortens that file, so after an operator reset the sweep still starts no child for up to an hour.",
+      "recommendation": "Have reset --rate-limit also remove the sweep's account-rate-wait.json (or have the sweep ignore a wait file when the store that set it no longer holds a wait), or say in the printed line that the sweep wait is separate.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/dispatch.py:380",
+        "src/superclaude/cli/issue_watch/dispatch.py:262",
+        "src/superclaude/cli/issue_watch/cli.py:519"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The one-hour clamp wait is turned into an account-wide wait one sweep later, against the comment that says it writes nothing",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/issue_watch/dispatch.py",
+      "line": 488,
+      "line_range_end": 493,
+      "evidence": "if child.reason == \"rate_limited\":",
+      "why": "The comment on the next line says only a plain rate_limited child writes the account wait and that the 3600 second clamp (rate_limit_clamped) writes nothing. But the clamp saves next_permitted_at in that repository's store, and on the next sweep the same child stops in the cycle's load step with the plain reason rate_limited. The sweep then reads the clamped time from the store and writes it to account-rate-wait.json, so a wait of unknown length for one repository stops every repository for the rest of the hour.",
+      "recommendation": "Decide which behaviour is wanted. To keep the clamp local, write the account wait only when the child's cycle read a real Retry-After or reset header this cycle (for example a distinct reason for the stored-wait stop in cycle._load).",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/cycle.py:1354",
+        "src/superclaude/cli/issue_watch/cycle.py:1194",
+        "src/superclaude/cli/issue_watch/dispatch.py:275"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A failed record write after the start intent is created leaves the handoff with no way forward",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/cli/issue_pipeline/handoff.py",
+      "line": 648,
+      "line_range_end": 657,
+      "evidence": "if not create_start_intent(base, hid):",
+      "why": "mark() creates the start-intent file first and rewrites the record second. If the rewrite fails (disk full, I/O error) the function returns failed write-failed, the record still says handed-off, and the intent file stays because nothing in the module ever removes one. Every later mark to start-reserved then returns blocked intent-exists, so the one start is used up without a worker having started. The comment three lines above says a refused mark never burns the one start, which holds for refusals only, not for this failure.",
+      "recommendation": "On a failed rewrite directly after this call created the intent, remove that intent again under the same lock (it is known to be this call's own), or accept an existing intent whose record is still handed-off at the same revision as a resume.",
+      "cross_references": [
+        "src/superclaude/cli/issue_pipeline/handoff.py:645",
+        "src/superclaude/cli/issue_pipeline/handoff.py:545",
+        "src/superclaude/cli/issue_pipeline/handoff.py:655"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Launch replies are searched and parsed in stderr, but the runner keeps only the first 500 bytes of stderr",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_watch/launch.py",
+      "line": 530,
+      "line_range_end": 536,
+      "evidence": "for text in (result.stdout, result.stderr):",
+      "why": "_unknown_id parses stderr as a JSON object to recover the operation id, and outcome_of looks for the lost-reply code and the local-refusal sentence in stderr. runner._cap_stderr cuts stderr to 500 bytes before the result reaches this module. A JSON error reply longer than 500 bytes on stderr can never parse, and a marker text after byte 500 is not seen, so the id is lost or a local refusal is recorded as a plain unknown launch that needs a manual reset.",
+      "recommendation": "Give the launcher an uncapped (or much larger) stderr for the launch call, or state in launch.py that only stdout is reliable and drop the stderr JSON path.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/runner.py:63",
+        "src/superclaude/cli/issue_watch/launch.py:564",
+        "src/superclaude/cli/issue_watch/launch.py:566"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "One old same-second pair of approval and label events blocks an issue's approval for good",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_watch/predicates.py",
+      "line": 388,
+      "line_range_end": 391,
+      "evidence": "if on_seconds & {_second(e.created_at) for e in appr_off} or on_seconds & {",
+      "why": "The check compares the seconds of every approval-on event in the whole history with every approval-off and every trigger-label event. If any approval-on event ever shared a second with one of those (a script that sets the Approved field and the trigger label together, or a quick Yes then No), the result is events_incomplete on every later cycle. A later, clean approval does not help, because the old event stays in the history.",
+      "recommendation": "Apply the same-second test only to the newest approval-on event (the one that would be accepted), not to all of them.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/predicates.py:394",
+        "src/superclaude/cli/issue_watch/github.py:1317"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Two separate parsers of next-steps.md accept different step lines",
+      "category": "architecture",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_pipeline/stage_steps.py",
+      "line": 102,
+      "line_range_end": 118,
+      "evidence": "ticked = _BACKTICKED.search(match.group(2))",
+      "why": "stage_steps (the steps-check verb) takes the first backtick span anywhere on a numbered line, ignores lines such as '3a.', and its Stage and Level patterns keep a trailing carriage return. route_floor (handoff-create and route-floor check) needs the span directly after the number, reports '3a.' as unparsed-step, and strips carriage returns. A file such as '1. Run `/sc:workflow ...`' passes steps-check and is then refused by handoff-create as route-floor, and a file with Windows line ends fails steps-check with a stage mismatch. The append-step pattern is also written twice with different rules (quotes, placeholders).",
+      "recommendation": "Keep one step parser and one append pattern (for example in route_floor, which imports nothing from the GitHub code) and have stage_steps use it.",
+      "cross_references": [
+        "src/superclaude/cli/issue_pipeline/stage_steps.py:66",
+        "src/superclaude/cli/issue_pipeline/stage_steps.py:59",
+        "src/superclaude/cli/issue_pipeline/route_floor.py:90",
+        "src/superclaude/cli/issue_pipeline/route_floor.py:187",
+        "src/superclaude/cli/issue_pipeline/route_floor.py:69"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "claim-status reports the launch account from the policy before the signed-in account was added",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_pipeline/claim_status.py",
+      "line": 202,
+      "line_range_end": null,
+      "evidence": "launch_account_known=bool(inputs.policy.launch_ids),",
+      "why": "Line 158 builds policy with the signed-in account added, and the approval is judged with that policy, but the printed launch_account line reads inputs.policy, the one from before. stage-status prints the same field from the updated policy. For a config with no approvers file and no owner_account_id, claim-status prints 'launch_account: unknown' and stage-status prints 'known' for the same issue.",
+      "recommendation": "Use the local policy variable here, as stage-status does, or document why the two verbs differ.",
+      "cross_references": [
+        "src/superclaude/cli/issue_pipeline/claim_status.py:158",
+        "src/superclaude/cli/issue_pipeline/cli.py:834"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A handoff verb that ends blocked, failed or in conflict still exits 0",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_pipeline/cli.py",
+      "line": 61,
+      "line_range_end": null,
+      "evidence": "click.echo(json.dumps(result, sort_keys=True))",
+      "why": "handoff.create and handoff.mark return a result object for 'blocked' (handoff-open, intent-exists), 'failed' (write-failed) and 'conflict' instead of raising, and _run_record prints it and returns normally. A caller that checks only the exit code reads a failed disk write or a lost revision race as success; the complete and advance verbs in the same file exit 1 for their failed words.",
+      "recommendation": "Exit non-zero when the result status is failed, blocked or conflict (the JSON line can stay as it is).",
+      "cross_references": [
+        "src/superclaude/cli/issue_pipeline/handoff.py:447",
+        "src/superclaude/cli/issue_pipeline/handoff.py:618",
+        "src/superclaude/cli/issue_pipeline/handoff.py:653",
+        "src/superclaude/cli/issue_pipeline/cli.py:647"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A blocked or failed handoff with no claim start time gets a new id on every retry",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_pipeline/cli.py",
+      "line": 325,
+      "line_range_end": null,
+      "evidence": "\"started_at\": claim_started_at or approval_record._now(),",
+      "why": "The handoff id is a hash that includes the claim start time. When --claim-started-at is left out (allowed for blocked and failed outcomes) the current time is used, so a retry of the same command one second later computes a different id. handoff.create promises 'already' for an identical retry, but here the retry finds the first record under another id and returns blocked handoff-open.",
+      "recommendation": "Require --claim-started-at for every outcome, or derive the fallback from something stable for the claim.",
+      "cross_references": [
+        "src/superclaude/cli/issue_pipeline/handoff.py:116",
+        "src/superclaude/cli/issue_pipeline/handoff.py:441"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A dangling DISABLED symlink switches the watcher off while status says it is not disabled",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_watch/record.py",
+      "line": 581,
+      "line_range_end": 583,
+      "evidence": "mtime = os.stat(self.state_dir / DISABLED_FILE).st_mtime",
+      "why": "disabled() uses lexists and its text says a dangling symlink counts, so every cycle stops as disabled. disabled_since() follows the link with os.stat, gets FileNotFoundError and returns None, so status prints 'disabled since: no'. Any other OSError here (for example permission denied) is not caught and makes status crash.",
+      "recommendation": "Use os.lstat (or os.stat with follow_symlinks=False) and catch OSError.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/record.py:576",
+        "src/superclaude/cli/issue_watch/cycle.py:2636"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "pending-list can end with a Python error instead of a closed refusal word",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_pipeline/discover.py",
+      "line": 424,
+      "line_range_end": null,
+      "evidence": "for name in sorted(os.listdir(root)):",
+      "why": "build() checks the worktrees root with lstat only. A root that is a real directory but cannot be listed (no read permission), or one removed between the check and this line, makes os.listdir raise OSError. Nothing catches it, so the verb that promises one JSON line or a closed refusal prints a traceback.",
+      "recommendation": "Catch OSError around the listing and raise Refused('worktrees-root-missing').",
+      "cross_references": [
+        "src/superclaude/cli/issue_pipeline/discover.py:462",
+        "src/superclaude/cli/issue_pipeline/cli.py:1118"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "github.py says the repository is a fixed literal, but every call takes a repo with IronClaude as the silent default",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_watch/github.py",
+      "line": 6,
+      "line_range_end": 7,
+      "evidence": "cursor, the trigger label and the login. The repository is the literal",
+      "why": "The module text says there are five caller values and that the repository is the literal REPO. In the code every argv builder and typed read takes a repo argument, validated by _repo_arg, and about twenty of them default to REPO. A caller that serves another repository and forgets the argument reads the issue of the same number in IronbellyOrg/IronClaude with no error; reads.py already removed the default for that reason.",
+      "recommendation": "Correct the module text and make repo a required keyword in the typed reads, as issue_pipeline/reads.py does.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/github.py:44",
+        "src/superclaude/cli/issue_watch/github.py:1445",
+        "src/superclaude/cli/issue_pipeline/reads.py:83"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The default worktrees folder is one user's home path",
+      "category": "anti-pattern",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_watch/generate.py",
+      "line": 39,
+      "line_range_end": null,
+      "evidence": "WORKTREES_DIR = \"/home/coder/workspaces/worktrees\"",
+      "why": "The config and state folders default to paths under the current user's home, but the worktrees folder is fixed to /home/coder. On a host with another user name, run-all without --worktrees-dir generates configs whose worktree does not exist, and the first run fails at the config step on every sweep.",
+      "recommendation": "Read the default from the central defaults file or an environment value, or fail with a clear message when the folder is absent.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/cli.py:621",
+        "src/superclaude/cli/issue_watch/generate.py:215"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Leftover approver-list code that nothing in the program uses",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/cli/issue_watch/generate.py",
+      "line": 94,
+      "line_range_end": 97,
+      "evidence": "def argv_user_id(login: str) -> list[str]:",
+      "why": "argv_user_id is called only from a test. In defaults.py the approver_logins key is still parsed and stored but no code reads it, and APPROVERS_DIR is referenced only by a test (APPROVERS_BRANCH by a script and tests). The comment in defaults.py says generation no longer uses the logins, so a reader of the defaults file is told that approvers are set there when they are not.",
+      "recommendation": "Remove argv_user_id and the unused constants, and either drop approver_logins or reject it with a message that approvers now come from repository roles.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/defaults.py:29",
+        "src/superclaude/cli/issue_watch/defaults.py:31",
+        "src/superclaude/cli/issue_watch/defaults.py:60"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The re-read text says 3 reserved calls; the constant is 4 and paging can need more",
+      "category": "docs",
+      "severity": "nit",
+      "file": "src/superclaude/cli/issue_watch/cycle.py",
+      "line": 1793,
+      "line_range_end": null,
+      "evidence": "\"\"\"FR-011: G7, G3' and G6' with the 3 reserved calls.",
+      "why": "The re-read makes four kinds of call (issue, label events, Approved field events, Project items) and RESERVED_CALLS is 4. Each paged read can also take more than one call, so an issue with more than 100 events cannot finish the re-read inside the reserve once the shared budget is used up.",
+      "recommendation": "Update the sentence to name the four calls and the paging limit.",
+      "cross_references": [
+        "src/superclaude/cli/issue_watch/github.py:56"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Modules reach into each other's private names",
+      "category": "coupling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/issue_pipeline/reads.py",
+        "src/superclaude/cli/issue_pipeline/handoff.py",
+        "src/superclaude/cli/issue_pipeline/cli.py",
+        "src/superclaude/cli/issue_watch/generate.py",
+        "src/superclaude/cli/issue_watch/dispatch.py",
+        "src/superclaude/cli/issue_watch/repo_init.py",
+        "src/superclaude/cli/issue_watch/cycle.py"
+      ],
+      "why": "reads.py imports eight underscore names from issue_watch.github, handoff.py imports _Guard, _now, _fsync_dir and four patterns from approval_record, the pipeline cli calls approval_record._now, generate and repo_init import github._repo_arg, dispatch imports generate._projects and cycle reads launch._ORCA_CLIS. A rename or behaviour change of any of these helpers breaks another package with no public contract to warn about it.",
+      "recommendation": "Give the shared helpers public names (or a small shared module) and import those.",
+      "confidence": "high"
+    },
+    {
+      "title": "The same identifier patterns are written many times with different rules",
+      "category": "anti-pattern",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/issue_watch/github.py",
+        "src/superclaude/cli/issue_watch/cycle.py",
+        "src/superclaude/cli/issue_watch/generate.py",
+        "src/superclaude/cli/issue_watch/defaults.py",
+        "src/superclaude/cli/issue_watch/repo_init.py",
+        "src/superclaude/cli/issue_pipeline/complete.py",
+        "src/superclaude/cli/issue_pipeline/handoff.py",
+        "src/superclaude/cli/issue_pipeline/approval_record.py",
+        "src/superclaude/cli/issue_pipeline/reads.py"
+      ],
+      "why": "The login pattern exists in at least six files, the owner/name pattern in four and the Project id pattern in four. They do not agree: github.valid_repo refuses a name of '.' or '..' and a leading dash, while handoff._REPO and approval_record._REPOSITORY accept '../..' and '-x/y'; complete._PROJECT_ID has no length limit while cycle._PROJECT_ID stops at 64. None of the login patterns accepts an underscore, which managed-enterprise logins contain, so such an account as the signed-in user ends the cycle as login_invalid and as a commenter makes the pipeline comment read unreadable.",
+      "recommendation": "Define each pattern once (predicates.py already serves as the import-free shared module) and import it everywhere.",
+      "confidence": "medium"
+    },
+    {
+      "title": "cycle.py holds six unrelated jobs in 3066 lines",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/issue_watch/cycle.py"
+      ],
+      "why": "One file holds the config loader, the approvers file and cache code, the roster report, the poll cycle, the status report, the service-level numbers and the shadow-run verdict. The pipeline cli, discover, defaults, dispatch and first_run all import it for different parts, so any change to the cycle loads and risks all of them.",
+      "recommendation": "Split out the config and approvers code and the three report functions into their own modules; keep the cycle class alone.",
+      "confidence": "high"
+    },
+    {
+      "title": "Small state files are written with a fixed temporary name and no flush to disk",
+      "category": "data-integrity",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/issue_watch/cycle.py",
+        "src/superclaude/cli/issue_watch/dispatch.py",
+        "src/superclaude/cli/issue_watch/first_run.py",
+        "src/superclaude/cli/issue_watch/generate.py"
+      ],
+      "why": "launch-prompts.json, rotation.json, account-rate-wait.json, the enabled config rewrite and the generated config are written to a fixed staging name and renamed without fsync, unlike dispatch.json and the approval rows. All run under a lock and most are best effort, so the practical risk is a lost or empty file after a power cut; for the enabled config that means a repository skipped as config_unreadable until a person repairs it. launch-prompts.json also grows by one entry per issue and is never pruned.",
+      "recommendation": "Use the existing write_prepared_bytes helper for these files, at least for the config rewrite in first_run._enable.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/cli/issue_pipeline/__init__.py",
+      "src/superclaude/cli/issue_pipeline/approval_line.py",
+      "src/superclaude/cli/issue_pipeline/approval_record.py",
+      "src/superclaude/cli/issue_pipeline/brief.py",
+      "src/superclaude/cli/issue_pipeline/claim_status.py",
+      "src/superclaude/cli/issue_pipeline/cli.py",
+      "src/superclaude/cli/issue_pipeline/complete.py",
+      "src/superclaude/cli/issue_pipeline/discover.py",
+      "src/superclaude/cli/issue_pipeline/handoff.py",
+      "src/superclaude/cli/issue_pipeline/plan_hash.py",
+      "src/superclaude/cli/issue_pipeline/reads.py",
+      "src/superclaude/cli/issue_pipeline/release.py",
+      "src/superclaude/cli/issue_pipeline/route_floor.py",
+      "src/superclaude/cli/issue_pipeline/stage_predicates.py",
+      "src/superclaude/cli/issue_pipeline/stage_steps.py",
+      "src/superclaude/cli/issue_pipeline/templates/worker-brief.txt",
+      "src/superclaude/cli/issue_watch/audit.py",
+      "src/superclaude/cli/issue_watch/cli.py",
+      "src/superclaude/cli/issue_watch/cycle.py",
+      "src/superclaude/cli/issue_watch/defaults.py",
+      "src/superclaude/cli/issue_watch/dispatch.py",
+      "src/superclaude/cli/issue_watch/first_run.py",
+      "src/superclaude/cli/issue_watch/generate.py",
+      "src/superclaude/cli/issue_watch/github.py",
+      "src/superclaude/cli/issue_watch/launch.py",
+      "src/superclaude/cli/issue_watch/predicates.py",
+      "src/superclaude/cli/issue_watch/record.py",
+      "src/superclaude/cli/issue_watch/repo_init.py",
+      "src/superclaude/cli/issue_watch/repos.py",
+      "src/superclaude/cli/issue_watch/runner.py"
+    ],
+    "files_skimmed": [],
+    "files_not_read": [
+      "src/superclaude/cli/issue_pipeline/__init__.py (5 lines, not opened; listed above only by size)",
+      "src/superclaude/cli/issue_watch/__init__.py (empty)"
+    ],
+    "notes": "Every finding comes from reading the code; no test was run and no gh or Orca command was called, so the real reply shapes of GitHub and Orca (which several comments in the code mark as unverified) were not checked. The tests under tests/issue_watch and tests/issue_pipeline were not read, so a finding may describe behaviour a test pins on purpose. Outside the chunk only swarm/atomic.py write_prepared_bytes was read (it creates its temporary file with mode 0600, so no finding there). The two __init__.py files were not opened: one is empty and the other has 5 lines; please treat issue_pipeline/__init__.py as not read rather than read fully. The semantic code search tool was not used. Whether two Orca repositories can share a name, and whether Orca writes launch errors to stderr, could not be confirmed from this code; those two findings carry medium confidence for that reason."
+  }
+}

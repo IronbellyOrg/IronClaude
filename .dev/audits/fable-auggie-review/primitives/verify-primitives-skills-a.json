@@ -1,0 +1,105 @@
+{
+  "chunk": "primitives-skills-a",
+  "verdicts": {
+    "primitives-skills-a#1": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "note": "src/superclaude/skills/sc-adversarial-protocol/SKILL.md:549-551 stops when --pipeline comes with --source or --generate, yet line 2545-2546 says a generate phase inherits its source from --source and its type from 'pipeline config'; the shorthand grammar (2252-2267) and the YAML schema (2323-2338, allowed fields id, type, agents, depends_on, config) have no place for either. The command's own example at src/superclaude/commands/adversarial.md:128-129 passes --pipeline with --source, which the guard rejects."
+    },
+    "primitives-skills-a#2": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "Mode A and B write variants to <output>/adversarial/variant-N-... (SKILL.md:61, 77, 374-376, 622-636) with an unnamed merged file, while routing reads <phase_id>/variant-*.md and <phase_id>/merged-output.md (2604-2619) and the executor says it runs Mode A/B with the phase folder as output (2584). The contradiction is real, but the pipeline section shows its own flat layout at 2564-2577 that matches the routing, so the 'finds 0 variants and stops' outcome only follows if the agent uses the Mode A/B layout; lowered for that reason."
+    },
+    "primitives-skills-a#3": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "note": "SKILL.md:442 and 460 define unresolved_conflicts as an integer count and 2723 stores 'integer', while 2085-2087 of the same file define it as list[string] of diff point IDs. The brainstorm caller expects a list at sc-brainstorm-protocol/refs/handoff-routing.md:111 and SKILL.md:355, and extracts the field at SKILL.md:302."
+    },
+    "primitives-skills-a#4": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "SKILL.md:1265 and 1282 list six categories including sufficiency_challenge; the table schema at 1310 lists five. Overstated in one point: the assembly steps at 1326-1332 validate field presence, Status and Severity only, not the Category value, so a sufficiency row is not actually rejected; it is a stale schema line."
+    },
+    "primitives-skills-a#5": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "SKILL.md:2800-2810 replaces opus, haiku, sonnet, claude, gpt, gemini case-insensitively, with 'Model name references in prose text' as a scan target, and the test at 2827-2829 wants zero matches in the merged output. The originals are kept (2818-2821) and only the copies given to compare phases are changed, but the merged result is built from those copies, so real subject-matter mentions are rewritten."
+    },
+    "primitives-skills-a#6": {
+      "verdict": "confirmed",
+      "severity": "nit",
+      "note": "SKILL.md:642-649 still reads 'Placeholder, variant generation handled in Phase 6 (T06.02)' and 'wired in Phase 6', while the real Mode B rules start at 2175-2187. The sc_roadmap_v2 integration block is at 2096-2113 and no roadmap command file exists under src/superclaude/commands (glob for roadmap* returned nothing)."
+    },
+    "primitives-skills-a#7": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "note": "sc-brainstorm-protocol/SKILL.md:232 and refs/agent-spec-builder.md:110 and 131 build model:persona:'instruction' in single quotes; the callee requires double quotes (sc-adversarial-protocol/SKILL.md:581-587, refs/agent-specs.md:65-69) and has STOP 'Instruction must be quoted' (SKILL.md:592, agent-specs.md:73). Instructions are only omitted when proposals is 2 (agent-spec-builder.md:101), and brainstorm passes the string to Skill sc-adversarial-protocol (SKILL.md:269-299)."
+    },
+    "primitives-skills-a#8": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "note": "refs/agent-spec-builder.md:126 splits on ',' with no quote rule (only the ':' split at 127 respects quotes; SKILL.md:235 says the same), while the templates at 85-93 contain commas and the required vector at 166 has three agents. One detail is wrong: that vector has 7 commas, so 8 pieces, not seven. The adversarial side describes --agents as comma-separated (SKILL.md:577, 2258) with no quote rule either."
+    },
+    "primitives-skills-a#9": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "note": "sc-brainstorm-protocol/SKILL.md:240-243 uses 80K/150K/350K per proposal with limits 500000 and 650000; refs/agent-spec-builder.md:146-153 uses 8000/15000/35000 with 250000 and 350000. With the skill's numbers and the minimum of 2 proposals (SKILL.md:98), deep gives 700000, is set to 3 proposals (at least 1050000) and then exceeds the 650000 stop, so the arithmetic holds. The standard-5 case rests on reading 'post-downgrade' as applying without a downgrade, which the text leaves open; I did not check the depth cap for standard."
+    },
+    "primitives-skills-a#10": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "sc-brainstorm-protocol/SKILL.md:201 caps enrichment at about 30000 tokens and line 203 puts a 5000-8000 token summary into seed-brief.md; refs/handoff-routing.md:77 caps the combined summary in seed-brief.md at 3000 tokens. The direct clash is 5000-8000 against 3000 for the same summary; 30000 is a cap on a different quantity (all enrichment), so the title's 30000-vs-3000 pairing is loose."
+    },
+    "primitives-skills-a#11": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "refs/agent-spec-builder.md:27 requires an agent file named <persona>.md, and the personas at lines 11-16 are architect, refactorer, qa, backend, frontend, analyzer, devops, performance, scribe, mentor. The glob of src/superclaude/agents/*.md has none of those names (it has backend-architect.md, refactoring-expert.md, quality-engineer.md and so on), and 'known persona alias' is not defined in the file."
+    },
+    "primitives-skills-a#12": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "note": "sc-auggie-review-protocol/SKILL.md:30, 99, 129, 329 and 341 run gh pr view, gh pr diff and gh pr review with no --repo, and commands/auggie-review.md:51 makes posting the default on a PR target with no confirmation; sc-closeout-protocol/SKILL.md:49 shows the sibling skill naming --repo on every call. What I could not run is gh itself: that it picks the parent repository in a fork checkout is stated by this repository's own CLAUDE.md, not observed here, and a PR given as a URL carries its own repo."
+    },
+    "primitives-skills-a#13": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "sc-auggie-review-protocol/SKILL.md:330 posts inline comments for Critical and High at every depth and for Medium in deep mode (371 and commands/auggie-review.md:51 also say Critical and High). refs/severity-rubric.md:35 says High gets inline comments only in deep mode and the summary listing only at standard depth, and gives Medium no inline rule; line 22 covers Critical."
+    },
+    "primitives-skills-a#14": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "SKILL.md:138-139 join the line and file limits with OR, so a 4000-line, 10-file diff matches both the single-call row and the chunk-by-directory row. Line 40 stops an over-5000-line diff only for --depth deep, while 140, 383 and 400 stop it with no depth condition."
+    },
+    "primitives-skills-a#15": {
+      "verdict": "confirmed",
+      "severity": "nit",
+      "note": "SKILL.md:148 expects diff.patch, files.txt and metadata.json under <output-dir>/inputs/, but step 1 at 129-130 writes <output-dir>/diff.patch, and a search of the skill folder finds files.txt and metadata.json only on line 148. Small overstatement: inputs/ is not empty in diff and PR modes, because step 8 at line 144 writes the impact output to <output-dir>/inputs/impact."
+    },
+    "primitives-skills-a#16": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "A case-insensitive search of src/superclaude/commands/auggie-review.md for 'force' and 'resume' finds nothing (argument hint at line 8 has neither), while SKILL.md:40, 140, 383 and 400 rely on --force and refs/remediation-handoff.md:153 on --resume <output_dir>. remediation-handoff.md:113 returns remediation_status, which is not in the output contract table at SKILL.md:53-62."
+    },
+    "primitives-skills-a#17": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "sc-crash-recovery/SKILL.md:25, 36 and 53 fix the --all sweep root to ~/workspace, line 4 pre-approves scripts under ~/workspace/IronClaude/.claude/skills/sc-crash-recovery/scripts, and line 60 names the scan script by the relative path scripts/bootstrap_scan.sh. This checkout lives under ~/workspaces, so the fixed root does not match this machine; the zero-directories STOP at line 36 is what the skill itself says happens."
+    },
+    "primitives-skills-a#18": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "note": "sc-cleanup-audit-protocol/templates/pass-summary.md:12-20 has rows DELETE, CONSOLIDATE, MOVE, FLAG, KEEP, BROKEN REF and a Total, with no REVIEW row. rules/pass1-surface-scan.md:31-33 classifies every Pass 1 file as DELETE, REVIEW or KEEP, and SKILL.md:114 says the same."
+    },
+    "primitives-skills-a#19": {
+      "verdict": "uncertain",
+      "severity": "low",
+      "note": "sc-cleanup-audit-protocol/SKILL.md:47-48 do use ${0:-.} inside the inline shell lines, and in a plain shell $0 is always set, so the default would never apply. What the repository cannot tell me is how Claude Code rewrites ${0:-.} before the shell sees it (it has an argument shorthand written $0) and what $0 is in the shell it starts, so I cannot establish which wrong or right path find receives."
+    },
+    "primitives-skills-a#20": {
+      "verdict": "confirmed",
+      "severity": "nit",
+      "note": "src/superclaude/skills/confidence-check/SKILL.md:2 reads 'name: Confidence Check', the only skill name in the tree with a space and capitals (all others are ccsession-tag, sc-..., or sc:...-protocol). The claim that a Skill call cannot pass this name reliably is not established by anything in the repository, and the sc: names do not equal their folder names either, so only the inconsistency is confirmed."
+    }
+  }
+}

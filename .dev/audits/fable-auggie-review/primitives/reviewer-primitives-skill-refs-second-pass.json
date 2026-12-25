@@ -1,0 +1,355 @@
+{
+  "chunk": "primitives-skill-refs-second-pass",
+  "findings": [
+    {
+      "title": "Reflection rubric names deviation classes that the skill does not define",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md",
+      "line": 39,
+      "line_range_end": null,
+      "evidence": "**Measures:** Whether each deviation from spec is classified unambiguously as one of `{Aligned, Refinement, Drift, Regression}` with a single defensible category — not split-categorized or hedged.",
+      "why": "SKILL.md section 10 defines the four classes as Authorized expansion, Necessary deviation, Drift and Regression, and the return contract counts deviations under those names. The rubric that the confidence calibrator scores against uses Aligned and Refinement, which appear nowhere in the taxonomy. A calibrator following the ref scores dimension 3 against category names the reviewers never emit.",
+      "recommendation": "Replace the set on this line with the four class names from SKILL.md section 10.",
+      "cross_references": ["src/superclaude/skills/sc-reflect-protocol/SKILL.md:1078"],
+      "confidence": "high"
+    },
+    {
+      "title": "Escalation table default row stops at T1 when the coverage floor or scope limit is missed",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 449,
+      "line_range_end": null,
+      "evidence": "| 8 | Default | STOP at T1 |",
+      "why": "The coverage floor, the file-count limit and the density limit are tested only in row 1 (line 441). Rows 3 to 7 do not test them, so a run with confidence 0.85, coverage 0.85 and one domain fails rows 1 and 2, matches none of rows 3 to 7, and lands on this default row, which stops at T1 below the 0.90 floor. That contradicts line 282, which says the floor cannot be passed, and reflection-rubric.md line 98, which says more than 10 files exits the T1 STOP path.",
+      "recommendation": "Make the default row escalate to T2, or add an explicit row that escalates when coverage is below the floor or scope exceeds the row 1 limits.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:441",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:282",
+        "src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md:98"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Reflect skill and refs rely on flags that the command and the skill's own input list do not define",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 1078,
+      "line_range_end": null,
+      "evidence": "**Default remediation.** Surface in report with `Documentation note` recommendation — propose updating the spec/tasklist so future runs match reality. No tier-3 task unless `--remediate-docs` is set.",
+      "why": "`--remediate-docs` is not in the skill's inputs section (lines 77 to 98), not in src/superclaude/commands/reflect.md and not in the reflect CLI; a grep finds it only here and in two refs. The same holds for `--no-escalate` (line 317 and three more), `--strategy` (line 448), `--resume-from` (line 1484) and `--recursive` (line 1872), and `--executor-model` exists only on the `superclaude reflect run` CLI. Behaviour is made conditional on flags a user cannot learn about and the argument parser of the command does not list.",
+      "recommendation": "Either add each flag to the inputs section and the command's argument hint with its semantics, or remove the conditional text that depends on it.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:317",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1484",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1872",
+        "src/superclaude/commands/reflect.md:10"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Promotion ref lists outcome values that the skill's return contract does not allow",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md",
+      "line": 149,
+      "line_range_end": null,
+      "evidence": "- `promotion_action`: `moved` | `already-promoted` | `resumed` | `skipped` | `rejected` | `failed` | `verify-failed` | `dry-run`.",
+      "why": "SKILL.md line 884 gives the `promotion_action` enum without `verify-failed` (and with `not-applicable`, which the ref omits), and line 1497 says a SHA mismatch is recorded as `failed` with `promotion_fail_reason: sha_mismatch`. The ref also emits `skip_reason` values `no-adapter-match`, `adapter-ambiguity` (line 19) and `mode-none` (line 32) that are outside the skill's enum on line 890. The ref says a dry run writes no promotion-log entry (line 31) while the skill says the log is written on every run including dry runs. A consumer validating against the skill's enums rejects what the ref tells the agent to write.",
+      "recommendation": "Pick one set of values, put it in SKILL.md section 9, and make the ref repeat it exactly.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1497",
+        "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md:19",
+        "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md:31",
+        "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md:32"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Ref and skill disagree on whether a failed post-move check restores the moved folder",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md",
+      "line": 128,
+      "line_range_end": null,
+      "evidence": "**Auto-rollback deferral (§19.3).** v1.1 will add `--auto-rollback-on-verify-fail` (auto-revert when Wave 7.5 post-move SHA verification detects mismatch). v1.0 emits a verify-fail entry with `promotion_action: verify-failed` and surfaces the inverse `mv` command in the audit log for operator action, but does not execute the inverse automatically. Operators MUST treat verify-failed entries as urgent — both source and destination may exist in inconsistent states pending the rollback.",
+      "why": "SKILL.md line 1497 gives the opposite instruction for the same event: on a SHA mismatch after the move, attempt the inverse `mv` to restore the source. Promotion moves a task folder, so whether the agent moves it back or leaves it is a question of where the user's work ends up. The same ref also says on line 120 that `rollback_command` is emitted on every log entry and on line 126 that rejected and failed entries carry none.",
+      "recommendation": "Decide whether v1.0 restores automatically, state it once in SKILL.md, and align this paragraph and lines 120 and 126 with it.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1497",
+        "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md:120",
+        "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md:126"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Troubleshoot skill gives two different stops for a self-review blocker",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md",
+      "line": 664,
+      "line_range_end": null,
+      "evidence": "| `self-review` flags blocker on adversarial merge | STOP at Wave 5 with `partial` status; report includes the blocker; recommend rerun with `--depth deep` or different focus | None |",
+      "why": "Wave 4 step 4 on line 476 says that when self-review flags a blocker the run must surface it and stop without proceeding to Wave 5. This error-table row says the run stops at Wave 5 and writes a report that includes the blocker. An agent following line 476 writes no report and no return contract with `report_path`, while one following this row does.",
+      "recommendation": "Reword line 476 to say the run goes to the Wave 5 report with status partial and skips remediation, matching this row.",
+      "cross_references": ["src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:476"],
+      "confidence": "high"
+    },
+    {
+      "title": "Will Not list says missing skills stop the run, while the body says fall back",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 1877,
+      "line_range_end": null,
+      "evidence": "- Silently downgrade missing skills (sc-adversarial, sc-workflow-protocol) — STOP with explicit install instruction (per sc-brainstorm Wave 0 pattern).",
+      "why": "The error matrix on line 1461 says a missing sc-adversarial-protocol skill takes fallback F3: set `adversarial_unavailable: true` and continue with a single-reviewer verdict. That is a recorded downgrade, not a stop with an install instruction. The two rules cannot both be followed.",
+      "recommendation": "Change this bullet to say the downgrade is never silent and point to the F1 to F3 fallbacks.",
+      "cross_references": ["src/superclaude/skills/sc-reflect-protocol/SKILL.md:1461"],
+      "confidence": "high"
+    },
+    {
+      "title": "Fallback F1 is defined two ways",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 374,
+      "line_range_end": null,
+      "evidence": "- **F1**: retry the probe once after a short backoff.",
+      "why": "The error matrix on line 1462 defines F1 as retrying the adversarial call once with reduced depth after an empty return, and line 1461 sends a failed probe straight to F3 with no retry. Step 5.0 and the matrix therefore prescribe different actions for the same failed probe.",
+      "recommendation": "Keep one definition of F1, F2 and F3 and have the other place refer to it.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1461",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1462"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Testability row asserts an implication the contract says can be false",
+      "category": "tests",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 1942,
+      "line_range_end": null,
+      "evidence": "| §6.1 step 5.6 unreachable → real-boot-proven Regression | `yaml_field` | `return-contract.yaml reachability_unreachable > 0 ⟹ reachability_real_boot_ran == true AND regression_present == true` |",
+      "why": "The contract comment starting on line 935 says `reachability_real_boot_ran` is true only on the real-boot path and may be false when unreachable surfaces were found by the static path. An eval built from this row fails a correct static-path run.",
+      "recommendation": "Limit the assertion to runs where the real-boot path set the count, or drop the `reachability_real_boot_ran` clause.",
+      "cross_references": ["src/superclaude/skills/sc-reflect-protocol/SKILL.md:935"],
+      "confidence": "medium"
+    },
+    {
+      "title": "Promote-anyway text counts 7 other gate conditions; the gate has 9",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 95,
+      "line_range_end": null,
+      "evidence": "- `--promote-anyway` — override `status: partial` gate condition (all other 7 conditions still apply). No effect on `status: failed`.",
+      "why": "The promotion gate has nine numbered conditions (line 1546 is condition 9, and line 1007 says all 9 must pass), so overriding one leaves eight. refs/input-resolution.md line 26 repeats the stale count. A reader can conclude that one of the later conditions is also waived.",
+      "recommendation": "Say that the other 8 conditions still apply, here and in refs/input-resolution.md line 26.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md:26",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1546"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Input-resolution ref is out of step with the skill's flag list",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md",
+      "line": 7,
+      "line_range_end": null,
+      "evidence": "The skill accepts 20 flags. Semantics:",
+      "why": "The list under this line has 21 bullets and leaves out `--t2-engine`, `--no-verify` and `--no-reachability`, which SKILL.md uses. Line 11 of the ref says `--tasklist` is required for the post-implementation use case, while SKILL.md's input list says it is strongly recommended and does not stop the run when omitted.",
+      "recommendation": "Regenerate the flag list from SKILL.md section 3.1 and drop the count.",
+      "cross_references": ["src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md:11"],
+      "confidence": "medium"
+    },
+    {
+      "title": "Budget table has no row for 52 to 64 turns",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 270,
+      "line_range_end": null,
+      "evidence": "| `6 ≤ N < 52` (inclusive 6 — N=6 enters this band, NOT the previous) | Allow T1; if rubric escalates to T2 and `N < 65` (i.e., 52 × 1.25), downgrade to T1 with WARN | `budget_forced_tier_downgrade: true` *(only if downgrade applied)* |",
+      "why": "This row covers N below 52 and the next row (line 271) starts at 65, so a budget of 52 to 64 turns matches no row. The inner test `N < 65` is always true inside this band, which suggests the band was meant to end at 65.",
+      "recommendation": "Change the band to `6 ≤ N < 65` and remove the redundant inner test.",
+      "cross_references": ["src/superclaude/skills/sc-reflect-protocol/SKILL.md:271"],
+      "confidence": "high"
+    },
+    {
+      "title": "Contract field name differs from the name the gate reads",
+      "category": "naming",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 838,
+      "line_range_end": null,
+      "evidence": "adversarial_convergence_score: <float> | null",
+      "why": "The return contract names the field `adversarial_convergence_score`, and this is its only occurrence in the file. The consumer map (line 1007) and promotion gate condition 9 (line 1546) read `convergence_score`. A gate or eval written literally from either place looks up a key the other does not produce.",
+      "recommendation": "Use one name in the contract block, the consumer map and the gate.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1007",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1546"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Line-number citations into other files point at unrelated lines",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 706,
+      "line_range_end": null,
+      "evidence": "Empty-response / partial-parse / missing-file guards apply per `sc-brainstorm-protocol/SKILL.md:280-285` — no synthetic 0.5 fallback; FAIL if response is unparseable or merged_output_path file does not exist on disk. Convergence routing: ≥0.75 PASS, ≥0.60 PARTIAL, <0.60 FAIL.",
+      "why": "Lines 280 to 285 of the brainstorm skill are an argument block, not parse guards, so the cited rule cannot be found there. The same drift affects line 708 (three adversarial-skill line numbers that do not show `artifacts_dir`), line 1229 (the quoted sentence is on line 23 of the agent file, not 21), refs/ops-integration.md lines 58 and 72 (`Makefile:109`; the `sync-dev` target is on line 125) and refs/promotion-adapters.md line 154 (cites L1213-1224 for a section that sits near line 1637).",
+      "recommendation": "Cite section headings instead of line numbers in these places.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:708",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1229",
+        "src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:72",
+        "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md:154",
+        "Makefile:125"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Calibrator selection rule depends on an ordering and a ref file that do not exist",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md",
+      "line": 177,
+      "line_range_end": null,
+      "evidence": "The spec specifies \"highest-capability calibrator class from the disjoint set\" but does not publish the **capability ordering** across the six classes `{opus, sonnet, haiku, qwen, kimi, deepseek}`. For deterministic resolution of Example B and similar mixed-vendor cases, an explicit capability-tier table is required. This is under-specified in the spec sections cited (§5.2, §11.3) and should be resolved either by a separate `refs/model-capability-tiers.md` reference or by an explicit ordering line added to §11.3 of the merged requirements.",
+      "why": "The shipped ref records an open design gap: the skill tells the agent to pick the highest-capability calibrator class, yet no ordering is published and `refs/model-capability-tiers.md` is not in the skill folder. Two runs with the same mixed-vendor reviewer set can pick different calibrators.",
+      "recommendation": "Add the ordering line to the skill and delete this open-question paragraph.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "Wave 0 flag list omits two flags the skill uses",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md",
+      "line": 151,
+      "line_range_end": null,
+      "evidence": "1. Parse flags. Required: issue description OR `--scope`. Optional: `--type`, `--depth`, `--fix`, `--no-escalate`, `--models`, `--output-dir`, `--no-mcp`, `--no-diagnosability-audit`, `--diagnosability-handoff`, `--reset-diagnosability-rounds`, `--context`, `--caller`.",
+      "why": "The skill acts on `--no-doc-discovery` and `--unattended` in later sections and the command file src/superclaude/commands/troubleshoot.md defines both, but the parse step does not list them. An agent that parses only the listed flags treats them as part of the issue description.",
+      "recommendation": "Add `--no-doc-discovery`, `--unattended` and `--report-dir` to this list.",
+      "cross_references": ["src/superclaude/commands/troubleshoot.md:57"],
+      "confidence": "medium"
+    },
+    {
+      "title": "Handoff ref Phase A omits the impact step the skill requires",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md",
+      "line": 67,
+      "line_range_end": null,
+      "evidence": "1. Write `<output-dir>/remediation-source.md` (the `sc:workflow` source), built from the report:",
+      "why": "SKILL.md line 592 makes Phase A start with a call to the impact skill and requires its `report_path` under References in `remediation-source.md`. This ref, which the skill names as the place for phase detail, starts Phase A at writing the source file and never mentions the impact call. Line 21 of the ref also speaks of a four-token verdict while the skill lists five values.",
+      "recommendation": "Add the impact step as step 0 of Phase A in the ref and correct the verdict count.",
+      "cross_references": [
+        "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:592",
+        "src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md:21"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Reflect promotion moves task folders by default and its resume path removes the source without re-running the gate",
+      "category": "data-integrity",
+      "severity": "medium",
+      "affected_files": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+        "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md"
+      ],
+      "why": "Wave 7 is on unless `--no-promote` is passed and moves a work folder from to-do to done; `--promote-resume` finishes an interrupted move by removing the source. Both are guarded by SHA checks and a nine-condition gate, so this is not reported as a defect, but the ref and the skill disagree on several details of that same path (see the two promotion findings), which weakens the guard in practice. The move also overlaps with the archiving that `/sc:implement` does itself.",
+      "recommendation": "Resolve the ref and skill disagreements first, then consider making promotion opt-in.",
+      "confidence": "medium"
+    },
+    {
+      "title": "No forbidden src/superclaude read or run instruction found in the refs that were checked",
+      "category": "docs",
+      "severity": "nit",
+      "affected_files": ["src/superclaude/skills"],
+      "why": "A grep for `src/superclaude` over all refs, templates, rules, data and panels folders returned only maintainer text, provenance notes, examples, labelled fallbacks and skills that operate on this repository by design (for example sc-cli-eval-protocol/refs/eval-contracts.md). Five hits were not read in context: sc-brainstorm-protocol refs/handoff-routing.md:28, sc-reflect-protocol refs/reviewer-spec.md:45 and refs/ops-integration.md:77, and one long line in sc-release-prep refs/prep-items.md near line 61.",
+      "recommendation": "Have the next pass read those four places.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Coordinator refs name a CLI group that does not exist yet",
+      "category": "api-contract",
+      "severity": "low",
+      "affected_files": ["src/superclaude/skills/sc-coordinator-protocol/refs/chain.md"],
+      "why": "The refs name `superclaude coordinator ...` commands and src/superclaude/cli/main.py registers no `coordinator` group (only `coordinator-standing`). The refs state that the verb is not built yet, so this is declared, not hidden; only chain.md was read in full.",
+      "recommendation": "Keep the not-built marker until the group ships.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md",
+      "src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md",
+      "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md",
+      "src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md",
+      "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md",
+      "src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md",
+      "src/superclaude/skills/sc-troubleshoot-protocol/refs/escalation-rubric.md",
+      "src/superclaude/skills/sc-troubleshoot-protocol/refs/agent-assertions.md",
+      "src/superclaude/skills/sc-git-protocol/SKILL.md",
+      "src/superclaude/skills/sc-git-protocol/refs/safety.md",
+      "src/superclaude/skills/sc-git-protocol/refs/branch.md",
+      "src/superclaude/skills/sc-git-protocol/refs/commit.md",
+      "src/superclaude/skills/sc-git-protocol/refs/status.md",
+      "src/superclaude/skills/sc-git-protocol/refs/submodule.md",
+      "src/superclaude/skills/sc-closeout-protocol/SKILL.md",
+      "src/superclaude/skills/sc-closeout-protocol/refs/settle.md",
+      "src/superclaude/skills/sc-closeout-protocol/refs/done-check.md",
+      "src/superclaude/skills/sc-closeout-protocol/refs/result.md",
+      "src/superclaude/skills/sc-coordinator-protocol/refs/chain.md",
+      "src/superclaude/skills/sc-bare-review/SKILL.md",
+      "src/superclaude/skills/sc-bare-review/refs/templates/bare-review-output.md",
+      "src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md",
+      "src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md",
+      "src/superclaude/skills/sc-cli-eval-protocol/refs/integration-map.md"
+    ],
+    "files_skimmed": [
+      "src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md",
+      "src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md",
+      "src/superclaude/skills/sc-reflect-protocol/refs/reviewer-spec.md",
+      "src/superclaude/commands/reflect.md",
+      "src/superclaude/commands/troubleshoot.md",
+      "src/superclaude/cli/main.py"
+    ],
+    "files_not_read": [
+      "src/superclaude/skills/sc-issue-protocol/refs/* and templates/*",
+      "src/superclaude/skills/sc-implement-protocol/refs/*",
+      "src/superclaude/skills/sc-pr-submit-protocol/refs/*",
+      "src/superclaude/skills/sc-reflect-protocol/refs/coverage-mapping.md, grader-extensions.md, report-template.md, runtime-surface.md, cost-profile.yaml",
+      "src/superclaude/skills/sc-troubleshoot-protocol/refs/* other than the three listed as read (diagnosability-audit, doc-discovery, primitive-differential, hardening refs, templates, triage-checklist, calibrator eval cases)",
+      "src/superclaude/skills/sc-decide-protocol/refs/* and roles",
+      "src/superclaude/skills/sc-coordinator-protocol/refs/* other than chain.md",
+      "src/superclaude/skills/sc-cli-eval-protocol/refs/* other than the three listed as read, and templates/*",
+      "src/superclaude/skills/sc-post-release-protocol/refs/*",
+      "src/superclaude/skills/sc-release-split-protocol/refs/*",
+      "src/superclaude/skills/sc-release-testing-protocol/refs/*",
+      "src/superclaude/skills/sc-release-prep/refs/*",
+      "src/superclaude/skills/sc-recommend/refs/*",
+      "src/superclaude/skills/sc-swarm-wizard-protocol/refs/*",
+      "src/superclaude/skills/sc-workflow-protocol/refs/*",
+      "src/superclaude/skills/sc-iteration-plan-protocol and sc-iteration-clickup-protocol refs, templates and data",
+      "src/superclaude/skills/ccsession-tag/MODEL-TIERS.md and README.md",
+      "src/superclaude/skills/sc-closeout-protocol/templates/* and PROVENANCE.md",
+      "src/superclaude/skills/spec-panel-stoprule/refs/*",
+      "src/superclaude/skills/sc-validate-tests-protocol/classification-algorithm.yaml",
+      "all other files in the first reviewers' files_not_read and files_skimmed lists that are not named above"
+    ],
+    "notes": "Second pass covered both mandated SKILL.md files in full and 23 other files. The remaining ref and template files were only checked mechanically across the whole skills tree: (1) grep for src/superclaude instructions, no forbidden one found; (2) top-level superclaude CLI groups named in refs against cli/main.py, all exist except the declared placeholder coordinator group; (3) skill-relative refs/templates/scripts/data paths that do not exist; (4) /sc: commands, agents and skills named but missing (all agents exist; the missing command and skill names found sit in SKILL.md files in the first reviewers' scope: sc-bare-review/SKILL.md:21 names /sc:code-review, sc-pr-submit-protocol/SKILL.md:288-289 writes two skill names as slash commands, sc-release-split-protocol/SKILL.md:150 names sc:brainstorm and sc:analyze as skills). Not verified: second-level CLI subcommand names (for example issue-pipeline, review and estimate subcommands) and the exact flag names of superclaude eval run. Makefile targets named in the reflect refs exist. Section anchors that the troubleshoot SKILL.md cites in its refs were checked by grep and exist. No secret values were seen. .py, .sh and .js files were skipped as instructed."
+  }
+}

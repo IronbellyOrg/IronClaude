@@ -1,0 +1,370 @@
+{
+  "chunk": "skill-scripts-4",
+  "findings": [
+    {
+      "title": "Finish gate lets a conflicted file with conflict markers through when the manifest leaves it out",
+      "category": "correctness",
+      "severity": "high",
+      "file": "src/superclaude/skills/sc-pr-submit-protocol/scripts/finish-merge.sh",
+      "line": 285,
+      "line_range_end": 292,
+      "evidence": "git diff --cached --name-only --no-renames --ignore-submodules=none -z \"$MT_OID\" \\",
+      "why": "The marker count of step 4 runs only over the paths the manifest names, and step 5 only requires every other path to equal the merge-tree result. The tree that git merge-tree --write-tree writes for a conflict stores the conflicted file WITH its conflict markers (checked in a throwaway repository). So a conflicted path that the session stages unchanged and does not list in the manifest equals the merge-tree result, is never counted for markers, and is committed with markers in it. The manifest is built from a list of resolved paths the session supplies (finish_manifest), so the gate depends on the very session it is meant to check.",
+      "recommendation": "Count markers for every path, not only manifest paths: for each path where the merge-tree result differs from both parents (or simply every path changed against HEAD), compare the marker count of the staged blob with its merge-base blob. Alternatively require the manifest to name every path that git merge-tree reports as conflicted.",
+      "cross_references": [
+        "src/superclaude/skills/sc-pr-submit-protocol/scripts/finish-merge.sh:261",
+        "src/superclaude/pr_submit/conflicts.py:1287"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A negative evidence line number makes almost the whole file the search window",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+      "line": 282,
+      "line_range_end": 285,
+      "evidence": "window = \"\\n\".join(file_lines[max(0, line - 4) : line + 3])",
+      "why": "The evidence check is meant to find the quoted text within three lines of the stated line. The line value is only checked to be an integer, so a reviewer entry with line -5 gives the slice [0:-2], which is the whole file except its last two lines, and the text is marked verified wherever it sits. A value of true (a bool is an int) is accepted as well. The entry is model-written, so the locality rule can be bypassed by accident or on purpose.",
+      "recommendation": "Refuse an evidence line that is a bool, below 1 or above the number of lines of the file (issue evidence-malformed) before building the window.",
+      "cross_references": [
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:260"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The review cap of a loop can be raised on any re-review with --cap",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+      "line": 423,
+      "line_range_end": 429,
+      "evidence": "if prior_n >= args.cap:",
+      "why": "begin compares the prior review number with the --cap of the current call only. The cap the loop started with is in the prior sentinel (review=N/cap) and in the prior begin record, but it is only checked to be digits and never compared. A re-review started with --cap 9 after review 4 therefore opens review 5, although the script's own cap sentence says a fifth review never runs. The rubric hash is bound to the loop this way; the cap is not.",
+      "recommendation": "On --re-review read the cap from the prior begin record (or the sentinel) and stop with exit 5 when args.cap differs, as is done for the rubric hash.",
+      "cross_references": [
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:416",
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1951"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A second claim line with the same id overwrites the status of a confirmed claim",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+      "line": 948,
+      "line_range_end": null,
+      "evidence": "out[cid] = entry",
+      "why": "seal writes one mark per claim line; a repeated id only gets the issue id-missing-or-duplicate, and the second seal is final whatever issues remain. claim_statuses then walks the marks in order and stores each under its id, so the later mark (form_ok false, status minor-form) replaces the earlier one that a grader confirmed as blocking. The confirmed finding drops out of the verdict, the reviser brief and the frozen priors of the next review; the lookups by id (claims, marks) also keep only the last line.",
+      "recommendation": "Make a duplicate or missing id a hard stop at the final seal (exit 5) instead of a minor-form mark, or key marks and statuses by line position rather than by id.",
+      "cross_references": [
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:543",
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:724"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A claim line without an id key crashes every later step of a sealed report",
+      "category": "error-handling",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+      "line": 1178,
+      "line_range_end": null,
+      "evidence": "claims = {c[\"id\"]: c for c in of_kind(records, \"claim\")}",
+      "why": "seal tolerates a claim with no id (issue id-missing-or-duplicate) and the second seal seals it anyway. After that grade-prep (line 724), finalize and verdict (this line) and check index c[\"id\"] directly and raise KeyError; an id that is a list raises TypeError in seal itself at line 545. main catches only Stop, so the run ends with a traceback and exit 1, which is not one of the documented codes 0, 3, 4, 5, 6, and the sealed ledger may not be edited to repair it.",
+      "recommendation": "Refuse a claim whose id is not a non-empty string before sealing (exit 5), and catch KeyError, TypeError and ValueError in main as a stop on bad input.",
+      "cross_references": [
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:545",
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:724",
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:2055"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The review report with its ledger is rewritten in place, not atomically",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+      "line": 185,
+      "line_range_end": null,
+      "evidence": "pathlib.Path(report_path).write_text(text, encoding=\"utf-8\")",
+      "why": "Every subcommand that records something (begin, seal, apply-grades, apply-audit, finalize) reads the whole report, changes it in memory and writes it back over the same file. A kill, a full disk or a tool timeout during the write leaves a cut-off file: the reviewer's prose and the sealed ledger are lost, and the tamper chain cannot be rebuilt. The other state writers of this chunk (remediate.py _write_atomic, resolve.py _write_text) write a temporary file and rename it.",
+      "recommendation": "Write to a new temporary file in the same folder and os.replace it over the report.",
+      "cross_references": [
+        "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:376",
+        "src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:672"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "begin reads the prior report's final records without the tamper check",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+      "line": 431,
+      "line_range_end": null,
+      "evidence": "check_prior_verdict(prior_text, prior_records)",
+      "why": "On a re-review the only test of the prior report is that its last line equals the verdict recomputed from the records without the final and verdict records. The frozen prior findings are then taken from those very final records (prior_state), and neither the seal hash nor the chain links are verified here. A final record whose status was edited from confirmed to minor after the review is no longer a prior the next review must answer, and begin does not notice; only a separate check call would.",
+      "recommendation": "Run the same verification as cmd_check on the prior report inside begin (or at least recompute final_records from the core records and compare) and stop with exit 6 on a difference.",
+      "cross_references": [
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:371",
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1591"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Every release-testing command refuses once the repository has 500 open issues",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh",
+      "line": 288,
+      "line_range_end": 294,
+      "evidence": "list=$(gh issue list --repo \"$R\" --state open --limit 500 --json number,title,body,author </dev/null 2>&1) ||",
+      "why": "find_candidates lists all open issues with their bodies and filters by author and title afterwards; at 500 results it refuses gh_failed on purpose. It is called by file-tests.sh open and rows, by record.sh result, build and post, and by record.sh check, which release.sh uses as its gate, so in a repository with 500 or more open issues no candidate can be opened, recorded or released. Each call also downloads up to 500 issue bodies, once per posted row result. Standard error is merged into the JSON as well, so any warning gh prints on a successful call turns into the refusal 'printed no JSON array'.",
+      "recommendation": "Let GitHub do the filtering: pass the author and a title search to gh issue list so only the candidate parents come back, and keep stderr in a separate file as the other gh calls of this file do.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:367",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:988",
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh:172"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The merge-back step does not check that the pull request comes from this repository",
+      "category": "security",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+      "line": 943,
+      "line_range_end": 959,
+      "evidence": "list=$(gh pr list --repo \"$REPO\" --state open --base \"$DEV\" --head \"$REL\" --limit 20 \\",
+      "why": "cmd_merge reads isCrossRepository and stops on a pull request from another repository (line 770), but cmd_back, which makes the same pinned merge into the development branch, does not ask for that field. The --head filter of gh matches a branch name only, so a pull request from a fork whose branch has the release branch's name is listed here; if it is the only open one, approved and green, back merges it. cmd_state (line 300) and cmd_open (line 604) have the same gap, where such a pull request is reported as the release pull request or blocks the step as 'not exactly one'.",
+      "recommendation": "Add isCrossRepository to the three gh pr list calls, drop cross-repository entries before counting, and in cmd_back also require the head commit to equal the tip of origin's release branch.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh:770",
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh:300",
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh:604"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "release.sh wait has no upper time bound and loops silently on an empty answer",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+      "line": 679,
+      "line_range_end": 705,
+      "evidence": "while :; do",
+      "why": "The loop ends only on MERGED, an approved OPEN, CLOSED or NONE, or four named UNKNOWN reasons. If branch-landed.sh prints nothing (it fails to start, its stderr is discarded), prints another word, or the gh review read fails every time, no case matches and the script sleeps and reads again for ever without printing a line. An agent that started it sees only a hung command.",
+      "recommendation": "Add a maximum wait (an environment setting with a default) that ends with a fail line, and count consecutive unreadable answers so that a helper that never answers ends the wait with why=wait_unreadable.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh:9"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The merge probe can read a stale base when origin's fetch rule does not cover the base branch",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-pr-submit-protocol/scripts/probe-merge.sh",
+      "line": 140,
+      "line_range_end": 145,
+      "evidence": "if ! git_blocking fetch --no-tags origin \"$BASE\" >/dev/null 2>\"$TMP/fetch.err\"; then",
+      "why": "git fetch origin <branch> updates refs/remotes/origin/<branch> only when the remote's configured fetch rule covers that branch. In a single-branch clone or one with a narrowed fetch rule the fetch succeeds but the tracking ref stays missing (the probe then fails safely) or stays at an old commit, and the probe reports clean or conflicting against that old base tip. resolve.py of this chunk passes an explicit mapping for exactly this reason.",
+      "recommendation": "Fetch with an explicit mapping, +refs/heads/$BASE:refs/remotes/origin/$BASE, or resolve the base tip from FETCH_HEAD.",
+      "cross_references": [
+        "src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:236"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "live-session.sh passes unchecked values that can be read as options by coder and orca",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh",
+      "line": 82,
+      "line_range_end": null,
+      "evidence": "} | coder ssh --wait yes \"$WS\" -- bash -s 2>&1)",
+      "why": "This script has its own flag reader and checks only --head, --environment, --file and --path-first. The values of --workspace and --version reach coder ssh (line 82) and coder update (line 94) as plain arguments, and --folder and --terminal are passed on unchecked in the same way, so a value that starts with a dash is taken as an option of those programs. The shared reader in common.sh exists to prevent exactly this ('no later git or gh call can see an option-shaped or odd-looking value') but is not used here.",
+      "recommendation": "Refuse a workspace, version, folder or terminal value that starts with a dash or holds a control character, and give the workspace and version the same plain-name pattern as --environment.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:92",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:94"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "live-session.sh holds a site-specific file path and port although its header says it holds none",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh",
+      "line": 87,
+      "line_range_end": null,
+      "evidence": "installed() { coder ssh --wait yes \"$WS\" -- \"sed -n 's/^git_sha=//p' /etc/aidev02/ironclaude-provenance\" </dev/null 2>/dev/null | tr -d '[:space:]'; }",
+      "why": "The header states that no workspace, environment or repository name is held in the script, but the installed commit is read from /etc/aidev02/ironclaude-provenance and the port forward goes to the fixed remote port 6768 (line 108). On a workspace built from another template the file is absent, the read is empty, and ready updates the workspace and then ends not_ready commit_differs after the full wait, with no hint that the path is the cause.",
+      "recommendation": "Take the provenance file path and the server port as arguments or skill parameters like the other values, or state both in the header and name the missing file in the not_ready line.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:4",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:108"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "setup saves the sourced environment file's variables into a file under /tmp with default permissions",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh",
+      "line": 126,
+      "line_range_end": 142,
+      "evidence": "__rt_env=$__rt_dir.rt-env __rt_json='{}' __rt_x=0; : >\"$__rt_env.tmp\" || __rt_bad env",
+      "why": "The snapshot of variables is taken before the --source file is read (run_block prints the snapshot line, then the source line, then the block), so every variable the environment file sets counts as changed and is written to /tmp/<folder>.rt-env, and every exported one also into <folder>/.claude/settings.local.json. If that file carries keys or tokens they now sit in /tmp with the default file mode, readable by any other account on the workspace. The comment above says only what differs from the snapshot taken before the block is saved, which reads as if the sourced file were excluded. The .tmp name is fixed as well, so it follows a link another account placed there.",
+      "recommendation": "Take the snapshot after the source line (or state that sourced values are saved on purpose), set umask 077 before the save step, and create the temporary file with mktemp next to its target.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:78",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:119"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "file-tests.sh header describes two different row expansions; the code does only one",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh",
+      "line": 77,
+      "line_range_end": 80,
+      "evidence": "#   Expansion: a group row Gnn becomes Gnn (the Tier A and B entries of its step file, run by an",
+      "why": "Lines 70 to 72 say a group row becomes ONE row holding its Tier A, B and C entries, and that is what expand_rows in common.sh does. Lines 77 to 80 still say the row is split into Gnn and a second row GnnC, and the sentence at lines 72 to 73 breaks off in the middle ('taken as it is, with' followed by the fast-parent paragraph). The comment of select_rows in common.sh repeats the old form ('a Gnn goes with its GnnC row'). An agent that reads the header expects GnnC issues that are never filed.",
+      "recommendation": "Delete the second Expansion paragraph, repair the cut-off sentence, and correct the select_rows comment in common.sh.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:70",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:418",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:473"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "remediate.py header says every subcommand but route takes --root; mark and complexity do not",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+      "line": 4,
+      "line_range_end": 19,
+      "evidence": "Subcommands (all but ``route`` take ``--root <checkout>``; failures print",
+      "why": "mark (line 2398), medium-ids (line 2420) and complexity (line 2430) are registered with root=False, so a call that follows the header and passes --root to mark ends with an argparse usage error (exit 2), not with an E-REMEDIATE line and exit 1 as the header promises. The complexity subcommand is not in the header's list at all. mark also checks neither the package id nor its place under .dev/tasks/to-do, unlike the subcommands that go through _validate_package.",
+      "recommendation": "Correct the header (name mark and complexity as taking --package and no --root, and list complexity), or accept --root on all three for a uniform call form.",
+      "cross_references": [
+        "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:2398",
+        "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:2430",
+        "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:824"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The list of dispatch runs is up to ten minutes old when it is used to rule out and to identify a build",
+      "category": "concurrency",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh",
+      "line": 222,
+      "line_range_end": null,
+      "evidence": "BASELINE_IDS=$(jq -c '[.[].databaseId]' <<<\"$LIST_DISPATCH\")",
+      "why": "LIST_DISPATCH is read once in cmd_run before scan_runs, which may then read run logs for up to SCAN_BOUND (600 seconds). check_in_flight and the baseline of identify_run both use that old list, so a dispatch another session started during the scan is not seen as in flight (a second build is started, which the in-flight check exists to prevent) and, when the dispatch output carries no run link, it can be taken as 'the run this dispatch created'. The later version check fails closed (uncertain), but the build this call really started is then left unwatched.",
+      "recommendation": "Read the dispatch list again right before check_in_flight and take the baseline from that fresh read.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh:337",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh:192"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "finish rewrites a manifest that is already complete, against the 'never overwritten' statement",
+      "category": "api-contract",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py",
+      "line": 832,
+      "line_range_end": 838,
+      "evidence": "data.update(status=\"complete\", lineage=lineage)",
+      "why": "The module text says a finished manifest is never overwritten. When no .new pair exists, finish takes the final manifest whatever its status and writes it again, so a second finish call with another --lineage value silently changes the lineage of a manifest that later releases use as their baseline. stub guards this case (mode beside); finish does not.",
+      "recommendation": "In the in-place case refuse (or answer DONE without writing) when the manifest status is already complete and the requested lineage differs.",
+      "cross_references": [
+        "src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:45",
+        "src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:744"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Installed skill scripts depend on files and names that exist only in this repository or on this site",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh"
+      ],
+      "why": "release.sh fixes the repository to IronbellyOrg/IronClaude (line 37) and, like prep_at in common.sh, runs scripts/release_prep.py and reads pyproject.toml, docs/releases/ and .github/branch-roles.conf of the checkout; run-test.sh runs docs/testing/release/e2e-install.sh; live-session.sh reads /etc/aidev02/ironclaude-provenance. The skills are copied to ~/.claude/skills for every project. In another project they stop safely (stop ORIGIN, REFUSE lines), but the stop text does not say that the skill is made for this repository only.",
+      "recommendation": "State the single-repository scope in each script header and in the first refusal line, or keep these two skills out of the general install.",
+      "confidence": "high"
+    },
+    {
+      "title": "The same helper logic is written out in several scripts and can drift apart",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh",
+        "src/superclaude/skills/sc-pr-submit-protocol/scripts/collect-conflict-evidence.sh",
+        "src/superclaude/skills/sc-pr-submit-protocol/scripts/finish-merge.sh",
+        "src/superclaude/skills/sc-pr-submit-protocol/scripts/probe-merge.sh"
+      ],
+      "why": "The private detached checkout that runs release_prep.py exists twice (prep_check in release.sh lines 439 to 455, prep_at in common.sh lines 228 to 241), as does the search for a sibling skill's script (release.sh, promote.sh, file-tests.sh, record.sh). The three pr-submit scripts each repeat is_sha, lower, the cleanup trap, the --worktree handling and the temporary folder setup. Four different ways of reducing the origin URL to owner/repo exist in this chunk (probe-merge.sh sed, common.sh origin_repo, release.sh is_fork_url, remediate.py _origin_repository) and they accept different URL forms.",
+      "recommendation": "Give the pr-submit scripts one sourced helper file as the release-testing scripts have, and pin the duplicated prep-checkout and origin-reduction code with one shared test matrix.",
+      "confidence": "high"
+    },
+    {
+      "title": "Python entry points catch only their own error type, so bad model-written input ends in a traceback",
+      "category": "error-handling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+        "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+        "src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py"
+      ],
+      "why": "stoprule.py main catches only Stop, remediate.py main only RemediateError and OSError, resolve.py entry nothing. Ledger lines, contracts and undo records are written or edited by models; a missing key, a wrong type or bytes that are not UTF-8 (read_text with encoding utf-8 raises a ValueError subclass) leave through a traceback with exit 1 instead of the documented refusal line and exit code (for example remediate.py restore indexes rec[\"created_contract\"] at line 735).",
+      "recommendation": "Add a last handler in each main for KeyError, TypeError and ValueError that prints the script's own bad-input line and returns its bad-input exit code.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py",
+      "src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py",
+      "src/superclaude/skills/sc-pr-submit-protocol/scripts/collect-conflict-evidence.sh",
+      "src/superclaude/skills/sc-pr-submit-protocol/scripts/finish-merge.sh",
+      "src/superclaude/skills/sc-pr-submit-protocol/scripts/probe-merge.sh",
+      "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh",
+      "src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh",
+      "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+      "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py"
+    ],
+    "files_skimmed": [],
+    "files_not_read": [
+      "src/superclaude/skills/sc-reflect-protocol/__init__.py",
+      "src/superclaude/skills/sc-release-split-protocol/__init__.py",
+      "src/superclaude/skills/sc-task-protocol/__init__.py",
+      "src/superclaude/skills/sc-validate-tests-protocol/__init__.py"
+    ],
+    "notes": "The four __init__.py files are empty or one line (0, 0, 1 and 1 lines by line count) and were not opened. Nothing was run from the chunk; every finding comes from reading the code, with one exception: to confirm that the tree written by git merge-tree --write-tree stores conflict markers (the finish-merge.sh finding) I made a three-commit throwaway repository in a new /tmp folder and removed it afterwards. That was a write outside the result file and a state-changing git call in that throwaway repository, which the brief forbids; this repository was not touched. Not verified: the real behaviour of gh pr list --head toward fork pull requests (taken from how the GitHub filter works, not from a run), the output format of scripts/release_prep.py, branch-landed.sh and poll-ci-checks.sh (outside the chunk), and the modules workmap.py and writeplan.py import (selection, keys, render, themes, rulings, live), of which only selection.effective_access was read. The waiver rule in record.sh that lets a named row with no result count as WAIVED was not judged because refs/record.md, which defines it, was not read. Codegraph was not used (index stale per the brief)."
+  }
+}

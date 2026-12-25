@@ -1,0 +1,282 @@
+{
+  "chunk": "cli-observe-asks",
+  "findings": [
+    {
+      "title": "A deeply nested ledger line raises RecursionError out of validate_line and breaks every read and append of that source",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/asks/decision_record.py",
+      "line": 382,
+      "line_range_end": 383,
+      "evidence": "event = json.loads(text)\nexcept ValueError:",
+      "why": "json.loads raises RecursionError (not a ValueError) for a line with very deep nesting, and such a line fits easily under the per-line byte cap. validate_line is called for every line by read_source, and the append path parses the same way, so one such line in a source makes every read of that ledger (outstanding, answer, decided, mirror copy) end in an unhandled exception instead of a not_json problem that repair can acknowledge. The same package already catches RecursionError for this reason in decision_store.py lines 801 and 820, observe/parse.py line 494 and observe/sweepfile.py line 345.",
+      "recommendation": "Catch (ValueError, RecursionError) here and at decision_store.py line 218, and report the line as not_json.",
+      "cross_references": [
+        "src/superclaude/cli/asks/decision_store.py:217",
+        "src/superclaude/cli/asks/decision_store.py:504",
+        "src/superclaude/cli/asks/decision_store.py:801",
+        "src/superclaude/cli/observe/parse.py:494"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A reused worktree name with no ledger yet reads as missing_source because a retired worktree's mirror has the same name",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/asks/decision_store.py",
+      "line": 705,
+      "line_range_end": 709,
+      "evidence": "and coordinator.mirrors_of(source.name)",
+      "why": "read_registered treats any mirror named after the worktree as proof that the live source was deleted. _mirror_path (line 869) knows that a worktree name can be reused after an earlier worktree was retired, and the retired mirror is kept as history, so a new worktree of that name that has not written its first ask yet gets a file-level missing_source. _damage in decision_commands.py then stops asks answer and asks decided with exit 3 for every ask of the project until that worktree writes a ledger line. In the same case decision_commands.py line 214 marks the retired mirror as taken (live is None), so its history is not read either.",
+      "recommendation": "Tell a deleted source from a never-created one with the creation marker that already exists for Coordinator.jsonl (created_marker), or treat the mirror as a retired source when the live file was never created.",
+      "cross_references": [
+        "src/superclaude/cli/asks/decision_store.py:869",
+        "src/superclaude/cli/asks/decision_commands.py:214",
+        "src/superclaude/cli/asks/decision_commands.py:950"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Routing a run folder before result.json exists records a failed decided line that blocks the real result for that attempt",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/asks/decide_commands.py",
+      "line": 479,
+      "line_range_end": 486,
+      "evidence": "done = _decided(",
+      "why": "When result.json is absent and --timed-out was not given, the recorded status is \"failed\" (lines 452 to 456) and the line is appended for an open ask. The event id is built only from the ask, pipeline, config and attempt (decision_commands.py lines 1432 to 1438), so a second route call for the same folder after Decide has written its result carries a different body under the same id and is refused as event_conflict (decision_store.py line 168). The held guard at line 473 only covers a closed ask, so an early or repeated call permanently loses the real result of that attempt.",
+      "recommendation": "Do not record a decided line when the result is absent and the run was not declared timed out; return a not-ready status instead, or let the first no-result line be superseded.",
+      "cross_references": [
+        "src/superclaude/cli/asks/decide_commands.py:452",
+        "src/superclaude/cli/asks/decide_commands.py:473",
+        "src/superclaude/cli/asks/decision_commands.py:1432",
+        "src/superclaude/cli/asks/decision_store.py:168"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "An oversized integer timestamp from Orca raises OverflowError and silently ends the observer's polling thread",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/observe/parse.py",
+      "line": 242,
+      "line_range_end": 247,
+      "evidence": "number = float(value)",
+      "why": "float() of a JSON integer with a few hundred digits raises OverflowError, which the isfinite check on the next line never sees. parse_timestamp is called on values taken from Orca output (for example parse.py line 579 for created_at, and the row timestamps in view.py), and Collector._loop has no exception handling, so the daemon thread dies without a message and the screen only goes stale; with --once it is a traceback. The docstring promises None when the value cannot be parsed.",
+      "recommendation": "Wrap the conversion in try/except (OverflowError, ValueError) and return None.",
+      "cross_references": [
+        "src/superclaude/cli/observe/parse.py:579",
+        "src/superclaude/cli/observe/collector.py:460"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The collector thread has no guard: any unexpected exception in a cycle stops polling without a visible error",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/observe/collector.py",
+      "line": 460,
+      "line_range_end": 464,
+      "evidence": "result = self.run_once()",
+      "why": "_loop runs in a daemon thread and calls run_once with no try/except. An exception there (the timestamp overflow above is one way) ends the thread; the main loop keeps drawing the last result, which only ages into STALE, so the person sees an old screen with no reason given. The observer is the tool people use to see that workers are alive, so a silent stop is misleading.",
+      "recommendation": "Catch Exception around run_once, publish a result in an error state with the exception type, and keep polling.",
+      "cross_references": [
+        "src/superclaude/cli/observe/parse.py:242"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The decided line with route answer is written before the reply text is built, so a refused reply leaves a durable answer route and exit 3",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/cli/asks/decide_commands.py",
+      "line": 494,
+      "line_range_end": 499,
+      "evidence": "reply = dd.reply_text(",
+      "why": "The decided annotation is appended at line 479 and only afterwards is reply_text called. reply_text refuses a reply it cannot build (for example an empty pick label), and that surfaces as a generic failure after the ledger already says the ask was routed to an answer. The caller then has a recorded answer route and no reply to send.",
+      "recommendation": "Build the reply text before the append, and route to the owner when it cannot be built.",
+      "cross_references": [
+        "src/superclaude/cli/asks/decide_commands.py:479"
+      ],
+      "confidence": "low"
+    },
+    {
+      "title": "Acknowledgement offsets from before a repair stay in force after the file shrinks",
+      "category": "data-integrity",
+      "severity": "low",
+      "file": "src/superclaude/cli/asks/decision_store.py",
+      "line": 522,
+      "line_range_end": null,
+      "evidence": "if p.offset in torn or any(low <= p.offset < high for low, high in repaired)",
+      "why": "A damaged line counts as acknowledged when its byte offset equals the offset of a flagged torn_tail event or lies between a repaired event's valid_bytes and that event's own offset. Repair replays earlier flagged and repaired events into the rewritten, shorter file, and their recorded offsets describe the file as it was before the repair. A later bad line that lands on one of those old offsets is then reported as covered and never shows as damage. It needs an exact byte coincidence, so it is rare, but it hides damage in an append-only evidence file.",
+      "recommendation": "Bind an acknowledgement to the damaged line (for example a hash of its bytes) or drop replayed acknowledgements whose range is before the new valid_bytes.",
+      "cross_references": [
+        "src/superclaude/cli/asks/decision_store.py:514",
+        "src/superclaude/cli/asks/decision_store.py:516",
+        "src/superclaude/cli/asks/decision_store.py:1197"
+      ],
+      "confidence": "low"
+    },
+    {
+      "title": "The transcript cursor never drops entries for transcripts that are gone, and the whole file is rewritten for each changed transcript",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/cli/asks/decision_ingest.py",
+      "line": 1075,
+      "line_range_end": null,
+      "evidence": "return {k: v for k, v in listed.items() if _entry_ok(v)}",
+      "why": "Every valid entry is loaded and kept, and nothing removes an entry whose transcript no longer exists, so decision-cursor.json grows with every session a project ever had. The save at lines 1234 to 1235 rewrites the full file once per changed transcript in a sweep, so the cost of a sweep grows with the project's history.",
+      "recommendation": "Drop entries whose transcript path no longer exists when loading, and save once at the end of a pass.",
+      "cross_references": [
+        "src/superclaude/cli/asks/decision_ingest.py:1234"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "asked_code reads and validates the whole destination ledger once per relayed ask",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/cli/asks/decision_ingest.py",
+      "line": 221,
+      "line_range_end": null,
+      "evidence": "for event in read_source(dest).events:",
+      "why": "The lookup of one ask's code parses every line of the source file, and the relay calls it once for each ask it sends. A sweep that relays several asks from one worktree re-reads the same file each time, and the file only grows.",
+      "recommendation": "Read each destination once per relay pass and look the codes up from that result.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "Symlink detection uses hard-coded Linux errno numbers",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/observe/sweepfile.py",
+      "line": 239,
+      "line_range_end": null,
+      "evidence": "if exc.errno in (40, 31):",
+      "why": "40 and 31 are ELOOP and EMLINK on Linux only; ELOOP is 62 on macOS, which the comment at line 213 of the same file names as a supported platform. There a symlinked latest.json is reported as unreadable instead of not-regular. decision_commands.py line 479 does the same test with errno.ELOOP.",
+      "recommendation": "Use errno.ELOOP and errno.EMLINK.",
+      "cross_references": [
+        "src/superclaude/cli/observe/sweepfile.py:213",
+        "src/superclaude/cli/asks/decision_commands.py:479"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "shadow-record's once-per-ask-hash check is a read then an append with no lock",
+      "category": "concurrency",
+      "severity": "low",
+      "file": "src/superclaude/cli/asks/decide_commands.py",
+      "line": 946,
+      "line_range_end": 954,
+      "evidence": "held = handle.read()",
+      "why": "The docstring says a line is appended once for each ask hash, but the file is read and then written without any lock. Two calls for the same ask at the same time both find no match and both append, so the results file can hold the same ask hash twice and the shadow trial counts it twice.",
+      "recommendation": "Take an exclusive flock on the handle before the read, as the ledger code does with its lock file.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "After end of file on the terminal the key reader returns at once, so the main loop spins without waiting",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/cli/observe/keys.py",
+      "line": 172,
+      "line_range_end": 173,
+      "evidence": "if not data:",
+      "why": "An empty read (end of file, or a read error turned into empty bytes at line 171) returns None immediately instead of waiting out the timeout. run_loop in observe/commands.py line 359 treats None as no key and loops again, rebuilding the view each time, so once the input is closed the process uses a full core until a signal ends it.",
+      "recommendation": "Return a quit key on end of file, or sleep for the rest of the timeout before returning None.",
+      "cross_references": [
+        "src/superclaude/cli/observe/commands.py:359"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Comments cite line numbers that no longer match the code",
+      "category": "docs",
+      "severity": "nit",
+      "file": "src/superclaude/cli/asks/decision_ingest.py",
+      "line": 729,
+      "line_range_end": null,
+      "evidence": "CURSOR_FOLDER = \"asks\"  # the asks module's folder under engine_dir (asks/module.py:224)",
+      "why": "The asks module is registered with name=\"asks\" at asks/module.py line 437, not 224; the same stale reference is in the module docstring at line 50, and line 13 cites relay.py lines 166 to 183. Line references in comments go stale with every edit of the cited file.",
+      "recommendation": "Name the symbol instead of the line number.",
+      "cross_references": [
+        "src/superclaude/cli/asks/decision_ingest.py:50",
+        "src/superclaude/cli/asks/decision_ingest.py:13",
+        "src/superclaude/cli/asks/module.py:437"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The check command's size cap counts characters, not bytes",
+      "category": "naming",
+      "severity": "nit",
+      "file": "src/superclaude/cli/asks/commands.py",
+      "line": 293,
+      "line_range_end": 296,
+      "evidence": "raw = sys.stdin.read(CHECK_MAX_BYTES + 1)",
+      "why": "sys.stdin is a text stream, so read(n) and len(raw) count characters. The constant is named in bytes, and input with multi-byte characters can be up to four times the stated size before it is refused.",
+      "recommendation": "Read from sys.stdin.buffer and decode, or rename the constant.",
+      "cross_references": [],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Parsing of untrusted JSON catches different exception sets in different modules",
+      "category": "error-handling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/asks/decision_record.py",
+        "src/superclaude/cli/asks/decision_store.py",
+        "src/superclaude/cli/asks/decision_ingest.py",
+        "src/superclaude/cli/observe/parse.py",
+        "src/superclaude/cli/observe/sweepfile.py"
+      ],
+      "why": "Some json.loads call sites on worker or Orca controlled text catch (ValueError, RecursionError) and others in the same packages catch only ValueError, and numeric conversion of parsed values is not guarded against OverflowError. Each gap turns one hostile or damaged line into an unhandled exception.",
+      "recommendation": "Put one shared safe-loads helper in the package and use it at every site that parses text the process did not write.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/cli/asks/store.py",
+      "src/superclaude/cli/asks/commands.py",
+      "src/superclaude/cli/asks/net.py",
+      "src/superclaude/cli/asks/policy.py",
+      "src/superclaude/cli/asks/relay.py",
+      "src/superclaude/cli/asks/module.py",
+      "src/superclaude/cli/asks/decision_store.py",
+      "src/superclaude/cli/asks/decision_record.py",
+      "src/superclaude/cli/asks/decision_shadow.py",
+      "src/superclaude/cli/asks/decision_ingest.py",
+      "src/superclaude/cli/asks/decision_fold.py",
+      "src/superclaude/cli/asks/decision_match.py",
+      "src/superclaude/cli/asks/decision_commands.py",
+      "src/superclaude/cli/asks/decision_decide.py",
+      "src/superclaude/cli/asks/decide_commands.py",
+      "src/superclaude/cli/asks/decision_view.py",
+      "src/superclaude/cli/observe/adapter.py",
+      "src/superclaude/cli/observe/collector.py",
+      "src/superclaude/cli/observe/commands.py",
+      "src/superclaude/cli/observe/decision_adapter.py",
+      "src/superclaude/cli/observe/export.py",
+      "src/superclaude/cli/observe/parse.py",
+      "src/superclaude/cli/observe/sweepfile.py",
+      "src/superclaude/cli/observe/questions.py",
+      "src/superclaude/cli/observe/sanitize.py",
+      "src/superclaude/cli/observe/keys.py",
+      "src/superclaude/cli/observe/terminal.py",
+      "src/superclaude/cli/observe/view.py",
+      "src/superclaude/cli/observe/render.py",
+      "src/superclaude/cli/observe/theme.py",
+      "src/superclaude/cli/observe/snapshot.schema.json"
+    ],
+    "files_skimmed": [],
+    "files_not_read": [
+      "src/superclaude/cli/asks/__init__.py",
+      "src/superclaude/cli/observe/__init__.py",
+      "src/superclaude/cli/observe/fixtures/*.json"
+    ],
+    "notes": "All source modules of both packages were read in full; the two __init__.py files and the JSON fixture data files were not read. No test was run and no finding was reproduced by execution: each is from reading the code. The read was done over a long session with one context compaction; the cited lines were re-read afterwards, but the reasoning for the lower-confidence findings (reply refusal after the decided line, stale acknowledgement offsets) rests on the first read. render.py, theme.py and the snapshot schema gave no findings. The tests under tests/ and the docs were not compared with the code, apart from one grep of docs/reference/decision-ledger.md."
+  }
+}

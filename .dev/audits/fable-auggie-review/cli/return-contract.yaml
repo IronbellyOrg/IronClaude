@@ -1,0 +1,14 @@
+worker_contract_version: "1"
+worker_status: failed
+command: "/sc:auggie-review --snapshot src/superclaude/cli --depth deep --unattended --report-dir .dev/audits/fable-auggie-review/cli"
+report_path: ""
+artifacts: []
+reason: "Wave 0 STOP: the auggie CLI is not on PATH (command -v auggie fails; no copy under /opt/nvm, /usr/local/lib/node_modules, ~/.local or ~/.npm; no ~/.augment/session.json login file). The protocol forbids running without it. No review work was done."
+status: failed
+report_path_abs: ""
+audit_log_path: ""
+pr_review_url: ""
+findings_count: {critical: 0, high: 0, medium: 0, low: 0, nit: 0}
+dropped_count: 0
+remediation_offered: false
+remediation_accepted: false

@@ -1,0 +1,541 @@
+{
+  "chunk": "primitives-templates-examples",
+  "findings": [
+    {
+      "title": "Task templates tell agents to set a status value that is not in their own list of allowed status values",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "line": 463,
+      "line_range_end": null,
+      "evidence": "- If Blocked: Update status to \"⚪ Blocked\" and blocker_reason",
+      "why": "The frontmatter comment at line 6 of the same file lists the allowed values as \"🔴 Blocked\" and \"⚪ Cancelled\"; there is no \"⚪ Blocked\". The wrong value is repeated at lines 851 and 1067, and line 1067 is in the part that is copied into every generated task file, so a blocked task is written with a status that mixes the Cancelled marker with the word Blocked. Anything that filters tasks by the documented status strings will miss these tasks or read them as cancelled. The same wrong value is in the other three task templates.",
+      "recommendation": "Replace \"⚪ Blocked\" with \"🔴 Blocked\" in all four task templates (and align the supplemental checklist, which uses a third set of markers).",
+      "cross_references": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:6",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:851",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:1067",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:467",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1232",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md:710",
+        "src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md:626",
+        "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md:18",
+        "src/superclaude/rules/core/file_conventions.md:490"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Templates 01 and 02 define two different marker formats for the same dynamic-items feature",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+      "line": 559,
+      "line_range_end": 570,
+      "evidence": "- **Start marker:** `<!-- DYNAMIC CONTENT START: [purpose] -->`",
+      "why": "Template 02 says it extends template 01 (line 78), but template 01 defines the markers as `<!-- DYNAMIC:START:[section-name] -->` and `<!-- DYNAMIC:END:[section-name] -->` (lines 554-555) and uses that form in its fill-in part (lines 1177-1179). A worker told by one template to add items only inside its marker form will not recognise the regions in a task built from the other template. Template 02 also drops template 01's rules that markers must be unique and must not be edited.",
+      "recommendation": "Pick one marker format, use it in both templates, and copy the marker rules from template 01 into template 02.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:554",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:1177",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:462"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The instruction block of templates 01 and 02 is closed early by comment end markers inside it",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "line": 554,
+      "line_range_end": 564,
+      "evidence": "- **Opening marker:** `<!-- DYNAMIC:START:[section-name] -->`",
+      "why": "Part 1 of the template is one HTML comment that opens at line 63 and is meant to close at line 1008, and the file says none of Part 1 appears in the output task file. HTML comments do not nest, so the first `-->` inside it (line 458, then 554, 555, 562, 564) ends the comment. Any tool or agent that removes Part 1 by stripping the comment, and any Markdown viewer, leaves about 550 lines of builder instructions in the visible body. Template 02 has the same fault at lines 559-570 and 705. The component template avoids it on purpose (its lines 197-199 say the markers are shown without angle brackets to avoid nesting).",
+      "recommendation": "Write the example markers inside Part 1 without the angle brackets, as the component template does, or move the examples outside the comment.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:63",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:458",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:1008",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:559",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:705",
+        "src/superclaude/templates/workflow/03_component_authoring_template.md:197"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Generated task files point to a Phase 1 Step 1.4 that the template does not contain",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "line": 1044,
+      "line_range_end": null,
+      "evidence": "<!-- ORCHESTRATOR: Add all previous stage outputs that this task depends on. These will be read in Phase 1, Step 1.4. -->",
+      "why": "Lines 268, 285, 1037 and 1044 say the checklist items that read earlier outputs are in Phase 1, Steps 1.2 to 1.4. Phase 1 of the fill-in part has only Step 1.1 (line 1145), and the note at lines 1136-1140 forbids separate context-reading items. Line 1037 is body text that stays in every generated task file, so each task tells its reader that a step exists which was never written. Template 02 has the same text (lines 1188, 1195) with only Steps 1.1 and 1.2.",
+      "recommendation": "Remove the Step 1.2 to 1.4 references, or say that earlier outputs are read inside the items that use them.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:285",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:1037",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:1145",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1188"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Template 01 forbids workers from ever adding checklist items and also allows it",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "line": 873,
+      "line_range_end": 874,
+      "evidence": "ALL items that need processing during task setup. The worker agent MUST NEVER dynamically",
+      "why": "Section K2 says the worker must never add checklist items. Rule F4 item 4 (line 458) and section I6 (lines 552-571) say that in a dynamic task the worker may add items between the dynamic markers, and the fill-in part ships such a region (lines 1176-1179). A builder following K2 and a worker following I6 reach opposite conclusions about the same task file.",
+      "recommendation": "Limit the K2 sentence to static tasks, or add 'except inside dynamic marker regions (see I6)'.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:458",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:568",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:890"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Examples marked CORRECT in template 01 break the template's own forbidden-pattern rules",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "line": 320,
+      "line_range_end": null,
+      "evidence": "- [ ] Verify all 4 directories were created successfully",
+      "why": "Lines 194-195 forbid separate verification items and overly granular items, and name 'create directory alone' as the example. The block headed CORRECT PATTERN at lines 313-321 consists of four bare 'Create directory' items followed by a separate 'Verify' item, and the second CORRECT block (lines 325-338) uses bare 'Verify X exists' items. Section E1 also says 'NO nested checkboxes' while E2 line 311 says indented checklists are allowed. A task builder cannot follow both sets of text.",
+      "recommendation": "Rewrite the E2 and E4 examples as self-contained items that follow section B, and settle whether indented checklists are allowed.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:194",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:293",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:311"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Template 01 names a rule file that does not exist under that spelling",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "line": 622,
+      "line_range_end": null,
+      "evidence": "- Every task MUST reference the anti-hallucination requirements from `anti-hallucination_task_completion_rules.md`",
+      "why": "The real file is src/superclaude/rules/core/anti_hallucination_task_completion_rules.md, with an underscore after 'anti'. Line 470 of the same template spells it correctly, and template 02 line 624 gives the correct full path. A task that copies the name from line 622 points its worker at a file that cannot be found.",
+      "recommendation": "Use `~/.claude/rules/core/anti_hallucination_task_completion_rules.md`, as template 02 does.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:470",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:624",
+        "src/superclaude/rules/core/anti_hallucination_task_completion_rules.md:1"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Template 02 uses two different base folders for the same hand-off files",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+      "line": 1374,
+      "line_range_end": null,
+      "evidence": "- [ ] [AGGREGATION ITEM — L6 pattern. Collect all Phase 2 outputs into a summary file at `${TASK_DIR}phase-outputs/reports/phase-2-output-summary.md`. Use Glob to discover output files dynamically.]",
+      "why": "The hand-off convention in the same file (line 1216) and Step 1.2 (line 1329) fix the folder as `.dev/tasks/TASK-NAME/phase-outputs/`, while this quality-gate item and all QA report paths use `${TASK_DIR}`. Nothing in the template says the two are the same place, and tasks in this repository live under `.dev/tasks/to-do/<id>/`, not `.dev/tasks/<name>/`. A later item that reads the summary by the other path will not find it.",
+      "recommendation": "Use `${TASK_DIR}phase-outputs/` everywhere in template 02.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1216",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1329"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "QA agent template gives two conflicting rules for what fails a review",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/templates/documents/agent_template_qa.md",
+      "line": 157,
+      "line_range_end": 158,
+      "evidence": "- **PASS** — No CRITICAL or IMPORTANT issues; any MINOR issues are listed as notes.",
+      "why": "Lines 157-158 make the reviewer's label the grade: any IMPORTANT issue is a FAIL. Lines 140 and 161-162 of the same template say the label is 'information and never the grade' and that an IMPORTANT finding that is only wording is a Note that never fails a review. The completion message at line 268 again counts CRITICAL and IMPORTANT as blocking. An agent built from this template fails or passes the same finding depending on which paragraph it follows.",
+      "recommendation": "Rewrite the Verdict bullets and the completion message in terms of blocking findings, as the live rf-qa agent does (src/superclaude/agents/rf-qa.md:478).",
+      "cross_references": [
+        "src/superclaude/templates/documents/agent_template_qa.md:140",
+        "src/superclaude/templates/documents/agent_template_qa.md:162",
+        "src/superclaude/templates/documents/agent_template_qa.md:268",
+        "src/superclaude/agents/rf-qa.md:478"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "QA agent template says 'copy verbatim from rf-qa.md lines N' but the lines moved and the text differs",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/documents/agent_template_qa.md",
+      "line": 207,
+      "line_range_end": null,
+      "evidence": "<!-- CLASSIFICATION: BOILERPLATE — Verbatim from rf-qa.md lines 316-355. Copy character-for-character to every QA agent. Only the Phase field's allowed values list changes per agent (inline documentation, not structural). -->",
+      "why": "In src/superclaude/agents/rf-qa.md the Output Format section now starts at line 424 and the Confidence Gate Protocol at line 486, not 316 and 376 as lines 207 and 276 say. The text is also not verbatim: the template's output format has a 'Confidence Gate' section (lines 246-250) that rf-qa.md lines 424-463 do not have, and the template's Step 5 lacks the web-research tool line that rf-qa.md line 521 requires. Someone following 'copy character-for-character' gets a different agent depending on which file they copy from. The template also asks at line 43 for the sentence 'A QA pass that finds 0 issues is suspect' while line 92 says a review that finds none is valid.",
+      "recommendation": "Drop the line numbers and name the section headings instead, and bring the boilerplate blocks in line with the current rf-qa.md.",
+      "cross_references": [
+        "src/superclaude/templates/documents/agent_template_qa.md:43",
+        "src/superclaude/templates/documents/agent_template_qa.md:92",
+        "src/superclaude/templates/documents/agent_template_qa.md:276",
+        "src/superclaude/agents/rf-qa.md:424",
+        "src/superclaude/agents/rf-qa.md:486",
+        "src/superclaude/agents/rf-qa.md:521"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Supplemental document checklist describes a header format and section names its template does not have",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md",
+      "line": 35,
+      "line_range_end": 39,
+      "evidence": "## Frontmatter (TOML format with +++ delimiters)",
+      "why": "The checklist tells the agent to copy the header 'through the closing +++ delimiter (approximately lines 1-33)' and later to check for 'matching +++ delimiters' (lines 38, 39, 83). The template it points to, supplemental_doc_template.md, has a YAML header between `---` lines that ends at line 42 and contains no `+++`. The checklist also cites '## Section 1: [Section Title]' at lines 66-96 and '## Completeness Status' at lines 43-52, but the template has '## 1. [Section Title]' at line 111 and Completeness Status at line 77. An agent that follows the checklist either writes a header in the wrong format or cannot pass its own validation step.",
+      "recommendation": "Change the checklist to YAML with `---` delimiters, and refer to template sections by their current headings without line numbers.",
+      "cross_references": [
+        "src/superclaude/templates/documents/supplemental_doc_template.md:1",
+        "src/superclaude/templates/documents/supplemental_doc_template.md:42",
+        "src/superclaude/templates/documents/supplemental_doc_template.md:77",
+        "src/superclaude/templates/documents/supplemental_doc_template.md:111",
+        "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md:83"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Supplemental document checklist depends on files from one specific product that other projects do not have",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md",
+      "line": 103,
+      "line_range_end": null,
+      "evidence": "**Reference existing docs**: Look at similar supplemental docs (like `user-activation.md`) to see patterns and quality standards.",
+      "why": "This file is installed into ~/.claude/templates/ for use in any project, but its steps require reading and editing `Docs_product/DOCUMENTATION_CONTENT_SPEC.md`, `Docs_product/FILE_INVENTORY_STATUS.md` and `user-activation.md` (lines 8, 21, 90, 91, 96), and the final review step at line 96 passes or fails against `user-activation.md`. None of these files exist in this repository, so in any project other than the original GFxAI one the first step and the review step cannot be done. The template it points to also carries the fixed id prefix `GFXAI-`.",
+      "recommendation": "Replace the product-specific paths with placeholders the user fills in, or move this checklist out of the installed templates.",
+      "cross_references": [
+        "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md:8",
+        "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md:96",
+        "src/superclaude/templates/documents/supplemental_doc_template.md:2"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The 27 report templates are listed with users and storage paths that do not exist, and nothing in the product reads them",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/templates/modularization-template-review/INDEX.md",
+      "line": 11,
+      "line_range_end": 37,
+      "evidence": "| `analyst-completeness_report_template.md` | Analyst Completeness | task-builder | `.claude/templates/reports/analyst-completeness_report_template.md` |",
+      "why": "A search of src/superclaude, plugins and scripts for the template file names finds no reference outside this folder, so no command, skill, agent or program uses any of the 27 files. The index names their users as the skills task and task-builder, which roadmap_template.md line 42 says were removed in 6.1.0 and which are in the retired list (src/superclaude/cli/install_retired_data.py:95 and 98). The Storage column points to `.claude/templates/reports/`, a folder the index itself says was removed (lines 5 and 42), and line 7 points to `evals/engine/suites/`, which is not in this repository. Each template's header still says 'status: confirmed' for these users.",
+      "recommendation": "Either wire these templates into the QA agents that write the reports (rf-qa, rf-qa-qualitative) and fix the index, or remove the folder from the installed templates.",
+      "cross_references": [
+        "src/superclaude/templates/modularization-template-review/INDEX.md:5",
+        "src/superclaude/templates/modularization-template-review/INDEX.md:42",
+        "src/superclaude/templates/documents/roadmap_template.md:42",
+        "src/superclaude/cli/install_retired_data.py:98",
+        "src/superclaude/templates/modularization-template-review/qa-lens_report_template.md:50"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "QA lens report template cites a skill file that does not exist and outdated line numbers in rf-qa.md",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/modularization-template-review/qa-lens_report_template.md",
+      "line": 25,
+      "line_range_end": null,
+      "evidence": "description: \"QA Report output format (409-448) and Confidence Gate Protocol (471-521), source of the mandatory confidence-gate section\"",
+      "why": "In src/superclaude/agents/rf-qa.md the output format is now at lines 424-463 and the Confidence Gate Protocol starts at line 486, so the ranges here and at lines 101 and 190 point at other text. Line 22 names `.claude/skills/task/SKILL.md` as the canonical shape, but there is no task skill in src/superclaude/skills (the skill is sc-task-protocol and has no such block). The template calls its Confidence Gate section mandatory while the output format in rf-qa.md (lines 424-463) has no such section, so the template and the agent it says it matches disagree on the report layout.",
+      "recommendation": "Refer to rf-qa.md by section heading, drop the reference to the removed skill, and make the agent's output format and this template agree on the Confidence Gate section.",
+      "cross_references": [
+        "src/superclaude/templates/modularization-template-review/qa-lens_report_template.md:22",
+        "src/superclaude/templates/modularization-template-review/qa-lens_report_template.md:190",
+        "src/superclaude/agents/rf-qa.md:424",
+        "src/superclaude/agents/rf-qa.md:486"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Component authoring template depends on a registry, an index and plan files that are not in this repository",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/workflow/03_component_authoring_template.md",
+      "line": 181,
+      "line_range_end": null,
+      "evidence": "registry: \"ironflow/registry/registry.json\"",
+      "why": "The template's mandatory step J (lines 106-124) says to append an entry to `ironflow/registry/registry.json` and regenerate two views beside it; there is no `ironflow/` folder and no `components/` folder in this repository. Its stated authoritative source, `.dev/plans/RATIFICATION-component-template-20260610.md` (line 20), is also absent, and its listed users (skill-creator, agent-creator) are not in src/superclaude. Step I further orders that outputs never use `/sc:` names or the word 'superclaude', which contradicts the product this template is installed with. An agent given this template here cannot complete its required steps.",
+      "recommendation": "Remove this template from the installed set, or rewrite steps I and J for this repository.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/03_component_authoring_template.md:20",
+        "src/superclaude/templates/workflow/03_component_authoring_template.md:96",
+        "src/superclaude/templates/workflow/03_component_authoring_template.md:108"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Four planning templates are written for a command and agents that were retired",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/templates/workflow/03_project_plan_template.md",
+      "line": 4,
+      "line_range_end": null,
+      "evidence": "> Created and maintained by the team lead throughout the `/rf:project` lifecycle.",
+      "why": "There is no `/rf:project` command in src/superclaude/commands, and the team lead, builder and executor agents the project plan lists (lines 88-92) are in the retired list (src/superclaude/cli/install_retired_data.py:39-42). Templates 04, 05 and 06 carry the same `/rf:project` line (each at line 4), and no command, skill or agent refers to any of the four files. They are installed to every user and describe a pipeline that cannot be run.",
+      "recommendation": "Remove templates 03 (project plan), 04, 05 and 06 from the installed set, or reword them for /sc:workflow.",
+      "cross_references": [
+        "src/superclaude/templates/workflow/04_feature_brief_template.md:4",
+        "src/superclaude/templates/workflow/05_prd_template.md:4",
+        "src/superclaude/templates/workflow/06_architecture_proposal_template.md:4",
+        "src/superclaude/cli/install_retired_data.py:42"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Roadmap template still gives instructions for a skill it says was removed",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/templates/documents/roadmap_template.md",
+      "line": 300,
+      "line_range_end": null,
+      "evidence": "- Phase details in S4 must be specific enough for /task-builder consumption",
+      "why": "Line 42 of the same file says the skills /task, /task-builder and /roadmap were removed in 6.1.0 and that /sc:workflow and /sc:implement replace them. Lines 162, 195, 298 and 300 still tell the author to shape phases and the task tracker for /task-builder. The note admits the mismatch but the working instructions were left as they were, so the template's content rules target a consumer that is gone.",
+      "recommendation": "Reword lines 162, 195, 298 and 300 for /sc:workflow, or remove the task-tracker section.",
+      "cross_references": [
+        "src/superclaude/templates/documents/roadmap_template.md:42",
+        "src/superclaude/templates/documents/roadmap_template.md:162",
+        "src/superclaude/templates/documents/roadmap_template.md:195"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Release spec template's list of spec types disagrees with itself, with its copy, and with the command that fills it",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/examples/release-spec-template.md",
+      "line": 27,
+      "line_range_end": null,
+      "evidence": "spec_type: {{SC_PLACEHOLDER:new_feature_or_refactoring_or_portification_or_migration_or_infrastructure_or_security_or_performance_or_docs}}",
+      "why": "Line 27 allows eight types, but line 5 says only four are supported and lines 9-12 give section guidance for only those four, so a migration, security, performance or docs spec has no rule for which conditional sections to keep. The second copy of this template (src/superclaude/templates/documents/release-spec-template.md line 26) allows only four. The command that fills the template, src/superclaude/commands/spec-panel.md line 296, sets `spec_type: \"product-requirements\"`, a value in neither list.",
+      "recommendation": "Define the allowed spec types once, add conditional-section guidance for every type, and make spec-panel use a listed value.",
+      "cross_references": [
+        "src/superclaude/examples/release-spec-template.md:5",
+        "src/superclaude/examples/release-spec-template.md:9",
+        "src/superclaude/templates/documents/release-spec-template.md:26",
+        "src/superclaude/commands/spec-panel.md:296"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "One placeholder in the release spec template is written with a space, unlike all the others",
+      "category": "style",
+      "severity": "nit",
+      "file": "src/superclaude/examples/release-spec-template.md",
+      "line": 142,
+      "line_range_end": null,
+      "evidence": "{{SC_PLACEHOLDER: data_model_code}}",
+      "why": "Every other placeholder has the form `{{SC_PLACEHOLDER:name}}` with no space. The file's own check (line 16) still catches it, but a stricter pattern that expects a name right after the colon would not.",
+      "recommendation": "Remove the space.",
+      "cross_references": [
+        "src/superclaude/examples/release-spec-template.md:16"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The header fields spec-panel reads from a design document exist only in the copy that is not installed",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/examples/tdd_template.md",
+      "line": 70,
+      "line_range_end": null,
+      "evidence": "- `feature_id`, `spec_type`, `target_release`: Consumed by sc:spec-panel `--downstream roadmap` (Step 6b) when generating scoped release specs.",
+      "why": "The examples copy has `feature_id`, `spec_type`, `target_release` and `quality_scores` in its header (lines 15-26), and src/superclaude/commands/spec-panel.md line 288 builds the scoped release spec from `target_release` in the design document's header. The other copy, src/superclaude/templates/documents/tdd_template.md, is the one installed to ~/.claude/templates/ and has none of these fields (a search for them at the start of a line finds 0). A design document written from the installed template gives spec-panel nothing to read for these fields. The two copies also disagree on which sections a small document needs (line 89 here says 21 and 22; line 64 of the installed copy says 20 and 22).",
+      "recommendation": "Keep one design document template, with the pipeline fields, and install that one.",
+      "cross_references": [
+        "src/superclaude/examples/tdd_template.md:15",
+        "src/superclaude/examples/tdd_template.md:89",
+        "src/superclaude/templates/documents/tdd_template.md:64",
+        "src/superclaude/commands/spec-panel.md:288"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Example design document template links to two sibling files that are not in its folder",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/examples/tdd_template.md",
+      "line": 1344,
+      "line_range_end": 1345,
+      "evidence": "> - [prd_template.md](prd_template.md) — Product requirements template (defines *what* to build)",
+      "why": "The links at lines 1344 and 1345 are relative to the file's own folder, but src/superclaude/examples/ holds only deep_research_workflows.md, release-spec-template.md and tdd_template.md. prd_template.md and technical_reference_template.md live in src/superclaude/templates/documents/, so both links are broken in this copy.",
+      "recommendation": "Point the links at the templates/documents copies, or remove this duplicate.",
+      "cross_references": [
+        "src/superclaude/examples/tdd_template.md:1345",
+        "src/superclaude/templates/documents/prd_template.md:1"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Research examples use strategy names the command does not accept",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/examples/deep_research_workflows.md",
+      "line": 12,
+      "line_range_end": null,
+      "evidence": "/sc:research \"Latest TensorFlow 3.0 features\" --strategy planning-only --depth standard",
+      "why": "src/superclaude/commands/research.md line 25 defines the option as `--strategy planning|intent|unified`. The examples at lines 12 and 42 pass `planning-only` and `intent-planning`, which are not in that list (the configuration file uses `planning_only` and `intent_planning` as internal names, with underscores). A user who copies the example passes a value the command does not document.",
+      "recommendation": "Change the examples to `--strategy planning` and `--strategy intent`.",
+      "cross_references": [
+        "src/superclaude/examples/deep_research_workflows.md:42",
+        "src/superclaude/commands/research.md:25",
+        "src/superclaude/core/RESEARCH_CONFIG.md:18"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Research examples use eight options that the research command does not define",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/examples/deep_research_workflows.md",
+      "line": 83,
+      "line_range_end": null,
+      "evidence": "/sc:research \"Build AI startup competitive analysis\" --strategy unified --hops 5",
+      "why": "The examples pass `--hops` (lines 83, 376), `--memory enabled` (129), `--confidence` (170), `--scrape` and `--screenshots` (212, 252, 293, 334), `--interactive` (252, 334), `--auth` (293) and `--parallel` (376). The command's usage line (src/superclaude/commands/research.md lines 25-26) lists only `--depth`, `--strategy`, `--unattended` and `--report-dir`, and a search of src/superclaude for these option names finds them for /sc:research only in this examples file. The command also says an explicit `--strategy unified` is refused in some runs (line 124). Readers are shown nine commands that rely on options with no defined behaviour.",
+      "recommendation": "Rewrite the example commands with the options research.md defines, or remove the examples that depend on undefined options.",
+      "cross_references": [
+        "src/superclaude/examples/deep_research_workflows.md:129",
+        "src/superclaude/examples/deep_research_workflows.md:212",
+        "src/superclaude/examples/deep_research_workflows.md:293",
+        "src/superclaude/examples/deep_research_workflows.md:376",
+        "src/superclaude/commands/research.md:25",
+        "src/superclaude/commands/research.md:124"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Two templates are kept as two diverging copies, and the command that uses one reads it from a path that is not installed",
+      "category": "architecture",
+      "severity": "medium",
+      "affected_files": [
+        "src/superclaude/examples/release-spec-template.md",
+        "src/superclaude/templates/documents/release-spec-template.md",
+        "src/superclaude/examples/tdd_template.md",
+        "src/superclaude/templates/documents/tdd_template.md",
+        "src/superclaude/commands/spec-panel.md",
+        "src/superclaude/commands/spec-panel-stoprule.md"
+      ],
+      "why": "The release spec template and the design document template each exist under examples/ and under templates/documents/, and a diff shows they have drifted (spec type list, header fields, tier rules, section 17 title and content). spec-panel.md line 220 and spec-panel-stoprule.md line 229 tell the agent to read `src/superclaude/examples/release-spec-template.md`; the installer copies templates/ to ~/.claude/templates/ (src/superclaude/cli/install_templates.py) but that path does not exist in a user's project, which is the hardcoded-source-path fault the project rules forbid.",
+      "recommendation": "Keep one copy of each under templates/documents/, delete the examples copies, and make spec-panel read `~/.claude/templates/documents/release-spec-template.md` (with the project `.claude/` copy as the second place to look).",
+      "confidence": "high"
+    },
+    {
+      "title": "The large task templates (01, 02, the gfdoc variant and the old 99 copy) are built around skills and a QA flow that were removed",
+      "category": "dead-code",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md",
+        "src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md"
+      ],
+      "why": "These four files (about 4,860 lines) address 'the orchestrator / task builder' and /task, which roadmap_template.md line 42 says were removed in 6.1.0; /sc:workflow uses its own bundled copy of template 00 instead. The only remaining references are in rule files (ib_agent_core.md lines 464 and 850 point at the gfdoc variant; context_embedding.md line 140 names a `/rf:taskbuilder` command that does not exist). The 99 file is by its own name an old copy, and the gfdoc and 99 files still point at `.gfdoc/` and `.roo/` folders from another product. Their fill-in parts also keep references such as 'per I16' and 'per M3' to instruction sections that the template says are stripped from the output.",
+      "recommendation": "Decide which of the four is still supported, delete the rest, and update the two rule files that point at them.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Three different sets of status markers are in use across the templates",
+      "category": "naming",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+        "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md",
+        "src/superclaude/templates/documents/supplemental_doc_template.md",
+        "src/superclaude/examples/tdd_template.md"
+      ],
+      "why": "The task templates list 🔵 Backlog, 🔴 Blocked and ⚪ Cancelled but instruct '⚪ Blocked'; the supplemental checklist (line 18) uses ⚪ Backlog and 🔵 Blocked; the document templates use values outside both lists ('📝 Template', '🟡 Draft'). The same marker therefore means Backlog in one file and Blocked or Cancelled in another.",
+      "recommendation": "Publish one status list and make every template use it.",
+      "confidence": "high"
+    },
+    {
+      "title": "No secrets were found",
+      "category": "security",
+      "severity": "nit",
+      "affected_files": [
+        "src/superclaude/templates",
+        "src/superclaude/examples"
+      ],
+      "why": "A pattern search for key, token, password and bearer assignments and for common key prefixes across both folders returned no match. This is a pattern search, not a line-by-line read of every file.",
+      "recommendation": "None.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/templates/workflow/00_mdtm_template_simple_task.md",
+      "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "src/superclaude/templates/workflow/03_component_authoring_template.md",
+      "src/superclaude/templates/workflow/03_project_plan_template.md",
+      "src/superclaude/templates/workflow/04_feature_brief_template.md",
+      "src/superclaude/templates/workflow/05_prd_template.md",
+      "src/superclaude/templates/workflow/06_architecture_proposal_template.md",
+      "src/superclaude/templates/modularization-template-review/INDEX.md",
+      "src/superclaude/templates/modularization-template-review/synthetic-dnsp-finding.contract",
+      "src/superclaude/templates/modularization-template-review/qa-lens_report_template.md",
+      "src/superclaude/templates/documents/agent_template_qa.md",
+      "src/superclaude/examples/release-spec-template.md",
+      "src/superclaude/examples/deep_research_workflows.md",
+      "src/superclaude/examples/__init__.py"
+    ],
+    "files_skimmed": [
+      "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+      "src/superclaude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md",
+      "src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md",
+      "src/superclaude/templates/workflow/changelog_template.md",
+      "src/superclaude/templates/documents/supplemental-doc-creation-checklist.md",
+      "src/superclaude/templates/documents/supplemental_doc_template.md",
+      "src/superclaude/templates/documents/agent_template_worker.md",
+      "src/superclaude/templates/documents/roadmap_template.md",
+      "src/superclaude/templates/documents/release-spec-template.md",
+      "src/superclaude/templates/documents/tdd_template.md",
+      "src/superclaude/examples/tdd_template.md",
+      "src/superclaude/templates/modularization-template-review/analyst-completeness_report_template.md",
+      "src/superclaude/templates/modularization-template-review/analyst-coverage-matrix_template.md",
+      "src/superclaude/templates/modularization-template-review/analyst-cross-validation_report_template.md",
+      "src/superclaude/templates/modularization-template-review/analyst-gap-analysis_template.md",
+      "src/superclaude/templates/modularization-template-review/analyst-synthesis-review_report_template.md",
+      "src/superclaude/templates/modularization-template-review/claim-evidence-matrix_template.md",
+      "src/superclaude/templates/modularization-template-review/codebase-research_template.md",
+      "src/superclaude/templates/modularization-template-review/pipeline-complete_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-acceptance-methodology-audit_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-consolidated-findings_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-cross-source-contradictions_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-inventory_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-qualitative-operational_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-qualitative-sufficiency_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-research-depth_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-research-evidence_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-research-gap_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-source-fidelity_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-task-research-alignment_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-task-validation-b2_report_template.md",
+      "src/superclaude/templates/modularization-template-review/qa-task-validation-structure_report_template.md",
+      "src/superclaude/templates/modularization-template-review/research-notes_template.md",
+      "src/superclaude/templates/modularization-template-review/track-scope-map_template.md",
+      "src/superclaude/templates/modularization-template-review/web-research_template.md"
+    ],
+    "files_not_read": [
+      "src/superclaude/templates/documents/GFxAI_Master_Documentation_Template.md",
+      "src/superclaude/templates/documents/agent_template_analysis.md",
+      "src/superclaude/templates/documents/operational_guide_template.md",
+      "src/superclaude/templates/documents/prd_template.md",
+      "src/superclaude/templates/documents/readme_template.md",
+      "src/superclaude/templates/documents/technical_reference_template.md"
+    ],
+    "notes": "The chunk is about 20,000 lines of Markdown with no program code (the one Python file is empty), so it was too large to read in full. Skimmed means: template 02 was read as a diff against template 01 plus its fill-in part with lines cut at 330 characters; the gfdoc and 99 task templates, the roadmap template and 25 of the report templates were checked by pattern search only (status values, comment markers, named commands, named paths, header fields); the two design document templates were compared by diff, headings, head and tail; the supplemental checklist was read with lines cut at 400 characters. The six files under files_not_read were covered only by the folder-wide searches for hardcoded source paths, secrets, command names and path names, which found nothing in them. Not verified: whether rf-qa.md lines 49-79 still hold the partitioning text the QA template cites; whether the cap of 2 fix cycles named in templates 01, 02 and the QA template matches /sc:workflow; the internal consistency of the 25 report templates' fill-in parts. The code search tool was not used; all consumer checks were done with pattern search over src/superclaude, plugins and scripts, so a consumer outside those folders would have been missed."
+  }
+}

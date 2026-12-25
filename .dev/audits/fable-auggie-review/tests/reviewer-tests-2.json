@@ -1,0 +1,297 @@
+{
+  "chunk": "tests-2",
+  "findings": [
+    {
+      "title": "Three 'differential' gate tests call the stand-in they just installed, so they check the test's own fake and not the product",
+      "category": "tests",
+      "severity": "medium",
+      "file": "tests/pr_submit/test_gate_helper_differentials.py",
+      "line": 535,
+      "line_range_end": null,
+      "evidence": "assert diagnosis_mod._stale_blockers(data, None, None, \"bbb\") == []",
+      "why": "The test replaces diagnosis._stale_blockers with the test-local _naive_stale_blockers (line 533) and then calls that same name directly, so the assertion only checks what the fake returns. The same shape is at lines 397-401 (lockgate._emission_shape_observed) and 421-426 (diagnosis._resolve_optional_path). The module docstring (lines 10-14) says a differential shows a downstream observation flip and proves the mutation is detected; here no product code runs after the swap, so this half can never fail whatever the product does, yet tests/pr_submit/conftest.py counts it as the required differential coverage for the helper.",
+      "recommendation": "After installing the naive helper, call a real caller of it (the lock gate or the diagnosis entry point) and assert that caller's result flips, as the candidate.* differentials in the same file do through derive_candidate.",
+      "cross_references": [
+        "tests/pr_submit/test_gate_helper_differentials.py:401",
+        "tests/pr_submit/test_gate_helper_differentials.py:426",
+        "tests/pr_submit/test_gate_helper_differentials.py:10",
+        "tests/pr_submit/conftest.py:220"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The test copy of the cosmetic-loop counter never resets on a Bash call and does not exempt job-*.md, against the skill text",
+      "category": "tests",
+      "severity": "medium",
+      "file": "tests/troubleshoot/_procedures.py",
+      "line": 403,
+      "line_range_end": 412,
+      "evidence": "if tool in {\"ls\", \"Write\"} or tool.startswith(\"Bash\"):",
+      "why": "Every call whose tool starts with Bash is skipped here, so the later branch at line 411 (tool in {\"Read\", \"Bash\"} and path outside the output folder resets the count) can never see a Bash call. The skill says the counter resets on a source or artifact Read or a Bash inspection, and lists job-*.md among the exempt reads (src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md line 544); the exempt pattern at line 396 has job-*.log but not job-*.md. The one test (tests/troubleshoot/test_cosmetic_counter.py) uses a log with no Bash line and no job-*.md line, so it passes while the model disagrees with the rule it is the acceptance test for.",
+      "recommendation": "Let a Bash call on a path outside the output folder reset the count, add job-*.md to the exempt pattern, and add one Bash line and one job-*.md line to fixtures/counters/cosmetic-log.txt.",
+      "cross_references": [
+        "tests/troubleshoot/_procedures.py:396",
+        "tests/troubleshoot/_procedures.py:411",
+        "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:544",
+        "tests/troubleshoot/test_cosmetic_counter.py:15"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Seven guard tests for the unattended feature now skip forever because the feature is already merged",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/skills/test_implement_unattended.py",
+      "line": 876,
+      "line_range_end": null,
+      "evidence": "pytest.skip(\"the unattended feature is already in the merge base\")",
+      "why": "The module-scoped fixture `base` skips when the feature script exists at the merge base of HEAD with origin/integration or origin/master. In this checkout both origin/integration and origin/master hold src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py, so every test that takes `base` (lines 920, 938, 945, 962 and their parameter rows) is skipped on every branch from now on. They add skip noise and their allowed-edit tables (_EDITS, _NO_REMOVAL, _SCANNED) are dead data.",
+      "recommendation": "Delete the `base` fixture, the tests that use it and the tables only they read; keep the self-tests of the helper functions only if the helpers are still used.",
+      "cross_references": [
+        "tests/skills/test_implement_unattended.py:866",
+        "tests/skills/test_implement_unattended.py:920",
+        "tests/skills/test_implement_unattended.py:938",
+        "tests/skills/test_implement_unattended.py:945",
+        "tests/skills/test_implement_unattended.py:962"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Catch-rate collection test compares a value with the same expression that produced it",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/troubleshoot/backtest/test_catch_rate_aggregation.py",
+      "line": 107,
+      "line_range_end": null,
+      "evidence": "assert rec.verdict == (VERDICT_CATCH if ref_present else VERDICT_MISS)",
+      "why": "`rec` comes from _collect_escape_results in the same file (lines 61-90), which sets the verdict to CATCH exactly when the reference file exists; the test then recomputes that same file-exists check and compares. The two sides are always equal, so the five parameter rows cannot fail. The second assertion (wave) likewise compares a field copied from the same tuple.",
+      "recommendation": "Remove the test, or assert something not derived from the same expression (for example that all five references exist now that they have landed, so the status is `complete`).",
+      "cross_references": [
+        "tests/troubleshoot/backtest/test_catch_rate_aggregation.py:62",
+        "tests/troubleshoot/backtest/test_catch_rate_aggregation.py:108"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Backtest tests end by asserting fields of an object they built on the line above",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/troubleshoot/backtest/test_backtest_e1.py",
+      "line": 75,
+      "line_range_end": null,
+      "evidence": "assert result.verdict == VERDICT_MISS and result.negative_witness is True",
+      "why": "`result` is built at lines 67-74 with verdict=VERDICT_MISS and negative_witness=True, so this assertion only reads back two constructor arguments and cannot fail. The same closing lines are in tests/troubleshoot/backtest/test_backtest_e3.py lines 92-100. A reader takes it for a verdict check; the real check is the two assertions above it.",
+      "recommendation": "Delete the constructed result and its assertion in both files.",
+      "cross_references": [
+        "tests/troubleshoot/backtest/test_backtest_e3.py:100"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The 'new gate catches' backtest checks pass on almost any text, for example any file containing the word runtime",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/troubleshoot/backtest/test_backtest_e1.py",
+      "line": 88,
+      "line_range_end": null,
+      "evidence": "assert \"--file\" in text or \"runtime\" in low or \"entrypoint\" in low, (",
+      "why": "The file under test is runtime-entrypoint-verification.md, and the check passes if it contains `runtime` or `entrypoint` anywhere, so the claimed catch mechanism (a local path handed to the cloud-only --file flag) could be deleted from the reference and the test would still pass. test_backtest_e3.py line 111 has the same shape (`warn` or `advisory` or `continue`). These tests are the only evidence behind the reported catch rate.",
+      "recommendation": "Assert the specific sentence or marker that states the catch rule, with `and` between required parts, or name the test as a presence check only.",
+      "cross_references": [
+        "tests/troubleshoot/backtest/test_backtest_e3.py:108",
+        "tests/troubleshoot/backtest/test_backtest_e3.py:111",
+        "tests/troubleshoot/backtest/test_catch_rate_aggregation.py:47"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Edge case 16 test claims the missing base branch halt is documented but passes on the word 'behind' anywhere in the skill",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/pr_submit/test_edge_cases.py",
+      "line": 267,
+      "line_range_end": null,
+      "evidence": "assert \"Wrong origin\" in text or \"behind\" in text or \"wrong-owner\" in text",
+      "why": "The name and docstring (lines 262-263) say a --base branch absent on the fork leads to a halt that is documented in the skill. None of the three accepted strings is about a missing base branch, and `behind` is a common word, so the test passes whether or not that halt is described.",
+      "recommendation": "Assert the sentence of SKILL.md that describes the missing base branch halt, or rename the test to what it checks.",
+      "cross_references": [
+        "tests/pr_submit/test_edge_cases.py:262"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Test named for session close and resume neither closes a session nor resumes one",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/pr_submit/test_monitor_arm.py",
+      "line": 46,
+      "line_range_end": 60,
+      "evidence": "def test_t230_session_close_midpoll_is_resumable():",
+      "why": "The body runs the skill once, asserts the state is S2_CLASSIFY, and asserts that the argument parser accepts --resume with a path ending in .jsonl. No interruption is simulated and nothing is rebuilt from a run log, so a broken resume path would not fail this test. The docstring admits this; the test id in reports still reads as coverage of T-230.",
+      "recommendation": "Rename it to say it checks the mid-poll state and the --resume flag, and point T-230 at the crash recovery tests that do the rebuild.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "Lock test asserts a wall-clock window of 1.5 to 4 seconds",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/skills/test_issue_jev_trial.py",
+      "line": 283,
+      "line_range_end": null,
+      "evidence": "assert 1.5 < time.monotonic() - start < 4",
+      "why": "The test waits for a real lock timeout of about two seconds and fails if the call takes four seconds or more. On a loaded machine or a parallel test run the upper bound can be exceeded with correct code, and the test always costs two real seconds.",
+      "recommendation": "Inject the wait limit or the clock so the test can use a short limit and assert only the outcome and a lower bound.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "Skip guards and docstrings still describe the troubleshoot hardening references as not landed, and claim the repository has no xfail",
+      "category": "docs",
+      "severity": "low",
+      "file": "tests/troubleshoot/backtest/_impl_guard.py",
+      "line": 6,
+      "line_range_end": 7,
+      "evidence": "``importorskip`` (nothing to import) and never ``xfail`` (zero occurrences in this repo; SKIP is the",
+      "why": "All five references the guards test for exist under src/superclaude/skills/sc-troubleshoot-protocol/refs/, so every requires_impl_ref skip condition is now permanently false and points at finished work. The text is stale in three places: this docstring says xfail has zero occurrences (it is used in tests/skills/test_implement_commit_rules.py lines 284 and 391, tests/skills/test_workflow_remediation.py line 4121 and tests/pr_submit/test_planted_instruction.py line 130); test_catch_rate_aggregation.py line 9 says today's state is not_run and line 49 says complete is unreachable, while the live path now yields complete.",
+      "recommendation": "Remove the skip guards (or keep one existence assertion), delete the not_run branch comments, and correct the three stale statements.",
+      "cross_references": [
+        "tests/troubleshoot/backtest/test_catch_rate_aggregation.py:9",
+        "tests/troubleshoot/backtest/test_catch_rate_aggregation.py:49",
+        "tests/troubleshoot/backtest/test_catch_rate_aggregation.py:130",
+        "tests/skills/test_implement_commit_rules.py:284",
+        "tests/pr_submit/test_planted_instruction.py:130"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Five shared fixtures and markers are defined and never used",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "tests/troubleshoot/backtest/conftest.py",
+      "line": 21,
+      "line_range_end": 50,
+      "evidence": "def replay_scratch_root() -> Iterator[Path]:",
+      "why": "A search of all of tests/ finds no user of replay_scratch_root or catch_rate_output_dir (both of this file), of tmp_skill_dir or mock_monitor in tests/pr_submit/conftest.py (test_monitor_arm.py defines its own recorder and names mock_monitor only in a docstring), or of requires_hardening_impl in _impl_guard.py. The pr_submit conftest docstring (lines 3-6) advertises mock_monitor and tmp_skill_dir as provided fixtures; tmp_skill_dir also takes a monkeypatch argument it does not use.",
+      "recommendation": "Delete the five unused names and the docstring lines that advertise them.",
+      "cross_references": [
+        "tests/troubleshoot/backtest/conftest.py:41",
+        "tests/pr_submit/conftest.py:63",
+        "tests/pr_submit/conftest.py:85",
+        "tests/troubleshoot/backtest/_impl_guard.py:32",
+        "tests/pr_submit/test_monitor_arm.py:17"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The probe sequence in the threshold bracket model is computed and never read",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "tests/troubleshoot/_procedures.py",
+      "line": 369,
+      "line_range_end": 371,
+      "evidence": "seq = [n, n - 2, n - 4, n - 6]",
+      "why": "`seq` is built, extended at line 371 when no probe passed, and then never used: the rest of the function works on every key of `results`. The second argument `n` therefore has no effect on the returned bracket, so the rule the list stands for (which sizes are probed, and the extension to n-12) is not modelled and not tested by tests/troubleshoot/test_threshold_bracket.py.",
+      "recommendation": "Either restrict the result to the keys in `seq` and test the extension, or delete `seq` and the `n` parameter.",
+      "cross_references": [
+        "tests/troubleshoot/test_threshold_bracket.py:33"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Backtest teardown runs git worktree prune on the real shared repository",
+      "category": "tests",
+      "severity": "low",
+      "file": "tests/troubleshoot/backtest/git_replay.py",
+      "line": 235,
+      "line_range_end": null,
+      "evidence": "[\"git\", \"worktree\", \"prune\"],",
+      "why": "The replay tests add a real worktree to the repository the tests run from and, on teardown, run `git worktree prune` there. Prune removes the record of every worktree whose folder is missing at that moment, not only the test's own, so a run can drop another session's record when its folder is temporarily absent (an unmounted or mid-move checkout). The tests also depend on five pinned commits being present in the real history and skip otherwise. The comment at lines 206-208 promises that only the test's own worktree is touched, which holds for unlock and remove but not for prune.",
+      "recommendation": "Drop the prune call (remove --force already deletes the record of the test's own worktree) or replay in a throwaway clone under tmp_path.",
+      "cross_references": [
+        "tests/troubleshoot/backtest/git_replay.py:206",
+        "tests/troubleshoot/backtest/test_git_replay_integration.py:81"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Most of tests/troubleshoot checks Python models that live in the tests folder, not shipped code",
+      "category": "tests",
+      "severity": "medium",
+      "affected_files": [
+        "tests/troubleshoot/_procedures.py",
+        "tests/troubleshoot/_assertions.py",
+        "tests/troubleshoot/test_cosmetic_counter.py",
+        "tests/troubleshoot/test_threshold_bracket.py",
+        "tests/troubleshoot/backtest/test_catch_rate_aggregation.py"
+      ],
+      "why": "The troubleshoot skill is Markdown. _procedures.py and _assertions.py re-implement its rules in Python by hand, and the tests assert on those re-implementations and on fixtures written for them. A change to the skill text does not fail these tests, and the models have already drifted from the text (the cosmetic counter finding). The backtest catch rate is likewise derived from whether a reference file exists.",
+      "recommendation": "Say in the module docstrings that these are models, and add text checks that tie each modelled rule to the sentence of the skill it copies, so a change on either side fails.",
+      "confidence": "high"
+    },
+    {
+      "title": "Several tests create files outside pytest's tmp_path",
+      "category": "tests",
+      "severity": "low",
+      "affected_files": [
+        "tests/troubleshoot/backtest/test_backtest_e1.py",
+        "tests/troubleshoot/backtest/test_backtest_e3.py",
+        "tests/troubleshoot/backtest/git_replay.py",
+        "tests/skills/test_release_testing_live_session.py",
+        "tests/skills/test_issue_orca_worktree.py",
+        "tests/skills/test_release_protocol.py"
+      ],
+      "why": "The E1 and E3 replay snippets call tempfile.mkdtemp in a child process and never remove the folder (test_backtest_e1.py line 42, test_backtest_e3.py line 48), so each run leaves a folder in the system temp directory. git_replay.checkout_worktree defaults to mkdtemp (line 184), test_release_testing_live_session.py uses /tmp/rt-live-test-<random> (line 100) and removes it by a glob in teardown, and two modules keep a per-process seed repository from mkdtemp removed at exit (test_issue_orca_worktree.py line 224, test_release_protocol.py line 322).",
+      "recommendation": "Pass tmp_path (or a tmp_path_factory folder) into these helpers; in the replay snippets use a TemporaryDirectory block.",
+      "confidence": "high"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "tests/pr_submit/conftest.py",
+      "tests/skills/iteration_clickup/conftest.py",
+      "tests/skills/iteration_plan/conftest.py",
+      "tests/troubleshoot/backtest/conftest.py",
+      "tests/troubleshoot/_assertions.py",
+      "tests/troubleshoot/_procedures.py",
+      "tests/troubleshoot/backtest/_impl_guard.py",
+      "tests/troubleshoot/backtest/git_replay.py",
+      "tests/troubleshoot/backtest/replay_executor.py",
+      "tests/troubleshoot/backtest/test_backtest_e1.py",
+      "tests/troubleshoot/backtest/test_git_replay_integration.py",
+      "tests/troubleshoot/backtest/test_catch_rate_aggregation.py",
+      "tests/troubleshoot/backtest/test_waiver_regreen.py",
+      "tests/troubleshoot/test_cosmetic_counter.py",
+      "tests/troubleshoot/test_threshold_bracket.py",
+      "tests/troubleshoot/fixtures/counters/cosmetic-log.txt",
+      "tests/skills/post_release_fixtures.py",
+      "tests/pr_submit/test_monitor_arm.py",
+      "tests/pr_submit/test_gate_helper_coverage.py"
+    ],
+    "files_skimmed": [
+      "tests/pr_submit/test_gate_helper_differentials.py",
+      "tests/pr_submit/test_planted_instruction.py",
+      "tests/pr_submit/test_edge_cases.py",
+      "tests/pr_submit/test_merge_guard_scenarios.py",
+      "tests/troubleshoot/backtest/test_backtest_e3.py",
+      "tests/skills/test_implement_unattended.py",
+      "tests/skills/test_implement_commit_rules.py",
+      "tests/skills/test_implement_retry_revert.py",
+      "tests/skills/test_implement_unattended_report.py",
+      "tests/skills/test_workflow_remediation.py",
+      "tests/skills/test_issue_jev_trial.py",
+      "tests/skills/test_allowed_files_eval.py",
+      "tests/skills/test_decide_pipeline_suite.py",
+      "tests/skills/test_issue_orca_worktree.py",
+      "tests/skills/test_release_testing_live_session.py",
+      "tests/skills/iteration_plan/test_gh.py",
+      "tests/skills/iteration_plan/test_rulings.py"
+    ],
+    "files_not_read": [
+      "every other tracked file under tests/skills, tests/troubleshoot and tests/pr_submit (about 478 of 514 files, including all JSON, Markdown and .pty fixtures): searched with patterns only, not read"
+    ],
+    "notes": "Sampled review. Only the 19 files in files_read_fully were read end to end; the 17 skimmed files were read only around the search hits (the cited line ranges). Everything else was covered by pattern searches over all tracked .py files of the three folders: constant assertions (or True, assert True), skip and xfail markers, sleep and clock use, home directory use, except-then-pass, duplicate test names in one module (none found), tests with no assertion word (about 80 candidates, all sampled ones assert through a helper such as refused()), a patched function called in the same test, fixed /tmp paths and tempfile use, chdir, network calls, real git remote use, and token-shaped strings. Checked and not reported: the four xfail marks all carry a reason and strict=True; os.chdir at tests/skills/test_implement_retry_revert.py line 1121 is undone by the repo fixture's monkeypatch.chdir; tests/skills/test_allowed_files_eval.py line 942 expands the home directory only after HOME is pointed at tmp_path. Token-shaped strings (locations only, values not copied): tests/pr_submit/test_run_log.py lines 95, 97 and 798 and tests/skills/test_clickup_claim.py line 32 hold long token-shaped test values for redaction tests; their lengths do not match a real GitHub token and they look made up, but I did not verify them against any service. Not verified: whether the same tautology and weak or-assertion shapes exist in test_backtest_e2.py, e4.py and e5.py beyond the search hits at e2 line 98 and e5 lines 75 and 78; behaviour of any test at run time (no test was executed); the wording of fixtures; subtle logic errors inside the large test modules (test_worker_contract.py, test_closeout_protocol.py, test_workflow_remediation.py and similar), which were only searched. The merged state used in the test_implement_unattended.py finding was read from the local origin/integration and origin/master refs without fetching."
+  }
+}

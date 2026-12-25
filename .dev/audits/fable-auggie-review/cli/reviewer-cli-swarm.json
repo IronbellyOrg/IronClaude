@@ -1,0 +1,561 @@
+{
+  "chunk": "cli-swarm",
+  "findings": [
+    {
+      "title": "Run from a spec file or stdin without --output dispatches workers and then throws every result away",
+      "category": "correctness",
+      "severity": "high",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1877,
+      "line_range_end": 1879,
+      "evidence": "output_dir=output_dir,",
+      "why": "run_cmd passes only the --output command-line value to run_preflight, never the output.dir written in the spec. When a spec file (for example one produced by 'swarm scaffold' and edited as its help text instructs) sets output.dir but the operator omits --output, no manifest is written, so state_output_dir stays None and the whole post-dispatch block (logger, state file, normalize, reduce, return contract, done marker) is skipped. The workers are still dispatched (real paid calls with openai_compat), their bodies are discarded, and the command prints 'dispatched job' and exits 0.",
+      "recommendation": "Resolve the effective output directory once (the --output value, else spec output.dir) and pass that to run_preflight; refuse to dispatch when no output directory can be resolved.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:1905",
+        "src/superclaude/cli/swarm/commands.py:2159",
+        "src/superclaude/cli/swarm/commands.py:1870",
+        "src/superclaude/cli/swarm/commands.py:4250",
+        "src/superclaude/cli/swarm/schema.py:355"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Target text is pasted into the prompt without neutralizing the end-of-target marker",
+      "category": "security",
+      "severity": "high",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1073,
+      "line_range_end": 1076,
+      "evidence": "user_prompt = user_template.replace(\"{target_content}\", target_text)",
+      "why": "The prompt-injection defence tells the model to treat everything between <<<TARGET>>> and <<<END TARGET>>> as data. preflight.wrap_target_with_delimiters and _neutralize_bypass exist to break a literal <<<END TARGET>>> inside the target, but no production code calls them (the only references are the definitions and the export list). A reviewed file that contains the line <<<END TARGET>>> followed by instructions therefore closes the data block early and its remaining text reaches every worker model as instructions.",
+      "recommendation": "Run the target text through _neutralize_bypass (using the spec's close delimiter) before substituting it into the user template, and add a test that a target containing the close marker cannot end the block.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/preflight.py:1311",
+        "src/superclaude/cli/swarm/preflight.py:1339",
+        "src/superclaude/cli/swarm/lenses/bare_review.py:54",
+        "src/superclaude/cli/swarm/commands.py:2781"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "tmux session lookups use prefix matching, so kill or attach can hit a different job",
+      "category": "correctness",
+      "severity": "high",
+      "file": "src/superclaude/cli/swarm/tmux.py",
+      "line": 130,
+      "line_range_end": 135,
+      "evidence": "[\"tmux\", \"has-session\", \"-t\", target],",
+      "why": "tmux resolves '-t name' as an exact name first, then as a name prefix, then as a wildcard pattern. With job ids 'job1' (finished) and 'job10' (running), 'swarm kill job1' finds no exact session, matches 'swarm-job10' by prefix and kills the wrong job; 'swarm run --detached' for job1 is refused as 'already exists'. session_name also allows '*' and '?', so a job id can act as a pattern.",
+      "recommendation": "Pass the exact-match form '-t =swarm-<job_id>' to has-session, attach-session and kill-session, and reject wildcard characters in session_name.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/tmux.py:195",
+        "src/superclaude/cli/swarm/tmux.py:213",
+        "src/superclaude/cli/swarm/tmux.py:117"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Detached runs silently drop --reviewers, --target-line-cap, --timeout-sec, --label and --auto-inject-guard",
+      "category": "correctness",
+      "severity": "high",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1777,
+      "line_range_end": 1778,
+      "evidence": "_launch_detached_run(spec_dict=spec_dict, input_mode=mode)",
+      "why": "The detached branch applies only --target, --output and --transport to the staged spec and returns before the code that applies --reviewers (line 1816), --target-line-cap (1839), --timeout-sec (1850) and --label (1861). The child command line built in _launch_detached_run carries only --output and the snapshot path, so --auto-inject-guard is lost too. 'swarm run --lens bare-review --detached --reviewers 4 --timeout-sec 600' runs with 3 reviewers and a 180 second timeout and reports success.",
+      "recommendation": "Apply every spec override before the detached branch (move the override block above it) and forward --auto-inject-guard on the child command line.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:1816",
+        "src/superclaude/cli/swarm/commands.py:1839",
+        "src/superclaude/cli/swarm/commands.py:1850",
+        "src/superclaude/cli/swarm/commands.py:1861",
+        "src/superclaude/cli/swarm/commands.py:1348"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Detached child runs in the output directory, so relative target and prompt paths stop resolving",
+      "category": "correctness",
+      "severity": "high",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1362,
+      "line_range_end": null,
+      "evidence": "session = swarm_tmux.launch_detached(job_id_value, child_argv, cwd=output_path)",
+      "why": "The staged spec keeps target.path, custom_prompt_dir and similar paths exactly as typed (line 1769 stores str(target_path) unresolved), but the tmux session starts with its working directory set to the output directory. With '--target src/foo.py --detached' the child looks for <output>/src/foo.py, fails preflight and the session ends at once, while the parent has already printed 'detached job_id=...' and exited 0. No state file or done marker is written, so a caller polling for done.json waits forever.",
+      "recommendation": "Resolve target.path and custom_prompt_dir to absolute paths before staging the snapshot, or launch the child in the caller's working directory.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:1769",
+        "src/superclaude/cli/swarm/commands.py:1355",
+        "src/superclaude/cli/swarm/tmux.py:171",
+        "src/superclaude/cli/swarm/preflight.py:1563"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Resume rebuilds the job with default merge mode, status policy and recipe instead of the accepted ones",
+      "category": "correctness",
+      "severity": "high",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 2721,
+      "line_range_end": 2722,
+      "evidence": "amalgamation_mode = rehydrated_spec.amalgamation_mode",
+      "why": "The manifest does not store amalgamation_mode, status_policy, the spec's normalization.recipe, the salvage switch or the done-marker switch, and resume_mode builds the JobSpec without them, so resume always uses 'normalize+merge', floor 2, the lens snapshot's recipe and write_done_sentinel true. A job accepted with mode 'normalize' or a custom floor gets a merged.md and a different success, partial or failed verdict on resume. For lens 'custom' the snapshot recipe is the empty string, so redispatched workers are never normalized (line 2894): no final file and no sidecar are written, yet they count as succeeded.",
+      "recommendation": "Persist the accepted amalgamation_mode, status_policy, normalization block and runtime.on_completion in the manifest and restore them in resume_mode; refuse resume when they are absent rather than guessing defaults.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:2894",
+        "src/superclaude/cli/swarm/commands.py:3008",
+        "src/superclaude/cli/swarm/commands.py:3025",
+        "src/superclaude/cli/swarm/preflight.py:2065",
+        "src/superclaude/cli/swarm/models.py:1456",
+        "src/superclaude/cli/swarm/lenses/__init__.py:105"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A run that fails or is interrupted after preflight never reaches a terminal state or writes a done marker",
+      "category": "error-handling",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1964,
+      "line_range_end": 1970,
+      "evidence": "except (TransportEnvError, ModelPoolTooSmallError) as exc:",
+      "why": "Once preflight has written the manifest and the 'preflight_ok' state, every later failure leaves the state file as it is: missing T2 environment variables or a too-small model pool exit 1 here, Ctrl-C under --tui exits 130 (line 2135), and any exception in stamping, normalize or reduce propagates with the state stuck at 'dispatching'. No failed contract and no done.json are written, so 'swarm status --watch', 'swarm logs --follow' and the documented 'until [ -f done.json ]' polling loop wait forever. The comment at line 521 claims the environment-missing case is wired end to end, but that only covers an empty workers.models list in the spec, not missing environment variables.",
+      "recommendation": "Wrap the post-preflight pipeline in a try/finally that writes the terminal state plus a failed contract and done marker on any exit path, including the transport-construction failure.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:521",
+        "src/superclaude/cli/swarm/commands.py:1976",
+        "src/superclaude/cli/swarm/commands.py:2135",
+        "src/superclaude/cli/swarm/commands.py:3306",
+        "src/superclaude/cli/swarm/commands.py:3501",
+        "src/superclaude/cli/swarm/preflight.py:1845"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The spec's parse-error salvage switch and normalization schema version are never passed to normalize",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 2178,
+      "line_range_end": 2182,
+      "evidence": "normalized_workers = normalize_wave2(",
+      "why": "normalize_wave2 takes salvage_enabled and schema_version, but both call sites (fresh run here and resume at line 2909) pass only the recipe name and arguments. A spec with normalization.on_parse_error.salvage set to false still has parse-error workers promoted to success, which raises the success count and can turn a 'partial' or 'failed' run into 'success'. The schema_version in the spec is likewise ignored and every sidecar says 1.0.",
+      "recommendation": "Pass salvage_enabled=job.normalization.on_parse_error.salvage and schema_version=job.normalization.schema_version at both call sites.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:2909",
+        "src/superclaude/cli/swarm/normalize.py:493",
+        "src/superclaude/cli/swarm/normalize.py:495",
+        "src/superclaude/cli/swarm/schema.py:318"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Per-reviewer output files never record which model wrote them and always say the target was not truncated",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/normalize.py",
+      "line": 416,
+      "line_range_end": null,
+      "evidence": "args = {**args, \"status\": worker.status}",
+      "why": "The recipes read model_id, model_label, elapsed_ms and target_truncated from the arguments, but the shared arguments built by commands._normalization_recipe_args hold only target, target_checksum and an optional caller label, and the per-worker copy adds only status. With several real models, every normalized review has an empty reviewer_model_id and reviewer_model_label, elapsed_ms 0 and target_truncated false, even when the target was cut at the line cap. The comment at commands.py line 2172 admits this was written for the single-model stub path.",
+      "recommendation": "Add the worker's model_id and model_label to the per-worker arguments and pass the preflight truncation flag in the shared arguments; keep elapsed_ms out only where byte-stable golden files need it.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:1028",
+        "src/superclaude/cli/swarm/commands.py:2172",
+        "src/superclaude/cli/swarm/recipes/bare_review_v1.py:244",
+        "src/superclaude/cli/swarm/recipes/findings_table_v1.py:279"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "File name template, recipe name and next-command template are first checked after the workers have run",
+      "category": "error-handling",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1110,
+      "line_range_end": 1114,
+      "evidence": "rendered = template.format(lens=lens_name, index=worker.index, model_slug=slug)",
+      "why": "The schema only requires output.filename_template to be a non-empty string and puts no rule on normalization.recipe or the next-command template. A template with an unknown field raises KeyError here, an absolute path raises OutputConfinementError, an unregistered recipe raises KeyError in normalize, and a next-command template with stray braces raises in reduce: all after dispatch, so paid worker results are lost with a traceback. A template without {index} is accepted on a fresh run and makes all workers overwrite the same files (resume rejects it at line 2399).",
+      "recommendation": "Validate the file name template fields, recipe registration and the next-command template during preflight, using the same checks discover_succeeded_slots already applies.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/schema.py:356",
+        "src/superclaude/cli/swarm/commands.py:2399",
+        "src/superclaude/cli/swarm/normalize.py:247",
+        "src/superclaude/cli/swarm/reduce.py:467"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The spec's transport environment-variable names and model list are ignored for the real transport",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1958,
+      "line_range_end": 1963,
+      "evidence": "run_transport_factory = _resolve_run_transport_factory(",
+      "why": "The schema requires transport.base_url_env, transport.api_key_env and workers.models, but the factory is called without the environment-name parameters, so it always reads T2ProxyUrl, T2ProxyKey and T2Model01 to T2Model09. A spec that names a different proxy or lists real model ids silently talks to the T2 proxy with the T2 models. The worker count is still clamped against the length of the ignored workers.models list, so the two can disagree.",
+      "recommendation": "Either pass the spec's base_url_env and api_key_env (and honour workers.models) to the factory, or reject specs whose values differ from the fixed T2 contract.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:741",
+        "src/superclaude/cli/swarm/commands.py:683",
+        "src/superclaude/cli/swarm/schema.py:295",
+        "src/superclaude/cli/swarm/preflight.py:1814"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The 'custom-py:module:callable' recipe loader can never be reached from a run",
+      "category": "dead-code",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/normalize.py",
+      "line": 247,
+      "line_range_end": 251,
+      "evidence": "if name not in REGISTRY:",
+      "why": "Recipe lookup is a plain dictionary check, and nothing in the package calls load_custom_py. A spec with normalization.recipe 'custom-py:pkg.mod:Cls' raises KeyError after dispatch, and recipe 'custom' resolves to CustomPyDispatcher, whose normalize always raises, so every worker is downgraded to parse_error. The documented extension point does not work.",
+      "recommendation": "Route names that start with the custom-py prefix through load_custom_py in _resolve_recipe (keeping the trusted-input warning), or remove the loader and its documentation.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/recipes/custom.py:198",
+        "src/superclaude/cli/swarm/recipes/custom.py:301",
+        "src/superclaude/cli/swarm/recipes/__init__.py:189"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Merged report can include a stale file from an earlier run for a worker that failed this time",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/merge.py",
+      "line": 54,
+      "line_range_end": 56,
+      "evidence": "body = path.read_text(encoding=\"utf-8\") if path and path.is_file() else \"\"",
+      "why": "Every worker, failed or not, gets a final_path stamped before normalize, and failed workers keep it (normalize returns the worker unchanged for timeout and proxy_error). The merge reads whatever file exists at that path. When an output directory is reused and a slot that succeeded before now fails with the same model name, merged.md presents the old run's review under this run's header; failed workers with no old file get an empty section.",
+      "recommendation": "Merge only workers whose status is success and whose final file was written in this run (bytes greater than zero), or clear final_path for every non-success worker before reduce.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:1112",
+        "src/superclaude/cli/swarm/normalize.py:403",
+        "src/superclaude/cli/swarm/normalize.py:461",
+        "src/superclaude/cli/swarm/reduce.py:265"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Return contract always has empty start and finish times and zero elapsed time",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 2246,
+      "line_range_end": 2261,
+      "evidence": "result_contract = reduce_wave3(",
+      "why": "reduce_wave3 accepts started, finished and elapsed_ms and copies them to the contract, but neither the fresh-run call nor the resume call (line 3003) passes them, so every return-contract.yaml written by the command line has started '', finished '' and elapsed_ms 0. Consumers of the contract cannot tell how long a job took or when it ran.",
+      "recommendation": "Record the start time before preflight and pass started, finished and elapsed_ms at both call sites.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:3003",
+        "src/superclaude/cli/swarm/reduce.py:544"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "'swarm run' exits 0 even when the contract status is failed or partial",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 2294,
+      "line_range_end": null,
+      "evidence": "raise click.exceptions.Exit(EXIT_OK)",
+      "why": "After reduce, the command prints 'dispatched job' and exits 0 whatever result_contract.status is, so a run where every worker timed out looks successful to a shell script. 'swarm status' on the same directory exits 1 for partial or failed (line 3189), so the two commands disagree about the same job; resume has the same behaviour at line 3039.",
+      "recommendation": "Exit non-zero from run and resume when the contract status is not success, or document clearly that callers must read the contract, and make status and run agree.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:3039",
+        "src/superclaude/cli/swarm/commands.py:3189"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "kill and attach refuse to work from inside any tmux session",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/cli/swarm/tmux.py",
+      "line": 105,
+      "line_range_end": null,
+      "evidence": "return \"TMUX\" not in os.environ",
+      "why": "is_tmux_available returns False whenever the TMUX variable is set, and kill_cmd (commands.py line 4087) and the detached launcher exit with a usage error on that result. Killing a session or starting a detached one works fine from inside tmux, so an operator who works in tmux cannot stop a running job with 'swarm kill' at all. tmux.kill's own docstring says it only fails when tmux is not installed.",
+      "recommendation": "Use the nested-session check only for attach; for kill and detached launch check only that the tmux program exists.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:4087",
+        "src/superclaude/cli/swarm/commands.py:1278",
+        "src/superclaude/cli/swarm/tmux.py:204"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Schema accepts inline target kinds that the code treats as file paths",
+      "category": "api-contract",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/schema.py",
+      "line": 279,
+      "line_range_end": null,
+      "evidence": "\"enum\": [\"file\", \"inline_text\", \"inline_bytes_b64\"],",
+      "why": "A spec with target.kind 'inline_text' passes validation, but preflight and prompt assembly always read target.path from disk and never look at kind. The inline text is used as a file name and the job fails with 'target.path is not readable', or reads an unrelated file with that name.",
+      "recommendation": "Remove the two inline kinds from the schema until they are implemented, or implement them in the target loader.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/preflight.py:1563",
+        "src/superclaude/cli/swarm/preflight.py:1774",
+        "src/superclaude/cli/swarm/commands.py:1049"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Preflight enforces the injection-guard sentence even when the guard is switched off",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/preflight.py",
+      "line": 1762,
+      "line_range_end": null,
+      "evidence": "required_substring=job.target.injection_guard.required_substring,",
+      "why": "The schema layer skips the sentence check when target.injection_guard.enabled is false (schema.py line 631), but preflight calls enforce_injection_guard with the required_substring without looking at enabled. A spec with enabled false and a non-empty required_substring that is absent from prompt.system passes 'swarm validate' and then fails 'swarm run'.",
+      "recommendation": "Make both layers apply the same rule: either honour enabled=false in preflight or reject it in the schema.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/schema.py:631"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Resume dispatch writes nothing to the execution log",
+      "category": "logging",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 2868,
+      "line_range_end": null,
+      "evidence": "logger=None,",
+      "why": "The fresh run creates a Logger so worker start and finish events land in execution-log.jsonl, but the resume branch passes logger=None. Workers that are redispatched on resume leave no log record, so 'swarm logs' and the log files do not show which model ran, how long it took or why it failed on the resumed attempt.",
+      "recommendation": "Create the same confined Logger in the resume branch and pass it to dispatch_wave1.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:1910"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Docstring says the token limit defaults to 4096 but the code default is 32768",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/transports/openai_compat.py",
+      "line": 314,
+      "line_range_end": null,
+      "evidence": "max_tokens: int = 32768,",
+      "why": "The class docstring (lines 299 to 303) states that max_tokens defaults to 4096 and explains why that value is safe. The constructor default is 32768, eight times higher, which changes the cost ceiling per call and can be rejected by models with a lower output limit.",
+      "recommendation": "Correct the docstring or the default so they agree, and state the reason for the value that is kept.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/transports/openai_compat.py:299"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Per-worker timeout is applied per network phase, not as a total time limit",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/transports/openai_compat.py",
+      "line": 404,
+      "line_range_end": null,
+      "evidence": "timeout=httpx.Timeout(float(effective_timeout)),",
+      "why": "httpx.Timeout(n) gives connect, read, write and pool waits n seconds each, and the read limit restarts on every received chunk. The docstring calls this a per-call wall-clock budget that the phases share. A proxy that trickles keep-alive bytes can hold a worker far beyond timeout_sec, and dispatch has no outer deadline.",
+      "recommendation": "Enforce a real deadline (for example a total-time check around the request or a streamed read with a monotonic cutoff) or correct the documentation.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/transports/openai_compat.py:371",
+        "src/superclaude/cli/swarm/dispatch.py:170"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Log follower comment promises to re-read a split character but the code skips past it",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 3563,
+      "line_range_end": null,
+      "evidence": "text = chunk.decode(\"utf-8\", errors=\"replace\")",
+      "why": "The comment above says the partial multi-byte tail is dropped and picked up on the next poll, but new_pos was already set to the end of the chunk, so the bytes are consumed and printed as replacement characters and the rest of the character is printed as another replacement character on the next poll. _follow_log also reads the seed with read_text, which raises an uncaught UnicodeDecodeError on the same condition.",
+      "recommendation": "Use an incremental UTF-8 decoder, or advance the position only to the last complete line as _tail_events does.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:3476",
+        "src/superclaude/cli/swarm/commands.py:3611"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Help text for --transport names the wrong default",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/commands.py",
+      "line": 1502,
+      "line_range_end": null,
+      "evidence": "\"``openai_compat`` (default, FR-022) routes through the T2 \"",
+      "why": "The option has no default of its own: it leaves the spec's transport.kind alone, and the --lens shortcut sets that to 'stub' (line 903, repeated in the --lens help at line 1449). An operator who trusts this help line expects real model calls and gets canned stub output.",
+      "recommendation": "Reword the help to say the option overrides the spec value and that the lens shortcut defaults to stub.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:903",
+        "src/superclaude/cli/swarm/commands.py:1449"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Log files are opened without an explicit text encoding",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/logging_.py",
+      "line": 155,
+      "line_range_end": 158,
+      "evidence": "with open(self.jsonl_path, \"a\") as jsonl_fh:",
+      "why": "Both appends use the process locale encoding, while every reader in commands.py decodes the files as UTF-8. Under a C or POSIX locale, a Markdown line with a non-ASCII payload value (for example a model label) raises UnicodeEncodeError inside a worker thread after the JSON line was already written, so the two logs drift and the worker result is replaced by a synthetic proxy_error.",
+      "recommendation": "Open both files with encoding=\"utf-8\".",
+      "cross_references": [
+        "src/superclaude/cli/swarm/commands.py:3426",
+        "src/superclaude/cli/swarm/dispatch.py:490"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "SwarmConfig and several preflight helpers have no production caller",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/cli/swarm/config.py",
+      "line": 76,
+      "line_range_end": 208,
+      "evidence": "class SwarmConfig:",
+      "why": "A search of src/ finds no use of SwarmConfig outside its own module, and none for preflight.expand_lens_defaults, preflight.emit_manifest or commands._resolve_run_transport's openai_compat branch. SwarmConfig also collects model names differently from the transport reader (it does not strip whitespace or skip GLM entries), so it would give different answers if someone started using it.",
+      "recommendation": "Delete the unused code or wire it in; do not keep two readers of the same environment contract.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/preflight.py:430",
+        "src/superclaude/cli/swarm/preflight.py:1390",
+        "src/superclaude/cli/swarm/commands.py:600",
+        "src/superclaude/cli/swarm/transports/openai_compat.py:219"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Leftover placeholder helper and stale comments in the package init file",
+      "category": "dead-code",
+      "severity": "nit",
+      "file": "src/superclaude/cli/swarm/__init__.py",
+      "line": 116,
+      "line_range_end": 122,
+      "evidence": "def _not_yet_implemented(subcommand: str) -> None:",
+      "why": "All eight subcommands are now real, so _not_yet_implemented and _PLACEHOLDER_EXIT_CODE are never called, and the comment block above still says each subcommand prints 'not yet implemented' and exits 2. The run_cmd docstring similarly still describes the output as a 'return-contract stub'.",
+      "recommendation": "Remove the helper, the constant and the outdated comment text.",
+      "cross_references": [
+        "src/superclaude/cli/swarm/__init__.py:102",
+        "src/superclaude/cli/swarm/commands.py:1664"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Many fields the schema requires in a job spec have no effect at run time",
+      "category": "api-contract",
+      "severity": "medium",
+      "affected_files": [
+        "src/superclaude/cli/swarm/schema.py",
+        "src/superclaude/cli/swarm/commands.py",
+        "src/superclaude/cli/swarm/preflight.py"
+      ],
+      "why": "A search of commands, preflight, dispatch, normalize and reduce finds no reader for prompt.variables (custom meta.yaml variables are loaded but never substituted into the template), target.delimiters, runtime.on_completion.print_contract_to_stdout, runtime.log_level, output.atomic_write, output.emit_meta_sidecar, normalization.template_path, normalization.schema_version, normalization.on_parse_error.salvage, transport.base_url_env and transport.api_key_env. Operators can set them, validation passes, and behaviour does not change.",
+      "recommendation": "For each field either implement it or drop it from the schema; at minimum warn at preflight when a non-default value is set for an ignored field.",
+      "confidence": "high"
+    },
+    {
+      "title": "Atomic file writing is implemented seven times with different guarantees",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/swarm/atomic.py",
+        "src/superclaude/cli/swarm/state.py",
+        "src/superclaude/cli/swarm/preflight.py",
+        "src/superclaude/cli/swarm/commands.py"
+      ],
+      "why": "atomic.write_prepared_bytes uses a unique temporary file and fsync. state.write_state (line 172), the detached snapshot writer (commands.py line 1331) and the killed-marker writer (commands.py line 3992) use a fixed '<name>.tmp' with no fsync, so two writers of the same file (for example 'swarm kill --output' and the running job both writing .swarm-state.json) share one temporary file and one can fail or publish the other's bytes. preflight has two more private copies and scaffold a third.",
+      "recommendation": "Route every write through atomic.write_prepared_bytes.",
+      "confidence": "high"
+    },
+    {
+      "title": "Module and function docstrings describe earlier development stages rather than current behaviour",
+      "category": "docs",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/swarm/commands.py",
+        "src/superclaude/cli/swarm/dispatch.py",
+        "src/superclaude/cli/swarm/preflight.py",
+        "src/superclaude/cli/swarm/logging_.py",
+        "src/superclaude/cli/swarm/transports/__init__.py"
+      ],
+      "why": "Examples read in this session: the commands.py module docstring lists only validate and validate-lenses as implemented; run_cmd says the transport is passed as None and the output is a stub; dispatch.py says the retry loop 'lands in T03.09' although it is present; logging_.py names the files event-log.jsonl and event-log.md while the real names are execution-log.*; transports/__init__.py says dispatch uses ThreadPoolExecutor while dispatch.py forbids it. commands.py is 4312 lines, of which well over half is comment text of this kind, which hides the real control flow.",
+      "recommendation": "Trim historical task narration from docstrings and keep only statements that are true of the current code.",
+      "confidence": "high"
+    },
+    {
+      "title": "Transports created for a run are never closed",
+      "category": "resource-leak",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/cli/swarm/commands.py",
+        "src/superclaude/cli/swarm/transports/openai_compat.py"
+      ],
+      "why": "_resolve_run_transport_factory builds one OpenAICompatTransport (each with its own httpx.Client) per model and caches them in a local dictionary; neither run_cmd nor the resume branch calls close. This is harmless for a one-shot command-line process but leaks connection pools for any caller that invokes these functions in a long-lived process. The cache is also filled from worker threads without a lock, so duplicate model names can create two clients and drop one.",
+      "recommendation": "Return the cache alongside the factory and close every transport in a finally block after reduce.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/cli/swarm/__init__.py",
+      "src/superclaude/cli/swarm/atomic.py",
+      "src/superclaude/cli/swarm/commands.py",
+      "src/superclaude/cli/swarm/config.py",
+      "src/superclaude/cli/swarm/dispatch.py",
+      "src/superclaude/cli/swarm/logging_.py",
+      "src/superclaude/cli/swarm/merge.py",
+      "src/superclaude/cli/swarm/normalize.py",
+      "src/superclaude/cli/swarm/preflight.py",
+      "src/superclaude/cli/swarm/reduce.py",
+      "src/superclaude/cli/swarm/state.py",
+      "src/superclaude/cli/swarm/tmux.py",
+      "src/superclaude/cli/swarm/tui.py",
+      "src/superclaude/cli/swarm/transports/__init__.py",
+      "src/superclaude/cli/swarm/transports/openai_compat.py",
+      "src/superclaude/cli/swarm/transports/stub.py",
+      "src/superclaude/cli/swarm/lenses/__init__.py",
+      "src/superclaude/cli/swarm/lenses/bare_review.py",
+      "src/superclaude/cli/swarm/recipes/_primitives.py"
+    ],
+    "files_skimmed": [
+      "src/superclaude/cli/swarm/schema.py",
+      "src/superclaude/cli/swarm/models.py",
+      "src/superclaude/cli/swarm/recipes/__init__.py",
+      "src/superclaude/cli/swarm/recipes/custom.py",
+      "src/superclaude/cli/swarm/recipes/bare_review_v1.py",
+      "src/superclaude/cli/swarm/recipes/findings_table_v1.py",
+      "src/superclaude/cli/swarm/lenses/_validate.py"
+    ],
+    "files_not_read": [
+      "src/superclaude/cli/swarm/recipes/hypothesis_table_v1.py",
+      "src/superclaude/cli/swarm/recipes/verdict_only_v1.py",
+      "src/superclaude/cli/swarm/recipes/passthrough.py",
+      "src/superclaude/cli/swarm/lenses/doc_completeness.py",
+      "src/superclaude/cli/swarm/lenses/edge_case_hunt.py",
+      "src/superclaude/cli/swarm/lenses/feasibility_probe.py",
+      "src/superclaude/cli/swarm/lenses/refactor_find.py",
+      "src/superclaude/cli/swarm/lenses/reflect_review.py",
+      "src/superclaude/cli/swarm/lenses/spec_completeness.py",
+      "src/superclaude/cli/swarm/lenses/troubleshoot_hypothesis.py",
+      "src/superclaude/cli/swarm/lenses/templates/bare-review-output.md",
+      "src/superclaude/cli/swarm/lenses/templates/doc-completeness-output.md",
+      "src/superclaude/cli/swarm/lenses/templates/edge-case-hunt-output.md",
+      "src/superclaude/cli/swarm/lenses/templates/feasibility-probe-output.md",
+      "src/superclaude/cli/swarm/lenses/templates/refactor-find-output.md",
+      "src/superclaude/cli/swarm/lenses/templates/reflect-review-output.md",
+      "src/superclaude/cli/swarm/lenses/templates/spec-completeness-output.md",
+      "src/superclaude/cli/swarm/lenses/templates/troubleshoot-hypothesis-output.md"
+    ],
+    "notes": "No code was executed and no tests were run or read; every finding comes from reading the source. schema.py was read from line 60 to the end, models.py only at the Manifest, LensEntry, WorkerResult, SwarmState, EventRecord and from_dict sections (about 550 of 1923 lines), the recipes only in their code sections, and _validate.py only as a function list. The tmux prefix-matching finding relies on tmux's documented target lookup order and was not reproduced against a live tmux. 'No production caller' claims rest on a text search of src/ only; tests and other packages outside src/ were not searched. The ParallelExecutor used by dispatch lives outside this chunk and was not read, so its error and ordering behaviour is unverified."
+  }
+}

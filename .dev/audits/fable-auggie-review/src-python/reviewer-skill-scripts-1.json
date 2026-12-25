@@ -1,0 +1,559 @@
+{
+  "chunk": "skill-scripts-1",
+  "findings": [
+    {
+      "title": "The --since value of the crash-recovery scan is evaluated as shell arithmetic, which runs commands placed in it",
+      "category": "security",
+      "severity": "high",
+      "file": "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh",
+      "line": 15,
+      "line_range_end": 16,
+      "evidence": "*h) SINCE_HOURS=\"${RAW%h}\" ;;",
+      "why": "The text after --since is stored unchecked and later used inside $(( SINCE_HOURS * 60 )) (lines 60 and 126) and inside $(( ${RAW%d} * 24 )) (line 16). Bash arithmetic expands array subscripts, so a value such as a[$(some command)]h runs that command; this was confirmed with an in-memory snippet in this session. The value comes from the command line of /sc:crash-recovery, which an agent may fill from request text. A plain non-number such as 'abch' silently becomes 0 and the scan reports no recent files.",
+      "recommendation": "Accept only digits followed by h or d (a case pattern such as ''|*[!0-9]*) and fall back to 72 or exit 2 for anything else, before any arithmetic.",
+      "cross_references": [
+        "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh:60",
+        "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh:126",
+        "src/superclaude/skills/sc-crash-recovery/SKILL.md:26"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The scan exits with no output when find meets one unreadable folder",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh",
+      "line": 60,
+      "line_range_end": 61,
+      "evidence": "find . -type f -name \"$pattern\" -mmin \"-$(( SINCE_HOURS * 60 ))\" 2>/dev/null \\",
+      "why": "The script runs with set -euo pipefail. find returns non-zero when any folder under the project cannot be read (a root-owned cache or volume folder is enough), pipefail carries that status through the pipeline, and the top-level assignments on lines 137 to 141 then end the script under set -e with exit 1 and nothing printed. The same shape was confirmed with an in-memory snippet (exit 1, the next line never ran). The skill then treats the whole project as bootstrap_failed.",
+      "recommendation": "End the find pipeline in recent_files with '|| true' (as mtime_of already does with '|| echo \"\"'), so a partial listing is still reported.",
+      "cross_references": [
+        "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh:137",
+        "src/superclaude/skills/sc-crash-recovery/SKILL.md:140"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A git worktree or a subfolder of a repository is reported as not a repository",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh",
+      "line": 73,
+      "line_range_end": null,
+      "evidence": "if [[ -d \"$ABS_PROJECT/.git\" ]]; then",
+      "why": "In a linked worktree .git is a file, not a folder, so the test is false and the scan prints is_repo false with no dirty count and no last commit. This project and its users work in worktrees by rule, so crash recovery loses the git signal exactly where it is used. A project path that is a subfolder of a repository fails the same way.",
+      "recommendation": "Ask git instead: git -C \"$ABS_PROJECT\" rev-parse --is-inside-work-tree >/dev/null 2>&1.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "The session log folder name is built with a different rule from the one Claude Code uses",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh",
+      "line": 31,
+      "line_range_end": 32,
+      "evidence": "ENCODED_CWD=\"-$(echo \"$ABS_PROJECT\" | sed 's|^/||; s|/|-|g')\"",
+      "why": "Only '/' is turned into '-'. The sibling ccsession script states the store folder name is the path with every byte that is not a letter or digit turned into '-' (scan_sessions.py lines 27-28 and 44). A project path that holds '.', '_' or a space (for example /home/u/my_project or anything under a dotted folder) therefore gives a folder that does not exist, so session_log_dir_exists is false and recent_sessions is empty although logs are there.",
+      "recommendation": "Replace every character outside A-Za-z0-9 with '-' (sed 's|[^A-Za-z0-9]|-|g' on the absolute path).",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/scan_sessions.py:27",
+        "src/superclaude/skills/ccsession-tag/scan_sessions.py:44"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The scan builds its JSON by pasting text, so a backslash or control character in a commit subject or path gives invalid JSON",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh",
+      "line": 78,
+      "line_range_end": 80,
+      "evidence": "last_commit=$(git -C \"$ABS_PROJECT\" log -1 --format='%ci %h %s' 2>/dev/null | head -1)",
+      "why": "Line 80 escapes only double quotes in the commit subject. A subject that holds a backslash (for example a regex such as \\d or a Windows path) or a tab makes the whole document unparseable. The project path, session paths with spaces (awk prints only $2 on line 68), file names and the raw since value on line 147 are pasted the same way. The skill reads malformed JSON as a failed scan for the project.",
+      "recommendation": "Build the output with jq -n --arg (or one small Python call) instead of printf and a heredoc, so every string is escaped.",
+      "cross_references": [
+        "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh:80",
+        "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh:68",
+        "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh:145"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Batch numbers restart at 1 for every domain because the counters change inside a pipeline subshell",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh",
+      "line": 188,
+      "line_range_end": 194,
+      "evidence": "echo \"$domain_files\" | while IFS= read -r file; do",
+      "why": "In sh the loop on the right of a pipe runs in a subshell, so the changes to batch_num and file_count are lost when the loop ends. Every domain therefore starts again at batch-1 with a count of 0 (confirmed with an in-memory snippet). Files of different domains share the same batch label, a batch can hold several times batch_size files, and the 'Estimated batches' line no longer matches the labels the audit agents are given.",
+      "recommendation": "Feed the loop from a here-document or a temporary variable instead of a pipe (for example 'while ...; done <<EOF' with the list), or number the lines with one awk call over the ordered list.",
+      "cross_references": [
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:164",
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:200"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The inventory checks git in the working directory, not in the target, and applies target-relative exclusion rules to paths that are not target-relative",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh",
+      "line": 63,
+      "line_range_end": 88,
+      "evidence": "if FILE_LIST=$(git ls-files -- \"$TARGET\" 2>/dev/null | apply_scope); then",
+      "why": "Line 62 asks whether the current directory is a repository; a target outside it makes git ls-files fail, the error is hidden, and the script prints 'Total files: 0' with exit 0. With a target such as sub/dir the paths start with sub/dir/, so the anchored rules (^_bmad/, ^\\.claude-audit/) never match. In the find branch the paths keep the target prefix, so a project stored under any dotted folder (for example /home/u/.local/proj) has every file removed by the hidden-path rule and again reports zero files without an error.",
+      "recommendation": "cd into the target first and list '.', so both branches produce target-relative paths, and fail with a message when git ls-files itself fails.",
+      "cross_references": [
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:20",
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:62",
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:73"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Test files in common languages are classified as backend, so the tests domain is nearly empty",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh",
+      "line": 130,
+      "line_range_end": 133,
+      "evidence": "*.py|*.go|*.rs|*.java|*.rb|*.php|*/api/*|*/services/*|*/models/*|*/controllers/*)",
+      "why": "The case statement takes the first match, and the extension patterns for infrastructure (*.sh, *.yml), frontend (*.tsx) and backend (*.py, *.go and so on) come before the *test*|*spec* pattern. tests/test_x.py is therefore 'backend' and a .tsx spec is 'frontend'. The batch order on line 167 puts tests before backend on purpose, which this ordering defeats.",
+      "recommendation": "Move the *test*|*spec* case (better: */tests/*, */test_*, *_test.*, *.test.*, *.spec.*) above the extension cases.",
+      "cross_references": [
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:167"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A loop that counts into a variable nobody reads, forking once per file per domain",
+      "category": "dead-code",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh",
+      "line": 148,
+      "line_range_end": 153,
+      "evidence": "echo \"$FILE_LIST\" | while IFS= read -r file; do",
+      "why": "The loop raises count inside a pipeline subshell and the value is never used; the next line counts again with grep. It still starts one subshell per file for each of the 8 domains, on top of the two further passes that do the same, so a 10,000 file repository pays roughly 240,000 forks.",
+      "recommendation": "Delete lines 147 to 153, and classify the list once (one awk call or one loop that prints 'domain<TAB>path') and reuse that output for the counts and the batches.",
+      "cross_references": [
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:155",
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:169"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The header says the scope file holds one regex per line with # comments, but only lines starting with EXCLUDE: are read",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh",
+      "line": 5,
+      "line_range_end": 6,
+      "evidence": "#   SCOPE_FILE=path   — per-project file; one extra regex per line, '#' for comments",
+      "why": "Lines 25 and 26 keep only lines that begin with 'EXCLUDE: '. A scope file written as the header describes is ignored without a message. An 'EXCLUDE: ' line that is followed only by spaces adds an empty alternative to the joined pattern, which matches every path and empties the inventory with exit 0.",
+      "recommendation": "Correct the header to the EXCLUDE: form and drop empty patterns before joining them.",
+      "cross_references": [
+        "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:25"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The 'port already in use' message tests the macOS error number, so on Linux the shim ends with a traceback",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+      "line": 1176,
+      "line_range_end": null,
+      "evidence": "if e.errno == 48:  # EADDRINUSE",
+      "why": "The number for 'address already in use' is 48 on macOS and 98 on Linux. The module docstring names Coder workspaces (Linux) as the tier-mode platform, and there the helpful message and exit 1 never run; the exception is raised again and the person sees a stack trace.",
+      "recommendation": "Compare with errno.EADDRINUSE.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "The model list handler catches only an HTTP error, so an unreachable gateway drops the connection with no reply",
+      "category": "error-handling",
+      "severity": "medium",
+      "file": "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+      "line": 793,
+      "line_range_end": 797,
+      "evidence": "except urllib.error.HTTPError as e:",
+      "why": "urlopen raises URLError for a refused connection or a DNS failure and a timeout error after the 10 second limit; neither is an HTTPError. The exception leaves the handler, the server prints a traceback and the client gets a closed socket instead of the readable 502 'gateway unreachable' text that every other path sends (lines 814 to 817). Claude Code then shows an empty model list with no reason.",
+      "recommendation": "Also catch OSError (URLError and timeouts derive from it) and answer with _send_error_json(502, 'api_error', unreachable_message(exc)).",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:814",
+        "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:73"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A non-numeric or negative Content-Length is not handled",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+      "line": 684,
+      "line_range_end": 685,
+      "evidence": "length = int(self.headers.get(\"Content-Length\", 0) or 0)",
+      "why": "A header value that is not a number raises ValueError and ends the request with a traceback and no reply. A negative value reaches rfile.read(-1), which waits until the client closes its side, so the handler thread and the in-flight count reported by the health check stay up for as long as the client keeps the socket open. Only local clients can reach the port, so the effect is small.",
+      "recommendation": "Parse inside try and answer 400 for a value that is not a whole number of 0 or more.",
+      "cross_references": [],
+      "confidence": "medium"
+    },
+    {
+      "title": "The audit log write (file open plus a cross-process lock) runs while the routing lock is held",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+      "line": 782,
+      "line_range_end": null,
+      "evidence": "audit(f\"map refreshed: {len(alias_to_real)} aliases\")",
+      "why": "audit() opens the log, takes an exclusive flock shared by every shim process and may rotate a 10 MB file. Here it is called inside 'with _lock', the lock every request takes in cooling_until, model_failed and the alias lookup, so all routing in this shim waits on disk and on other shims. Line 809 holds the same lock around a log_message call that is a no-op (log_message is overridden to do nothing on line 602), which is dead code.",
+      "recommendation": "Read len(alias_to_real) under the lock, release it, then call audit; delete the no-op call on lines 808 and 809.",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:162",
+        "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:809",
+        "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:602"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Any 404 with not_found_error parks the model for an hour, on every POST path, not only on a message request",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+      "line": 412,
+      "line_range_end": null,
+      "evidence": "(404, (\"not_found_error\",), \"retired model\"),",
+      "why": "_post sends every POST whose body names a tier or a tier model through _forward_tier (lines 735 to 743) without looking at the path. If the gateway answers 404 not_found_error because it does not serve a side endpoint (for example a token count path) rather than because the model is retired, the rule cools the model down for COOLDOWN_SECONDS and walks on, so one such request can park every model of the tier and real message requests then get 'all models are out of usage'. I could not confirm from the code what the gateway returns for such paths, hence the low confidence.",
+      "recommendation": "Apply the switch rules only when the request path ends in /v1/messages, and forward other POST paths with the model name swapped but without parking.",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:739",
+        "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:1004"
+      ],
+      "confidence": "low"
+    },
+    {
+      "title": "The model data validator raises instead of answering when aliases is null or a number",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/ccsession-tag/models.py",
+      "line": 162,
+      "line_range_end": 163,
+      "evidence": "names = [name] + list(p.get(\"aliases\", []))",
+      "why": "list() is called before the type check on the next line, so a downloaded file with \"aliases\": null raises TypeError. validate is documented to return the first problem as text. In _fetch only HTTPError, OSError and ValueError are caught, so the worker thread dies with a traceback and refresh reports 'timed out' instead of 'rejected'. Nothing unsafe is cached, because the write comes after validation.",
+      "recommendation": "Check isinstance(p.get('aliases', []), list) (through _ids) before building names.",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/models.py:297"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "refresh is documented as 'never fails' but a non-numeric --wait value ends it with a traceback",
+      "category": "api-contract",
+      "severity": "low",
+      "file": "src/superclaude/skills/ccsession-tag/models.py",
+      "line": 1052,
+      "line_range_end": null,
+      "evidence": "wait = float(argv[3]) if len(argv) > 3 and argv[2] == \"--wait\" else 2.0",
+      "why": "The module docstring (line 24 and 25) says refresh never fails, and ccsession calls it on every launch. float() of a bad value raises ValueError. The same unguarded conversion exists for shim-upstream-check and shim-port (int(argv[3]) on line 1198, int(argv[2]) on line 1204), which exit with a traceback instead of the usage exit 2.",
+      "recommendation": "Wrap the conversions and fall back to 2.0 for refresh, exit 2 with the usage text for the port commands.",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/models.py:24",
+        "src/superclaude/skills/ccsession-tag/models.py:1198",
+        "src/superclaude/skills/ccsession-tag/models.py:1204"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Prune calls a saved name stale when its conversation lives in a symlinked project folder, which ccsession itself still opens",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/skills/ccsession-tag/session_keep.py",
+      "line": 416,
+      "line_range_end": null,
+      "evidence": "or folder.is_symlink()",
+      "why": "transcripts() and has_conversation() (line 471) skip every project folder that is a symbolic link, while the lookup ccsession uses to resume a session (scan_sessions.py line 54, os.path.isdir, which follows links) accepts such folders. A person who moved a project's session store to another disk and left a link gets every name of those sessions listed as 'conversation is gone' after the two day grace period, and prune --apply deletes the name files, marker and tab records, whatever their origin (lines 695 to 705). The conversations survive but the names a person gave them are lost.",
+      "recommendation": "Treat a skipped symlinked folder as 'inventory incomplete' (set complete to False, and return True from has_conversation), so nothing is called gone while such a folder exists, or apply one shared rule in both scripts.",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/session_keep.py:471",
+        "src/superclaude/skills/ccsession-tag/session_keep.py:700",
+        "src/superclaude/skills/ccsession-tag/scan_sessions.py:54"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The 'Deleted N agent sessions (size)' line reports the size of everything planned, not of what was deleted",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/ccsession-tag/session_keep.py",
+      "line": 1215,
+      "line_range_end": null,
+      "evidence": "human_size(result.total_size),",
+      "why": "total_size sums every candidate of the plan (line 544). When some candidates are skipped at apply time (changed meanwhile, list busy, unsafe path) the line still prints the full planned size next to the smaller deleted count, so it overstates the space freed. The command also exits 0 when entries were skipped or failed.",
+      "recommendation": "Record the size of each removed candidate in apply_plan and print that sum.",
+      "cross_references": [
+        "src/superclaude/skills/ccsession-tag/session_keep.py:544",
+        "src/superclaude/skills/ccsession-tag/session_keep.py:851"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A short pull request title makes every verdict and summary sentence be refused",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh",
+      "line": 236,
+      "line_range_end": 239,
+      "evidence": "if [ -n \"$title\" ] && grep -qiF -- \"$title\" \"$file\"; then",
+      "why": "The check refuses any text that contains the title as a substring, in any letter case, with no minimum length and no word boundary. A pull request titled 'Docs', 'Fix' or 'Update' makes almost every verdict file fail ('prefix', 'fixed', 'updated' all match), so the issue step ends 'escalated why=no_verdict' on every run and the issue can never be settled by the script; the --what sentence silently falls back to '<n> files changed.'.",
+      "recommendation": "Apply the title rule only to titles of a minimum length (for example 12 characters or 3 words), or match whole words.",
+      "cross_references": [
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:630",
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:796",
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:906"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The merger's profile name goes into the posted note without the text checks every other free text gets",
+      "category": "security",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh",
+      "line": 799,
+      "line_range_end": 806,
+      "evidence": "name=$(merger_name)",
+      "why": "The comment on lines 226 and 227 says text a person wrote must never carry a closeout marker into a posted note, because a later run counts a marker on a comment by a trusted author. The profile name read on line 693 is text a person wrote, and it is placed in the closing note and the not-done note without text_refused, while the precedent step checks its whole body (line 1193). A profile name that holds '<!-- sc:closeout pr=N -->', a dash or a token-shaped string is therefore posted under the script's own trusted account. The merger already has write access, so this is a gap in the rule rather than a way to gain rights.",
+      "recommendation": "Run the rendered note body through text_refused (minus the script's own marker line) before posting, as cmd_precedent does, and fall back to the login when the name is refused.",
+      "cross_references": [
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:226",
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:693",
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:1193"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The usage line leaves out the precedent step, and the evidence step computes a value it never uses",
+      "category": "docs",
+      "severity": "nit",
+      "file": "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh",
+      "line": 1790,
+      "line_range_end": null,
+      "evidence": "[ $# -ge 1 ] || setfail usage \"usage: settle.sh issue|audit|evidence|task|terminal|check (see the header of this file)\"",
+      "why": "The dispatcher on line 1796 accepts 'precedent' but the usage text does not list it. Lines 1389 and 1390 count the '## ' lines of the evidence file into 'cut' and then discard it.",
+      "recommendation": "Add precedent to the usage text and delete lines 1389 and 1390.",
+      "cross_references": [
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:1389",
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:1796"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The q0-head file is used as a git revision without checking that it is a 40-character commit id",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py",
+      "line": 2661,
+      "line_range_end": null,
+      "evidence": "q0 = text.strip() if text else None",
+      "why": "For a boundary with no prepared attempt this text becomes the 'parent', and resolve-check passes it to 'merge-base --is-ancestor <parent> <head>' on line 2989. A file that holds a branch name or 'HEAD~1' is accepted as a revision, so the adopt answer can be offered against a moving or wrong parent. A value that starts with '-' is stopped by the allow-list, but as ForbiddenArgv, which vcs.py does not catch (line 767 catches only LookupFailed and OSError): the helper ends with a traceback and exit 1, outside its documented exit codes 0, 64 and 69.",
+      "recommendation": "Accept the file only when it matches _SHA40 (treat anything else as unknown, which already fails closed), and map ForbiddenArgv to exit 69 in vcs.main.",
+      "cross_references": [
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2989",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1744",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs.py:767",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs.py:4"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Every git call has a fixed 10 second limit, including the full work tree snapshot",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py",
+      "line": 908,
+      "line_range_end": null,
+      "evidence": "timeout: float = 10,",
+      "why": "_snapshot runs 'add -A' in a fresh private index (line 2111), which has no cached file times and so hashes every file of the work tree; 'status --untracked-files=all' and 'ls-tree -r' run under the same limit. In a large repository these pass 10 seconds, the runner returns its timeout code, and verify then always reports 'outside-unverified' while stage-plan and reconcile end with exit 69. No caller passes another limit and no option sets one. Not measured in this session.",
+      "recommendation": "Give the snapshot and status calls a longer limit (or an environment override read once in vcs.py), and say 'timeout' in the lookup-failed message so the cause is visible.",
+      "cross_references": [
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2111",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1005",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2155"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The private index is made in the temporary folder without the 'not inside the work tree' check that the plan path applies",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py",
+      "line": 926,
+      "line_range_end": null,
+      "evidence": "folder = tempfile.mkdtemp(prefix=\"vcs-index-\")",
+      "why": "plan_stage refuses to work when the temporary folder lies inside the work tree (lines 1500 to 1503). verify and reconcile reach _snapshot and _tree_with without passing that check. With TMPDIR set to an unignored folder of the checkout, the 'add -A' snapshot takes the helper's own vcs-index-*/index file into the tree, so the comparison of paths outside the commit set reports a change that is the helper's own file.",
+      "recommendation": "Do the same check once in GitRunner.private_index and raise LookupFailed.",
+      "cross_references": [
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1502",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2108"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A moved submodule is reported as clean because its status record is skipped",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py",
+      "line": 185,
+      "line_range_end": 187,
+      "evidence": "if kind == \"2\":  # a rename or copy: the next record is the original path",
+      "why": "A rename record carries the same submodule field as an ordinary record, but the whole record is dropped. The row then takes the default on line 241 (no status line means unchanged), so commit_changed, tracked_dirty and untracked_dirty read False for a submodule that was moved with git mv and has changes inside. The module docstring (lines 10 and 11) promises that a value that cannot be read is None, never a made-up clean state. The eligibility columns still refuse, because the gitlink of the new path is unknown, so only the displayed flags are wrong. The comment on line 188 also miscounts: a type 1 record has 8 fields before the path, as the code uses.",
+      "recommendation": "Parse the submodule field of a type 2 record too (9 fields before the path) before skipping the original-path record.",
+      "cross_references": [
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py:241",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py:10",
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py:188"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Flags written after the source path are read only while that file exists, so a waived managed run cannot write its final contract after the archive move",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py",
+      "line": 199,
+      "line_range_end": 207,
+      "evidence": "if source and os.path.isfile(source[0][0]):",
+      "why": "command_waives (line 739) reuses this scan on the --command text at the end of the run. A managed package is moved from to-do/ to done/ before that last write call (refs/unattended.md line 102 tells the caller to pass the new done/ paths for --plan and --ledger, but --command stays the exact original line). The source path in the command no longer exists, so every token after it is treated as text, --waive-plan-review is not seen, and check_review_proof refuses with 'it has no plan-review proof'; passing a waived --plan-review-json is refused as contradicting the command. The same happens when the helper runs from another working directory than the one the relative source path was typed in. Flags placed before the source are not affected.",
+      "recommendation": "In command_waives scan the tail for the standalone unquoted --waive-plan-review token without the file-exists condition (or accept the first source token as a file when it equals the old to-do path of --plan).",
+      "cross_references": [
+        "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:739",
+        "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:884",
+        "src/superclaude/skills/sc-implement-protocol/refs/unattended.md:74",
+        "src/superclaude/skills/sc-implement-protocol/refs/unattended.md:102"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The write step creates the report directory without applying the check-dir rules",
+      "category": "security",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py",
+      "line": 1185,
+      "line_range_end": null,
+      "evidence": "os.makedirs(a.report_dir, exist_ok=True)",
+      "why": "check_dir (lines 245 to 297) keeps the report directory inside <checkout>/.dev/, away from symlinks, .git, the package and the ledger folder, but only when the caller runs the separate check-dir command first. write itself accepts any --report-dir, including an absolute path or one with '..', creates the folders and writes return-contract.yaml there. The directory name comes from the brief text, so the limit rests on the agent remembering the earlier step. The damage is bounded: one new file with a fixed name, never an overwrite.",
+      "recommendation": "Call check_dir(a.report_dir, a.root, ...) at the start of write_contract and raise Refuse on any reason.",
+      "cross_references": [
+        "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:245",
+        "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:1177"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A marker left without its owner file can never be cleared by --clear-marker",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py",
+      "line": 511,
+      "line_range_end": null,
+      "evidence": "(loc.todo / MARKER / \"owner\").write_text(token + \"\\n\", encoding=\"utf-8\")",
+      "why": "The marker folder is made on line 501 and its owner file ten lines later. If the write fails (disk full) or the process is killed between the two, the cleanup on line 530 opens 'owner', fails, and leaves an empty .archiving folder. Every later run stops on it, and --clear-marker also opens 'owner' first (line 452), so the only documented recovery path reports 'cannot safely clear marker' for ever. The person must remove the folder by hand, which the messages never say.",
+      "recommendation": "In _remove_marker treat a marker folder with no owner file as removable by its creator (rmdir when the folder is empty and the caller is the failed archive run), or say in the error text that an empty marker folder may be removed by hand.",
+      "cross_references": [
+        "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py:501",
+        "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py:452",
+        "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py:530"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "--turns 0 returns every turn instead of none, and a null message field ends the parser with a traceback",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py",
+      "line": 95,
+      "line_range_end": null,
+      "evidence": "last = turns[-args.turns :]",
+      "why": "turns[-0:] is the whole list, so --turns 0 prints the full session, the opposite of the bounded output the docstring promises; a negative value drops turns from the front. On line 52 and 53 a line whose JSON is not an object, or whose 'message' is null, raises AttributeError and the script exits with a traceback instead of skipping the line, as it does for lines that are not JSON. The file is also opened with the platform default encoding.",
+      "recommendation": "Use turns[len(turns) - max(args.turns, 0):], skip events that are not dicts, read message with 'ev.get(\"message\") or {}', and open with encoding='utf-8', errors='replace'.",
+      "cross_references": [
+        "src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py:32",
+        "src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py:52"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Several helpers leave their documented exit codes when an unexpected exception type is raised",
+      "category": "api-contract",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs.py",
+        "src/superclaude/skills/ccsession-tag/models.py",
+        "src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py",
+        "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py"
+      ],
+      "why": "vcs.py documents exit 0, 64 and 69 but catches only LookupFailed and OSError, so ForbiddenArgv ends in a traceback with exit 1. models.py says refresh never fails but converts arguments unguarded. archive_workspace.py catches ArchiveError and OSError, so a ledger or plan that is not UTF-8 (UnicodeDecodeError) prints a traceback instead of an E-ARCHIVE code. Agents that branch on the exit code or on the first word of the output get a case their protocol text does not list.",
+      "recommendation": "Give each entry point one last 'except Exception' that prints the helper's own failure line and returns its documented failure code.",
+      "confidence": "medium"
+    },
+    {
+      "title": "The same origin-remote parse is written twice and accepts only three plain URL forms",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh",
+        "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh"
+      ],
+      "why": "branch-landed.sh lines 90 to 100 and settle.sh lines 133 to 142 hold the same code. An origin URL with credentials in it (https://<user>@github.com/...), a trailing slash or an ssh host alias is answered with no_origin, so the whole closeout stops in workspaces whose remote is set that way. The two copies can drift apart.",
+      "recommendation": "Move the parse into one sourced file and also strip a user part and a trailing slash.",
+      "confidence": "medium"
+    },
+    {
+      "title": "The ledger line patterns exist in two files and are kept equal by a test, not by one definition",
+      "category": "coupling",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py",
+        "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py",
+        "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py"
+      ],
+      "why": "vcs_plan.py copies nine regular expressions from archive_workspace.py (its lines 231 to 264 say so) while unattended_report.py loads the same patterns from the sibling file by path. The copies are in different skills, so an install that updates one skill but not the other reads the same ledger with two grammars. The three readers also differ on purpose in how strict they are (the last line only, every line, every line plus header position), which is easy to miss.",
+      "recommendation": "Keep the parity test, and state the strictness difference in one place that all three files point to.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/skills/__init__.py",
+      "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+      "src/superclaude/skills/ccsession-tag/models.py",
+      "src/superclaude/skills/ccsession-tag/scan_sessions.py",
+      "src/superclaude/skills/ccsession-tag/session_keep.py",
+      "src/superclaude/skills/confidence-check/__init__.py",
+      "src/superclaude/skills/sc-adversarial-protocol/__init__.py",
+      "src/superclaude/skills/sc-adversarial-protocol/scripts/validate_scoring.py",
+      "src/superclaude/skills/sc-cleanup-audit-protocol/__init__.py",
+      "src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh",
+      "src/superclaude/skills/sc-cli-eval-protocol/__init__.py",
+      "src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh",
+      "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh",
+      "src/superclaude/skills/sc-coordinator-protocol/scripts/load-guide.sh",
+      "src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh",
+      "src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py",
+      "src/superclaude/skills/sc-git-protocol/scripts/vcs.py",
+      "src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py",
+      "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py",
+      "src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py",
+      "src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py",
+      "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py",
+      "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py"
+    ],
+    "files_skimmed": [],
+    "files_not_read": [],
+    "notes": "All 23 files were read in full. The three __init__.py files of 0 lines and the two one-line ones hold no code. Three shell behaviours were confirmed with in-memory snippets (arithmetic evaluation of the since value, the silent exit under set -e with pipefail, the lost counters in a pipeline subshell); nothing else was run. Not verified: what the gateway answers for POST paths other than /v1/messages (the 404 finding), the rule Claude Code uses for its project folder names beyond what scan_sessions.py states, how long git takes in a large repository (the 10 second limit), whether git status prints a rename record for a moved submodule in every git version, and the ccsession shell script itself, which is outside this chunk, so claims about what ccsession resumes rest on scan_sessions.py. No test was run. validate_scoring.py, scan_sessions.py, load-guide.sh, branch-landed.sh, vcs_evidence.py and vcs_rules.py gave no finding. No .js file is in the list."
+  }
+}

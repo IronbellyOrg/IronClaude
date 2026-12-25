@@ -1,0 +1,424 @@
+{
+  "chunk": "skill-scripts-3",
+  "findings": [
+    {
+      "title": "The ClickUp skill cannot read the story list the planning skill writes today",
+      "category": "api-contract",
+      "severity": "high",
+      "file": "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py",
+      "line": 204,
+      "line_range_end": 213,
+      "evidence": "if type(row.get(k)) is int and row[k] >= 0",
+      "why": "read_handoff takes the issue number from a field named num, issue or key, and only when that field is a whole number. The planning skill writes handoff/stories.json with key as text (for example a repository nickname and a number joined by a hyphen) and the number under the name number, which read_handoff never looks at. Every row is therefore skipped with the warning that it has no issue number, so a run started with --previous pointing at a current handoff folder reviews zero previous stories and never settles the old ClickUp items. The tests only use an older fixture shape that still has num.",
+      "recommendation": "Accept the number field (and the text key) that handoffs.build writes, and add a test that feeds read_handoff a stories.json produced by the planning skill's own build.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:233",
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py:183",
+        "tests/skills/iteration_clickup/fixtures/handoff/iteration-4/stories.json:7"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The read-only check for GitHub calls misses the joined short form of the method flag",
+      "category": "security",
+      "severity": "high",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
+      "line": 244,
+      "line_range_end": 249,
+      "evidence": "if flag in rest or any(a.startswith(flag + \"=\") for a in rest):",
+      "why": "The check refuses -X, --method and --input only as a separate word or with an equals sign. The GitHub program also accepts the method glued to the flag (for example -XDELETE or -XPOST), and such a call to a configured repository passes validate and Gh.read, although the module text says read and validate refuse every write. The same blind spot lets a glued -R<other repository> ride along with one valid --repo on issue and pr calls. No caller in this chunk passes outside text as arguments today, so this is a gap in the guard, not a live hole.",
+      "recommendation": "Refuse any argument that starts with -X or -R beyond the exact allowed forms, or better, accept only a closed list of flags (--paginate, --slurp, -i, --jq, -f, -F for graphql) and refuse everything else.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:168",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:290"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A refresh makes the new snapshot current before the later waves are marked unfinished",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py",
+      "line": 524,
+      "line_range_end": 538,
+      "evidence": "snapshot.write_pull(ctx.run, out)",
+      "why": "In pull --refresh the new snapshot and tables are written first, then carryover and ongoing are rebuilt with live GitHub reads, and only at the end does state.clear_from mark waves 2 and later as not ended. If one of those reads fails (three failed tries raise an error with exit 3) the run keeps cards, themes, selection and even the approval marked as ended while they now sit on a different snapshot and stale carryover and ongoing tables.",
+      "recommendation": "Call state.clear_from(ctx.run, 2) before write_pull (or directly after it, before any network read), so a failure can only leave the run less finished, never more.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:538",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py:544"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "An interrupted pull leaves new tables beside the old snapshot, against the module's own promise",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py",
+      "line": 377,
+      "line_range_end": 379,
+      "evidence": "for name, rows in files.items():",
+      "why": "The module text says a failed or partial pull leaves the previous snapshot current. write_pull overwrites the seven top-level tables (keys.tsv, issues.tsv, board.tsv and so on) one by one and only then updates snapshot/current. A kill or a refused row part way through leaves some tables new and some old while current still names the old JSON, so prepare can read a key from keys.tsv that the old issues.json does not hold, or mix two readings without any sign.",
+      "recommendation": "Write the tables into the stamped snapshot folder and switch all of them with the current pointer (or copy them out only after current is set and treat a mismatch as no snapshot); at least narrow the docstring to what the code does.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py:5",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:676"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "An approval time without a time zone is accepted and then crashes apply",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py",
+      "line": 111,
+      "line_range_end": 113,
+      "evidence": "if not _time(newest.get(\"read_at\", \"1970-01-01T00:00:00Z\")) > _time(row[\"time\"]):",
+      "why": "ruling approve checks --at only with datetime.fromisoformat, which also accepts a time with no zone (2026-12-25T10:00:00) or a bare date, and stores it in approvals.tsv. apply --approved then compares that zone-less time with the live read's time, which has a zone, and Python raises TypeError. The driver does not catch TypeError, so apply ends in a traceback for that approval every time until a new approval is recorded.",
+      "recommendation": "In _approve refuse an --at value whose parsed time has no time zone (or treat it as UTC in both places), and make _time attach UTC when the zone is missing.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1765",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:54"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Any error outside a short list ends a verb in a traceback with the exit code of a failed check",
+      "category": "error-handling",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py",
+      "line": 289,
+      "line_range_end": 290,
+      "evidence": "except KNOWN_ERRORS as exc:",
+      "why": "The file header promises exactly one ITERPLAN line and one record line per call, with exit 1 meaning a check failed. Only usage errors and eight named error classes are caught. A missing input file (FileNotFoundError in pairs), output from GitHub that is not JSON (json.loads in Gh.api_json), a damaged facts.json, or a KeyError or TypeError from run data all escape: no ITERPLAN line, nothing in record.md, and Python's exit code 1, which the calling agent reads as an ordinary failed check.",
+      "recommendation": "Add a last except Exception in _main that prints an ITERPLAN error line with the exception class, logs it to record.md and returns a distinct exit code (2), and catch ValueError around json.loads of GitHub output in gh.py as a read failure.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:8",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:338",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:963",
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:1303"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A card ruling's value is not checked against the field's word list and can crash select",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py",
+      "line": 187,
+      "line_range_end": 188,
+      "evidence": "if field not in VOCAB[\"card_fields\"]:",
+      "why": "For a ruling of kind card only the field name is checked; the value is stored as given and later written straight into the card by apply_card_rulings. A mistyped value for iteration-fit (anything outside the closed words) reaches FIT_TIER[fit] in selection and raises KeyError, so select dies with a traceback instead of the ruling being refused when it was recorded. The story key part of the card ruling's key is not checked either.",
+      "recommendation": "In _check_value validate the story key and, for the fields that have a closed word list (the same map check_card uses), refuse a value outside it.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py:256",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py:342",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:362"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The team file check accepts values that later waves cannot handle",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py",
+      "line": 189,
+      "line_range_end": 192,
+      "evidence": "_obj(p[\"access\"], f\"people[{i}].access\", keys, keys)",
+      "why": "validate checks which keys exist but not their values. An access level such as admin passes and then raises KeyError in selection.effective_access once a live read is known; a share of 0.5 or 0 passes and makes Fraction raise in assignment.ratio; an unknown release.status_word raises KeyError in intake.resolve_release; two people or two repositories with the same id or key silently overwrite each other in the lookup tables; and role, status, load, launch, project_number and the owner/name shape of repo are never checked. Each of these fails several waves after intake with a traceback, not at intake with the key path the module promises.",
+      "recommendation": "Check each of these values in validate (closed word lists, a positive whole number for share and project_number, unique ids and keys, an owner/name pattern for repo) and refuse with the key path.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py:118",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:121",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py:223",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:99"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "One made-up prerequisite number in a card stops the plan review with a GitHub read error",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qareads.py",
+      "line": 85,
+      "line_range_end": 88,
+      "evidence": "issue = g.issue(*keymod.parse_key(d))",
+      "why": "check_card accepts any well-formed key of a configured repository as a prerequisite, on purpose, because it may be closed. Here that key is read with Gh.issue, which treats a 404 as a failure: three tries, then the error E-ITER-GH-READ with exit 3. A worker that wrote a number that does not exist (or names a deleted issue) therefore blocks prepare qa every time with a message about GitHub being unreadable, and the 'not-found' fallback two lines below can never be reached.",
+      "recommendation": "Read the prerequisite with api_json_optional and print not-found when it returns nothing.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:379",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:365"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Templates said to be filled in one pass are filled name by name, so text from issues can break or rewrite the plan",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py",
+      "line": 28,
+      "line_range_end": 31,
+      "evidence": "out = out.replace(\"{{\" + name + \"}}\", value)",
+      "why": "The module text says both templates are filled in one pass, but fill replaces one name after another over the whole text, including the values already put in. Section values hold text that workers wrote from issue text (gate text, questions, theme names, evidence) and render.untrusted_title does not remove curly braces. Such text containing a later field name (for example {{SECTION_12}} or {{RUN_ID}}) is replaced by that field, and any other upper-case name in double braces makes build map, build handoffs or brief fail with 'the template has fields nobody filled'. The ClickUp skill's own renderer does this correctly with a single regular-expression pass.",
+      "recommendation": "Fill with one re.sub over the template, as items.render in the ClickUp skill does, and look for leftover fields in the template only.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py:3",
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py:156",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py:176",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:398"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "An apply that left writes undone or failed still reports ok and exits 0",
+      "category": "api-contract",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py",
+      "line": 1190,
+      "line_range_end": 1197,
+      "evidence": "ctx.line(\"apply\", \"ok\", outcome=\"partial\", counts=counts, findings=len(findings))",
+      "why": "A refused or lost create stops with E-CLK-WRITE-FAILED and exit 1, but a refused or lost settle write (comment or close) is only added to the findings, and so are skipped creates and failed readbacks. The verb then prints 'ITERCLICK apply ok' and returns 0. A calling agent that goes by the status word or the exit code, as the header describes them, treats an apply with failed ClickUp writes as done.",
+      "recommendation": "Return a non-zero code (the stop code, or a new one for partial) and a status word other than ok whenever findings are left, or at least when a write failed.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:1161",
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:12"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A create answer without an id is recorded as a created task with the id None",
+      "category": "data-integrity",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py",
+      "line": 1058,
+      "line_range_end": 1059,
+      "evidence": "made = {\"id\": str(answer.get(\"id\")), \"url\": answer.get(\"url\")}",
+      "why": "Client.request returns an empty dict for an empty body, and a JSON body without id is also accepted. The create is then written to record.jsonl as created with the text 'None' as its id. Every later run trusts that line: it never creates or looks up the task again, uses 'None' as the parent of the subtasks and puts no link in the settle comments. The only sign is a readback finding in that one run.",
+      "recommendation": "Treat a create answer with no id as the 'unknown' state (record it so, then look the task up by name on the next run) and never record created without a real id.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py:175",
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:1005"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The heading of apply-notes.md is never written",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py",
+      "line": 92,
+      "line_range_end": null,
+      "evidence": "fh.write((\"\" if p.exists() else \"# Apply notes\\n\") + text.rstrip(\"\\n\") + \"\\n\")",
+      "why": "The file is opened for appending on the line above, which creates it, so p.exists() is always true by the time it is asked and the heading branch can never run. The first notes file starts with a blank line and a second-level heading.",
+      "recommendation": "Ask whether the file exists before opening it and keep the answer in a variable.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "One half-written line in the apply record blocks every later apply",
+      "category": "error-handling",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py",
+      "line": 786,
+      "line_range_end": 787,
+      "evidence": "row = json.loads(raw)",
+      "why": "record.jsonl is the ledger that prevents duplicate ClickUp tasks. If the process is killed while a line is being written, the cut line makes json.loads raise on every later read, apply stops with E-CLK-STATE and a class name, and there is no way forward except editing the file by hand. The file is also read again from disk for every row at line 909.",
+      "recommendation": "Skip (and report as a finding) a last line that does not parse, treating its key as the uncertain state, and read the record once per run.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:909"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "texts --prepare overwrites a text file that was already filled in",
+      "category": "data-integrity",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py",
+      "line": 537,
+      "line_range_end": 540,
+      "evidence": "_put(run / \"texts.md\", items_lib.make_stub(items))",
+      "why": "Running texts --prepare a second time (for example on a resume that starts one step too early) replaces texts.md with a fresh stub without looking at what is there, so every what-and-why text and acceptance line already written, and already checked, is lost with no copy.",
+      "recommendation": "Keep the filled blocks whose item key is still wanted, or refuse to overwrite a file that no longer holds only fill markers unless a flag says so.",
+      "cross_references": [],
+      "confidence": "high"
+    },
+    {
+      "title": "A task with the same name counts as ours at derive but is refused at apply unless the text matches",
+      "category": "correctness",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py",
+      "line": 473,
+      "line_range_end": 475,
+      "evidence": "item[\"live\"] = {\"id\": hits[0][\"id\"], \"url\": hits[0][\"url\"]} if hits else None",
+      "why": "derive marks a wanted item as already existing when any task of the list (closed ones included) has the same name and parent, with no look at its text. The apply step applies a stricter rule to the same question: a same-name task whose description differs is 'not ours' and is reported. A hand-made or older task with the same name that exists at read time is therefore adopted as the iteration's item, used as the parent of new subtasks and left out of the review of old items.",
+      "recommendation": "Use one shared test in both places (name, parent and description, or a marker line in the description) and report a same-name task with other text as a finding at derive.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:1025"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The search for issues that mention each other does a regular-expression search for every pair of issues",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py",
+      "line": 90,
+      "line_range_end": 93,
+      "evidence": "if re.search(rf\"(?<![\\w-]){re.escape(other)}(?!\\d)\", texts.get(k, \"\")) or (",
+      "why": "For n open issues this builds and runs up to two fresh patterns per ordered pair over a body and comment text of up to 22,000 characters, so the work grows with the square of the issue count and the pattern cache (512 entries) is of no help. With a few hundred open issues the pairs verb can run for a minute or more, past the default time limit of the tool the agent runs it with. Not measured.",
+      "recommendation": "Scan each text once for every key and every number sign reference, then look the hits up in the key set.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py:455"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "Every pull and every live read downloads all pull requests the repository ever had",
+      "category": "performance",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py",
+      "line": 80,
+      "line_range_end": 91,
+      "evidence": "f\"repos/{repo}/pulls?state=all&sort=updated&direction=desc&per_page=100\",",
+      "why": "The list is asked for with every page and only then cut down to the open ones and those merged since the iteration began. The pages are sorted newest first, so nearly all of them are thrown away. This runs per repository in pull, again when the count check forces a second pass, and again in every live read, and the whole answer is held in memory at once.",
+      "recommendation": "Read the open pull requests in one call and the closed ones page by page, stopping at the first page whose newest update is older than the start date.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py:235"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Running pairs twice before check links throws away the judgments that were kept",
+      "category": "data-integrity",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py",
+      "line": 982,
+      "line_range_end": 983,
+      "evidence": "shutil.rmtree(ctx.run.p(\"plan\", \"links\"), ignore_errors=True)",
+      "why": "pairs keeps earlier judgments only from reports whose first line is Status: complete, then deletes the whole links folder and writes new stubs with those judgments pasted in. The new stubs start with Status: incomplete until check links flips them. A second pairs call before that (a rerun, or a return of 'failed' from the prompt step half way through the slices) finds no complete report, deletes the pasted judgments and sends every pair back to a worker.",
+      "recommendation": "Move the old folder aside and delete it only after all new stubs and prompts are written, and let judged_before also trust a prefilled block whose signature matches.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py:227",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1070"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The status verb is never written to the run's record although the header says every verb is",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py",
+      "line": 300,
+      "line_range_end": 304,
+      "evidence": "if run is not None and run.p(\"state.json\").exists():",
+      "why": "status is registered as a verb that needs no run and opens the run itself, without handing it back in Result.run, so the driver's run stays empty and the record step is skipped. That includes status --final, the call that closes the run and writes result.md, which leaves no line in record.md.",
+      "recommendation": "Return the opened run in Result.run from _status (the driver then logs it), or narrow the sentence in the header.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:8",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1936"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "A cut title can be 111 characters long, one more than the stated limit",
+      "category": "correctness",
+      "severity": "nit",
+      "file": "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py",
+      "line": 32,
+      "line_range_end": null,
+      "evidence": "return (head[:space] if space > 0 else head).rstrip() + \"...\"",
+      "why": "The text is cut to 108 characters and three dots are added. When the first 108 characters hold no space the result is 111 characters, although the docstring says the title is cut to 110.",
+      "recommendation": "Cut to TITLE_LIMIT - 3 before adding the dots.",
+      "cross_references": [
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py:26"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Both approval gates rest on values the calling agent supplies itself",
+      "category": "security",
+      "severity": "medium",
+      "affected_files": [
+        "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py"
+      ],
+      "why": "The scripts compare --by with the approver's id from the team file, the approval line with a code the same script printed a moment earlier, and, for approver-only rulings, only test that the source holds some text in quotation marks. Nothing ties these to a message a person sent, so an agent steered by text in an issue or a ClickUp task can produce every value itself. The real protection is the skill text and the configured writer account, not these checks.",
+      "recommendation": "Say so plainly in the module headers, and where a stronger tie is available (a recorded chat message id, a dashboard response) store and check it.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Most run files of the planning skill are written in place, and the wave state is changed after them",
+      "category": "data-integrity",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py"
+      ],
+      "why": "Only the tables and state.json are written through a temporary file and a rename. facts.json, plan/map.json (which is part of the plan code), PLAN.md, the live read, the stubs, the flipped first lines and the rewritten record.md are written with write_text or write_bytes in place, and build map writes the new map before it clears wave 7. state.json, the ruling ids (R plus row count) and the approval ids (A plus row count) are read, changed and written with no lock, so two verbs at once can lose an update or give two rows one id.",
+      "recommendation": "Use one small atomic write helper for every run file, clear the wave state before the first write of a rebuild, and take a lock file for the length of a verb.",
+      "confidence": "high"
+    },
+    {
+      "title": "Whether the write plan is current is decided by comparing file change times",
+      "category": "correctness",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py",
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py"
+      ],
+      "why": "qa.plan_stale compares the change time of apply-plan.tsv with that of the map, the rulings and the newest live read, and build map and plan-writes take care to keep or touch times for that reason. Copying or restoring a run folder, or a file system with coarse time stamps, changes the answer in either direction, while the plan code and the digests already stored in the live read would give an answer that does not depend on time.",
+      "recommendation": "Store in the live read and in a small side file the hashes the write plan was built from, and compare hashes.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/__init__.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/config.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/gh_read.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py",
+      "src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/rollover.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/__init__.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/keys.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qareads.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/render.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/tables.py",
+      "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/themes.py"
+    ],
+    "files_skimmed": [],
+    "files_not_read": [],
+    "notes": "All 34 files were read in full (the two __init__.py files are empty). Nothing was run: every finding comes from reading, so the two performance findings are not measured and the behaviour of the GitHub and ClickUp programs (the joined -X form, an empty create answer) is stated from knowledge of those tools, not from a test. Three modules the planning driver imports (lib/workers.py, lib/workmap.py, lib/writeplan.py) and the data and template files are outside this chunk; I only searched them for single facts (the fill marker pattern, the title field of the map, how the write plan uses the live read). I looked into and dropped one suspected fault (the live read labels a prerequisite in an outside repository as closed) because the write plan also reads the open blockers column, which covers it. The first finding rests on the planning skill's handoffs.build output and the test fixture; I did not read the ClickUp skill's reference text to see whether another, older kind of handoff folder is meant. The code search tool was not needed."
+  }
+}

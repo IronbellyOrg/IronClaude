@@ -1,0 +1,298 @@
+{
+  "chunk": "primitives-skills-b",
+  "findings": [
+    {
+      "title": "The validate-tests skill reads test files from a folder that does not exist in the repository or in any install",
+      "category": "correctness",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md",
+      "line": 47,
+      "line_range_end": null,
+      "evidence": "| `--all` | Run all test files in `tests/sc-task/` |",
+      "why": "The skill's default target and its --all flag point at tests/sc-task/ and seven named YAML files (lines 58 to 64). That folder is not tracked in this repository (git ls-files finds no path under sc-task/) and nothing installs it to ~/.claude, so /sc:validate-tests --all has no input in this checkout or in any other project. The failure advice at line 374 also names config/tier-keywords.yaml, which does not exist either.",
+      "recommendation": "Ship the YAML test files inside the skill folder and read them from the installed skill path, or retire the skill and its command.",
+      "cross_references": [
+        "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md:58",
+        "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md:374",
+        "src/superclaude/commands/validate-tests.md:21"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The validate-tests skill offers a flag that saves a report but has no tool that can write a file",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md",
+      "line": 52,
+      "line_range_end": null,
+      "evidence": "| `--report [path]` | Save detailed report to file |",
+      "why": "The frontmatter at line 4 allows only Read, Glob, Grep and TodoWrite. With --report the skill is told to save a file (example at line 411) but Write is not in its tool list, so the save either fails or asks the person for permission on every run.",
+      "recommendation": "Add Write to allowed-tools, or drop the --report flag from the skill and its command.",
+      "cross_references": [
+        "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md:4",
+        "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md:411"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The reflect skill says only its last wave writes outside the output folder, but an earlier wave writes a tracked file in the repository",
+      "category": "docs",
+      "severity": "medium",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 603,
+      "line_range_end": null,
+      "evidence": "Write docs/memory/reflect/deviation-patterns-{slug}.md <merged>  # Wave 5 persist (tracked file: Read, merge, then Write whole)",
+      "why": "Line 1517 states that Wave 7 is the only wave that changes repository state outside the output folder and that Waves 0 to 6 are read-only, and line 1577 repeats that the move in step 7.4 is the only write outside it. Section 6.3 makes Wave 5 write docs/memory/reflect/deviation-patterns-<slug>.md (a tracked file) and .superclaude/memory/reflect/last-pass-<slug>.md on every run. A caller that trusts the read-only claim, for example a review run on a branch that must stay clean, ends with a modified tracked file.",
+      "recommendation": "Correct the two statements to name the memory writes of Wave 5, or move the deviation-pattern file under the output folder or the ignored .superclaude/ store.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1517",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1577",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:602"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The reflect skill gives two different counts for the conditions that still apply under --promote-anyway",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 95,
+      "line_range_end": null,
+      "evidence": "- `--promote-anyway` — override `status: partial` gate condition (all other 7 conditions still apply). No effect on `status: failed`.",
+      "why": "Section 14.5.2 (line 1528) defines a gate of 9 conditions and line 1548 says conditions 1 and 3 to 9 still apply under --promote-anyway, which is 8, not 7. The same wrong number is repeated in refs/input-resolution.md line 26. A reader of the flag list alone cannot tell which condition is thought to be dropped.",
+      "recommendation": "Change both places to say that the other 8 conditions (1 and 3 to 9) still apply.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1548",
+        "src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md:26"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The reflect skill promises to stop when a required skill is missing, but its error table tells it to carry on",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "line": 1877,
+      "line_range_end": null,
+      "evidence": "- Silently downgrade missing skills (sc-adversarial, sc-workflow-protocol) — STOP with explicit install instruction (per sc-brainstorm Wave 0 pattern).",
+      "why": "The error table says the opposite for both skills: line 1461 falls back to a single-reviewer verdict when sc-adversarial-protocol is missing, and line 1464 reports the findings without a plan when sc-workflow-protocol is missing. Neither row stops or prints an install instruction, so the same missing-skill state has two contradictory instructions.",
+      "recommendation": "Reword the boundary line to match the error table (fall back and say so loudly), or change the two table rows to a stop.",
+      "cross_references": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1461",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md:1464"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "A pr-submit ref cites line numbers in the troubleshoot skill that now point at unrelated text",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-pr-submit-protocol/refs/troubleshoot-dispatch.md",
+      "line": 55,
+      "line_range_end": null,
+      "evidence": "`sc-troubleshoot-protocol/SKILL.md:445-448`, `refs/remediation-handoff.md:78-92`). Therefore",
+      "why": "The citation is offered as proof that troubleshoot never applies edits itself. Lines 445 to 448 of the troubleshoot skill are now rows of an error table about failed agents and failed MCP calls, and lines 78 to 92 of its remediation-handoff ref are a document template. The second path is also written as if the file belonged to pr-submit, which has no refs/remediation-handoff.md. An agent that follows the citation to check the rule finds nothing that supports it.",
+      "recommendation": "Cite the section by name (Wave 6, Phase C, and the Will Not Do list) with the full skill path, and remove the line numbers.",
+      "cross_references": [
+        "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:445",
+        "src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md:78"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The recommend skill says the routing guide has six levels, but the guide has three",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-recommend/SKILL.md",
+      "line": 52,
+      "line_range_end": null,
+      "evidence": "- **Level table:** the text between `<!-- level-table:v1 -->` and `<!-- /level-table -->` (the six levels and the hard limit).",
+      "why": "The marked level table in src/superclaude/core/HOW-WE-WORK.md (lines 11 to 25) has three rows: ask a question, small direct change, checked plan. The output template at line 229 of the skill also tells the agent to write that a row is not on the six-level scale, so the printed recommendation names levels that do not exist.",
+      "recommendation": "Say three levels in both places, or drop the count so the text cannot drift from the guide again.",
+      "cross_references": [
+        "src/superclaude/skills/sc-recommend/SKILL.md:229",
+        "src/superclaude/core/HOW-WE-WORK.md:13"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The recommend skill reads Python package source through a src/superclaude path instead of the CLI",
+      "category": "layering",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-recommend/SKILL.md",
+      "line": 76,
+      "line_range_end": null,
+      "evidence": "1. **Classify (ONE Haiku subagent).** Spawn exactly **one** `model: haiku` subagent via the Agent tool. Read `src/superclaude/cli/recommend/prompts.py` under the repository root (`git rev-parse --show-toplevel`) and use the text of the string assigned to `CLASSIFIER_PROMPT` (without the quote marks) as the subagent prompt. Pass the verbatim user request. It returns `{classification_key, native_likely, confidence_top2_delta}` — nothing else. Do not classify in the parent.",
+      "why": "The repository rule for installed primitives says package code under src/superclaude/cli/ is not installed and that a primitive must reach package behaviour through the superclaude CLI. This step, and the cold-path step at line 321, have the agent open prompts.py and pull a string constant out of it by hand. The skill limits it to an IronClaude checkout (line 72), so nothing breaks elsewhere, but the cache path can never work for an installed user and a rename of the constant breaks the skill with no test to notice.",
+      "recommendation": "Add a CLI subcommand that prints the two prompts (for example superclaude recommend prompt classifier) and call that, or ship the prompt text as a ref file of the skill.",
+      "cross_references": [
+        "src/superclaude/skills/sc-recommend/SKILL.md:72",
+        "src/superclaude/skills/sc-recommend/SKILL.md:321"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The release-testing skill states two different lists of scripts that take no role values",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-release-testing-protocol/SKILL.md",
+      "line": 168,
+      "line_range_end": null,
+      "evidence": "- Resolve `<R>` from `origin` only, and pass the three role values to every script except `scripts/preflight.sh` and `scripts/build-template.sh`.",
+      "why": "Line 17 of the same file says the exceptions are preflight.sh, build-template.sh and live-session.sh (no role flag) and run-test.sh (only --staging), and line 113 runs record.sh check with --staging, --repo and --head only. An agent that follows line 168 passes three role flags to live-session.sh and run-test.sh, which line 17 says do not take them.",
+      "recommendation": "Make line 168 repeat the exception list of line 17, and add record.sh check to it.",
+      "cross_references": [
+        "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:17",
+        "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:113"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "The swarm wizard runs the CLI only through uv run, which another skill forbids outside this repository",
+      "category": "anti-pattern",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md",
+      "line": 35,
+      "line_range_end": null,
+      "evidence": "1. The **live CLI**: `uv run superclaude swarm --help` and `uv run superclaude swarm run --help`.",
+      "why": "The skill is installed to ~/.claude and runs in other projects, and its tool list at line 7 allows only the uv run form of the swarm command. The recommend skill (line 72) says not to run uv run in another project because it creates or syncs that project's own environment. In a user's uv project every wizard step therefore syncs that project first, and the sweep skill shows the safer pattern: the bare superclaude command first, uv run only as a fallback.",
+      "recommendation": "Call superclaude swarm directly first and keep uv run as the labelled fallback for a development checkout; add the bare form to allowed-tools.",
+      "cross_references": [
+        "src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md:7",
+        "src/superclaude/skills/sc-recommend/SKILL.md:72",
+        "src/superclaude/skills/sc-sweep-protocol/SKILL.md:23"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "title": "The project manager skill tells the agent to load an MCP server named magic that the installer does not know",
+      "category": "docs",
+      "severity": "low",
+      "file": "src/superclaude/skills/sc-pm-protocol/SKILL.md",
+      "line": 98,
+      "line_range_end": null,
+      "evidence": "- Design: [magic] → Architecture planning",
+      "why": "src/superclaude/cli/install_mcp.py lists the servers airis-mcp-gateway, context7, playwright, morphllm-fast-apply, tavily, auggie, codegraph and litellm; there is no magic server. Lines 88 to 100 also describe loading and unloading tools per phase through a gateway, which no tool in the skill's allowed-tools can do, so the Design and Implementation phases name a capability that is never available.",
+      "recommendation": "Remove magic and the load and unload steps, or replace the section with the servers the installer really offers.",
+      "cross_references": [
+        "src/superclaude/skills/sc-pm-protocol/SKILL.md:99",
+        "src/superclaude/cli/install_mcp.py:44"
+      ],
+      "confidence": "high"
+    },
+    {
+      "title": "Typo in the swarm wizard's first step",
+      "category": "style",
+      "severity": "nit",
+      "file": "src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md",
+      "line": 70,
+      "line_range_end": null,
+      "evidence": "the user swarm isn't installed/!reachable from here (see Error Handling).",
+      "why": "A stray exclamation mark sits inside the phrase installed/reachable. It is only a reading stumble.",
+      "recommendation": "Write installed or reachable.",
+      "cross_references": [],
+      "confidence": "high"
+    }
+  ],
+  "cross_cutting_observations": [
+    {
+      "title": "Several skills name tools that are missing from their own allowed-tools line",
+      "category": "docs",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-pm-protocol/SKILL.md",
+        "src/superclaude/skills/sc-task-protocol/SKILL.md",
+        "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md",
+        "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md",
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
+      ],
+      "why": "sc-pm-protocol requires WebFetch at lines 111 and 126; sc-task-protocol names MultiEdit at line 320; sc-troubleshoot-protocol names WebFetch as a fallback at line 610; sc-validate-tests-protocol needs Write for --report. sc-pr-submit-protocol allows only Bash(gh, git, uv, make, jq) but its steps also run its own poll scripts, superclaude evidence check, test -f and uvx. In each case the step either prompts the person on every run or cannot run.",
+      "recommendation": "Add one check that compares the tool names in each skill body with its allowed-tools line, and fix the five files.",
+      "confidence": "medium"
+    },
+    {
+      "title": "Two skills define flags that their command files never declare",
+      "category": "api-contract",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+        "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md",
+        "src/superclaude/commands/reflect.md",
+        "src/superclaude/commands/troubleshoot.md"
+      ],
+      "why": "sc-reflect-protocol defines --t2-engine (line 87) and --no-escalate (line 419); neither string occurs in commands/reflect.md. sc-troubleshoot-protocol lists --no-diagnosability-audit and --reset-diagnosability-rounds (line 151); neither occurs in commands/troubleshoot.md. The recommend skill only emits flags it finds in the formal command interface (rule R1), so these flags can never be recommended and a person reading the command file cannot find them.",
+      "recommendation": "Declare the flags in the two command files, or mark them internal in the skills.",
+      "confidence": "high"
+    },
+    {
+      "title": "The reflect skill carries a large amount of maintainer and build-history text that is installed into every project",
+      "category": "architecture",
+      "severity": "low",
+      "affected_files": [
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+        "src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md",
+        "src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md"
+      ],
+      "why": "The skill is 2028 lines (about 250 KB). Sections 12, 13, 17.5, 17.6, 17.7 and 19 describe the eval harness, the build path, make targets of this repository, the sync workflow under src/superclaude/ and deferred ideas, and the boundary list at line 1857 tells the agent to respect this repository's own rules (fork-only pull requests, src/superclaude/ as source of truth). The repository rule allows maintainer instructions, so this is not a path violation, but none of it applies in another project and all of it is loaded into context on every reflect run.",
+      "recommendation": "Move the maintainer, eval and deferred-work sections into developer docs or a build-time ref that is not loaded at run time.",
+      "confidence": "medium"
+    }
+  ],
+  "coverage": {
+    "files_read_fully": [
+      "src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md",
+      "src/superclaude/skills/sc-pm-protocol/SKILL.md",
+      "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
+      "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+      "src/superclaude/skills/sc-recommend/SKILL.md",
+      "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
+      "src/superclaude/skills/sc-release-prep-protocol/SKILL.md",
+      "src/superclaude/skills/sc-release-protocol/SKILL.md",
+      "src/superclaude/skills/sc-release-split-protocol/SKILL.md",
+      "src/superclaude/skills/sc-release-testing-protocol/SKILL.md",
+      "src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md",
+      "src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md",
+      "src/superclaude/skills/sc-sweep-protocol/SKILL.md",
+      "src/superclaude/skills/sc-task-protocol/SKILL.md",
+      "src/superclaude/skills/sc-validate-tests-protocol/SKILL.md",
+      "src/superclaude/skills/sc-workflow-protocol/SKILL.md"
+    ],
+    "files_skimmed": [
+      "src/superclaude/skills/sc-reflect-protocol/SKILL.md (read: lines 1-40, 71-134, 595-625, 1453-1640, 1825-1894, plus the heading outline and targeted searches; about 1500 of 2028 lines NOT read)",
+      "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md (read: lines 1-40 cut at 400 characters, 125-160, 581-712, plus the heading outline and targeted searches; about 500 of 712 lines NOT read)",
+      "src/superclaude/skills/sc-validate-tests-protocol/classification-algorithm.yaml (lines 1-260 of 503)",
+      "src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md (checked by script: every command, skill, agent and step file it names exists, and every shipped command, skill and agent is covered)",
+      "src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json (code names only, compared with the skill's error table)",
+      "src/superclaude/skills/sc-pr-submit-protocol/refs/troubleshoot-dispatch.md (lines 48-58)",
+      "src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md (line 177 only)",
+      "src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md (line 26 only)",
+      "src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md (line 145 only)",
+      "src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md (search hits only)"
+    ],
+    "files_not_read": [
+      "src/superclaude/skills/sc-iteration-clickup-protocol/templates/result.md",
+      "src/superclaude/skills/sc-iteration-plan-protocol/data/*.json (except error-codes.json code names)",
+      "src/superclaude/skills/sc-iteration-plan-protocol/refs/*.md (all 14)",
+      "src/superclaude/skills/sc-iteration-plan-protocol/templates/** (all)",
+      "src/superclaude/skills/sc-post-release-protocol/refs/*.md (all 4)",
+      "src/superclaude/skills/sc-post-release-protocol/templates/* (both)",
+      "src/superclaude/skills/sc-pr-submit-protocol/refs/*.md (all 14 except the 11 lines of troubleshoot-dispatch.md named above)",
+      "src/superclaude/skills/sc-recommend/refs/*.md (all 3)",
+      "src/superclaude/skills/sc-reflect-protocol/refs/* (all 12 except the single lines named above)",
+      "src/superclaude/skills/sc-release-pipeline-protocol/templates/result.md",
+      "src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md",
+      "src/superclaude/skills/sc-release-protocol/templates/result.md",
+      "src/superclaude/skills/sc-release-split-protocol/refs/*.md (all 3)",
+      "src/superclaude/skills/sc-release-testing-protocol/refs/*.md (all 6)",
+      "src/superclaude/skills/sc-release-testing-protocol/templates/*.md (all except the catalogue check)",
+      "src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json",
+      "src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md",
+      "src/superclaude/skills/sc-swarm-wizard-protocol/refs/*.md (all 3)",
+      "src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md",
+      "src/superclaude/skills/sc-troubleshoot-protocol/refs/** (all 18)",
+      "src/superclaude/skills/sc-workflow-protocol/refs/*.md (all 7)",
+      "all .py, .sh and .js files of the chunk (out of scope by the task; opened only to confirm that a subcommand or flag named by a skill exists)"
+    ],
+    "notes": "Sixteen of the eighteen SKILL.md files were read in full. The two largest (reflect, 250 KB, and troubleshoot, 130 KB) were read in sections only, so contradictions inside their unread middle sections were not looked for. Almost no ref or template file was read line by line. What was checked mechanically across every Markdown, YAML, JSON and text file of the chunk: every relative refs/, templates/, scripts/ and data/ path named exists (the only misses are deliberate references to other skills' files or to checkout-level scripts); every subagent_type, every 'Skill sc:...' name and every /sc: command named exists; every src/superclaude path mention was read in context (all others are labelled fallbacks, maintainer text, examples or repository-specific release skills). CLI checks made against src/superclaude/cli: recommend (dispatch, cache put, telemetry append, eval run, eval plugin and their flags), sweep run flags, evidence capture and check flags, reflect run and contract-status, review subcommands, swarm subcommands and flags, plus scripts/release_prep.py and release_prep_write.py subcommands, remediate.py gate, stoprule.py global options and the make targets reflect names. Not verified: the behaviour of any script against the skill text that describes it (state words, exit codes, printed lines), the superclaude.pr_submit function names the pr-submit skill calls, the adversarial flags --source and --generate used by release-split, and whether /sc:task invokes its skill for the LIGHT and EXEMPT tiers. The swarm-wizard finding rests on how uv run behaves in a foreign uv project, taken from the recommend skill's own statement and not tested here."
+  }
+}
