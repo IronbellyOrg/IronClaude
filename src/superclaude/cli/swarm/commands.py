@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional
 
 import click
 
+from superclaude.cli.swarm.config import LENS_PLACEHOLDER_MODEL_PREFIX
 from superclaude.cli.swarm.lenses import LENS_NAMES, LENSES
 from superclaude.cli.swarm.lenses._validate import (
     LensValidationFailure,
@@ -619,13 +620,14 @@ def _resolve_run_transport(
 class ModelPoolTooSmallError(RuntimeError):
     """Raised when the openai_compat model pool is smaller than the worker count.
 
-    The per-slot factory binds worker slot ``i`` to env model ``pool[i % len]``.
-    INV-005 guards ``workers.count`` against ``spec.workers.models`` (lens
-    placeholders), NOT the actual ``T2Model0N`` env pool the factory uses, so a
-    job can pass preflight yet have fewer real models than workers. Without this
-    guard those extra slots would silently wrap and *reuse* a model (D2). We
-    fail loudly instead so the operator either adds ``T2Model0N`` slots or
-    reduces ``workers.count``.
+    The per-slot factory binds worker slot ``i`` to model ``pool[i % len]``.
+    The pool is the job's real model names when ``workers.models`` holds at
+    least one, otherwise the ``T2Model0N`` env slots (a ``--lens`` run names
+    only placeholders). The first checks do not see the env slots, and for a
+    job written for the ``stub`` transport they reduce the worker count only to
+    the number of listed names, not to the usable ones, so a job can pass them
+    yet have fewer usable models than workers. Without this guard those extra
+    slots would silently wrap and *reuse* a model (D2). We fail loudly instead.
     """
 
     def __init__(self, pool_size: int, workers_requested: int) -> None:
@@ -666,13 +668,13 @@ def _resolve_run_transport_factory(
       adds no value here; the single-model behaviour is preserved verbatim.
     * ``openai_compat`` -- reads the T2 proxy env contract (AC-017) **once**
       via :func:`read_env` (raising :class:`TransportEnvError` here, at
-      build time, so the caller surfaces env-missing before dispatch). Slot
-      ``i`` is bound to env model ``T2Model0N`` at index ``i % len(pool)``.
+      build time, so the caller surfaces env-missing before dispatch). The
+      pool is the real names in ``models`` when there is at least one,
+      otherwise the ``T2Model0N`` env slots; slot ``i`` is bound to the pool
+      entry at index ``i % len(pool)``.
       When ``workers_requested`` is supplied, the builder raises
-      :class:`ModelPoolTooSmallError` if the env pool is smaller than the
-      worker count (D2 guard) -- this is the env-pool check INV-005 does NOT
-      perform (it validates against ``spec.workers.models`` placeholders, not
-      the live ``T2Model0N`` pool), so without it extra slots would silently
+      :class:`ModelPoolTooSmallError` if that pool is smaller than the
+      worker count (D2 guard), so extra slots never silently
       wrap and reuse a model. With a sufficient pool each slot gets a
       *distinct* model. One :class:`OpenAICompatTransport` is built per unique
       model and cached, so repeated slots on the same model reuse the client.
@@ -681,22 +683,21 @@ def _resolve_run_transport_factory(
         transport_kind: resolved ``transport.kind`` (one of
             :data:`_TRANSPORT_KINDS`).
         models: model identifiers. For ``stub`` the first non-empty entry
-            becomes the stub ``model_id``. **Ignored for ``openai_compat``**
-            -- the wire models come from the env contract (``T2Model0N``),
-            never from ``spec.workers.models`` (which carries placeholders on
-            the ``--lens`` path).
+            becomes the stub ``model_id``. For ``openai_compat`` the real
+            names (stripped, not empty, not a ``--lens`` placeholder) form the
+            pool in the given order, GLM names left out; when there is no real
+            name the pool comes from the env contract (``T2Model0N``).
         env: optional environment mapping forwarded to :func:`read_env`
             (defaults to ``os.environ``). Exposed for deterministic tests.
         workers_requested: the number of worker slots that will be dispatched.
             When provided (the run/resume paths always do), ``openai_compat``
-            raises :class:`ModelPoolTooSmallError` if the env pool has fewer
+            raises :class:`ModelPoolTooSmallError` if the chosen pool has fewer
             models than this, preventing silent model reuse via wraparound (D2).
             ``None`` skips the check (e.g. direct unit construction).
         model_prefix / max_slots / proxy_url_env / proxy_key_env: optional
             ``openai_compat`` pool parameters (F3). When any is None they
-            default to the T2 constants, reproducing the exact current primary
-            behaviour; they exist purely for parameterization / backward-compat
-            (and are exercised directly by unit tests that pass the T1 names).
+            default to the T2 constants. The run and resume paths pass the
+            job's own proxy variable names; unit tests also pass the T1 names.
             NOTE: this builder serves the SWARM RUN path. The reflect T1 fallback
             resolver (``reflect.ensemble.resolve_t1_fallback_factory``) does NOT
             route through this builder -- it calls :func:`read_env_for_pool` +
@@ -713,9 +714,10 @@ def _resolve_run_transport_factory(
         A callable ``(slot_index: int) -> Transport``.
 
     Raises:
-        TransportEnvError: ``openai_compat`` selected but the T2 env contract
-            is incomplete (raised eagerly, before any slot is dispatched).
-        ModelPoolTooSmallError: ``openai_compat`` env pool smaller than
+        TransportEnvError: ``openai_compat`` selected but the proxy env
+            contract is incomplete (raised eagerly, before any slot is
+            dispatched).
+        ModelPoolTooSmallError: ``openai_compat`` pool smaller than
             ``workers_requested`` (raised eagerly, before any slot is dispatched).
         ValueError: ``transport_kind`` is not a recognised kind.
     """
@@ -733,6 +735,7 @@ def _resolve_run_transport_factory(
         from superclaude.cli.swarm.transports.openai_compat import (
             OpenAICompatTransport,
             read_env_for_pool,
+            real_model_names,
         )
 
         # Default to the T2 pool contract (unchanged primary behaviour). The T1
@@ -751,13 +754,15 @@ def _resolve_run_transport_factory(
                 proxy_key_env if proxy_key_env is not None else T2_PROXY_KEY_ENV
             ),
             env=env,
+            # Real names in the job form the pool; none means the env slots.
+            pool_models=real_model_names(models or []) or None,
         )  # eager: raises TransportEnvError if incomplete
         pool = [m for m in config.models if m]
         if not pool:  # defensive -- read_env raises before reaching here
             raise ValueError("swarm run: openai_compat model pool is empty")
-        # D2 guard: fail loudly when the real env pool is smaller than the
+        # D2 guard: fail loudly when the chosen pool is smaller than the
         # worker count instead of silently wrapping (pool[i % len]) and reusing
-        # models. INV-005 only checks spec placeholders, not this env pool.
+        # models.
         if workers_requested is not None and len(pool) < workers_requested:
             raise ModelPoolTooSmallError(len(pool), workers_requested)
         cache: dict[str, Any] = {}
@@ -887,7 +892,9 @@ def _build_spec_from_lens(lens_name: str) -> dict[str, Any]:
             # spec file. The openai_compat transport reads the
             # ``T2Model0N`` env contract at Wave 0 (T03.05 / T03.21)
             # so these placeholder strings never reach the wire.
-            "models": [f"lens-default-model-{i}" for i in range(workers_count)],
+            "models": [
+                f"{LENS_PLACEHOLDER_MODEL_PREFIX}{i}" for i in range(workers_count)
+            ],
             "timeout_sec": 180,
             "temperature": 0.2,
             "retry": {
@@ -1835,7 +1842,7 @@ def run_cmd(
         workers_override["count"] = reviewers
         if mode == "lens":
             workers_override["models"] = [
-                f"lens-default-model-{i}" for i in range(reviewers)
+                f"{LENS_PLACEHOLDER_MODEL_PREFIX}{i}" for i in range(reviewers)
             ]
 
     # B-2 -- --target-line-cap overrides target truncation line_cap (legacy
@@ -1970,8 +1977,9 @@ def run_cmd(
     # ``transport=None`` here is the historical no-op (dispatch returns an
     # empty list, so ``swarm run`` recorded the transport kind but never
     # fanned out a single worker). The resolver builds a deterministic
-    # ``StubTransport`` for ``stub`` and an ``OpenAICompatTransport`` bound
-    # to the T2 env contract for ``openai_compat``.
+    # ``StubTransport`` for ``stub`` and, for ``openai_compat``, transports
+    # bound to the proxy variables the job names and to the job's real model
+    # names (the ``T2Model0N`` env slots when the job names none).
     from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
 
     resolved_transport_kind = preflight_result.manifest.preflight.transport_kind
@@ -1992,7 +2000,7 @@ def run_cmd(
     )
     try:
         # Per-slot factory enables heterogeneous multi-model fan-out: each
-        # worker slot binds to a distinct ``T2Model0N`` model (openai_compat).
+        # worker slot binds to a distinct model of the pool (openai_compat).
         # ``read_env`` runs eagerly inside the factory builder, so an
         # incomplete env contract still surfaces here (before dispatch).
         run_transport_factory = _resolve_run_transport_factory(
@@ -2000,6 +2008,9 @@ def run_cmd(
             models=resolved_models,
             workers_requested=preflight_result.manifest.preflight.workers_requested,
             temperature=resolved_temperature,
+            # The job's own variable names, as the first checks saved them.
+            proxy_url_env=preflight_result.manifest.accepted_base_url_env,
+            proxy_key_env=preflight_result.manifest.accepted_api_key_env,
         )
     except (TransportEnvError, ModelPoolTooSmallError) as exc:
         click.echo(
@@ -2219,6 +2230,8 @@ def run_cmd(
             stamped_workers,
             recipe_name=recipe_name,
             recipe_args=recipe_args,
+            schema_version=inline_job.normalization.schema_version,
+            salvage_enabled=inline_job.normalization.on_parse_error.salvage,
         )
         # PG2 C1 -- populate the recommended-next-command substitutions from the
         # succeeded reviewers' final_paths so the contract carries a COPY-PASTEABLE
@@ -2848,7 +2861,8 @@ def _run_resume_branch(
         # redispatch (previously ``transport=None``, the no-op that made
         # resume re-dispatch zero workers). The transport kind comes from
         # the manifest (or the ``--transport`` override resolved above);
-        # ``stub`` needs no env, ``openai_compat`` reads the T2 contract.
+        # ``stub`` needs no env, ``openai_compat`` reads the proxy variables
+        # the record names (the default names for an old record).
         from superclaude.cli.swarm.transports.openai_compat import (
             TransportEnvError as _TransportEnvError,
         )
@@ -2856,12 +2870,22 @@ def _run_resume_branch(
         try:
             # Guard against the ORIGINAL worker count (not len(remaining_indices)):
             # resume maps each remaining slot back to its original index, so the
-            # env pool must cover pool[original_index] for every remaining slot.
+            # pool must cover pool[original_index] for every remaining slot.
             resume_transport_factory = _resolve_run_transport_factory(
                 resolved_transport_kind,
-                models=list(rehydrated_spec.workers.models),
+                # An old record (no saved proxy names) resumed on the proxy
+                # keeps the env pool, so a resumed slot keeps its model.
+                models=(
+                    None
+                    if manifest_obj.accepted_base_url_env is None
+                    and resolved_transport_kind == "openai_compat"
+                    else list(rehydrated_spec.workers.models)
+                ),
                 workers_requested=workers_requested,
                 temperature=getattr(rehydrated_spec.workers, "temperature", None),
+                # An old record resumes with the default names (resume_mode).
+                proxy_url_env=rehydrated_spec.transport.base_url_env,
+                proxy_key_env=rehydrated_spec.transport.api_key_env,
             )
         except (_TransportEnvError, ModelPoolTooSmallError) as exc:
             click.echo(
@@ -2955,6 +2979,8 @@ def _run_resume_branch(
                 redispatched,
                 recipe_name=recipe_name,
                 recipe_args=recipe_args,
+                schema_version=rehydrated_spec.normalization.schema_version,
+                salvage_enabled=rehydrated_spec.normalization.on_parse_error.salvage,
             )
         except KeyError as exc:
             click.echo(

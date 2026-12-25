@@ -663,3 +663,222 @@ def test_live_proxy_smoke() -> None:  # pragma: no cover -- env-gated
     assert 100 <= result.http_code < 600
     assert result.elapsed_ms >= 0
     assert result.status in {"success", "parse_error", "proxy_error"}
+
+
+# ---------------------------------------------------------------------------
+# Issue 1812 -- the job's own proxy variable names reach the transport build,
+# a value in a name field is refused, and a network error is saved by its
+# class name. No request is sent in any of these tests.
+# ---------------------------------------------------------------------------
+
+_MY_ENV = {
+    "MyUrl": "https://my.example.test/v1",
+    "MyKey": "my-key-value",
+    "T2Model01": "m-one",
+    "T2Model02": "m-two",
+    "T2Model03": "m-three",
+}
+
+
+def test_builder_reads_the_named_proxy_variables() -> None:
+    """Passes before and after the change: the builder already takes names."""
+    factory = _resolve_run_transport_factory(
+        "openai_compat", env=_MY_ENV, proxy_url_env="MyUrl", proxy_key_env="MyKey"
+    )
+    transport = factory(0)
+    assert transport._base_url == "https://my.example.test/v1"
+    assert transport._api_key == "my-key-value"
+
+
+def _names_job(tmp_path, change=None):
+    """Write an ``openai_compat`` job file that names its own proxy variables."""
+    from superclaude.cli.swarm.commands import _build_spec_from_lens
+
+    target = tmp_path / "target.py"
+    target.write_text("# accepted target with sufficient non-whitespace content\n" * 5)
+    spec = _build_spec_from_lens("bare-review")
+    spec["job_id"] = "names-job"
+    spec["target"]["path"] = str(target)
+    spec["output"]["dir"] = str(tmp_path / "out")
+    spec["transport"] = {
+        "kind": "openai_compat",
+        "base_url_env": "MyUrl",
+        "api_key_env": "MyKey",
+    }
+    spec["workers"]["models"] = ["real-one", "real-two", "real-three"]
+    if change is not None:
+        change(spec)
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec))
+    return path, tmp_path / "out"
+
+
+def _record_builder(monkeypatch) -> list[dict]:
+    """Replace the transport builder; return the keyword arguments it gets."""
+    from superclaude.cli.swarm import commands as commands_mod
+
+    calls: list[dict] = []
+
+    class _Recorded:
+        def __init__(self, index: int) -> None:
+            self.index = index
+
+        def send(self, prompt: str, timeout_sec: int) -> WorkerResult:
+            del prompt, timeout_sec
+            worker = WorkerResult(
+                index=self.index, model_id=f"real-{self.index}", status="success"
+            )
+            worker.body = "## Verdict\nRecorded review.\n"  # type: ignore[attr-defined]
+            return worker
+
+    def builder(kind: str, **kwargs):
+        calls.append(dict(kwargs, kind=kind))
+        return _Recorded
+
+    monkeypatch.setattr(commands_mod, "_resolve_run_transport_factory", builder)
+    return calls
+
+
+def _run(args: list[str]):
+    from click.testing import CliRunner
+
+    from superclaude.cli.swarm.commands import run_cmd
+
+    result = CliRunner().invoke(run_cmd, args)
+    if result.exception and not isinstance(result.exception, SystemExit):
+        raise result.exception
+    return result
+
+
+def _proxy_names(call: dict) -> tuple:
+    return call.get("proxy_url_env"), call.get("proxy_key_env")
+
+
+def _run_then_resume(tmp_path, monkeypatch, *, old_record: bool) -> dict:
+    """Run the names job, remove one worker's files, resume; return the
+    keyword arguments the builder got on the resume."""
+    from .test_resume_context import _drop_saved_settings
+
+    calls = _record_builder(monkeypatch)
+    path, output = _names_job(tmp_path)
+    first = _run([str(path), "--output", str(output)])
+    assert first.exit_code == 0, first.output
+    removed = [p for p in output.iterdir() if "-01-" in p.name]
+    assert removed
+    for item in removed:
+        item.unlink()
+    if old_record:
+        _drop_saved_settings(output)
+    del calls[:]
+    resumed = _run(["--resume", "names-job", "--output", str(output)])
+    assert resumed.exit_code == 0, resumed.output
+    assert len(calls) == 1, "the resume must build its transports"
+    return calls[0]
+
+
+def test_run_passes_the_job_proxy_variable_names_to_the_builder(
+    tmp_path, monkeypatch
+) -> None:
+    calls = _record_builder(monkeypatch)
+    path, output = _names_job(tmp_path)
+    result = _run([str(path), "--output", str(output)])
+    assert result.exit_code == 0, result.output
+    assert _proxy_names(calls[0]) == ("MyUrl", "MyKey")
+
+
+def test_run_names_the_job_variable_that_is_missing(tmp_path, monkeypatch) -> None:
+    for name in ("MyUrl", "T2ProxyUrl", "T2ProxyKey"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("MyKey", "my-key-value")
+    path, output = _names_job(tmp_path)
+    result = _run([str(path), "--output", str(output)])
+    assert result.exit_code == 1, result.output
+    # Only the list after "missing:"; the fixed hint sentence that follows
+    # always names the default variables.
+    missing = result.output.split("missing:", 1)[1].split(". ", 1)[0]
+    assert "MyUrl" in missing
+    assert "T2ProxyUrl" not in missing
+
+
+def test_resume_passes_the_saved_proxy_variable_names_to_the_builder(
+    tmp_path, monkeypatch
+) -> None:
+    call = _run_then_resume(tmp_path, monkeypatch, old_record=False)
+    assert _proxy_names(call) == ("MyUrl", "MyKey")
+
+
+def test_resume_of_an_old_record_reads_the_default_proxy_variables(
+    tmp_path, monkeypatch
+) -> None:
+    """Passes before and after the change: an old record holds no names."""
+    call = _run_then_resume(tmp_path, monkeypatch, old_record=True)
+    assert _proxy_names(call) in {("T2ProxyUrl", "T2ProxyKey"), (None, None)}
+
+
+def test_send_saves_a_network_error_by_its_class_name() -> None:
+    """The text of such an error can hold the key or part of the address."""
+    marker = "marker-inside-error-text"
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        raise httpx.LocalProtocolError(f"Illegal header value b'Bearer {marker}'")
+
+    with _make_transport(handler) as transport:
+        result = transport.send("p", timeout=5)
+
+    assert result.status == "proxy_error"
+    assert result.http_code is None
+    assert result.model_id == _MODEL
+    assert result.body == "LocalProtocolError"  # type: ignore[attr-defined]
+    assert marker not in result.body  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("field", ["base_url_env", "api_key_env"])
+def test_run_refuses_a_proxy_variable_name_that_is_not_a_name(tmp_path, field) -> None:
+    """A key typed into a name field is refused, not saved and not printed."""
+
+    def change(spec: dict) -> None:
+        spec["transport"]["kind"] = "stub"
+        spec["transport"][field] = "sk-marker-value"
+
+    path, output = _names_job(tmp_path, change)
+    result = _run([str(path), "--output", str(output)])
+    assert result.exit_code == 1, result.output
+    assert "sk-marker-value" not in result.output
+    assert f"transport.{field}" in result.output
+    assert not (output / "manifest.json").exists()
+
+
+# ---------------------------------------------------------------------------
+# Issue 1812 -- model names given by the job form the pool (``pool_models``).
+# The environment slots hold other names in every test.
+# ---------------------------------------------------------------------------
+
+
+def _read_pool(**kwargs) -> TransportConfig:
+    return read_env_for_pool(
+        model_prefix="T2Model0",
+        max_slots=9,
+        proxy_url_env="MyUrl",
+        proxy_key_env="MyKey",
+        env=_MY_ENV,
+        **kwargs,
+    )
+
+
+def test_read_env_for_pool_uses_the_given_model_names_in_order() -> None:
+    config = _read_pool(pool_models=["b-model", " a-model ", ""])
+    assert config.models == ("b-model", "a-model")
+    assert config.base_url == "https://my.example.test/v1"
+    assert config.api_key == "my-key-value"
+
+
+def test_read_env_for_pool_names_the_job_list_when_no_name_is_usable() -> None:
+    with pytest.raises(TransportEnvError) as excinfo:
+        _read_pool(pool_models=["glm-x"])
+    assert excinfo.value.missing == ("workers.models",)
+    assert "workers.models" in str(excinfo.value)
+
+
+def test_read_env_for_pool_without_the_keyword_reads_the_slots() -> None:
+    """Passes before and after the change."""
+    assert _read_pool().models == ("m-one", "m-two", "m-three")
