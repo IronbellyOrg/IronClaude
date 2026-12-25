@@ -1,0 +1,3 @@
+f36876067983a799b322b32db1e21bb31a2ccf4e
+A1 r1-1 F1.1 minor ./artifacts/t1-owner-decisions.md:9 ac=T1.AC4 chk=n,n,n,n first=A1 origin=new the id msg_372694980b8e of the second Q1 message appears in no file the reviewer could read; the message and its first-batch sentence are confirmed in the decisions ledger, so only the id is unconfirmed. Form only.
+A1 r1-1 F1.2 note ./artifacts/t1-owner-decisions.md:54 ac=T1.AC2 chk=n,n,n,n first=A1 origin=new the standing of the approver-only part reads coordinator direction, while line 3 defines only Owner, Decide and none; the meaning is clear. Wording only.
