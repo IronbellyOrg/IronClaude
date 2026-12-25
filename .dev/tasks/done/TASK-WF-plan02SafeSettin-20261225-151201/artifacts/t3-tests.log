@@ -1,0 +1,21 @@
+$ uv run pytest tests/cli/test_settings_write_safety.py -q -p no:cacheprovider -rA -k retention (short summary only)
+PASSED tests/cli/test_settings_write_safety.py::test_retention_script_does_not_overwrite_a_backup
+PASSED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[retention]
+PASSED tests/cli/test_settings_write_safety.py::test_failed_backup_copy_leaves_no_partial_backup[retention]
+PASSED tests/cli/test_settings_write_safety.py::test_occupied_backup_name_is_reported[retention]
+4 passed, 27 deselected, 1 warning in 4.52s
+
+$ uv run pytest @./artifacts/pytest-t3.args (the two test files of acceptance criterion 2, listed in that file)
+594 passed, 1 warning in 275.02s (0:04:35)
+
+$ make verify-sync ; echo exit=$?
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+exit=0
+
+$ staged paths under the generated development-copy folder (git diff --cached --name-only, lines that start with .cl, counted)
+count=0

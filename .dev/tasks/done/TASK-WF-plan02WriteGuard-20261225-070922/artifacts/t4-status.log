@@ -1,0 +1,7 @@
+ M docs/eval/scratch-roots.md
+ M src/superclaude/cli/eval/artifact_layout.py
+ M src/superclaude/cli/eval/config.py
+ M tests/cli/eval/test_artifact_layout.py
+ M tests/cli/eval/test_hard_guard_real_home.py
+ M tests/cli/eval/test_scratch_root_allowlist.py
+ M tests/cli/eval/test_symlink_attacks.py

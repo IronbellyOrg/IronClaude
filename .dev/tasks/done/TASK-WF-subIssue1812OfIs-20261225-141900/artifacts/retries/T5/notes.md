@@ -1,0 +1,2 @@
+550ded679ee3222ccd0f08659bca1bc4f229b21a
+A1 r1-1 F1.1 note src/superclaude/cli/swarm/commands.py:2856 ac=scope chk=n,n,n,n three comments that were already in the start tree (commands.py 698 to 699, 1973 to 1974, 2856) say the openai_compat transport is bound to the default proxy variables or that the name parameters exist purely for parameterization; the run and resume paths now pass the job's own names; the false-claim answer is capped by the inherited-text rule and written n; the comments are reworded in Task 6, which rewords the same documentation text

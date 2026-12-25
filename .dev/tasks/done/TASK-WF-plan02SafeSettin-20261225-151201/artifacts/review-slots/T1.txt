@@ -1,0 +1,6 @@
+The task changed no tracked file. `git diff <start sha>` is empty for every tracked path, and `tests/unit/test_cli_install.py` is not listed by `git diff --stat`. The task added two untracked files, which are the whole increment; Read each in full from the repository root:
+- tests/cli/test_settings_write_safety.py (new file, the eighteen test functions)
+- .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-151201/artifacts/t1-failing.log (new file, the saved pytest output on the unchanged code; cite it as ./artifacts/t1-failing.log:<line>)
+The unchanged code under test is src/superclaude/cli/install_hooks.py, src/superclaude/cli/install_user_setup.py, src/superclaude/cli/install_keep.py and src/superclaude/skills/ccsession-tag/retention.py (read-only context).
+---DEPENDENTS---
+none (the task changes no symbol; it only adds a test file).

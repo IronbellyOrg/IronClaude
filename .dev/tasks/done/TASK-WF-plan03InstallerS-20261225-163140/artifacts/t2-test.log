@@ -1,0 +1,26 @@
+removed variables: 43
+...............                                                          [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_raises_a_low_value_and_keeps_a_high_one[before0-90]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_raises_a_low_value_and_keeps_a_high_one[before1-90]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_raises_a_low_value_and_keeps_a_high_one[before2-90]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_raises_a_low_value_and_keeps_a_high_one[before3-90]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_raises_a_low_value_and_keeps_a_high_one[before4-365]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_raises_a_low_value_and_keeps_a_high_one[before5-3650]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_leaves_a_file_it_cannot_judge_untouched[{ not json]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_leaves_a_file_it_cannot_judge_untouched[[1, 2]]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_leaves_a_file_it_cannot_judge_untouched[content2]
+PASSED tests/unit/test_ccsession_tag.py::test_retention_ensure_leaves_a_file_it_cannot_judge_untouched[content3]
+PASSED tests/unit/test_ccsession_tag.py::test_two_backups_in_one_second_are_both_kept
+PASSED tests/unit/test_ccsession_tag.py::test_write_settings_keeps_a_linked_settings_file_a_link
+PASSED tests/unit/test_ccsession_tag.py::test_write_settings_keeps_the_file_mode
+PASSED tests/unit/test_ccsession_tag.py::test_write_settings_leaves_the_original_when_the_replace_fails
+PASSED tests/unit/test_ccsession_tag.py::test_install_sh_second_run_changes_nothing
+15 passed, 554 deselected, 1 warning in 3.02s

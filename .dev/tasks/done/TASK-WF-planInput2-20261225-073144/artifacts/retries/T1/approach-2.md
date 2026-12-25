@@ -1,0 +1,6 @@
+Implementer claims for attempts 1 and 2 of Task 1 (claims, not facts).
+- Built: carried the hang test program, its tests, the 22 capture files and the findings file over from the replaced package; reran the false-mark count with a script that tests whole lines; wrote the capture scan and the test log.
+- Approach: the findings file `./artifacts/t1-escape-reaction.md` was written by hand from the result files (`*-result.json`), which list only records that carry a timestamp, and its ages were taken from the result file's seconds-since-prompt figure.
+- Attempt 2 (fix pass) changed single sentences: the 33-request sentence, `api-request-blob` added to the three record-kind lists, the opening source sentence narrowed to the three scenario sections, and the launcher check limited to the interpreter line with a second test case.
+- Believed met: every acceptance criterion; AC2 from lines 9 to 37 of the findings file, AC14 from the launcher test.
+- What the second review found: the record-kind lists still leave out `file-history-snapshot`; the two ages on line 22 count from the typed prompt and not from the request records; the opening source sentence still claims more than the bullets support.

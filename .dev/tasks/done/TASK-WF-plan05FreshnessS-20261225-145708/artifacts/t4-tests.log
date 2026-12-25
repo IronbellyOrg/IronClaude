@@ -1,0 +1,72 @@
+$ uv run pytest tests/hooks/test_freshness_state.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 54 items
+
+tests/hooks/test_freshness_state.py::test_litellm_only_prompt_prints_the_reminder PASSED [  1%]
+tests/hooks/test_freshness_state.py::test_litellm_only_resume_creates_the_pending_file PASSED [  3%]
+tests/hooks/test_freshness_state.py::test_neither_server_registered_gives_no_reminder PASSED [  5%]
+tests/hooks/test_freshness_state.py::test_warning_with_long_paths_names_both_tools PASSED [  7%]
+tests/hooks/test_freshness_state.py::test_warning_with_short_paths_names_both_tools PASSED [  9%]
+tests/hooks/test_freshness_state.py::test_count_ignores_an_m_inside_a_file_name PASSED [ 11%]
+tests/hooks/test_freshness_state.py::test_count_reports_one_modified_file PASSED [ 12%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[description] PASSED [ 14%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[description-over-lines] PASSED [ 16%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[no-description] PASSED [ 18%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[header-not-closed] PASSED [ 20%]
+tests/hooks/test_freshness_state.py::test_memory_index_without_header_shows_first_line PASSED [ 22%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[slash] PASSED [ 24%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[dotdot] PASSED [ 25%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[space] PASSED [ 27%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[empty] PASSED [ 29%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-user-prompt.sh] PASSED [ 31%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-session-start.sh] PASSED [ 33%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-pre-edit.sh] PASSED [ 35%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-post-read.sh] PASSED [ 37%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-subagent-stop.sh] PASSED [ 38%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[auggie-flag-clear.sh] PASSED [ 40%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-slash] PASSED [ 42%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-space] PASSED [ 44%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-slash] PASSED [ 46%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-space] PASSED [ 48%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-slash] PASSED [ 50%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-space] PASSED [ 51%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-post-read.sh-slash] PASSED [ 53%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-post-read.sh-space] PASSED [ 55%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-slash] PASSED [ 57%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-space] PASSED [ 59%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[auggie-flag-clear.sh-slash] PASSED [ 61%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[auggie-flag-clear.sh-space] PASSED [ 62%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_prompt_prints_no_reminder[slash] PASSED [ 64%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_prompt_prints_no_reminder[space] PASSED [ 66%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_resume_writes_no_pending_file[slash] PASSED [ 68%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_resume_writes_no_pending_file[space] PASSED [ 70%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_resume_writes_no_pending_file[empty] PASSED [ 72%]
+tests/hooks/test_freshness_state.py::test_safe_id_verdicts_are_unchanged[dot] PASSED [ 74%]
+tests/hooks/test_freshness_state.py::test_safe_id_verdicts_are_unchanged[normal] PASSED [ 75%]
+tests/hooks/test_freshness_state.py::test_missing_id_uses_unknown_and_gets_no_reminder PASSED [ 77%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[slash] PASSED [ 79%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[dotdot] PASSED [ 81%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[space] PASSED [ 83%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[empty] PASSED [ 85%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[slash] PASSED [ 87%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[dotdot] PASSED [ 88%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[space] PASSED [ 90%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[empty] PASSED [ 92%]
+tests/hooks/test_freshness_state.py::test_trim_and_append_overlap_keeps_both_lines PASSED [ 94%]
+tests/hooks/test_freshness_state.py::test_trim_without_the_lock_never_rewrites PASSED [ 96%]
+tests/hooks/test_freshness_state.py::test_writer_appends_while_the_lock_is_held PASSED [ 98%]
+tests/hooks/test_freshness_state.py::test_without_flock_trim_shortens_and_writer_appends PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 54 passed, 1 warning in 8.90s =========================
+rc=0

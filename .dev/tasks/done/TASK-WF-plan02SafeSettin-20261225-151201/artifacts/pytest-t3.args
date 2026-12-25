@@ -1,0 +1,5 @@
+tests/unit/test_ccsession_tag.py
+tests/unit/test_install_ccsession.py
+-q
+-p
+no:cacheprovider

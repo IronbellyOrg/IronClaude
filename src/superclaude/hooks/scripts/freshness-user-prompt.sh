@@ -19,6 +19,11 @@ fi
 
 INPUT="$(cat 2>/dev/null || true)"
 SESSION_ID=$(printf '%s' "$INPUT" | jq -r '.session_id // "unknown"' 2>/dev/null || echo "unknown")
+# An unsafe id (empty, or a character outside [A-Za-z0-9._-]) never names a state
+# file: its counters use "unknown" and the reminder block below is skipped.
+case "$SESSION_ID" in
+    ""|*[!A-Za-z0-9._-]*) SESSION_ID="unknown" ;;
+esac
 CWD=$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)
 [ -z "${CWD:-}" ] && CWD="$PWD"
 PERM_MODE=$(printf '%s' "$INPUT" | jq -r '.permission_mode // "default"' 2>/dev/null || echo "default")
@@ -68,7 +73,7 @@ GIT_INFO=""
 if (cd "$CWD" 2>/dev/null && git rev-parse --git-dir >/dev/null 2>&1); then
     branch=$(cd "$CWD" && git branch --show-current 2>/dev/null || true)
     porcelain_output=$(cd "$CWD" && git status --porcelain 2>/dev/null || true)
-    modified=$(printf '%s\n' "$porcelain_output" | grep -E -c '^.M| M|^M ' 2>/dev/null)
+    modified=$(printf '%s\n' "$porcelain_output" | grep -E -c '^(.M|M.) ' 2>/dev/null)
     [ -z "$modified" ] && modified=0
     untracked=$(printf '%s\n' "$porcelain_output" | grep -c '^??' 2>/dev/null)
     [ -z "$untracked" ] && untracked=0
@@ -153,7 +158,7 @@ if [ "${AUGGIE_FIRST_DISABLE:-0}" != "1" ] \
     if [ "$CROSSED" = true ]; then
         AUGGIE_REG=false
         if [ -r "$HOME/.claude.json" ] && command -v jq >/dev/null 2>&1; then
-            if jq -e '.mcpServers // {} | has("auggie")' "$HOME/.claude.json" >/dev/null 2>&1; then
+            if jq -e '.mcpServers // {} | has("auggie") or has("litellm")' "$HOME/.claude.json" >/dev/null 2>&1; then
                 AUGGIE_REG=true
             fi
         fi
@@ -179,9 +184,9 @@ if [ "${AUGGIE_FIRST_DISABLE:-0}" != "1" ] \
             elif [ ! -e "$DISMISS_FILE" ]; then
                 : > "$DISMISS_FILE" 2>/dev/null || true
                 rm -f "$STICKY_FILE" 2>/dev/null || true
-                AUGGIE_WARN="auggie_project_not_indexed=1 (call mcp__auggie__codebase-retrieval to index $CWD_NORM, or add to $INDEXED_LIST; rm $DISMISS_FILE to re-arm warning)"
+                AUGGIE_WARN="auggie_project_not_indexed=1 (call mcp__litellm__augment_code-augment_code_search or mcp__auggie__codebase-retrieval to index $CWD_NORM, or add to $INDEXED_LIST; rm $DISMISS_FILE to re-arm warning)"
                 if [ ${#AUGGIE_WARN} -gt "$AUGGIE_WARN_MAX_LEN" ]; then
-                    AUGGIE_WARN="auggie_project_not_indexed=1 (see $DISMISS_FILE for dismiss state)"
+                    AUGGIE_WARN="auggie_project_not_indexed=1 (call mcp__litellm__augment_code-augment_code_search or mcp__auggie__codebase-retrieval; see $DISMISS_FILE for dismiss state)"
                 fi
                 printf '{"ts":"%s","session_id":"%s","event":"warn_emitted","cause":"%s","cwd":"%s","delta_sec":%s}\n' \
                     "$NOW_ISO" "$SESSION_ID" "$CROSS_CAUSE" "$CWD_NORM" "${DELTA_SEC:-0}" \

@@ -1,0 +1,52 @@
+........................................................................ [ 58%]
+.............................................FFF.FFF                     [100%]
+=================================== FAILURES ===================================
+________ test_a_conversation_in_a_linked_project_folder_keeps_its_name _________
+tests/unit/test_session_keep.py:1348: in test_a_conversation_in_a_linked_project_folder_keeps_its_name
+    assert result.scan_incomplete
+E   AssertionError: assert False
+E    +  where False = Pruned(days=30, limit=365, now=1798205356.0, candidates=[], recent=0, kept=[], skipped=[], claude_deletes_first=False,...005-0000-0000-0000-000000000000')], stale_markers=[], stale_tabs=[], stale_tab_sessions={}, deleted=0, removed_stale=0).scan_incomplete
+_____________ test_a_folder_linked_after_the_plan_stops_the_delete _____________
+tests/unit/test_session_keep.py:1373: in test_a_folder_linked_after_the_plan_stops_the_delete
+    assert (projects / "-work-a" / f"{old}.jsonl").is_file()
+E   AssertionError: assert False
+E    +  where False = is_file()
+E    +    where is_file = ((PosixPath('/tmp/pytest-of-coder/pytest-1112/test_a_folder_linked_after_the0/home/.claude/projects') / '-work-a') / '00000001-0000-0000-0000-000000000000.jsonl').is_file
+_________ test_a_dangling_project_link_makes_the_inventory_incomplete __________
+tests/unit/test_session_keep.py:1384: in test_a_dangling_project_link_makes_the_inventory_incomplete
+    assert not keep.transcripts(projects).complete
+E   AssertionError: assert not True
+E    +  where True = {}.complete
+E    +    where {} = <function transcripts at 0x71f67e249080>(PosixPath('/tmp/pytest-of-coder/pytest-1112/test_a_dangling_project_link_m0/home/.claude/projects'))
+E    +      where <function transcripts at 0x71f67e249080> = keep.transcripts
+____________ test_the_size_after_apply_counts_only_deleted_sessions ____________
+tests/unit/test_session_keep.py:1412: in test_the_size_after_apply_counts_only_deleted_sessions
+    assert result.deleted_size == first.size
+           ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Pruned' object has no attribute 'deleted_size'
+_____________________ test_the_hook_exports_the_session_id _____________________
+tests/unit/test_session_keep.py:1475: in test_the_hook_exports_the_session_id
+    assert hook_session_id(tmp_path, sid(7)) == sid(7)
+E   AssertionError: assert '' == '00000007-000...-000000000000'
+E     
+E     - 00000007-0000-0000-0000-000000000000
+_____________________ test_the_hook_quotes_the_session_id ______________________
+tests/unit/test_session_keep.py:1480: in test_the_hook_quotes_the_session_id
+    assert hook_session_id(tmp_path, risky) == risky
+E   AssertionError: assert '' == 'x$(touch MARK)'
+E     
+E     - x$(touch MARK)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_session_keep.py::test_a_conversation_in_a_linked_project_folder_keeps_its_name
+FAILED tests/unit/test_session_keep.py::test_a_folder_linked_after_the_plan_stops_the_delete
+FAILED tests/unit/test_session_keep.py::test_a_dangling_project_link_makes_the_inventory_incomplete
+FAILED tests/unit/test_session_keep.py::test_the_size_after_apply_counts_only_deleted_sessions
+FAILED tests/unit/test_session_keep.py::test_the_hook_exports_the_session_id
+FAILED tests/unit/test_session_keep.py::test_the_hook_quotes_the_session_id
+6 failed, 118 passed, 1 warning in 1.64s

@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpecR2-20261225-070920
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: d69dbe45a3ff8d50f8028b140ed92f8697aec58bdbf5a1c809118eb08f4a35d4
+status: success
+slug: TASK-WF-designSpecR2-20261225-071622
+plan_path: ./TASK-WF-designSpecR2-20261225-071622.md
+source_path: ./source.md
+source_origin: .dev/issues/1793/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review after the Medium pass, verdict PASS (with notes); scope: changed hunks and what they touch, not a full review of the plan
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1793/.dev/reflect/pre-issue-1793-final-20261225072030/REPORT.md
+unresolved:
+  - "Follow-up candidate N1 (Medium, not repaired): nothing says what happens when a finding cites a line number in a deleted file. Report: .dev/reflect/pre-issue-1793-final-20261225072030/REPORT.md"
+  - "Follow-up candidate N2 (Medium, not repaired): if Task 16 splits the copy block, Task 3's acceptance line still asks for the extracted block. Same report."
+  - "Note N3 (not repaired): the tags (M1) to (M5) reuse labels that section 11 of source.md uses for other findings."
+  - "Medium ids: the published report .dev/reflect/pre-issue-1793-r2-20261225064100/REPORT.md has no findings block, so medium-ids counted its 5 Medium findings as unreadable; the same 5 (M6 to M10) were read from adversarial/merged-findings.md of that review and repaired."

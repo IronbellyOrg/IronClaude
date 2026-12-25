@@ -1,0 +1,2 @@
+c3356314aca4869794ac7600c520e5e577f2175e
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-designSpecR2-20261225-071622/artifacts/t8-test.log:30 ac=scope n,n,n,n The implementer's log ends "2 failed, 1884 passed". Both failures are in `tests/skills/test_worker_contract.py`, which this task does not touch, and they come from command lines in the skill file changed by earlier tasks. The log also shows a wider run than the affected files the plan asks for while building, but that is a process point and not something in the diff.

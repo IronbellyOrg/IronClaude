@@ -1,0 +1,102 @@
+contract_version: "1.9.0"
+status: success                    # the debate converged (8 of 8 points, no HIGH invariant item open) and the evidence validator ran; the verdict on the plan is FAIL
+mode: pre
+tier_reached: 2
+report_path: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/REPORT.md
+audit_log_path: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.82
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.8333
+coverage_undefined: true
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-003, INF-019, INF-020, INF-059, INF-060, INF-061, INF-062, INF-063, INF-064, INF-065, INF-066]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+input_sha256:
+  tasklist: fe86e696cc847a9d2868a8ab1fe39f2ee9f7ce50dc2449234b7c508196eeddc6
+  spec: 21c6262b0e38d6fa1473578a37ae2fc71c0373141d5bb4b4daf96ae48a9e7279
+input_tree_sha256: 8770779545eac1b20d71ae9a603d8dc466294c0db91bda9b0c321a5fa70b2036
+input_tree_file_count: 22
+input_tree_snapshot_path: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false        # each of the 22 files re-hashed against the snapshot before publishing
+input_drift_diff: null
+
+citations_total: 129
+citations_revalidated: 129
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+  - .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 0, medium: 8, note: 4}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+
+promotion_action: not-applicable
+
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: observed
+  identity_mismatch_suspected: true        # reviewer 2: pinned claude-haiku-5-5, session record gpt-6.1-sol, self-report claude-fable-5-2
+  judge_identity: claude-fable-5-2
+  judge_class_collision: false
+  debate_skipped_similar: false
+  cluster_agreement: 0.5641
+  calibration_coverage: "7/7"
+  anchor_replaced: false
+  manifest_path: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/panel/manifest.json
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0
+  executor_class_resolved: false
+  executor_class_source: unknown
+  degraded_components: [executor-class-unresolved, adversarial-round2-fresh-advocates, reviewer-2-identity-mismatch]
+  memory_persist_failed: false
+  memory_persist_skipped: "tracked docs/memory file not written: out of scope for this plan's change"

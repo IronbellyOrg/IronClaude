@@ -1,0 +1,274 @@
+diff --git a/src/superclaude/commands/auggie-review.md b/src/superclaude/commands/auggie-review.md
+index 24e6a16c4..94c66d3f7 100644
+--- a/src/superclaude/commands/auggie-review.md
++++ b/src/superclaude/commands/auggie-review.md
+@@ -1,14 +1,14 @@
+ ---
+ name: auggie-review
+-description: "Auggie-powered code review for PRs, local diffs, or file snapshots — narrow bugs + architectural risks + anti-patterns, with auto-posted PR review and optional remediation handoff"
++description: "Code review for PRs, local diffs, or file snapshots by the session's own model, grounded with code search — narrow bugs + architectural risks + anti-patterns, with auto-posted PR review and optional remediation handoff"
+ category: quality
+ complexity: advanced
+-mcp-servers: [codegraph]
++mcp-servers: [litellm, codegraph]
+ personas: [analyzer, architect, security, qa, refactorer]
+-argument-hint: "[<PR-num|PR-URL>|--diff <base>...HEAD|--snapshot <path>] [--focus security,architecture,quality,performance,all] [--depth quick|standard|deep] [--post-pr|--no-post-pr] [--remediation-offer|--no-remediation-offer] [--revagent opus|sonnet|haiku|fable]"
++argument-hint: "[<PR-num|PR-URL>|--diff <base>...HEAD|--snapshot <path>] [--focus security,architecture,quality,performance,all] [--depth quick|standard|deep] [--force] [--post-pr|--no-post-pr] [--remediation-offer|--no-remediation-offer] [--revagent opus|sonnet|haiku|fable]"
+ ---
+ 
+-# /sc:auggie-review - Auggie-Powered Code Review
++# /sc:auggie-review - Grounded Code Review
+ 
+ ## Triggers
+ 
+@@ -17,7 +17,7 @@ argument-hint: "[<PR-num|PR-URL>|--diff <base>...HEAD|--snapshot <path>] [--focu
+ 1. **Direct invocation**: User types `/sc:auggie-review ...`
+ 2. **Programmatic call**: Another `/sc:*` command invokes the `sc:auggie-review-protocol` skill directly
+ 
+-The trigger discipline exists because deep reviews are expensive (Auggie indexing + multi-persona synthesis) and false-positive activation in mid-conversation wastes user time. See "Boundaries → Will Not" below.
++The trigger discipline exists because deep reviews are expensive (the session's model reads the whole change, and a deep review adds a second reviewer) and false-positive activation in mid-conversation wastes user time. See "Boundaries → Will Not" below.
+ 
+ ## Required Input
+ 
+@@ -35,7 +35,7 @@ The trigger discipline exists because deep reviews are expensive (Auggie indexin
+ /sc:auggie-review 62                                    # Review PR #62 (auto-detect repo)
+ /sc:auggie-review https://github.com/org/repo/pull/62   # Review PR by URL
+ /sc:auggie-review --diff origin/<development-branch>...HEAD      # Review local branch changes; <development-branch> is the development role in .github/branch-roles.conf
+-/sc:auggie-review --snapshot src/superclaude/cli/       # Review a subtree (no diff)
++/sc:auggie-review --snapshot src/superclaude/cli/coord_standing/       # Review a subtree (no diff)
+ /sc:auggie-review 62 --focus security,architecture      # Focus areas only
+ /sc:auggie-review 62 --depth deep --no-post-pr          # Deep review, do not post to PR
+ /sc:auggie-review 62 --depth deep --revagent sonnet     # Deep review; internal reviewer agent runs on sonnet
+@@ -47,14 +47,14 @@ The trigger discipline exists because deep reviews are expensive (Auggie indexin
+ | Flag | Default | Description |
+ |------|---------|-------------|
+ | `--focus` | `all` | Comma-separated subset of `security,architecture,quality,performance,anti-patterns,tests,docs,all` |
+-| `--depth` | `standard` | `quick` (auggie single-pass, ~2min), `standard` (auggie + Claude synthesis, ~5min), `deep` (auggie + per-persona Claude passes + cross-reference, ~10-15min) |
++| `--depth` | `standard` | `quick` (find users of the changed names; 3 search calls per chunk pass), `standard` (find users of the changed names outside the diff and read them; 8 search calls per chunk pass), `deep` (as standard with 12 search calls, plus an independent pass by the `auggie-reviewer` agent and a cross-check) |
++| `--force` | off | Review a change of over 5000 counted lines in chunks and leave nothing out; without it such a change is narrowed or the review stops |
+ | `--post-pr` | `true` when target is a PR | Auto-post the markdown report as a `gh pr review --comment`. Inline comments for `Critical` and `High` findings via `gh api`. **No confirmation prompt — the user opted in by invoking the command on a PR.** |
+ | `--no-post-pr` | — | Generate the report only; do not touch GitHub |
+ | `--remediation-offer` | `true` | After the review completes, offer to chain `/sc:design` → `sc:workflow` → `/sc:reflect --mode pre` → user-run `/sc:implement` → `/sc:reflect --mode post` |
+ | `--no-remediation-offer` | — | Suppress the remediation chain offer |
+-| `--output-dir` | `.dev/reviews/<target-slug>-<timestamp>/` | Where to write the markdown report, the summary of each Auggie call, and the audit log; the raw auggie JSON goes to the ignored `.dev/evidence/` |
+-| `--auggie-model` | `prism-b` | Override the model auggie uses; when omitted and `AUGGIE_MODEL` is unset, uses `prism-b` (e.g., `--auggie-model <model-id>`) |
+-| `--revagent` | unset: reviewer agents use their frontmatter model | Model for the INTERNAL review-agent spawns only (the `--depth deep` `auggie-reviewer` pass and any re-spawn of it); it does not change the lead session model or `--auggie-model`. Accepted: `opus`, `sonnet`, `haiku`, `fable`. These are the native Agent tool `model` aliases; a missing value or any other value (e.g. `connect`, a full model ID, a gateway alias) STOPs with an error before any work, and never falls back to the default. `--revagent` picks the request alias; which concrete model an alias resolves to is Claude Code / gateway configuration (e.g. `ANTHROPIC_DEFAULT_SONNET_MODEL`, a LiteLLM alias), and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides per-invocation models. At `--depth quick` or `standard` no internal reviewer runs, so the flag only prints a WARN |
++| `--output-dir` | `.dev/reviews/<target-slug>-<timestamp>/` | Where to write the markdown report, the findings files and the audit log; the raw diff, the numbered copies of the reviewed files and the search results go to the ignored `.dev/evidence/` |
++| `--revagent` | unset: reviewer agents use their frontmatter model | Model for the INTERNAL review-agent spawns only (the `--depth deep` `auggie-reviewer` pass and any re-spawn of it); it does not change the lead session model. Accepted: `opus`, `sonnet`, `haiku`, `fable`. These are the native Agent tool `model` aliases; a missing value or any other value (e.g. `connect`, a full model ID, a gateway alias) STOPs with an error before any work, and never falls back to the default. `--revagent` picks the request alias; which concrete model an alias resolves to is Claude Code / gateway configuration (e.g. `ANTHROPIC_DEFAULT_SONNET_MODEL`, a LiteLLM alias), and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides per-invocation models. At `--depth quick` or `standard` no internal reviewer runs, so the flag only prints a WARN |
+ | `--unattended` | off | Worker mode for a coordinator; applies only as a standalone argument token. It implies `--no-post-pr` and `--no-remediation-offer`. Behaviour is in `## Unattended mode`; without it nothing changes |
+ | `--report-dir` | — | With `--unattended`: the directory that holds the worker contract and the report, instead of `--output-dir`, never both |
+ 
+@@ -63,7 +63,7 @@ The trigger discipline exists because deep reviews are expensive (Auggie indexin
+ The full multi-wave protocol lives in the skill. The command file performs only:
+ 
+ 1. **Parse arguments** → resolve target type (PR / diff / snapshot) and validate `--revagent`: a missing or unsupported value STOPs here, before step 2 environment checks
+-2. **Validate environment** → `auggie` on PATH, `gh` authed (if PR target), repo is a git working tree
++2. **Validate environment** → repo is a git working tree, `gh` authed (if PR target)
+ 3. **Hand off to the skill** via the Activation section below
+ 4. **On skill return**, surface the report path, PR URL (if posted), and remediation-chain prompt (if enabled)
+ 
+@@ -72,26 +72,22 @@ The full multi-wave protocol lives in the skill. The command file performs only:
+ **MANDATORY**: Before executing any protocol steps, invoke:
+ > Skill sc:auggie-review-protocol
+ 
+-Do NOT proceed with protocol execution using only this command file. The full behavioral specification — Auggie invocation, finding validation, severity rubric, PR posting, remediation handoff — is in the protocol skill.
++Do NOT proceed with protocol execution using only this command file. The full behavioral specification — input collection, the review pass, finding validation, severity rubric, PR posting, remediation handoff — is in the protocol skill.
+ 
+ ## MCP Integration
+ 
+-- **Native reasoning**: Multi-step synthesis when reconciling Auggie findings with Claude's diff-level checks
+-- **codegraph**: caller and definition cross-check when validating Auggie's `file:line` citations (then Read); only when the index is fresh, guide `~/.claude/CODEGRAPH.md`
+-- **Native Read / Grep floor**: Cross-reference when validating Auggie's file:line citations against actual code (Grep for the definition, then Read the range; Grep with a word-boundary pattern for references, then Read the call sites)
+-
+-External tool (not MCP, but central): **`auggie` CLI** is the primary review engine. The skill shells out to `auggie --print --output-format json --ask` to offload deep analysis to Auggie's indexed codebase context, dramatically reducing Claude token consumption.
++- **litellm (Augment code search)**: `mcp__litellm__augment_code-augment_code_search` gives background about pushed code of one branch; a result is a lead, never proof about the change under review, and a missing or failing search does not stop the review
++- **codegraph**: caller and definition cross-check when validating `file:line` citations (then Read); only when the index is fresh and the checkout holds the reviewed version, guide `~/.claude/CODEGRAPH.md`
++- **Native Read / Grep floor**: Cross-reference when validating file:line citations against actual code (Grep for the definition, then Read the range; Grep with a word-boundary pattern for references, then Read the call sites)
+ 
+ ## Tool Coordination
+ 
+-- **Bash(auggie *)**: Invoke the Auggie CLI for the deep review pass
+-- **Bash(gh *)**: Fetch PR metadata, post review comments
+-- **Bash(git *)**: Resolve diff ranges, list changed files
+-- **Read / Grep / Glob**: Validate Auggie's file:line citations against actual files
++- **Bash (fixed commands only, no wildcard `git` or `gh`)**: the skill's `allowed-tools` line lists each one; `git` resolves commits, diffs and file lists and saves the reviewed files, `gh` fetches PR metadata and posts review comments, and `mkdir`, `find`, `wc`, `date`, `jq` and `printf` handle the evidence folder and its files
++- **Read / Grep / Glob**: Read the change and validate file:line citations against actual files
+ - **mcp__codegraph__codegraph_status / _search / _node / _callers**: one readiness check, then definition and caller cross-checks of cited lines
+-- **`mcp__litellm__augment_code-augment_code_search`** (else `mcp__auggie__codebase-retrieval`): In-session codebase queries when validating findings without spawning a full Auggie subprocess
+-- **Write**: Emit the markdown report and audit log under `--output-dir`
+-- **Task**: Spawn the `auggie-reviewer` agent for the `--depth deep` cross-check pass (protocol Wave 2 step 5), passing the `model` parameter when `--revagent` is set (per-persona deep passes are Auggie CLI calls, not agents)
++- **`mcp__litellm__augment_code-augment_code_search`**: Codebase queries about pushed code while reviewing and while validating findings
++- **Write**: Emit the findings files, the markdown report and the audit log under `--output-dir`
++- **Task**: Spawn the `auggie-reviewer` agent for the `--depth deep` cross-check pass (protocol Wave 2 step 5), passing the `model` parameter when `--revagent` is set
+ 
+ ## Examples
+ 
+@@ -99,8 +95,8 @@ External tool (not MCP, but central): **`auggie` CLI** is the primary review eng
+ 
+ ```text
+ /sc:auggie-review 62
+-# - Auggie pass: indexed codebase context + diff → JSON findings
+-# - Claude validates each file:line, dedupes, severity-tags
++# - Review pass: the session's model reads the diff and the reviewed files, with code search as background → findings files
++# - Each file:line is validated against the reviewed commit, then deduped and severity-tagged
+ # - Markdown report written to .dev/reviews/pr-62-<ts>/REVIEW.md
+ # - Auto-posted to PR #62 as a review comment (default)
+ # - Inline comments attached for Critical / High findings
+@@ -118,9 +114,9 @@ External tool (not MCP, but central): **`auggie` CLI** is the primary review eng
+ ### Snapshot review of a module (no diff)
+ 
+ ```text
+-/sc:auggie-review --snapshot src/superclaude/cli/ --focus architecture,anti-patterns
++/sc:auggie-review --snapshot src/superclaude/cli/coord_standing/ --focus architecture,anti-patterns
+ # - Full-content review of the subtree, no diff baseline
+-# - Auggie answers architecture-level questions; Claude grounds findings in real files
++# - The session's model reads the files in the working tree and grounds every finding in them
+ ```
+ 
+ ### Remediation chain
+@@ -146,25 +142,26 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
+ - **Gates.** `--unattended` implies `--no-post-pr` and `--no-remediation-offer`: nothing is posted to the PR, and the coordinator posts the summary from `REVIEW.md`; the remediation chain and its sign-off prompts never run. There is no other gate.
+ - **Nested invocations.** The diff- and PR-mode `sc:impact-protocol` call receives `--unattended --output-dir <report-dir>/nested/impact-<n>/` in place of `<output-dir>/inputs/impact`, `<n>` counting from 1 and never reused, and its contract is listed in `artifacts`, also when the call failed. A nested contract is read by the nested-result rule of `~/.claude/WORKER-CONTRACT.md`.
+ - **Outward actions.** It pushes, commits and stages nothing.
++- **Posting later.** Whoever posts the summary later compares the head of the pull request with the reviewed commit first and follows the moved-head rule of the skill's Wave 4, also for a closed or merged pull request.
+ 
+ ## Boundaries
+ 
+ **Will:**
+ 
+-- Run a deep, evidence-based code review combining Auggie's indexed codebase context with Claude's diff-level reasoning
++- Run a deep, evidence-based code review by the session's own model, with code search as background about the rest of the code base
+ - Catch both narrow bugs (off-by-one, null-deref, race conditions, leaked resources) and architectural risks (layering violations, coupling smells, missing abstractions, anti-patterns)
+ - Auto-post the report to the PR when the target is a PR (no confirmation; the user opted in by invoking the command)
+ - Attach inline `gh` review comments for Critical and High findings, anchored to real file:line in the diff
+-- Validate every Auggie-emitted file:line citation against the actual file before including it (no hallucinated locations in the report)
++- Validate every file:line citation against the reviewed content before including it (no hallucinated locations in the report)
+ - Offer the `/sc:design` → `sc:workflow` → `/sc:reflect` → `/sc:implement` remediation chain after the report posts, gated on user confirmation
+-- Write the full markdown report, a summary of each Auggie call, and an audit log to `--output-dir` for later reference, and keep the raw Auggie JSON in the ignored `.dev/evidence/`
++- Write the full markdown report, the findings files and an audit log to `--output-dir` for later reference, and keep the raw diff and the copies of the reviewed files in the ignored `.dev/evidence/`
+ 
+ **Will Not:**
+ 
+ - Activate on conversational keywords ("review", "audit", "check") — explicit `/sc:auggie-review` invocation or a programmatic call from another `/sc:*` command only
+ - Modify any code under review (advisory only — code changes happen later via the remediation chain)
+ - Approve, request-changes, or merge the PR (the report posts as a `--comment` review, never `--approve` or `--request-changes`)
+-- Run without `auggie` on PATH or, for PR targets, without an authed `gh` CLI — STOP with a clear error
++- Run outside a git working tree or, for PR targets, without an authed `gh` CLI — STOP with a clear error
+ - Bypass the file:line validation step (a finding that cannot be grounded in a real file is dropped, not promoted to "low confidence")
+ - Auto-trigger the remediation chain — that step always requires explicit user confirmation
+ - Post to a PR when `--no-post-pr` is specified, regardless of target type
+@@ -174,5 +171,5 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
+ - **`/sc:design`** — Used in the remediation chain to convert review findings into an architecture/component remediation spec
+ - **`/sc:reflect`** — Pre + post gates in the remediation chain. The pre gate is `sc:workflow`'s built-in `--mode pre` (not re-run), the post gate is `--mode post`
+ - **`/sc:workflow`** → **`/sc:implement`** — Remediation chain: workflow turns the design spec into a tasklist package (and runs its own `/sc:reflect --mode pre`), the user runs implement
+-- **`/sc:adversarial`** — Complementary; use `/sc:adversarial` when you need multi-model debate on a single artifact, vs this command's auggie-centric whole-diff review
++- **`/sc:adversarial`** — Complementary; use `/sc:adversarial` when you need multi-model debate on a single artifact, vs this command's whole-diff review
+ - **`/sc:cleanup-audit`** — Complementary; whole-repo audit vs this command's diff/PR-scoped review
+diff --git a/tests/commands/test_auggie_review_engine.py b/tests/commands/test_auggie_review_engine.py
+index 9f2b2cce4..720bd47bc 100644
+--- a/tests/commands/test_auggie_review_engine.py
++++ b/tests/commands/test_auggie_review_engine.py
+@@ -9,6 +9,7 @@ for the copy block of the skill, `bash`.
+ from __future__ import annotations
+ 
+ import fnmatch
++import hashlib
+ import os
+ import re
+ import subprocess
+@@ -1057,3 +1058,95 @@ def test_will_lists_name_no_program():
+         text = section(SKILL, heading)
+         assert "Auggie" not in text, heading
+     assert "Trust a reviewer's own severity" in section(SKILL, "## Will Not Do")
++
++
++# --- Task 7: COMMAND ---------------------------------------------------------
++
++COMMAND = _read(SRC / "commands" / "auggie-review.md")
++OPTION_ROWS = {
++    ln.split("`")[1]: ln
++    for ln in section(COMMAND, "## Options").splitlines()
++    if ln.startswith("| `--")
++}
++# sha256 of each option row that this change leaves as it was.
++UNCHANGED_OPTION_ROWS = {
++    "--focus": "712bbf15425d02c8d11a33e87e6e5e115408c1860708f2ffbbe6c7f852efc4e5",
++    "--post-pr": "38776e6d1e43b685cdac2d1d8de2ef61784a05f7d81d29cb68ab02d77ee44a3e",
++    "--no-post-pr": "62e4f7027529415d3f6210a2478276b5863e03e7ae62f40ed12f610c3c6dc546",
++    "--remediation-offer": "9ae1da49bc4ba73589a999f1b60c51a944b675e98c5168f843c587f711fc7ab4",
++    "--no-remediation-offer": "a22b1ec742bcf59cbc0fbaf11478ef06810d80e5d5c692b77c6e38800beec858",
++    "--unattended": "194c4ad8a2e2ce6bca6e919e71830659d83ee32f8feaca8efafa1f6262af2029",
++    "--report-dir": "c29f0d750a17fabc2ef7d82d7a93c12a05bf9b525570a3d8956a8663963befc1",
++}
++# sha256 of the `## Unattended mode` section before the one added sentence.
++UNATTENDED_BEFORE = "65bc7ec533781cd66cb6c86f58d9ff166d208f8b37c668677309e076827e0e8a"
++POSTING_LATER = (
++    "- **Posting later.** Whoever posts the summary later compares the head of the "
++    "pull request with the reviewed commit first and follows the moved-head rule of "
++    "the skill's Wave 4, also for a closed or merged pull request."
++)
++
++
++def _sha(text: str) -> str:
++    return hashlib.sha256(text.encode("utf-8")).hexdigest()
++
++
++def test_command_two_scans_and_option_table():
++    assert_two_scans(COMMAND, "COMMAND")
++    assert set(OPTION_ROWS) == set(UNCHANGED_OPTION_ROWS) | {
++        "--depth",
++        "--force",
++        "--output-dir",
++        "--revagent",
++    }
++    for flag, digest in UNCHANGED_OPTION_ROWS.items():
++        assert _sha(OPTION_ROWS[flag]) == digest, flag
++    assert OPTION_ROWS["--force"].startswith("| `--force` | off | ")
++    assert "min" not in OPTION_ROWS["--depth"]
++    assert "`.dev/evidence/`" in OPTION_ROWS["--output-dir"]
++    assert "it does not change the lead session model." in OPTION_ROWS["--revagent"]
++
++
++def test_both_mcp_servers_lines():
++    for name, text in (("COMMAND", COMMAND), ("SKILL", SKILL)):
++        assert "\nmcp-servers: [litellm, codegraph]\n" in text, name
++
++
++def test_command_unattended_section_keeps_every_line():
++    lines = section(COMMAND, "## Unattended mode").rstrip("\n").splitlines()
++    assert lines[-2:] == [POSTING_LATER, ""] or lines[-1] == POSTING_LATER
++    kept = "\n".join(ln for ln in lines if ln != POSTING_LATER).rstrip("\n")
++    assert _sha(kept) == UNATTENDED_BEFORE
++    assert "It pushes, commits and stages nothing." in kept
++    assert "nothing is posted to the PR" in kept and "nested/impact-<n>/" in kept
++
++
++def test_command_options_agree_with_skill():
++    for flag in OPTION_ROWS:
++        # `--report-dir` is the worker form of `--output-dir`; a `--no-` flag is the
++        # negation of an option the skill names.
++        named = flag.replace("--no-", "--") if flag.startswith("--no-") else flag
++        if flag != "--report-dir":
++            assert named in SKILL, flag
++    for flag in ("--force", "--revagent", "--depth", "--focus", "--output-dir"):
++        assert f"`{flag}" in SKILL and flag in OPTION_ROWS, flag
++    assert "[--force]" in _bullet(COMMAND, "argument-hint:")
++    assert POSTING_LATER in COMMAND
++
++
++def test_command_examples_and_flow():
++    assert COMMAND.count("--snapshot src/superclaude/cli/coord_standing/") == 2
++    assert "--snapshot src/superclaude/cli/ " not in COMMAND
++    flow = _bullet(COMMAND, "2. **Validate environment**")
++    assert "git working tree" in flow and "`gh` authed (if PR target)" in flow
++    assert "External tool" not in COMMAND and "Auggie" not in COMMAND
++
++
++def test_command_bash_bullet_names_every_other_allowed_command():
++    bullet = next(ln for ln in COMMAND.splitlines() if ln.startswith("- **Bash ("))
++    assert "`git` and `gh` commands only" not in bullet
++    allowed = next(ln for ln in SKILL.splitlines() if ln.startswith("allowed-tools:"))
++    others = set(re.findall(r"Bash\((\w+) ", allowed)) - {"git", "gh"}
++    assert others
++    for name in sorted(others):
++        assert f"`{name}`" in bullet, name

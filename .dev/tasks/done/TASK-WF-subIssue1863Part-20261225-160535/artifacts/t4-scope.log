@@ -1,0 +1,103 @@
+$ git -c core.quotePath=false diff --cached --merge-base origin/integration --name-only
+.dev/brainstorms/20261225-140602-finding-followups-experiment/design-spec.md
+.dev/brainstorms/20261225-140602-finding-followups-experiment/merged-requirements.md
+.dev/eval-workspaces/exp-finding-followups/.gitignore
+.dev/eval-workspaces/exp-finding-followups/cases.json
+.dev/eval-workspaces/exp-finding-followups/notes.py
+.dev/eval-workspaces/exp-finding-followups/schema.py
+.dev/eval-workspaces/exp-finding-followups/test_notes.py
+.dev/eval-workspaces/exp-finding-followups/test_schema.py
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/TASK-WF-subIssue1863Part-20261225-145023.md
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/artifacts/archive-undo.txt
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/artifacts/codegraph-grounding.md
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/return-contract.yaml
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/source.md
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/TASK-WF-subIssue1863Part-20261225-153000.md
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/artifacts/archive-undo.txt
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/artifacts/codegraph-grounding.md
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/return-contract.yaml
+.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/source.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/TASK-WF-subIssue1863Part-20261225-160535.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/codegraph.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/old-plan.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/plan.diff
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/prior-findings.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T1/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T1/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T2/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T2/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T3/notes.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T3/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T3/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T4/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/revision-log.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t1-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t1-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t2-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t2-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t3-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t3-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-cases-run.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-check.py
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/progress.md
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/return-contract.yaml
+.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/source.md
+rc=0
+
+# scope check
+lines=45 merged-requirements=1 design-spec=1 under-experiment-or-tasks=43 out-of-scope=0
+scope check: PASS
+
+$ git diff --cached --merge-base origin/integration --numstat
+164	0	.dev/brainstorms/20261225-140602-finding-followups-experiment/design-spec.md
+463	0	.dev/brainstorms/20261225-140602-finding-followups-experiment/merged-requirements.md
+1	0	.dev/eval-workspaces/exp-finding-followups/.gitignore
+47	0	.dev/eval-workspaces/exp-finding-followups/cases.json
+290	0	.dev/eval-workspaces/exp-finding-followups/notes.py
+55	0	.dev/eval-workspaces/exp-finding-followups/schema.py
+464	0	.dev/eval-workspaces/exp-finding-followups/test_notes.py
+89	0	.dev/eval-workspaces/exp-finding-followups/test_schema.py
+131	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/TASK-WF-subIssue1863Part-20261225-145023.md
+1	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/artifacts/archive-undo.txt
+36	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/artifacts/codegraph-grounding.md
+8	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/return-contract.yaml
+1	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-145023/source.md
+148	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/TASK-WF-subIssue1863Part-20261225-153000.md
+1	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/artifacts/archive-undo.txt
+36	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/artifacts/codegraph-grounding.md
+10	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/return-contract.yaml
+24	0	.dev/tasks/archive/TASK-WF-subIssue1863Part-20261225-153000/source.md
+148	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/TASK-WF-subIssue1863Part-20261225-160535.md
+9	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/codegraph.md
+148	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/old-plan.md
+31	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/plan.diff
+155	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/prior-findings.md
+251	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T1/prompt-1-1.md
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T1/q0-head
+312	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T2/prompt-1-1.md
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T2/q0-head
+5	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T3/notes.md
+926	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T3/prompt-1-1.md
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T3/q0-head
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/retries/T4/q0-head
+15	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/revision-log.md
+7	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t1-green.log
+18	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t1-red.log
+7	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t2-green.log
+18	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t2-red.log
+7	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t3-green.log
+115	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t3-red.log
+19	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-cases-run.log
+54	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-check.py
+7	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-green.log
+65	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/artifacts/t4-red.log
+9	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/progress.md
+21	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/return-contract.yaml
+30	0	.dev/tasks/to-do/TASK-WF-subIssue1863Part-20261225-160535/source.md
+rc=0
+
+# size record
+code and test lines (.py and .gitignore under the experiment folder) added+removed=899, plan file lines=148, share of the 2000 changed-line limit=1047
+size record: within the limit

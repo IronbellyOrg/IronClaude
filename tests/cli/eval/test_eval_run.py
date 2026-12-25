@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from click.testing import CliRunner
 
 from superclaude.cli.eval import commands as commands_module
@@ -412,6 +413,40 @@ def test_scratch_root_violation_wins_over_unknown_suite(
     assert not (tmp_path / "rogue2").exists()
 
 
+def test_link_below_output_dir_is_refused_before_any_write(
+    clean_claude_home: Path, allowlisted_output_dir: Path, tmp_path: Path
+) -> None:
+    """A link where the run folder is composed below ``--output-dir`` exits 2.
+
+    The output folder itself is allowed, but ``<root>/.dev/eval-runs`` is a
+    link to a folder outside the allowlist. The composed run folder is
+    checked too, so nothing is created behind the link.
+    """
+
+    output_dir = allowlisted_output_dir / "linked"
+    (output_dir / ".dev").mkdir(parents=True)
+    target = tmp_path / "outside"
+    target.mkdir()
+    (output_dir / ".dev" / "eval-runs").symlink_to(target)
+
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            str(REAL_SUITE_PATH),
+            "--eval",
+            "E1",
+            "--no-pty",
+            "--output-dir",
+            str(output_dir),
+        ],
+    )
+    assert result.exit_code == SCRATCH_ROOT_VIOLATION_EXIT_CODE
+    assert "scratch-root" in result.stderr.lower()
+    assert not any(target.iterdir())
+
+
 def test_suite_not_found_exits_2(
     clean_claude_home: Path, allowlisted_output_dir: Path
 ) -> None:
@@ -491,6 +526,33 @@ def test_suite_load_error_exits_2_and_creates_no_folders(
     assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
     assert "SchemaError" in result.stderr
     assert not (allowlisted_output_dir / "le").exists()
+
+
+def test_repeated_eval_id_exits_2_and_creates_no_folders(
+    clean_claude_home: Path, allowlisted_output_dir: Path, tmp_path: Path
+) -> None:
+    """A suite with one eval id written twice is refused before any folder exists."""
+
+    fixture = Path(__file__).parent / "fixtures" / "valid_suite.yaml"
+    data = yaml.safe_load(fixture.read_text(encoding="utf-8"))
+    data["evals"].append(dict(data["evals"][0]))
+    repeated = tmp_path / "repeated-suite.yaml"
+    repeated.write_text(yaml.safe_dump(data), encoding="utf-8")
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            str(repeated),
+            "--no-pty",
+            "--output-dir",
+            str(allowlisted_output_dir / "dup"),
+        ],
+    )
+    assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
+    assert "SchemaError" in result.stderr
+    assert repr(data["evals"][0]["id"]) in result.stderr
+    assert not (allowlisted_output_dir / "dup").exists()
 
 
 # ---------------------------------------------------------------------------
