@@ -58,7 +58,10 @@ def write_snapshot(rows, out_dir):
     for row in rows:
         head = f"# {row['number']}: {row['title']}\nstate: {row['state']}\nurl: {row['url']}\n\n"
         (out / f"issue-{row['number']}.md").write_text(head + row["body"], encoding="utf-8")
-    (out / "snapshot.json").write_text(json.dumps(rows, sort_keys=True) + "\n", encoding="utf-8")
+    # written under another name and renamed, so snapshot.json never exists half written
+    part = out / "snapshot.json.part"
+    part.write_text(json.dumps(rows, sort_keys=True) + "\n", encoding="utf-8")
+    part.replace(out / "snapshot.json")
     return len(rows)
 
 

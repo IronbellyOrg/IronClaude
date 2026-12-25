@@ -112,6 +112,22 @@ def test_a_write_that_stops_half_way_leaves_no_snapshot(tmp_path):
     assert not (out / "snapshot.json").exists()
 
 
+def test_an_interrupted_last_write_leaves_no_snapshot(tmp_path, monkeypatch):
+    out = tmp_path / "a" / "b"
+    real = pathlib.Path.write_text
+
+    def cut(self, data, *args, **kwargs):
+        if self.name.startswith("snapshot.json"):
+            real(self, data[:10], *args, **kwargs)
+            raise OSError(28, "No space left on device")
+        return real(self, data, *args, **kwargs)
+
+    monkeypatch.setattr(pathlib.Path, "write_text", cut)
+    with pytest.raises(OSError):
+        issues.write_snapshot(issues.fetch(runner(THREE)), out)
+    assert not (out / "snapshot.json").exists() and (out / "issue-1.md").exists()
+
+
 def test_main_writes_once_and_refuses_before_a_second_read(tmp_path, capsys):
     bad = tmp_path / "x" / "y"
     with pytest.raises(RuntimeError):
