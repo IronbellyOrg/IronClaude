@@ -1,0 +1,107 @@
+removed variables: 43
+FFFFF....                                                                [100%]
+=================================== FAILURES ===================================
+___________ test_install_sh_keeps_the_original_settings_in_a_backup ____________
+tests/unit/test_ccsession_tag.py:5603: in test_install_sh_keeps_the_original_settings_in_a_backup
+    assert [p.read_bytes() for p in stamped].count(raw) == 1
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of list object at 0x75a690258e40>(b'{\n  "theme": "dark"\n}')
+E    +    where <built-in method count of list object at 0x75a690258e40> = [b'{\n  "theme": "dark",\n  "hooks": {\n    "SessionStart": [\n      {\n        "matcher": "startup|resume",\n        .../ccsession-tag/hooks/session-name.sh\\"",\n            "timeout": 5\n          }\n        ]\n      }\n    ]\n  }\n}\n'].count
+________________ test_install_sh_replaces_settings_in_one_step _________________
+tests/unit/test_ccsession_tag.py:5617: in test_install_sh_replaces_settings_in_one_step
+    assert second.read_bytes() == raw
+E   assert b'{\n  "clean...  ]\n  }\n}\n' == b'{\n  "clean...e": "dark"\n}'
+E     
+E     At index 46 diff: b',' != b'\n'
+E     Use -v to get more diff
+_________________ test_two_backups_in_one_second_are_both_kept _________________
+tests/unit/test_ccsession_tag.py:5635: in test_two_backups_in_one_second_are_both_kept
+    assert backups == [
+E   AssertionError: assert ['settings.js...0101T000000Z'] == ['settings.js...01T000000Z-2']
+E     
+E     Right contains one more item: 'settings.json.bak.20260101T000000Z-2'
+E     Use -v to get more diff
+___________ test_install_sh_stops_when_the_backup_cannot_be_written ____________
+tests/unit/test_ccsession_tag.py:5655: in test_install_sh_stops_when_the_backup_cannot_be_written
+    assert run.returncode != 0, out
+E   AssertionError: Installing ccsession skill
+E       source: /home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/ccsession-tag
+E       target: /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.claude/skills/ccsession-tag
+E     
+E     [1/4] Copied skill folder to: /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.claude/skills/ccsession-tag
+E     
+E     [2/4] Linked shell wrappers:
+E           /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.local/bin/ccsession -> /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.claude/skills/ccsession-tag/ccsession
+E           /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.local/bin/ccsession-orca -> /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.claude/skills/ccsession-tag/ccsession-orca
+E     
+E     [3/4] Created env file (edit to add your proxy/auth values):
+E           /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.claude/ccsession.env
+E     
+E     [4/4] Registering SessionStart, UserPromptSubmit and SessionEnd hooks:
+E           Scripts:  /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.claude/skills/ccsession-tag/hooks
+E           Settings: /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/home/.claude/settings.json
+E           Backed up existing settings to settings.json.bak
+E           Registered SessionStart, UserPromptSubmit, SessionEnd hooks.
+E     
+E           Session retention (cleanupPeriodDays):
+E           WARNING: could not update ~/.claude/settings.json: [Errno 36] File name too long: '/tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the0/far/sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss.json.bak.20261225T163959Z'
+E     
+E     Install complete. The source folder (/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/ccsession-tag)
+E     can now be deleted — everything self-contained under ~/.claude/ and ~/.local/bin/.
+E     
+E     Test with:
+E       ccsession --list
+E       ccsession --help
+E     
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/ccsession-tag/in...self-contained under ~/.claude/ and ~/.local/bin/.\n\nTest with:\n  ccsession --list\n  ccsession --help\n", stderr='').returncode
+____________ test_install_sh_stops_when_the_writer_cannot_be_loaded ____________
+tests/unit/test_ccsession_tag.py:5666: in test_install_sh_stops_when_the_writer_cannot_be_loaded
+    assert run.returncode != 0, out
+E   AssertionError: Installing ccsession skill
+E       source: /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/skill-copy
+E       target: /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.claude/skills/ccsession-tag
+E     
+E     [1/4] Copied skill folder to: /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.claude/skills/ccsession-tag
+E     
+E     [2/4] Linked shell wrappers:
+E           /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.local/bin/ccsession -> /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.claude/skills/ccsession-tag/ccsession
+E           /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.local/bin/ccsession-orca -> /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.claude/skills/ccsession-tag/ccsession-orca
+E     
+E     [3/4] Created env file (edit to add your proxy/auth values):
+E           /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.claude/ccsession.env
+E     
+E     [4/4] Registering SessionStart, UserPromptSubmit and SessionEnd hooks:
+E           Scripts:  /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.claude/skills/ccsession-tag/hooks
+E           Settings: /tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/home/.claude/settings.json
+E           Backed up existing settings to settings.json.bak
+E           Registered SessionStart, UserPromptSubmit, SessionEnd hooks.
+E     
+E     Install complete. The source folder (/tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/skill-copy)
+E     can now be deleted — everything self-contained under ~/.claude/ and ~/.local/bin/.
+E     
+E     Test with:
+E       ccsession --list
+E       ccsession --help
+E     
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['/tmp/pytest-of-coder/pytest-1340/test_install_sh_stops_when_the1/skill-copy/install.sh'], retu...self-contained under ~/.claude/ and ~/.local/bin/.\n\nTest with:\n  ccsession --list\n  ccsession --help\n', stderr='').returncode
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tag.py::test_install_sh_keeps_the_original_settings_in_a_backup
+FAILED tests/unit/test_ccsession_tag.py::test_install_sh_replaces_settings_in_one_step
+FAILED tests/unit/test_ccsession_tag.py::test_two_backups_in_one_second_are_both_kept
+FAILED tests/unit/test_ccsession_tag.py::test_install_sh_stops_when_the_backup_cannot_be_written
+FAILED tests/unit/test_ccsession_tag.py::test_install_sh_stops_when_the_writer_cannot_be_loaded
+5 failed, 4 passed, 560 deselected, 1 warning in 4.10s
+
+Note on this log (run on the unchanged code, before any fix):
+- The three failing-first proofs are test_install_sh_keeps_the_original_settings_in_a_backup (no stamped backup holds the original bytes), test_install_sh_replaces_settings_in_one_step (the second link changed with the in-place write) and test_two_backups_in_one_second_are_both_kept (only one backup exists).
+- test_install_sh_stops_when_the_backup_cannot_be_written also fails here, but for another cause than the finding: the unchanged hook step uses the short fixed backup name next to the link and does not stop, so the install goes on to "Install complete". This failure does not count as proof.
+- test_install_sh_stops_when_the_writer_cannot_be_loaded fails here because the unchanged hook step never loads the writer.
+- The four guard tests pass on the unchanged code.

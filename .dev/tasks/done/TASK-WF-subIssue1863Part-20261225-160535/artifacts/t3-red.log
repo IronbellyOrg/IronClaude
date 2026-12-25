@@ -1,0 +1,115 @@
+$ uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q   (new Task 3 tests, before the Task 3 code)
+..........FFFFFFFFFFFFFFFFFF................                             [100%]
+=================================== FAILURES ===================================
+_________________ test_list_notes_reads_the_tree_of_the_commit _________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:215: in test_list_notes_reads_the_tree_of_the_commit
+    assert notes.list_notes(repo, ids["head"]) == [npath("pA"), npath("pB", "T2"), npath("pC")]
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'list_notes'
+_____________________________ test_landing_commit ______________________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:223: in test_landing_commit
+    assert notes.landing_commit(repo, ids["head"], npath("pB", "T2")) == ids["merge"]
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'landing_commit'
+____________ test_landing_files_of_a_merge_and_of_the_first_commit _____________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:232: in test_landing_files_of_a_merge_and_of_the_first_commit
+    files = notes.landing_files(repo, ids["merge"])
+            ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'landing_files'
+__________ test_resolve_path_rules[./artifacts/t1.log-root-expected0] __________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+_____ test_resolve_path_rules[.dev/tasks/to-do/pA/moved.md-root-expected1] _____
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+_____________ test_resolve_path_rules[src/exact.py-root-expected2] _____________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+____________ test_resolve_path_rules[only/unique.py-root-expected3] ____________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+_______________ test_resolve_path_rules[util.py-merge-expected4] _______________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+________________ test_resolve_path_rules[dup.py-root-expected5] ________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+_______________ test_resolve_path_rules[util.py-root-expected6] ________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+__________ test_resolve_path_rules[missing/nothing.py-root-expected7] __________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+_________ test_resolve_path_rules[./artifacts/none.log-root-expected8] _________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+___________ test_resolve_path_rules[./only/unique.py-root-expected9] ___________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+__________________ test_resolve_path_rules[-root-expected10] ___________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+____________ test_resolve_path_rules[/src/exact.py-root-expected11] ____________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+_________ test_resolve_path_rules[src/../src/exact.py-root-expected12] _________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:259: in test_resolve_path_rules
+    assert notes.resolve_path(repo, ids["head"], "pA", path_raw, ids[landing]) == expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'resolve_path'
+________________ test_load_findings_fills_path_rule_and_landing ________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:264: in test_load_findings_fills_path_rule_and_landing
+    rows = notes.load_findings(repo, ids["head"])
+           ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'load_findings'
+___________________ test_git_is_never_called_through_a_shell ___________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:281: in test_git_is_never_called_through_a_shell
+    assert source.count("subprocess.run(") == 1
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of str object at 0x6407936a8730>('subprocess.run(')
+E    +    where <built-in method count of str object at 0x6407936a8730> = '"""Notes reader of the finding follow-ups experiment (issue 1674, part 1 of 8).\n\nReads the review notes files of fi...=number, grade=grade, text=body, path_raw=path_raw, lines=lines,\n        ))\n    return findings, skipped, unparsed\n'.count
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_list_notes_reads_the_tree_of_the_commit
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_landing_commit
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_landing_files_of_a_merge_and_of_the_first_commit
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[./artifacts/t1.log-root-expected0]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[.dev/tasks/to-do/pA/moved.md-root-expected1]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[src/exact.py-root-expected2]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[only/unique.py-root-expected3]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[util.py-merge-expected4]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[dup.py-root-expected5]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[util.py-root-expected6]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[missing/nothing.py-root-expected7]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[./artifacts/none.log-root-expected8]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[./only/unique.py-root-expected9]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[-root-expected10]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[/src/exact.py-root-expected11]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_resolve_path_rules[src/../src/exact.py-root-expected12]
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_load_findings_fills_path_rule_and_landing
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_git_is_never_called_through_a_shell
+18 failed, 26 passed in 2.79s
+rc=1

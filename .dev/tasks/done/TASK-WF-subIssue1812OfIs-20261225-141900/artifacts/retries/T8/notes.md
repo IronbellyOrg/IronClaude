@@ -1,0 +1,7 @@
+3300cd243ca27902c2a20b71b43ae8900088ab58
+A1 r1-1 F1.4 note docs/swarm/user-guide.md:324 ac=T8.AC1 chk=n,n,n,n the new sentence of the user guide says usable names but does not say which names are unusable (names holding glm are never used); the task text gives the three points of the sentence and this is not one of them; the stated limits of the notes file say it
+A2 r2-2 F2.1 note docs/swarm/user-guide.md:323 ac=T8.AC1 chk=n,n,n,n repeat review of the saved-prompt recovery: the sentence did not say which names are unusable; the clause that a name holding glm is never used was added afterwards
+A2 r2-2 F2.2 note docs/swarm/command-reference.md:264 ac=T8.AC1 chk=n,n,n,n the row listed the saved recipe as restored on resume without the force-relens case; the clause was added afterwards
+A2 r2-2 F2.3 note ./artifacts/pr-notes.md:42 ac=T8.AC2 chk=n,n,n,n the notes say the advice to reduce the worker count is right for a new run only, narrower than the task text; the source supports the notes and the plan approval ordered this correction
+A2 r2-2 F2.4 note ./artifacts/pr-notes.md:21 ac=T8.AC2 chk=n,n,n,n the logs are tracked files only once .dev/tasks is added before the commit; that step follows the archive
+A2 r2-3 F2.3 note src/superclaude/cli/swarm/commands.py:627 ac=T8.AC3 chk=n,n,n,n the wording fix of the pool-size error's documentation text was made after the Task 8 start; it is a repair of Task 6 text made under the Task 6 repeat review, not Task 8 work, and ./artifacts/pr-notes.md says so

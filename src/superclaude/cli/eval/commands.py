@@ -75,8 +75,10 @@ from .isolation import HomeIsolation
 from .loader import (
     SUITE_LOADER_ERROR_EXIT_CODE,
     ParsedSuite,
+    SchemaError,
     SuiteLoader,
     SuiteLoaderError,
+    _read_manifest,
 )
 from .models import (
     EVAL_STATUSES,
@@ -1099,7 +1101,10 @@ def resolve_suite_manifest(suite: str, suites_dir: Path) -> Path:
     3. Otherwise scan ``suites_dir`` and return the first manifest whose
        schema-validated ``name`` field equals ``token``. Broken manifests
        in the same directory are skipped silently — we only fail on the
-       *requested* suite, not on the neighbours.
+       *requested* suite, not on the neighbours. When no loadable manifest
+       matches, the first broken manifest whose raw ``name`` equals
+       ``token`` is returned, so the caller's own load reports why it is
+       refused instead of "not found".
 
     Raises:
         SuiteNotFound: No manifest matched the token under any rule. CLI
@@ -1115,16 +1120,31 @@ def resolve_suite_manifest(suite: str, suites_dir: Path) -> Path:
         return by_filename
 
     loader = SuiteLoader()
+    broken_match: Optional[Path] = None
     for manifest_path in discover_suite_manifests(suites_dir):
         try:
             parsed = loader.load(manifest_path)
         except SuiteLoaderError:
-            # Neighbour manifest is broken; don't let it mask the lookup.
+            # A broken neighbour must not mask the lookup, but a broken
+            # manifest that carries the requested name is the suite asked for.
+            if broken_match is None and _raw_manifest_name(manifest_path) == suite:
+                broken_match = manifest_path
             continue
         if parsed.name == suite:
             return manifest_path
 
+    if broken_match is not None:
+        return broken_match
     raise SuiteNotFound(suite, suites_dir)
+
+
+def _raw_manifest_name(manifest_path: Path) -> object:
+    """Return the unvalidated top-level ``name`` of a manifest, else ``None``."""
+
+    try:
+        return _read_manifest(manifest_path).get("name")
+    except (SchemaError, UnicodeDecodeError):
+        return None
 
 
 def describe_suite(

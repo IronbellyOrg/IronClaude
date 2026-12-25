@@ -6,6 +6,7 @@ import ast
 import fcntl
 import gzip
 import http.server
+import importlib.util
 import json
 import os
 import pty
@@ -5558,6 +5559,187 @@ def test_install_sh_leaves_user_settings_alone_where_managed_settings_win(
     saved = json.loads((home / ".claude" / "settings.json").read_text())
     assert "cleanupPeriodDays" not in saved
     assert "managed settings file" in run.stdout
+
+
+# The hook step of install.sh writes the settings file through write_settings of
+# the installed retention.py: one-step replace, a backup under a name that is
+# never reused, and a stop (no "Install complete") when that cannot be done.
+
+
+def _retention_module():
+    spec = importlib.util.spec_from_file_location("retention_under_test", RETENTION)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _skill_copy(tmp_path: Path, *leave_out: str) -> Path:
+    copy = tmp_path / "skill-copy"
+    shutil.copytree(
+        SKILL_DIR, copy, ignore=shutil.ignore_patterns("__pycache__", *leave_out)
+    )
+    return copy
+
+
+def _install_sh(home: Path, skill: Path = SKILL_DIR):
+    return subprocess.run(
+        [str(skill / "install.sh")],
+        env={**_allowed_env(), "HOME": str(home)},
+        text=True,
+        capture_output=True,
+    )
+
+
+def test_install_sh_keeps_the_original_settings_in_a_backup(tmp_path: Path) -> None:
+    # No hooks and no cleanupPeriodDays: the hook step and the retention step
+    # both write in this one run.
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    raw = settings.read_bytes()
+    older = settings.with_name("settings.json.bak")
+    older.write_bytes(b"an older backup\n")
+    run = _install_sh(tmp_path / "home")
+    assert run.returncode == 0, run.stdout + run.stderr
+    stamped = list(settings.parent.glob("settings.json.bak.*"))
+    assert [p.read_bytes() for p in stamped].count(raw) == 1
+    assert older.read_bytes() == b"an older backup\n"
+
+
+def test_install_sh_replaces_settings_in_one_step(tmp_path: Path) -> None:
+    settings = _user_settings(tmp_path, {"cleanupPeriodDays": 90, "theme": "dark"})
+    raw = settings.read_bytes()
+    second = tmp_path / "second-link"
+    os.link(settings, second)
+    home = tmp_path / "home"
+    run = _install_sh(home, _skill_copy(tmp_path))
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "SessionStart" in json.loads(settings.read_text())["hooks"]
+    # An in-place write would have changed the other name of the same file too.
+    assert second.read_bytes() == raw
+    # Loading the installed writer leaves no bytecode cache in the installed skill.
+    installed = home / ".claude" / "skills" / "ccsession-tag"
+    assert (installed / "retention.py").is_file()
+    assert not list(installed.rglob("__pycache__"))
+
+
+def test_two_backups_in_one_second_are_both_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _retention_module()
+    monkeypatch.setattr(module.time, "strftime", lambda *_: "20260101T000000Z")
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    raw = settings.read_bytes()
+    module.write_settings(settings, {"theme": "dark", "step": 1})
+    after_first = settings.read_bytes()
+    module.write_settings(settings, {"theme": "dark", "step": 2})
+    backups = sorted(p.name for p in settings.parent.glob("settings.json.bak.*"))
+    assert backups == [
+        "settings.json.bak.20260101T000000Z",
+        "settings.json.bak.20260101T000000Z-2",
+    ]
+    assert settings.with_name(backups[0]).read_bytes() == raw
+    assert settings.with_name(backups[1]).read_bytes() == after_first
+
+
+def test_install_sh_stops_at_a_dangling_link_on_the_backup_name(tmp_path: Path) -> None:
+    # A link to a missing file at the backup name is a taken name: the install
+    # stops and never writes through the link. The stamp is the second of the
+    # write, so a link is placed at every name of the next ten minutes.
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    raw = settings.read_bytes()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    now = int(time.time())
+    links = []
+    for second in range(now, now + 600):
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(second))
+        link = settings.with_name("settings.json.bak." + stamp)
+        link.symlink_to(outside / stamp)
+        links.append(link)
+    run = _install_sh(tmp_path / "home")
+    out = run.stdout + run.stderr
+    assert run.returncode != 0, out
+    assert out.count("was not changed") == 1
+    assert "Install complete" not in out
+    assert settings.read_bytes() == raw
+    assert all(link.is_symlink() for link in links)
+    assert not list(outside.iterdir())
+    assert len(list(settings.parent.glob("settings.json.bak.*"))) == len(links)
+
+
+def test_install_sh_stops_when_the_backup_cannot_be_written(tmp_path: Path) -> None:
+    # The real settings file has a name so long that a stamped backup name beside
+    # it is longer than the file system allows.
+    far = tmp_path / "far"
+    far.mkdir()
+    target = far / ("s" * 245 + ".json")
+    target.write_text(json.dumps({"theme": "dark"}))
+    raw = target.read_bytes()
+    settings = _user_settings(tmp_path, None)
+    settings.symlink_to(target)
+    run = _install_sh(tmp_path / "home")
+    out = run.stdout + run.stderr
+    assert run.returncode != 0, out
+    assert target.read_bytes() == raw
+    assert out.count("was not changed") == 1
+    assert "Install complete" not in out
+
+
+def test_install_sh_stops_when_the_writer_cannot_be_loaded(tmp_path: Path) -> None:
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    raw = settings.read_bytes()
+    run = _install_sh(tmp_path / "home", _skill_copy(tmp_path, "retention.py"))
+    out = run.stdout + run.stderr
+    assert run.returncode != 0, out
+    assert settings.read_bytes() == raw
+    assert out.count("was not changed") == 1
+    assert "Install complete" not in out
+
+
+def test_write_settings_keeps_a_linked_settings_file_a_link(tmp_path: Path) -> None:
+    target = tmp_path / "real-settings.json"
+    target.write_text(json.dumps({"theme": "dark"}))
+    settings = _user_settings(tmp_path, None)
+    settings.symlink_to(target)
+    _retention_module().write_settings(settings, {"theme": "light"})
+    assert settings.is_symlink()
+    assert json.loads(target.read_text()) == {"theme": "light"}
+
+
+def test_write_settings_keeps_the_file_mode(tmp_path: Path) -> None:
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    settings.chmod(0o640)
+    _retention_module().write_settings(settings, {"theme": "light"})
+    assert stat.S_IMODE(settings.stat().st_mode) == 0o640
+
+
+def test_write_settings_leaves_the_original_when_the_replace_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _retention_module()
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    raw = settings.read_bytes()
+
+    def refuse(*_args, **_kwargs):
+        raise OSError("replace refused")
+
+    monkeypatch.setattr(module.os, "replace", refuse)
+    with pytest.raises(OSError):
+        module.write_settings(settings, {"theme": "light"})
+    assert settings.read_bytes() == raw
+    assert not list(settings.parent.glob(".settings-*"))
+
+
+def test_install_sh_second_run_changes_nothing(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    assert _install_sh(home).returncode == 0
+    raw = settings.read_bytes()
+    backups = sorted(settings.parent.glob("settings.json.bak.*"))
+    run = _install_sh(home)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert settings.read_bytes() == raw
+    assert sorted(settings.parent.glob("settings.json.bak.*")) == backups
+    assert "Already registered" in run.stdout
 
 
 @pytest.mark.parametrize("days", [90, 365])

@@ -159,12 +159,16 @@ def check(settings: Path) -> str:
     )
 
 
-def write_settings(target: Path, data: dict) -> None:
+def write_settings(target: Path, data: dict):
+    """Replace target in one step; return the backup written first, or None."""
     target = Path(os.path.realpath(target))  # a symlinked settings file stays a link
     mode = None
+    backup = None
     if target.exists():
         mode = stat.S_IMODE(target.stat().st_mode)
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        # Same naming as the packaged installer (cli/install_keep.py): a second
+        # backup in the same second gets -2, -3, so no earlier backup is overwritten.
         backup = target.with_name(target.name + ".bak." + stamp)
         n = 1
         while backup.exists():  # a second backup in the same second: -2, -3, ...
@@ -192,6 +196,7 @@ def write_settings(target: Path, data: dict) -> None:
     finally:
         if os.path.exists(staged):
             os.unlink(staged)
+    return backup
 
 
 def ensure(settings: Path):
