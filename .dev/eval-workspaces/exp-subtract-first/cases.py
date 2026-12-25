@@ -59,14 +59,13 @@ def census(root: Path) -> list[dict]:
             done = [x for x in own if x.startswith(f"T{tid}: complete ")]
             found = re.search(r" files=(\S*)", done[-1]) if done else None
             files = found.group(1).split(",") if found else []
-            # whole task id only: T1 must not match T10 or T1.2
-            named = re.compile(rf"(?<![0-9A-Za-z.-])T{re.escape(tid)}(?![0-9A-Za-z-]|\.[0-9A-Za-z])")
             accepted = next((s[2] for s in starts if s[0] > si and s[1] != tid), None)
             brief = retries / f"T{tid}_brief-3.md"
             rows.append(dict(
                 pkg=pkg.name, task=tid, start=start, failed=failed, accepted=accepted,
                 halts=[h.group(1) for x in own if " halt " in x and (h := re.search(r"reason=(\S+)", x))],
-                ruling=any("Ruling" in x and "no Ruling recorded" not in x and named.search(x) for x in lines),
+                # the task's own lines only: a ruling on another task may mention this one
+                ruling=any("Ruling" in x and "no Ruling recorded" not in x for x in own),
                 complete=bool(done), files=files,
                 src_code=any(f.endswith(CODE) and not f.startswith("tests/") for f in files),
                 tests=any(f.startswith("tests/") for f in files),
@@ -163,8 +162,9 @@ def save(case: dict, private: Path, repo: Path = ROOT) -> dict:
 
 def export(archive: Path, tree_id: str, dest: Path) -> Path:
     """Make `dest` a new repository with exactly one commit of the snapshot, checked out (FR-3)."""
-    if dest.exists() and any(dest.iterdir()):
-        raise ValueError(f"export folder {dest} is not empty; nothing was changed there")
+    dest = dest.resolve()  # a link to an empty folder: work on the folder, so the cleanup below leaves the link
+    if dest.is_file() or (dest.exists() and any(dest.iterdir())):
+        raise ValueError(f"export folder {dest} is a file or is not empty; nothing was changed there")
     existed = dest.exists()
     try:
         load(archive, dest)
@@ -187,10 +187,10 @@ def inputs(case: dict, root: Path = ROOT) -> dict:
     brief up to its steps, and the files of attempts 1 and 2. It reads only these files: the historical
     advice, the steps and the `differs-by:` and `pick:` lines of the third brief never reach a run."""
     name, task = f"{case['package']}/T{case['task']}", case["task"]
-    pkg = next((p for p in (root / ".dev/tasks" / d / case["package"] for d in ("done", "to-do")) if p.is_dir()), None)
+    pkg = next((p for p in (root / ".dev/tasks" / d / case["package"] for d in ("done", "to-do", "archive")) if p.is_dir()), None)
     plan = pkg / f"{case['package']}.md" if pkg else None
     if not plan or not plan.exists():
-        raise ValueError(f"case {name}: no plan file under .dev/tasks/done or .dev/tasks/to-do in {root}")
+        raise ValueError(f"case {name}: no plan file under .dev/tasks/done, to-do or archive in {root}")
 
     def section(head: str) -> str:
         found = re.search(rf"^{head}.*?(?=^## |\Z)", plan.read_text(errors="replace"), re.S | re.M)

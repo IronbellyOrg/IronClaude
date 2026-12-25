@@ -86,6 +86,8 @@ D-PASS is the name of the owner's decision on the pass rule. It has two parts.
 - (b) Allow one pair: accepted(B) >= accepted(A) minus 1.
 - (c) Add a third result "inconclusive" when the size lines hold and only this line fails by at most 2.
 
+**Owner answer (D-PASS).** The owner answered in chat to the coordinator on 2026-12-25 at 21:16 UTC, in these words: "1670 - your recommendation is approved. one fewer pairs". The recommendation put to the owner was the one-pair allowance: option (b) for the acceptance line, and size compared only over both-accepted pairs (part 1). Both parts are therefore decided. Deliverable 3 builds this rule, reads its values from the file the freeze locks, and prints the chance figures before the freeze.
+
 Recommended: (b). Whatever is chosen, deliverable 3 (section 11) computes and prints the chance that the whole rule passes a truly better B and a truly equal B, and that figure is in the frozen plan.
 
 ### D-MODELS: the model seats
@@ -177,6 +179,8 @@ Selection rule. A case is eligible when:
 - the accepted snapshot exists and has tests,
 - there is no halt and no person's ruling in its history,
 - the start and failed snapshots exist.
+
+"Source code changed" means that a recorded file ends in `.py`, `.sh`, `.js` or `.ts` and is not under `tests/`; such a script counts as source code wherever it lies, also under `.dev/` (coordinator decision of 2026-12-25 on review finding M1 of pull request 1901: each case that passes only through such a script also changed a file under `tests/`, so a hidden check can run, and the cases stay as drawn).
 
 At most two cases come from one plan package. There is no line limit. The rule reads nothing about how many attempts history needed, because filtering on that would favour side A.
 
@@ -298,6 +302,7 @@ Reused by import, not copied: `sha256_file`, `atomic_write`, `run_order`, `seede
   - every broken run, left-out pair and replaced case with its reason;
   - the pairs where B is accepted and A is not, in their own row;
   - the reported-only figures of section 8;
+  - one line that names how many scored cases and how many pilot cases changed no file under `src/`, `scripts/` or `plugins/` (section 5.5);
   - every pass line with its number, met or not;
   - the differences from today's live step (FR-24);
   - one last word: PASS or FAIL. While more than 3 pairs are left out it says "incomplete" and gives no verdict (FR-21).
@@ -320,7 +325,7 @@ Reused by import, not copied: `sha256_file`, `atomic_write`, `run_order`, `seede
 ## 8. Measures and pass rule
 <!-- Source: Base (original, modified), Changes 5, 7, 8, 9; formulas from the fault probe as carried by the plan -->
 
-The issue's three lines stay. The second has two parts. Lines 1 and 2 are open under D-PASS (section 3). All must hold for a PASS.
+The issue's three lines stay. The second has two parts. Lines 1 and 2 were open under D-PASS and are decided by the owner answer of 2026-12-25 quoted in section 3: the values written below as recommended are the chosen ones. All must hold for a PASS.
 
 Counting. accepted(A) and accepted(B) are the numbers of pairs in which that side's final result is accepted. n is the number of both-accepted pairs. w is the number of both-accepted pairs where B has strictly fewer added lines than A. No pair is dropped for a bad result. A pair leaves the count only as a left-out pair (section 10), and then it leaves both sides.
 
@@ -369,6 +374,7 @@ Pairs where B is accepted and A is not are reported in their own row. They are n
 Rules:
 
 - `freeze` writes `frozen/manifest.json` with the sha256 of each item and one overall hash. It is committed before the first scored run.
+- `prepare` is rerun on the then-current tree right before `cases.json` is hashed, because every later merge adds ledgers; the drawn lists must come out unchanged, or the work stops and reports.
 - The runner refuses to start a scored call when any input is unlisted or a hash differs. `run` calls `verify` before every run. `score` and `report` do the same.
 - After the last call the same check runs once more, and `results.md` prints the overall hash from before and after.
 - If a frozen item must change after the first scored call, all scored runs are done again under a new freeze. The old lines are kept, marked `superseded`, and never scored again.

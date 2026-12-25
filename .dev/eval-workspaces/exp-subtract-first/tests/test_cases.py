@@ -77,8 +77,8 @@ def test_census_ruling_is_for_the_whole_task_id(repo):
     s1, c1, s10, c10 = (tree(repo, f"f{i}") for i in range(4))
     write(repo / ".dev/implement/x-1/ledger.md", "\n".join([
         f"T1: start sha={s1}", OPEN.format(t=1, c=c1), "note for T1: no Ruling recorded",
-        f"T10: start sha={s10}", OPEN.format(t=10, c=c10), "T10: Ruling: accept T10 - why - cost",
-    ]) + "\n")
+        f"T10: start sha={s10}", OPEN.format(t=10, c=c10), "T10: Ruling: accept T10 - why; also affects T1 text",
+    ]) + "\n")  # a ruling on T10 that mentions T1 is not a ruling on T1
     assert {r["task"]: r["ruling"] for r in cases.census(repo)} == {"1": False, "10": True}
 
 
@@ -220,6 +220,12 @@ def test_damaged_archive_is_refused(repo, tmp_path):
     with pytest.raises(ValueError, match=pack.name):
         cases.export(pack, tree_id, tmp_path / "empty")
     assert (tmp_path / "empty").is_dir() and not any((tmp_path / "empty").iterdir())
+    (tmp_path / "link").symlink_to(tmp_path / "empty")  # the same through a link to the empty folder
+    with pytest.raises(ValueError, match=pack.name):
+        cases.export(pack, tree_id, tmp_path / "link")
+    assert (tmp_path / "link").is_symlink() and not any((tmp_path / "empty").iterdir())
+    with pytest.raises(ValueError, match="not empty"):
+        cases.export(pack, tree_id, pack)  # a file as destination gets the same refusal
     with pytest.raises(ValueError, match=pack.name):
         cases.save(case_of(tree_id), tmp_path / "private", repo)
     assert not pack.exists()
@@ -269,6 +275,20 @@ def test_save_command_writes_keeps_and_drops_entries(repo, tmp_path, capsys):
     assert sorted(json.loads((frozen / "snapshots.json").read_text())) == ids[:2]
 
 
+def test_save_command_rebuilds_a_damaged_archive(repo, tmp_path, capsys):
+    ids, data, frozen, private = frozen_for(repo, tmp_path)
+    assert run.save(repo, frozen, private) == 0
+    pack = private / "archives" / f"{data['cases'][ids[0]]['start']}.pack"
+    bad = pack.read_bytes()[:40] + bytes(8) + pack.read_bytes()[48:]
+    pack.write_bytes(bad)
+    assert run.save(repo, frozen, private, [ids[0]]) == 0  # the scored case is also named: counted once
+    said = capsys.readouterr().out.splitlines()
+    entry = json.loads((frozen / "snapshots.json").read_text())[ids[0]]["start"]
+    assert pack.read_bytes() != bad and entry["sha256"] == hashlib.sha256(pack.read_bytes()).hexdigest()
+    assert any(line.startswith(f"saving {ids[0]} once more") for line in said)
+    assert said[-1].startswith("2 cases saved, 2 cases in snapshots.json")
+
+
 def test_save_command_names_a_missing_snapshot(repo, tmp_path, capsys):
     ids, _, frozen, private = frozen_for(repo, tmp_path, failed="0" * 39 + "1")
     assert run.save(repo, frozen, private) != 0
@@ -308,6 +328,13 @@ def test_inputs_hold_the_task_and_no_historical_advice(repo):
         "1": {"review": "review-1.md\n", "attempt": "attempt-1.md\n", "extras": "extras-1.log\n"},
         "2": {"review": "review-2.md\n", "attempt": "attempt-2.diff\n", "extras": None}}
     assert "MARK-" not in json.dumps(got)
+
+
+def test_inputs_are_found_after_the_package_moved_to_the_archive_folder(repo):
+    case = package(repo, BRIEF.format(steps="Steps:"))
+    (repo / ".dev/tasks/archive").mkdir()
+    (repo / ".dev/tasks/done/PKG").rename(repo / ".dev/tasks/archive/PKG")
+    assert cases.inputs(case, repo)["criteria"].endswith("it works")
 
 
 def test_inputs_end_the_criteria_at_a_lower_case_steps_line(repo):

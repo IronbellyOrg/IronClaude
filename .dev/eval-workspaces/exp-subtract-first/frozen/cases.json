@@ -156,8 +156,17 @@
     }
   },
   "eligible_after_cap": 22,
-  "eligible_before_cap": 26,
-  "left_out": [],
+  "eligible_before_cap": 28,
+  "left_out": [
+    {
+      "case": "TASK-WF-planInput2-20261225-073144/T1",
+      "reason": "not on the snapshot list"
+    },
+    {
+      "case": "TASK-WF-planInput2-20261225-073144/T2",
+      "reason": "not on the snapshot list"
+    }
+  ],
   "pilot": [
     "TASK-WF-planInputR2-20261223-041523/T7",
     "TASK-WF-designSpec-20261223-003354/T16"

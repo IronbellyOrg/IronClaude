@@ -74,19 +74,24 @@ def save(root: Path = cases.ROOT, frozen: Path = HERE / "frozen", private: Path 
 
     old = json.loads(target.read_text()) if target.exists() else {}
     done = {case_id: roles for case_id, roles in old.items() if all(on_disk(e) for e in roles.values())}
-    saved = failed = 0
+    saved, failed = set(), 0
     for case_id in [*data["scored"], *data["pilot"], *(extra or [])]:
         try:
             if case_id not in data["cases"]:
                 raise ValueError(f"no case {case_id} in {frozen / 'cases.json'}")
-            done[case_id] = cases.save(data["cases"][case_id], private, root)
-            saved += 1
+            try:
+                done[case_id] = cases.save(data["cases"][case_id], private, root)
+            except ValueError as err:
+                # a damaged archive was removed by that call: the second call packs and proves it again
+                print(f"saving {case_id} once more after: {err}")
+                done[case_id] = cases.save(data["cases"][case_id], private, root)
+            saved.add(case_id)
         except ValueError as err:
             failed += 1
             print(f"not saved: {case_id}: {err}")
     write_json_atomic(target, done)
     sizes = {e["tree"]: e["size"] for roles in done.values() for e in roles.values()}
-    print(f"{saved} cases saved, {len(done)} cases in snapshots.json, {len(sizes)} archive files, "
+    print(f"{len(saved)} cases saved, {len(done)} cases in snapshots.json, {len(sizes)} archive files, "
           f"{sum(sizes.values())} bytes in total")
     return 1 if failed else 0
 
