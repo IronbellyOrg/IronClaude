@@ -1,0 +1,118 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1368/.dev/reflect/pre-regenerateSource-20261225033401/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1368/.dev/reflect/pre-regenerateSource-20261225033401/audit.log
+confidence_calibrated: 0.77
+escalation_rule_matched: 4
+onboarding_ran: false
+
+# UC-1 specific
+coverage_pct: 1.0
+coverage_pct_union: 0.6216
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-003, INF-005, INF-006, INF-007, INF-009, INF-012, INF-013, INF-022, INF-026, INF-029, INF-030, INF-031, INF-034]
+best_practice_grade: 2
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# Input integrity
+input_sha256:
+  tasklist: 4731e87e36b4594dfc39d1c1ad49e289445f2a2788006821649c2eeae2c7bcb9
+  spec: 95edaa76857bb80a0e7f492dc957c35123b3e4de382dc0e6399c52a4ddaebdc7
+input_tree_sha256: 688c286ef56b5c6fd1345f274ff3b2cddb3949d0cf417b025ad743fd7835a72c
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1368/.dev/reflect/pre-regenerateSource-20261225033401/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 51
+citations_revalidated: 49
+citations_dropped: 2
+citations_dropped_extrapolated: 2
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2 artifacts
+reviewer_cards:
+  - .dev/reflect/pre-regenerateSource-20261225033401/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-regenerateSource-20261225033401/reviewer-cards/reviewer-2-card.yaml
+reviewer_personas: [analyzer, qa]
+reviewer_models: [claude-sonnet-5-6, claude-haiku-5-5]
+adversarial_artifacts_dir: .dev/reflect/pre-regenerateSource-20261225033401/adversarial/adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 6, label_high: 0, medium: 6, note: 1}
+
+# Asymmetric-cost flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  verdict: FAIL
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  findings_block_compliance_rate: 1.0
+  calibration_coverage: "19/19"
+  cluster_agreement: 0.435
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: "session orchestrator (fable) scored the merge; calibrator and fault-finder on opus (requested)"
+  judge_class_collision: false
+  debate_skipped_similar: false
+  adversarial_status: partial
+  adversarial_convergence_status: BLOCKED_BY_INVARIANTS
+  unaddressed_invariants_high: [INV-001, INV-002, INV-003, INV-004, INV-005, INV-006, INV-007, INV-008]
+  executor_class: fable
+  executor_class_resolved: true
+  degraded_components: [identity-unverified]

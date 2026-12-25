@@ -356,11 +356,14 @@ def create_record(store: Path, filing: str) -> tuple[str, int | None]:
         path.parent.mkdir(mode=0o700, exist_ok=True)
         if path.exists():
             return "already counted", None
-        count = len(list(path.parent.glob("*.json")))
-        if count >= TARGET or (store / REPORT_NAME).exists():
+        others = list(path.parent.glob("*.json"))
+        if len(others) >= TARGET or (store / REPORT_NAME).exists():
             return "full", None
-        write_json(path, new_record(filing, count + 1))
-        return "counted", count + 1
+        # A removed record frees its number: take the lowest one no record holds.
+        taken = {json.loads(p.read_text(encoding="utf-8"))["position"] for p in others}
+        position = min(set(range(1, TARGET + 1)) - taken)
+        write_json(path, new_record(filing, position))
+        return "counted", position
 
 
 def _stale(record: dict) -> bool:
@@ -454,7 +457,16 @@ def post(url: str, key: str, body: bytes, timeout: float) -> bytes:
     def exchange() -> None:
         try:
             with opener.open(request, timeout=timeout) as reply:
-                done.append((reply.read(), None))  # a cut-off body raises
+                raw = reply.read()  # a cut-off body of declared length raises
+                coding = reply.headers.get("Transfer-Encoding", "").lower()
+                if reply.headers.get("Content-Length") is None and coding != "chunked":
+                    # Limit: with no declared length a cut-off body and a complete
+                    # but malformed one look the same, so both read as "network".
+                    try:
+                        json.loads(raw)
+                    except ValueError:  # also a cut inside a multi-byte character
+                        raise http.client.IncompleteRead(b"") from None
+                done.append((raw, None))
         except Exception as error:
             done.append((None, error))
 
@@ -510,7 +522,22 @@ def not_sent(reason: str) -> dict:
     return {"status": "not_run", "reason": reason, "requests_sent": 0}
 
 
-def send_all(bodies: list[bytes], send) -> dict:
+def read_config(store: Path) -> dict:
+    """The settings the switch-on saved; empty when there are none to read."""
+    try:
+        config = json.loads((store / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return config if isinstance(config, dict) else {}
+
+
+def saved_limit(config: dict) -> float:
+    """The score limit the switch-on saved; the code's limit if that is unusable."""
+    limit = config.get("limit")
+    return limit if _number(limit) and 0 <= limit <= 1 else LIMIT
+
+
+def send_all(bodies: list[bytes], send, limit: float = LIMIT) -> dict:
     """Send the bodies in turn with ``send(body, timeout)``; stop at the first failure.
 
     Returns the ``jev`` fields of a record. What cannot be known stays UNKNOWN.
@@ -557,7 +584,7 @@ def send_all(bodies: list[bytes], send) -> dict:
     if not reason:
         result["scores"] = {n: [s[q] for q in QUESTIONS] for n, s in scores.items()}
         result["list"] = sorted(
-            int(n) for n, s in scores.items() if max(s.values()) >= LIMIT
+            int(n) for n, s in scores.items() if max(s.values()) >= limit
         )
     return result
 
@@ -596,7 +623,8 @@ def run_job(job: dict) -> None:
             result = not_sent(reason)
         else:
             bodies = [body.encode("utf-8") for body in job["bodies"]]
-            result = send_all(bodies, partial(post, url, key))
+            limit = saved_limit(read_config(store))  # the check has no settings yet
+            result = send_all(bodies, partial(post, url, key), limit)
     except Exception as error:
         result = not_sent(f"error_{type(error).__name__}")
     if job.get("check"):
@@ -726,12 +754,12 @@ def _miss(record: dict, kind: str, number: int) -> str:
     return lead + f"highest score {best:g}, rank {rank} of {len(scores)}"
 
 
-def _row(record: dict) -> str:
+def _row(record: dict, limit: float = LIMIT) -> str:
     jev, seen = record["jev"], record["today"]
     status = "ok" if jev["status"] == "ok" else f"not run: {jev['reason']}"
     coverage = "not counted"
     if jev["status"] == "ok":
-        coverage = _coverage([record], LIMIT)["total"]
+        coverage = _coverage([record], limit)["total"]
     cells = (
         record["position"],
         status,
@@ -750,11 +778,15 @@ def _row(record: dict) -> str:
 
 
 def _total(records: list[dict], field: str, spec: str = "") -> str:
-    """The sum over every filing where the figure is known, failed ones included."""
-    known = [r["jev"][field] for r in records if _number(r["jev"][field])]
+    """The sum over every filing holding the figure; a failed filing's is partial."""
+    known = [r["jev"] for r in records if _number(r["jev"][field])]
     if not known:
         return UNKNOWN
-    return f"{format(sum(known), spec)} (known for {len(known)} of {len(records)})"
+    total, of = format(sum(jev[field] for jev in known), spec), len(records)
+    part = sum(jev["status"] != "ok" for jev in known)  # not ok: no later figures
+    if not part:
+        return f"{total} (known for {len(known)} of {of})"
+    return f"at least {total} (complete for {len(known) - part} of {of}, partial for {part})"
 
 
 def _date(stamp: float) -> str:
@@ -765,7 +797,8 @@ def report_text(records: list[dict], config: dict) -> str:
     """The report: figures beside the stored readings, with no verdict."""
     usable = [r for r in records if r["jev"]["status"] == "ok"]
     reasons = Counter(r["jev"]["reason"] for r in records if r not in usable)
-    shares = _coverage(usable, LIMIT)
+    saved = saved_limit(config)
+    shares = _coverage(usable, saved)
     left_out = [
         f"- filing {r['position']}: #{number} ({kind})"
         for r in usable
@@ -775,10 +808,10 @@ def report_text(records: list[dict], config: dict) -> str:
         _miss(r, kind, number)
         for r in usable
         for kind, number in _targets(r)[0]
-        if number not in _listed(r, LIMIT)
+        if number not in _listed(r, saved)
     ]
     look_back = []
-    for limit in sorted({*RETEST_LIMITS, LIMIT, 0.35}):
+    for limit in sorted({*RETEST_LIMITS, saved, 0.35}):
         at = _coverage(usable, limit)
         lengths = [len(_listed(r, limit)) for r in usable]
         look_back.append(
@@ -807,7 +840,7 @@ def report_text(records: list[dict], config: dict) -> str:
         f"- Dates: {_date(min(r['started'] for r in records))} to "
         f"{_date(max(r['started'] for r in records))}",
         f"- Settings: model {config.get('model', UNKNOWN)}, score limit "
-        f"{config.get('limit', UNKNOWN)}, {config.get('target', UNKNOWN)} filings",
+        f"{saved}, {config.get('target', UNKNOWN)} filings",
         f"- Usable filings (Jev ran): {len(usable)} of {len(records)}",
         "- Not run, by reason: "
         + (", ".join(f"{k} {n}" for k, n in sorted(reasons.items())) or "none"),
@@ -838,7 +871,7 @@ def report_text(records: list[dict], config: dict) -> str:
         "| Jev s | Screen s | Judge s | Jev input tokens | Jev output tokens "
         "| Jev cost USD |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|",
-        *[_row(r) for r in records],
+        *[_row(r, saved) for r in records],
         "",
         "## Totals",
         "",
@@ -885,14 +918,10 @@ def maybe_report(store: Path) -> bool:
     records = read_records(store)
     if len(records) < TARGET or any(r["jev"]["status"] == "started" for r in records):
         return False
-    try:
-        config = json.loads((store / "config.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        config = {}
     handle, temporary = tempfile.mkstemp(dir=store, suffix=".tmp")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as out:
-            out.write(report_text(records, config))
+            out.write(report_text(records, read_config(store)))
         os.link(temporary, target)  # atomic; fails if another writer was first
     except FileExistsError:
         pass
@@ -934,13 +963,15 @@ def launch(job: dict) -> None:
     sender.stdin.close()
 
 
-def _fill_and_send(store: Path, filing: str, draft: Path, text: str) -> str | None:
-    """Fill the new record and send, or record why not. Returns that reason."""
+def _fill_and_send(
+    store: Path, filing: str, draft: Path, text: str
+) -> tuple[str | None, bool]:
+    """Fill the new record and send, or record why not: (that reason, it was saved)."""
     records = repo_records(draft)
     if records is None:  # another project's filing is not counted
         with locked(store):
             record_path(store, filing).unlink(missing_ok=True)
-        return "foreign"
+        return "foreign", True
     figures = today(draft)
     new_issue = description_body(text)
     held = {record["number"] for record in records if secret_like(record)}
@@ -962,13 +993,16 @@ def _fill_and_send(store: Path, filing: str, draft: Path, text: str) -> str | No
     else:
         key = os.environ.get("JEV_API_KEY", "")
         reason = refusal(os.environ.get("JEV_API_URL", ""), key)
+    if not reason and not update_record(store, filing, fields, figures):
+        # Today's figures were not saved (a busy lock): the sender's later save
+        # carries none of them, so nothing is sent. One more try to say why.
+        reason = "not_saved"
     if reason:
-        update_record(store, filing, {**fields, **not_sent(reason)}, figures)
-        return reason
-    update_record(store, filing, fields, figures)
+        saved = update_record(store, filing, {**fields, **not_sent(reason)}, figures)
+        return reason, saved
     decoded = [body.decode("utf-8") for body in bodies]
     launch({"store": str(store), "filing": filing, "bodies": decoded})
-    return None
+    return None, True
 
 
 def start(draft: Path) -> str:
@@ -986,20 +1020,28 @@ def start(draft: Path) -> str:
         return f"full; report: {store / REPORT_NAME}"
     if outcome != "counted":
         return outcome
+    # From here on the filing holds a place, so the line always names it.
     try:
-        reason = _fill_and_send(store, filing, draft, text)
+        reason, saved = _fill_and_send(store, filing, draft, text)
     except Exception as error:
-        update_record(store, filing, not_sent(f"error_{type(error).__name__}"))
-        maybe_report(store)
-        raise
+        reason = f"error_{type(error).__name__}"
+        try:
+            saved = update_record(store, filing, not_sent(reason))
+        except Exception:  # the record then reads as did_not_finish
+            saved = False
     if reason == "foreign":
         return "skipped"
-    not_run = sum(r["jev"]["status"] == "not_run" for r in read_records(store))
-    line = f"filing {position} of {TARGET}, {not_run} not run"
-    if reason:
-        line += f"; this one not run: {reason}"
-    if maybe_report(store):
-        line += f"; report: {store / REPORT_NAME}"
+    line = f"filing {position} of {TARGET}"
+    own = f"; this one not run: {reason}" if reason else ""
+    if not saved:  # the record still reads started: a count would leave it out
+        return f"{line}{own}; not recorded"
+    try:
+        not_run = sum(r["jev"]["status"] == "not_run" for r in read_records(store))
+        line, own = f"{line}, {not_run} not run{own}", ""
+        if maybe_report(store):
+            line += f"; report: {store / REPORT_NAME}"
+    except Exception as error:  # the message could quote a stored file
+        line += f"{own}; count unavailable: error_{type(error).__name__}"
     return line
 
 
@@ -1021,6 +1063,19 @@ def _set_up(store: Path) -> bool:
         (store / "config.json").exists()
         or (store / "check.json").exists()
         or any((store / "records").glob("*.json"))
+    )
+
+
+def _was_on(store: Path) -> bool:
+    """Signs that the trial was on before: settings moved aside, a record, the report.
+
+    shortcut: settings moved to a name not starting with config.json, with no record
+    yet, leave no sign; only a check an earlier version left passed can meet that.
+    """
+    return (
+        any(path.name != "config.json" for path in store.glob("config.json*"))
+        or any((store / "records").glob("*.json"))
+        or (store / REPORT_NAME).exists()
     )
 
 
@@ -1085,6 +1140,11 @@ def read_check() -> str:
                 return "check still running"
             check.update(status="failed", reason="did_not_finish")
             write_json(path, check)
+        if check["status"] == "passed" and _was_on(store):
+            check["status"] = "used"  # an earlier version switched on without the mark
+            write_json(path, check)
+        if check["status"] == "used":  # switched on once; the settings were moved away
+            return "refused: trial_paused"
         if check["status"] != "passed":
             return f"check failed: {check['reason']}"
         config = {
@@ -1094,13 +1154,22 @@ def read_check() -> str:
             "armed": time.time(),
             "readings": list(READINGS),
         }
+        # A passed check switches the trial on once. The mark leads, so a crash
+        # between the two writes leaves a refused switch-on, never a second one.
+        check["status"] = "used"
+        write_json(path, check)
         write_json(store / "config.json", config)
     return "trial on"
 
 
 def _arm(args) -> int:
     try:
-        line = begin_check(Path(args.draft)) if args.draft else read_check()
+        if args.draft is None:
+            line = read_check()
+        elif args.draft.strip():
+            line = begin_check(Path(args.draft))
+        else:  # an option given empty is a broken first call, never the second
+            line = "refused: no_draft"
     except Exception as error:  # the message could quote a file or a reply
         line = f"refused: error_{type(error).__name__}"
     print(line)

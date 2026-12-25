@@ -1,0 +1,626 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+  ],
+  "blocking_clusters": 8,
+  "calibration_coverage": {
+    "calibrated_findings": 16,
+    "clustered_findings": 16
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 31,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.518646408839779,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 3 writes one archive per period with no rule for an existing one; a second run in the same period can overwrite it after the earlier originals were already removed.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.86
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.86,
+          "fp": "4968e893d213dc9f5515eaaeba56bd5c107fa9ea542c73eb53e7bdb3e580356e",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 82,
+            "line_start": 73,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442010"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4751381215469613,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 8 relies on a Task 7 observation of how to remove the .dev checkout; Task 7 has no such case, nor orca worktree rm or git clean inside a submodule, so Task 8 must halt.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.82,
+        0.86,
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.82,
+          "fp": "1cada60c9791fc91c443ae40cfff49c644d96af9bc16aca0dda2be28733bc1bf",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 152,
+            "line_start": 152,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.86,
+          "fp": "1cada60c9791fc91c443ae40cfff49c644d96af9bc16aca0dda2be28733bc1bf",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 139,
+            "line_start": 139,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "1cada60c9791fc91c443ae40cfff49c644d96af9bc16aca0dda2be28733bc1bf",
+          "id": "F10",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 152,
+            "line_start": 152,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4751381215469613,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Tasks 3 to 6 never name the archive folder or say how an item's finish date is read; file times in a fresh checkout are the checkout time.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.77,
+        0.82
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.77,
+          "fp": "2ecbfb4f12473cbd0bb8362b244e4aa7aaf2faafdd80abe54ce9ba95c4256a31",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 73,
+            "line_start": 73,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442006"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.82,
+          "fp": "2ecbfb4f12473cbd0bb8362b244e4aa7aaf2faafdd80abe54ce9ba95c4256a31",
+          "id": "F12",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 73,
+            "line_start": 73,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442006"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F12",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4530386740331491,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 5 adds a '!' re-include rule, then requires 'git check-ignore -v' on the zip to print nothing; with -v git prints the matching '!' rule, so the check cannot pass.",
+      "cluster_id": "C4",
+      "disputed": false,
+      "member_scores": [
+        0.93
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "35879c5c217d195b2e155418abf19a1cc81462d468e5f19d32fe6a4987762fb7",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 109,
+            "line_start": 104,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442012"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5138121546961326,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 9 names no compare commit inside .dev; using .dev HEAD passes every listed check yet misses a failed plan package that is committed there and still on disk.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "18467685e704442551a228c2c8502e9ec52de04c32934f48bb1165d063c855a4",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 177,
+            "line_start": 169,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442016"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.44198895027624313,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 11 inspects config with 'git config --file', which skips include files; a filter defined in an included file passes and the following git status can run its program.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.83
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.83,
+          "fp": "1cada60c9791fc91c443ae40cfff49c644d96af9bc16aca0dda2be28733bc1bf",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 202,
+            "line_start": 198,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F7",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.45856353591160215,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 8 needs an observed fallback for removing the .dev checkout when direct worktree removal is refused, but Task 7 never tests that procedure. The refusal branch must halt under line 31 and cannot complete the removal acceptance check as planned.",
+      "cluster_id": "C7",
+      "disputed": false,
+      "member_scores": [
+        0.74,
+        0.88
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "112466bbda453cf2e0add1fbeba4cee1b63fae1353fc04e834f1ad8e553558f8",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 211,
+            "line_start": 211,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442018"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "112466bbda453cf2e0add1fbeba4cee1b63fae1353fc04e834f1ad8e553558f8",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 31,
+            "line_start": 31,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442018"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.8950276243093923,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 15 has no step or check that the new .dev repository holds every file removed from tracking; a partial or stale copy can pass all its acceptance checks.",
+      "cluster_id": "C8",
+      "disputed": true,
+      "member_scores": [
+        0.79
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.79,
+          "fp": "24d52bc24fb718d95342ee1a6baa1807bfbd3af2ad9ac9c9b0871f8b3f5f14fa",
+          "id": "F9",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 277,
+            "line_start": 266,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442013"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F9",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.43646408839779005,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "No task searches product code that queries the parent repository about .dev; after the move the issue launcher sees nothing tracked and writes into an unfetched .dev.",
+      "cluster_id": "C9",
+      "disputed": true,
+      "member_scores": [
+        0.76
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.76,
+          "fp": "1cada60c9791fc91c443ae40cfff49c644d96af9bc16aca0dda2be28733bc1bf",
+          "id": "F11",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 232,
+            "line_start": 232,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F11",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4198895027624309,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 14 changes the staging rule installed for all projects without requiring the wording to stay correct where .dev is still a plain folder.",
+      "cluster_id": "C10",
+      "disputed": true,
+      "member_scores": [
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "f2c433ba200cc58af7a5114f7fd9d93befab56b9228c3761fcde2947a5be2512",
+          "id": "F13",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 247,
+            "line_start": 247,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1442017"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F13",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.39779005524861877,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 10 never lists or checks the content of the new repository's ignore rules, so raw evidence, sweep reports or run logs could become committable there.",
+      "cluster_id": "C11",
+      "disputed": true,
+      "member_scores": [
+        0.74
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "1cada60c9791fc91c443ae40cfff49c644d96af9bc16aca0dda2be28733bc1bf",
+          "id": "F14",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 191,
+            "line_start": 185,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F14",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4088397790055249,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 15 saves local .dev files but deletes none, with no step to move them aside and restore them if git refuses to fetch a submodule into a non-empty folder.",
+      "cluster_id": "C12",
+      "disputed": true,
+      "member_scores": [
+        0.76
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.76,
+          "fp": "1cada60c9791fc91c443ae40cfff49c644d96af9bc16aca0dda2be28733bc1bf",
+          "id": "F15",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 264,
+            "line_start": 264,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F15",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4198895027624309,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

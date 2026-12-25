@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-041602/adversarial/merged-card.md"
+  convergence_score: 0.9
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-041602/adversarial/adversarial"
+  status: "partial"
+  base_variant: "variant-1-original"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: interaction_effects, assumption: "The agreed repair for ignored secret files fits the rule that packing removes the originals", severity: HIGH}
+    - {id: INV-003, category: guard_conditions, assumption: "Narrowing the unsaved-commits finding to stashes is safe", severity: HIGH}
+    - {id: INV-005, category: sufficiency_challenge, assumption: "The move's preflight lists cover every unsaved .dev state in existing checkouts", severity: HIGH}
+  # convergence status: BLOCKED_BY_INVARIANTS. All three are carried into the merged card (INV-001 in the repair of M3, INV-003 as the full scope of M2, INV-005 as finding M8).
+  # unresolved diff point: C-002 (whether reviewer 1's F6 blocks); the orchestrator kept it blocking as M6 and recorded why.
+  # no judge is named by this run: the orchestrator scored the variants and the scoring validator checked the arithmetic.
