@@ -6,10 +6,13 @@
 # so the orchestrator can decide which investigators to spawn.
 
 set -euo pipefail
+# In a language locale such as en_US.UTF-8, [0-9] also matches full-width and superscript digits.
+export LC_ALL=C
 
 PROJECT="${1:-$(pwd)}"
 SINCE_HOURS=72
-if [[ -n "${2:-}" ]]; then
+# Count, not emptiness: an empty second argument is refused like any other.
+if (( $# >= 2 )); then
   RAW="${3:-72h}"
   # Only digits from this pattern reach arithmetic: any other text could run a command there.
   if [[ "$2" == "--since" && "$RAW" =~ ^0*([1-9][0-9]{0,4})([hd])$ ]]; then

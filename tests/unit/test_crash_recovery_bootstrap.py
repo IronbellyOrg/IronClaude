@@ -22,22 +22,29 @@ BOOTSTRAP_SCAN = (
 )
 
 
-def _scan_env(tmp_path, home):
+# The one stderr line every refused --since value gets.
+REFUSAL = (
+    "bootstrap_scan.sh: --since needs a whole number from 1 to 99999 "
+    "followed by h or d, for example 72h\n"
+)
+
+
+def _scan_env(tmp_path, home, lc_all="C"):
     """An explicit environment: nothing of the real session reaches the script."""
     return {
         "PATH": os.environ["PATH"],
         "HOME": str(home),
-        "LC_ALL": "C",
+        "LC_ALL": lc_all,
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CEILING_DIRECTORIES": str(tmp_path),
     }
 
 
-def _run_scan(tmp_path, project, *args):
+def _run_scan(tmp_path, project, *args, lc_all="C"):
     return subprocess.run(
         ["bash", str(BOOTSTRAP_SCAN), str(project), *args],
-        env=_scan_env(tmp_path, tmp_path / "home"),
+        env=_scan_env(tmp_path, tmp_path / "home", lc_all),
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -51,9 +58,16 @@ def _project(tmp_path, name="project"):
     return project
 
 
-def _refusal(tmp_path):
-    """The one stderr line every refused --since value gets."""
-    return _run_scan(tmp_path, _project(tmp_path, "ref"), "--since", "0h").stderr
+def _language_utf8_locale():
+    """An installed UTF-8 language locale (not C.UTF-8), or None."""
+    names = subprocess.run(
+        ["locale", "-a"], capture_output=True, text=True, check=False
+    ).stdout.split()
+    for name in names:
+        low = name.lower()
+        if low.endswith(("utf8", "utf-8")) and not low.startswith(("c.", "posix")):
+            return name
+    return None
 
 
 @pytest.mark.parametrize("value", ["PWD[$(touch MARK)]h", "PWD[$(touch MARK)]d"])
@@ -89,7 +103,7 @@ def test_since_rejects_other_values(tmp_path, value):
     assert result.stdout == ""
     assert len(result.stderr.splitlines()) == 1
     # One fixed line for every value, so it cannot repeat the rejected value.
-    assert result.stderr == _refusal(tmp_path)
+    assert result.stderr == REFUSAL
 
 
 def test_since_rejects_another_second_argument(tmp_path):
@@ -97,7 +111,29 @@ def test_since_rejects_another_second_argument(tmp_path):
     assert result.returncode == 2
     assert result.stdout == ""
     assert len(result.stderr.splitlines()) == 1
-    assert result.stderr == _refusal(tmp_path)
+    assert result.stderr == REFUSAL
+
+
+@pytest.mark.parametrize("args", [("",), ("", "24h"), ("", "", "24h")])
+def test_since_rejects_an_empty_second_argument(tmp_path, args):
+    result = _run_scan(tmp_path, _project(tmp_path), *args)
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert result.stderr == REFUSAL
+
+
+@pytest.mark.parametrize("value", ["\uff11h", "\uff13d", "\u00b2h"])
+def test_since_rejects_other_digits_in_a_language_locale(tmp_path, value):
+    """[0-9] matches full-width and superscript digits in a locale such as en_US.UTF-8."""
+    locale_name = _language_utf8_locale()
+    if locale_name is None:
+        pytest.skip("no UTF-8 language locale is installed")
+    result = _run_scan(
+        tmp_path, _project(tmp_path), "--since", value, lc_all=locale_name
+    )
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert result.stderr == REFUSAL
 
 
 def test_project_path_is_never_a_program(tmp_path):
