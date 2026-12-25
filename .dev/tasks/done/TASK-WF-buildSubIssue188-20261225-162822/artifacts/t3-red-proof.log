@@ -1,0 +1,13 @@
+...........F                                                             [100%]
+=================================== FAILURES ===================================
+___________________ test_archive_lacking_one_file_is_refused ___________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:230: in test_archive_lacking_one_file_is_refused
+    with pytest.raises(ValueError, match=lacking):
+E   Failed: DID NOT RAISE ValueError
+============================= slowest 3 durations ==============================
+0.14s call     .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_save_and_export_round_trip
+0.08s call     .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_damaged_archive_is_refused
+0.05s call     .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_archive_lacking_one_file_is_refused
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_archive_lacking_one_file_is_refused
+1 failed, 11 passed in 53.39s

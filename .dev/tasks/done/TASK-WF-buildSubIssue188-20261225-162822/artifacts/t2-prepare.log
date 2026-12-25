@@ -1,0 +1,13 @@
+== run 1: uv run python .dev/eval-workspaces/exp-subtract-first/run.py prepare
+eligible cases: 26 before the cap, 22 after the cap
+exit=0
+56439f7919fb6d7a048ae76dff666fd75b1547b1bfc6613b2f60503123f95b79  .dev/eval-workspaces/exp-subtract-first/frozen/cases.json
+== run 2
+eligible cases: 26 before the cap, 22 after the cap
+exit=0
+56439f7919fb6d7a048ae76dff666fd75b1547b1bfc6613b2f60503123f95b79  .dev/eval-workspaces/exp-subtract-first/frozen/cases.json
+== checks on frozen/cases.json
+scored 12 pilot 2 reserve 8 left_out 0 cases 22
+snapshot ids: 66, all 40 hex: true
+most ids of one package in the draw order: 2
+counted now: 26 before the cap, 22 after; the plan counted 26 and 22 on 2026-12-25: no difference

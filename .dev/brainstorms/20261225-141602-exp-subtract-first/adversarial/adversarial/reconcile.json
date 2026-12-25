@@ -1,0 +1,33 @@
+{
+  "variant-1-opus-architect": {
+    "CORR-1": {
+      "claim": "No factual errors or hallucinated claims is met in Variant 1",
+      "evidence": "Decision 5 counts ('21 cases, in 14 plan packages', 20 after the cap) match the orchestrator's own recount of case-census.json, and section 2's 'rebuild from the start snapshot' matches retry.md lines 11-13. Leaving out the repair is a stated scope choice, judged under feasibility, not a false statement of fact.",
+      "verdict": "MET"
+    },
+    "CORR-2": {
+      "claim": "Technical approaches are feasible with stated constraints is not met in Variant 1",
+      "evidence": "Line counting runs 'without .dev/' while the selection rule admits pool cases whose source code lives under .dev/, so their size would be measured on test files only. Pass 2's evidence (archives in private/, coordinator runs the refused command) is true but does not remove this fault.",
+      "verdict": "NOT MET"
+    }
+  },
+  "variant-2-sonnet-refactorer": {
+    "CORR-1": {
+      "claim": "No factual errors or hallucinated claims is met in Variant 2",
+      "evidence": "Section 2.5 '26 eligible before the per-folder cap and 22 after it' matches the orchestrator's recount of the census. The worker-written refs in 2.9 are a feasibility fault under CORR-2, not a false statement of fact.",
+      "verdict": "MET"
+    },
+    "CLR-4": {
+      "claim": "Acronyms and domain terms defined on first use is not met in Variant 2",
+      "evidence": "Section 1 defines snapshot, brief and AC, but line 9 uses 'snapshots' before the definition on line 11, and 'adviser', 'repair' and 'fault family' are used without a definition.",
+      "verdict": "NOT MET"
+    }
+  },
+  "variant-3-haiku-qa": {
+    "RISK-2": {
+      "claim": "Provides mitigation strategy for each identified risk is not met in Variant 3",
+      "evidence": "Line 65 'Added-line measurement is a size proxy, not proof of maintainability' gives only a limit, and line 60 on helper token cost offers no mitigation, so not every listed risk has one.",
+      "verdict": "NOT MET"
+    }
+  }
+}

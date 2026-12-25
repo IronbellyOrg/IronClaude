@@ -1,0 +1,37 @@
+| Status | Result |
+|---|---|
+| DONE | Checked the rebuttal against the source files. |
+| NEXT | Merge the positions below. |
+
+## 1. Response to criticisms
+
+**Archive checking:** I concede that Variant 2, the quality-focused card, passed the snapshot records without establishing that the completeness check works. The unresolved safety finding remains blocking.
+
+**Starting list:** I change my position to Medium. The sub-issue requires a live recount and identifies a starting list, but does not expressly require reading or comparing that list. My earlier claim that reconstruction was forbidden was too strong. Evidence: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/issues/1670/sub-issues/01-cases-pin-draw-save.md:22-26`.
+
+**Completion record:** I concede that this condition adds no restriction under the planned reader. Recorded changed files already come from the completion record. Evidence: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/brainstorms/20261225-141602-exp-subtract-first/enrichment/case-census.py:58-62`.
+
+**Second review and criteria block:** Their historical use is verified, but that does not settle the selection contract. The script’s historical usability filter includes them at `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/brainstorms/20261225-141602-exp-subtract-first/enrichment/case-census.py:114-128`. The specification’s explicit eligibility rule does not, and separately requires recorded replacement of invalid cases: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/brainstorms/20261225-141602-exp-subtract-first/merged-requirements.md:165-185`.
+
+## 2. Updated assessment of the opposing variant after its defence
+
+Variant 1, the analysis-focused card, wins the starting-list grade and correctly exposes the archive risk. Its revised eligibility defence still fails: needing inputs later does not authorize silently excluding cases before the draw.
+
+Correcting the plan’s added conditions changes the required selection behaviour and potentially the eligible counts and draw. That is Blocking (Decision) for future runs governed by this plan, even if today’s data produces no difference. The affected instruction is `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/tasks/to-do/TASK-WF-buildSubIssue188-20261225-153931/TASK-WF-buildSubIssue188-20261225-153931.md:40`.
+
+## 3. New evidence not presented in Round 1
+
+The opponent’s first example does not establish why the starting list excluded it. That row already has a halt, a ruling and no source-code change, independently disqualifying it under the explicit rule. Evidence: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/brainstorms/20261225-141602-exp-subtract-first/enrichment/case-census.json:437-465`. Its absence therefore cannot prove that the added conditions define the required pool.
+
+## 4. Final position per diff point
+
+- Verdict presentation (S-001): Variant 2.
+- Earlier objections answered (C-001): Variant 1.
+- Shared archive storage (C-002): Variant 2.
+- Starting-list reconciliation (X-001): Variant 1, Medium. Changed position.
+- Added eligibility conditions (X-002): Variant 2, Blocking (Decision), narrowed to second-review and criteria-block conditions.
+- Archive completeness (X-003): Variant 1, Blocking (Safety and Decision), mechanism unverified.
+- Continued snapshot protection (A-001): QUALIFY. Historical protection is not current proof.
+- Grades without execution (A-002): QUALIFY. Textual contradictions can suffice; tool behaviour remains unverified.
+
+No commands or tests were run. The archive failure mechanism remains unverified.
