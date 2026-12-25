@@ -1407,9 +1407,7 @@ def test_a_failed_folder_sync_is_retried_by_the_next_mark(tmp_path, monkeypatch)
     assert len(synced) == 4  # nothing is owed any more
 
 
-def test_an_unreadable_note_is_kept_until_a_later_mark_syncs_every_folder(
-    tmp_path, monkeypatch
-):
+def test_an_unreadable_note_syncs_every_folder_above_the_marker(tmp_path, monkeypatch):
     ledger = coordinator_ledger(tmp_path)
     home = tmp_path / "own-home"
     marker = created_marker(ledger, home)
@@ -1432,15 +1430,16 @@ def test_an_unreadable_note_is_kept_until_a_later_mark_syncs_every_folder(
         return read_bytes(path)
 
     marker.unlink()
-    with monkeypatch.context() as patched:
-        patched.setattr(Path, "read_bytes", unreadable)
-        with pytest.raises(PermissionError):
-            mark_created(ledger, home)
-    assert was_created(ledger, home)  # an absent marker is written before the error
-    assert note.exists() and synced == []
+    monkeypatch.setattr(Path, "read_bytes", unreadable)
+    # the note never becomes readable: the owed syncs must not wait for it
     mark_created(ledger, home)
-    assert synced == [marker.parent, marker.parent.parent, home, tmp_path]
+    assert was_created(ledger, home)
+    assert synced == [marker.parent, *marker.parent.parents]
     assert not note.exists()
+    mark_created(ledger, home)
+    assert len(synced) == len(
+        [marker.parent, *marker.parent.parents]
+    )  # nothing is owed
 
 
 @pytest.mark.parametrize(
@@ -1474,7 +1473,10 @@ def test_a_junk_note_never_fails_the_append(tmp_path, monkeypatch, junk):
     assert append(ledger, marker_event(0), by="engine:asks").status == "appended"
     assert was_created(ledger) and not note.exists()
     # junk says nothing about what is owed, so every folder above the marker is synced
-    assert {marker.parent, tmp_path, Path(tmp_path.anchor)} <= set(synced)
+    above = [marker.parent, *marker.parent.parents]
+    assert (
+        synced[: len(above)] == above
+    )  # the append syncs the ledger folder after them
 
 
 def test_an_unreadable_marker_still_counts_as_created(tmp_path):

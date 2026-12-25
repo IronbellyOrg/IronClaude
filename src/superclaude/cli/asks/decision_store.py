@@ -310,9 +310,9 @@ def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> N
     if os.path.lexists(marker) and not noted:
         return
     # write_atomic syncs the file, not the rename or the folders it makes: the marker folder is
-    # owed a sync, and so is the parent of every folder about to be made (the last one is the
-    # first folder that already exists), so power loss cannot erase a marker whose ledger line
-    # is durable
+    # owed a sync, and so is the parent of every folder the first call has to make (the last one
+    # is the first folder that already exists), so power loss cannot erase a marker whose ledger
+    # line is durable
     owed = [marker.parent]
     while not owed[-1].exists():
         owed.append(owed[-1].parent)
@@ -330,13 +330,13 @@ def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> N
             }
             write_atomic(marker, record)
         if noted:
-            # an earlier call left this note: an OSError from reading it leaves it for the next
-            # call, and bad content means every folder above the marker may be owed
+            # an earlier call left this note: when it cannot be read or holds bad content, every
+            # folder above the marker may be owed (a read error must not block the syncs for good)
             above = [marker.parent, *marker.parent.parents]
             try:
                 listed = json.loads(note.read_bytes())["folders"]
                 owed = [Path(folder) for folder in listed]
-            except (FileNotFoundError, ValueError, RecursionError, TypeError, KeyError):
+            except (OSError, ValueError, RecursionError, TypeError, KeyError):
                 owed = []
             # the writer always lists the marker folder, so a note without it is bad content
             if marker.parent not in owed or any(folder not in above for folder in owed):
