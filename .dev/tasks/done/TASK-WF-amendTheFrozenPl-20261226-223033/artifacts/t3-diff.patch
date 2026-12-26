@@ -1,0 +1,22 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/plan.md b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+index 66ed18eb24..1f36454ab2 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/plan.md
++++ b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+@@ -111,7 +111,7 @@ Trusted as of T: event times in the timeline (closed, reopened, assigned, unassi
+ - T is the assignment event, not the comment (section 1). Reason: the assignment comes first in a claim, so this avoids crediting side B with a pull request opened while the claim was running. Rejected: using only the comment's creation time.
+ - A case leaves the set only when its issue or its timeline could not be read. It is listed with its reason. No case is swapped for another.
+ - An issue whose text was edited after T stays in (2.2).
+-- A pull request's file list is lost only when no commit dated at or before T remains, for example after a force push (replacing already uploaded commits). A lost list gives "needs a look" if nothing stronger applies.
++- A pull request's file list is lost only when no commit dated at or before T remains, for example after a force push (replacing already uploaded commits). Merge commits, which are skipped, do not count as remaining commits. A lost list gives "needs a look" if nothing stronger applies.
+ - Every list is read to its last page, and a list that cannot be read, or cannot be shown complete, is never treated as empty. Only a pull request's commit or file list that is unreadable gives "needs a look". Any other unreadable or incomplete list (the pull request list, the blocker list) is a failed read and gives "unknown" (2.4 step 5). An incomplete issue timeline removes the case, as above.
+ - Any other lost fact gives "unknown", unless another check already gave a stop.
+ - A closing-word match on text edited after T is downgraded to a mention. This can only weaken B.
+@@ -314,7 +314,7 @@ A case whose `read_failed` holds `issue` or `timeline` is listed with its reason
+ | `cross_references` | List of `{issue, at}`: when the issue's timeline recorded a mention from this pull request |
+ | `text_last_edited` | Time of the last change of title or body: the later of the last edit of the text and the last title change. A title and body that were never changed carry the creation time. `null` when it could not be read |
+ | `commits` | Added in round 2: list of `{sha, author_date, parents, files}`; `null` before round 2 |
+-| `files_state` | Added in round 2: `ok`, `lost` (the read succeeded and no commit remains), `unreadable` (a read failed or a list could not be shown complete). A failed file read of a merge commit, which part 2.5 skips, does not make the state `unreadable`; the commit list and the number of commits GitHub reports are still tested with every commit, merge commits included. For one case a list also counts as lost when the state is `ok` and no commit in `commits` is dated at or before that case's T (2.5) |
++| `files_state` | Added in round 2: `ok`, `lost` (the read succeeded and no commit remains), `unreadable` (a read failed or a list could not be shown complete). A failed file read of a merge commit, which part 2.5 skips, does not make the state `unreadable`; the commit list and the number of commits GitHub reports are still tested with every commit, merge commits included. For one case a list also counts as lost when the state is `ok` and no commit in `commits` with at most one parent is dated at or before that case's T (2.5) |
+ | `live_read_seconds` | Added in round 2: seconds of one read of the current file list, used only for the time line |
+ 
+ ### 8.3 labels.jsonl

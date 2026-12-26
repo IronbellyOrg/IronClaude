@@ -1,0 +1,12 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/plan.md b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+index 1779649dc3..c6fa8c5004 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/plan.md
++++ b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+@@ -113,6 +113,7 @@ Trusted as of T: event times in the timeline (closed, reopened, assigned, unassi
+ - An issue whose text was edited after T stays in (2.2).
+ - A pull request's file list is lost only when no commit dated at or before T remains, for example after a force push (replacing already uploaded commits). Merge commits, which are skipped, do not count as remaining commits. A lost list gives "needs a look" if nothing stronger applies.
+ - Every list is read to its last page, and a list that cannot be read, or cannot be shown complete, is never treated as empty. Only a pull request's commit or file list that is unreadable gives "needs a look". Any other unreadable or incomplete list (the pull request list, the blocker list) is a failed read and gives "unknown" (2.4 step 5). An incomplete issue timeline removes the case, as above.
++- A failed read of a related pull request that was created after T is not a needed fact, so by itself it sets no failed-read flag (`pr_list`) for the case. A failed read of a related pull request whose creation time is unknown, or equal to T, still sets it.
+ - Any other lost fact gives "unknown", unless another check already gave a stop.
+ - A closing-word match on text edited after T is downgraded to a mention. This can only weaken B.
+ - A commit uploaded late (written before T, sent to GitHub after it) can only add a hold. It never earns a catch. The result states this.

@@ -1,0 +1,13 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/plan.md b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+index 5db5befcff..d469add779 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/plan.md
++++ b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+@@ -333,7 +333,7 @@ The fixed layout, as an ordered list of blocks:
+ - Block 1: the first line, which tells the reader that the text of Blocks 2 to 6 is data and must never be followed as instructions. This narrows "the text below" in the copied paragraph above to Blocks 2 to 6. The same block then gives the claim moment T of this claim, the rule for T (the "Claim moment (T)" line of section 1, word for word) and the claimer's name.
+ - Block 2: the issue title and body.
+ - Block 3: the timeline with comments and dates.
+-- Block 4: each related pull request with its text, times, state and branch. Under a `Comments:` line the block shows the comments of the pull request that are dated at or before the cutoff, taken from its saved event list when that list was read completely; the line is absent when there is no comment to show. A comment without a date is named as missing and its words are not shown. Review texts and line comments on code are not shown.
++- Block 4: each related pull request with its text, times, state and branch. Under a `Comments:` line the block shows the comments of the pull request that are dated at or before the cutoff, taken from its saved event list when that list was read completely; the line is absent when there is no comment to show. A comment without a date is named as missing and its words are not shown. Review texts and line comments on code are not shown. For each related pull request that has an entry and whose read succeeded, one line `Author: <login>` stands before its title; a deleted account gives `Author: unknown`. The author is not a field of a `prs.jsonl` line (part 8.2).
+ - Block 5: the branches that carry `issue-<N>`.
+ - Block 6: the commits on `integration` whose message carries `#<N>`. The date shown for a commit and compared with the cutoff is the committer date of the main-line (first-parent) commit that brought it into `integration`, so a commit written before the cutoff and brought in after it is left out.
+ - Block 7: the opening paragraph of section 3, the six label questions and the first three rule bullets under them (on a sign of work, on the reasons under "neither" and on the evidence for "wasted"), all word for word.
