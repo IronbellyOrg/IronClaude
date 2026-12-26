@@ -1,0 +1,93 @@
+src/superclaude/cli/eval/commands.py:1549:        log_path=paths.logs_jsonl,
+src/superclaude/cli/eval/runner.py:196:    on_harness_failure: Optional[Callable[[str, BaseException], None]] = None,
+src/superclaude/cli/eval/runner.py:210:    ``on_harness_failure``, when given, is called with the step name and
+src/superclaude/cli/eval/runner.py:228:    state = _LifecycleState(spec=spec, on_harness_failure=on_harness_failure)
+src/superclaude/cli/eval/runner.py:240:            state.record_harness_failure(step="setup", exc=exc)
+src/superclaude/cli/eval/runner.py:257:            state.record_harness_failure(step="deploy_hooks", exc=exc)
+src/superclaude/cli/eval/runner.py:286:            state.record_harness_failure(step="spawn", exc=exc)
+src/superclaude/cli/eval/runner.py:300:            state.record_harness_failure(step="inject", exc=exc)
+src/superclaude/cli/eval/runner.py:314:            state.record_harness_failure(step="observe", exc=exc)
+src/superclaude/cli/eval/runner.py:351:                state.record_harness_failure(step="assert", exc=exc)
+src/superclaude/cli/eval/runner.py:394:    harness_failure_step: Optional[str] = None
+src/superclaude/cli/eval/runner.py:395:    harness_failure_exc: Optional[BaseException] = None
+src/superclaude/cli/eval/runner.py:396:    on_harness_failure: Optional[Callable[[str, BaseException], None]] = None
+src/superclaude/cli/eval/runner.py:404:    def record_harness_failure(self, *, step: str, exc: BaseException) -> None:
+src/superclaude/cli/eval/runner.py:405:        self.harness_failure_step = step
+src/superclaude/cli/eval/runner.py:406:        self.harness_failure_exc = exc
+src/superclaude/cli/eval/runner.py:407:        if self.on_harness_failure is not None:
+src/superclaude/cli/eval/runner.py:409:                self.on_harness_failure(step, exc)
+src/superclaude/cli/eval/runner.py:428:    if state.harness_failure_exc is not None:
+src/superclaude/cli/eval/runner.py:429:        exc = state.harness_failure_exc
+src/superclaude/cli/eval/runner.py:465:    if state.harness_failure_step in {
+src/superclaude/cli/eval/runner.py:733:       ``log_path`` set, the log is written to that path on every
+src/superclaude/cli/eval/runner.py:736:       ``logs.jsonl``. Without ``log_path`` it goes to
+src/superclaude/cli/eval/runner.py:775:    EVENT_HARNESS_FAILURE: ClassVar[str] = "harness_failure"
+src/superclaude/cli/eval/runner.py:804:        log_path: Optional[Path] = None,
+src/superclaude/cli/eval/runner.py:849:        self._log_path = log_path
+src/superclaude/cli/eval/runner.py:901:        if self._log_path is not None and self._log_path.is_file():
+src/superclaude/cli/eval/runner.py:903:                log_ref = self._log_path.relative_to(self._run_dir).as_posix()
+src/superclaude/cli/eval/runner.py:905:                log_ref = str(self._log_path)
+src/superclaude/cli/eval/runner.py:970:        def on_harness_failure(step: str, exc: BaseException) -> None:
+src/superclaude/cli/eval/runner.py:1007:                    on_harness_failure=on_harness_failure,
+src/superclaude/cli/eval/runner.py:1279:        With ``log_path`` set, the events go to that path whether or not
+src/superclaude/cli/eval/runner.py:1288:        if self._log_path is not None:
+src/superclaude/cli/eval/runner.py:1290:                log.write_to(self._log_path)
+src/superclaude/cli/eval/runner.py:1302:        log_path = home_path / self.LOG_DIR_RELPATH / f"{eval_id}.jsonl"
+src/superclaude/cli/eval/runner.py:1303:        log.write_to(log_path)
+src/superclaude/cli/reflect/ensemble.py:805:        "audit_log_path": None,
+src/superclaude/cli/reflect/panel_lint.py:40:    "audit_log_path",
+src/superclaude/cli/reflect/panel_lint.py:137:    "promotion_log_path",
+src/superclaude/cli/review/decide/eval/evidence.py:113:def read_log(log_path: str | os.PathLike[str]) -> tuple[list[str], int]:
+src/superclaude/cli/review/decide/eval/evidence.py:117:        text = Path(log_path).read_text(encoding="utf-8", errors="replace")
+src/superclaude/cli/review/decide/eval/evidence.py:278:    log_path: str | os.PathLike[str],
+src/superclaude/cli/review/decide/eval/evidence.py:292:    `log_path` is the call's own proxy log (read after the proxy has stopped), `stream_path`
+src/superclaude/cli/review/decide/eval/evidence.py:308:    served_lines, alias_lines = read_log(log_path)
+src/superclaude/cli/review/decide/eval/runner_supervisor.py:674:                log_path=adir / "proxy.log",
+src/superclaude/cli/review/grader_eval/validity.py:43:def expected_alias_line(log_path: Path | str, requested: str, launched: str) -> bool:
+src/superclaude/cli/review/grader_eval/validity.py:48:    count = evidence.read_log(log_path)[1]
+src/superclaude/cli/review/grader_eval/validity.py:52:        Path(log_path).read_text(encoding="utf-8", errors="replace")
+src/superclaude/cli/review/grader_eval/validity.py:57:def accepted_synonym(log_path: Path | str, requested: str) -> bool:
+src/superclaude/cli/review/grader_eval/validity.py:59:    served = evidence.read_log(log_path)[0]
+src/superclaude/cli/review/grader_eval/validity.py:73:        requested, log = kwargs["requested_model"], kwargs["log_path"]
+src/superclaude/cli/review/handoff/eval/cases.py:49:    log_path: Path
+src/superclaude/cli/review/handoff/eval/cases.py:336:    log_path, key_path = root / case_id / "log.jsonl", root / case_id / "key.json"
+src/superclaude/cli/review/handoff/eval/cases.py:339:    atomic_write(log_path, log_data)
+src/superclaude/cli/review/handoff/eval/cases.py:342:    return Case(case_id, log_path, key_path, digest)
+src/superclaude/cli/review/handoff/eval/runner.py:1113:                log_path=adir / "proxy.log",
+src/superclaude/cli/review/handoff/eval/score.py:319:    capture: evidence.Capture, log_path: Path | str
+src/superclaude/cli/review/handoff/eval/score.py:331:    served, _ = evidence.read_log(log_path)
+src/superclaude/cli/review/handoff/eval/score.py:349:    capture: evidence.Capture, log_path: Path | str
+src/superclaude/cli/review/handoff/eval/score.py:355:    served, _ = evidence.read_log(log_path)
+src/superclaude/cli/review/handoff/eval/score.py:440:def quota_hit(stream_path: Path | str, log_path: Path | str) -> bool:
+src/superclaude/cli/review/handoff/eval/score.py:444:        log = Path(log_path).read_text(encoding="utf-8", errors="replace")
+src/superclaude/cli/swarm/commands.py:3555:def _dump_log_file(log_path: Path, lines_tail: Optional[int]) -> int:
+src/superclaude/cli/swarm/commands.py:3556:    """Load ``log_path`` once and echo it on stdout. Returns exit code.
+src/superclaude/cli/swarm/commands.py:3563:        text = log_path.read_text(encoding="utf-8")
+src/superclaude/cli/swarm/commands.py:3566:            f"swarm logs: cannot read {log_path}: {exc}",
+src/superclaude/cli/swarm/commands.py:3583:    log_path: Path,
+src/superclaude/cli/swarm/commands.py:3589:    """Tail ``log_path`` for appended lines until terminal or interrupted.
+src/superclaude/cli/swarm/commands.py:3603:    if not log_path.is_file():
+src/superclaude/cli/swarm/commands.py:3605:            f"swarm logs: log file not found: {log_path}",
+src/superclaude/cli/swarm/commands.py:3613:        existing = log_path.read_text(encoding="utf-8")
+src/superclaude/cli/swarm/commands.py:3616:            f"swarm logs: cannot read {log_path}: {exc}",
+src/superclaude/cli/swarm/commands.py:3642:                _drain_appended(log_path, last_pos)
+src/superclaude/cli/swarm/commands.py:3652:                size = log_path.stat().st_size
+src/superclaude/cli/swarm/commands.py:3657:                    f"swarm logs: log file vanished mid-follow: {log_path}",
+src/superclaude/cli/swarm/commands.py:3669:                last_pos = _drain_appended(log_path, last_pos)
+src/superclaude/cli/swarm/commands.py:3678:def _drain_appended(log_path: Path, start_pos: int) -> int:
+src/superclaude/cli/swarm/commands.py:3688:        with open(log_path, "rb") as fh:
+src/superclaude/cli/swarm/commands.py:3919:    log_path = output_path / log_filename
+src/superclaude/cli/swarm/commands.py:3924:            log_path,
+src/superclaude/cli/swarm/commands.py:3931:    if not log_path.is_file():
+src/superclaude/cli/swarm/commands.py:3933:            f"swarm logs: log file not found: {log_path}",
+src/superclaude/cli/swarm/commands.py:3938:    exit_code = _dump_log_file(log_path, lines_tail)
+src/superclaude/pr_submit/recovery.py:45:def resume(run_log_path) -> dict:
+src/superclaude/pr_submit/recovery.py:49:    path = Path(run_log_path)
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:60:| `audit_log_path` | string | Absolute path to the audit log (files read, searches made, checking results, decisions) |
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:318:| `run_log_path` | string | The authoritative `monitor-run-<PR>.jsonl`. |
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:323:A `--frozen-head` run reports `status` and `run_log_path` like any other run, and `frozen_head` is `true`. With verified findings it ends `proposed`, and the report says the head is frozen and the fixes belong elsewhere, never "fix these? y/n". `push_count`, `reply_count` and `applied_edits` are 0. The findings are read from the run log events `finding_verified` and `route_decision` at `run_log_path`, not from this block.
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:735:audit_log_path: <abs path>
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:888:promotion_log_path: <abs path> | null      # always set when Wave 7 ran
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:1008:| **CI (`make reflect-eval` / `make reflect-eval-quick`)** | grader.py | All fields under "Per-task verdict array" + `status` + `evidence_validator_ran` + `audit_log_path` | Used to score the 6 grading dimensions in §12.1 and assert per-iteration `grading.json` thresholds. |
+src/superclaude/skills/sc-task-protocol/SKILL.md:273:- **Diagnostic artifacts**: troubleshoot `report_path` (REPORT.md), `audit_log_path` (audit.log), and any additional diagnostic artifacts emitted by the backend
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:72:| `audit_log_path` | string | Absolute path to `audit.log` |
