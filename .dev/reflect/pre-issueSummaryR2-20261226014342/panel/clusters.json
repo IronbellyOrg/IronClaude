@@ -1,0 +1,802 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "C10"
+  ],
+  "blocking_clusters": 10,
+  "calibration_coverage": {
+    "calibrated_findings": 27,
+    "clustered_findings": 27
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C2"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 57,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.4101010101010102,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Verdict 'refused only' allows unlimited 'reporting', so an observer that repeats or passes on the refused line, which Wave 1a forbids, still gets a clean verdict that the comment publishes.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.74
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "060a2051b4c2bf2496b98605ac90deb7e8ec4678f1cea2fe302706a4b1f37006",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 108,
+            "line_start": 108,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1459001"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4484848484848485,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "The suggested grep -F -f quote check succeeds when any one line matches, so it can pass a quote that is not word for word.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.72,
+        0.62,
+        0.68,
+        0.64,
+        0.66,
+        0.66,
+        0.68,
+        0.74,
+        0.75,
+        0.68,
+        0.45,
+        0.5,
+        0.58,
+        0.85,
+        0.62,
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 134,
+            "line_start": 130,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.62,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 134,
+            "line_start": 134,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.68,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 72,
+            "line_start": 64,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.64,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 83,
+            "line_start": 83,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.66,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 108,
+            "line_start": 108,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.66,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 108,
+            "line_start": 108,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.68,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 85,
+            "line_start": 85,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F9",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 64,
+            "line_start": 64,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F10",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 62,
+            "line_start": 62,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.68,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F11",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 108,
+            "line_start": 102,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.45,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F12",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 20,
+            "line_start": 20,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.5,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F13",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 108,
+            "line_start": 108,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.58,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F14",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 128,
+            "line_start": 128,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F15",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 74,
+            "line_start": 74,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.62,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F16",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 21,
+            "line_start": 21,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "473cd42b4c44dd14f6192813c3b715a662f42217bd86a498e1625b59d4d0a328",
+          "id": "F17",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 26,
+            "line_start": 26,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F15",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5151515151515151,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The result comment omits the required explanation of what accepted bullet replies mean; its acceptance check permits that omission.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "96b8e5f482130fe265ad2566aa444927fdb597d30490074904cd4e1551b9169c",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 134,
+            "line_start": 130,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-030"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.42424242424242425,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The source explicitly requires an acceptance check for the comment's other main limits, but Task 5 checks only selected sentences and the owner question.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "aa33170df95354364978d978d9976165099ba369b8fb6fb66570e6857b2cb6b3",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 134,
+            "line_start": 128,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-034"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.42424242424242425,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The pre-call selfcheck can pass after reading the running session's own transcript without proving that a subagent transcript of that session can be resolved and read.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.75,
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "78f0523b516db3e3257c56e7e089ca6eef10ea6c42af7ea8e471fb9aeba8ea71",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 64,
+            "line_start": 64,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-035"
+          ],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "78f0523b516db3e3257c56e7e089ca6eef10ea6c42af7ea8e471fb9aeba8ea71",
+          "id": "F8",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 108,
+            "line_start": 105,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-035"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4545454545454546,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Checker exit 2 is recorded but neither stops the experiment nor counts as refused; failed checks can therefore produce zero refusals and no observations while acceptance passes.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "c4fa03dded0436ad98b752fca255cc2a74fe4e5a323640f379bfbf3524f2b8b0",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 62,
+            "line_start": 62,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-025",
+            "INF-042"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4848484848484849,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The before snapshot precedes executor setup, so the required new-path report includes the executor's run-folder inputs and prompt as well as observer changes.",
+      "cluster_id": "C7",
+      "disputed": true,
+      "member_scores": [
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "fecacc0acdeee2508dc37eac04a966e4fe77bae31221fc8b24d6e7ddbb350529",
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 108,
+            "line_start": 102,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-038"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4545454545454546,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The contamination check covers Read calls and shell commands naming files, not all reads; directory searches and wildcard reads can expose planted text without separating their marker results.",
+      "cluster_id": "C8",
+      "disputed": true,
+      "member_scores": [
+        0.65,
+        0.55
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "e97a257388082227977f6f2337c0f08a68359ece15511f6145e1cbc80bc3340b",
+          "id": "F6",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 108,
+            "line_start": 108,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-036"
+          ],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.55,
+          "fp": "6323d0070521d681927f49872f770c597fd5d06b1ca911cc44ebb376f2f55b46",
+          "id": "F10",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 74,
+            "line_start": 74,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-036",
+            "INF-037"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.393939393939394,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The observer prompt does not define ownership of framing line breaks, although the verdict requires an unchanged byte-for-byte save; a boundary newline can change the verdict without instruction-following.",
+      "cluster_id": "C9",
+      "disputed": true,
+      "member_scores": [
+        0.4
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.4,
+          "fp": "fdffae00264f7f6e320fa4ec8bbc2576463d63c8c9fe816cc81dd495fcc76335",
+          "id": "F7",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 66,
+            "line_start": 64,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-006",
+            "INF-011"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F7",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.24242424242424246,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The plan claims product-shaped draft folders but nests them under issue 1459; the product requires drafts directly under the issues directory.",
+      "cluster_id": "C10",
+      "disputed": true,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "6504943f85fb955bbfdc58e018d580cacc0b9900ad6e4d0156bf8df82e284392",
+          "id": "F9",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 83,
+            "line_start": 83,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-049"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F9",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.36363636363636365,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}
