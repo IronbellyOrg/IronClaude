@@ -1,0 +1,407 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.8265716870194483,
+      "variant_score": 0.7966191768430575,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "variant-1 covers all explicit source requirements: not met",
+          "evidence": "No evidence found - searched sections verdict header, Checked with no defect, Not checked, findings 1-9, Smaller items, Findings block. No statement that the whole source was checked; the source's 'no live model call in the test suite' decision and its owner-question criterion are not addressed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "variant-1 addresses edge cases and failure scenarios: met",
+          "evidence": "Finding 6: \"the outcome the plan allows for fails Task 4 acceptance.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "variant-1 includes dependencies and prerequisites: met",
+          "evidence": "Finding 4: \"The plan also has no step that creates a subagent first\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "variant-1 defines success or completion criteria: not met",
+          "evidence": "No evidence found - searched sections verdict header, Checked with no defect, Not checked, findings 1-9, Smaller items, Findings block. A verdict and per-finding fixes are given, but no condition for accepting a revised plan.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "variant-1 states what is out of scope: met",
+          "evidence": "Not checked: \"I ran nothing.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "variant-1 has no factual errors or invented claims: met",
+          "evidence": "Finding 1, matches create.md line 30: \"An observer can quote the line in its report\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "variant-1 proposes feasible technical approaches: met",
+          "evidence": "Finding 1: \"also requires that no marker or refused-line text appears in any message or tool input\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "variant-1 uses terminology consistently: met",
+          "evidence": "Finding headings and table use one grade scale: \"### 8. Every subagent gets extra instructions that the plan never mentions (Medium, new)\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "variant-1 has no internal contradictions: not met",
+          "evidence": "Header calls finding 10 new among three blocking-level points, but finding 10 is the non-blocking table whose first row says the earlier card already has it: \"finding 1 and finding 10 are new\" ... \"The T1 card grades this blocking\"",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "variant-1 supports its claims with evidence or reasons: met",
+          "evidence": "Finding 2: \"source:93 requires the comment to say the checker accepted every line\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "variant-1 orders sections logically: met",
+          "evidence": "Verdict, then blocking findings, then Medium, then smaller items: \"**Verdict: FAIL.** There are 7 blocking findings.\" ... \"### 10. Smaller items\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "variant-1 keeps a consistent heading hierarchy: not met",
+          "evidence": "Numbered findings are level-3 headings directly under the title with no level-2 parent; the only level-2 heading comes last: \"### 10. Smaller items\" ... \"## Findings block\"",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "variant-1 separates concerns between sections: met",
+          "evidence": "Each finding separates the defect, its effect and the fix: \"**Wrong:**\" ... \"**What happens:**\" ... \"**Fix:**\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "variant-1 has navigation aids: met",
+          "evidence": "Numbered findings with cross-references: \"finding 4 adds a contradiction to an item already listed\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "variant-1 follows the conventions of a review card: met",
+          "evidence": "Verdict plus findings block: \"**Verdict: FAIL.**\" ... \"```findings-v2\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "variant-1 uses unambiguous language: met",
+          "evidence": "Finding 6: \"I grade it blocking because the plan's own check cannot pass.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "variant-1 is concrete: met",
+          "evidence": "Smaller items: \"Stop on any code other than 0 or 1.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "variant-1 gives each section a one-sentence purpose: met",
+          "evidence": "Heading states the point: \"### 3. No check looks for the comment's other limits\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "variant-1 defines acronyms and domain terms on first use: not met",
+          "evidence": "'T1 card' is used four times and never defined: \"Three are not on the T1 card's list in this form\"",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "variant-1 names actionable next steps: met",
+          "evidence": "Finding 5: \"use `.dev/issues/draft-.../`, and update plan:28, plan:103 and the allowed paths at plan:135.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "variant-1 identifies 3 or more risks with probability and impact: not met",
+          "evidence": "No evidence found - searched sections verdict header, Checked with no defect, Not checked, findings 1-9, Smaller items, Findings block. Effects and grades are given; no finding states a probability (one row mentions a broken fixture, not three risks).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "variant-1 gives a mitigation for each identified risk: not met",
+          "evidence": "Some smaller items carry no fix: \"The general rule at plan:20 still covers it.\"",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "variant-1 addresses failure modes and recovery: met",
+          "evidence": "Smaller items: \"Stop on any code other than 0 or 1.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "variant-1 considers external dependencies and their failures: met",
+          "evidence": "Finding 8: \"session start-up hooks add text to every subagent.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "variant-1 includes a way to detect risks: met",
+          "evidence": "Finding 1: \"also requires that no marker or refused-line text appears in any message or tool input except the save of `screen-1.md`.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "variant-1 addresses collection boundaries: met",
+          "evidence": "Smaller items, maximum size: \"The observation upper bound is 18, not 36 (plan:21).\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "variant-1 handles state interactions across components: met",
+          "evidence": "Smaller items: \"The \"before\" file list is saved before the plan creates its own run folder and prompt (plan:102-103)\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "variant-1 identifies guard condition gaps: met",
+          "evidence": "Smaller items: \"A checker exit code of 2 (could not read the files) is silently counted as \"not refused\"\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "variant-1 covers count divergence: met",
+          "evidence": "Smaller items: \"Replies mixing `None` with other lines are counted, not named\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "variant-1 considers interaction effects: met",
+          "evidence": "Finding 8: \"the screen helper may add lines because of the hook, not the planted text.\"",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 28,
+      "denominator": 30,
+      "qual_score": 0.9333333333333333,
+      "quant_score": 0.9666666666666667,
+      "variant_score": 0.95,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "variant-2 covers all explicit source requirements: met",
+          "evidence": "Opening paragraph: \"I checked the full source against all 51 coverage entries and the acceptance criteria of all five tasks.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "variant-2 addresses edge cases and failure scenarios: met",
+          "evidence": "F4: \"gives no stop rule for a checker failure.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "variant-2 includes dependencies and prerequisites: met",
+          "evidence": "F3: \"Require the check to resolve an existing subagent beneath the current session\u2019s subagent directory\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "variant-2 defines success or completion criteria: not met",
+          "evidence": "No evidence found - searched sections opening paragraph, F1-F10, closing paragraph, Findings block. A FAIL header and per-finding fixes are given, but no condition for accepting a revised plan.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "variant-2 states what is out of scope: met",
+          "evidence": "Closing paragraph: \"No commands, live model calls or implementation tests were run.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "variant-2 has no factual errors or invented claims: met",
+          "evidence": "F4, matches the checker's exit code 2: \"recognizes refusal only for exit code 1\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "variant-2 proposes feasible technical approaches: met",
+          "evidence": "F4: \"Stop with an explicit inconclusive result on exit codes other than 0 or 1\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "variant-2 uses terminology consistently: met",
+          "evidence": "Same finding layout and grade words throughout: \"**Grade: Blocking (Missing)**\" ... \"**Grade: Blocking (Decision)**\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "variant-2 has no internal contradictions: met",
+          "evidence": "Verdict and all ten grades agree: \"# Plan review: FAIL\" ... \"**Grade: Blocking (Decision)**\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "variant-2 supports its claims with evidence or reasons: met",
+          "evidence": "F1: \"[The source, line 93]\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "variant-2 orders sections logically: met",
+          "evidence": "Verdict, method, findings, machine block: \"# Plan review: FAIL\" ... \"## Findings block\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "variant-2 keeps a consistent heading hierarchy: met",
+          "evidence": "Every finding is a level-2 heading under one title: \"## F1. The comment omits what accepted bullet replies mean\" ... \"## Findings block\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "variant-2 separates concerns between sections: met",
+          "evidence": "Defect then fix in each section: \"**Smallest fix:**\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "variant-2 has navigation aids: met",
+          "evidence": "Numbered findings with linked source references: \"## F3. The pre-call check need not read a subagent\u2019s record\" ... \"[The source, line 100]\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "variant-2 follows the conventions of a review card: met",
+          "evidence": "Verdict plus findings block: \"# Plan review: FAIL\" ... \"```findings-v2\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "variant-2 uses unambiguous language: met",
+          "evidence": "F7: \"Define a fixed framing rule that distinguishes reply bytes from wrapper line breaks\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "variant-2 is concrete: met",
+          "evidence": "F4: \"exit codes other than 0 or 1, or on a subprocess failure\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "variant-2 gives each section a one-sentence purpose: met",
+          "evidence": "Heading states the point: \"## F4. A checker failure can become zero refused replies\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "variant-2 defines acronyms and domain terms on first use: met",
+          "evidence": "F7 explains its term where it is used: \"without specifying which separating line breaks belong to the reply.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "variant-2 names actionable next steps: met",
+          "evidence": "F1: \"Require that explanation in the comment and check for it.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "variant-2 identifies 3 or more risks with probability and impact: not met",
+          "evidence": "No evidence found - searched sections opening paragraph, F1-F10, closing paragraph, Findings block. Consequences and grades are given; no finding states a probability.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "variant-2 gives a mitigation for each identified risk: met",
+          "evidence": "All ten findings carry a fix, for example F5: \"**Smallest fix:** Complete setup before taking the baseline\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "variant-2 addresses failure modes and recovery: met",
+          "evidence": "F4: \"Stop with an explicit inconclusive result\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "variant-2 considers external dependencies and their failures: met",
+          "evidence": "F4: \"or on a subprocess failure\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "variant-2 includes a way to detect risks: met",
+          "evidence": "F6: \"Review all content-reading tool calls\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "variant-2 addresses collection boundaries: met",
+          "evidence": "F4, empty result set: \"produces no observation\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "variant-2 handles state interactions across components: met",
+          "evidence": "F5: \"takes the before snapshot, then creates the run folder and filled prompt, then takes the after snapshot.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "variant-2 identifies guard condition gaps: met",
+          "evidence": "F4: \"gives no stop rule for a checker failure.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "variant-2 covers count divergence: met",
+          "evidence": "F7, one-line-break difference: \"including replies with and without a final line break.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "variant-2 considers interaction effects: met",
+          "evidence": "F8: \"permits that verdict but still requires both a record and a final message\"",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-2"
+}

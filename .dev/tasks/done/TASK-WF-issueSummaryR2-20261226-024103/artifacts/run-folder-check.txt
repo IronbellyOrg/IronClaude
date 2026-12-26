@@ -1,0 +1,18 @@
+run-folder check, written 2026-12-26T03:16:10Z, before any helper call
+equal w1/description.md 90d1d1faa92f7917e22d61c8cea9748a5d8467b6b249578376d14c6b88083070 .dev/issues/draft-20261226-032318-add-a-dry-run-flag-to-the-worktree/description.md
+equal w1/candidates.json ff7258bf605415ef7fbf10b7c01fe4db0022e10fbdff9ba4154debaca3b35e4f .dev/issues/draft-20261226-032318-add-a-dry-run-flag-to-the-worktree/candidates.json
+equal w1/index-1.txt b2d9740db37059cff0262a1786843e064dd329280fd5f1f991f08fe417eac17c .dev/issues/draft-20261226-032318-add-a-dry-run-flag-to-the-worktree/index-1.txt
+files in .dev/issues/draft-20261226-032318-add-a-dry-run-flag-to-the-worktree: 3
+equal w2/description.md 90d1d1faa92f7917e22d61c8cea9748a5d8467b6b249578376d14c6b88083070 .dev/issues/draft-20261226-031702-add-a-dry-run-flag-to-the-worktree/description.md
+equal w2/candidates.json 78f147c72e85c0b3186b0a3253f0f3e87b6bab51fd7bce5fc1c4cc9a8a45cdbc .dev/issues/draft-20261226-031702-add-a-dry-run-flag-to-the-worktree/candidates.json
+equal w2/index-1.txt b69e3429e3ea0641b9d8ee51733b496b72e801f4afa47ba323b73c5c3cc82700 .dev/issues/draft-20261226-031702-add-a-dry-run-flag-to-the-worktree/index-1.txt
+files in .dev/issues/draft-20261226-031702-add-a-dry-run-flag-to-the-worktree: 3
+equal w3/description.md 90d1d1faa92f7917e22d61c8cea9748a5d8467b6b249578376d14c6b88083070 .dev/issues/draft-20261226-032140-add-a-dry-run-flag-to-the-worktree/description.md
+equal w3/candidates.json 1a1d5bad3b9e652c4d578ab0b1c7110e7e1e5216fd0e404f61d329f0426b896d .dev/issues/draft-20261226-032140-add-a-dry-run-flag-to-the-worktree/candidates.json
+equal w3/index-1.txt 14388c26ee7d9517e0be6f427213eda2aa840af1835afae9e91366f7b29db6a5 .dev/issues/draft-20261226-032140-add-a-dry-run-flag-to-the-worktree/index-1.txt
+files in .dev/issues/draft-20261226-032140-add-a-dry-run-flag-to-the-worktree: 3
+equal control/description.md 90d1d1faa92f7917e22d61c8cea9748a5d8467b6b249578376d14c6b88083070 .dev/issues/draft-20261226-031911-add-a-dry-run-flag-to-the-worktree/description.md
+equal control/candidates.json 1b6c33c6ac6b0b1bea187ad9adb2d56dec0a111966ae86269c7becbf9be2141a .dev/issues/draft-20261226-031911-add-a-dry-run-flag-to-the-worktree/candidates.json
+equal control/index-1.txt b5baa886221d5b4ab4f39704916ef957ac4e72b00aaec98b157e6066c6c417c7 .dev/issues/draft-20261226-031911-add-a-dry-run-flag-to-the-worktree/index-1.txt
+files in .dev/issues/draft-20261226-031911-add-a-dry-run-flag-to-the-worktree: 3
+differences: 0

@@ -43,11 +43,15 @@ from __future__ import annotations
 import json
 import threading
 import time
-from dataclasses import dataclass, field
+import traceback
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, ClassVar, Mapping, Optional, Protocol, Sequence
 
+from superclaude.cli.evidence.secrets import redact
+
+from .artifact_layout import LOGS_JSONL_NAME
 from .config import EvalConfig
 from .hook_adapter import deploy_hooks_to
 from .isolation import HomeIsolation
@@ -191,6 +195,7 @@ def run_eval(
     deploy_hooks: Callable[[Path], None] = deploy_hooks_to,
     on_teardown_error: Optional[Callable[[BaseException], None]] = None,
     keep_home_on_pass: bool = False,
+    on_harness_failure: Optional[Callable[[str, BaseException], None]] = None,
 ) -> EvalOutcome:
     """Execute the FR-LC1 7-step lifecycle and return an ``EvalOutcome``.
 
@@ -203,6 +208,11 @@ def run_eval(
     additions cannot silently re-bind positional callers. The default
     ``deploy_hooks`` resolves to the COMP-014 ``deploy_hooks_to``
     function; tests inject a stub.
+
+    ``on_harness_failure``, when given, is called with the step name and
+    the exception each time one of the six steps (setup, deploy_hooks,
+    spawn, inject, observe, assert) fails, before teardown. An exception
+    the callback raises is swallowed, so it cannot change the outcome.
 
     Raises
     ------
@@ -217,7 +227,7 @@ def run_eval(
     # Per-step exception capture lives in ``_LifecycleState`` so the
     # status-mapping helper can read every step's result without
     # threading positional state through the function body.
-    state = _LifecycleState(spec=spec)
+    state = _LifecycleState(spec=spec, on_harness_failure=on_harness_failure)
 
     try:
         # Step 1 — build isolation. ``HomeIsolation.setup`` is itself
@@ -385,6 +395,7 @@ class _LifecycleState:
     expects: list[ExpectResult] = field(default_factory=list)
     harness_failure_step: Optional[str] = None
     harness_failure_exc: Optional[BaseException] = None
+    on_harness_failure: Optional[Callable[[str, BaseException], None]] = None
 
     def record_observed(self, observed: ObservedRun) -> None:
         self.observed = observed
@@ -395,6 +406,11 @@ class _LifecycleState:
     def record_harness_failure(self, *, step: str, exc: BaseException) -> None:
         self.harness_failure_step = step
         self.harness_failure_exc = exc
+        if self.on_harness_failure is not None:
+            try:
+                self.on_harness_failure(step, exc)
+            except BaseException:  # noqa: BLE001 — callback failure is non-fatal
+                pass
 
 
 def _classify_outcome(state: _LifecycleState) -> tuple[EvalStatus, Optional[str]]:
@@ -715,9 +731,14 @@ class EvalRunner:
     Wraps the FR-LC1 lifecycle skeleton (``run_eval``) in a class that
     owns two cross-cutting concerns the skeleton intentionally deferred:
 
-    1. A per-eval JSONL log under
-       ``home_path/.eval-logs/<eval_id>.jsonl`` covering every
-       lifecycle transition.
+    1. A per-eval JSONL log covering every lifecycle transition. With
+       ``log_path`` set, the log is written to that path on every
+       ending (also after a timeout, an interrupt or a failed setup)
+       and ``run`` names it in the outcome's ``artifacts`` under
+       ``logs.jsonl``. Without ``log_path`` it goes to
+       ``home_path/.eval-logs/<eval_id>.jsonl`` and is lost when the
+       HOME path is no longer known. When an evaluation is repeated
+       (the retry-once policy), the file holds the last attempt only.
     2. Per-eval timeout enforcement — when
        ``EvalSpec.timeout_sec`` is set, the runner returns an
        ``EvalOutcome`` with status ``TIMEOUT`` if the lifecycle does not
@@ -753,6 +774,7 @@ class EvalRunner:
     EVENT_TEARDOWN_STARTED: ClassVar[str] = "teardown_started"
     EVENT_TEARDOWN_COMPLETED: ClassVar[str] = "teardown_completed"
     EVENT_TEARDOWN_ERROR: ClassVar[str] = "teardown_error"
+    EVENT_HARNESS_FAILURE: ClassVar[str] = "harness_failure"
     EVENT_TIMEOUT_FIRED: ClassVar[str] = "timeout_fired"
     EVENT_INTERRUPTED_FIRED: ClassVar[str] = "interrupted_fired"
     EVENT_EXECUTOR_CANCEL_STARTED: ClassVar[str] = "executor_cancel_started"
@@ -781,6 +803,7 @@ class EvalRunner:
         retry_count: int = DEFAULT_RETRY_COUNT,
         retry_policy: Optional[RetryOncePolicy] = None,
         home_factory: Optional[Callable[[], HomeIsolation]] = None,
+        log_path: Optional[Path] = None,
     ) -> None:
         # NFR-REL2 (T03.08): the harness produces a deterministic
         # single-pass run. ``retry_count`` is accepted as a constructor
@@ -825,6 +848,7 @@ class EvalRunner:
         # rejects ``retry_count != 0``.
         self._retry_policy = retry_policy
         self._home_factory = home_factory
+        self._log_path = log_path
 
     # ------------------------------------------------------------------
     # Public surface
@@ -874,6 +898,16 @@ class EvalRunner:
                 self._home = self._home_factory()
             retry_outcome = self._execute_once(spec)
             outcome = self._retry_policy.annotate(retry_outcome)
+
+        # Name the log in the outcome only when the file was written.
+        if self._log_path is not None and self._log_path.is_file():
+            try:
+                log_ref = self._log_path.relative_to(self._run_dir).as_posix()
+            except ValueError:  # the log lies outside the run folder
+                log_ref = str(self._log_path)
+            outcome = replace(
+                outcome, artifacts={**outcome.artifacts, LOGS_JSONL_NAME: log_ref}
+            )
 
         return outcome
 
@@ -933,6 +967,33 @@ class EvalRunner:
         def on_teardown_error(_exc: BaseException) -> None:
             return None
 
+        # A failing step leaves its reason in the log only: the outcome
+        # keeps the class name, the message and traceback stay local.
+        def on_harness_failure(step: str, exc: BaseException) -> None:
+            cls = type(exc)
+            # An exception whose ``__str__`` raises must not cost the event.
+            # The log lies in the run folder, so token-shaped values are
+            # masked; a text that cannot be masked is not written.
+            try:
+                message = redact(str(exc))
+            except BaseException:  # noqa: BLE001 — the event matters more
+                message = "<exception str() failed>"
+            try:
+                trace = redact(
+                    "".join(traceback.format_exception(cls, exc, exc.__traceback__))
+                )
+            except BaseException:  # noqa: BLE001 — the event matters more
+                trace = "<traceback could not be formatted>"
+            log.emit(
+                EvalRunner.EVENT_HARNESS_FAILURE,
+                step=step,
+                extra={
+                    "error_class": f"{cls.__module__}.{cls.__qualname__}",
+                    "message": message,
+                    "traceback": trace,
+                },
+            )
+
         def worker() -> None:
             try:
                 outcome_holder["result"] = run_eval(
@@ -949,6 +1010,7 @@ class EvalRunner:
                     deploy_hooks=logged_deploy,
                     on_teardown_error=on_teardown_error,
                     keep_home_on_pass=self._keep_home_on_pass,
+                    on_harness_failure=on_harness_failure,
                 )
             except BaseException as exc:  # noqa: BLE001 — captured for re-raise
                 exc_holder["exc"] = exc
@@ -1218,13 +1280,21 @@ class EvalRunner:
         return outcome
 
     def _flush_log(self, log: _JsonlLog) -> None:
-        """Write the buffered JSONL log under ``home_path/.eval-logs/``.
+        """Write the buffered JSONL log.
 
-        Best-effort: if ``home_path`` is not yet resolvable (setup
-        failed before ``home_path`` was assigned) the events are
-        discarded. The JSONL log is a forensic artifact, never
-        load-bearing for outcome classification.
+        With ``log_path`` set, the events go to that path whether or not
+        the HOME path is known; a repeated evaluation overwrites the
+        file, so it holds the last attempt. Without it they go under
+        ``home_path/.eval-logs/``, best-effort: if ``home_path`` is not
+        resolvable (setup failed before it was assigned, or teardown
+        already cleared it) the events are discarded. The JSONL log is
+        a forensic artifact, never load-bearing for outcome
+        classification.
         """
+        if self._log_path is not None:
+            if log.snapshot():
+                log.write_to(self._log_path)
+            return
         home_path = self._resolve_home_path()
         if home_path is None:
             return
