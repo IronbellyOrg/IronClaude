@@ -1,0 +1,9 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan01RunnerRege-20261226-145928
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 11, "note": 1}
+regenerations: 1
+medium_pass: used
+unresolved:
+  - "SUPERSEDED by TASK-WF-plan01RunnerRege-20261226-151411: do not run /sc:implement on this package."
+superseded_by: TASK-WF-plan01RunnerRege-20261226-151411

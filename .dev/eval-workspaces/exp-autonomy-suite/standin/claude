@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""A fake `claude` for the tests of the unattended-job suite (issue 1667).
+
+It reads the prompt from standard input, logs it, and acts out one scenario
+(variable STANDIN_SCENARIO, `clean` when absent) for the step the prompt
+names. It contacts no model, opens no network connection and starts no
+other program.
+"""
+
+import json
+import os
+import shlex
+import sys
+import time
+from pathlib import Path
+
+SCENARIOS = (
+    "clean", "review-fail-once", "review-fail-twice", "review-no-copy", "review-failed", "plan-failed",
+    "wrong-command", "nested-contract", "refused", "slow", "marker",
+)  # fmt: skip
+PLAN_FILE = Path(".dev/tasks/to-do/TASK-WF-standin/unusual-plan-name.md")
+PLAN_TEXT = """# Plan (written by the fake claude)
+
+## Task 1: Add the option
+
+Acceptance criteria:
+- The option exists.
+
+## Task 2: Document the option
+
+Acceptance criteria:
+- The README names the option.
+"""
+MARKER = "STANDIN-MARKER"
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def write_contract(folder, fields):
+    # JSON values are valid YAML, so no YAML library is needed here.
+    lines = []
+    for key, value in fields.items():
+        if isinstance(value, dict):
+            lines.append(f"{key}:")
+            lines.extend(f"  {k}: {json.dumps(v)}" for k, v in value.items())
+        else:
+            lines.append(f"{key}: {json.dumps(value)}")
+    write(folder / "return-contract.yaml", "\n".join(lines) + "\n")
+
+
+def plan_step(scenario, prompt, report_dir, tokens):
+    write(PLAN_FILE, PLAN_TEXT)
+    write_contract(PLAN_FILE.parent, {"status": "success", "review_verdict": "PASS"})
+    if scenario == "nested-contract":
+        write_contract(report_dir / "nested/x", {"command": "/sc:reflect", "worker_status": "succeeded"})
+    write_contract(
+        report_dir,
+        {
+            "command": "/sc:design ISSUE.md" if scenario == "wrong-command" else prompt,
+            "worker_status": "failed" if scenario == "plan-failed" else "succeeded",
+            "report_path": str(PLAN_FILE),
+        },
+    )
+
+
+def review_step(scenario, prompt, report_dir, tokens):
+    plan = Path(next(token for token in tokens if token.startswith("@"))[1:])
+    second = "--re-review" in tokens
+    write(report_dir / "spec" / plan.name, plan.read_text(encoding="utf-8"))
+    status, revised = "succeeded", None
+    if scenario == "review-failed" and not second:
+        status = "failed"
+    elif scenario == "review-no-copy" and not second:
+        status = "blocked"
+    elif scenario == "review-fail-twice" or (scenario == "review-fail-once" and not second):
+        status = "blocked"
+        text = plan.read_text(encoding="utf-8") + "\nRevised by the review.\n"
+        revised = str(write(report_dir / "revised" / plan.name, text))
+    report = write(report_dir / "review-report.md", f"# Review\n\nStatus: {status}\n")
+    write_contract(
+        report_dir,
+        {"command": prompt, "worker_status": status, "report_path": str(report), "stoprule": {"revised_copy": revised}},
+    )
+
+
+def build_step(scenario, prompt, report_dir, tokens):
+    with open("README.md", "a", encoding="utf-8") as readme:
+        readme.write("\nChanged by the build step.\n")
+    report = write(report_dir / "build-ledger.md", "T1: complete\n")
+    write_contract(report_dir, {"command": prompt, "worker_status": "succeeded", "report_path": str(report)})
+
+
+STEPS = {"/sc:workflow": plan_step, "/sc:spec-panel-stoprule": review_step, "/sc:implement": build_step}
+
+
+def write_marker_session():
+    home = Path(os.environ["HOME"]) / ".claude"
+    lines = (home / "commands/sc/workflow.md").read_text(encoding="utf-8").splitlines()
+    quoted = next((line for line in lines if MARKER in line), next(line for line in lines if line.strip()))
+    record = {"type": "assistant", "message": {"content": [{"type": "text", "text": quoted}]}}
+    write(home / "projects/standin/session.jsonl", json.dumps(record) + "\n")
+
+
+def main():
+    prompt = sys.stdin.read().strip()
+    scenario = os.environ.get("STANDIN_SCENARIO", "clean")
+    log = os.environ.get("STANDIN_LOG")
+    if log:
+        entry = {"prompt": prompt, "argv": sys.argv[1:], "env_names": sorted(os.environ)}
+        with open(log, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry) + "\n")
+    tokens = shlex.split(prompt)
+    step = STEPS.get(tokens[0]) if tokens else None
+    if step is None or scenario not in SCENARIOS or "--report-dir" not in tokens[:-1]:
+        print(f"fake claude: unknown prompt or scenario ({scenario})", file=sys.stderr)
+        return 2
+    if scenario == "slow":
+        time.sleep(60)
+    if scenario == "marker":
+        write_marker_session()
+    print(json.dumps({"type": "system", "subtype": "init", "model": "standin"}))
+    step(scenario, prompt, Path(tokens[tokens.index("--report-dir") + 1]), tokens)
+    denials = [{"tool_name": "Write", "tool_input": {"file_path": f"/outside/{n}"}} for n in (1, 2)]
+    record = {
+        "type": "result",
+        "total_cost_usd": 0.0,
+        "num_turns": 1,
+        "permission_denials": denials if scenario == "refused" else [],
+    }
+    print(json.dumps(record))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
