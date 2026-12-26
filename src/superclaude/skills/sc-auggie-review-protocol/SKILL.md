@@ -499,7 +499,7 @@ duration_sec: <N>
 - Modify code under review (advisory only)
 - Auto-trigger the remediation chain — that step is always user-gated
 - Auto-commit after the remediation chain — `/sc:reflect --mode post` is the final gate before the user commits manually
-- Run on diffs > 5000 lines without `--force` (no useful signal at that scale; recommend scoping down)
+- Review a change of over 5000 counted lines without `--force` when leaving out `.dev/**` leaves nothing or still more than 5000 (Wave 1 size step)
 - Trust a reviewer's own severity — always remap via the rubric
 
 ## Error Handling

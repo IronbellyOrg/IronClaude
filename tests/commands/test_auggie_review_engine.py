@@ -1127,7 +1127,11 @@ def test_will_lists_name_no_program():
     for heading in ("## Will Do", "## Will Not Do"):
         text = section(SKILL, heading)
         assert "Auggie" not in text, heading
-    assert "Trust a reviewer's own severity" in section(SKILL, "## Will Not Do")
+    will_not = section(SKILL, "## Will Not Do")
+    assert "Trust a reviewer's own severity" in will_not
+    # the size line must agree with the Wave 1 size step (`.dev/**` is left out first)
+    assert "leaving out `.dev/**` leaves nothing or still more than 5000" in will_not
+    assert "diffs > 5000" not in will_not
 
 
 # --- Task 7: COMMAND ---------------------------------------------------------

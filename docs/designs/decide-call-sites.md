@@ -350,8 +350,8 @@ Several command files state a stop that the skill they hand over to carries out.
 ### P-4: offer the follow-up chain after a code review
 
 - Command: `/sc:auggie-review`, a code review of a change.
-- File and step: `src/superclaude/commands/auggie-review.md`, "Boundaries", line 156 (also lines 54 and 68). The skill holds the same stop at `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, line 470.
-- What is asked: after the report is posted, whether to start the chain of design, plan and implementation that would fix the findings; the step is "gated on user confirmation".
+- File and step: `src/superclaude/commands/auggie-review.md`, "Options", line 54 (also line 68). The skill holds the stop at `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, line 469.
+- What is asked: after the report is posted, whether to start the chain of design, plan and implementation that would fix the findings; the step is "always user-gated" (skill line 500).
 - Kind of answer: a choice between stated options (yes or no).
 - Gain: Decide could weigh the findings and say whether the chain is worth starting.
 - Cost: a yes starts a long run that changes code, so a wrong recommendation that is followed is expensive.
@@ -711,7 +711,7 @@ Each entry is one stop and has the same fields as the entries of the command sec
 | Entry | Where the skill holds the same stop |
 |---|---|
 | P-1 | `src/superclaude/skills/sc-adversarial-protocol/SKILL.md`, the section on the interactive mode (its heading starts "Interactive Mode"), line 347 |
-| P-4 | `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Wave 4: Post & Handoff", line 470 |
+| P-4 | `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Wave 4: Post & Handoff", line 469 |
 | P-5 | `src/superclaude/skills/sc-brainstorm-protocol/SKILL.md`, the section on the first wave (the question rounds), line 135 |
 | P-6 | `src/superclaude/skills/sc-brainstorm-protocol/SKILL.md`, "6. Will Do / Will Not Do", line 434 |
 | P-8 | `src/superclaude/skills/sc-cli-eval-protocol/SKILL.md`, the section on the menu of suites (its heading starts "W2"), line 135 |
@@ -778,8 +778,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-39: go on or rework the plan after its review, in the repair chain of a code review
 
 - Command: `/sc:auggie-review`. The chain is the one that entry P-4 offers.
-- File and step: `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Wave 4: Post & Handoff", line 476. The reference file words the question (`src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md`, lines 98 and 99).
-- What is asked: when the review of the repair plan flags issues, the run is to "ask the user whether to refactor or accept-as-is" (line 476). The reference file words a question for each of the two results of that review (lines 98 and 99).
+- File and step: `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Wave 4: Post & Handoff", line 475. The reference file words the question (`src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md`, lines 98 and 99).
+- What is asked: when the review of the repair plan flags issues, the run is to "ask the user whether to refactor or accept-as-is" (line 475). The reference file words a question for each of the two results of that review (lines 98 and 99).
 - Kind of answer: a choice between stated options.
 - Gain: Decide could say which of the review's findings justify a rework.
 - Cost: one model run.
@@ -788,8 +788,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-40: the sign-off before the repair plan is carried out
 
 - Command: `/sc:auggie-review`.
-- File and step: `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Wave 4: Post & Handoff", line 477. The reference file has the text the person is shown (`src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md`, lines 109 to 112).
-- What is asked: the run is to "Wait for explicit user sign-off"; "the user runs" the plan, and "the skill does NOT auto-execute" (line 477).
+- File and step: `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Wave 4: Post & Handoff", line 476. The reference file has the text the person is shown (`src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md`, lines 109 to 112).
+- What is asked: the run is to "Wait for explicit user sign-off"; "the user runs" the plan, and "the skill does NOT auto-execute" (line 476).
 - Kind of answer: something only the owner may settle.
 - Gain: none. The step exists so that a person starts the change.
 - Cost: a Decide answer cannot stand in for the sign-off.
@@ -1778,8 +1778,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-139: narrow the target or force the run when a change is too large to review
 
 - Command: `/sc:auggie-review`.
-- File and step: `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Required Input (STOP if missing)", line 44 (also lines 172 and 524).
-- What is asked: when the change is "over 5000 counted lines without `--force`" the run stops with the message "Diff too large (<N> lines). Narrow the target, or rerun with --force." (line 44; lines 172 and 524 hold the same message). The text puts no question; it names two ways on.
+- File and step: `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Required Input (STOP if missing)", line 44 (also lines 171 and 523).
+- What is asked: when the change is "over 5000 counted lines without `--force`" the run stops with the message "Diff too large (<N> lines). Narrow the target, or rerun with --force." (line 44; lines 171 and 523 hold the same message). The text puts no question; it names two ways on.
 - Kind of answer: a choice between stated options.
 - Gain: small. Decide could say from the list of changed files whether a narrower target would still cover the change.
 - Cost: one model run at a stop that a second run of the command solves.
