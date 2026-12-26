@@ -206,7 +206,7 @@ def verdict(folder: Path) -> int:
         f"wins (w) {rule['w']}",
         *(f"{score.LINE_NAMES[key]}: {'met' if one['met'] else 'not met'} ({one['number']})"
           for key, one in rule["lines"].items()),
-        *([] if score.reachable(lines, plan, drawn) else ["stop: PASS cannot be reached"]),
+        *(["stop: PASS cannot be reached"] if rule["open"] and not score.reachable(lines, plan, drawn) else []),
         rule["why"], rule["verdict"]]))
     return 0
 
@@ -226,7 +226,10 @@ def chances(folder: Path, runs: int = 200_000) -> int:
     """Print how often the pass rule passes a truly better and a truly equal side B. It writes nothing."""
     if runs < 1:
         raise ValueError("--runs must be at least 1")
-    got = score.simulate(score.plan_values(folder / "PLAN.md"), runs)
+    try:
+        got = score.simulate(score.plan_values(folder / "PLAN.md"), runs)
+    except OverflowError as err:  # a finite scenario value can still be beyond what the simulation computes
+        raise ValueError(f"a scenario value is too large to simulate ({err})") from None
     print("\n".join([
         *(f"A truly {kind} side B passes in {got[kind]['independent']:.1%} of the runs when the pairs are independent, "
           f"in {got[kind]['linked']:.1%} when the two pairs of a case are linked." for kind in ("better", "equal")),

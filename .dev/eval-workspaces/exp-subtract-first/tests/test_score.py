@@ -59,6 +59,8 @@ def test_plan_values_returns_the_object_of_the_json_block(tmp_path):
     ({**PLAN, "planned_pairs": 0}, "planned_pairs"),
     ({**PLAN, "planned_pairs": 23}, "planned_pairs"),
     ({**PLAN, "scenarios": without(SCENARIOS, "link")}, "scenarios.link"),
+    ({**PLAN, "scenarios": {**SCENARIOS, "cut_spread": float("inf")}}, "scenarios.cut_spread"),
+    ({**PLAN, "scenarios": {**SCENARIOS, "better_cut": float("-inf")}}, "scenarios.better_cut"),
     (without(PLAN, "no_product_change"), "no_product_change"),
     ({**PLAN, "no_product_change": {"scored": 3, "pilot": -1}}, "no_product_change"),
     (without(PLAN, "differences"), "differences"),
@@ -105,15 +107,23 @@ def test_planned_cases_ignore_an_entry_for_a_pilot_case():
     replaced(("P03/T1", "Z9/T1")),  # by is not a reserve
     replaced(("P03/T1", "P04/T1"), reserve=[*CASES["reserve"], "P04/T1"]),  # by is already a scored case
     replaced(("P03/T1", "R1/T1"), ("P04/T1", "R1/T1")),  # one reserve used twice
-    {**CASES, "scored": None},  # valid JSON whose lists are no lists, or hold no case names
-    {**CASES, "pilot": 5},
-    {**CASES, "scored": [["P00/T1"], *CASES["scored"][1:]]},
-    {**CASES, "replaced": None},
-    {**CASES, "scored": [True, *CASES["scored"][1:]]},  # true would stand for the case 1
-    replaced(("P03/T1", "R1/T1"), reserve=7),
 ])
 def test_planned_cases_refuse_a_wrong_case_file(cases):
     with pytest.raises(ValueError):
+        score.planned_cases(cases)
+
+
+@pytest.mark.parametrize("cases", [  # valid JSON whose lists are no lists, or hold something that is no text
+    {**CASES, "scored": None},
+    {**CASES, "pilot": 5},
+    {**CASES, "scored": [["P00/T1"], *CASES["scored"][1:]]},
+    {**CASES, "replaced": None},
+    {**CASES, "scored": [True, *CASES["scored"][1:]]},
+    {**CASES, "scored": [0, *CASES["scored"][1:]]},  # a number beside texts cannot be sorted with them
+    replaced(("P03/T1", "R1/T1"), reserve=7),
+])
+def test_planned_cases_refuse_a_list_that_is_no_list_of_case_names(cases):
+    with pytest.raises(ValueError, match="is not a list"):
         score.planned_cases(cases)
 
 
@@ -476,10 +486,6 @@ def test_report_is_written_for_values_of_any_size_and_shape():
     odd[0]["reason"] = "a\r\nb\u2028c|d\ud800"
     assert "| P00/T1 | 1 | A | accepted | a b c/d? | 10 (10/0) |" in whole_text(told(odd), odd)
 
-    numbered = {**CASES, "scored": list(range(12))}
-    lines = [{**x, "case": 0} for x in pair(0)]
-    assert "| 0 | 1 | yes | yes | 1/2 (50%) |" in whole_text(told(lines, numbered), lines, numbered)
-
 
 def test_report_of_a_failing_run_names_the_line_that_failed_with_its_number():
     lines = pairs_of(24, bt=10)
@@ -642,6 +648,20 @@ def test_score_command_names_the_stop_when_pass_cannot_be_reached(tmp_path, caps
     out = capsys.readouterr().out
     assert "stop: PASS cannot be reached" in out.splitlines() and last(out) == "FAIL"
     assert "size line: not met (" in out
+
+
+def test_score_command_names_the_unmet_lines_and_no_stop_when_every_pair_is_in(tmp_path, capsys):
+    folder(tmp_path, pairs_of(24, bt=10))  # all 24 pairs ran and none is a win: nothing is left to stop
+    assert run.verdict(tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "stop:" not in out and "Pass lines not met: size, line_cut." in out and last(out) == "FAIL"
+
+
+def test_chances_command_refuses_scenario_values_too_large_to_simulate(tmp_path, capsys):
+    plan_file(tmp_path, {**PLAN, "scenarios": {**SCENARIOS, "token_spread": 10 ** 400}})
+    assert run.chances(tmp_path, runs=5) == 2
+    got = capsys.readouterr()
+    assert got.out == "" and "too large" in got.err and len(got.err.splitlines()) == 1
 
 
 def test_report_command_writes_the_file_with_the_verdict_that_score_prints(tmp_path, capsys):

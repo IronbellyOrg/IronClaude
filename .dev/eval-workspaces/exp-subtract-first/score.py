@@ -45,7 +45,8 @@ def plan_values(path: Path) -> dict:
         "planned_pairs": whole(plan.get("planned_pairs"), 2) and plan["planned_pairs"] % 2 == 0,
         "no_product_change": isinstance(gone, dict) and all(whole(gone.get(k)) for k in ("scored", "pilot")),
         "differences": isinstance(texts, list) and bool(texts) and all(isinstance(t, str) and t.strip() for t in texts),
-        **{f"scenarios.{key}": isinstance(ways, dict) and type(ways.get(key)) in (int, float) and fits(ways[key])
+        **{f"scenarios.{key}": isinstance(ways, dict) and type(ways.get(key)) in (int, float) and abs(ways[key]) < math.inf
+           and fits(ways[key])  # not-a-number and both infinities fail the comparison with infinity
            for key, fits in SCENARIOS.items()},
     }
     if wrong := [key for key, ok in right.items() if not ok]:
@@ -57,7 +58,7 @@ def planned_cases(cases: dict, pilot: bool = False) -> list[str]:
     """The scored cases (or the pilot cases) of the case file after its replacements, in draw order."""
     for key in ("scored", "pilot", "reserve", "replaced"):
         held = cases.get(key, [])
-        if not (isinstance(held, list) and (key == "replaced" or all(type(c) in (str, int) for c in held))):
+        if not (isinstance(held, list) and (key == "replaced" or all(isinstance(c, str) for c in held))):
             raise ValueError(f"the case file's {key} is not a list" + ("" if key == "replaced" else " of case names"))
     lists ={name: list(cases.get(name, [])) for name in ("scored", "pilot")}
     first = lists["scored"] + lists["pilot"]
@@ -191,7 +192,7 @@ def pass_rule(lines: list[dict], plan: dict, cases: dict) -> dict:
     unmet = [name for name, met in held["met"].items() if not met]
     if left > LEFT_OUT_MAX:
         verdict, why = "incomplete", f"{left} pairs are left out, more than {LEFT_OUT_MAX}: no verdict is given."
-    elif not within_reach(got):
+    elif got["open"] and not within_reach(got):  # a stop needs a pair that is still open
         verdict, why = "FAIL", "PASS cannot be reached, even in the best case for the pairs not yet run to the end."
     elif got["open"]:
         verdict, why = "incomplete", f"{got['open']} planned pairs have not run to the end; there is no early PASS."
