@@ -146,6 +146,16 @@ def test_an_id_that_is_not_a_tree_is_refused(trees):
             size.added_between(repo, start, bad, [])
 
 
+def test_a_persons_submodule_setting_does_not_change_the_count(trees, monkeypatch):
+    repo, start, _ = trees
+    git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},sub")  # a submodule entry, no checkout
+    final = git(repo, "write-tree")
+    plain = size.added_between(repo, start, final, [])
+    for key, value in (("COUNT", "1"), ("KEY_0", "diff.submodule"), ("VALUE_0", "log")):
+        monkeypatch.setenv(f"GIT_CONFIG_{key}", value)  # this setting prints a submodule without a file header
+    assert "sub" in plain["files"] and size.added_between(repo, start, final, []) == plain
+
+
 def test_added_between_writes_nothing(trees, tmp_path):
     before = state(tmp_path)  # the repository and its .git folder are inside tmp_path
     size.added_between(*trees, ["runs/*"])

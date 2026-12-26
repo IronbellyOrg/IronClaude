@@ -8,9 +8,10 @@ from pathlib import Path
 import cases
 
 HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
-# the last four options: a person's own git settings (an outside diff program, a text filter, joined hunks,
-# forced color) cannot change the count
-DIFF = ("diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--inter-hunk-context=0", "--no-color")
+# the last five options: a person's own git settings (an outside diff program, a text filter, joined hunks,
+# forced color, a submodule shown as a log) cannot change the count
+DIFF = ("diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--inter-hunk-context=0", "--no-color",
+        "--submodule=short")
 
 
 def compare(repo: Path, *ends: str) -> tuple[list[tuple[int | None, str]], dict[str, list[str]]]:
