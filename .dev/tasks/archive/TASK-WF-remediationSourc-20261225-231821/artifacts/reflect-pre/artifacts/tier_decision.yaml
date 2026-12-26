@@ -1,0 +1,37 @@
+selected_tier: 2
+fired_rule_number: 6
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 3
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 0
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "Calibrated confidence 0.81 is below 0.85 (rule 6). Independently, the source has 0 labelled requirement ids and 21 inferred rows (parsed-sparse), which forbids a Tier 1 stop."
+escalation_decision:
+  tier_reached: 2
+  rule_matched: 6
+  confidence_calibrated: 0.81
+  S_scope: 4
+  S_domains: 1
+  S_dev_density: 0.0476
+  regression_candidate_count: 0
+  reason: "low_confidence_and_parsed_sparse"
+calibration:
+  citation_grounding: 0.85
+  coverage_completeness: 0.90
+  deviation_classification_clarity: 0.80
+  risk_surface_coverage: 0.70
+  recommendation_actionability: 0.80
+  C: 0.81
+  calibrator_agent: confidence-calibrator
+  calibrator_model: claude-gw-tier1b (pinned by the agent definition; the sonnet slot)
+  calibrator_diversity: degraded
+  calibrator_note: "The disjoint pick would be the opus slot. It was not chosen: the agent definition pins its model, and the owner's order relayed in the worker brief says Opus 5.6 is to be avoided where a review step lets the worker choose."
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
+executor_class_source: unknown
+executor_class_resolved: false

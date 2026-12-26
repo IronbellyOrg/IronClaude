@@ -1,0 +1,20 @@
+........................................................................ [ 67%]
+..................................F                                      [100%]
+=================================== FAILURES ===================================
+______________ test_no_runner_test_leaves_a_copy_of_models_behind ______________
+tests/skills/test_issue_research_runner.py:1753: in test_no_runner_test_leaves_a_copy_of_models_behind
+    assert leaked is None or (
+E   AssertionError: assert (<module 'models' from '/tmp/pytest-of-coder/pytest-1947/test_finishing_counts_what_the0/root/src/superclaude/skills/ccsession-tag/models.py'> is None or ('/tmp/pytest-of-coder/pytest-1947/test_finishing_counts_what_the0/root/src/superclaude/skills/ccsession-tag/models.py' is not None and PosixPath('/tmp/pytest-of-coder/pytest-1947/test_finishing_counts_what_the0/root/src/superclaude/skills/ccsession-tag/models.py') == (PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1903') / 'src/superclaude/skills/ccsession-tag/models.py')))
+E    +  where PosixPath('/tmp/pytest-of-coder/pytest-1947/test_finishing_counts_what_the0/root/src/superclaude/skills/ccsession-tag/models.py') = resolve()
+E    +    where resolve = PosixPath('/tmp/pytest-of-coder/pytest-1947/test_finishing_counts_what_the0/root/src/superclaude/skills/ccsession-tag/models.py').resolve
+E    +      where PosixPath('/tmp/pytest-of-coder/pytest-1947/test_finishing_counts_what_the0/root/src/superclaude/skills/ccsession-tag/models.py') = Path('/tmp/pytest-of-coder/pytest-1947/test_finishing_counts_what_the0/root/src/superclaude/skills/ccsession-tag/models.py')
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1903/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1903/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1903
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_research_runner.py::test_no_runner_test_leaves_a_copy_of_models_behind
+1 failed, 106 passed, 1 warning in 72.54s (0:01:12)
+exit code: 1

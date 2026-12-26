@@ -1,0 +1,21 @@
+[
+  {"id": "INF-001", "quote": "Goal: Apply the fix described in /home/coder/workspaces/worktrees/IronClaude/issue-1903/.dev/troubleshoot/test-nine-tests-in-tests-unit-20261225220829/REPORT.md", "line_start": 3, "line_end": 3},
+  {"id": "INF-002", "quote": "Exactly one file changes: tests/skills/test_issue_research_runner.py. Two edits.", "line_start": 13, "line_end": 13},
+  {"id": "INF-003", "quote": "First edit: the always-on fixture at lines 35-38 becomes the following (the first four lines are unchanged, the rest is added).", "line_start": 15, "line_end": 15},
+  {"id": "INF-004", "quote": "Second edit: one new test appended at the very end of the same file, after test_finishing_counts_what_the_arms_wrote.", "line_start": 31, "line_end": 31},
+  {"id": "INF-005", "quote": "The fixture keeps its name because tests/skills/test_issue_research_jev.py line 24 imports it by name.", "line_start": 44, "line_end": 44},
+  {"id": "INF-006", "quote": "tests/skills/test_issue_research_runner.py", "line_start": 48, "line_end": 48},
+  {"id": "INF-007", "quote": "Do not edit .dev/issues/1104/research/run.py or any other file under .dev/issues/1104/research/ (frozen by hash; RUNBOOK.md line 91).", "line_start": 52, "line_end": 52},
+  {"id": "INF-008", "quote": "Do not edit src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py, src/superclaude/skills/ccsession-tag/models.py, tests/unit/test_ccsession_tag.py or tests/unit/test_ccsession_tiers.py.", "line_start": 53, "line_end": 53},
+  {"id": "INF-009", "quote": "No test is deleted, skipped or marked expected-to-fail.", "line_start": 54, "line_end": 54},
+  {"id": "INF-010", "quote": "No time limit is raised.", "line_start": 54, "line_end": 54},
+  {"id": "INF-011", "quote": "Use uv for every Python command.", "line_start": 55, "line_end": 55},
+  {"id": "INF-012", "quote": "Do not run the full test suite inside the plan: it takes about 75 minutes and the worker runs it once, after the plan, as the regression gate, after telling the coordinator.", "line_start": 56, "line_end": 56},
+  {"id": "INF-013", "quote": "Do not commit, push or stage inside the plan; the worker's submit steps do that.", "line_start": 57, "line_end": 57},
+  {"id": "INF-014", "quote": "The short selection gives 3 passed: uv run pytest -p no:cacheprovider -q --tb=line \"tests/skills/test_issue_research_runner.py::test_the_panel_judges_the_union_and_combines_the_kinds\" tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases \"tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids\" (before the change it gives 2 failed, 1 passed).", "line_start": 61, "line_end": 61},
+  {"id": "INF-015", "quote": "This command exits 0 with no failure, including the new guard test (about 10 minutes): uv run pytest -p no:cacheprovider -q tests/skills/test_issue_research_jev.py tests/skills/test_issue_research_runner.py tests/unit/test_ccsession_tag.py tests/unit/test_ccsession_tiers.py", "line_start": 62, "line_end": 62},
+  {"id": "INF-016", "quote": "The guard is shown to detect the leak: with the added restore lines of the fixture temporarily removed, uv run pytest -p no:cacheprovider -q tests/skills/test_issue_research_runner.py fails on test_no_runner_test_leaves_a_copy_of_models_behind; the output of that run is saved as /home/coder/workspaces/worktrees/IronClaude/issue-1903/.dev/troubleshoot/test-nine-tests-in-tests-unit-20261225220829/guard-fails-without-restore.log, and the restore lines are put back before any later step.", "line_start": 63, "line_end": 63},
+  {"id": "INF-017", "quote": "uv run ruff check tests/skills/test_issue_research_runner.py reports no error.", "line_start": 64, "line_end": 64},
+  {"id": "INF-018", "quote": "The change is limited to the files listed under Files (git status shows no other tracked file changed).", "line_start": 65, "line_end": 65},
+  {"id": "INF-019", "quote": "No new lint or type errors introduced.", "line_start": 66, "line_end": 66}
+]
