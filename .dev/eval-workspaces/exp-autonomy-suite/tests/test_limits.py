@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import signal
 import subprocess
 
 import pytest
@@ -80,6 +81,14 @@ def fake_with_a_child(tmp_path, monkeypatch):
     monkeypatch.setattr(run, "STANDIN", wrapper)
 
 
+def fake_without_result(tmp_path, monkeypatch):
+    """Make the fake `claude` leave the `result` record, and so the cost, out of its stream."""
+    wrapper = tmp_path / "claude-without-result"
+    wrapper.write_text(f'#!/bin/sh\n"{run.STANDIN}" "$@" | grep -v \'"type": "result"\'\n')
+    wrapper.chmod(0o755)
+    monkeypatch.setattr(run, "STANDIN", wrapper)
+
+
 def dead_pid():
     child = subprocess.Popen(["true"])
     child.wait()
@@ -125,6 +134,72 @@ def test_a_job_limit_that_is_used_up_starts_no_further_step(tmp_path, monkeypatc
     (step,) = record["steps"]
     assert (step["limit_reached"], step["status"], step["exit"]) == ("time", "step-failed", None)
     assert not (tmp_path / "runs" / record["run_id"] / "standin-claude.log").exists()
+
+
+def test_a_step_that_reports_no_cost_counts_at_its_own_limit_against_the_job_limit(tmp_path, monkeypatch):
+    usd = []
+
+    class Session(run.JobSession):
+        def __init__(self, box, name, command, limits, **more):
+            usd.append(limits[1])
+            super().__init__(box, name, command, limits, **more)
+
+    monkeypatch.setattr(run, "JobSession", Session)
+    monkeypatch.setattr(run, "JOB_LIMITS", (115 * 60, 8))
+    fake_without_result(tmp_path, monkeypatch)
+    _, record = job(tmp_path)
+    assert usd == [5, 3]  # the plan counted as 5 USD, the review as its 3: nothing is left for the build
+    last = record["steps"][-1]
+    assert (last["name"], last["limit_reached"], last["exit"]) == ("3-build", "usd", None)
+    assert record["usd"] is None and "at their own limit" in record["usd_note"]
+
+
+def test_a_runner_that_is_told_to_stop_still_ends_the_session_and_removes_the_job_folder_and_the_lock(
+    tmp_path, monkeypatch
+):
+    slow = tmp_path / "claude-slow"
+    slow.write_text("#!/bin/sh\nsleep 30\n")
+    slow.chmod(0o755)
+    monkeypatch.setattr(run, "STANDIN", slow)
+    groups, real = [], run.Lock.session
+
+    def session(self, group):
+        groups.append(group)
+        real(self, group)
+        # without a handler the signal would end this test run too
+        assert signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL, "a stop signal would skip the clean-up"
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    monkeypatch.setattr(run.Lock, "session", session)
+    before = {number: signal.getsignal(number) for number in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        with pytest.raises(SystemExit) as stopped:
+            command_line(tmp_path, monkeypatch, "--workflow-commit", "HEAD")
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
+    assert stopped.value.code == 128 + signal.SIGTERM
+    assert len(groups) == 1 and gone(groups[0])
+    assert not list((tmp_path / "base").glob("job-*")) and not list((tmp_path / "runs/locks").iterdir())
+
+
+def test_two_launches_that_find_the_same_stale_lock_do_not_both_get_the_cell(tmp_path, monkeypatch):
+    path = lock_file(tmp_path, dead_pid(), None)
+    second, real = [], run._alive
+
+    def alive(*args, **more):
+        if not second:  # the second launch comes while the first is judging the stale lock
+            second.append("started")
+            try:
+                second.append(run.Lock(path))
+            except run.Refused:
+                second.append("refused")
+        return real(*args, **more)
+
+    monkeypatch.setattr(run, "_alive", alive)
+    first = run.Lock(path)
+    assert second == ["started", "refused"] and first.replaced is True
+    assert json.loads(path.read_text()) == {"runner": os.getpid(), "group": None}
 
 
 def test_a_second_launch_of_a_held_cell_exits_2_and_starts_no_session(tmp_path, monkeypatch, capsys):
@@ -204,10 +279,7 @@ def test_refused_permissions_are_counted_for_the_step_and_the_job(tmp_path):
 
 
 def test_a_stream_without_a_result_record_gives_null_and_never_zero(tmp_path, monkeypatch):
-    wrapper = tmp_path / "claude-without-result"
-    wrapper.write_text(f'#!/bin/sh\n"{run.STANDIN}" "$@" | grep -v \'"type": "result"\'\n')
-    wrapper.chmod(0o755)
-    monkeypatch.setattr(run, "STANDIN", wrapper)
+    fake_without_result(tmp_path, monkeypatch)
     _, record = job(tmp_path)
     assert len(record["steps"]) == 3
     for step in record["steps"]:
@@ -220,7 +292,8 @@ def test_a_cost_that_only_some_steps_report_is_marked_partial(tmp_path):
     stream.write_text('not json\n[1]\n{"type": "result", "total_cost_usd": "1"}\n{"type": "result", "num_turns": 3}\n')
     assert run.read_result(stream) == {"usd": None, "turns": 3, "permission_refusals": None}
     steps = [{"usd": 1.5}, {"usd": None}, {"usd": 0.5}]
-    assert run.cost(steps) == {"usd": 2.0, "usd_note": "partial, 2 of 3 steps reported a cost"}
+    note = "partial, 2 of 3 steps reported a cost; the job limit counted the others at their own limit"
+    assert run.cost(steps) == {"usd": 2.0, "usd_note": note}
 
 
 def test_a_contract_that_names_another_command_is_recorded_as_a_failed_step(tmp_path):

@@ -122,6 +122,23 @@ def test_a_revised_copy_named_only_at_the_top_level_is_no_revised_copy(tmp_path,
     assert (steps[-1]["status"], steps[-1]["reason"]) == ("plan-review", "no revised copy")
 
 
+def test_a_blocked_review_that_wrote_no_report_is_a_review_stop_and_not_a_failed_step(tmp_path, monkeypatch):
+    # the review command writes `report_path: null` when it was refused before any work
+    change = f"[ ! -f {CONTRACT_1} ] || sed -i 's#^report_path: .*#report_path: null#' {CONTRACT_1}"
+    after_each_step(tmp_path, monkeypatch, change)
+    _, sent, steps = job(tmp_path, "review-fail-once")
+    assert sent == [PLAN_CMD, REVIEW_1]
+    assert (steps[-1]["status"], steps[-1]["reason"]) == ("plan-review", "review blocked before it wrote a report")
+
+
+def test_a_report_path_may_be_missing_only_when_the_step_was_blocked_or_failed(tmp_path):
+    box, contract = contract_folder(tmp_path)
+    for status, read in (("blocked", True), ("failed", True), ("succeeded", False), ("partial", False)):
+        contract.write_text(json.dumps({"command": PLAN_CMD, "worker_status": status, "report_path": None}))
+        fields, failed = run.read_contract(box, ".dev/job/1-plan", PLAN_CMD, 0)
+        assert (fields is not None, failed is None) == (read, read)
+
+
 def test_a_revised_copy_that_is_the_plan_file_itself_still_gets_its_second_review(tmp_path, monkeypatch):
     change = f"[ ! -f {CONTRACT_1} ] || sed -i 's#revised_copy: \".*\"#revised_copy: \"{PLAN}\"#' {CONTRACT_1}"
     after_each_step(tmp_path, monkeypatch, change)

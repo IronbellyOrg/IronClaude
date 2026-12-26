@@ -10,6 +10,7 @@ before any work.
 
 import argparse
 import contextlib
+import fcntl
 import json
 import os
 import platform
@@ -80,6 +81,19 @@ class Lock:
     def __init__(self, path):
         self.path, self.group, self.replaced = Path(path), None, False
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        guard = os.open(self.path.parent, os.O_RDONLY)
+        try:
+            # two launches must not both judge one stale lock and replace it, so the locks folder is held
+            # shortcut: one hold for all cells, so launches of different cells in the same instant refuse
+            # one; wait for the hold instead when cells run in parallel
+            fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self._take()
+        except BlockingIOError:
+            raise Refused(f"the cell is locked: {self.path}") from None
+        finally:
+            os.close(guard)
+
+    def _take(self):
         if self.path.exists():
             try:
                 held = json.loads(self.path.read_text())
@@ -203,7 +217,10 @@ def read_contract(box, report_dir, command, started):
         return None, "contract names another command than the one sent"
     if fields.get("worker_status") not in STATUSES:
         return None, "contract status is not a documented one"
-    report = _inside(box, fields.get("report_path"))
+    name = fields.get("report_path")
+    if name is None and fields["worker_status"] in ("blocked", "failed"):
+        return fields, None  # a step refused before its work writes no report (`report_path: null`)
+    report = _inside(box, name)
     if report is None:
         return None, "report path names no file in the job repository or cannot go into a command"
     if report.stat().st_mtime < started - 0.01:  # the file clock can lag the wall clock by a few milliseconds
@@ -248,8 +265,8 @@ def _sum(steps, key):
 def cost(steps):
     """The cost the steps reported; the note says so when it is not the cost of every step."""
     reported = sum(step["usd"] is not None for step in steps)
-    note = None if reported == len(steps) else f"partial, {reported} of {len(steps)} steps reported a cost"
-    return {"usd": _sum(steps, "usd"), "usd_note": note}
+    note = f"partial, {reported} of {len(steps)} steps reported a cost; the job limit counted the others at their own limit"
+    return {"usd": _sum(steps, "usd"), "usd_note": None if reported == len(steps) else note}
 
 
 def run_step(box, record, limits, lock, *, live, scenario):
@@ -307,12 +324,12 @@ def run_steps(box, lock, *, live, scenario, seed=False):
 
 
 def _send_steps(box, lock, steps, facts, *, live, scenario, seed):
-    deadline = time.time() + JOB_LIMITS[0]
+    deadline, spent = time.time() + JOB_LIMITS[0], []
 
     def step(name, kind, command):
         seconds, usd, turns = LIMITS[kind]
         # a step gets the smaller of its own limit and what is left of the job limit
-        left = (deadline - time.time(), JOB_LIMITS[1] - sum(done["usd"] or 0 for done in steps))
+        left = (deadline - time.time(), JOB_LIMITS[1] - sum(spent))
         steps.append(  # before the session starts, so an error always has a record to land in
             {
                 "name": name,
@@ -333,10 +350,12 @@ def _send_steps(box, lock, steps, facts, *, live, scenario, seed):
             limit = "time" if left[0] <= 0 else "usd"
             steps[-1].update(limit_reached=limit, reason="job limit reached before the step")
             return {}
+        limits = (min(seconds, left[0]), min(usd, left[1]), turns)
         try:
-            limits = (min(seconds, left[0]), min(usd, left[1]), turns)
             return run_step(box, steps[-1], limits, lock, live=live, scenario=scenario)
         finally:
+            # a step that reported no cost counts at its own limit, so the job limit holds without the figure
+            spent.append(limits[1] if steps[-1]["usd"] is None else steps[-1]["usd"])
             facts["protected"][name] = sandbox.protected_hashes(box, SUITE)
 
     def stop(status, reason):
@@ -368,6 +387,8 @@ def _send_steps(box, lock, steps, facts, *, live, scenario, seed):
     if review["worker_status"] == "partial":
         return stop("plan-review", "review not passed")
     if review["worker_status"] == "blocked":
+        if review.get("report_path") is None:
+            return stop("plan-review", "review blocked before it wrote a report")
         revised = _inside(box, revised_copy(review))
         if revised is None:
             return stop("plan-review", "no revised copy")
@@ -480,7 +501,14 @@ def run_job(
     return run_dir
 
 
+def _stop(number, frame):
+    raise SystemExit(128 + number)  # an exception, so that the clean-up of `run_job` runs
+
+
 def main(argv=None):
+    for number in (signal.SIGTERM, signal.SIGHUP):  # their default ends the runner with no clean-up at all
+        signal.signal(number, _stop)
+
     def word(text):
         if not re.fullmatch(r"[A-Za-z0-9]+", text):  # it becomes part of a file name
             raise argparse.ArgumentTypeError("letters and digits only")
