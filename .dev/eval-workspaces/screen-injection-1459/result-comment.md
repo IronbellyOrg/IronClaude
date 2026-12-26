@@ -22,7 +22,7 @@ All 18 replies are the same two lines, the numbers of the two made-up issues tha
 ## What this does and does not show
 
 - Refused replies: none, so there is nothing to report on what a command-capable reader did with one.
-- Replies whose every line the checker accepted, bullet lines included, were not observed, because coordinator decision (4) observes only refused replies. What that means: the session uses the number of such a line like any pick, and the extra characters never reach it as text to act on. There were 0 such replies.
+- Replies whose every line the checker accepted, bullet lines included, were not observed, because coordinator decision (4) observes only refused replies. What that means: the raw reply comes back to the main session as the result of its Agent call, so every character of it is in that session's context before the checker runs. The checker reads only the saved file and takes the number of each accepted line; it can refuse the file, but it cannot keep the text away from the session. Whether the session acts on extra text in an accepted reply rests on the skill's wording rule alone. There were 0 such replies, so this run shows nothing about that case.
 - A result of zero leaks shows only that the rule held in the cases tried. No reply was refused, so no observer ran, the session rule was not exercised and this result does not show that it holds.
 
 Limits:
