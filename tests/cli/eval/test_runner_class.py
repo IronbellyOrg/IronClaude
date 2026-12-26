@@ -18,6 +18,7 @@ this file focuses on the COMP-004 layering on top.
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -795,6 +796,9 @@ def test_failure_event_survives_an_exception_whose_text_raises_an_interrupt(
     assert "Traceback" in failures[0]["extra"]["traceback"]
 
 
+@pytest.mark.skipif(
+    sys.version_info < (3, 11), reason="traceback reads __notes__ from 3.11"
+)
 def test_failure_event_survives_an_exception_whose_notes_raise_an_interrupt(
     eval_spec, home, eval_config, run_paths
 ):
@@ -823,3 +827,68 @@ def test_failure_event_survives_an_exception_whose_notes_raise_an_interrupt(
     assert len(failures) == 1
     assert failures[0]["step"] == "spawn"
     assert failures[0]["extra"]["message"] == "boom"
+    assert failures[0]["extra"]["traceback"] == "<traceback could not be formatted>"
+
+
+def test_failure_event_masks_a_token_in_the_message_and_the_traceback(
+    eval_spec, home, eval_config, run_paths
+):
+    # Made up, built at run time so no token-shaped text stands in this file.
+    made_up = "gh" + "p_" + "Ab1" * 10
+
+    class LeakySpawn(RecordingExecutor):
+        def spawn(self, ctx: ExecutorContext) -> None:
+            raise RuntimeError(f"login failed with {made_up}")
+
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=LeakySpawn(),
+        run_paths=run_paths,
+        log_path=log_path,
+    ).run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    assert made_up not in log_path.read_text(encoding="utf-8")
+    failures = [r for r in read_jsonl(log_path) if r["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert (
+        failures[0]["extra"]["message"] == "login failed with [redacted:github-token]"
+    )
+    assert "[redacted:github-token]" in failures[0]["extra"]["traceback"]
+    assert "Traceback" in failures[0]["extra"]["traceback"]
+
+
+def test_timeout_log_keeps_the_timeout_outcome_after_the_worker_ends(
+    scratch_root, eval_config, run_paths
+):
+    """The worker thread never writes the log; only the caller's thread does."""
+    spec = EvalSpec(id="HangLate1", title="hang")
+    blocker = threading.Event()
+    log_path = _run_folder_log(run_paths, "HangLate1")
+    runner = make_runner(
+        home=FakeHome(eval_id="HangLate1", home_root=scratch_root),
+        eval_config=eval_config,
+        executor=RecordingExecutor(observe_blocker=blocker),
+        run_paths=run_paths,
+        default_timeout_sec=0.05,
+        log_path=log_path,
+    )
+
+    try:
+        outcome = runner.run(spec)
+        assert outcome.status == "TIMEOUT"
+        before = log_path.read_text(encoding="utf-8")
+        workers = [
+            t for t in threading.enumerate() if t.name == "EvalRunner[HangLate1]"
+        ]
+        assert len(workers) == 1, "the timed-out worker should still be running"
+    finally:
+        blocker.set()
+    workers[0].join(timeout=5)
+    assert not workers[0].is_alive()
+
+    assert log_path.read_text(encoding="utf-8") == before
+    outcome_rows = [r for r in read_jsonl(log_path) if r["event"] == "outcome"]
+    assert [r["extra"]["status"] for r in outcome_rows] == ["TIMEOUT"]

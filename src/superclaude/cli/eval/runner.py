@@ -49,6 +49,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, ClassVar, Mapping, Optional, Protocol, Sequence
 
+from superclaude.cli.evidence.secrets import redact
+
 from .artifact_layout import LOGS_JSONL_NAME
 from .config import EvalConfig
 from .hook_adapter import deploy_hooks_to
@@ -970,12 +972,16 @@ class EvalRunner:
         def on_harness_failure(step: str, exc: BaseException) -> None:
             cls = type(exc)
             # An exception whose ``__str__`` raises must not cost the event.
+            # The log lies in the run folder, so token-shaped values are
+            # masked; a text that cannot be masked is not written.
             try:
-                message = str(exc)
+                message = redact(str(exc))
             except BaseException:  # noqa: BLE001 — the event matters more
                 message = "<exception str() failed>"
             try:
-                trace = "".join(traceback.format_exception(cls, exc, exc.__traceback__))
+                trace = redact(
+                    "".join(traceback.format_exception(cls, exc, exc.__traceback__))
+                )
             except BaseException:  # noqa: BLE001 — the event matters more
                 trace = "<traceback could not be formatted>"
             log.emit(
