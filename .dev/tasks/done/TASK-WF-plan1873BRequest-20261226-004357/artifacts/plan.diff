@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan1873BRequest-20261226-003540
++slug: TASK-WF-plan1873BRequest-20261226-004357
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -86,7 +86,7 @@
+ 
+ - The text is split at the newline character only, never with `splitlines`.
+ - A hunk header has the form `@@ -a,b +c,d @@`; a missing count means 1; text after the closing `@@` is accepted. A line that starts with `@@` and cannot be read this way raises `DiffError` with code `hunk`. No number is ever guessed.
+-- Inside a hunk the reader consumes lines until the old-side and new-side counts of the header are used up: a line starting with a space is shown; a line starting with `+` is added and shown; a line starting with `-` adds one to the deleted count; new-file line numbers start at `c` and grow with each space or `+` line. Because lines are told apart by the counts, a deleted line whose text starts with two hyphens and a space and an added line whose text starts with two plus signs and a space are read as content, not as file headers.
++- Inside a hunk the reader consumes lines until the old-side and new-side counts of the header are used up: a line starting with a space is shown; a line starting with `+` is added and shown; a line starting with `-` adds one to the deleted count; new-file line numbers start at `c` and grow with each space or `+` line. A space line needs an open count on both sides, a `+` line on the new side and a `-` line on the old side; while one count is still open, a line that needs a used-up side raises `DiffError` with code `hunk`. Because lines are told apart by the counts, a deleted line whose text starts with two hyphens and a space and an added line whose text starts with two plus signs and a space are read as content, not as file headers.
+ - A line that starts with a backslash (the "No newline at end of file" marker) is skipped inside and outside a hunk and counted nowhere.
+ - A hunk that is cut short raises `DiffError` with code `hunk`: the text ends, or a line arrives that starts with none of space, `+`, `-` and backslash (an empty line included), before the counts are used up.
+ - Outside a hunk, a line starting with `+++ ` sets the current file by the plan decision on the new-side path in the Constraints; a form that decision refuses, and a hunk header that arrives before any such line, raise `DiffError` with code `path`. For `+++ /dev/null` the lines of the following hunks count only toward the deleted count, and no key is made. A line outside a hunk that starts with `+` or `-` and is neither a `+++ ` nor a `--- ` line raises `DiffError` with code `hunk`: the hunk before it held more lines than its header announced. Every other line outside a hunk is ignored, so a context line beyond the counts is not shown, and a place on it is refused by the place rule of Task 3.
+@@ -94,7 +94,7 @@
+ 
+ Acceptance criteria:
+ - Tests in `tests/test_difflines.py` cover, each with exact expected sets and count: one file with one hunk holding added, context and deleted lines; two hunks of one file whose numbering restarts from each header; two files in one diff; a new file; a hunk header without a count; text after the closing `@@`; an empty text; a diff that only deletes lines; a diff that deletes a whole file (no key is made for it and its lines are counted as deleted); a first file whose only change is one deleted line that starts with two hyphens and a space (deleted count 1, and the next file is still read); an added line that starts with two plus signs and a space; the "No newline" marker after an added last line.
+-- Tests cover the refusals by `DiffError` code: a hunk cut short by the end of the text and one cut short by an empty line are `hunk`; an unreadable `@@` line is `hunk`; a hunk that holds one added line more than its header announces, and one that holds one deleted line more, are `hunk`; a new-side path without `b/`, a quoted new-side path and a hunk header before any `+++ ` line are `path`. A test shows that a new-side path followed by one tab character gives the key without the tab.
++- Tests cover the refusals by `DiffError` code: a hunk cut short by the end of the text and one cut short by an empty line are `hunk`; an unreadable `@@` line is `hunk`; a hunk that holds one added line more than its header announces, and one that holds one deleted line more, are `hunk`, and so are a hunk whose extra added line comes before its deleted lines and a hunk with an extra unchanged line while one count is still open; a new-side path without `b/`, a quoted new-side path and a hunk header before any `+++ ` line are `path`. A test shows that a new-side path followed by one tab character gives the key without the tab.
+ - A test reads the source of `ftd/difflines.py` and asserts that it holds neither `open(` nor `splitlines`.
+ - The failing run is saved as `./artifacts/t2-red.txt` and the passing run as `./artifacts/t2-green.txt`.
+ 
