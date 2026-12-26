@@ -290,9 +290,17 @@ def _behind_a_claude_link(root: Path, target: Path) -> bool:
     shortcut: a link's own target is not searched for further links, upgrade if
     links behind links must be covered.
     """
+    if not (root / ".claude").is_dir():
+        return False
+
+    def _stop(
+        err: OSError,
+    ) -> None:  # os.walk skips unreadable folders unless told to raise
+        raise err
+
     try:
         real = target.resolve()
-        for base, dirs, files in os.walk(root / ".claude"):
+        for base, dirs, files in os.walk(root / ".claude", onerror=_stop):
             for name in dirs + files:
                 entry = Path(base) / name
                 if entry.is_symlink() and real.is_relative_to(entry.resolve()):

@@ -527,6 +527,23 @@ def test_scaffold_still_writes_beside_an_unrelated_link_under_claude(
     assert list(elsewhere.iterdir()) == []
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every folder")
+def test_link_search_refuses_when_a_folder_under_claude_cannot_be_read(
+    tmp_path: Path,
+) -> None:
+    """A folder the search cannot list may hold a link: refuse, never skip it."""
+    from superclaude.cli.init_lite import _behind_a_claude_link
+
+    assert _behind_a_claude_link(tmp_path, tmp_path / "x") is False  # no .claude at all
+    hidden = tmp_path / ".claude" / "hidden"
+    hidden.mkdir(parents=True)
+    hidden.chmod(0)
+    try:
+        assert _behind_a_claude_link(tmp_path, tmp_path / "x") is True
+    finally:
+        hidden.chmod(0o700)
+
+
 # --- CLI: --force scope + protected-path refusal --------------------------
 
 
