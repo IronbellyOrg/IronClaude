@@ -1,0 +1,16 @@
+.....F...                                                                [100%]
+=================================== FAILURES ===================================
+_________ test_fields_inside_quoted_text_or_the_fix_text_are_not_read __________
+.dev/eval-workspaces/exp-subtract-first/tests/test_counter.py:78: in test_fields_inside_quoted_text_or_the_fix_text_are_not_read
+    assert counter.same_place([review(tmp_path, "1.md", quoted)], []) == {("", ""): UNKNOWN}  # no at= field of its own
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert {('b.py', 'wrong'): 1} == {('', ''): 'unknown'}
+E     
+E     Left contains 1 more item:
+E     {('b.py', 'wrong'): 1}
+E     Right contains 1 more item:
+E     {('', ''): 'unknown'}
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_fields_inside_quoted_text_or_the_fix_text_are_not_read
+1 failed, 8 passed in 0.28s

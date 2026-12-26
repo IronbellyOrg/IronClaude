@@ -1,0 +1,14 @@
+__________________________ test_counts_writes_nothing __________________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_counter.py:237: in test_counts_writes_nothing
+    run.counts(repo, frozen)
+    ^^^^^^^^^^
+E   AttributeError: module 'run' has no attribute 'counts'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_help_lists_the_commands
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_counts_prints_one_row_per_listed_case
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_repair_shapes_and_files_of_other_names_or_later_rounds
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_a_missing_snapshot_prints_words_and_the_other_rows
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_a_missing_review_gives_unknown_and_a_note
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_an_absent_or_broken_input_file_prints_no_table
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_counts_writes_nothing
+7 failed, 43 passed in 3.58s

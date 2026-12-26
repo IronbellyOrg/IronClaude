@@ -1,0 +1,39 @@
+.......FFFFF                                                             [100%]
+=================================== FAILURES ===================================
+__________________ test_two_snapshots_count_like_two_folders ___________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_size.py:106: in test_two_snapshots_count_like_two_folders
+    assert size.added_between(*trees, ["runs/*"]) == size.added_lines(*folders, ["runs/*"]) == SIX
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'size' has no attribute 'added_between'
+_____________ test_an_exclude_pattern_works_the_same_for_snapshots _____________
+.dev/eval-workspaces/exp-subtract-first/tests/test_size.py:111: in test_an_exclude_pattern_works_the_same_for_snapshots
+    with_record = size.added_between(*trees, [])
+                  ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'size' has no attribute 'added_between'
+___________________ test_an_id_that_is_not_a_tree_is_refused ___________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_size.py:120: in test_an_id_that_is_not_a_tree_is_refused
+    size.added_between(repo, start, bad, [])
+    ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'size' has no attribute 'added_between'
+______________________ test_added_between_writes_nothing _______________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_size.py:125: in test_added_between_writes_nothing
+    size.added_between(*trees, ["runs/*"])
+    ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'size' has no attribute 'added_between'
+_____________ test_a_persons_git_settings_do_not_change_the_count ______________
+.dev/eval-workspaces/exp-subtract-first/tests/test_size.py:134: in test_a_persons_git_settings_do_not_change_the_count
+    got = size.added_lines(start, final, [])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-subtract-first/size.py:78: in added_lines
+    pairs, text = compare(Path("."), "--no-index", str(start), str(final))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-subtract-first/size.py:50: in compare
+    raise ValueError(f"the comparison of {' and '.join(ends[-2:])} lists {len(records)} files "
+E   ValueError: the comparison of /tmp/pytest-of-coder/pytest-1873/test_a_persons_git_settings_do0/s and /tmp/pytest-of-coder/pytest-1873/test_a_persons_git_settings_do0/f lists 2 files but shows 1
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_size.py::test_two_snapshots_count_like_two_folders
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_size.py::test_an_exclude_pattern_works_the_same_for_snapshots
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_size.py::test_an_id_that_is_not_a_tree_is_refused
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_size.py::test_added_between_writes_nothing
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_size.py::test_a_persons_git_settings_do_not_change_the_count
+5 failed, 7 passed in 1.07s
