@@ -1,0 +1,41 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part12Source-20261226-173858
++slug: TASK-WF-part12Source-20261226-180016
+ version: "1"
+ priority: High
+ created_date: "2026-12-26"
+@@ -30,21 +30,21 @@
+ 
+ File: `src/superclaude/cli/install_mcp.py`, function `install_mcp_server`, the block at lines 1263 to 1274 that sets `old_display` and prints "Re-registering {server_name}: {old_display} → {expected_command}" and "[DRY RUN] Would re-register {server_name} ({old_display} → {expected_command})". Today `old_display` is the text of `_parse_mcp_get_command` (program and arguments of a stdio server) or of `_http_signature` (address and headers of an http server), so a key typed into the older entry is printed. Source section: "Task 1".
+ 
+-Add one small private helper in the same file that returns the display text of an older registration with every value that could be a key replaced by `***`, and use it for `old_display` in both lines. Rules of the helper:
++Add one small private helper in the same file that returns the display text of an older registration with every value that could be a key replaced by `***`, and use it for `old_display` in both lines. The helper compares the older registration with the new one (`expected_command`, which comes from the installer's own table) and shows a part of the older registration only when a rule below says that it stays; every other part is printed as `***`, whatever it looks like. Rules of the helper:
+ 
+-- a `NAME=value` token whose NAME contains KEY, TOKEN, SECRET, PASSWORD, PASSWD, AUTH or BEARER (any letter case) keeps `NAME=` and masks the value;
+-- the argument that follows a flag whose name contains one of those words (for example `--api-key value`) is masked; the flag stays;
+-- for an http registration every header keeps its name and has its value masked;
+-- in an address, the user part and every query value are masked; scheme, host, port and path stay;
+-- a value that is exactly a reference of the form `${NAME}` (also after `Bearer `) is not masked;
+-- the program name and a package with its version (for example `npx -y tavily-mcp@0.2.22`) stay readable.
++- the first word of a stdio command (the program) stays when it equals the first word of the new registration, or when it is made only of letters, digits, `_`, `.` and `-` and is at most 20 characters long;
++- any other word stays when the new registration holds the same word;
++- a word stays when it differs from a word of the new registration only in the version after the last `@`, and that version starts with a digit, is made only of letters, digits, `.`, `+` and `-` and is at most 20 characters long (so `npx -y tavily-mcp@0.2.19` stays readable when the new registration holds `tavily-mcp@0.2.22`);
++- a word that is exactly a reference `${NAME}`, alone or after `=` (for example `--api-key=${NAME}`), stays when NAME is made only of letters, digits and `_` and any text before the `=` only of letters, digits, `_` and `-`;
++- for an http registration the address stays when it equals the address of the new registration, otherwise only its scheme, host and port stay; every header keeps its name, and its value stays only when it equals the value in the new registration or is a `${NAME}` reference, alone or after `Bearer `;
++- known limit, which the helper's docstring states: a key of at most 20 characters typed in place of the program name, or in place of the version of a package the installer knows, is still shown.
+ 
+ `expected_command` is printed as today. The comparison at lines 1248 to 1251 that decides "Already installed and up to date" keeps using the unmasked text of `_parse_mcp_get_command` and `_http_signature`; those two functions keep their return values.
+ 
+ Tests go in `tests/cli/test_mcp_honest_results.py`, using its existing `keyed` fixture and `install` helper (the stand-in `_run_command`), written and seen failing first.
+ 
+ Acceptance criteria:
+-- A new test gives an older stdio entry of a keyed server (variable set to a made-up value) whose arguments hold a made-up 40-character value after a key-like name, in both the `NAME=value` form and the flag-then-value form; the output of a real run and of a dry run does not contain that value, and both contain the program name and the package with its version of the older entry. The test fails on the code before the change.
++- A new test gives an older stdio entry of a keyed server (variable set to a made-up value) whose arguments hold a made-up 40-character value after a key-like name, in both the `NAME=value` form and the flag-then-value form, and a second made-up 40-character value as a plain argument with no name in front of it; the older entry holds the package of the installer's table with another version. The output of a real run and of a dry run contains neither made-up value, and both contain the program name and the package with its version of the older entry. The test fails on the code before the change.
+ - A new test gives an older http entry (the `litellm` server) whose header holds a made-up 40-character value; the output of a real run and of a dry run does not contain the value and does contain the address and the header name. The test fails on the code before the change.
+ - A test shows that an older entry holding a `${NAME}` reference has that reference printed unchanged.
+ - The existing tests of `tests/cli/test_mcp_honest_results.py`, `tests/cli/test_install_mcp_cli.py` and `tests/cli/test_install_mcp_registry.py` pass, which shows that an up-to-date registration is still reported as up to date and a changed one is still replaced.

@@ -17,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 import click
 
@@ -176,7 +177,15 @@ def check_docker_available() -> bool:
 def check_binary_available(
     binary_name: str, expected_version: Optional[str] = None
 ) -> bool:
-    """Check that a PATH binary runs and, when requested, has an exact version."""
+    """Check that a PATH binary runs and, when requested, has an exact version.
+
+    The name may come from a file (the plugin eval preconditions). A name with any
+    character outside letters, digits, ``_``, ``.`` and ``-`` (a path included), or one
+    that does not start with a letter or digit, starts no program: it counts as not
+    available. The pattern is the one for server names.
+    """
+    if not isinstance(binary_name, str) or not _SERVER_NAME.fullmatch(binary_name):
+        return False
     try:
         result = _run_command(
             [binary_name, "--version"], capture_output=True, text=True, timeout=10
@@ -604,8 +613,9 @@ def check_mcp_server_installed(server_name: str) -> bool:
     return _run_mcp_get(server_name) is not None
 
 
-# A server name may come from a file (the plugin eval preconditions), and on Windows the
-# command goes through `cmd /c`, which acts on `&`, `|`, `%` and the like in an argument.
+# A server or program name may come from a file (the plugin eval preconditions), and on
+# Windows the command goes through `cmd /c`, which acts on `&`, `|`, `%` and the like in an
+# argument. Used by `_run_mcp_get` and `check_binary_available`.
 _SERVER_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
 
@@ -692,6 +702,118 @@ def _http_signature(url: str, headers: Dict[str, str]) -> str:
     """One comparable string for an HTTP registration: the URL, then sorted headers."""
     pairs = (f"{name}: {value}" for name, value in sorted(headers.items()))
     return " ".join([url, *pairs])
+
+
+_SHOWN_PROGRAM = re.compile(r"[A-Za-z0-9_.-]{1,20}")
+_SHOWN_VERSION = re.compile(r"[0-9][A-Za-z0-9.+-]{0,19}")
+_SHOWN_REFERENCE = re.compile(r"(?:[A-Za-z0-9_-]*=)?\$\{[A-Za-z0-9_]+\}")
+_SHOWN_HEADER_REFERENCE = re.compile(r"(?:Bearer )?\$\{[A-Za-z0-9_]+\}")
+_SHOWN_HEADER_NAME = re.compile(r"[A-Za-z0-9-]{1,20}")
+_SHOWN_HOST = re.compile(r"[A-Za-z0-9.-]{1,64}")
+_SHOWN_IPV6_HOST = re.compile(r"[0-9A-Fa-f:.]{2,45}")
+_HIDDEN = "***"
+
+
+def _package_and_version(word: str) -> Tuple[str, Optional[str]]:
+    """Split ``name@version`` at the last ``@`` that is not the first character."""
+    at = word.rfind("@")
+    return (word[:at], word[at + 1 :]) if at > 0 else (word, None)
+
+
+def _older_registration_text(
+    server_info: Dict, registered_output: str, expected_command: str
+) -> str:
+    """Text of an older registration that is safe to print in the re-register line.
+
+    A person may have typed a key into the older entry (an argument, a header value, a
+    part of the address). So a part of it is shown only when the installer recognises it;
+    every other part is printed as ``***``, whatever it looks like:
+
+    - the program, when it is the installer's own program or a short plain name (letters,
+      digits, ``_``, ``.``, ``-``; at most 20 characters);
+    - a word the installer's own registration also holds;
+    - a package of the installer's own registration (the part before the version of one
+      of its words; the program and words that start with ``-`` are not packages), alone
+      or with a version that is ``latest`` or a short plain version (starts with a digit;
+      only letters, digits, ``.``, ``+``, ``-``; at most 20 characters);
+    - a ``${NAME}`` reference (NAME made only of letters, digits and ``_``), alone or
+      after ``name=`` (name made only of letters, digits, ``_`` and ``-``);
+    - for an http server: the address when it is the installer's own, otherwise only its
+      scheme (``http`` or ``https``), host and port, and only when the host is a plain
+      name (letters, digits, ``.``, ``-``; at most 64 characters) or an IPv6 address
+      (shown in square brackets), else ``***``; a header name that is the installer's
+      own or a short plain name (letters, digits, ``-``; at most 20 characters); a
+      header value that is the installer's own or such a ``${NAME}`` reference, alone
+      or after ``Bearer ``.
+
+    A package under another name is therefore shown as ``***``. Known limit: the place
+    and the form of a part decide, not its meaning. So a typed key that stands in one
+    of these places and has the form described there is still shown, for example in
+    place of the program name, of the version of a package the installer knows, of the
+    host of another address or of a header name.
+    """
+    if server_info["transport"] == "http":
+        url = _parse_mcp_get_url(registered_output)
+        if not url:
+            return "<unparseable registration>"
+        if url != server_info["url"]:
+            try:
+                parts = urlsplit(url)
+                host = parts.hostname or ""
+                port = f":{parts.port}" if parts.port else ""
+                if parts.scheme not in ("http", "https"):
+                    url = _HIDDEN
+                elif _SHOWN_HOST.fullmatch(host):
+                    url = f"{parts.scheme}://{host}{port}"
+                elif _SHOWN_IPV6_HOST.fullmatch(host):
+                    url = f"{parts.scheme}://[{host}]{port}"
+                else:
+                    url = _HIDDEN
+            except ValueError:
+                url = _HIDDEN
+        expected_headers = server_info.get("headers", {})
+        # Pairs, not a dict: two hidden names must not fold into one entry.
+        pairs = sorted(
+            (
+                name
+                if name in expected_headers or _SHOWN_HEADER_NAME.fullmatch(name)
+                else _HIDDEN,
+                value
+                if value == expected_headers.get(name)
+                or _SHOWN_HEADER_REFERENCE.fullmatch(value)
+                else _HIDDEN,
+            )
+            for name, value in _parse_mcp_get_headers(registered_output).items()
+        )
+        return " ".join([url, *(f"{name}: {value}" for name, value in pairs)])
+
+    registered = _parse_mcp_get_command(registered_output)
+    if registered is None:
+        return "<unparseable registration>"
+    program, *words = registered.split(" ")
+    expected = expected_command.split(" ")
+    packages = {
+        _package_and_version(word)[0]
+        for word in expected[1:]
+        if not word.startswith("-")
+    }
+
+    def shown(word: str) -> str:
+        if word in expected or _SHOWN_REFERENCE.fullmatch(word):
+            return word
+        package, version = _package_and_version(word)
+        if package in packages and (
+            version is None or version == "latest" or _SHOWN_VERSION.fullmatch(version)
+        ):
+            return word
+        return _HIDDEN
+
+    first = (
+        program
+        if program == expected[0] or _SHOWN_PROGRAM.fullmatch(program)
+        else _HIDDEN
+    )
+    return " ".join([first, *map(shown, words)])
 
 
 def _parse_mcp_get_scope(output: str) -> Optional[str]:
@@ -1262,7 +1384,9 @@ def install_mcp_server(
 
             # Drift (version/command change) or an unparseable registration -> re-register.
             registered_scope = _parse_mcp_get_scope(registered_output)
-            old_display = registered_command or "<unparseable registration>"
+            old_display = _older_registration_text(
+                server_info, registered_output, expected_command
+            )
             click.echo(
                 f"   ♻️  Re-registering {server_name}: {old_display} → {expected_command}"
             )

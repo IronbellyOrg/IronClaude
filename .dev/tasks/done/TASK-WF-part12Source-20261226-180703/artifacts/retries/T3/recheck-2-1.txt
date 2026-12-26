@@ -1,0 +1,1 @@
+family changelog-known-limit: CHANGELOG.md:19 src/superclaude/cli/install_mcp.py:739

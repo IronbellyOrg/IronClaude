@@ -1,0 +1,5 @@
+SWEEP refs/superclaude/implement/TASK-WF-part12Source-20261226-180703/retry/T3/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED CHANGELOG.md
+RESTORED src/superclaude/cli/install_mcp.py
+DONE

@@ -1,0 +1,26 @@
+selected_tier: 1
+fired_rule_number: null   # tier pinned by --depth quick (passed by the workflow at quick depth)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+escalation_reason: "WARN: stayed at tier 1 by the --depth quick pin. Without the pin, three rules would send this review to tier 2: the parsed-sparse pre-filter (0 parsed, 29 inferred requirements), rule 4 (three domains: code, tests, docs), and the calibrated confidence 0.71 below the 0.85 floor. The calibrator also recommended to escalate."
+confidence_calibrated: 0.71   # blind calibration of the T1 card: citation grounding 0.82, coverage completeness 0.80, deviation-classification clarity 0.45, risk surface coverage 0.70, recommendation actionability 0.78; plain average, not capped
+calibrator_launch_alias: sonnet
+calibrator_session_model: claude-sonnet-5-6
+calibrator_diversity: degraded   # the opus slot was not used (owner's word of 2026-12-25, as the coordinator quoted it: "Opus 5.6 should be avoided in general with sonnet 5.6 being the go to")
+calibrator_per_finding: {F1: 0.90, F1_grade_medium: 0.20, F2: 0.80, F3: 0.82, F4: 0.75}
+calibrator_missed:
+  - "Whether the new-registration text, printed as today, can itself hold a key."
+  - "Other output that can echo a command or a header, such as errors of the add or remove calls."
+  - "What the repair of F1 still misses (keys with / or :, keys under 20 characters, letters-only keys, a key attached to a flag) and what it hides by mistake."
+  - "What the user sees when a program name read from a file is refused."
+  - "Which document governs where the source asks for less than the part text."
+  - "The escalation figures: task count 3, domains 3, share of unmatched requirements 0.1724 by word matching and 0 after reading."
+post_calibration:
+  - "F1 regraded from Medium to Blocking (Missing) by the orchestrating session; it is B1 in the report, and the verdict is FAIL."
+  - "The repair text of B1 was widened to a list of what may stay readable."
+S_scope: 3
+S_domains: 3
+S_dev_density: 0.1724
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null

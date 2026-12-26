@@ -1,0 +1,19 @@
+input_tree_sha256: a6b1ae21456f3e063253f3101319d82c26bb59c50223bce7fbb51f2dea48128d
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/TASK-WF-part12Source-20261226-173858.md
+    sha256: 0672d5c366fdbef81d57021335ef42ab479e4a4cadbc917bfca8cb4a82c7a4be
+  - path: .dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md
+    sha256: e63872ee3512cafce1bddb554b99a7569e6458acc3463fa262986f29edd7b7e9
+  - path: CHANGELOG.md
+    sha256: 73e7b01f6b82c1ae0be647c69ee9014da505ea3a15ed411f399b830ccf170107
+  - path: src/superclaude/cli/install_mcp.py
+    sha256: b40b6945e5d32301b9587c369d92a8b95a0ac3a0be1b4ec4a2ab45f5271f7d46
+  - path: src/superclaude/cli/recommend/plugin_eval.py
+    sha256: 7f6677961c999f0cb4288f142b9beb5b501c92605efc8a1f87ed81eee9489f48
+  - path: tests/cli/test_install_mcp_cli.py
+    sha256: 7b4efbac73dd2d408684a0958e1e67c8b2ceb52a194086e1c494ba63810797d9
+  - path: tests/cli/test_install_mcp_registry.py
+    sha256: 6806377467abae5e9b4213a286476f2946b9d68ff3a24892abf2c4776bdbab8d
+  - path: tests/cli/test_mcp_honest_results.py
+    sha256: e119b5950c27a5e92a6b9d57984424bae53e9ecf15992ea6c1854d629948e89f
+file_count: 8

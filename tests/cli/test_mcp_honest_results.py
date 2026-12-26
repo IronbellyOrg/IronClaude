@@ -467,3 +467,300 @@ def test_replaced_typed_key_is_reported(
         assert "stored key was replaced" not in output
     else:
         assert "if the older registration held a typed key" in output
+
+
+# --- The re-register line never repeats what a person typed into an older entry (part 12) ---
+
+TYPED_A = "made-up-typed-value-".ljust(40, "a")
+TYPED_B = "made-up-plain-value-".ljust(40, "b")
+RUN_MODES = pytest.mark.parametrize("dry_run", [False, True], ids=["real", "dry-run"])
+
+
+def table_package(name):
+    """The package of the installer's own registration, without its version."""
+    word = install_mcp.MCP_SERVERS[name]["command"].split()[-1]
+    at = word.rfind("@")
+    return word[:at] if at > 0 else word
+
+
+def labelled_output(capsys):
+    """The output with labels for the made-up values, so a failing assertion prints neither."""
+    output = "".join(capsys.readouterr())
+    return output.replace(TYPED_A, "<TYPED_A>").replace(TYPED_B, "<TYPED_B>")
+
+
+def reregister_lines(output):
+    return [line for line in output.splitlines() if "e-regist" in line]
+
+
+@pytest.mark.parametrize("name,var", KEYED)
+@RUN_MODES
+def test_reregister_line_hides_typed_values(
+    keyed, capsys, monkeypatch, name, var, dry_run
+):
+    monkeypatch.setenv(var, MADE_UP)
+    older = f"{table_package(name)}@0.0.1"
+    keyed.get = get_text(
+        name, f"-y {older} -e {var}={TYPED_A} --api-key {TYPED_A} {TYPED_B}"
+    )
+
+    done = install(name, dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_A>" not in output
+    assert "<TYPED_B>" not in output
+    lines = reregister_lines(output)
+    assert len(lines) == (2 if dry_run else 1)
+    for line in lines:
+        assert f"npx -y {older} *** *** *** *** ***" in line
+
+
+@pytest.mark.parametrize("package", ["tavily-mcp@latest", "tavily-mcp"])
+@RUN_MODES
+def test_reregister_line_keeps_the_known_package_readable(
+    keyed, capsys, monkeypatch, package, dry_run
+):
+    monkeypatch.setenv("TAVILY_API_KEY", MADE_UP)
+    keyed.get = get_text("tavily", f"-y {package} {TYPED_B}")
+
+    done = install("tavily", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_B>" not in output
+    for line in reregister_lines(output):
+        assert f"npx -y {package} *** " in line
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_hides_what_the_installer_does_not_recognise(
+    keyed, capsys, monkeypatch, dry_run
+):
+    monkeypatch.setenv("TAVILY_API_KEY", MADE_UP)
+    # Another package, a long program name and a long "version" are all shown as stars.
+    keyed.get = (
+        f"tavily:\n  Scope: {USER_SCOPE}\n  Type: stdio\n  Command: {TYPED_A}\n"
+        f"  Args: -y some-older-package@0.0.1 tavily-mcp@{TYPED_B}\n"
+    )
+
+    done = install("tavily", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_A>" not in output
+    assert "<TYPED_B>" not in output
+    assert "some-older-package" not in output
+    for line in reregister_lines(output):
+        assert "tavily: *** -y *** *** " in line or "(*** -y *** *** " in line
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_keeps_a_reference_and_hides_the_value_beside_it(
+    keyed, capsys, monkeypatch, dry_run
+):
+    monkeypatch.setenv("TAVILY_API_KEY", MADE_UP)
+    alone = "${TAVILY_API_KEY}"
+    named = "TAVILY_API_KEY=${TAVILY_API_KEY}"
+    flag = "--api-key=${TAVILY_API_KEY}"
+    keyed.get = get_text(
+        "tavily", f"-y tavily-mcp@0.0.1 {alone} {named} {flag} --api-key={TYPED_A}"
+    )
+
+    done = install("tavily", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_A>" not in output
+    for line in reregister_lines(output):
+        assert f"npx -y tavily-mcp@0.0.1 {alone} {named} {flag} *** " in line
+    assert reregister_lines(output)
+
+
+def http_get_text(url, headers):
+    lines = "".join(f"    {name}: {value}\n" for name, value in headers.items())
+    return f"litellm:\n  Scope: {USER_SCOPE}\n  Type: http\n  URL: {url}\n  Headers:\n{lines}"
+
+
+@RUN_MODES
+def test_reregister_line_hides_a_typed_header_value(keyed, capsys, dry_run):
+    info = install_mcp.MCP_SERVERS["litellm"]
+    keyed.get = http_get_text(
+        info["url"], {"x-litellm-api-key": f"Bearer {TYPED_A}", "x-other": TYPED_B}
+    )
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_A>" not in output
+    assert "<TYPED_B>" not in output
+    for line in reregister_lines(output):
+        assert f"{info['url']} x-litellm-api-key: *** x-other: *** " in line
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_shows_only_the_host_of_another_address(keyed, capsys, dry_run):
+    reference = install_mcp.MCP_SERVERS["litellm"]["headers"]["x-litellm-api-key"]
+    keyed.get = http_get_text(
+        f"https://user:{TYPED_A}@other.example:8443/mcp/{TYPED_B}?key={TYPED_B}",
+        {"x-litellm-api-key": reference},
+    )
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_A>" not in output
+    assert "<TYPED_B>" not in output
+    for line in reregister_lines(output):
+        assert f"https://other.example:8443 x-litellm-api-key: {reference} " in line
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_does_not_take_the_program_or_a_flag_for_a_package(
+    keyed, capsys, monkeypatch, dry_run
+):
+    monkeypatch.setenv("TAVILY_API_KEY", MADE_UP)
+    # "npx" and "-y" are words of the new registration, but neither is a package.
+    keyed.get = get_text("tavily", "-y tavily-mcp@0.0.1 npx@10.2.0 -y@1.0")
+
+    done = install("tavily", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "10.2.0" not in output
+    assert "-y@1.0" not in output
+    for line in reregister_lines(output):
+        assert "npx -y tavily-mcp@0.0.1 *** *** " in line
+    assert reregister_lines(output)
+
+
+@pytest.mark.parametrize(
+    "address,shown",
+    [
+        ("https://other\x08.example:8443/mcp", "***"),
+        ("https://other\u200b.example/mcp", "***"),
+        ("https://other\u202e.example/mcp", "***"),
+        (f"https://{'a' * 65}.example/mcp", "***"),
+        ("ftp://other.example/mcp", "***"),
+        ("https://other.example:port/mcp", "***"),
+        ("https://[fd00::1]:4000/mcp", "https://[fd00::1]:4000"),
+        ("http://10.0.0.7:4000/mcp", "http://10.0.0.7:4000"),
+    ],
+    ids=[
+        "backspace",
+        "zero-width",
+        "right-to-left",
+        "long",
+        "scheme",
+        "port",
+        "ipv6",
+        "ipv4",
+    ],
+)
+@RUN_MODES
+def test_reregister_line_shows_another_address_only_in_plain_form(
+    keyed, capsys, address, shown, dry_run
+):
+    reference = install_mcp.MCP_SERVERS["litellm"]["headers"]["x-litellm-api-key"]
+    keyed.get = http_get_text(address, {"x-litellm-api-key": reference})
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    for hidden in ("\x08", "\u200b", "\u202e", "a" * 65, "ftp", "port"):
+        assert hidden not in "".join(reregister_lines(output))
+    for line in reregister_lines(output):
+        assert f" {shown} x-litellm-api-key: {reference} " in line or (
+            f"({shown} x-litellm-api-key: {reference} " in line
+        )
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_hides_an_unusual_header_name(keyed, capsys, dry_run):
+    info = install_mcp.MCP_SERVERS["litellm"]
+    reference = info["headers"]["x-litellm-api-key"]
+    keyed.get = http_get_text(
+        info["url"],
+        {
+            TYPED_A: reference,
+            "x-\x1b[31mred": reference,
+            "x-other": TYPED_B,
+            "x-litellm-api-key": reference,
+        },
+    )
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_A>" not in output
+    assert "<TYPED_B>" not in output
+    assert "\x1b[31m" not in output
+    for line in reregister_lines(output):
+        assert (
+            f"{info['url']} ***: {reference} ***: {reference} "
+            f"x-litellm-api-key: {reference} x-other: *** "
+        ) in line
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_of_an_http_entry_without_an_address(keyed, capsys, dry_run):
+    keyed.get = f"litellm:\n  Scope: {USER_SCOPE}\n  Type: http\n  Headers:\n    x-other: {TYPED_B}\n"
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_B>" not in output
+    for line in reregister_lines(output):
+        assert "<unparseable registration>" in line
+    assert reregister_lines(output)
+
+
+# --- A program name is checked before any program is started (part 12) ---
+
+
+@pytest.mark.parametrize(
+    "name", ["a&b", "a|b", "%X%", "a b", 'a"b', "", "bin/tool", None]
+)
+def test_unusual_program_name_starts_no_program(monkeypatch, name):
+    # On Windows the command goes through `cmd /c`, which would act on such characters.
+    calls = []
+
+    def record(cmd, **kwargs):
+        calls.append(list(cmd))
+        return subprocess.CompletedProcess(cmd, 0, "1.0.0", "")
+
+    monkeypatch.setattr(install_mcp, "_run_command", record)
+
+    assert install_mcp.check_binary_available(name) is False
+    assert calls == []
+
+
+def test_installer_program_names_pass_the_name_check(monkeypatch):
+    calls = []
+
+    def record(cmd, **kwargs):
+        calls.append(list(cmd))
+        return subprocess.CompletedProcess(cmd, 0, "1.0.0", "")
+
+    monkeypatch.setattr(install_mcp, "_run_command", record)
+    names = ["npx", "npm"] + [
+        info["requires_global_binary"]["binary"]
+        for info in install_mcp.MCP_SERVERS.values()
+        if "requires_global_binary" in info
+    ]
+
+    assert "auggie" in names
+    for name in names:
+        assert install_mcp.check_binary_available(name) is True
+    assert calls == [[name, "--version"] for name in names]
