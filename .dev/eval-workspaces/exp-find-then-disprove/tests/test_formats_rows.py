@@ -106,6 +106,8 @@ ACCEPTED = {
     "failed row with nulls": (failed_row, None, None),
     "row: outcome does not block": (row, ("outcome",), "does not block"),
     "row: no call could be started": (row, ("calls",), []),
+    "failed row: no call could be started": (failed_row, ("calls",), []),
+    "row: no finding": (row, ("findings",), []),
     "row: two calls without a reply id": (row_without_reply_ids, None, None),
     "row: known count of invalid attempt tokens": (row, ("invalid_attempt_tokens",), 30),
     "call: null token counter": (row, (*CALL, "tokens", "input"), None),
@@ -166,7 +168,15 @@ REFUSED = {
     "short finding: protected as a string": (row, (*SHORT, "protected"), "true"),
     "short finding: grade outside its values": (row, (*SHORT, "grade"), "major"),
     "short finding: outcome outside its values": (row, (*SHORT, "outcome"), "maybe"),
+    "finding: no file key": (finding, ("file",), DROP),
+    "row: no invalid_attempt_tokens key": (row, ("invalid_attempt_tokens",), DROP),
+    "call: requested_model of spaces only": (row, (*CALL, "requested_model"), "  "),
+    # the next two are refused by their own check only: no second rule sees them
+    "arm A row: arm outside its values": (arm_a_row, ("arm",), "C"),
+    "failed row: state outside its values": (failed_row, ("status", "state"), "broken"),
 }
+for key in ("file", "line", "outcome"):  # a key that may hold null must still be there
+    REFUSED[f"short finding: no {key} key"] = (row, (*SHORT, key), DROP)
 for key in ("step", "ask", "attempt", "timed_out", "requested_model", "served_model", "seconds", "reply_id"):
     REFUSED[f"call: no {key} key"] = (row, (*CALL, key), DROP)
 for path in FLAGS:  # a failed repeat stores null, a valid one a real true or false

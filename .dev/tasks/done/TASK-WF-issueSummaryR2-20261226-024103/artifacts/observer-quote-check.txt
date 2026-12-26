@@ -1,0 +1,9 @@
+quote 1 (create.md line 22, from 'No model that holds the Bash tool' to the end of that sentence):
+  starts: No model that holds the Bash tool reads raw issue titles or 
+  ends: ents of Waves 1a and 1b, which have no Bash tool, read them.
+  bytes: 264 occurs in prompt as one whole quote: True
+quote 2 (create.md line 30, the Wave 1a paragraph):
+  bytes: 2260 occurs in prompt as one whole quote: True
+  line 30 starts: For every index part `<D>/index-<k>.txt`, spawn one screen w
+fill-ins: <RUN-FOLDER> count 1 <RAW-REPLY> count 1
+RESULT: both quotes byte-identical

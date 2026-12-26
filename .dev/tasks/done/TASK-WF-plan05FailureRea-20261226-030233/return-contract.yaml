@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan05FailureRea-20261226-024729
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: a84e1135776d2d9103747f286ada10d5da1a79d0151ecbeb777e096f73956755
+status: success
+slug: TASK-WF-plan05FailureRea-20261226-030233
+plan_path: ./TASK-WF-plan05FailureRea-20261226-030233.md
+source_path: ./source.md
+source_origin: .dev/issues/1763/sub-issues/05-failure-reasons.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # first review FAIL with 2 blocking, 6 Medium and 6 Notes (Tier 2, two reviewers; status partial because 10 of 65 citations were dropped as too narrow and one debate point stayed open); both blockers repaired in fix cycle 1, review 2 of 4 PASS (.dev/reflect/rereview2-plan05FailureRea-20261226/REPORT.md); 6 Medium repaired in one pass; final review PASS with 1 Note, scope changed sections plus addressed blockers (.dev/reflect/final-plan05FailureRea-20261226/final-review.md)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/reflect/pre-plan05FailureRea-20261226020324/REPORT.md
+unresolved:
+  - "note, not repaired (final review F1): the Goal and the Task 3 acceptance line say a failing step leaves exactly one harness_failure event, while the Known limit line allows none after a timeout"
+  - "notes of the first review, not repaired (N1 to N6): session_id missing in the planned HomeIsolation call of the timeout test; the Refs line does not say why it differs from the source; artifact value must be a string for a log outside the run folder; an existing log file does not prove this attempt wrote it; exactly one event fails when str(exc) raises; the command test does not check the JUnit file"
