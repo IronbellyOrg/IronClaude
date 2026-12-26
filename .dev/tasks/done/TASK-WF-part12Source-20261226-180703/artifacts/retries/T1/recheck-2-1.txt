@@ -1,0 +1,2 @@
+family test-values-in-records: no hit location
+family package-name-set: src/superclaude/cli/install_mcp.py:764

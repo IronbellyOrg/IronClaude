@@ -1,0 +1,8 @@
+MOVED ./artifacts/t1-failing.md -> .dev/tasks/to-do/TASK-WF-part12Source-20261226-180703/artifacts/retries/T1/artifacts-2/t1-failing.md
+MOVED ./artifacts/t1-passing.md -> .dev/tasks/to-do/TASK-WF-part12Source-20261226-180703/artifacts/retries/T1/artifacts-2/t1-passing.md
+MOVED ./artifacts/t1-passing-2.md -> .dev/tasks/to-do/TASK-WF-part12Source-20261226-180703/artifacts/retries/T1/artifacts-2/t1-passing-2.md
+SWEEP refs/superclaude/implement/TASK-WF-part12Source-20261226-180703/retry/T1/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/install_mcp.py
+RESTORED tests/cli/test_mcp_honest_results.py
+DONE
