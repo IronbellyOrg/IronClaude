@@ -200,9 +200,13 @@ def _write_json(path, value):
     path.write_text(json.dumps(value, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def _finish(folder, shape, state, reason, pages, result):
+def _finish(folder, shape, state, reason, pages, result, failed_seconds=None):
     end = {"state": state, "reason": reason, "pages": pages}
     end.update(shape)
+    if failed_seconds is not None:
+        # the time of a call that gave no page: a number, never the text of the error
+        end["failed_seconds"] = failed_seconds
+        result["seconds"].append(failed_seconds)
     _write_json(folder / "end.json", end)
     result.update(state=state, reason=reason, pages=pages)
     return result
@@ -228,13 +232,17 @@ def read_github(raw_dir, key, request, runner=None, parse=json.loads, page_limit
     cursor = None
     while True:
         started = _clock()
+        failed = None
         try:
             code, text = runner(_argv(request, pages + 1, cursor))
         except Exception:  # noqa: BLE001 - any failure of the runner is a failed read
-            return _finish(folder, shape, "failed", "runner_error", pages, result)
+            failed = "runner_error"
         seconds = round(float(_clock() - started), 6)
-        if code != 0 or not isinstance(text, str):
-            return _finish(folder, shape, "failed", "runner_failed", pages, result)
+        if failed is None and (code != 0 or not isinstance(text, str)):
+            failed = "runner_failed"
+        if failed:
+            # a failed call took time too: its seconds count in the time of the case
+            return _finish(folder, shape, "failed", failed, pages, result, seconds)
         pages += 1
         _write_json(folder / ("page-%04d.json" % pages), {"seconds": seconds, "reply": text})
         result["seconds"].append(seconds)
@@ -289,6 +297,8 @@ def load_read(raw_dir, key):
             # a saved page the parser cannot read is a failed read, never a complete one
             result.update(state="failed", reason="saved_page_unreadable")
             break
+    if "failed_seconds" in end:  # absent in a record saved before this key existed
+        result["seconds"].append(end["failed_seconds"])
     return result
 
 
@@ -355,16 +365,27 @@ def _event_fields(raw):
             value = value.get(name) if isinstance(value, dict) else None
         return value
 
+    def repo_of(*names):
+        """The repository of an issue: its full name, else the one its API address ends with."""
+        named = get(*names, "repository", "full_name")
+        if named is not None:
+            return named
+        url = get(*names, "repository_url")
+        tail = url.partition("/repos/")[2] if isinstance(url, str) else ""
+        owner, _, name = tail.partition("/")
+        # only exactly owner/name: any other address names no repository (a failed read)
+        return tail if owner and name and "/" not in name else None
+
     source = get("source", "issue")
     return {
         "kind": get("event"),
         "at": get("created_at"),
         "who": get("assignee", "login"),
         "blocker": get("blocking_issue", "number"),
-        "blocker_repo": get("blocking_issue", "repository", "full_name"),
+        "blocker_repo": repo_of("blocking_issue"),
         "number": get("source", "issue", "number"),
         "is_pull": isinstance(source, dict) and "pull_request" in source,
-        "repo": get("source", "issue", "repository", "full_name"),
+        "repo": repo_of("source", "issue"),
         "actor": get("actor", "login") or get("user", "login"),
         "label": get("label", "name"),
         "renamed": (get("rename", "from"), get("rename", "to")),
@@ -2001,13 +2022,57 @@ def _said(value):
     return isinstance(value, str) and value.strip() != ""
 
 
+def _one_line(value):
+    return _said(value) and len(value.strip().splitlines()) == 1
+
+
+# the label, and for a wasted start the kind, that each question of plan part 3 fixes
+QUESTIONS = {
+    "1": ("good", None),
+    "2": ("wasted", "already_fixed"),
+    "3": ("wasted", "covered"),
+    "4": ("wasted", "stopped_by_other_work"),
+    "5": ("good", None),
+    "6": ("neither", None),
+}
+
+
+def _reader_ok(reader):
+    """Whether one reader object holds the answer form of the plan, every field with an allowed value."""
+    if not (isinstance(reader, dict) and all(field in reader for field in READER_FIELDS)):
+        return False
+    question, kind, pull = reader["question"], reader["kind"], reader["delivering_pr"]
+    # 1 and "1" are the same answer; True and 1.0 are not answers
+    key = str(question) if type(question) in (int, str) else ""
+    if key not in QUESTIONS:
+        return False
+    label, fixed_kind = QUESTIONS[key]
+    if label == "wasted":
+        kind_ok = kind == fixed_kind
+    elif label == "neither":
+        kind_ok = _one_line(kind)
+    else:
+        kind_ok = kind is None or (isinstance(kind, str) and not kind.strip())
+    if key == "1":  # the delivering pull request, as a number
+        text = str(pull) if type(pull) in (int, str) else ""
+        pull_ok = text.isascii() and text.isdigit()
+    else:
+        pull_ok = pull is None or pull == "none"
+    return (
+        _said(reader["model"])
+        and reader["label"] == label
+        and kind_ok
+        and _one_line(reader["evidence"])
+        and _said(reader["evidence_date"])
+        and pull_ok
+    )
+
+
 def label_faults(line):
     """The fields that fail the check of one line of labels.jsonl (part 8.3); none when it passes."""
     faults = []
     for name in ("reader_1", "reader_2"):
-        reader = line.get(name)
-        whole = isinstance(reader, dict) and all(field in reader for field in READER_FIELDS)
-        if not (whole and _said(reader["model"]) and reader["label"] in READER_LABELS):
+        if not _reader_ok(line.get(name)):
             faults.append(name)
     final = line.get("final_label")
     if final not in FINAL_LABELS:

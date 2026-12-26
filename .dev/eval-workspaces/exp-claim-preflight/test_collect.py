@@ -332,6 +332,48 @@ def test_t1_failed_runner_call_gives_a_failed_result_without_error_text(tmp_path
         assert "boom" not in saved.read_text()
 
 
+def test_t1_failed_runner_call_saves_its_seconds(tmp_path, steady_clock):
+    c = C()
+    request = c.rest(PREFIX + "issues/12", single=True)
+
+    def explode(argv):
+        raise RuntimeError("boom")
+
+    for key, runner in (("f", FakeGh(lambda argv: (1, "boom"))), ("g", explode)):
+        result = c.read_github(tmp_path, key, request, runner=runner)
+        assert result["state"] == "failed"
+        assert result["seconds"] == [0.25]
+        assert c.load_read(tmp_path, key)["seconds"] == [0.25]
+        assert json.loads((tmp_path / key / "end.json").read_text())["failed_seconds"] == 0.25
+
+    def second_page_fails(argv):
+        _, params = rest_parts(argv)
+        return (1, "boom") if params["page"] == "2" else (0, json.dumps(full_page(c)))
+
+    half = c.read_github(tmp_path, "half", c.rest(PREFIX + "pulls"), runner=FakeGh(second_page_fails))
+    assert half["seconds"] == [0.25, 0.25]
+    assert c.load_read(tmp_path, "half")["seconds"] == [0.25, 0.25]
+
+
+def test_t1_only_a_call_without_a_page_gets_failed_seconds(tmp_path, steady_clock):
+    c = C()
+    request = c.rest(PREFIX + "issues/12", single=True)
+    # an unparsed reply has its page: its seconds are counted once
+    bad = c.read_github(tmp_path, "bad", request, runner=FakeGh(lambda argv: (0, "not json")))
+    assert bad["reason"] == "not_json" and bad["seconds"] == [0.25]
+    assert "failed_seconds" not in json.loads((tmp_path / "bad" / "end.json").read_text())
+    assert c.load_read(tmp_path, "bad")["seconds"] == [0.25]
+    # a zero is a time too, and a record saved before the key existed reads back
+    c.read_github(tmp_path, "f", request, runner=FakeGh(lambda argv: (1, "boom")))
+    end_file = tmp_path / "f" / "end.json"
+    end = json.loads(end_file.read_text())
+    end_file.write_text(json.dumps(dict(end, failed_seconds=0.0)))
+    assert c.load_read(tmp_path, "f")["seconds"] == [0.0]
+    del end["failed_seconds"]
+    end_file.write_text(json.dumps(end))
+    assert c.load_read(tmp_path, "f")["seconds"] == []
+
+
 def test_t1_reply_that_lacks_the_list_counts_as_a_failed_read(tmp_path):
     c = C()
     gh = FakeGh(lambda argv: (0, '{"message": "not a list"}'))
@@ -1109,12 +1151,16 @@ def test_t4_branch_rule():
     assert c.branch_carries("feature/other", 1456) is False
 
 
-def xref(at, number, repo="IronbellyOrg/IronClaude", is_pull=True, named=True):
+API = "https://api.github.com/repos/"
+
+
+def xref(at, number, repo="IronbellyOrg/IronClaude", is_pull=True, named=True, **issue):
     source = {"number": number}
     if is_pull:
         source["pull_request"] = {"url": "made-up"}
     if named:
         source["repository"] = {"full_name": repo}
+    source.update(issue)
     return ev("cross-referenced", at, source={"type": "issue", "issue": source})
 
 
@@ -1131,6 +1177,49 @@ def test_t4_cross_references_keep_only_pull_requests_of_this_repository():
     ]
     with pytest.raises(c.ReplyFieldMissing):
         c.cross_references([xref("2026-11-21T00:00:00Z", 77, named=False)], 12)
+
+
+def test_t4_cross_reference_named_only_by_its_repository_address():
+    c = C()
+    at = "2026-11-21T00:00:00Z"
+    here = xref(at, 77, named=False, repository_url=API + "IronbellyOrg/IronClaude")
+    assert c.cross_references([here], 12) == [{"pr": 77, "issue": 12, "at": at}]
+    # the same value is what the reader text prints
+    assert c._event_fields(here)["repo"] == c.REPO
+    other = xref(at, 77, named=False, repository_url=API + "SomeoneElse/Other")
+    assert c.cross_references([other], 12) == []
+    # the full name wins over the address
+    both = xref(at, 77, repo="SomeoneElse/Other", repository_url=API + "IronbellyOrg/IronClaude")
+    assert c.cross_references([both], 12) == []
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        None,
+        7,
+        "",
+        "https://github.com/IronbellyOrg/IronClaude",
+        API + "IronbellyOrg/IronClaude/",
+        API + "IronbellyOrg/IronClaude/issues/9",
+        API + "IronbellyOrg",
+        API + "/IronClaude",
+    ],
+)
+def test_t4_address_that_names_no_repository_fails_the_timeline(address):
+    c = C()
+    event = xref("2026-11-21T00:00:00Z", 77, named=False, repository_url=address)
+    with pytest.raises(c.ReplyFieldMissing):
+        c.cross_references([event], 12)
+
+
+def test_t2_blocker_named_only_by_its_repository_address_counts():
+    def added(url):
+        blocking = {"number": 50, "repository_url": url}
+        return ev("blocked_by_added", "2026-11-20T00:00:00Z", blocking_issue=blocking)
+
+    assert blockers([added(API + "IronbellyOrg/IronClaude")], [today(50)], {50: history()}) == [50]
+    assert blockers([added(API + "SomeoneElse/Other")], [], {}) == []
 
 
 def commit(sha, date, files, parents=1):
@@ -2879,12 +2968,20 @@ def made_case(issue, **over):
     return case
 
 
-def made_reader(label="good"):
-    return {
-        "model": "a-small-model", "label": label, "question": 1, "kind": "",
+def made_reader(label="good", **over):
+    # the question fixes the label, the kind and the delivering pull request (plan part 3)
+    question, kind, pull = {
+        "good": (1, "", 9101),
+        "wasted": (3, "covered", "none"),
+        "neither": (6, "cannot tell", "none"),
+    }[label]
+    reader = {
+        "model": "a-small-model", "label": label, "question": question, "kind": kind,
         "evidence": "a line of the case file", "evidence_date": "2026-12-01",
-        "delivering_pr": "none",
-    }
+        "delivering_pr": pull,
+    }  # fmt: skip
+    reader.update(over)
+    return reader
 
 
 def made_label(issue, final="good", **over):
@@ -2999,6 +3096,65 @@ def test_t9_check_labels_for_the_trial_and_for_all_claims(tmp_path, capsys):
     assert c.label_faults(made_label(1, "wasted")) == ["final_label"]
     assert c.label_faults(made_label(1, settled_by=None)) == ["settled_by"]
     assert c.label_faults(made_label(1, reader_1=None)) == ["reader_1"]
+
+
+@pytest.mark.parametrize(
+    "label, over, passes",
+    [
+        ("good", {}, True),
+        ("wasted", {}, True),
+        ("neither", {}, True),
+        ("good", {"question": "1", "delivering_pr": "9101", "kind": None}, True),
+        ("good", {"question": 5, "delivering_pr": "none"}, True),
+        ("good", {"question": 5, "delivering_pr": None}, True),
+        ("wasted", {"question": 2, "kind": "already_fixed", "delivering_pr": None}, True),
+        ("wasted", {"question": "4", "kind": "stopped_by_other_work"}, True),
+        # the question: 1 to 6, as a whole number or its text
+        ("good", {"question": 0}, False),
+        ("good", {"question": 7}, False),
+        ("good", {"question": 99}, False),
+        ("good", {"question": True}, False),
+        ("good", {"question": 1.0}, False),
+        ("good", {"question": ""}, False),
+        ("good", {"question": "12"}, False),
+        ("good", {"question": None}, False),
+        ("good", {"question": [1]}, False),
+        # the question fixes the label and the kind
+        ("good", {"question": 2}, False),
+        ("good", {"question": 6}, False),
+        ("wasted", {"question": 1}, False),
+        ("neither", {"question": 5}, False),
+        ("wasted", {"question": 2}, False),  # question 2 with the kind of question 3
+        ("wasted", {"kind": "nonsense"}, False),
+        ("wasted", {"kind": ""}, False),
+        ("good", {"kind": "covered"}, False),
+        ("good", {"kind": 0}, False),
+        ("neither", {"kind": ""}, False),
+        ("neither", {"kind": "  "}, False),
+        ("neither", {"kind": "two\nlines"}, False),
+        ("neither", {"kind": None}, False),
+        # the evidence and its date
+        ("good", {"evidence": ""}, False),
+        ("good", {"evidence": "two\nlines"}, False),
+        ("good", {"evidence": None}, False),
+        ("good", {"evidence": 5}, False),
+        ("good", {"evidence_date": ""}, False),
+        ("good", {"evidence_date": None}, False),
+        # the delivering pull request: a number under question 1, otherwise none
+        ("good", {"delivering_pr": "none"}, False),
+        ("good", {"delivering_pr": None}, False),
+        ("good", {"delivering_pr": True}, False),
+        ("good", {"delivering_pr": "#9101"}, False),
+        ("good", {"delivering_pr": -5}, False),
+        ("good", {"question": 5, "delivering_pr": 9101}, False),
+        ("wasted", {"delivering_pr": 9101}, False),
+        ("wasted", {"delivering_pr": "banana"}, False),
+    ],
+)
+def test_t9_reader_value_rules(label, over, passes):
+    line = made_label(1, {"wasted": "wasted:covered"}.get(label, label))
+    line["reader_2"] = made_reader(label, **over)
+    assert C().label_faults(line) == ([] if passes else ["reader_2"])
 
 
 def test_t9_the_seed_fixes_the_set_and_the_order(tmp_path, capsys):
