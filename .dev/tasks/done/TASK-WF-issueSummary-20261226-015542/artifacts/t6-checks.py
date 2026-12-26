@@ -144,7 +144,13 @@ result("paths-and-lines", not missing and not problems and checked == written an
 
 # 4. Ledger
 ledger = {}
-for l in (ART / "places-ledger.md").read_text(encoding="utf-8").split("\n"):
+LEDGER = ART / "places-ledger.md"
+if not LEDGER.is_file():
+    # The ledger is a generated record of 1,700 lines and is kept out of git on purpose (see ledger-notes.md).
+    sys.exit(f"STOPPED before check 4: {LEDGER} is not in this checkout. It is kept out of git on purpose; ledger-notes.md beside "
+             "this script gives its line count and sha256. Checks 4 to 8 need it; checks 1 to 3 above ran. "
+             f"Failed so far: {', '.join(fails) or 'none'}.")
+for l in LEDGER.read_text(encoding="utf-8").split("\n"):
     if l.startswith("| src/"):
         c = [x.strip() for x in l.strip().strip("|").split("|")]
         ledger[(c[0], int(c[1]))] = c[3] if len(c) > 3 else ""
