@@ -133,8 +133,9 @@ def counts(root: Path = cases.ROOT, frozen: Path = HERE / "frozen") -> int:
                for role, tree, ok in zip(ROLES, ids, trees, strict=True) if not ok]
         homes = [root / ".dev/tasks" / where / package for where in ("done", "to-do", "archive")]
         tail = f"artifacts/retries/T{task}"
-        # a package moved to another task folder can leave an empty folder behind: the one with the reviews wins
-        home = next((p for p in homes if (p / tail).is_dir()), None) or next((p for p in homes if p.is_dir()), None)
+        # a package moved to another task folder can leave an empty folder behind: the one with a review file wins
+        home = (next((p for p in homes if any((p / tail).glob("review-*.md"))), None)
+                or next((p for p in homes if p.is_dir()), None))
         folder = (home or homes[0]) / tail
         # the replayed third attempt saw only the first review and the repairs of the second round
         repairs = sorted((p for p in folder.glob("repair-2-*.md") if p.stem[9:].isdigit()), key=lambda p: int(p.stem[9:]))

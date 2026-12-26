@@ -206,6 +206,8 @@ def test_an_empty_leftover_folder_does_not_hide_the_reviews(world, capsys):
     before = table(capsys, repo, frozen)
     (repo / ".dev/tasks/done" / PKG).mkdir(parents=True)  # the package was moved and an empty folder stayed behind
     assert table(capsys, repo, frozen) == before
+    (repo / ".dev/tasks/done" / PKG / "artifacts/retries/T1").mkdir(parents=True)  # or an empty review folder
+    assert table(capsys, repo, frozen) == before
 
 
 def test_a_missing_snapshot_prints_words_and_the_other_rows(world, capsys):
