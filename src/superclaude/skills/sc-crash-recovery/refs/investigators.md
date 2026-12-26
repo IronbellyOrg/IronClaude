@@ -118,14 +118,14 @@ First run this one command, which only reads the git settings:
 If it prints anything, or exits with a status other than 1, a git filter program may be set, and git status and git diff would start it: run no other git command, and return only "git state not checked: a git filter program may be set".
 
 Otherwise run these commands (read-only, no modifications):
-- git -C <PROJECT_PATH> status --short
-- git -C <PROJECT_PATH> diff --stat
-- git -C <PROJECT_PATH> diff --stat --staged
+- git -C <PROJECT_PATH> status --short --ignore-submodules=all
+- git -C <PROJECT_PATH> diff --stat --ignore-submodules=all
+- git -C <PROJECT_PATH> diff --stat --staged --ignore-submodules=all
 - git -C <PROJECT_PATH> log -10 --oneline
 - git -C <PROJECT_PATH> stash list
 - git -C <PROJECT_PATH> branch --show-current
 
-Pass `-c core.fsmonitor=false` to every git command you run. Set `GIT_NO_LAZY_FETCH=1` and `GIT_OPTIONAL_LOCKS=0` in the environment of every git command you run, and pass `-c core.hooksPath=/dev/null -c diff.autoRefreshIndex=false` to each. In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
+Pass `-c core.fsmonitor=false` to every git command you run. Set `GIT_NO_LAZY_FETCH=1` and `GIT_OPTIONAL_LOCKS=0` in the environment of every git command you run, and pass `-c core.hooksPath=/dev/null -c diff.autoRefreshIndex=false` to each. Pass `-c submodule.recurse=false -c log.showSignature=false` to each as well. A nested repository (a submodule) has git settings of its own, and a signature check starts the program those settings name: never run a git command inside a submodule, and never ask git to show or check a signature. In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
 
 Return:
 - current branch

@@ -183,10 +183,12 @@ recent_sessions() {
 # A nested repository (a submodule) has settings of its own, which the filter check below
 # does not read: no call goes into one (submodule.recurse, --ignore-submodules=all), so a
 # change inside a submodule is not counted. git diff starts no external diff program and no
-# text conversion program. The counts cover the scanned folder only (-- .).
+# text conversion program, and git log checks no signature (log.showSignature would start
+# the program named by gpg.program). The counts cover the scanned folder only (-- .).
 git_state() {
   local g=(git -c core.fsmonitor=false -c core.hooksPath=/dev/null
-    -c diff.autoRefreshIndex=false -c submodule.recurse=false -C "$ABS_PROJECT")
+    -c diff.autoRefreshIndex=false -c submodule.recurse=false -c log.showSignature=false
+    -C "$ABS_PROJECT")
   local answer message dirty unstaged untracked last_commit unstaged_json last_commit_json
   local filter_status
   if [[ ! -e "$ABS_PROJECT/.git" ]]; then

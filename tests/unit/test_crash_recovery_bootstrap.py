@@ -937,6 +937,62 @@ def test_nested_repository_is_never_entered(tmp_path):
     assert result.stderr == ""
 
 
+def test_signed_tip_starts_no_signature_checker(tmp_path):
+    """A project's own settings can switch signature display on and name the checker program."""
+    project = _project(tmp_path)
+    env = _repo(tmp_path, project)
+    marker = tmp_path / "MARK"
+
+    def git(*args, **kwargs):
+        return subprocess.run(
+            ["git", "-C", str(project), *args],
+            env=env,
+            capture_output=True,
+            check=True,
+            **kwargs,
+        )
+
+    (project / "f.txt").write_text("one\n", encoding="utf-8")
+    git("add", "f.txt")
+    git(
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-qm",
+        "file",
+    )
+    # The same commit again with a made-up signature: no key is needed to build it.
+    head, body = git("cat-file", "commit", "HEAD").stdout.split(b"\n\n", 1)
+    signature = b"gpgsig -----BEGIN PGP SIGNATURE-----\n \n made up\n -----END PGP SIGNATURE-----"
+    signed = (
+        git(
+            "hash-object",
+            "-t",
+            "commit",
+            "-w",
+            "--stdin",
+            input=head + b"\n" + signature + b"\n\n" + body,
+        )
+        .stdout.decode()
+        .strip()
+    )
+    git("update-ref", "HEAD", signed)
+    git("config", "log.showSignature", "true")
+    git("config", "gpg.program", str(_plant(tmp_path, marker)))
+    # Control step: a plain log shows the signature and so starts the checker.
+    git("log", "-1", "--format=%h")
+    assert marker.exists(), "control failed: the plain log did not start the checker"
+    marker.unlink()
+    result = _run_scan(tmp_path, project)
+    assert result.returncode == 0, result.stderr
+    assert not marker.exists()
+    assert json.loads(result.stdout)["git"]["last_commit"].endswith(
+        f"{signed[:7]} file"
+    )
+
+
 def test_plain_folder_is_not_a_repository(tmp_path):
     result = _run_scan(tmp_path, _project(tmp_path))
     assert result.returncode == 0, result.stderr
@@ -1145,6 +1201,16 @@ def test_git_prompt_fetches_nothing_and_writes_no_index():
         "every git command you run, and pass `-c core.hooksPath=/dev/null "
         "-c diff.autoRefreshIndex=false` to each."
     ) in _investigator_prompt("4. git-state")
+
+
+def test_git_prompt_enters_no_nested_repository_and_checks_no_signature():
+    prompt = _investigator_prompt("4. git-state")
+    assert (
+        "Pass `-c submodule.recurse=false -c log.showSignature=false` to each as well."
+        in prompt
+    )
+    for command in ("status --short", "diff --stat", "diff --stat --staged"):
+        assert f"{command} --ignore-submodules=all\n" in prompt, command
 
 
 def test_sessions_prompt_reads_only_the_listed_logs():
