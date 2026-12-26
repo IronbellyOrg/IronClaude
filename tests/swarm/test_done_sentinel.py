@@ -316,6 +316,9 @@ def test_failed_transport_build_ends_with_a_failed_result(
     assert {record["status"] for record in records} == {"proxy_error"}
     assert {record["attempts"] for record in records} == {0}
     assert contract["recommended_next_command"] == ""
+    # The cause is on disk too: a background run's printed line is lost.
+    assert contract["reason"] == "transport-unavailable"
+    assert "T2ProxyUrl" in contract["detail"]
     assert json.loads((out / ".swarm-state.json").read_text())["state"] == "terminal"
     assert (out / DONE_SENTINEL_FILENAME).exists() is done
     if done:
@@ -468,4 +471,33 @@ def test_refused_run_keeps_an_older_completion_file(
     assert result.exit_code == 1, result.output
     assert called == []
     assert older.read_bytes() == b"older-job-marker"
+    assert not (out / ".swarm-state.json").exists()
+
+
+@pytest.mark.parametrize("empty_model_list", [False, True])
+def test_older_completion_file_that_is_a_folder_refuses_before_any_write(
+    tmp_path: Path, monkeypatch, empty_model_list: bool
+) -> None:
+    """Both later removals would fail on a folder, after the checks had
+    already replaced the older job record or the older result file."""
+    spec, out = _start_job(tmp_path, monkeypatch)
+    if empty_model_list:
+        spec["workers"]["models"] = []
+    out.mkdir()
+    (out / DONE_SENTINEL_FILENAME).mkdir()
+    older = {
+        "manifest.json": b"older-manifest-marker",
+        "return-contract.yaml": b"older-contract-marker",
+    }
+    for name, content in older.items():
+        (out / name).write_bytes(content)
+    called = _no_dispatch(monkeypatch)
+    result = _start(tmp_path, spec)
+
+    assert result.exit_code == 1, result.output
+    assert "cannot remove" in result.output
+    assert called == []
+    for name, content in older.items():
+        assert (out / name).read_bytes() == content, name
+    assert (out / DONE_SENTINEL_FILENAME).is_dir()
     assert not (out / ".swarm-state.json").exists()

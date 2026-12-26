@@ -347,10 +347,11 @@ and at least one T2Model01..9 slot.
 ```
 
 The `missing:` list names exactly what's absent (e.g. just `T2Model01..9` when the URL
-and key are set but no model slots are). `manifest.json` and `.swarm-state.json` are
-written; the execution log and a return contract are **not** (the transport is
-constructed before dispatch, so the run never enters Wave 1). Fail-loud with a clear
-message, not a crash.
+and key are set but no model slots are). A new run still leaves `manifest.json`, a
+`return-contract.yaml` with `status: failed`, the final state in `.swarm-state.json`
+and, unless switched off, `done.json`; the execution log is **not** written (the
+transport is constructed before dispatch, so the run never enters Wave 1). Fail-loud
+with a clear message, not a crash.
 
 > The internal **INV-007** empty-pool contract (`return-contract.yaml`,
 > `status: failed`, `reason: env-missing`) is a *preflight* artifact for the empty

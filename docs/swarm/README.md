@@ -131,8 +131,9 @@ cannot be mistaken for this job's completion.
 
 `swarm kill <job_id> --output <dir>` keeps its separate `terminal_status=killed`
 marker with an empty `contract_path`. (A missing proxy env contract fails the run at
-transport construction with a clear `missing: …` diagnostic and exit `1`, writing only
-`manifest.json` + `.swarm-state.json` — see
+transport construction with a clear `missing: …` diagnostic and exit `1`; a new run then
+leaves `manifest.json`, a `return-contract.yaml` with `status: failed`, the final state
+in `.swarm-state.json` and, unless switched off, `done.json` — see
 [User Guide §6c](user-guide.md#6c-if-the-env-is-missing).)
 
 > **Resume mode.** `swarm run --resume` skips succeeded workers, re-dispatches the rest,

@@ -2044,7 +2044,20 @@ def run_cmd(
     # Acquire before preflight can create a manifest or failure contract. Click's
     # resource stack releases on every exit, after the TUI worker is joined.
     click.get_current_context().with_resource(_claim_active_output(run_output_dir))
+    # An older done.json that is a folder can never be retired below, and by
+    # then the checks have replaced the older job record or result file: so
+    # refuse here, before anything in the folder is written.
+    # shortcut: only the folder case is caught (not a file the system refuses
+    # to delete, nor a swap after this test); upgrade when the checks of
+    # run_preflight are split from its writes.
+    stuck_done = Path(run_output_dir) / DONE_SENTINEL_FILENAME
     try:
+        # Inside the try: a folder that may not be looked into raises here.
+        if stuck_done.is_dir() and not stuck_done.is_symlink():
+            click.echo(
+                f"swarm run: cannot remove {stuck_done}: it is a folder", err=True
+            )
+            raise click.exceptions.Exit(EXIT_INVALID)
         preflight_result = run_preflight(
             spec_dict,
             output_dir=run_output_dir,
@@ -2261,6 +2274,9 @@ def run_cmd(
                     Path(preflight_result.manifest_path),
                     state_output_dir / SWARM_STATE_FILENAME,
                 ],
+                # The printed line is gone with a background session: keep
+                # the cause (already free of job-chosen names) in the result.
+                extra={"reason": "transport-unavailable", "detail": str(shown)},
             )
         raise click.exceptions.Exit(EXIT_INVALID)
 
