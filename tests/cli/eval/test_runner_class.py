@@ -763,3 +763,63 @@ def test_failure_event_survives_an_exception_that_cannot_be_printed(
     assert failures[0]["extra"]["error_class"].endswith("Unprintable")
     assert failures[0]["extra"]["message"] == "<exception str() failed>"
     assert "Traceback" in failures[0]["extra"]["traceback"]
+
+
+@pytest.mark.parametrize("raised", [KeyboardInterrupt, SystemExit])
+def test_failure_event_survives_an_exception_whose_text_raises_an_interrupt(
+    eval_spec, home, eval_config, run_paths, raised
+):
+    class Unprintable(Exception):
+        def __str__(self) -> str:
+            raise raised()
+
+    class UnprintableSpawn(RecordingExecutor):
+        def spawn(self, ctx: ExecutorContext) -> None:
+            raise Unprintable()
+
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=UnprintableSpawn(),
+        run_paths=run_paths,
+        log_path=log_path,
+    ).run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    failures = [r for r in read_jsonl(log_path) if r["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert failures[0]["step"] == "spawn"
+    assert failures[0]["extra"]["error_class"].endswith("Unprintable")
+    assert failures[0]["extra"]["message"] == "<exception str() failed>"
+    assert "Traceback" in failures[0]["extra"]["traceback"]
+
+
+def test_failure_event_survives_an_exception_whose_notes_raise_an_interrupt(
+    eval_spec, home, eval_config, run_paths
+):
+    # Python 3.11+ reads ``__notes__`` while formatting the traceback and
+    # guards that read with ``except Exception`` only.
+    class BadNotes(Exception):
+        @property
+        def __notes__(self):
+            raise KeyboardInterrupt()
+
+    class BadNotesSpawn(RecordingExecutor):
+        def spawn(self, ctx: ExecutorContext) -> None:
+            raise BadNotes("boom")
+
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=BadNotesSpawn(),
+        run_paths=run_paths,
+        log_path=log_path,
+    ).run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    failures = [r for r in read_jsonl(log_path) if r["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert failures[0]["step"] == "spawn"
+    assert failures[0]["extra"]["message"] == "boom"

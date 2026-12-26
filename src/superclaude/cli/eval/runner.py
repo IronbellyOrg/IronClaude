@@ -972,11 +972,11 @@ class EvalRunner:
             # An exception whose ``__str__`` raises must not cost the event.
             try:
                 message = str(exc)
-            except Exception:  # noqa: BLE001 — the event matters more
+            except BaseException:  # noqa: BLE001 — the event matters more
                 message = "<exception str() failed>"
             try:
                 trace = "".join(traceback.format_exception(cls, exc, exc.__traceback__))
-            except Exception:  # noqa: BLE001 — the event matters more
+            except BaseException:  # noqa: BLE001 — the event matters more
                 trace = "<traceback could not be formatted>"
             log.emit(
                 EvalRunner.EVENT_HARNESS_FAILURE,
