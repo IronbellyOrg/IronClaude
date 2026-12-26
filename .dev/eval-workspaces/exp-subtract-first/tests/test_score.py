@@ -105,6 +105,11 @@ def test_planned_cases_ignore_an_entry_for_a_pilot_case():
     replaced(("P03/T1", "Z9/T1")),  # by is not a reserve
     replaced(("P03/T1", "P04/T1"), reserve=[*CASES["reserve"], "P04/T1"]),  # by is already a scored case
     replaced(("P03/T1", "R1/T1"), ("P04/T1", "R1/T1")),  # one reserve used twice
+    {**CASES, "scored": None},  # valid JSON whose lists are no lists, or hold no case names
+    {**CASES, "pilot": 5},
+    {**CASES, "scored": [["P00/T1"], *CASES["scored"][1:]]},
+    {**CASES, "replaced": None},
+    replaced(("P03/T1", "R1/T1"), reserve=7),
 ])
 def test_planned_cases_refuse_a_wrong_case_file(cases):
     with pytest.raises(ValueError):
@@ -685,6 +690,16 @@ def test_commands_return_two_with_a_message_and_write_nothing(tmp_path, capsys, 
         got = capsys.readouterr()
         assert got.out == "" and word in got.err and len(got.err.splitlines()) == 1
     assert files(tmp_path) == before and not (tmp_path / "results.md").exists()
+
+
+def test_commands_return_two_for_a_case_file_whose_list_is_no_list(tmp_path, capsys):
+    folder(tmp_path, [])
+    (tmp_path / "frozen/cases.json").write_text('{"scored": null}')
+    for command in (run.verdict, run.write_report):
+        assert command(tmp_path) == 2
+        got = capsys.readouterr()
+        assert got.out == "" and "scored" in got.err and len(got.err.splitlines()) == 1
+    assert not (tmp_path / "results.md").exists()
 
 
 DIFFERENCES = ["A scripted program replays the step instead of a live session.",

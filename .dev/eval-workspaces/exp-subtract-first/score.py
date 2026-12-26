@@ -55,7 +55,11 @@ def plan_values(path: Path) -> dict:
 
 def planned_cases(cases: dict, pilot: bool = False) -> list[str]:
     """The scored cases (or the pilot cases) of the case file after its replacements, in draw order."""
-    lists = {name: list(cases.get(name, [])) for name in ("scored", "pilot")}
+    for key in ("scored", "pilot", "reserve", "replaced"):
+        held = cases.get(key, [])
+        if not (isinstance(held, list) and (key == "replaced" or all(isinstance(c, (str, int)) for c in held))):
+            raise ValueError(f"the case file's {key} is not a list" + ("" if key == "replaced" else " of case names"))
+    lists ={name: list(cases.get(name, [])) for name in ("scored", "pilot")}
     first = lists["scored"] + lists["pilot"]
     if len(set(first)) != len(first):
         raise ValueError("the case file names a case twice in scored and pilot")
