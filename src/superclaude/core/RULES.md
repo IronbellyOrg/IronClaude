@@ -181,7 +181,7 @@ Actionable rules for enhanced Claude Code framework operation.
 - **Clean History**: Use descriptive commit messages, avoid "fix", "update", "changes"
 - **Non-Destructive Workflow**: Always preserve ability to rollback changes
 
-✅ **Right**: `git checkout -b feature/auth` → work → commit → PR  
+✅ **Right**: a work branch named by the project's own rule (where it states none: `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches") → work → commit → PR  
 ❌ **Wrong**: Work directly on main/master branch  
 **Detection**: `git branch` should show feature branch, not main/master
 

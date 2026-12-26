@@ -2568,6 +2568,14 @@ def test_ir4_pipeline_none_never_reaches_the_preflight(
     assert "Runs only when the claim is not at level none" in claim
 
 
+def test_claim_wave7_points_to_the_naming_rule() -> None:
+    # Issue 1418: the launcher's `issue-<N>` name is the one the guide keeps.
+    claim = (SCRIPT.parents[1] / "refs/claim.md").read_text()
+    wave7 = claim.split("\n## Wave 7: worktree", 1)[1].split("\n## ", 1)[0]
+    assert "~/.claude/HOW-WE-WORK.md" in wave7 and "Worktrees and branches" in wave7
+    assert "is named `issue-<N>`" in wave7
+
+
 def test_la7_launch_without_a_usable_worktree_record_calls_nothing(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, tmp_path: Path
 ) -> None:

@@ -2837,7 +2837,9 @@ STAGE_TEXT_PINS = {
             # with roles; the card-moving text is unchanged. Digests before this merge: 1593 branch
             # 56f49b1f1b009d751b291a936a79f93f26b5de717c0d0efd477ead315bf8262b, integration
             # df335706ca1b67df024ad069b0644bed37a8f1ae2461ac041c43112c28adbd32.
-            "ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705",
+            # Issue 1418 added the Branch name: paragraph to the common block; the card-moving
+            # text (the stage.md clause) is unchanged. The previous digest was ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705.
+            "ead57039e5f8158887149c6d11b4a791fc1758121bd02ea3c1084b4774e91f91",
         ),
     ],
 }

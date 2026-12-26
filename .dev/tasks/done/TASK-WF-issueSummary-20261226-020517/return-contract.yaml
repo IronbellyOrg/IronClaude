@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261226-020517
+plan_path: ./TASK-WF-issueSummary-20261226-020517.md
+source_path: ./source.md
+source_origin: .dev/issues/1418/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1418/.dev/issues/1418/worker-plan/reviews/review-final.md
+unresolved:
+  - "reflect_status is the final review after the Medium pass (verdict PASS, scope: changed lines and what they touch), not a full review of the plan; the last full review is .dev/reflect/pre-issueSummary-20261226013500/REPORT.md."
+  - "Follow-up candidate, not repaired (final review X1, Medium): with --pr <N> at --monitor 0 the pull request naming note reads the branch of the checkout, not the pull request's own branch."
+  - "Follow-up candidate, not repaired (final review X2, note): no acceptance check or test covers the rule that a branch named for a role in .github/branch-roles.conf gets no note."
+  - "Medium findings F1 and F2 of .dev/reflect/pre-issueSummary-20261226013500/REPORT.md were read from that review's merged card (adversarial/merged-card.md), because the report has no findings block; both were repaired in the Medium pass."
+supersedes: TASK-WF-issueSummary-20261226-020029
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: b0bdc7a515be1ad5ad2016cee751013e50dfdc5c5d9e44e3b051f1955d934bff

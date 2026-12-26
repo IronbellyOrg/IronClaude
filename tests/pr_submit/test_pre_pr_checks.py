@@ -403,6 +403,29 @@ def test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is():
     assert skill.index(bullet) < skill.index("- **Wave 0 head binding")
 
 
+def test_wave0_branch_name_note_warns_at_every_ordinal_and_never_refuses():
+    """Issue 1418: the naming note is a warning, and L0 gets it too."""
+    from pathlib import Path
+
+    skill = (
+        Path(__file__).resolve().parents[2]
+        / "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
+    ).read_text(encoding="utf-8")
+    notes = [
+        ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 branch-name note")
+    ]
+    assert len(notes) == 1
+    note = notes[0]
+    assert "every ordinal" in note
+    assert "never a refusal" in note
+    assert "~/.claude/HOW-WE-WORK.md" in note and "Worktrees and branches" in note
+    assert "then continue the run" in note
+    assert "src/superclaude" not in note
+    # before the head binding bullet, which L0 skips
+    assert skill.index("- **Wave 0 (all ordinals):**") < skill.index(note)
+    assert skill.index(note) < skill.index("- **Wave 0 head binding")
+
+
 def test_wave0_evidence_range_check_bullet_names_the_command_and_the_stop():
     """Issue 1591: Wave 0 refuses bulky evidence before the PR, and never skips silently."""
     from pathlib import Path
