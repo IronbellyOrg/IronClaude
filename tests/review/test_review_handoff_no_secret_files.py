@@ -32,7 +32,7 @@ WITH_BODY = {
 def _secrets_in(text: str) -> list[str]:
     """Names of the patterns that match; never the matched text."""
     found = []
-    for name, pattern, shared in safety._PATTERNS:
+    for name, pattern, shared in [*safety._PATTERNS, *safety._LAST_PASS_PATTERNS]:
         pattern = WITH_BODY.get(name, pattern)
         for match in pattern.finditer(text):
             if "${" in match.group(0) or (shared and safety._is_placeholder(match)):

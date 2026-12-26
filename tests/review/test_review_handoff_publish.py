@@ -277,6 +277,32 @@ def test_a_secret_in_the_final_text_is_exit_4_and_nothing_is_written(tmp_path):
     assert stored(run).state == "failed"
 
 
+def test_an_assignment_form_in_the_final_text_is_exit_4(tmp_path):
+    value = "".join(secrets.choice(ALNUM) for _ in range(40))
+    extra = "it used " + "passphrase={v}".format(v=value)
+    run = make_world(tmp_path, draft=fake_assembler(extra))
+    result = publish(run)
+    assert (result.code, result.reason) == (4, "secret_left")
+    assert out_of(run).read_bytes() == OLD and no_tmp(run)
+    assert value not in result_line(result)
+
+
+@pytest.mark.parametrize("template", ['pwd=token: "{v}"', "secret={v}"])
+def test_text_the_publish_step_cleaned_gives_no_hit_at_its_final_check(template):
+    value = "".join(secrets.choice(ALNUM) for _ in range(20))
+    cleaned = publish_module._redact(template.format(v=value))
+    assert value not in cleaned
+    assert not publish_module.redact_text(cleaned, source_label="t").hits
+
+
+@pytest.mark.parametrize("template", ["secret=\n{v}", "passphrase: \n{v}"])
+def test_safe_cleans_again_after_it_joins_the_lines(template):
+    value = "".join(secrets.choice(string.ascii_letters) for _ in range(30))
+    safe = publish_module._safe(template.format(v=value))
+    assert value not in safe
+    assert not publish_module.redact_text(safe, source_label="t").hits
+
+
 # ---- OUT changed or edited ----------------------------------------------------
 
 

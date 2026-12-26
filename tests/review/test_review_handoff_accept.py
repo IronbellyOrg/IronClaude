@@ -430,6 +430,34 @@ def test_a_reply_with_a_secret_fails_the_attempt_and_leaves_no_trace(
     assert len(rows(run_dir)) == 1
 
 
+# issue 1930: a secret name with a generated value fails the reply; a marker does not
+@pytest.mark.parametrize(
+    ("value", "accepted", "code"),
+    [
+        (None, False, "scan_hit"),
+        ("[REDACTED]", True, "ok"),
+        ("Bearer " + "[REDACTED]", True, "ok"),
+    ],
+)
+def test_a_marker_after_a_secret_name_is_accepted_and_a_value_is_not(
+    tmp_path, seam, value, accepted, code
+):
+    filled = 'token: "{v}"'.format(
+        v=value or "".join(secrets.choice(ALNUM) for _ in range(20))
+    )
+    _, run_dir = prepared(tmp_path)
+    text = reply(run_dir, "c01", goal_signals=[filled])
+    data = payload(accept(run_dir, "c01", 1, text, seam=seam))
+    assert (data["accepted"], data["code"]) == (accepted, code)
+
+
+@pytest.mark.parametrize("template", ['token: "{v}"', "secret={v}"])
+def test_has_secret_on_a_plain_text_reply_with_a_marker_and_with_a_value(template):
+    value = "".join(secrets.choice(ALNUM) for _ in range(20))
+    assert not accept_mod.has_secret(template.format(v="[REDACTED]"))
+    assert accept_mod.has_secret(template.format(v=value))
+
+
 def test_invalid_json_gives_bad_json(tmp_path, seam):
     _, run_dir = prepared(tmp_path)
     data = payload(accept(run_dir, "c01", 1, "this is { not json", seam=seam))

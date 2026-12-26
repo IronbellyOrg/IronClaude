@@ -121,8 +121,9 @@ def _redact(value: Any) -> str:
 
 
 def _safe(value: Any) -> str:
-    """One redacted line: all of the text is redacted, then whitespace is squeezed."""
-    return " ".join(_redact(value).split())
+    """One redacted line: redacted, whitespace squeezed, then redacted again, because
+    joining lines can bring a name and its value together."""
+    return _redact(" ".join(_redact(value).split()))
 
 
 def _fit(value: Any, cap: int) -> str:

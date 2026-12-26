@@ -205,9 +205,10 @@ def _emit(payload: dict[str, Any]) -> None:
 
 
 def _safe(value: Any, cap: int) -> str:
-    """Redact all of ``value`` first, squeeze whitespace, then cut."""
+    """Redact all of ``value``, squeeze whitespace, redact again (joining lines can
+    bring a name and its value together), then cut."""
     text = redact_text(str(value), source_label=LABEL).text
-    return " ".join(text.split())[:cap]
+    return redact_text(" ".join(text.split()), source_label=LABEL).text[:cap]
 
 
 def _fail(reason: str, code: int = EXIT_USAGE) -> NoReturn:

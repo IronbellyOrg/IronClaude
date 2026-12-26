@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issueSummaryRege-20261226-123544
+plan_path: ./TASK-WF-issueSummaryRege-20261226-123544.md
+source_path: ./source.md
+source_origin: .dev/issues/1930/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1930/.dev/reflect/rereview-issueSummaryRege-20261226124032/REPORT.md
+unresolved:
+  - "Review 4 of 4 FAIL, scope: changed sections plus addressed blockers. Open blocker G1: a placeholder followed by a sign other than . , ; ) ] (a closing curly bracket, a JSON escape backslash, a question mark, a query string) is removed by the new pattern although the cleaner keeps it today. The fix-cycle cap is reached; /sc:implement refuses this package until the owner decides."
+  - "Not repaired (Medium, review 3 of 4): F3 the list of known limits is incomplete and one comparison with today's password rule is wrong; F4 a closing quote read as an opening quote removes ordinary text. Notes: F5, G2, M7."
+  - "SUPERSEDED by TASK-WF-issueSummaryRege-20261226-124603: do not run /sc:implement on this package."
+supersedes: TASK-WF-issueSummaryRege-20261226-122134
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 2, "note": 1}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["G1"]
+fix_cycles: 3
+reviewed_plan_sha256: c4f386845859bce4bd4e9f5d99ac6ce1d4608dbaccd5ed4ea866062e0367b5f4
+superseded_by: TASK-WF-issueSummaryRege-20261226-124603

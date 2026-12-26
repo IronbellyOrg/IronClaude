@@ -692,6 +692,14 @@ def test_a_canary_in_an_infra_file_is_quarantined_and_marked_leak(study):
     assert not any(canary in p.read_text(errors="replace") for p in left if p.is_file())
 
 
+def test_an_assignment_form_in_an_infra_file_is_quarantined_and_marked_leak(study):
+    value = secrets.token_hex(18)
+    record, _ = run(study, stderr="warning: saw " + "passphrase={v}".format(v=value))
+
+    assert record["invalid"] == ["H2"]
+    assert [r["outcome"] for r in rows(study)] == ["leak"]
+
+
 @pytest.mark.parametrize(
     ("block", "key", "held"),
     [
@@ -713,6 +721,30 @@ def test_what_is_emptied_before_the_secret_scan(tmp_path, block, key, held):
     assert runner.Runner._quarantine(one, tmp_path / "call", "c1") is held
     assert stream.exists() is not held
     assert held or token not in stream.read_text()
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_the_stream_scan_holds_a_file_for_a_value_and_not_for_a_near_shape(
+    tmp_path, held
+):
+    said = (
+        "max_tokens=4096, token_count = 12345678, "
+        "the token: authentication is checked first, "
+        + 'token: "{v}"'.format(v="[REDACTED]")
+    )
+    if held:
+        said += ", " + 'token: "{v}"'.format(v=secrets.token_hex(18))
+    event = {
+        "type": "assistant",
+        "message": {"content": [{"type": "text", "text": said}]},
+    }
+    (tmp_path / "call").mkdir()
+    stream = tmp_path / "call" / "stdout.jsonl"
+    stream.write_text(json.dumps(event) + "\n")
+    one = SimpleNamespace(private=tmp_path / "private")
+    one.private.mkdir()
+
+    assert runner.Runner._quarantine(one, tmp_path / "call", "c1") is held
 
 
 def test_blanking_the_blob_hides_no_key_in_the_same_event(tmp_path):
