@@ -1,0 +1,32 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part06Source-20261226-084437
++slug: TASK-WF-part06Source-20261226-093121
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -122,7 +122,7 @@
+ - The two constants that only the removed code used (`T2_MODEL_MAX_SLOTS` and `T2_MODEL_ENV_PREFIX`, lines 38 to 40) are removed, and the header comment (item 7 on lines 14 to 15 and the sentence on lines 17 to 20) says the check is the command's own `read_env()`.
+ - The script keeps `set -euo pipefail`; the exit status of the Python call is read in an `if` or with `|| rc=$?`, so a failing call does not end the script before the summary.
+ 
+-Write the tests first, in `tests/swarm/test_t2_env_contract.py`. Each test runs the script with `bash` in a clean environment (`env` holds only the listed variables and a `PATH` whose first entry is a temporary folder). That folder holds a stand-in `uv` and a stand-in `python3`, both small shell scripts that start the test's own Python (`sys.executable`): the stand-in `uv` answers `--version` and passes the arguments after `run python` on. The key in every case is a made-up marker value.
++Write the tests first, in `tests/swarm/test_t2_env_contract.py`. Each test runs the script with `bash` in a clean environment (`env` holds only the listed variables and a `PATH` whose first entry is a temporary folder). That folder holds a stand-in `uv` and a stand-in `python3`, both small shell scripts that start the test's own Python (`sys.executable`): the stand-in `uv` answers `--version` and passes the arguments after `run python` on. The key is a made-up marker value in every case except blank credentials, whose key holds only spaces (review finding F1).
+ 
+ - Skipped models only (`T2ProxyUrl`, the key and `T2Model01=glm-5.4`): exit 1, "environment ready" not printed. Fails today (the script says ready).
+ - Sparse slots (slot 1 white space, slot 3 a model, slot 5 a skipped model, slot 7 a model): exit 0 and the output reports 2 usable models. Fails today (it reports 3).
+@@ -130,9 +130,8 @@
+ - Blank credentials (the key holds only spaces): exit 1 and the output names `T2ProxyKey`. Passes today and is its own case.
+ - Slots that hold only white space: exit 1. Passes today and is its own case.
+ - Missing address: exit 1 and the output names `T2ProxyUrl`. Passes today and is its own case.
+-- Same verdict: for each environment above, the script exits 0 exactly when `read_env(env)` returns without raising (one parametrized test).
+-- The key: in every case above, the marker value of the key appears neither in the standard output nor in the error output.
+-- Package cannot be imported: with stand-ins that start Python with `-S` (no installed packages are loaded), the script exits 1, does not print "environment ready", and the output says the environment contract could not be checked. Fails today (the script never imports the package).
++- Each of the six environment cases above also asserts that the script exits 0 exactly when `read_env(env)` returns without raising and, except blank credentials, that the marker value of the key appears neither in the standard output nor in the error output; neither check is a separate test (review finding F1).
++- Package cannot be imported: with stand-ins that start Python with `-S` (no installed packages are loaded), the script exits 1, does not print "environment ready", the output says the environment contract could not be checked, and the marker value appears in neither output (review finding F1). Fails today (the script never imports the package).
+ 
+ Acceptance criteria:
+ - The new tests fail before the change (`./artifacts/t4-fail.md`, which names the three cases that pass today) and pass after it (`./artifacts/t4-pass.md`).

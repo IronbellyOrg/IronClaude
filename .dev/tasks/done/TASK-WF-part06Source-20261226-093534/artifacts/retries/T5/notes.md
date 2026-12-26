@@ -1,0 +1,2 @@
+dd4b09ca1ccba335f7621e6182584f4d1e5a63da
+A1 r1-1 F1.2 minor docs/swarm/command-reference.md:252 ac=scope n,n,n,n the help text of the kill command states two known limits and the reference page states only the first; the second (typed inside a terminal multiplexer server on another socket the command does not find the job, exits 0 and with the output option records it as killed while it still runs) is not in the page. Task 5 asked for the first limit only; listed as a document follow-up in the pull request notes.

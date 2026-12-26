@@ -1,0 +1,91 @@
+argv: uv run pytest -p no:cacheprovider -q -rA tests/swarm/test_kill_cmd.py tests/swarm/test_attach_cmd.py tests/swarm/test_tmux_detached.py tests/swarm/test_tmux_fallback.py
+exit code: 0
+result: pass
+complete: yes
+summary: kind=pytest kept=84 of=99 truncated=no
+raw: .dev/evidence/TASK-WF-part06Source-20261226-084437/t2-pass-20261226T095015Z-6239a205.log sha256=6239a205455f530748bef552a0ef3296d364891f3a9c2cc7f3923f06e7bff393 bytes=9225 lines=99 redactions=0
+@@ raw 16-99 sha256=8b89f94b10fb72e73c8fb909a579e4b11c936dca60c381d4e621ec8ee311a959
+=========================== short test summary info ============================
+PASSED tests/swarm/test_kill_cmd.py::test_kill_cmd_registered_with_swarm_group
+PASSED tests/swarm/test_kill_cmd.py::test_kill_help_advertises_job_id_argument
+PASSED tests/swarm/test_kill_cmd.py::test_kill_rejects_missing_argument
+PASSED tests/swarm/test_kill_cmd.py::test_kill_rejects_tmux_illegal_job_id
+PASSED tests/swarm/test_kill_cmd.py::test_kill_tmux_unavailable_exits_usage
+PASSED tests/swarm/test_kill_cmd.py::test_kill_runs_inside_tmux
+PASSED tests/swarm/test_kill_cmd.py::test_kill_help_states_known_limit_and_drops_nested
+PASSED tests/swarm/test_kill_cmd.py::test_kill_present_session_calls_tmux_kill
+PASSED tests/swarm/test_kill_cmd.py::test_kill_missing_session_is_graceful_no_op
+PASSED tests/swarm/test_kill_cmd.py::test_kill_writes_terminal_state_and_done_sentinel
+PASSED tests/swarm/test_kill_cmd.py::test_kill_creates_state_when_absent
+PASSED tests/swarm/test_kill_cmd.py::test_kill_writes_done_sentinel_when_no_session
+PASSED tests/swarm/test_kill_cmd.py::test_kill_is_idempotent_second_invocation_no_op
+PASSED tests/swarm/test_kill_cmd.py::test_kill_rejects_output_that_is_a_file
+PASSED tests/swarm/test_kill_cmd.py::test_kill_creates_output_dir_when_missing
+PASSED tests/swarm/test_kill_cmd.py::test_kill_handles_tmux_unavailable_race
+PASSED tests/swarm/test_kill_cmd.py::test_kill_done_sentinel_uses_os_replace
+PASSED tests/swarm/test_kill_cmd.py::test_kill_live_tmux_missing_session_is_graceful
+PASSED tests/swarm/test_kill_cmd.py::test_kill_and_lookup_pass_exact_session_name
+PASSED tests/swarm/test_kill_cmd.py::test_kill_real_tmux_leaves_job_with_longer_id_alone
+PASSED tests/swarm/test_attach_cmd.py::test_attach_cmd_registered_with_swarm_group
+PASSED tests/swarm/test_attach_cmd.py::test_attach_help_advertises_job_id_argument
+PASSED tests/swarm/test_attach_cmd.py::test_attach_rejects_missing_argument
+PASSED tests/swarm/test_attach_cmd.py::test_attach_rejects_tmux_illegal_job_id
+PASSED tests/swarm/test_attach_cmd.py::test_attach_tmux_unavailable_exits_usage
+PASSED tests/swarm/test_attach_cmd.py::test_attach_missing_session_exits_zero_gracefully
+PASSED tests/swarm/test_attach_cmd.py::test_attach_present_session_calls_tmux_attach
+PASSED tests/swarm/test_attach_cmd.py::test_attach_propagates_non_zero_tmux_return_code
+PASSED tests/swarm/test_attach_cmd.py::test_attach_handles_session_missing_race
+PASSED tests/swarm/test_attach_cmd.py::test_attach_handles_tmux_unavailable_race
+PASSED tests/swarm/test_attach_cmd.py::test_attach_live_tmux_missing_session_is_graceful
+PASSED tests/swarm/test_attach_cmd.py::test_attach_passes_exact_session_name
+PASSED tests/swarm/test_attach_cmd.py::test_attach_inside_tmux_exits_usage
+PASSED tests/swarm/test_tmux_detached.py::test_session_name_prefix_and_round_trip
+PASSED tests/swarm/test_tmux_detached.py::test_session_name_rejects_illegal_chars[]
+PASSED tests/swarm/test_tmux_detached.py::test_session_name_rejects_illegal_chars[has space]
+PASSED tests/swarm/test_tmux_detached.py::test_session_name_rejects_illegal_chars[with:colon]
+PASSED tests/swarm/test_tmux_detached.py::test_session_name_rejects_illegal_chars[with.dot]
+PASSED tests/swarm/test_tmux_detached.py::test_session_name_rejects_illegal_chars[tab\there]
+PASSED tests/swarm/test_tmux_detached.py::test_session_name_rejects_illegal_chars[new\nline]
+PASSED tests/swarm/test_tmux_detached.py::test_exported_surface_matches_consumer_tasks
+PASSED tests/swarm/test_tmux_detached.py::test_is_tmux_available_reflects_path_and_nesting
+PASSED tests/swarm/test_tmux_detached.py::test_error_class_hierarchy
+PASSED tests/swarm/test_tmux_detached.py::test_launch_detached_rejects_empty_command
+PASSED tests/swarm/test_tmux_detached.py::test_no_tmux_paths_via_monkeypatch_when_tmux_present
+PASSED tests/swarm/test_tmux_detached.py::test_has_session_false_when_missing
+PASSED tests/swarm/test_tmux_detached.py::test_kill_missing_is_idempotent
+PASSED tests/swarm/test_tmux_detached.py::test_attach_missing_raises_session_missing
+PASSED tests/swarm/test_tmux_detached.py::test_launch_detached_creates_session_and_kill_tears_down
+PASSED tests/swarm/test_tmux_detached.py::test_detached_session_survives_caller_exit
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_lens_run_carries_the_four_job_options
+PASSED tests/swarm/test_tmux_detached.py::test_detached_job_file_without_options_keeps_job_values
+PASSED tests/swarm/test_tmux_detached.py::test_detached_reviewers_out_of_range_is_refused_before_launch
+PASSED tests/swarm/test_tmux_detached.py::test_detached_relative_target_is_staged_absolute_and_found
+PASSED tests/swarm/test_tmux_detached.py::test_detached_absolute_target_is_staged_as_given
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_too_small_target
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_job_the_schema_refuses
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_bad_recipe_or_next_command_template[recipe-no-such-recipe-normalization.recipe]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_bad_recipe_or_next_command_template[recommended_next_command_template-sc:reflect on {job_id-recommended_next_command_template]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_an_empty_model_list
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_model_list_with_no_usable_name
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name[base_url_env]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name[api_key_env]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_check_does_not_write_into_the_staged_job
+PASSED tests/swarm/test_tmux_detached.py::test_detached_staged_job_never_holds_the_server_key
+PASSED tests/swarm/test_tmux_detached.py::test_detached_missing_server_settings_are_seen_only_by_the_child
+PASSED tests/swarm/test_tmux_detached.py::test_detached_live_cli_child_publishes_completion[absolute]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_live_cli_child_publishes_completion[relative]
+PASSED tests/swarm/test_tmux_fallback.py::test_is_tmux_available_false_when_path_missing
+PASSED tests/swarm/test_tmux_fallback.py::test_run_cmd_detached_exits_usage_when_tmux_missing
+PASSED tests/swarm/test_tmux_fallback.py::test_run_cmd_inline_default_succeeds_without_tmux
+PASSED tests/swarm/test_tmux_fallback.py::test_runbook_documents_tmux_optional_fallback
+SKIPPED [1] tests/swarm/test_tmux_detached.py:117: this branch only fires when tmux is absent
+SKIPPED [1] tests/swarm/test_tmux_detached.py:130: patched-tmux path covers monkeypatched absence
+80 passed, 2 skipped, 1 warning in 17.55s

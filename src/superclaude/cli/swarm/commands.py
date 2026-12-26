@@ -4342,7 +4342,7 @@ def attach_cmd(job_id: str) -> None:
 #
 #     * 0 -- session terminated cleanly OR no session was present
 #       (idempotent no-op per the AC "Idempotent (kill twice no-op)").
-#     * 2 -- usage error: tmux not installed / nested tmux session,
+#     * 2 -- usage error: tmux not installed,
 #       JOB_ID carries tmux-illegal characters, or ``--output`` points
 #       at an existing non-directory.
 #
@@ -4466,10 +4466,18 @@ def kill_cmd(job_id: str, output_dir: Optional[Path]) -> None:
         * 0 -- session terminated cleanly OR no live session was
           present (the AC "Idempotent (kill twice no-op)" branch --
           calling kill on an already-terminated job is a clean no-op).
-        * 2 -- usage error: tmux is not installed, the caller is
-          already nested inside a tmux session, ``JOB_ID`` carries
+        * 2 -- usage error: tmux is not installed, ``JOB_ID`` carries
           tmux-illegal characters, or ``--output`` points at a
           non-directory.
+
+    Known limits. Typed inside the job's own tmux session, this command
+    can be ended together with that session before it writes the final
+    state with ``--output``; run it from another terminal. The command
+    looks only in the tmux server it is typed in. Typed inside a tmux
+    server on another socket it does not find the job: it then reports
+    success (exit 0) and, with ``--output``, records the job as killed
+    although the job still runs, so run it from outside that server.
+    This case has not been tested.
     """
     # Lazy import keeps the module-load surface light for
     # ``validate`` / ``validate-lenses`` callers that never touch the
@@ -4485,19 +4493,10 @@ def kill_cmd(job_id: str, output_dir: Optional[Path]) -> None:
         click.echo(f"swarm kill: invalid job_id: {exc}", err=True)
         raise click.exceptions.Exit(EXIT_USAGE)
 
-    if not swarm_tmux.is_tmux_available():
-        click.echo(
-            "swarm kill: tmux is not available "
-            "(missing on PATH or already nested inside a tmux session); "
-            "detached jobs require tmux",
-            err=True,
-        )
-        raise click.exceptions.Exit(EXIT_USAGE)
-
     try:
         killed = swarm_tmux.kill(job_id)
     except swarm_tmux.TmuxUnavailableError as exc:
-        # Race: tmux disappeared between is_tmux_available() and kill().
+        # tmux is not installed: nothing to kill a session with.
         click.echo(f"swarm kill: {exc}", err=True)
         raise click.exceptions.Exit(EXIT_USAGE)
 

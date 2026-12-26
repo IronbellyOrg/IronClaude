@@ -27,6 +27,12 @@ tests:
 
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from superclaude.cli.swarm.config import (
@@ -215,3 +221,171 @@ def test_read_env_default_reads_os_environ(monkeypatch: pytest.MonkeyPatch) -> N
     assert config.base_url == "https://proxy.example/v1"
     assert config.api_key == "k"
     assert config.models == ("m-default",)
+
+
+# ---------------------------------------------------------------------------
+# The readiness script -- ``scripts/swarm_env_readiness.sh`` says "ready"
+# only when ``read_env()`` agrees (issue 1765). Each test runs the script
+# with ``bash`` in a clean environment: only the listed variables, and a
+# ``PATH`` whose first entry holds a stand-in ``uv`` and ``python3`` that
+# start this test's own Python. The key is a made-up marker, never a real one.
+# ---------------------------------------------------------------------------
+
+READINESS_SCRIPT = (
+    Path(__file__).resolve().parents[2] / "scripts" / "swarm_env_readiness.sh"
+)
+MARKER_KEY = "made-up-marker-key-1765"
+PROXY_URL = "https://proxy.example/v1"
+READY_LINE = "environment ready"
+
+
+def _run_readiness(
+    tmp_path: Path,
+    variables: dict[str, str],
+    *,
+    uv_run_works: bool = True,
+) -> subprocess.CompletedProcess[str]:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    python3 = bin_dir / "python3"
+    python3.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    run_python = f'shift 2; exec "{sys.executable}" "$@"' if uv_run_works else "exit 1"
+    uv = bin_dir / "uv"
+    uv.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = "--version" ]; then echo "uv 0.0.0 (stand-in)"; exit 0; fi\n'
+        f'if [ "$1" = "run" ] && [ "$2" = "python" ]; then {run_python}; fi\n'
+        "exit 2\n"
+    )
+    python3.chmod(0o755)
+    uv.chmod(0o755)
+    env = {"PATH": os.pathsep.join([str(bin_dir), "/usr/bin", "/bin"]), **variables}
+    bash = shutil.which("bash")
+    assert bash is not None
+    return subprocess.run(
+        [bash, str(READINESS_SCRIPT)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+
+
+def _read_env_accepts(variables: dict[str, str]) -> bool:
+    try:
+        read_env(variables)
+    except TransportEnvError:
+        return False
+    return True
+
+
+_READINESS_CASES = {
+    # name: (variables, exit code, text the output must hold, text it must not hold)
+    "skipped-models-only": (
+        {"T2ProxyUrl": PROXY_URL, "T2ProxyKey": MARKER_KEY, "T2Model01": "glm-5.4"},
+        1,
+        [],
+        [READY_LINE],
+    ),
+    "sparse-slots": (
+        {
+            "T2ProxyUrl": PROXY_URL,
+            "T2ProxyKey": MARKER_KEY,
+            "T2Model01": "   ",
+            "T2Model03": "m-three",
+            "T2Model05": "glm-5.4",
+            "T2Model07": "m-seven",
+        },
+        0,
+        ["2 usable model"],
+        [],
+    ),
+    "enough-models": (
+        {
+            "T2ProxyUrl": PROXY_URL,
+            "T2ProxyKey": MARKER_KEY,
+            "T2Model01": "m-one",
+            "T2Model02": "m-two",
+            "T2Model03": "m-three",
+        },
+        0,
+        [READY_LINE, '"ready" covers the default variable names', "is not checked"],
+        [],
+    ),
+    "blank-credentials": (
+        {"T2ProxyUrl": PROXY_URL, "T2ProxyKey": "   ", "T2Model01": "m-one"},
+        1,
+        ["T2ProxyKey"],
+        [READY_LINE],
+    ),
+    "white-space-slots": (
+        {
+            "T2ProxyUrl": PROXY_URL,
+            "T2ProxyKey": MARKER_KEY,
+            "T2Model01": "  ",
+            "T2Model02": "\t",
+        },
+        1,
+        [],
+        [READY_LINE],
+    ),
+    "missing-address": (
+        {"T2ProxyKey": MARKER_KEY, "T2Model01": "m-one"},
+        1,
+        ["T2ProxyUrl"],
+        [READY_LINE],
+    ),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_READINESS_CASES))
+def test_readiness_script_matches_read_env(tmp_path: Path, case: str) -> None:
+    variables, exit_code, present, absent = _READINESS_CASES[case]
+    result = _run_readiness(tmp_path, variables)
+    output = result.stdout + result.stderr
+
+    assert result.returncode == exit_code, output
+    for text in present:
+        assert text in result.stdout, output
+    for text in absent:
+        assert text not in output, output
+    # Same verdict as read_env() for the same environment.
+    assert (result.returncode == 0) == _read_env_accepts(variables), output
+    if case != "blank-credentials":
+        assert MARKER_KEY not in output
+
+
+_VALID_ENVIRONMENT = {
+    "T2ProxyUrl": PROXY_URL,
+    "T2ProxyKey": MARKER_KEY,
+    "T2Model01": "m-one",
+}
+
+
+def test_readiness_script_fails_when_package_cannot_be_imported(
+    tmp_path: Path,
+) -> None:
+    """A valid environment is not "ready" when ``read_env`` cannot be loaded."""
+    broken = tmp_path / "shadow" / "superclaude"
+    broken.mkdir(parents=True)
+    (broken / "__init__.py").write_text('raise ImportError("stand-in: no package")\n')
+    variables = {**_VALID_ENVIRONMENT, "PYTHONPATH": str(broken.parent)}
+
+    result = _run_readiness(tmp_path, variables)
+    output = result.stdout + result.stderr
+
+    assert result.returncode == 1, output
+    assert READY_LINE not in output
+    assert "could not be checked" in result.stdout
+    assert MARKER_KEY not in output
+
+
+def test_readiness_script_falls_back_to_plain_python(tmp_path: Path) -> None:
+    """``uv run python`` failing does not hide a valid environment."""
+    result = _run_readiness(tmp_path, _VALID_ENVIRONMENT, uv_run_works=False)
+    output = result.stdout + result.stderr
+
+    assert result.returncode == 0, output
+    assert READY_LINE in result.stdout
+    assert MARKER_KEY not in output
