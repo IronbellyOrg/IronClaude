@@ -21,7 +21,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"  # what a commit without
 
 
 def data_block(label, text):
-    """Text from notes or issues between two marker lines; every data line starts with "| "."""
+    """Text from notes, issues, commits or code between two marker lines; every data line starts with "| "."""
     return "\n".join([f"BEGIN DATA {label}", *(f"| {line}" for line in text.splitlines() or [""]), f"END DATA {label}"])
 
 
@@ -223,9 +223,12 @@ def build_packet(repo, pool, package, findings, issue_rows, export):
         path, lines = cited_path(repo, finding), finding["lines"]
         parts += [f"\n## Finding {finding['id']}", data_block(f"finding {finding['id']}", finding["text"])]
         if path:
+            window = code_window(repo, pool, path, lines)
+            if window[:1].isdigit():  # real lines start with their number; the "(not ...)" notes stay our own bare line
+                window = data_block(f"code {finding['id']}", window)
             parts += [
                 f"Cited path: {path}" + (f", lines {lines}" if lines else ""),
-                "Code at the pool commit:", code_window(repo, pool, path, lines),
+                "Code at the pool commit:", window,
                 data_block(f"landing text {finding['id']}", landing_text(repo, finding["landing_commit"], path, lines)),
             ]
         else:
@@ -238,7 +241,9 @@ def build_packet(repo, pool, package, findings, issue_rows, export):
                 parts.append("(the changed lines of this commit are not UTF-8 text)")
             show = (changed or [])[:min(PER_COMMIT, budget)]
             budget -= len(show)
-            parts += [f"{sign}{text}" for sign, _, text in show]
+            if show:
+                shown = "\n".join(f"{sign}{text}" for sign, _, text in show)
+                parts.append(data_block(f"changes {commit} for {finding['id']}", shown))
             if changed and len(changed) > len(show):
                 parts.append(f"(cut: {len(changed) - len(show)} more changed lines)")
         parts.append("Issues that may already record this:")

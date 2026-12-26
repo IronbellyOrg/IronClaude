@@ -147,9 +147,15 @@ def run_scan(path):
 
 
 def write_drafts(groups, rows, findings, out_dir, scan=run_scan):
-    """One scanned draft file per group that has a rated `put off` source: (draft rows, stats)."""
+    """One scanned draft file per group that has a rated `put off` source: (draft rows, stats).
+
+    The folder belongs to one call: draft and part files of an earlier call are removed first.
+    """
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.iterdir():
+        if re.fullmatch(r"D-[0-9a-f]{12}\.md(\.part)?", old.name):
+            old.unlink()
     made, stats = [], {"drafts": 0, "first_hits": 0, "blocked": 0}
     for group in groups:
         if not any(row["final_answer"] == "put off" for _, row in _rated(group, rows, findings)):

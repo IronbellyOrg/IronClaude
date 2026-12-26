@@ -363,6 +363,41 @@ def test_a_scan_that_cannot_run_stops_everything(tmp_path, codes):
     assert names(tmp_path) == []
 
 
+HIT = (1, "comment scan: secret-like text (assignment)")
+
+
+@pytest.mark.parametrize("case", ["blocked", "scan error", "decision", "recorded", "id changed"])
+def test_a_rerun_leaves_only_the_drafts_of_this_run(tmp_path, case):
+    """A draft of an earlier call never outlives a call that no longer writes it."""
+    def one(**more):
+        return note(1, "alpha bravo charlie", problem="P", consequence="C", quote=QUOTE, **more)
+
+    two, near = note(3, "kilo lima mike", problem="P", quote=QUOTE), note(2, "alpha bravo delta", problem="P", quote=QUOTE)
+    first = (one(), near, two) if case == "id changed" else (one(), two)
+    wrote(tmp_path, *first)
+    kept = f"{draft_id(two[0])}.md"
+    assert names(tmp_path) == sorted([f"{draft_id(one()[0])}.md", kept])
+    for name in ("notes.txt", "D-readme.md", "D-000000000000.md.part"):
+        (tmp_path / name).write_text("x", encoding="utf-8")
+    others = ["D-readme.md", "notes.txt"]
+    if case == "blocked":
+        made, _, _ = wrote(tmp_path, one(), two, scan=scanner(HIT, HIT, (0, "ok")))
+        assert made[0]["scan"] == "blocked" and names(tmp_path) == sorted([kept, *others])
+    elif case == "scan error":
+        with pytest.raises(RuntimeError):
+            wrote(tmp_path, one(), two, scan=scanner((2, "x")))
+        assert names(tmp_path) == others
+    elif case == "decision":
+        wrote(tmp_path, one(final="needs a decision"), two)
+        assert names(tmp_path) == sorted([kept, *others])
+    elif case == "recorded":
+        wrote(tmp_path, one(issue_number="7"), two)
+        assert names(tmp_path) == sorted([kept, *others])
+    else:
+        wrote(tmp_path, one(final="fixed"), near, two)
+        assert names(tmp_path) == sorted([f"{draft_id(near[0])}.md", kept, *others])
+
+
 def test_the_real_scan_passes_a_harmless_draft(tmp_path):
     made, stats, _ = wrote(tmp_path, note(1, "alpha bravo", problem="P", consequence="C", quote=QUOTE), scan=drafts.run_scan)
     assert made[0]["scan"] == "clean" and names(tmp_path) == [f"{made[0]['draft_id']}.md"]
