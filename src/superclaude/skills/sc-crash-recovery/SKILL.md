@@ -52,7 +52,7 @@ PROJECT="$(pwd)"            # or the path the user supplied
 PROJECTS=("$PROJECT")
 
 # Fleet mode (--all <folder>): the folder the user gave, in single quotes
-PROJECTS=$(find '<folder>' -maxdepth 1 -mindepth 1 -type d)
+mapfile -d '' -t PROJECTS < <(find '<folder>' -maxdepth 1 -mindepth 1 -type d -print0)
 ```
 
 If you got `--all`, tell the user how many projects you're sweeping and warn this will fan out a lot of subagents. Confirm before launching if there are more than 6 projects.

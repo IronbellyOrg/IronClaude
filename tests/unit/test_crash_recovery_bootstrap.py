@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -373,6 +374,22 @@ def test_session_folder_name_uses_the_launcher_rule(tmp_path):
     assert payload["recent_sessions"] == [str(log)]
 
 
+def test_session_folder_name_counts_bytes_outside_ascii(tmp_path):
+    """Pins the rule: 'é' is two bytes, so it becomes two '-' (one per character would be 'pr-')."""
+    project = _project(tmp_path, "pré")
+    name = _session_dir_name(project)
+    assert name.endswith("-pr--")
+    session_dir = tmp_path / "home/.claude/projects" / name
+    session_dir.mkdir(parents=True)
+    log = session_dir / "session.jsonl"
+    log.write_text("{}\n", encoding="utf-8")
+    locales = ["C", _language_utf8_locale()]
+    for lc_all in filter(None, locales):
+        result = _run_scan(tmp_path, project, lc_all=lc_all)
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["recent_sessions"] == [str(log)], lc_all
+
+
 @not_as_root
 def test_unreadable_folder_does_not_stop_the_scan(tmp_path):
     project = _project(tmp_path)
@@ -635,6 +652,61 @@ def test_planted_git_program_is_not_run(tmp_path):
     assert not marker.exists()
 
 
+@pytest.mark.parametrize(
+    ("change", "control"),
+    [("size", ["diff", "--shortstat"]), ("time", ["status", "--porcelain"])],
+)
+def test_planted_git_filter_is_not_run(tmp_path, change, control):
+    """A filter named in the repository's settings is a program: the scan must not start it."""
+    project = _project(tmp_path)
+    env = _repo(tmp_path, project)
+    marker = tmp_path / "MARK"
+
+    def git(folder, *args):
+        return subprocess.run(
+            ["git", "-C", str(folder), *args], env=env, capture_output=True, check=True
+        )
+
+    (project / "f.txt").write_text("one\n", encoding="utf-8")
+    (project / ".gitattributes").write_text("f.txt filter=probe\n", encoding="utf-8")
+    git(project, "add", "f.txt", ".gitattributes")
+    git(
+        project,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-qm",
+        "file",
+    )
+    git(project, "config", "filter.probe.clean", f"touch {marker}; cat")
+    copy = tmp_path / "copy"
+    git(project, "worktree", "add", "-q", str(copy))
+    changed = copy / "f.txt"
+
+    def change_file(later):
+        # "size": other content of another length. "time": the same content, a newer time.
+        if change == "size":
+            changed.write_text("one and more\n", encoding="utf-8")
+        stamp = time.time() + later
+        os.utime(changed, (stamp, stamp))
+
+    change_file(10)
+    assert not marker.exists()
+    # Control step: the plain git call does run the planted program.
+    git(copy, *control)
+    assert marker.exists(), "control failed: the filter did not run on a plain call"
+    marker.unlink()
+    change_file(20)
+    result = _run_scan(tmp_path, copy)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["git"]["is_repo"] is True
+    assert not marker.exists()
+    assert _named_on_stderr(result, "git diff in", str(copy))
+    assert _named_on_stderr(result, "git status in", str(copy))
+
+
 def test_plain_folder_is_not_a_repository(tmp_path):
     result = _run_scan(tmp_path, _project(tmp_path))
     assert result.returncode == 0, result.stderr
@@ -802,3 +874,12 @@ def test_skill_names_the_installed_scripts():
 
 def test_skill_routes_by_every_named_place():
     assert ROUTING in _skill_text()
+
+
+def test_skill_example_keeps_folder_names_with_spaces_apart():
+    skill = _skill_text()
+    assert (
+        "mapfile -d '' -t PROJECTS < <(find '<folder>' -maxdepth 1 -mindepth 1 -type d -print0)"
+        in skill
+    )
+    assert "PROJECTS=$(" not in skill

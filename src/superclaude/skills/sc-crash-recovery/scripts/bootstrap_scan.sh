@@ -61,6 +61,8 @@ PROJECT_NAME="$(basename "$ABS_PROJECT")"
 
 # Session log folder under ~/.claude/projects/, by the launcher's rule: the physical path,
 # every byte that is not an ASCII letter or digit replaced by '-' (bytes, because of LC_ALL=C).
+# The sweep command (its _project_key function) replaces characters, not bytes, so for a
+# path with a character outside ASCII the two build different names.
 PHYSICAL_PROJECT="$(pwd -P)"
 ENCODED_CWD="${PHYSICAL_PROJECT//[^a-zA-Z0-9]/-}"
 SESSION_DIR="$HOME/.claude/projects/$ENCODED_CWD"
@@ -138,6 +140,7 @@ recent_sessions() {
 git_state() {
   local g=(git -c core.fsmonitor=false -C "$ABS_PROJECT")
   local answer message dirty unstaged untracked last_commit unstaged_json last_commit_json
+  local filter_status
   if [[ ! -e "$ABS_PROJECT/.git" ]]; then
     # A subfolder of a repository has no .git of its own: ask git. The answer is read from
     # stdout alone, so a warning beside it does not hide a repository.
@@ -159,10 +162,25 @@ git_state() {
       return 0
     fi
   fi
-  # git's own message stays on stderr; the added line says the count is not known.
-  dirty=$("${g[@]}" status --porcelain -- . | wc -l; exit "${PIPESTATUS[0]}") \
-    || could_not_check "git status in $ABS_PROJECT"
-  unstaged=$("${g[@]}" diff --shortstat -- . 2>/dev/null | tr -d '\n') || true
+  # A git filter (filter.<name>.clean or .process) names a program that git status and
+  # git diff run for a changed file. Reading the settings runs nothing: status 1 means no
+  # filter is set; any other status (a filter, or settings that cannot be read) skips both.
+  # shortcut: a filter set anywhere (git-lfs in the user's settings) skips both, also when
+  # no file here uses it; upgrade to a check of the tracked paths' attributes if that hurts.
+  filter_status=0
+  "${g[@]}" config --name-only --get-regexp '^filter\..*\.(clean|process)$' >/dev/null \
+    || filter_status=$?
+  if (( filter_status != 1 )); then
+    dirty=0
+    unstaged=""
+    could_not_check "git status in $ABS_PROJECT"
+    could_not_check "git diff in $ABS_PROJECT"
+  else
+    # git's own message stays on stderr; the added line says the count is not known.
+    dirty=$("${g[@]}" status --porcelain -- . | wc -l; exit "${PIPESTATUS[0]}") \
+      || could_not_check "git status in $ABS_PROJECT"
+    unstaged=$("${g[@]}" diff --shortstat -- . 2>/dev/null | tr -d '\n') || true
+  fi
   untracked=$("${g[@]}" ls-files --others --exclude-standard 2>/dev/null | wc -l) || true
   # No commits yet is normal, so this one stays silent.
   last_commit=$("${g[@]}" log -1 --format='%ci %h %s' 2>/dev/null | sed -n '1p') || true
