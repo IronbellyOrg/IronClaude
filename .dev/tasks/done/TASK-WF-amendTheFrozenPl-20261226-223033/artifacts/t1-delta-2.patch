@@ -1,0 +1,13 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/plan.md b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+index 58c1492d73..e70201ecd6 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/plan.md
++++ b/.dev/eval-workspaces/exp-claim-preflight/plan.md
+@@ -197,7 +197,7 @@ One case per issue, taken at its first claim. Claims less than 7 days old at col
+ Fixed values:
+ 
+ - Random seed: 1673.
+-- Collection date: 2026-12-25, meaning the cutoff instant 2026-12-25T23:59:59Z. Round 1 runs after that instant, on any later day. The date fixes which claims are old enough (T at or before 2026-12-18T23:59:59Z) and the end of the history the readers see: the collector leaves out of the reader case files, and out of the presumed-good test, every event, comment, pull request state change and commit dated after the cutoff. A rerun keeps this date. The title and body of an issue or of a pull request, and the words of every comment that is shown, are shown as they read when they are collected, so an edit made after the cutoff is not undone. No saved reply holds the date a branch was made, so a branch made after the cutoff still appears in Block 5 of a reader case file (part 8.4), while a pull request created after the cutoff has no entry in Block 4.
++- Collection date: 2026-12-25, meaning the cutoff instant 2026-12-25T23:59:59Z. Round 1 runs after that instant, on any later day. The date fixes which claims are old enough (T at or before 2026-12-18T23:59:59Z) and the end of the history the readers see: the collector leaves out of the reader case files, and out of the presumed-good test, every event, comment, pull request state change and commit dated after the cutoff. A rerun keeps this date. The title and body of an issue or of a pull request, and the words of every comment that is shown, are shown as they read when they are collected, so an edit made after the cutoff is not undone. No saved reply holds the date a branch was made, so a branch made after the cutoff still appears in Block 5 of a reader case file (part 8.4), while a pull request whose creation time was read and lies after the cutoff has no entry in Block 4.
+ - First reader: Claude Haiku 5.5, requested and recorded by its exact model id `claude-haiku-5-5`, never by a family name that can move to a newer model. Second reader: GPT 6 Luna, model id `claude-gw-gpt-6-luna`. The model id that answered is saved with every label. The allowed replacements are those of part 2.6.
+ - Person who settles reader disagreements and checks every "wasted" label: see section 9, point 4.
+ 

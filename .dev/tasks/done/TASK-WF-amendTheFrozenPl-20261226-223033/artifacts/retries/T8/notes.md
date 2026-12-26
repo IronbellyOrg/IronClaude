@@ -1,0 +1,2 @@
+846772e4b63a941c76a6efa721218e072885d5fb
+A1 r1-1 F1.1 note .dev/eval-workspaces/exp-claim-preflight/plan.md:28 ac=T8.AC1 n,n,n,n The bracket "(coordinator message `msg_102457061986`)" stands right after "the coordinator's question", so it can be read as the id of the question. It is the id of the coordinator's relay of the owner's answer, sent at 22:08 UTC (.dev/issues/1673/worker-spec/amendment-state.md:5-7). Not false, only loose; not blocking.

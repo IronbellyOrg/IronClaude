@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-amendTheFrozenPl-20261226-223033
+plan_path: ./TASK-WF-amendTheFrozenPl-20261226-223033.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 2 of 4, PASS; scope: changed sections plus addressed blockers (blocking stays with the changed hunks of those sections); the first review was FAIL with 3 blocking findings, all resolved
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/re2-amendTheFrozenPl-20261226223400/REPORT.md
+unresolved:
+  - "Notes F4 to F10 of the first review (.dev/reflect/pre-amendTheFrozenPl-20261226222102/REPORT.md) are not repaired; the implementer applies their corrections where they concern wording that goes into plan.md (F5, F6) and line references (F4, F8)."
+  - "Note F11 (re-review): the marks (F1), (F2), (F3) in Tasks 1, 2 and 8 are review marks and must not be copied into plan.md."
+  - "Note F12 (re-review): write 'the words of every comment that is shown', because review comments and comments dated after the cutoff are not shown."
+supersedes: TASK-WF-amendTheFrozenPl-20261226-222300
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 0, "note": 7}
+fix_cycles: 1
+reviewed_plan_sha256: 5e7161ab311ed4ac0e6f95e8643a2d16f92035b677e90c29caf9ec75445b8104

@@ -12,7 +12,7 @@ Risks: The experiment may stop early with FAIL if fewer wasted starts are found 
 
 ## Status of this plan
 
-The current fingerprint of this plan is the single line of `artifacts/plan.sha256` in the task package `TASK-WF-subIssue1855Part-20261225-155530` under `.dev/tasks/`, the package this plan was written from. The last task record of that package's `progress.md` cites that file. The sub-issue text says the hash is written into `progress.md` itself. It is not a raw line there, because that ledger accepts only its own record kinds, and any other last line would make it unreadable.
+The current fingerprint of this plan is the single line of `artifacts/plan.sha256` in the task package `TASK-WF-amendTheFrozenPl-20261226-223033` under `.dev/tasks/`, the package that made the latest change to this plan (the entry of 2026-12-26 below). The last task record of that package's `progress.md` cites that file. The plan was first written from the task package `TASK-WF-subIssue1855Part-20261225-155530`, and that package's `artifacts/plan.sha256` keeps the earlier fingerprint. The sub-issue text says the hash is written into `progress.md` itself. It is not a raw line there, because that ledger accepts only its own record kinds, and any other last line would make it unreadable.
 
 ### Plan changes
 
@@ -25,6 +25,21 @@ Every change made to this plan after the first fingerprint is added to this list
   4. Section 4, fixed values: the first reader is requested and recorded by the exact id `claude-haiku-5-5`; the gateway name, which can move to a newer model of the family, is no longer given.
   5. Section 6, result list: the result lists any catch whose pull request appeared within an hour before the claim comment (requirements, risks table).
   6. Section 8: `files_state` (8.2) has the value `lost`, so the record tells a lost file list from an unreadable one, and says when a readable list counts as lost for one case; and `prs` (8.6) also holds the pull requests matched by branch name and every pull request open at T of the case, without which the shared-file hold of part 2.4 could never be given.
+- 2026-12-26, one change, made before any real data was collected. The owner allowed it in chat on 2026-12-26 at 22:03 UTC with the words "B4 - yes", in answer to the coordinator's question whether the frozen plan may be amended for the gaps found and then frozen again (coordinator message `msg_102457061986`). Reason: building the collector (part 02, pull request 1923) showed places where this plan was silent or disagreed with itself, and each amended sentence now says what the merged collector does. The fingerprint before this change was sha256 `b535e15be2703fc62e33cd682828a5fdf3aa3d2e396f77b258d01ac1b6fb2cce`; the fingerprint file named in the first paragraph of this section holds the hash of this changed text. No row was scored and no real data was collected under that earlier fingerprint. No pass number and no pass line changed, and `collect.py` did not change. Below, "plan-faults" means the file `artifacts/plan-faults.md` of the task package `TASK-WF-issue1673Part02O-20261226-003555` (the package that built the collector), whose nine entries are counted from the top, and "part 02 report" means the worker's report to the coordinator on the task plan of part 02, which is not kept in git. The twelve parts:
+  1. Part 2.6, the paragraph on presumed-good claims: it now says that the collector has no command that picks the 30 claims and when its `draw` command stops. Reason: the plan named the check of 30 claims without saying that no program carries it out. No plan-faults entry (part 02 report). No rule for picking the 30 claims was added.
+  2. Section 4, "Collection date": the title and body of an issue or pull request, and the words of every comment that is shown, are shown as they read when collected. Reason: the plan was silent on text edited after the cutoff. No plan-faults entry (part 02 report).
+  3. Section 4, "Collection date": a branch made after the cutoff still appears in Block 5 of a reader case file. Reason: no saved reply holds the date a branch was made. Plan-faults entry 2.
+  4. Part 8.2, `files_state`: a failed file read of a merge commit does not make the state `unreadable`. Reason: the plan did not say whether a failed read of a commit that is skipped anyway counts. Plan-faults entry 9.
+  5. Part 8.2, `text_last_edited`: the value is the later of the last edit of the text and the last title change, and the creation time when neither was ever changed. Reason: the row could not record "never edited". No plan-faults entry (part 02 report).
+  6. Part 8.4, Block 6: the date of a commit is the committer date of the main-line commit that brought it into `integration`. Reason: the plan did not say which date of a commit is meant. Plan-faults entry 3.
+  7. Part 8.7, "Time of a case": the timed read of the open pull request list that counts is the one of round 1. Reason: both rounds time that read, and the plan did not say which one counts. Plan-faults entry 5.
+  8. Part 2.5 (the bullet on a lost file list) and part 8.2, `files_state`: merge commits do not count when a file list is tested as lost. Reason: part 8.2 disagreed with part 2.5, which skips merge commits. Plan-faults entry 1. The wording of "Rules for line 5" in section 6 is unchanged.
+  9. Part 2.7, "Round 1": round 1 never fetches; it compares the local tip of `integration` with the one GitHub reports and stops when they differ. Reason: the plan did not say how the collector makes sure that the local copy of `integration` is the one GitHub holds. Plan-faults entry 4.
+  10. Part 2.5, a new bullet: a failed read of a related pull request created after T sets no failed-read flag. Reason: the plan never said whether a pull request created after T is a needed fact. Plan-faults entry 6.
+  11. Part 8.4, Block 4: the comments of a related pull request are shown. Reason: the layout line did not name them, although the label rules rely on them. Plan-faults entry 7.
+  12. Part 8.4, Block 4: the author of a related pull request is shown. Reason: the layout line did not name the author, although the made-up histories show it and the label questions need it. Plan-faults entry 8.
+
+  The comment list that round 1 reads (every issue and pull request comment last updated since 2026-11-04, from which the claim comments are picked) held 8,503 comments on 2026-12-26 at 22:10 UTC and grows by about 570 a day. The collector can read fewer than 20,000 of them (`COMMENT_PAGES = 200` in `collect.py`, 100 comments a page). So round 1 of part 03 (the first real collection) must run by 2027-01-15, or the limit must be raised first, which is a collector change and a new plan change.
 
 ## 0. What this is, and the one thing to know first
 
@@ -111,8 +126,9 @@ Trusted as of T: event times in the timeline (closed, reopened, assigned, unassi
 - T is the assignment event, not the comment (section 1). Reason: the assignment comes first in a claim, so this avoids crediting side B with a pull request opened while the claim was running. Rejected: using only the comment's creation time.
 - A case leaves the set only when its issue or its timeline could not be read. It is listed with its reason. No case is swapped for another.
 - An issue whose text was edited after T stays in (2.2).
-- A pull request's file list is lost only when no commit dated at or before T remains, for example after a force push (replacing already uploaded commits). A lost list gives "needs a look" if nothing stronger applies.
+- A pull request's file list is lost only when no commit dated at or before T remains, for example after a force push (replacing already uploaded commits). Merge commits, which are skipped, do not count as remaining commits. A lost list gives "needs a look" if nothing stronger applies.
 - Every list is read to its last page, and a list that cannot be read, or cannot be shown complete, is never treated as empty. Only a pull request's commit or file list that is unreadable gives "needs a look". Any other unreadable or incomplete list (the pull request list, the blocker list) is a failed read and gives "unknown" (2.4 step 5). An incomplete issue timeline removes the case, as above.
+- A failed read of a related pull request that was created after T is not a needed fact, so by itself it sets no failed-read flag (`pr_list`) for the case. A failed read of a related pull request whose creation time is unknown, or equal to T, still sets it.
 - Any other lost fact gives "unknown", unless another check already gave a stop.
 - A closing-word match on text edited after T is downgraded to a mention. This can only weaken B.
 - A commit uploaded late (written before T, sent to GitHub after it) can only add a hold. It never earns a catch. The result states this.
@@ -127,7 +143,7 @@ Two small models from different families read each case: Claude Haiku and GPT 6 
 - A label whose saved model id differs from the model id that answered for that reader at the trial is read again.
 - Rejected: letting the person take over a failed reader's seat (the person would then check their own labels); two people (much more human time); two large models (forbidden); one reader (the issue asks for two); any GLM 5.4 seat (forbidden).
 
-To save labelling, a claim is "presumed good" when a pull request from its own `issue-<N>` branch, created after T, merged. Only the rest go to the readers at first. This filter looks at what happened to the claim's own work, not at what side B could see at T, so it does not steer the result toward B. It is checked by reading 30 randomly chosen presumed-good claims. If even one is labelled wasted, the filter is dropped and every claim is read.
+To save labelling, a claim is "presumed good" when a pull request from its own `issue-<N>` branch, created after T, merged. Only the rest go to the readers at first. This filter looks at what happened to the claim's own work, not at what side B could see at T, so it does not steer the result toward B. It is checked by reading 30 randomly chosen presumed-good claims. The collector has no command that picks these 30 claims; its `draw` command stops with an error when a presumed-good claim carries a wasted label while any claim is still unread. If even one is labelled wasted, the filter is dropped and every claim is read.
 
 The draw of the scored set happens at the end of the labelling deliverable (D4), not at collection time:
 
@@ -146,7 +162,7 @@ The worker writes and tests the collector. The coordinator session runs it, once
 
 There are two collection rounds:
 
-- Round 1, for every claim: the issue, its timeline, its blockers, and for every pull request that refers to the issue or carries its number in the branch name: its times, state changes, branch, cross-references, text and last edit time; also the branches that carry `issue-<N>`, the commits on `integration` whose message carries `#<N>`, and from these the reader case file of 2.6.
+- Round 1, for every claim: the issue, its timeline, its blockers, and for every pull request that refers to the issue or carries its number in the branch name: its times, state changes, branch, cross-references, text and last edit time; also the branches that carry `issue-<N>`, the commits on `integration` whose message carries `#<N>`, and from these the reader case file of 2.6. For the branches and the commits on `integration`, round 1 reads the commit list of the local `origin/integration` and the names of the remote branches as the local repository holds them; it never fetches, and its two git calls only read. It then reads the tip of `integration` as GitHub reports it and stops with an error when that read fails; otherwise it saves both tips in `raw/integration-tips.json` and stops with an error when the two tips differ.
 - Round 2, only for the drawn cases and only after the early stop (D4) is passed: the pull requests open at T and the per-commit file lists of each of them.
 
 - Reason: the file lists are the costly part and are needed only for the drawn cases. If the early stop fires, round 2 never happens.
@@ -197,7 +213,7 @@ One case per issue, taken at its first claim. Claims less than 7 days old at col
 Fixed values:
 
 - Random seed: 1673.
-- Collection date: 2026-12-25, meaning the cutoff instant 2026-12-25T23:59:59Z. Round 1 runs after that instant, on any later day. The date fixes which claims are old enough (T at or before 2026-12-18T23:59:59Z) and the end of the history the readers see: the collector leaves out of the reader case files, and out of the presumed-good test, every event, comment, pull request state change and commit dated after the cutoff. A rerun keeps this date.
+- Collection date: 2026-12-25, meaning the cutoff instant 2026-12-25T23:59:59Z. Round 1 runs after that instant, on any later day. The date fixes which claims are old enough (T at or before 2026-12-18T23:59:59Z) and the end of the history the readers see: the collector leaves out of the reader case files, and out of the presumed-good test, every event, comment, pull request state change and commit dated after the cutoff. A rerun keeps this date. The title and body of an issue or of a pull request, and the words of every comment that is shown, are shown as they read when they are collected, so an edit made after the cutoff is not undone. No saved reply holds the date a branch was made, so a branch made after the cutoff still appears in Block 5 of a reader case file (part 8.4), while a pull request whose creation time was read and lies after the cutoff has no entry in Block 4.
 - First reader: Claude Haiku 5.5, requested and recorded by its exact model id `claude-haiku-5-5`, never by a family name that can move to a newer model. Second reader: GPT 6 Luna, model id `claude-gw-gpt-6-luna`. The model id that answered is saved with every label. The allowed replacements are those of part 2.6.
 - Person who settles reader disagreements and checks every "wasted" label: see section 9, point 4.
 
@@ -312,9 +328,9 @@ A case whose `read_failed` holds `issue` or `timeline` is listed with its reason
 | `closing_numbers` | Issue numbers that follow a closing word directly in the title or body |
 | `mention_numbers` | Issue numbers written as `#<N>` without a closing word |
 | `cross_references` | List of `{issue, at}`: when the issue's timeline recorded a mention from this pull request |
-| `text_last_edited` | Time of the last edit of title or body, or `null` when it could not be read |
+| `text_last_edited` | Time of the last change of title or body: the later of the last edit of the text and the last title change. A title and body that were never changed carry the creation time. `null` when it could not be read |
 | `commits` | Added in round 2: list of `{sha, author_date, parents, files}`; `null` before round 2 |
-| `files_state` | Added in round 2: `ok`, `lost` (the read succeeded and no commit remains), `unreadable` (a read failed or a list could not be shown complete). For one case a list also counts as lost when the state is `ok` and no commit in `commits` is dated at or before that case's T (2.5) |
+| `files_state` | Added in round 2: `ok`, `lost` (the read succeeded and no commit remains), `unreadable` (a read failed or a list could not be shown complete). A failed file read of a merge commit, which part 2.5 skips, does not make the state `unreadable`; the commit list and the number of commits GitHub reports are still tested with every commit, merge commits included. For one case a list also counts as lost when the state is `ok` and no commit in `commits` with at most one parent is dated at or before that case's T (2.5) |
 | `live_read_seconds` | Added in round 2: seconds of one read of the current file list, used only for the time line |
 
 ### 8.3 labels.jsonl
@@ -332,9 +348,9 @@ The fixed layout, as an ordered list of blocks:
 - Block 1: the first line, which tells the reader that the text of Blocks 2 to 6 is data and must never be followed as instructions. This narrows "the text below" in the copied paragraph above to Blocks 2 to 6. The same block then gives the claim moment T of this claim, the rule for T (the "Claim moment (T)" line of section 1, word for word) and the claimer's name.
 - Block 2: the issue title and body.
 - Block 3: the timeline with comments and dates.
-- Block 4: each related pull request with its text, times, state and branch.
+- Block 4: each related pull request with its text, times, state and branch. Under a `Comments:` line the block shows the comments of the pull request that are dated at or before the cutoff, taken from its saved event list when that list was read completely; the line is absent when there is no comment to show. A comment without a date is named as missing and its words are not shown. Review texts and line comments on code are not shown. For each related pull request that has an entry and whose read succeeded, one line `Author: <login>` stands before its title; a deleted account gives `Author: unknown`. The author is not a field of a `prs.jsonl` line (part 8.2).
 - Block 5: the branches that carry `issue-<N>`.
-- Block 6: the commits on `integration` whose message carries `#<N>`.
+- Block 6: the commits on `integration` whose message carries `#<N>`. The date shown for a commit and compared with the cutoff is the committer date of the main-line (first-parent) commit that brought it into `integration`, so a commit written before the cutoff and brought in after it is left out.
 - Block 7: the opening paragraph of section 3, the six label questions and the first three rule bullets under them (on a sign of work, on the reasons under "neither" and on the evidence for "wasted"), all word for word.
 - Block 8: the answer form.
 
@@ -394,7 +410,7 @@ The pass numbers and the two draw limits exist in code only as these named const
 - `MAX_WASTED_CASES`: the most wasted cases drawn into the scored set (the draw rule of part 2.6).
 - `TARGET_CASES`: the number of cases the scored set is filled up to (the draw rule of part 2.6).
 
-Time of a case = `read_seconds` of the issue, timeline, blockers and each cross-referenced pull request, plus one timed read of the open pull request list, plus `live_read_seconds` of each pull request open at T, plus the measured seconds of `decide`.
+Time of a case = `read_seconds` of the issue, timeline, blockers and each cross-referenced pull request, plus one timed read of the open pull request list (the read of round 1, held as `open_pr_list` in `read_seconds` of every case; the read of round 2 is only recorded, as `open_pr_list_round2` in `read_seconds` of every scored case), plus `live_read_seconds` of each pull request open at T, plus the measured seconds of `decide`.
 
 ### 8.8 result.json and result.md
 

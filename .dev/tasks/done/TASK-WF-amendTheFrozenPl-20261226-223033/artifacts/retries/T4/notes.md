@@ -1,0 +1,3 @@
+25a625d611534cff4efa11247038c83b28c5fb6e
+A1 r1-1 F1.1 note .dev/eval-workspaces/exp-claim-preflight/plan.md:149 ac=scope n,n,n,n The words "tip" and "fetches" first appear on this line without a gloss. I mark this no breach because the task text itself supplies both words and they are the same kind of git vocabulary as "commit" and "branch".
+A1 r1-1 F1.2 note .dev/eval-workspaces/exp-claim-preflight/plan.md:149 ac=T4.AC1 n,n,n,n Round 1 also stops when the local repository cannot be read (`collect.py:1725-1726`) or the saved commit list is empty (`collect.py:1810-1811`), and the plan does not say so. This is an omission of detail the task did not ask for, not a false statement.
