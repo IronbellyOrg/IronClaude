@@ -1516,6 +1516,69 @@
   revert_path: "not applicable (keep)"
   strategy: S-05
   approver: "COORD-IronClaude, 2026-12-23"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_emit_env_missing_contract_keeps_spaces_of_the_folder_name"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-26"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal[False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-26"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal[True]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-26"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_ends_with_a_failed_result"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-26"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_names_no_file_of_an_older_job"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-26"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-26"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[True]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-26"
 - node_ids: ["tests/swarm/test_inv_suite.py::test_inv_coverage_map_has_seven_cases"]
   action: keep
   destination: [big, swarm-inv]
