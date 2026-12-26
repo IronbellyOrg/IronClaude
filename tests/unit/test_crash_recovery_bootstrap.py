@@ -421,6 +421,29 @@ def test_only_sessions_started_in_the_project_are_listed(tmp_path):
         assert result.stderr == ""
 
 
+def test_limit_of_three_counts_only_the_projects_own_sessions(tmp_path):
+    """Newer logs of the other project must not use up the three places."""
+    dot = _project(tmp_path, "acme.prod")
+    dash = _project(tmp_path, "acme-prod")
+    session_dir = tmp_path / "home/.claude/projects" / _session_dir_name(dot)
+    session_dir.mkdir(parents=True)
+    now = time.time()
+    # Oldest first: one log of `dot`, then four newer logs of `dash`.
+    owners = [("dot-0", dot)] + [(f"dash-{n}", dash) for n in range(1, 5)]
+    for age, (name, project) in enumerate(reversed(owners)):
+        log = session_dir / f"{name}.jsonl"
+        log.write_text(_session_record(project), encoding="utf-8")
+        os.utime(log, (now - 60 * age, now - 60 * age))
+
+    def listed(project):
+        result = _run_scan(tmp_path, project)
+        assert result.returncode == 0, result.stderr
+        return [Path(p).stem for p in json.loads(result.stdout)["recent_sessions"]]
+
+    assert listed(dot) == ["dot-0"]
+    assert listed(dash) == ["dash-4", "dash-3", "dash-2"]
+
+
 @not_as_root
 def test_unreadable_session_log_is_named(tmp_path):
     project = _project(tmp_path)
