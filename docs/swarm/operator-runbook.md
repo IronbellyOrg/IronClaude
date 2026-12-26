@@ -251,8 +251,10 @@ uv run superclaude swarm kill lens-bare-review-ab12cd34 --output out
 **Key flags** (per the [kill reference](./command-reference.md#swarm-kill)):
 positional `JOB_ID`, optional `--output DIR`.
 
-**Exit codes:** `0` terminated cleanly OR no live session present · `2` usage
-error (tmux missing, nested tmux, illegal `JOB_ID`, or `--output` not a
+**Exit codes:** `0` terminated cleanly OR no live session present · `1` tmux
+refused the kill and the session is still running (nothing is written to
+`--output`) · `2` usage
+error (tmux missing, illegal `JOB_ID`, or `--output` not a
 directory). See [runbook.md → tmux is Optional](./runbook.md#tmux-is-optional-ac-008)
 for the tmux dependency, and
 [rollback-procedure.md](./rollback-procedure.md) (OPS-004) for disabling

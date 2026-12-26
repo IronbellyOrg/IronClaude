@@ -11,13 +11,22 @@
 #   4. Click importable       (required — fail)
 #   5. Rich  importable       (required — fail)
 #   6. tmux present           (optional — WARN only, never fail)
-#   7. T2 proxy env vars      (required — fail): T2ProxyUrl, T2ProxyKey,
-#                              and >= 1 of T2Model01..T2Model09.
+#   7. T2 proxy env vars      (required — fail): checked by the swarm's own
+#                              read_env(), so this script and 'swarm run' read
+#                              them alike: T2ProxyUrl, T2ProxyKey and at least one
+#                              usable model in the T2Model01..T2Model09 slots
+#                              (GLM slots are not used).
 #
 # Exits NON-ZERO if any REQUIRED check fails, mirroring the INV-007 env-missing
-# failure path (docs/swarm/env-readiness.md §3): the missing T2 contract is
-# enumerated verbatim so the operator can fix it in one pass. tmux absence is a
-# warning only — the default inline pipeline runs without it.
+# failure path (docs/swarm/env-readiness.md §3): read_env()'s own error text
+# names every missing variable so the operator can fix it in one pass. A
+# contract that cannot be checked at all (the package cannot be imported) is a
+# failure too, never "ready". tmux absence is a warning only — the default
+# inline pipeline runs without it.
+#
+# "Ready" covers the default variable names and the environment's model slots
+# only. A lens or job that names other variables or its own models is not
+# checked here.
 #
 # This surface speaks ONLY to the OpenAI-compatible T2 proxy. No Anthropic /
 # native host-vendor credential is read, required, or accepted.
@@ -34,10 +43,6 @@ warnings=0
 ok()   { printf '%s %s\n' "$PASS" "$1"; }
 bad()  { printf '%s %s\n' "$FAIL" "$1"; failures=$((failures + 1)); }
 warn() { printf '%s %s\n' "$WARN" "$1"; warnings=$((warnings + 1)); }
-
-# T2 model slot bound — matches T2_MODEL_MAX_SLOTS = 9 (config.py / doc §2).
-T2_MODEL_MAX_SLOTS=9
-T2_MODEL_ENV_PREFIX='T2Model0'
 
 printf '== MultiModelSwarm environment readiness ==\n'
 printf '   (OPS-002 preflight — see docs/swarm/env-readiness.md)\n\n'
@@ -86,7 +91,7 @@ check_dep() {
     ok "$label importable (via '$python_bin')."
     return
   fi
-  bad "$label not importable. Install project deps (e.g. 'make dev' / 'uv pip install $module')."
+  bad "$label not importable. Install project deps (e.g. 'make install' / 'uv pip install $module')."
 }
 
 check_dep httpx httpx
@@ -101,50 +106,57 @@ else
 fi
 
 # --- 7. T2 proxy env contract -----------------------------------------------
-# Mirrors read_env()/TransportEnvError: collect every missing mandatory name in
-# one pass (T2ProxyUrl, T2ProxyKey, and >= 1 T2Model01..T2Model09 slot).
-missing=''
-add_missing() {
-  if [ -z "$missing" ]; then
-    missing="$1"
-  else
-    missing="$missing, $1"
+# One source of truth: the swarm's own read_env(). The Python call prints only
+# the count of usable models or the error text (variable names); it never
+# prints the address or the key. Exit codes of the call: 0 = contract complete,
+# 3 = TransportEnvError, anything else = the check itself could not run.
+contract_py='
+import sys
+try:
+    from superclaude.cli.swarm.transports.openai_compat import (
+        TransportEnvError,
+        read_env,
+    )
+except Exception:
+    sys.exit(4)
+try:
+    config = read_env()
+except TransportEnvError as exc:
+    print(exc)
+    sys.exit(3)
+print(len(config.models))
+'
+
+contract_out=''
+contract_rc=4
+# Sets contract_out / contract_rc; returns 0 only on a usable answer.
+run_contract() {
+  contract_rc=0
+  contract_out="$("$@" -c "$contract_py" 2>/dev/null)" || contract_rc=$?
+  if [ "$contract_rc" -eq 0 ] && printf '%s' "$contract_out" | grep -Eq '^[0-9]+$'; then
+    return 0
   fi
+  if [ "$contract_rc" -eq 3 ] && [ -n "$contract_out" ]; then
+    return 0
+  fi
+  contract_rc=4
+  return 1
 }
 
-# Whitespace-only values are treated as absent (doc §2 slot semantics).
-url_val="$(printf '%s' "${T2ProxyUrl-}" | tr -d '[:space:]')"
-key_val="$(printf '%s' "${T2ProxyKey-}" | tr -d '[:space:]')"
-
-if [ -z "$url_val" ]; then
-  add_missing T2ProxyUrl
-fi
-if [ -z "$key_val" ]; then
-  add_missing T2ProxyKey
+# Same order as check_dep: `uv run python` first, then the bare interpreter.
+contract_answered=0
+if command -v uv >/dev/null 2>&1 && run_contract uv run python; then
+  contract_answered=1
+elif [ -n "$python_bin" ] && run_contract "$python_bin"; then
+  contract_answered=1
 fi
 
-# Probe T2Model01..T2Model0<MAX>; count any non-whitespace-only slot.
-resolved_slots=0
-slot=1
-while [ "$slot" -le "$T2_MODEL_MAX_SLOTS" ]; do
-  var_name="${T2_MODEL_ENV_PREFIX}${slot}"
-  # Indirect expansion (portable in bash).
-  slot_raw="${!var_name-}"
-  slot_val="$(printf '%s' "$slot_raw" | tr -d '[:space:]')"
-  if [ -n "$slot_val" ]; then
-    resolved_slots=$((resolved_slots + 1))
-  fi
-  slot=$((slot + 1))
-done
-
-if [ "$resolved_slots" -eq 0 ]; then
-  add_missing "${T2_MODEL_ENV_PREFIX}1..${T2_MODEL_ENV_PREFIX}${T2_MODEL_MAX_SLOTS}"
-fi
-
-if [ -z "$missing" ]; then
-  ok "T2 proxy env contract complete (T2ProxyUrl, T2ProxyKey, $resolved_slots model slot(s))."
+if [ "$contract_answered" -eq 0 ]; then
+  bad "T2 proxy environment contract could not be checked: the superclaude package could not be loaded ('uv run python' and '${python_bin:-python}' both failed). Install project deps (e.g. 'make install')."
+elif [ "$contract_rc" -eq 0 ]; then
+  ok "T2 proxy env contract complete (T2ProxyUrl, T2ProxyKey, $contract_out usable model(s))."
 else
-  bad "T2 proxy env contract incomplete; missing: ${missing}. Set T2ProxyUrl, T2ProxyKey, and at least one ${T2_MODEL_ENV_PREFIX}1..${T2_MODEL_MAX_SLOTS} slot."
+  bad "$contract_out"
 fi
 
 # --- summary + exit ----------------------------------------------------------
@@ -157,6 +169,8 @@ if [ "$failures" -gt 0 ]; then
 fi
 
 printf '%s environment ready for swarm run.\n' "$PASS"
+printf '   "ready" covers the default variable names (T2ProxyUrl, T2ProxyKey, T2Model01 to T2Model09) and the model slots of this environment only.\n'
+printf '   A lens or job that names other variables or its own models is not checked.\n'
 if [ "$warnings" -gt 0 ]; then
   printf '   (%d optional warning(s) — non-blocking.)\n' "$warnings"
 fi

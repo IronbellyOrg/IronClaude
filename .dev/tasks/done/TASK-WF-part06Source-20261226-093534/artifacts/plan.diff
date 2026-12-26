@@ -1,0 +1,72 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part06Source-20261226-093121
++slug: TASK-WF-part06Source-20261226-093534
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -12,7 +12,7 @@
+ # Swarm: job commands hit only their own job, honest merged report, honest readiness check (issue 1765, part 06)
+ 
+ Source: ./source.md
+-Goal: `swarm attach` and `swarm kill` reach only the tmux session of the job they name and `swarm kill` works when typed inside tmux; `merged.md` never holds the text of a reviewer that did not succeed in this run; `scripts/swarm_env_readiness.sh` says "ready" only when the command's own check `read_env()` agrees, and says what "ready" covers.
++Goal: `swarm attach` and `swarm kill` reach only the tmux session of the job they name and `swarm kill` works when typed inside tmux; a `merged.md` written by this run never holds the text of a reviewer that did not succeed in this run (review finding F4); `scripts/swarm_env_readiness.sh` says "ready" only when the command's own check `read_env()` agrees, and says what "ready" covers.
+ 
+ ## Constraints
+ 
+@@ -28,7 +28,7 @@
+ - Documents: under `docs/swarm` only the passages Task 5 lists are corrected, each read at its current line number and edited only when this plan's code change makes it wrong. A passage outside that list is never edited; Task 6 names each such passage in `./artifacts/pr-notes.md` as a follow-up.
+ - Continuous integration: a new test id in a `tests/swarm` module marked `imm` or `inv` is collected by two lanes and needs a keep row in `tests/ci_support/ledger.yaml` and raised counts in `tests/ci_support/test_selection_check.py` (the line that holds `len(keep) == 219`), in the same commit. This plan adds tests only to four unmarked modules (Task 6 checks it).
+ - A generated record of more than 1000 lines is not committed; Task 6 lists each such file with its sha256 in `./artifacts/raw-records.md`.
+-- `.dev/tasks/` is always staged; `.claude/` and `.dev/issues/` are never staged. One commit and one pull request, whose text says "Refs IronbellyOrg/IronClaude#1765 (part 06)" and uses no closing word. No GitHub issue is created.
++- `.dev/tasks/` is always staged; `.claude/` and `.dev/issues/` are never staged. One commit and one pull request, whose text says "Refs IronbellyOrg/IronClaude#1765 (part 06)" and uses no closing word; the text also includes from `./artifacts/pr-notes.md` the three limits that Section 2 of the source, "Standing limits for this part", names (review finding F3). No GitHub issue is created.
+ 
+ ## Phase 1: Job commands reach only their own job
+ 
+@@ -64,7 +64,7 @@
+ 
+ - In `kill_cmd` (line 4454) delete the block on lines 4488 to 4495 (`if not swarm_tmux.is_tmux_available(): ...`). Killing a session does not nest sessions, so being inside tmux is no reason to refuse. A missing tmux program is still reported: `swarm_tmux.kill` raises `TmuxUnavailableError("tmux is not installed; cannot kill swarm session")` (`tmux.py` line 209) and the handler on lines 4497 to 4502 turns it into exit 2 with that text.
+ - The comment on line 4500 ("Race: tmux disappeared between is_tmux_available() and kill()") is replaced by one that says tmux is not installed.
+-- The docstring of `kill_cmd`: the exit-code entry for 2 (lines 4469 to 4472) no longer names "already nested inside a tmux session". The docstring is the help text of the command, and it gains the known limit in plain words: typed inside the job's own tmux session, the command can be ended together with that session before it writes the final state with `--output`; run it from another terminal.
++- The docstring of `kill_cmd`: the exit-code entry for 2 (lines 4469 to 4472) no longer names "already nested inside a tmux session". The docstring is the help text of the command, and it gains the known limit in plain words: typed inside the job's own tmux session, the command can be ended together with that session before it writes the final state with `--output`; run it from another terminal. It also says in plain words that the command looks only in the terminal multiplexer server it is typed in, and that this rule was not tried: typed inside a server on another socket it does not find the job, so run it from outside that server (review finding F2).
+ - The comment block above the command: line 4345 no longer says "nested tmux session".
+ - `attach_cmd` (check on line 4280) and `_launch_detached_run` (check on line 1469) are not touched.
+ 
+@@ -115,8 +115,8 @@
+ 
+ The fault: the script counts model slots by its own rule (lines 126 to 142). The command skips some models (`without_skipped_models`, `src/superclaude/cli/swarm/transports/openai_compat.py` lines 201 to 203), the script does not, so the script says "ready" for an environment in which the command refuses to start.
+ 
+-- Lines 103 to 148 (section 7 of the script) are replaced by one Python call that imports `read_env` and `TransportEnvError` from `superclaude.cli.swarm.transports.openai_compat` and calls `read_env()` with no argument (it reads the process environment). It is started the way `check_dep` (lines 76 to 90) starts Python: `uv run python` first when `uv` is on the path, then the plain interpreter `$python_bin` when the first way could not import the package.
+-- The three outcomes, each reported through the script's `ok` and `bad` helpers so the counts and the exit code at lines 150 to 163 stay as they are: `read_env()` returns, and the script reports the number of usable models (`len` of its `models`); `read_env()` raises `TransportEnvError`, and the script reports the text of that error (it holds variable names only) as a failure; the package cannot be imported by either way of starting Python, and the script reports a failure that says the environment contract could not be checked because the `superclaude` package could not be imported.
++- Lines 103 to 148 (section 7 of the script) are replaced by one Python call that imports `read_env` and `TransportEnvError` from `superclaude.cli.swarm.transports.openai_compat` and calls `read_env()` with no argument (it reads the process environment). It is started the way `check_dep` (lines 76 to 90) starts Python: `uv run python` first when `uv` is on the path, then the plain interpreter `$python_bin` when the first way gave neither a count nor the missing-variable result (review finding F6).
++- The three outcomes, each reported through the script's `ok` and `bad` helpers so the counts and the exit code at lines 150 to 163 stay as they are: `read_env()` returns, and the script reports the number of usable models (`len` of its `models`); `read_env()` raises `TransportEnvError`, the Python call ends with its own exit code 3, and the script reports the text of that error (it holds variable names only) as a failure; neither way of starting Python gives one of those two results (for example the package cannot be imported), and the script reports a failure that says the environment contract could not be checked (review finding F6).
+ - The Python call prints only the count or the error text. It never prints the address or the key. The script never echoes `T2ProxyKey`.
+ - The summary says what "ready" covers: the line after "environment ready for swarm run." states that it covers the default variable names (`T2ProxyUrl`, `T2ProxyKey`, `T2Model01` to `T2Model09`) and the environment's model slots only, and that a lens or a job that names other variables or its own models is not checked.
+ - The two constants that only the removed code used (`T2_MODEL_MAX_SLOTS` and `T2_MODEL_ENV_PREFIX`, lines 38 to 40) are removed, and the header comment (item 7 on lines 14 to 15 and the sentence on lines 17 to 20) says the check is the command's own `read_env()`.
+@@ -131,10 +131,11 @@
+ - Slots that hold only white space: exit 1. Passes today and is its own case.
+ - Missing address: exit 1 and the output names `T2ProxyUrl`. Passes today and is its own case.
+ - Each of the six environment cases above also asserts that the script exits 0 exactly when `read_env(env)` returns without raising and, except blank credentials, that the marker value of the key appears neither in the standard output nor in the error output; neither check is a separate test (review finding F1).
+-- Package cannot be imported: with stand-ins that start Python with `-S` (no installed packages are loaded), the script exits 1, does not print "environment ready", the output says the environment contract could not be checked, and the marker value appears in neither output (review finding F1). Fails today (the script never imports the package).
++- Package cannot be imported: with a complete valid environment, `httpx`, `click` and `rich` importing as usual and only `superclaude` failing to import (a folder first on `PYTHONPATH` holds a `superclaude` package that raises `ImportError`) (review finding F5), the script exits 1, does not print "environment ready", the output says the environment contract could not be checked, and the marker value appears in neither output (review finding F1). Fails today (today's script never imports the package, so it says ready and exits 0).
++- First way fails (review finding F6): the stand-in `uv` answers `--version` and exits 1 on `run python`, the stand-in `python3` works, and the environment is complete and valid: exit 0, "environment ready" printed, and the marker value appears in neither output. Passes today and is its own case.
+ 
+ Acceptance criteria:
+-- The new tests fail before the change (`./artifacts/t4-fail.md`, which names the three cases that pass today) and pass after it (`./artifacts/t4-pass.md`).
++- The new tests fail before the change (`./artifacts/t4-fail.md`, which names the four cases that pass today (review finding F6)) and pass after it (`./artifacts/t4-pass.md`).
+ - After the change `tests/swarm/test_t2_env_contract.py` passes, and `bash -n scripts/swarm_env_readiness.sh` exits 0.
+ - The script holds no loop over model slots and no reading of `T2Model0` variables of its own; `grep -n -E 'T2Model0|resolved_slots' scripts/swarm_env_readiness.sh` shows only comment or message lines.
+ - No test of this task uses a real key or calls a model; the script makes no network call.
+@@ -168,7 +169,7 @@
+ `./artifacts/pr-notes.md` holds:
+ 
+ - What is not proven: attach with the exact name form is checked only through recorded calls and needs one check by hand against a real tmux session; whether the real-tmux test of Task 1 ran or was skipped on the building machine.
+-- The stated effects: the text of a `parse_error` reviewer leaves `merged.md` but stays in its own file; old files in a reused folder are not deleted; `merge.py` is not changed; `swarm kill` typed inside the job's own tmux session can end before it writes the final state.
++- The stated effects: the text of a `parse_error` reviewer leaves `merged.md` but stays in its own file; old files in a reused folder are not deleted; `merge.py` is not changed; `swarm kill` typed inside the job's own tmux session can end before it writes the final state; `swarm kill` looks only in the terminal multiplexer server it is typed in (this rule was not tried), so when that server uses another socket than the job's, it is run from outside (review finding F2); a new run with fewer successful reviewers than the minimum writes no `merged.md`, so in a reused folder an older `merged.md` stays on disk (review finding F4).
+ - Every existing test changed, by file and test name, with the reason: `test_kill_tmux_unavailable_exits_usage` (the check it patched is deleted) and the four removed patches of `is_tmux_available` in `tests/swarm/test_kill_cmd.py`.
+ - The reading of the source's document line numbers (Task 5), and the follow-up list: each passage under `docs/swarm`, or in the script's companion document, that is wrong but outside the listed lines, found with `grep -n -i -E 'nested|readiness|merged\.md' docs/swarm/*.md` and read one by one. One is known at planning time: `docs/swarm/env-readiness.md` lines 134 to 135 quote the error text without its last words "(GLM slots are not used)"; this was wrong before this change and is not edited.
+ - The index of the failing and passing evidence files of Tasks 1 to 4.

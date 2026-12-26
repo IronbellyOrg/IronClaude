@@ -22,6 +22,8 @@ of ``cli/swarm/commands.py::kill_cmd``:
 
        * 0  -- session terminated cleanly OR no session was present
                (the AC "Idempotent (kill twice no-op)" branch).
+       * 1  -- tmux refused the kill and the session is still running;
+               nothing is written to ``--output``.
        * 2  -- usage error: tmux missing on PATH, JOB_ID carries
                tmux-illegal characters, or ``--output`` references a
                non-directory.
@@ -35,6 +37,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -44,6 +48,7 @@ from superclaude.cli.swarm import swarm_group
 from superclaude.cli.swarm import tmux as swarm_tmux
 from superclaude.cli.swarm.commands import (
     DONE_SENTINEL_FILENAME,
+    EXIT_INVALID,
     EXIT_OK,
     EXIT_USAGE,
     KILLED_TERMINAL_STATUS,
@@ -103,11 +108,43 @@ def test_kill_rejects_tmux_illegal_job_id() -> None:
 
 def test_kill_tmux_unavailable_exits_usage(monkeypatch) -> None:
     """tmux missing on PATH yields EXIT_USAGE with a clear stderr line."""
-    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: False)
+    monkeypatch.setattr(swarm_tmux.shutil, "which", lambda _name: None)
     runner = CliRunner()
     result = runner.invoke(swarm_group, ["kill", "job-x"])
     assert result.exit_code == EXIT_USAGE, result.output
-    assert "tmux is not available" in result.stderr
+    assert "tmux is not installed" in result.stderr
+
+
+def test_kill_runs_inside_tmux(monkeypatch) -> None:
+    """Typed inside tmux (``TMUX`` set), kill still reaches ``tmux.kill``.
+
+    ``is_tmux_available`` is not patched: killing a session nests nothing,
+    so being inside tmux is no reason to refuse.
+    """
+    calls: list[str] = []
+    monkeypatch.setenv("TMUX", "/tmp/tmux-0/default,1,0")
+    monkeypatch.setattr(swarm_tmux.shutil, "which", lambda _name: "/usr/bin/tmux")
+
+    def _fake_kill(job_id: str) -> bool:
+        calls.append(job_id)
+        return True
+
+    monkeypatch.setattr(swarm_tmux, "kill", _fake_kill)
+
+    runner = CliRunner()
+    result = runner.invoke(swarm_group, ["kill", "job-in"])
+    assert result.exit_code == EXIT_OK, result.output
+    assert calls == ["job-in"]
+
+
+def test_kill_help_states_known_limit_and_drops_nested() -> None:
+    """``--help`` names the own-session limit and no longer says "nested"."""
+    runner = CliRunner()
+    result = runner.invoke(swarm_group, ["kill", "--help"])
+    assert result.exit_code == 0, result.output
+    text = " ".join(result.output.split())
+    assert "own tmux session" in text
+    assert "nested" not in text
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +155,6 @@ def test_kill_tmux_unavailable_exits_usage(monkeypatch) -> None:
 def test_kill_present_session_calls_tmux_kill(monkeypatch) -> None:
     """When session exists, kill delegates to tmux.kill and exits 0."""
     calls: list[str] = []
-    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
 
     def _fake_kill(job_id: str) -> bool:
         calls.append(job_id)
@@ -136,7 +172,6 @@ def test_kill_present_session_calls_tmux_kill(monkeypatch) -> None:
 
 def test_kill_missing_session_is_graceful_no_op(monkeypatch) -> None:
     """No live session => exit 0 with a diagnostic on stderr (idempotent)."""
-    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
     monkeypatch.setattr(swarm_tmux, "kill", lambda _job_id: False)
 
     runner = CliRunner()
@@ -152,7 +187,6 @@ def test_kill_missing_session_is_graceful_no_op(monkeypatch) -> None:
 
 
 def _patch_tmux_killed(monkeypatch, killed: bool = True) -> None:
-    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
     monkeypatch.setattr(swarm_tmux, "kill", lambda _job_id: killed)
 
 
@@ -301,8 +335,7 @@ def test_kill_creates_output_dir_when_missing(tmp_path: Path, monkeypatch) -> No
 
 
 def test_kill_handles_tmux_unavailable_race(monkeypatch) -> None:
-    """If tmux disappears between availability check and kill, EXIT_USAGE."""
-    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
+    """If ``tmux.kill`` reports tmux unavailable, EXIT_USAGE with its message."""
 
     def _raise_unavailable(_job_id: str) -> bool:
         raise swarm_tmux.TmuxUnavailableError("tmux vanished")
@@ -356,3 +389,131 @@ def test_kill_live_tmux_missing_session_is_graceful() -> None:
     result = runner.invoke(swarm_group, ["kill", job_id])
     assert result.exit_code == EXIT_OK, result.output
     assert "no live tmux session" in result.stderr
+
+
+# ---------------------------------------------------------------------------
+# Exact session name -- a job id that starts another job's id (issue 1765).
+# ---------------------------------------------------------------------------
+
+
+class _RunRecorder:
+    """Stand-in for ``subprocess.run``: records each argv and returns exit 0."""
+
+    def __init__(self) -> None:
+        self.calls: list[list[str]] = []
+
+    def __call__(self, argv, **_kwargs):
+        self.calls.append(list(argv))
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+
+def _target_values(calls: list[list[str]]) -> list[str]:
+    return [argv[argv.index("-t") + 1] for argv in calls if "-t" in argv]
+
+
+def test_kill_and_lookup_pass_exact_session_name(monkeypatch) -> None:
+    """Every ``-t`` value of lookup and kill is ``=swarm-<id>`` (exact match)."""
+    monkeypatch.setattr(swarm_tmux.shutil, "which", lambda _name: "/usr/bin/tmux")
+    recorder = _RunRecorder()
+    monkeypatch.setattr(swarm_tmux.subprocess, "run", recorder)
+
+    assert swarm_tmux.kill("job1") is True
+    assert [argv[1] for argv in recorder.calls] == ["has-session", "kill-session"]
+    assert _target_values(recorder.calls) == ["=swarm-job1", "=swarm-job1"]
+
+    recorder.calls.clear()
+    assert swarm_tmux.has_session("job1") is True
+    assert _target_values(recorder.calls) == ["=swarm-job1"]
+
+
+# ---------------------------------------------------------------------------
+# Refused kill -- tmux answers non-zero to kill-session (issue 1765, part 06).
+# ---------------------------------------------------------------------------
+
+
+class _ScriptedRun:
+    """Stand-in for ``subprocess.run``: exit codes per tmux subcommand, in order."""
+
+    def __init__(self, codes: dict[str, list[int]]) -> None:
+        self.codes = {name: list(values) for name, values in codes.items()}
+        self.calls: list[list[str]] = []
+
+    def __call__(self, argv, **_kwargs):
+        self.calls.append(list(argv))
+        return subprocess.CompletedProcess(
+            argv, self.codes[argv[1]].pop(0), stdout="", stderr=""
+        )
+
+
+def _patch_tmux_run(monkeypatch, codes: dict[str, list[int]]) -> _ScriptedRun:
+    monkeypatch.setattr(swarm_tmux.shutil, "which", lambda _name: "/usr/bin/tmux")
+    scripted = _ScriptedRun(codes)
+    monkeypatch.setattr(swarm_tmux.subprocess, "run", scripted)
+    return scripted
+
+
+def test_kill_refused_raises_when_session_still_lives(monkeypatch) -> None:
+    """kill-session answers 1 and the session is still there: an error, not True."""
+    scripted = _patch_tmux_run(
+        monkeypatch, {"has-session": [0, 0], "kill-session": [1]}
+    )
+    with pytest.raises(swarm_tmux.TmuxKillFailedError) as excinfo:
+        swarm_tmux.kill("job1")
+    assert "exit code 1" in str(excinfo.value)
+    assert [argv[1] for argv in scripted.calls] == [
+        "has-session",
+        "kill-session",
+        "has-session",
+    ]
+
+
+def test_kill_cmd_refused_kill_exits_invalid_and_writes_nothing(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """A refused kill is not reported as terminated and records nothing."""
+    _patch_tmux_run(monkeypatch, {"has-session": [0, 0], "kill-session": [1]})
+    out = tmp_path / "out"
+    result = CliRunner().invoke(swarm_group, ["kill", "job1", "--output", str(out)])
+    assert result.exit_code == EXIT_INVALID, result.output
+    assert "terminated" not in result.stderr
+    assert "still running" in result.stderr
+    assert not (out / DONE_SENTINEL_FILENAME).exists()
+    assert not (out / SWARM_STATE_FILENAME).exists()
+
+
+def test_kill_cmd_session_ended_by_itself_is_already_terminated(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """kill-session answers 1 because the session ended first: the no-op path."""
+    _patch_tmux_run(monkeypatch, {"has-session": [0, 1], "kill-session": [1]})
+    out = tmp_path / "out"
+    result = CliRunner().invoke(swarm_group, ["kill", "job1", "--output", str(out)])
+    assert result.exit_code == EXIT_OK, result.output
+    assert "no live tmux session" in result.stderr
+    assert "terminated tmux session" not in result.stderr
+    assert (out / DONE_SENTINEL_FILENAME).is_file()
+
+
+@requires_tmux
+def test_kill_real_tmux_leaves_job_with_longer_id_alone(monkeypatch) -> None:
+    """With only ``swarm-job10`` alive, ``job1`` finds and kills nothing.
+
+    Runs against a private tmux server: ``TMUX`` removed, ``TMUX_TMPDIR``
+    pointed at a short new folder (a socket path has a length limit, so not
+    ``tmp_path``). The server and the folder are removed at the end.
+    """
+    socket_dir = tempfile.mkdtemp(prefix="swk-")
+    monkeypatch.delenv("TMUX", raising=False)
+    monkeypatch.setenv("TMUX_TMPDIR", socket_dir)
+    try:
+        swarm_tmux.launch_detached("job10", ["sleep", "60"])
+        assert swarm_tmux.has_session("job1") is False
+        assert swarm_tmux.kill("job1") is False
+        assert swarm_tmux.list_swarm_sessions() == ["swarm-job10"]
+
+        swarm_tmux.launch_detached("job1", ["sleep", "60"])
+        assert swarm_tmux.kill("job1") is True
+        assert swarm_tmux.list_swarm_sessions() == ["swarm-job10"]
+    finally:
+        subprocess.run(["tmux", "kill-server"], check=False, capture_output=True)
+        shutil.rmtree(socket_dir, ignore_errors=True)
