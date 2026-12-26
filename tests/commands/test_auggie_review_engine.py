@@ -1385,8 +1385,8 @@ def test_every_agent_input_is_named_in_wave2_of_skill():
 # Each check takes the two texts, so that it can be shown to fail on an altered copy.
 
 FLOOR_SENTENCE = (
-    "Any state other than `fresh` only means Wave 3 uses the local floor of "
-    "Grep, Glob and Read."
+    "Any state other than `fresh` only means the lead and the agent use the "
+    "local floor of Grep, Glob and Read."
 )
 NO_CALLERS_SENTENCE = (
     'An empty answer from codegraph is not proof and is never reported as "no callers".'
