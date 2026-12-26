@@ -1,0 +1,19 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part10Source-20261226-212827
++slug: TASK-WF-part10Source-20261226-214121
+ version: "1"
+ priority: Low
+ created_date: "2026-12-26"
+@@ -106,6 +106,6 @@
+ - `make lint` passes; summary in `./artifacts/t4-lint.md`.
+ - `make sync-dev` and then `make verify-sync` pass; summary in `./artifacts/t4-verify-sync.md`.
+ - `uv run pytest tests/cli/test_bash_inspection_policy.py tests/cli/test_verify_sync_hooks.py tests/cli/test_settings_write_safety.py -q` passes with a temporary HOME; summary in `./artifacts/t4-tests.md`.
+-- `grep -rn "prompt_policy\|validate_session_id" src tests` prints nothing (exit code 1); captured in `./artifacts/t4-grep.md`.
++- `grep -rnI "prompt_policy\|validate_session_id" src tests` prints nothing (exit code 1); captured in `./artifacts/t4-grep.md`. The option `-I` leaves out compiled files that earlier test runs left in `__pycache__` folders, which git ignores and which are not source.
+ - `git diff --stat origin/integration -- src` shows more deleted lines than added lines; captured in `./artifacts/t4-diffstat.md`.
+ - `./artifacts/t4-audit-outcomes.md` lists the six audit statements C-0529, C-1243, C-1404, C-1217, C-0585 and C-0230, each with exactly one outcome and the file that shows it, ready to be copied into the pull request text together with the saved reference searches of Tasks 1 to 3.

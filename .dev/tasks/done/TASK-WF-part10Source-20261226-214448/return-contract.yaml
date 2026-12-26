@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part10Source-20261226-214448
+plan_path: ./TASK-WF-part10Source-20261226-214448.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/worker-spec/part10-source.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review after the Medium pass, scoped to the changed lines: PASS with two notes; first review, first tier only at quick depth: FAIL with 1 blocking finding, 1 Medium finding and 3 notes; re-review 2 of 4: PASS, the blocker resolved, one note; one fix cycle and the one Medium pass)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Notes not repaired (notes are never repaired): N1 to N3 of the first review (the search for the deleted constant is wider than needed; 'the same lines' became 'the same files and the same number of lines'; the coordinator's run of the hook installer tests comes before the comment edit of Task 3), F1 of re-review 2 and F2 of the final review (the two evidence commands at plan lines 35 and 58 still pass the first package's name to --owner, which only names the folder for raw command output), F1 of the final review (the changelog wording of Task 4 spells the list name, so a search after Task 4 also lists CHANGELOG.md; the comparison of Task 3 is saved earlier)."
+  - "To be met while building: the coordinator's run of tests/cli/test_install_hooks.py is asked for after Task 3 or repeated at the gate before the commit; the changelog entry says 'the hook script list' without spelling the name where that reads well."
+  - "The first review ran at the first tier only (quick depth); its Medium finding was added by the orchestrating session after the blind calibrator named the gap, and eleven statements of its report were corrected after the evidence validator's reply."
+  - "The table of code places and callers stays in the archived first package: .dev/tasks/archive/TASK-WF-part10Source-20261226-212827/artifacts/codegraph-grounding.md."
+  - "The format gate on each repaired copy was checked by hand (slug, 4 tasks, 4 acceptance sections, no checkbox or numbered lines), not by a script."
+  - "Nobody ran a test, the lint or the sync in any review of this plan; every pass prediction comes from reading the code and from read-only searches."
+supersedes: TASK-WF-part10Source-20261226-214121
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 91ba57ee0db535a1aba6e4ff1a17db1cdf33005fce34a180ef1e50bd387ffba4

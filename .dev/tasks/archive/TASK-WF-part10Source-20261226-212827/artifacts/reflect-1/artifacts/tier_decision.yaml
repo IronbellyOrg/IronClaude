@@ -1,0 +1,25 @@
+selected_tier: 1
+fired_rule_number: null   # tier pinned by --depth quick (passed by the workflow at quick depth)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+escalation_reason: "WARN: stayed at tier 1 by the --depth quick pin. Without the pin, the parsed-sparse pre-filter (0 parsed, 32 inferred requirements) would send this review to tier 2. The calibrated confidence 0.86 is above the 0.85 floor and the calibrator wrote not to escalate."
+confidence_calibrated: 0.86   # blind calibration of the T1 card: citation grounding 0.85, coverage completeness 0.88, deviation-classification clarity 0.85, risk surface coverage 0.80, recommendation actionability 0.92; plain average, not capped
+calibrator_launch_alias: sonnet
+calibrator_diversity: degraded   # the opus slot was not used (owner's word of 2026-12-25, as the coordinator quoted it: "Opus 5.6 should be avoided in general with sonnet 5.6 being the go to")
+calibrator_per_finding: {F1: 0.93, F1_grade_blocking: 0.88, F2: 0.85, F3: 0.60, F4: 0.60}
+calibrator_missed:
+  - "Whether the new comment names the list, which would break the line-count check."
+  - "Whether another search of the plan also reads compiled files."
+  - "That the error-stream notice also puts the source's 'prints nothing' at risk."
+  - "Whether the test that now reads the policy file directly still proves the file ships in the package."
+  - "Whether the Makefile, the CI workflows and plugins/ were searched."
+  - "Whether line 109 is the last bullet but two."
+post_calibration:
+  - "The first point became finding M1 (Medium) of the report; the card has it only as a remark in F3."
+  - "The other points were checked and are answered in the report's Grounding notes; none became a finding."
+S_scope: 4
+S_domains: 3
+S_dev_density: 0.1875
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null
