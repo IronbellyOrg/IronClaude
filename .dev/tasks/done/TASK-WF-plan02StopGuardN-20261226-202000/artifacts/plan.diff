@@ -1,0 +1,57 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan02StopGuardN-20261226-201309
++slug: TASK-WF-plan02StopGuardN-20261226-202000
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -35,13 +35,16 @@
+ Add these tests, all in enforce mode (`SUPERCLAUDE_WORKER_STOP_GUARD=enforce`) with the handle `OPEN`:
+ 
+ - Only `orca-ide` is present and shows an open task: the guard prints one block object, the row has identity `yes`, reason `open_dispatch`, `orca_on_path` `yes`, and the `orca-ide` fake received exactly the arguments `ARGS_FIRST`.
+-- Both are present and `orca-ide` shows an open task while `orca`, one case each: exits with status 3; prints text that is not JSON; answers with a page that has no row for the handle; answers with a closed row for the handle; answers three pages slowly (each call delayed, all three inside the budget) with no row for the handle. Each case must block, and the row must carry identity `yes`, reason `open_dispatch`, the task and dispatch ids of the `orca-ide` row, and `orca_exit` 0.
++- Both are present and `orca-ide` shows an open task while `orca`, one case each: exits with status 3; prints text that is not JSON; answers with a page that has no row for the handle; answers with a closed row for the handle; answers three pages slowly (each call delayed about 0.3 s, so that the three calls leave at least two seconds of the budget for `orca-ide` (M4)) with no row for the handle (here the third page of `orca` says there is more and carries a marker, and the test checks that `orca` received three calls and `orca-ide` exactly `ARGS_FIRST`) (M3). Each case must block, and the row must carry identity `yes`, reason `open_dispatch`, the task and dispatch ids of the `orca-ide` row, and `orca_exit` 0.
++- Both are present, `orca` ends at once with status 124 (recorded as a timeout) and `orca-ide` shows an open task: the stop blocks and `orca-ide` received exactly one call with the arguments `ARGS_FIRST` (M3).
++- Only `orca-ide` is present and exits with status 3: the stop is allowed and the row shows `identity_reason` `orca_exit_nonzero` and `orca_exit` 3 (M3).
+ - Both are present and neither shows an open task, `orca` exits with status 3 and `orca-ide` has no row: the stop is allowed and the row keeps the first program's result, `identity_reason` `orca_exit_nonzero` and `orca_exit` 3.
+ - Only `orca-ide` is present, in log mode: `would_block` is true and nothing is printed.
++- The three-stop test of the last bullet of Task 3 is written and run here, so that it is seen to fail before the script changes (F1).
+ 
+ Acceptance criteria:
+ - The new tests exist in `tests/hooks/test_worker_stop_guard_identity.py` and no line of an existing test or of the existing helpers and `FAKE` text is changed (shown by the diff of that file: additions only).
+-- Run before any script change, `uv run pytest tests/hooks/test_worker_stop_guard_identity.py -q` shows every test that needs `orca-ide` to be called failing (the only-`orca-ide` tests and the five both-present block cases) and every test that existed before passing; the summary is saved as `./artifacts/t1-red.md` with `superclaude evidence capture --kind pytest --out THE_PATH_OF_T1_RED --owner TASK-WF-plan02StopGuardN-20261226-192729 -- uv run pytest tests/hooks/test_worker_stop_guard_identity.py -q`. The command is run from the repository root; `THE_PATH_OF_T1_RED` stands for the path of the file `artifacts/t1-red.md` inside this package folder (the folder that holds this plan), written from the repository root, not the bare file name (M1).
++- Run before any script change, `uv run pytest tests/hooks/test_worker_stop_guard_identity.py -q` shows every test that needs `orca-ide` to be called failing (the only-`orca-ide` tests and every both-present block case (M3)) and every test that existed before passing; the summary is saved as `./artifacts/t1-red.md` with `superclaude evidence capture --kind pytest --out THE_PATH_OF_T1_RED --owner TASK-WF-plan02StopGuardN-20261226-192729 -- uv run pytest tests/hooks/test_worker_stop_guard_identity.py -q`. The command is run from the repository root; `THE_PATH_OF_T1_RED` stands for the path of the file `artifacts/t1-red.md` inside this package folder (the folder that holds this plan), written from the repository root, not the bare file name (M1).
+ - The test "neither shows an open task" may already pass before the script change; `./artifacts/t1-red.md` or a note beside it says which new tests failed and which passed, by name.
+ 
+ ## Phase 2: The script tries both names
+@@ -60,7 +63,7 @@
+ - With only `orca` on the path the script makes the same calls with the same arguments and writes the same row as before the change.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/hooks/test_worker_stop_guard_identity.py tests/hooks/test_worker_stop_guard.py -q` passes, including every test added in Task 1 and every test that existed before; the summary is saved as `./artifacts/t2-green.md` with `superclaude evidence capture --kind pytest`.
++- `uv run pytest tests/hooks/test_worker_stop_guard_identity.py tests/hooks/test_worker_stop_guard.py -q` passes, including every test added in Task 1 and every test that existed before; the summary is saved as `./artifacts/t2-green.md` with `superclaude evidence capture --kind pytest --out THE_PATH_OF_T2_GREEN --owner TASK-WF-plan02StopGuardN-20261226-192729 -- uv run pytest tests/hooks/test_worker_stop_guard_identity.py tests/hooks/test_worker_stop_guard.py -q`. The command is run from the repository root and `THE_PATH_OF_T2_GREEN` is the path, from there, of `t2-green.md` in the `artifacts` folder of this package (M6).
+ - `uv run pytest tests/hooks/test_worker_stop_guard_block.py tests/hooks/test_worker_stop_guard_cap.py -q` passes with those two files unchanged (they start the script with a fake `orca` only); the summary is saved as `./artifacts/t2-dependents.md`.
+ - The diff of `tests/hooks/test_worker_stop_guard.py` is one changed line (line 104, 3 to 4).
+ - `bash -n src/superclaude/hooks/scripts/worker-stop-guard.sh` exits 0, and the lines 167 to 173 of the script before the change appear unchanged in the script after it.
+@@ -75,7 +78,7 @@
+ 
+ Add tests to `tests/hooks/test_worker_stop_guard_identity.py`, using the helper of Task 1. No script change is expected in this task; if one of these tests fails, the script of Task 2 is wrong and is corrected there, or the work stops and asks (see Constraints).
+ 
+-- Unchanged `orca` path: for each of these `orca` behaviours, the calls the `orca` fake receives and the row the guard writes are compared between two runs, one with only `orca` on the path and one with `orca-ide` also on the path. The `orca` behaviours are: an open row on page one; an open row on page two (page one has more and a cursor); a closed row. The compared row fields are every field except `time` and `elapsed_ms`. For the two open cases, the `orca-ide` fake must have received no call at all.
++- Unchanged `orca` path: for each of these `orca` behaviours, the calls the `orca` fake receives and the row the guard writes are compared between two runs, one with only `orca` on the path and one with `orca-ide` also on the path. The `orca` behaviours are: an open row on page one; an open row on page two (page one has more and a cursor); a closed row. The compared row fields are every field except `time` and `elapsed_ms`. For the two open cases, the `orca-ide` fake must have received no call at all. In these comparisons `orca-ide` answers with no row for the handle, and in the closed-row case it must have been called once (M5).
+ - Nothing blocked today is lost: in enforce mode, `orca` shows an open task on page one, and `orca-ide` in turn sleeps for 30 seconds, ignores the stop signal while sleeping, exits with status 3, prints text that is not JSON, and is absent. Every case blocks, and each run ends inside five seconds.
+ - The written limit: both present, `orca` sleeps for 30 seconds and `orca-ide` would show an open task. The run ends inside five seconds with exit status 0. The test accepts either outcome for the stop (the second try has under one second and may or may not finish) but pins that, when the stop is allowed, the row holds the first program's result (`identity_reason` `orca_timeout`, `orca_exit` 124), and that with only that sleeping `orca` on the path the stop is allowed too, so the case is not worse than today.
+ - Deadline: both present and both sleep for 30 seconds: the run ends inside five seconds, the stop is allowed, and the row holds `orca_timeout`.
+@@ -83,7 +86,7 @@
+ - The shared limit: in enforce mode, three fresh stops in a row with the same home folder and the same dispatch id from both programs. With both present, on the first and second stop `orca` exits with status 3 and `orca-ide` shows the open task, and both are blocked; on the third stop `orca` shows the open task, and the stop is allowed with a row showing `would_block` false, the reason `cap_reached` and 2 blocks. The counterpart with only `orca` on the path and the same `orca` behaviours allows the first two stops and blocks the third (M2).
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/hooks/test_worker_stop_guard_identity.py -q` passes with the added tests; the summary is saved as `./artifacts/t3-budget.md` with `superclaude evidence capture --kind pytest`.
++- `uv run pytest tests/hooks/test_worker_stop_guard_identity.py -q` passes with the added tests; the summary is saved as `./artifacts/t3-budget.md` with `superclaude evidence capture --kind pytest --out THE_PATH_OF_T3_BUDGET --owner TASK-WF-plan02StopGuardN-20261226-192729 -- uv run pytest tests/hooks/test_worker_stop_guard_identity.py -q`. The command is run from the repository root and `THE_PATH_OF_T3_BUDGET` is the path, from there, of `t3-budget.md` in the `artifacts` folder of this package (M6).
+ - The file `./artifacts/t3-budget.md`, or a note beside it, lists by test name which test shows each of the three statements: the `orca` path makes the same calls and rows whether or not `orca-ide` is present; a single stop blocked with `orca` alone, with the same count of earlier blocks, is still blocked for each `orca-ide` behaviour; the used-up-budget case is allowed today as well. It also names the test of the three-stop shared limit (M2).
+ - If any of these three statements cannot be shown by a passing test, the task ends without completing and the question goes to the coordinator with the failing case; no test is weakened to pass.
+ - `make sync-dev`, `make verify-sync` and `make lint` pass, and `uv run ruff format --check src/ tests/` reports no file to change; the results are saved as `./artifacts/t3-checks.md`.

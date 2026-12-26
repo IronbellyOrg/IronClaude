@@ -1,0 +1,25 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan02StopGuardN-20261226-201309
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: a5281ab368768d6741adba19956270953226d2f074d9a95ab623c179549223d2
+status: success
+slug: TASK-WF-plan02StopGuardN-20261226-202000
+plan_path: ./TASK-WF-plan02StopGuardN-20261226-202000.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review PASS; scope: changed sections plus addressed blockers, blocking stays with the changed hunks of those sections)"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1775/.dev/reflect/final-review-plan02StopGuardN-20261226/REPORT.md
+unresolved:
+  - "Final review F1 (Medium, follow-up candidate, not repaired, outside the changed text): the test that the on-path field is yes with only the second program is added in Task 3, after the script change, so it is not seen to fail first; the first test of Task 1 checks the same field and fails today."
+  - "Final review F2 (Note, not repaired): the words (recorded as a timeout) in the status 124 case of Task 1 could be read as a value the logged row must carry; the row carries the second program's result."
+  - "Review 2 F2 (Note, not repaired): the three capture commands name the first package folder of this plan as --owner."
+  - "Review 1 M7 (Note, not repaired): seven small points, among them the enforce mode sentence of Task 1 against its one log mode test."
+  - "Open question for the plan approval request (review 1, M2): the limit of two blocks per dispatch is shared by both program names; the Constraints say no script change starts before the coordinator's word on it."
+  - "The checkout digest of the reviser check was taken without its submodule part, because the launch guard refuses that command form; the tracked and untracked file contents and the status list were hashed before and after each reviser and were equal."
