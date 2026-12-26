@@ -854,6 +854,99 @@ def _write_swarm_state(
     )
 
 
+def _finish_run(
+    contract: Any,
+    output_dir: Path,
+    job_id: str,
+    on_completion: Any,
+) -> None:
+    """The one ending of a run: write the ``terminal`` state, then ``done.json``.
+
+    The completion file is written only after the state is durable, only when
+    the job's ``on_completion.write_done_sentinel`` is true, and only when
+    there is a result (``contract`` is not ``None``): a run without a result
+    must not manufacture completion.
+    """
+    _write_swarm_state(output_dir, "terminal", job_id)
+    if contract is not None and on_completion.write_done_sentinel:
+        from superclaude.cli.swarm.reduce import emit_done_sentinel
+
+        emit_done_sentinel(
+            contract.status,
+            (output_dir / RESULT_CONTRACT_FILENAME).resolve(),
+        )
+
+
+def _finish_failed_start(
+    *,
+    workers_requested: int,
+    mode: Any,
+    status_policy: Any,
+    output_dir: Path,
+    job_id: str,
+    lens: str,
+    lens_source: str,
+    caller: Any,
+    target: Any,
+    caller_metadata: Any,
+    on_completion: Any,
+    run_files: list[Path],
+    extra: Optional[Mapping[str, Any]] = None,
+) -> None:
+    """End a run that was accepted but can call no model (issue 1765, part 04).
+
+    Writes a ``failed`` result with one ``proxy_error`` record (0 attempts)
+    per requested worker, then the ``terminal`` state and ``done.json``
+    through :func:`_finish_run`. ``run_files`` are the files of THIS run the
+    result may name (job record, state file, logs); without the list the
+    result builder would name whatever an older job left in the folder.
+    ``extra`` adds top-level keys to the result file before the run is finished.
+    """
+    from superclaude.cli.swarm.models import Artifacts, WorkerResult
+    from superclaude.cli.swarm.reduce import _atomic_write_bytes, reduce_wave3
+
+    fields = {
+        "manifest.json": "manifest_path",
+        SWARM_STATE_FILENAME: "state_path",
+        "execution-log.jsonl": "event_log_jsonl",
+        "execution-log.md": "event_log_md",
+    }
+    contract = reduce_wave3(
+        [
+            WorkerResult(index=index, status="proxy_error", attempts=0)
+            for index in range(workers_requested)
+        ],
+        mode=mode,
+        output_dir=output_dir,
+        workers_requested=workers_requested,
+        status_policy=status_policy,
+        job_id=job_id,
+        lens=lens,
+        lens_source=lens_source,
+        caller=caller,
+        target=target,
+        caller_metadata=caller_metadata,
+        artifacts=Artifacts(
+            **{fields[path.name]: str(path.resolve()) for path in run_files}
+        ),
+        recommended_next_command_template="",
+        resume=False,
+    )
+    if extra:
+        import yaml
+
+        result_file = output_dir / RESULT_CONTRACT_FILENAME
+        payload = yaml.safe_load(result_file.read_text(encoding="utf-8"))
+        payload.update(extra)
+        _atomic_write_bytes(
+            result_file,
+            yaml.safe_dump(payload, sort_keys=False, allow_unicode=True).encode(
+                "utf-8"
+            ),
+        )
+    _finish_run(contract, output_dir, job_id, on_completion)
+
+
 def _build_spec_from_lens(lens_name: str) -> dict[str, Any]:
     """Expand a ``--lens NAME`` shortcut into a full JobSpec dict (FR-020).
 
@@ -1903,6 +1996,21 @@ def run_cmd(
             "caller_label"
         ] = label
 
+    # A run needs a place for its results before any model is called: the
+    # --output value (already copied into the job above), else the job's
+    # output.dir. Trimmed only for this test; a valid name keeps its spaces.
+    output_section = spec_dict.get("output")
+    run_output_dir = (
+        output_section.get("dir") if isinstance(output_section, dict) else None
+    )
+    if not isinstance(run_output_dir, str) or not run_output_dir.strip():
+        click.echo(
+            "swarm run: no output folder; pass --output <dir> or set "
+            "output.dir in the job file",
+            err=True,
+        )
+        raise click.exceptions.Exit(EXIT_USAGE)
+
     # T07.11 / FR-014 -- detached branch. It sits below the option blocks
     # above, so the staged snapshot holds the same effective spec as an
     # inline run (overrides, --reviewers, --target-line-cap, --timeout-sec,
@@ -1935,15 +2043,24 @@ def run_cmd(
 
     # Acquire before preflight can create a manifest or failure contract. Click's
     # resource stack releases on every exit, after the TUI worker is joined.
-    output_section = spec_dict.get("output", {}) or {}
-    claim_output = output_dir or (
-        output_section.get("dir") if isinstance(output_section, dict) else None
-    )
-    click.get_current_context().with_resource(_claim_active_output(claim_output))
+    click.get_current_context().with_resource(_claim_active_output(run_output_dir))
+    # An older done.json that is a folder can never be retired below, and by
+    # then the checks have replaced the older job record or result file: so
+    # refuse here, before anything in the folder is written.
+    # shortcut: only the folder case is caught (not a file the system refuses
+    # to delete, nor a swap after this test); upgrade when the checks of
+    # run_preflight are split from its writes.
+    stuck_done = Path(run_output_dir) / DONE_SENTINEL_FILENAME
     try:
+        # Inside the try: a folder that may not be looked into raises here.
+        if stuck_done.is_dir() and not stuck_done.is_symlink():
+            click.echo(
+                f"swarm run: cannot remove {stuck_done}: it is a folder", err=True
+            )
+            raise click.exceptions.Exit(EXIT_INVALID)
         preflight_result = run_preflight(
             spec_dict,
-            output_dir=output_dir,
+            output_dir=run_output_dir,
             auto_inject_guard=auto_inject_guard,
         )
     except PreflightError as err:
@@ -1951,7 +2068,93 @@ def run_cmd(
             list(err.failures),
             env_missing_contract_path=err.env_missing_contract_path,
         )
+        from superclaude.cli.swarm.preflight import ENV_MISSING_REASON, RULE_EMPTY_POOL
+
+        empty_job = err.env_missing_job
+        if (
+            empty_job is not None
+            and err.env_missing_contract_path
+            and all(f.rule == RULE_EMPTY_POOL for f in err.failures)
+        ):
+            # Issue 1765, part 04 -- an empty model list alone is an accepted
+            # ending: a failed result that counts every requested worker, the
+            # final state and the completion file replace the hand-written
+            # file. With any other failed rule the plain refusal above stays.
+            from superclaude.cli.swarm.models import CallerMetadata, ContractTarget
+
+            ended_dir = Path(err.env_missing_contract_path).parent
+            try:
+                (ended_dir / DONE_SENTINEL_FILENAME).unlink()
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                click.echo(
+                    f"swarm run: cannot remove {ended_dir / DONE_SENTINEL_FILENAME}: "
+                    f"{exc}",
+                    err=True,
+                )
+                raise click.exceptions.Exit(EXIT_INVALID)
+            lens_name = empty_job.lens or ""
+            _finish_failed_start(
+                workers_requested=int(empty_job.workers.count or 0),
+                mode=empty_job.amalgamation_mode,
+                status_policy=empty_job.status_policy,
+                output_dir=ended_dir,
+                job_id=empty_job.job_id,
+                lens=lens_name,
+                lens_source=(
+                    ("custom" if lens_name == "custom" else "registry")
+                    if lens_name
+                    else ""
+                ),
+                caller=empty_job.caller,
+                target=ContractTarget(
+                    path=empty_job.target.path,
+                    checksum="",
+                    truncated=False,
+                    truncation_line_cap=empty_job.target.truncation.line_cap,
+                ),
+                caller_metadata=CallerMetadata(),
+                on_completion=empty_job.runtime.on_completion,
+                # Raised before the job record and the logs exist: only the
+                # state file is this run's, so no older job's file is named.
+                run_files=[ended_dir / SWARM_STATE_FILENAME],
+                extra={
+                    "reason": ENV_MISSING_REASON,
+                    "preflight_failures": [
+                        {
+                            "rule": f.rule,
+                            "path": f.path,
+                            "message": f.message,
+                            "reason": f.reason,
+                        }
+                        for f in err.failures
+                    ],
+                },
+            )
         raise click.exceptions.Exit(EXIT_INVALID)
+    except OSError as err:
+        # output.dir of a job file can name an existing file (--output cannot).
+        click.echo(
+            f"swarm run: cannot use output folder {run_output_dir}: {err}",
+            err=True,
+        )
+        raise click.exceptions.Exit(EXIT_INVALID)
+
+    # Issue 1765, part 04 -- the job is accepted: an older done.json in the
+    # folder is retired before any state is written, as resume does. The new
+    # job record is already written by then. A refused run never gets here.
+    if preflight_result.manifest_path:
+        older_done = (
+            Path(preflight_result.manifest_path).parent / DONE_SENTINEL_FILENAME
+        )
+        try:
+            older_done.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            click.echo(f"swarm run: cannot remove {older_done}: {exc}", err=True)
+            raise click.exceptions.Exit(EXIT_INVALID)
 
     # Wave 1 -- dispatch. The transport selector is the resolved
     # JobSpec ``transport.kind``; T03.05 / T03.07 land the concrete
@@ -1966,10 +2169,10 @@ def run_cmd(
     # side-by-side. The two files are siblings of ``manifest.json``
     # inside ``--output``; preflight has already mkdir'd the directory.
     logger: Optional["Logger"] = None
-    # F-P3-3 -- the output root for the durable ``.swarm-state.json``. Set
-    # only when an ``--output`` directory is in play (same gate as the
-    # manifest / logger); ``None`` for the spec-only smoke path that runs
-    # without a materialised output directory.
+    # F-P3-3 -- the output root for the durable ``.swarm-state.json``: the
+    # folder of the job record (``--output``, else the job's ``output.dir``;
+    # same gate as the manifest / logger). A run without a folder is refused
+    # above, so ``None`` is only the value before the job record is read.
     state_output_dir: Optional[Path] = None
     if preflight_result.manifest_path:
         from superclaude.cli.swarm.logging_ import Logger as _Logger
@@ -2002,7 +2205,12 @@ def run_cmd(
     # ``StubTransport`` for ``stub`` and, for ``openai_compat``, transports
     # bound to the proxy variables the job names and to the job's real model
     # names (the ``T2Model0N`` env slots when the job names none).
+    from superclaude.cli.swarm.models import from_dict as _from_dict
     from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
+
+    # Built before the transport: a start that cannot build its transport
+    # still needs the job's merge mode, status rule and completion switch.
+    inline_job = _from_dict(JobSpec, spec_dict)
 
     resolved_transport_kind = preflight_result.manifest.preflight.transport_kind
     workers_section = (
@@ -2045,6 +2253,31 @@ def run_cmd(
             f"transport -- {shown}",
             err=True,
         )
+        # Issue 1765, part 04 -- the run was accepted, so it gets an ending:
+        # a failed result, the final state and (when the job allows it) the
+        # completion file. No worker file is written and nothing is sent.
+        if state_output_dir is not None:
+            manifest = preflight_result.manifest
+            _finish_failed_start(
+                workers_requested=manifest.preflight.workers_requested,
+                mode=inline_job.amalgamation_mode,
+                status_policy=inline_job.status_policy,
+                output_dir=state_output_dir,
+                job_id=manifest.job_id,
+                lens=manifest.resolved_lens_entry.name,
+                lens_source=manifest.lens_source or "",
+                caller=manifest.caller,
+                target=manifest.target,
+                caller_metadata=preflight_result.caller_metadata,
+                on_completion=inline_job.runtime.on_completion,
+                run_files=[
+                    Path(preflight_result.manifest_path),
+                    state_output_dir / SWARM_STATE_FILENAME,
+                ],
+                # The printed line is gone with a background session: keep
+                # the cause (already free of job-chosen names) in the result.
+                extra={"reason": "transport-unavailable", "detail": str(shown)},
+            )
         raise click.exceptions.Exit(EXIT_INVALID)
 
     # F-P3-3 -- transition to ``dispatching`` before Wave 1 fans out, so a
@@ -2063,9 +2296,6 @@ def run_cmd(
     # worker_spec=None). For --transport stub the prompt is ignored (canned
     # bodies); for openai_compat it carries the lens system fragment + the
     # truncated target between the <<<TARGET>>> delimiters.
-    from superclaude.cli.swarm.models import from_dict as _from_dict
-
-    inline_job = _from_dict(JobSpec, spec_dict)
     assembled_prompt = _assemble_inline_prompt(
         inline_job, _read_truncated_target(inline_job)
     )
@@ -2343,25 +2573,15 @@ def run_cmd(
     # F-P3-3 -- flip ``terminal`` AFTER the reduce wave (the stub flipped it
     # immediately after dispatch). ``swarm status`` / ``swarm kill`` see
     # completion only once the contract + normalized bodies are on disk.
+    # ``done.json`` is published only after both the result and the terminal
+    # state are durable; the no-reduction path has no contract and must not
+    # manufacture completion (``_finish_run`` keeps both rules).
     if state_output_dir is not None:
-        _write_swarm_state(
+        _finish_run(
+            result_contract,
             state_output_dir,
-            "terminal",
             preflight_result.manifest.job_id,
-        )
-
-    # Publish only after both the result and terminal state are durable. The
-    # no-reduction path has no contract and must not manufacture completion.
-    if (
-        result_contract is not None
-        and state_output_dir is not None
-        and inline_job.runtime.on_completion.write_done_sentinel
-    ):
-        from superclaude.cli.swarm.reduce import emit_done_sentinel
-
-        emit_done_sentinel(
-            result_contract.status,
-            (state_output_dir / RESULT_CONTRACT_FILENAME).resolve(),
+            inline_job.runtime.on_completion,
         )
 
     # Single grep-friendly success line -- preserved verbatim so the documented
@@ -2461,65 +2681,15 @@ def discover_succeeded_slots(
         Mapping from slot index to :class:`WorkerResult`. Empty when no
         sidecar reports success.
     """
-    from string import Formatter
-
+    from superclaude.cli.swarm.preflight import worker_file_patterns
     from superclaude.cli.swarm.state import confine_path
 
     succeeded: dict[int, WorkerResult] = {}
     patterns: list[tuple[int, re.Pattern[str]]] = []
     if lens_name is not None:
-        templates = dict.fromkeys(
-            [
-                filename_template or "{lens}-{index:02d}-{model_slug}.md",
-                "{lens}-{index:02d}-{model_slug}.md",
-            ]
+        patterns = worker_file_patterns(
+            output_dir, workers_requested, lens_name, filename_template
         )
-        for template in templates:
-            fields = list(Formatter().parse(template))
-            if not any(field == "index" for _, field, _, _ in fields):
-                raise ValueError("output naming cannot uniquely identify worker slots")
-            if any(
-                field not in (None, "lens", "index", "model_slug")
-                for _, field, _, _ in fields
-            ):
-                raise ValueError("unsupported output naming field")
-            for index in range(workers_requested):
-                try:
-                    rendered = template.format(
-                        lens=lens_name, index=index, model_slug="slot"
-                    )
-                except KeyError as exc:
-                    raise ValueError("unsupported output naming field") from exc
-                confine_path(output_dir / rendered, output_dir)
-                parts = []
-                seen_slug = False
-                for literal, field, spec, conversion in fields:
-                    parts.append(re.escape(literal))
-                    if field is None:
-                        continue
-                    if field == "model_slug" and not spec and conversion is None:
-                        parts.append(
-                            r"(?P<slug>[^/\\]+)" if not seen_slug else r"(?P=slug)"
-                        )
-                        seen_slug = True
-                    elif field in ("lens", "index"):
-                        value = {"lens": lens_name, "index": index}[field]
-                        parts.append(
-                            re.escape(
-                                Formatter().format_field(
-                                    Formatter().convert_field(value, conversion)
-                                    if conversion
-                                    else value,
-                                    spec,
-                                )
-                            )
-                        )
-                    else:
-                        raise ValueError("unsupported output naming field")
-                expression = "".join(parts)
-                if expression.endswith(r"\.md"):
-                    expression = expression[:-4]
-                patterns.append((index, re.compile(expression + r"\.meta\.json")))
     if not output_dir.is_dir():
         return succeeded
     for candidate in sorted(output_dir.rglob("*")):
@@ -2824,6 +2994,22 @@ def _run_resume_branch(
     remaining_indices: list[int] = [
         index for index in range(workers_requested) if index not in succeeded
     ]
+
+    # Issue 1765, part 04 -- the two checks a first run makes, here before the
+    # previous done.json is retired. The recipe is checked only when this
+    # resume will use it: a worker is still to be sent and the rebuilt recipe
+    # is not empty (an older record can hold none).
+    from superclaude.cli.swarm.preflight import (
+        check_next_command_template,
+        check_recipe,
+    )
+
+    resume_failures = check_next_command_template(rehydrated_spec)
+    if remaining_indices and recipe_name:
+        resume_failures = resume_failures + check_recipe(rehydrated_spec)
+    if resume_failures:
+        _emit_preflight_failures(resume_failures, env_missing_contract_path=None)
+        raise click.exceptions.Exit(EXIT_INVALID)
 
     # ----- Wave 1 redispatch (remaining slots only) -------------------------
     redispatched: list[WorkerResult] = []
@@ -3157,15 +3343,12 @@ def _run_resume_branch(
     # F-P3-3 -- resume reached its terminal wave; persist the terminal state
     # so ``swarm status`` on the resumed job reports completion (confined to
     # the ``--output`` root via the same atomic writer the inline path uses).
-    _write_swarm_state(output_path, "terminal", manifest_obj.job_id)
-
-    if rehydrated_spec.runtime.on_completion.write_done_sentinel:
-        from superclaude.cli.swarm.reduce import emit_done_sentinel
-
-        emit_done_sentinel(
-            result_contract.status,
-            (output_path / RESULT_CONTRACT_FILENAME).resolve(),
-        )
+    _finish_run(
+        result_contract,
+        output_path,
+        manifest_obj.job_id,
+        rehydrated_spec.runtime.on_completion,
+    )
 
     click.echo(
         f"swarm run --resume: job_id={manifest_obj.job_id} "

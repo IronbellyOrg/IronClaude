@@ -1,0 +1,44 @@
+sha256 of the two edited test files and of commands.py at the time of this run:
+005ea5a10f65b146953ed1b3c1997c3ce83cc12ab626dcd8079414a186f20ca9  tests/swarm/test_done_sentinel.py
+db0b33abff4282babddfca5cf96ce82b0f2e1372305b39057a97110253bf660f  tests/swarm/test_resume_crash_recovery.py
+3907369d9be586885b38cc095cb582700cdb4e07dcbbcdd1b6b57a73dc717d73  src/superclaude/cli/swarm/commands.py
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -v tests/swarm/test_done_sentinel.py::test_accepted_run_removes_an_older_completion_file_before_dispatch tests/swarm/test_done_sentinel.py::test_failed_start_without_completion_file_removes_an_older_one tests/swarm/test_done_sentinel.py::test_refused_run_keeps_an_older_completion_file tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 9 items
+
+tests/swarm/test_done_sentinel.py::test_accepted_run_removes_an_older_completion_file_before_dispatch PASSED [ 11%]
+tests/swarm/test_done_sentinel.py::test_failed_start_without_completion_file_removes_an_older_one PASSED [ 22%]
+tests/swarm/test_done_sentinel.py::test_refused_run_keeps_an_older_completion_file PASSED [ 33%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[fresh-True] PASSED [ 44%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[fresh-False] PASSED [ 55%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[redispatch-True] PASSED [ 66%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[redispatch-False] PASSED [ 77%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[reduction-True] PASSED [ 88%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[reduction-False] PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================= 9 passed, 1 warning in 2.67s =========================
+rc=0
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm/test_done_sentinel.py tests/swarm/test_commands_run.py tests/swarm/test_tmux_detached.py tests/swarm/test_resume_crash_recovery.py
+........................................................................ [ 30%]
+.......ss............................................................... [ 61%]
+.................................................................ss..ss. [ 91%]
+...................                                                      [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+229 passed, 6 skipped, 1 warning in 30.60s
+rc=0

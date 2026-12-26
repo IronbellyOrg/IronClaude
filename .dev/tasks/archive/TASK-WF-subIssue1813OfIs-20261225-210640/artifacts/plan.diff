@@ -1,0 +1,22 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1813OfIs-20261225-201050
++slug: TASK-WF-subIssue1813OfIs-20261225-210640
+ version: "1"
+ priority: High
+ created_date: "2026-12-25"
+@@ -224,8 +224,8 @@
+ 
+ - The result file says `failed`, counts one failed worker per requested worker, numbers the records from 0, holds `reason: env-missing` and `preflight_failures`; the state file says `terminal`; `done.json` exists and points to the result file; `dispatch_wave1` was not called. Fails today.
+ - Finding M4, in a folder that holds an older `done.json` with a marker text: with the completion file switched off no `done.json` remains; with it switched on the new `done.json` says `failed` and does not hold the marker. Both fail today (the older file stays).
+-- Finding M5, in a folder that holds an older job's `manifest.json` and `execution-log.jsonl` with a marker text: the new result file names neither. Fails today in a different way (no reducer result is written); the fail log says so.
+-- Finding M8, an empty model list together with an unregistered recipe: exit 1, both rule names in the error, the hand-written result file as today, no state file, no `done.json`, and an older `done.json` in the folder is unchanged. The last three parts pass today; the test as a whole depends on Task 4 and is named so in the fail log.
++- Finding M5, in a folder that holds an older job's `manifest.json` and `execution-log.jsonl` with a marker text: the new result file names neither. Its `artifacts.state_path` names this run's state file (Review 2 finding F1). That assertion fails first, because the path is empty today; the two older files are not named today either, and the fail log says so.
++- Finding M8, an empty model list together with an unregistered recipe, in two cases (Review 2 finding F2). Both: exit 1, both rule names in the error, the hand-written result file as today, no state file. In an unused folder there is no `done.json`; in a folder that holds an older `done.json` with a marker text, that file is unchanged byte for byte. The state-file and `done.json` checks pass today; the test as a whole depends on Task 4 and is named so in the fail log.
+ 
+ An existing assertion on `workers_failed == 0` for this file, if one exists, is an old pin and is named in `./artifacts/pr-notes.md` (rule R4).
+ 

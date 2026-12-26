@@ -20,8 +20,10 @@ superclaude swarm run [OPTIONS] [SPEC_PATH]
 ```
 
 Run a swarm job: **Wave 0 preflight → Wave 1 dispatch → Wave 2 normalize → Wave 3
-reduce**. When `--output` is set and the spec names a normalization recipe (every bundled
-lens does), the run writes the per-worker outputs, `merged.md` and
+reduce**. The output folder comes from `--output` or, when the flag is left out, from the
+job's `output.dir`; a run with neither is refused with exit 2. A job must name a registered
+normalization recipe (every bundled lens does); a job that does not is refused by preflight
+with exit 1. A run that reaches its workers writes the per-worker outputs, `merged.md` and
 `return-contract.yaml` before it marks the job `terminal` — see
 [README](README.md#what-a-run-emits) and [Run artifacts](#run-artifacts).
 
@@ -42,7 +44,7 @@ lens does), the run writes the per-worker outputs, `merged.md` and
 | `--lens` | TEXT | Shortcut: dispatch with the named lens, expanding its defaults (system/user prompts, recipe, worker count, line cap, next-command template). Requires `--target` + `--output`. |
 | `--resume` | TEXT | Resume a prior job from its manifest (requires `--output` pointing at the original job dir). Skips workers whose `*.meta.json` reports `status=success`. Mutually exclusive with `SPEC_PATH` / `--stdin` / `--lens`. |
 | `--target` | PATH | Override `target.path` on the resolved spec. Required with `--lens`. |
-| `--output` | DIR | Output directory. **Wires all observability artifacts** — without it, a spec-file run dispatches but writes nothing. Required with `--lens` / `--resume`. |
+| `--output` | DIR | Output directory for all run files. Without it, a spec-file or `--stdin` run uses the job's `output.dir`; a run with neither is refused with exit 2. Required with `--lens` / `--resume`. |
 | `--transport` | `stub`\|`openai_compat` | Override `transport.kind`. `stub` (default for `--lens`) = in-process, no network. `openai_compat` = real T2 proxy. Spec-file and `--stdin` runs use the spec's `transport.kind`; when the spec omits it the default is `openai_compat` (a scaffolded spec sets `stub`). |
 | `--reviewers` | INT | B-1 override of the bare-review reviewer (worker) count. Integer in the inclusive range `[2, 4]` (legacy `t2_preflight.sh` AC-1.4 invariant). Omitted → lens default (3 for bare-review) preserved; `workers.models` is resized to match so the INV-005 model-pool guard admits the requested count. |
 | `--target-line-cap` | INT | B-2 override of the target truncation line cap (legacy `t2_preflight.sh --target-line-cap`, default `4000`). Omitted → lens default (4000 for bare-review) preserved. Threads through to `target.truncation.line_cap`. |
@@ -65,7 +67,7 @@ lens does), the run writes the per-worker outputs, `merged.md` and
 | Code | Condition |
 |---|---|
 | `0` | Job ran to `terminal` (stub or proxy). stdout ends `swarm run: dispatched job (mode=…, workers=N, results=N)`. The run status (`success` / `partial` / `failed`) is in `return-contract.yaml`; read it with [`swarm status`](#swarm-status). |
-| `1` | Preflight failed (e.g. `imm4.target_too_small`; `inv007.env_missing`). Structured rule block on stderr. Output dir **not** created on IMM-4 failure. |
+| `1` | Preflight failed (e.g. `imm4.target_too_small`; `inv007.env_missing`; a recipe that is not registered, `normalization.recipe`; a refused file-name template, `output.filename_template`; a refused next-command template, `recommended_next_command_template`). Structured rule block on stderr. Output dir **not** created on IMM-4 failure. Also exit `1`, but with a failed `return-contract.yaml`, the `terminal` state and `done.json` (when the job allows it): a new run that cannot build its transport, and a new run whose only preflight failure is an empty model list (`inv007.env_missing`). This does not hold for `--resume` (a resume that cannot build its transport exits `1` and keeps the earlier files) or for the launching process of `--detached` (it refuses an empty model list and writes nothing). |
 | `2` | Usage error (unknown lens, conflicting input modes, `--detached` without tmux). |
 | `130` | Interrupted with Ctrl-C during a `--tui` run (the terminal is restored and the dispatch thread drained first). |
 
@@ -271,9 +273,15 @@ contains the four observability files, the per-worker outputs, `merged.md`,
 **Completion ordering and policy.** Foreground runs persist the contract, then terminal
 state, then atomically publish `done.json`. Detached launchers only start the child;
 the child owns those writes. `runtime.on_completion.write_done_sentinel` defaults to
-`true`; explicit `false` suppresses only the completion marker. Early errors, absent
-completed reduction, and failed contract or terminal-state persistence do not produce
-a new marker. Use a fresh per-job output directory to avoid reading an old marker.
+`true`; explicit `false` suppresses only the completion marker. A refused run (usage
+error or preflight refusal), absent completed reduction, and failed contract or
+terminal-state persistence do not produce a new marker. Two failed starts of a new run do
+end with a failed contract, the terminal state and the marker: a new run that cannot build
+its transport, and a new run whose only preflight failure is an empty model list. A resume
+that cannot build its transport is refused and keeps the earlier files, and the launching
+process of `--detached` refuses an empty model list and writes nothing. An accepted new
+run removes an older `done.json` in its folder before it writes any state; a refused run
+leaves it. Use a fresh per-job output directory to avoid reading an old marker.
 [`swarm kill JOB_ID --output DIR`](#swarm-kill) retains its separate
 `terminal_status=killed` marker with an empty `contract_path`. Preflight also writes
 `return-contract.yaml` (`status: failed`, `reason: env-missing`) on the INV-007

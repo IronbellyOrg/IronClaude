@@ -1,0 +1,6 @@
+# Task 4 reopened once on the operator's word
+
+- Cause: the one full test run of the regression gate (after the third final review) showed two failing tests outside the nine accepted ones, both in `tests/skills/test_decide_pipeline_suite.py`: `test_an_entry_of_the_exit_code_list_whose_use_is_gone_fails` and `test_group[exit-code collision]`. That file forbids the plain numbers 20, 21 and 22 in Python files under `src/superclaude` unless the use is on its list `LISTED_USES`. The check of the next-command template built its long sample from 20 file names (`range(20)` in `src/superclaude/cli/swarm/preflight.py`, function `check_next_command_template`).
+- Operator's word: the coordinator's answer of 2026-12-26 in the worker inbox, message `msg_1aa88bbc4b50` (not stored in a file of this repository): "Reopen Task 4 for that one token only (20 to 24). Then rerun the two failing tests, the preflight tests and the tests of the swarm folder, run the fresh final review, archive, and send me the gate report before the commit. No second full run".
+- What changed: one token in `src/superclaude/cli/swarm/preflight.py` (`range(20)` is now `range(24)`). The plan asks for "long sample values" and names no count. No test file changed.
+- Check: the reruns are saved in `./artifacts/t4-reopen.log`; a fresh final review of the whole package follows.

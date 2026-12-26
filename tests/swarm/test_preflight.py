@@ -219,7 +219,10 @@ def test_public_surface() -> None:
         "RULE_CUSTOM_PROMPT_DIR_MISSING",
         "RULE_EMPTY_POOL",
         "RULE_ENV_NAME_INVALID",
+        "RULE_FILENAME_TEMPLATE",
         "RULE_INJECTION_GUARD",
+        "RULE_NEXT_COMMAND_TEMPLATE",
+        "RULE_RECIPE",
         "RULE_TARGET_TOO_SMALL",
         "RULE_TARGET_UNREADABLE",
         "RULE_TEMPLATE_CLOSE_MARKER",
@@ -485,6 +488,165 @@ def test_empty_pool_triggers_inv007(lens_resolver_stub, target_loader) -> None:
     assert RULE_EMPTY_POOL in rules
     # INV-007 wins -- INV-005 must not double-report when pool is empty.
     assert RULE_WORKERS_EXCEED_POOL not in rules
+
+
+# Issue 1765, part 04 -- the file-name template is checked before any model
+# is called, with the same helper resume uses to find the worker files.
+_FILENAME_RULE = "output.filename_template"
+_DEFAULT_FILENAME = "{lens}-{index:02d}-{model_slug}.md"
+
+
+def _spec_with_filename(template: str, lens_name: str = "bare-review") -> dict:
+    spec = _minimal_valid_spec()
+    spec["output"]["filename_template"] = template
+    spec["output"]["lens_name"] = lens_name
+    return spec
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{lens}-{model_slug}.md",  # no index field
+        "{lens}-{index:02d}-{job_id}.md",  # a field other than the three
+        "../{lens}-{index:02d}-{model_slug}.md",  # leaves the folder
+        "{lens}-{index!s:.0}-{model_slug}.md",  # every worker gets one name
+        "{lens}-{index:02d}/../{model_slug}.md",  # the names differ, the file is one
+        # with a model named "01-x", worker 0 fits the standard pattern of worker 1
+        "{lens}-{model_slug}-{index:02d}.md",
+        "./{lens}-{model_slug}-{index:02d}.md",  # the same files, written with ./
+    ],
+)
+def test_bad_filename_template_is_refused(
+    lens_resolver_stub, target_loader, template
+) -> None:
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(_spec_with_filename(template), target_loader=target_loader)
+    assert preflight.RULE_FILENAME_TEMPLATE == _FILENAME_RULE
+    assert [f.path for f in excinfo.value.failures if f.rule == _FILENAME_RULE] == [
+        "output.filename_template"
+    ]
+
+
+@pytest.mark.parametrize("lens_name", ["bare-review", ""])
+@pytest.mark.parametrize(
+    "template",
+    [
+        _DEFAULT_FILENAME,
+        "runs/{lens}-{index:02d}-{model_slug}.md",
+        # a "./" in front is not refused as such
+        "./{lens}-{index:02d}-{model_slug}.md",
+    ],
+)
+def test_good_filename_template_is_accepted(
+    lens_resolver_stub, target_loader, template, lens_name
+) -> None:
+    # Accepted before the check existed too.
+    result = run_preflight(
+        _spec_with_filename(template, lens_name), target_loader=target_loader
+    )
+    assert result.state.state == "preflight_ok"
+
+
+def test_filename_template_is_checked_for_the_lowered_worker_count(
+    lens_resolver_stub, target_loader
+) -> None:
+    # Workers 1 and 10 would share a name; the 3 usable models lower 11 to 3.
+    spec = _spec_with_filename("{lens}-{index!s:.1}-{model_slug}.md")
+    spec["workers"]["count"] = 11
+    result = run_preflight(spec, target_loader=target_loader)
+    assert result.manifest.preflight.workers_requested == 3
+    spec["workers"]["models"] = [f"model-{i}" for i in range(11)]
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(spec, target_loader=target_loader)
+    assert _FILENAME_RULE in {f.rule for f in excinfo.value.failures}
+
+
+@pytest.mark.parametrize("prefix", ["", "./", "x/../", "{index}/../"])
+def test_filename_template_clash_is_found_behind_extra_path_parts(
+    lens_resolver_stub, target_loader, prefix
+) -> None:
+    # Worker 1 with a model named "0-x" would write the file of worker 10.
+    spec = _spec_with_filename(prefix + "{lens}-{index}{model_slug}.md")
+    spec["workers"]["count"] = 11
+    spec["workers"]["models"] = [f"model-{i}" for i in range(11)]
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(spec, target_loader=target_loader)
+    assert _FILENAME_RULE in {f.rule for f in excinfo.value.failures}
+
+
+# Issue 1765, part 04 -- the recipe and the next-command template are checked
+# in the first checks, before any model is called.
+_RECIPE_RULE = "normalization.recipe"
+_NEXT_COMMAND_RULE = "recommended_next_command_template"
+
+
+@pytest.fixture
+def lens_without_defaults():
+    """A lens that fills in neither a recipe nor a next-command template."""
+    lens = _bare_review_lens()
+    lens.recipe_name = ""
+    lens.recommended_next_command_template = ""
+    previous = set_lens_resolver(lambda _name: lens)
+    try:
+        yield lens
+    finally:
+        set_lens_resolver(previous)
+
+
+@pytest.mark.parametrize(
+    "recipe",
+    [
+        "no-such-recipe",  # not registered
+        "custom",  # registered, but it always raises when used
+        "custom-py:pkg.mod:fn",  # the custom-py form has no path of its own
+        "",  # empty, and the lens fills nothing in
+    ],
+)
+def test_bad_recipe_is_refused(lens_without_defaults, target_loader, recipe) -> None:
+    spec = _minimal_valid_spec()
+    spec["normalization"]["recipe"] = recipe
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(spec, target_loader=target_loader)
+    assert preflight.RULE_RECIPE == _RECIPE_RULE
+    failures = [f for f in excinfo.value.failures if f.rule == _RECIPE_RULE]
+    assert [f.path for f in failures] == ["normalization.recipe"]
+    assert "normalization.recipe" in failures[0].message
+    assert "bare-review-v1" in failures[0].message
+
+
+def test_next_command_template_with_an_unbalanced_brace_is_refused(
+    lens_resolver_stub, target_loader
+) -> None:
+    spec = _minimal_valid_spec()
+    spec["recommended_next_command_template"] = "sc:reflect on {job_id"
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(spec, target_loader=target_loader)
+    assert preflight.RULE_NEXT_COMMAND_TEMPLATE == _NEXT_COMMAND_RULE
+    failures = [f for f in excinfo.value.failures if f.rule == _NEXT_COMMAND_RULE]
+    assert [f.path for f in failures] == ["recommended_next_command_template"]
+    assert "recommended_next_command_template" in failures[0].message
+
+
+def test_empty_next_command_template_is_accepted(
+    lens_without_defaults, target_loader
+) -> None:
+    # Accepted before the check existed too.
+    spec = _minimal_valid_spec()
+    spec["recommended_next_command_template"] = ""
+    result = run_preflight(spec, target_loader=target_loader)
+    assert result.state.state == "preflight_ok"
+
+
+def test_three_faults_are_reported_in_one_error(
+    lens_resolver_stub, target_loader
+) -> None:
+    spec = _spec_with_filename("{lens}-{model_slug}.md")
+    spec["normalization"]["recipe"] = "no-such-recipe"
+    spec["recommended_next_command_template"] = "sc:reflect on {job_id"
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(spec, target_loader=target_loader)
+    rules = {f.rule for f in excinfo.value.failures}
+    assert {_RECIPE_RULE, _NEXT_COMMAND_RULE, _FILENAME_RULE} <= rules
 
 
 def test_injection_guard_helper_rejects_missing_substring() -> None:

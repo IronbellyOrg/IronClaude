@@ -1,0 +1,367 @@
+diff --git a/src/superclaude/cli/swarm/commands.py b/src/superclaude/cli/swarm/commands.py
+index 282750b8a..791e802a3 100644
+--- a/src/superclaude/cli/swarm/commands.py
++++ b/src/superclaude/cli/swarm/commands.py
+@@ -2492,65 +2492,15 @@ def discover_succeeded_slots(
+         Mapping from slot index to :class:`WorkerResult`. Empty when no
+         sidecar reports success.
+     """
+-    from string import Formatter
+-
++    from superclaude.cli.swarm.preflight import worker_file_patterns
+     from superclaude.cli.swarm.state import confine_path
+ 
+     succeeded: dict[int, WorkerResult] = {}
+     patterns: list[tuple[int, re.Pattern[str]]] = []
+     if lens_name is not None:
+-        templates = dict.fromkeys(
+-            [
+-                filename_template or "{lens}-{index:02d}-{model_slug}.md",
+-                "{lens}-{index:02d}-{model_slug}.md",
+-            ]
++        patterns = worker_file_patterns(
++            output_dir, workers_requested, lens_name, filename_template
+         )
+-        for template in templates:
+-            fields = list(Formatter().parse(template))
+-            if not any(field == "index" for _, field, _, _ in fields):
+-                raise ValueError("output naming cannot uniquely identify worker slots")
+-            if any(
+-                field not in (None, "lens", "index", "model_slug")
+-                for _, field, _, _ in fields
+-            ):
+-                raise ValueError("unsupported output naming field")
+-            for index in range(workers_requested):
+-                try:
+-                    rendered = template.format(
+-                        lens=lens_name, index=index, model_slug="slot"
+-                    )
+-                except KeyError as exc:
+-                    raise ValueError("unsupported output naming field") from exc
+-                confine_path(output_dir / rendered, output_dir)
+-                parts = []
+-                seen_slug = False
+-                for literal, field, spec, conversion in fields:
+-                    parts.append(re.escape(literal))
+-                    if field is None:
+-                        continue
+-                    if field == "model_slug" and not spec and conversion is None:
+-                        parts.append(
+-                            r"(?P<slug>[^/\\]+)" if not seen_slug else r"(?P=slug)"
+-                        )
+-                        seen_slug = True
+-                    elif field in ("lens", "index"):
+-                        value = {"lens": lens_name, "index": index}[field]
+-                        parts.append(
+-                            re.escape(
+-                                Formatter().format_field(
+-                                    Formatter().convert_field(value, conversion)
+-                                    if conversion
+-                                    else value,
+-                                    spec,
+-                                )
+-                            )
+-                        )
+-                    else:
+-                        raise ValueError("unsupported output naming field")
+-                expression = "".join(parts)
+-                if expression.endswith(r"\.md"):
+-                    expression = expression[:-4]
+-                patterns.append((index, re.compile(expression + r"\.meta\.json")))
+     if not output_dir.is_dir():
+         return succeeded
+     for candidate in sorted(output_dir.rglob("*")):
+diff --git a/src/superclaude/cli/swarm/preflight.py b/src/superclaude/cli/swarm/preflight.py
+index 3030ac0ce..927e2e537 100644
+--- a/src/superclaude/cli/swarm/preflight.py
++++ b/src/superclaude/cli/swarm/preflight.py
+@@ -134,6 +134,9 @@ RULE_EMPTY_POOL: str = "inv007.env_missing"
+ RULE_INJECTION_GUARD: str = "injection_guard.required_substring"
+ """§11.5 -- required substring missing on a prompt-input path."""
+ 
++RULE_FILENAME_TEMPLATE: str = "output.filename_template"
++"""Issue 1765, part 04 -- a file-name template resume could not read back."""
++
+ RULE_TEMPLATE_CLOSE_MARKER: str = "injection_guard.template_close_marker"
+ """Guard on, but the template has no close marker after ``{target_content}``."""
+ 
+@@ -1659,6 +1662,147 @@ def _apply_custom_prompt_dir(
+ # ---------------------------------------------------------------------------
+ 
+ 
++def worker_file_patterns(
++    output_dir: Path,
++    workers_requested: int,
++    lens_name: str,
++    filename_template: Optional[str],
++) -> list[tuple[int, re.Pattern[str]]]:
++    """One pattern per worker and template for the per-worker record files.
++
++    Shared by resume (``discover_succeeded_slots``) and the file-name check
++    of the first checks, so both allow the same fields. Covers the job's
++    template and the standard one. Raises ``ValueError`` for a template with
++    no ``index`` field, a field other than ``lens`` / ``index`` /
++    ``model_slug``, or a name that leaves ``output_dir``.
++    """
++    from string import Formatter
++
++    patterns: list[tuple[int, re.Pattern[str]]] = []
++    templates = dict.fromkeys(
++        [
++            filename_template or CANONICAL_FILENAME_TEMPLATE,
++            CANONICAL_FILENAME_TEMPLATE,
++        ]
++    )
++    for template in templates:
++        fields = list(Formatter().parse(template))
++        if not any(field == "index" for _, field, _, _ in fields):
++            raise ValueError("output naming cannot uniquely identify worker slots")
++        if any(
++            field not in (None, "lens", "index", "model_slug")
++            for _, field, _, _ in fields
++        ):
++            raise ValueError("unsupported output naming field")
++        for index in range(workers_requested):
++            try:
++                rendered = template.format(
++                    lens=lens_name, index=index, model_slug="slot"
++                )
++            except KeyError as exc:
++                raise ValueError("unsupported output naming field") from exc
++            confine_path(output_dir / rendered, output_dir)
++            parts = []
++            seen_slug = False
++            for literal, field, spec, conversion in fields:
++                parts.append(re.escape(literal))
++                if field is None:
++                    continue
++                if field == "model_slug" and not spec and conversion is None:
++                    parts.append(
++                        r"(?P<slug>[^/\\]+)" if not seen_slug else r"(?P=slug)"
++                    )
++                    seen_slug = True
++                elif field in ("lens", "index"):
++                    value = {"lens": lens_name, "index": index}[field]
++                    parts.append(
++                        re.escape(
++                            Formatter().format_field(
++                                Formatter().convert_field(value, conversion)
++                                if conversion
++                                else value,
++                                spec,
++                            )
++                        )
++                    )
++                else:
++                    raise ValueError("unsupported output naming field")
++            expression = "".join(parts)
++            if expression.endswith(r"\.md"):
++                expression = expression[:-4]
++            patterns.append((index, re.compile(expression + r"\.meta\.json")))
++    return patterns
++
++
++def check_filename_template(job: JobSpec) -> list[PreflightFailure]:
++    """Refuse a file-name template whose worker files resume could not tell apart.
++
++    Uses :func:`worker_file_patterns` for the job's worker count and the lens
++    name exactly as the job holds it (an empty one included: that is the value
++    the run names its files with), then adds two tests: no two workers share
++    a file, and no worker's name fits the pattern of another worker. Both
++    tests use the names as resume sees them (resolved inside the folder).
++    """
++    template = job.output.filename_template or CANONICAL_FILENAME_TEMPLATE
++    lens_name = job.output.lens_name
++    count = job.workers.count
++    # Without a folder (the background parent's check) names are confined to
++    # a placeholder folder.
++    root = Path(job.output.dir if (job.output.dir or "").strip() else "/swarm-output")
++
++    def refuse(why: str) -> list[PreflightFailure]:
++        return [
++            PreflightFailure(
++                rule=RULE_FILENAME_TEMPLATE,
++                path="output.filename_template",
++                message=(
++                    f"output.filename_template {template!r} {why}. Use the "
++                    "fields lens, index and model_slug, with index before "
++                    f"model_slug, as in {CANONICAL_FILENAME_TEMPLATE!r}."
++                ),
++                reason="filename-template",
++            )
++        ]
++
++    resolved_root = root.resolve(strict=False)
++
++    def record_name(index: int, model_slug: str) -> str:
++        """The worker's record file as resume sees it: the path inside the
++        folder, after ``./`` and ``/../`` parts of the template are resolved."""
++        rendered = template.format(lens=lens_name, index=index, model_slug=model_slug)
++        base = rendered[:-3] if rendered.endswith(".md") else rendered
++        resolved = confine_path(root / f"{base}.meta.json", root)
++        return resolved.relative_to(resolved_root).as_posix()
++
++    try:
++        patterns: dict[int, list[re.Pattern[str]]] = {}
++        for index, pattern in worker_file_patterns(root, count, lens_name, template):
++            patterns.setdefault(index, []).append(pattern)
++        plain = [record_name(index, "slot") for index in range(count)]
++        # A ``/../`` part can drop the worker number from two names that
++        # differ as text, so the resolved names are the ones compared.
++        if len(set(plain)) != count:
++            return refuse("gives two workers the same file name")
++        for index in range(count):
++            for other in range(count):
++                if other == index:
++                    continue
++                # A model name that starts with another worker's number is how
++                # one worker's file gets read as that other worker's on resume.
++                # shortcut: the sample is the other worker's two-digit number
++                # and a hyphen, so a model name that starts with one digit and
++                # a hyphen is not sampled; resume still refuses that clash.
++                for name in (plain[index], record_name(index, f"{other:02d}-x")):
++                    if any(pattern.fullmatch(name) for pattern in patterns[other]):
++                        return refuse(
++                            f"lets the file of worker {index} be read as the "
++                            f"file of worker {other}"
++                        )
++    except (ValueError, IndexError, KeyError) as exc:
++        return refuse(f"cannot name the worker files ({exc})")
++    return []
++
++
+ def run_preflight(
+     job_spec: dict[str, Any] | JobSpec,
+     *,
+@@ -1942,6 +2086,10 @@ def run_preflight(
+         else:
+             failures.extend(check_pool_size(job.workers.count, pool_seq, policy="stop"))
+ 
++    # After the count was lowered to the usable models: the names are checked
++    # for the workers that will really run.
++    failures.extend(check_filename_template(job))
++
+     if failures:
+         # INV-007 / OQ-008 -- when the empty-pool guard fired, attempt
+         # to write a ``failed``/``env-missing`` ``return-contract.yaml``
+@@ -2251,6 +2399,7 @@ __all__ = [
+     "RULE_CUSTOM_PROMPT_DIR_MISSING",
+     "RULE_EMPTY_POOL",
+     "RULE_ENV_NAME_INVALID",
++    "RULE_FILENAME_TEMPLATE",
+     "RULE_INJECTION_GUARD",
+     "RULE_TEMPLATE_CLOSE_MARKER",
+     "ResumeDelimitersError",
+diff --git a/tests/swarm/test_preflight.py b/tests/swarm/test_preflight.py
+index dbc69cf4c..48a91f6da 100644
+--- a/tests/swarm/test_preflight.py
++++ b/tests/swarm/test_preflight.py
+@@ -219,6 +219,7 @@ def test_public_surface() -> None:
+         "RULE_CUSTOM_PROMPT_DIR_MISSING",
+         "RULE_EMPTY_POOL",
+         "RULE_ENV_NAME_INVALID",
++        "RULE_FILENAME_TEMPLATE",
+         "RULE_INJECTION_GUARD",
+         "RULE_TARGET_TOO_SMALL",
+         "RULE_TARGET_UNREADABLE",
+@@ -487,6 +488,71 @@ def test_empty_pool_triggers_inv007(lens_resolver_stub, target_loader) -> None:
+     assert RULE_WORKERS_EXCEED_POOL not in rules
+ 
+ 
++# Issue 1765, part 04 -- the file-name template is checked before any model
++# is called, with the same helper resume uses to find the worker files.
++_FILENAME_RULE = "output.filename_template"
++_DEFAULT_FILENAME = "{lens}-{index:02d}-{model_slug}.md"
++
++
++def _spec_with_filename(template: str, lens_name: str = "bare-review") -> dict:
++    spec = _minimal_valid_spec()
++    spec["output"]["filename_template"] = template
++    spec["output"]["lens_name"] = lens_name
++    return spec
++
++
++@pytest.mark.parametrize(
++    "template",
++    [
++        "{lens}-{model_slug}.md",  # no index field
++        "{lens}-{index:02d}-{job_id}.md",  # a field other than the three
++        "../{lens}-{index:02d}-{model_slug}.md",  # leaves the folder
++        "{lens}-{index!s:.0}-{model_slug}.md",  # every worker gets one name
++        "{lens}-{index:02d}/../{model_slug}.md",  # the names differ, the file is one
++        # with a model named "01-x", worker 0 fits the standard pattern of worker 1
++        "{lens}-{model_slug}-{index:02d}.md",
++        "./{lens}-{model_slug}-{index:02d}.md",  # the same files, written with ./
++    ],
++)
++def test_bad_filename_template_is_refused(
++    lens_resolver_stub, target_loader, template
++) -> None:
++    with pytest.raises(PreflightError) as excinfo:
++        run_preflight(_spec_with_filename(template), target_loader=target_loader)
++    assert preflight.RULE_FILENAME_TEMPLATE == _FILENAME_RULE
++    assert [f.path for f in excinfo.value.failures if f.rule == _FILENAME_RULE] == [
++        "output.filename_template"
++    ]
++
++
++@pytest.mark.parametrize("lens_name", ["bare-review", ""])
++@pytest.mark.parametrize(
++    "template", [_DEFAULT_FILENAME, "runs/{lens}-{index:02d}-{model_slug}.md"]
++)
++def test_good_filename_template_is_accepted(
++    lens_resolver_stub, target_loader, template, lens_name
++) -> None:
++    # Accepted before the check existed too.
++    result = run_preflight(
++        _spec_with_filename(template, lens_name), target_loader=target_loader
++    )
++    assert result.state.state == "preflight_ok"
++
++
++def test_filename_template_is_checked_for_the_lowered_worker_count(
++    lens_resolver_stub, target_loader
++) -> None:
++    # Workers 1 and 10 would share a name; the 3 usable models lower 11 to 3.
++    spec = _spec_with_filename("{lens}-{index!s:.1}-{model_slug}.md")
++    spec["workers"]["count"] = 11
++    result = run_preflight(spec, target_loader=target_loader)
++    assert result.manifest.preflight.workers_requested == 3
++    spec["workers"]["models"] = [f"model-{i}" for i in range(11)]
++    with pytest.raises(PreflightError) as excinfo:
++        run_preflight(spec, target_loader=target_loader)
++    assert _FILENAME_RULE in {f.rule for f in excinfo.value.failures}
++
++
+ def test_injection_guard_helper_rejects_missing_substring() -> None:
+     failures = enforce_injection_guard(
+         system="reviewer prompt without the marker",
+diff --git a/tests/swarm/test_swarm_run_inputs.py b/tests/swarm/test_swarm_run_inputs.py
+index bfa0b055f..74ec5cb75 100644
+--- a/tests/swarm/test_swarm_run_inputs.py
++++ b/tests/swarm/test_swarm_run_inputs.py
+@@ -696,6 +696,24 @@ def test_folder_name_keeps_its_spaces(tmp_path: Path) -> None:
+     assert not (tmp_path / "spaced").exists()
+ 
+ 
++def test_template_leaving_the_folder_with_an_empty_lens_name_is_refused(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    from superclaude.cli.swarm.commands import EXIT_INVALID
++
++    spec = _minimal_runnable_spec(tmp_path)
++    spec["output"]["lens_name"] = ""
++    spec["output"]["filename_template"] = "{lens}/{index:02d}-{model_slug}.md"
++    spec_path = tmp_path / "spec.json"
++    spec_path.write_text(json.dumps(spec), encoding="utf-8")
++    calls = _count_dispatches(monkeypatch)
++    result = CliRunner().invoke(run_cmd, [str(spec_path)])
++    assert result.exit_code == EXIT_INVALID, result.output
++    assert "output.filename_template" in result.output
++    assert calls == []
++    assert not (Path(spec["output"]["dir"]) / "manifest.json").exists()
++
++
+ def test_output_dir_naming_a_file_is_refused_without_a_trace(
+     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+ ) -> None:

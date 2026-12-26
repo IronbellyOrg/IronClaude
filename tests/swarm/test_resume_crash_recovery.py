@@ -1316,5 +1316,63 @@ def test_resume_overlap_preservation_at_each_boundary(
         ]
     result = CliRunner().invoke(run_cmd, args)
     assert result.exit_code == EXIT_OK, result.output
-    assert observed == [mode == "fresh"]
+    # No mode has an older done.json during the call: a new run removes it too.
+    assert observed == [False]
+    assert not commands._ACTIVE_OUTPUTS
+
+
+def test_resume_without_proxy_settings_is_refused_and_keeps_every_file(
+    tmp_path, monkeypatch
+):
+    """Issue 1765, part 04: the real builder on the resume path.
+
+    A resume that cannot build its transport stays a refusal that writes
+    nothing; only a new run ends with a failed result.
+    """
+    import superclaude.cli.swarm.commands as commands
+    from superclaude.cli.swarm.transports.openai_compat import OpenAICompatTransport
+
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("T2ProxyUrl", "http://proxy.example.test/v1")
+    monkeypatch.setenv("T2ProxyKey", "test-key")
+    spec = commands._build_spec_from_lens("bare-review")
+    spec["job_id"] = "proxy-record"
+    target = tmp_path / "target.md"
+    target.write_text("A local simulated review target. " * 12)
+    spec["target"]["path"] = str(target)
+    out = tmp_path / "out"
+    spec["output"]["dir"] = str(out)
+    spec["transport"]["kind"] = "openai_compat"
+    spec["workers"]["models"] = [
+        f"practice-model-{index}" for index in range(spec["workers"]["count"])
+    ]
+    job_file = tmp_path / "job.json"
+    job_file.write_text(json.dumps(spec))
+
+    def send(self, prompt, timeout):
+        worker = WorkerResult(model_id=self.model, status="success", attempts=1)
+        worker.body = "## Verdict\nPractice review, no request was made.\n"
+        return worker
+
+    monkeypatch.setattr(OpenAICompatTransport, "send", send)
+    fresh = CliRunner().invoke(run_cmd, [str(job_file)])
+    assert fresh.exit_code == EXIT_OK, fresh.output
+    assert (out / "done.json").is_file()
+
+    # One worker's files are removed, so the resume must build the transport.
+    removed = [path for path in out.iterdir() if "-01-" in path.name]
+    assert removed
+    for path in removed:
+        path.unlink()
+    for name in ("T2ProxyUrl", "T2ProxyKey"):
+        monkeypatch.delenv(name)
+    before = _artifact_bytes(out)
+    result = CliRunner().invoke(
+        run_cmd, ["--resume", "proxy-record", "--output", str(out)]
+    )
+    assert result.exit_code == 1, result.output
+    assert "cannot construct" in result.output
+    assert _artifact_bytes(out) == before
     assert not commands._ACTIVE_OUTPUTS

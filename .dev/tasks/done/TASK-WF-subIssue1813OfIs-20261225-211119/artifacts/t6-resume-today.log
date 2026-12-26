@@ -1,0 +1,26 @@
+sha256 of the five test files and of commands.py at the time of this run:
+3927e6ca236076e8c92d31cfb376c357f2db3c96b0fc0f1b710042877a8ef40b  tests/swarm/test_done_sentinel.py
+4135329af3a4954934919cf3a45cc5799e6c57c8632cb866774c84612901b523  tests/swarm/test_commands_run.py
+45f4f9f1ed4a34d0906d231b3994613285a6549e58dc0a3b851a287c7af1f348  tests/swarm/test_tmux_detached.py
+57ed2e71154039e3277e45161cae947b801e20686976defaffe511ddef1d5e12  tests/swarm/test_resume_crash_recovery.py
+e79087d730cc8a384d0e03360784d6f4fc6e6984746def888dc412dcc0e37b8c  tests/swarm/test_e2e_user_guide.py
+b8d5b092d6f77b76d43a4b92b4993248f2c260d22d594036e07d9ef818c28fec  src/superclaude/cli/swarm/commands.py
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -v tests/swarm/test_resume_crash_recovery.py::test_resume_without_proxy_settings_is_refused_and_keeps_every_file
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/swarm/test_resume_crash_recovery.py::test_resume_without_proxy_settings_is_refused_and_keeps_every_file PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================= 1 passed, 1 warning in 2.06s =========================
+rc=0

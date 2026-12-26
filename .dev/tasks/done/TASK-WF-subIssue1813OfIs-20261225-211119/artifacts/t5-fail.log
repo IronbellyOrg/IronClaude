@@ -1,0 +1,39 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm/test_resume_context.py -k bad_recipe_or_next_command or no_recipe_at_all or nothing_to_send
+FFFF..                                                                   [100%]
+=================================== FAILURES ===================================
+_ test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[recipe-normalization.recipe-False] _
+tests/swarm/test_resume_context.py:1831: in test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file
+    assert rule in result.output
+E   assert 'normalization.recipe' in 'swarm run --resume: normalize recipe \'no-such-recipe\' not registered: "recipe \'no-such-recipe\' not registered in ...bare-review-v1\', \'custom\', \'findings_table_v1\', \'hypothesis_table_v1\', \'passthrough\', \'verdict_only_v1\']"\n'
+E    +  where 'swarm run --resume: normalize recipe \'no-such-recipe\' not registered: "recipe \'no-such-recipe\' not registered in ...bare-review-v1\', \'custom\', \'findings_table_v1\', \'hypothesis_table_v1\', \'passthrough\', \'verdict_only_v1\']"\n' = <Result SystemExit(1)>.output
+_ test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[recipe-normalization.recipe-True] _
+tests/swarm/test_resume_context.py:1831: in test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file
+    assert rule in result.output
+E   assert 'normalization.recipe' in 'swarm run --resume: normalize recipe \'no-such-recipe\' not registered: "recipe \'no-such-recipe\' not registered in ...bare-review-v1\', \'custom\', \'findings_table_v1\', \'hypothesis_table_v1\', \'passthrough\', \'verdict_only_v1\']"\n'
+E    +  where 'swarm run --resume: normalize recipe \'no-such-recipe\' not registered: "recipe \'no-such-recipe\' not registered in ...bare-review-v1\', \'custom\', \'findings_table_v1\', \'hypothesis_table_v1\', \'passthrough\', \'verdict_only_v1\']"\n' = <Result SystemExit(1)>.output
+_ test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[next-command-recommended_next_command_template-False] _
+tests/swarm/test_resume_context.py:1830: in test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(ValueError("expected '}' before end of string"), SystemExit)
+E    +    where ValueError("expected '}' before end of string") = <Result ValueError("expected '}' before end of string")>.exception
+_ test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[next-command-recommended_next_command_template-True] _
+tests/swarm/test_resume_context.py:1830: in test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(ValueError("expected '}' before end of string"), SystemExit)
+E    +    where ValueError("expected '}' before end of string") = <Result ValueError("expected '}' before end of string")>.exception
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_resume_context.py::test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[recipe-normalization.recipe-False]
+FAILED tests/swarm/test_resume_context.py::test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[recipe-normalization.recipe-True]
+FAILED tests/swarm/test_resume_context.py::test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[next-command-recommended_next_command_template-False]
+FAILED tests/swarm/test_resume_context.py::test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file[next-command-recommended_next_command_template-True]
+4 failed, 2 passed, 110 deselected, 1 warning in 2.50s
+rc=1
+note: this run was made before the change. The 2 tests that pass are test_resume_of_a_record_with_no_recipe_at_all_is_not_refused and test_resume_with_nothing_to_send_is_not_refused_for_its_recipe; they pass today, as the task says, and are their own tests. The 4 failures are the refusal cases: today the fault is noticed only after the earlier done.json was removed and the worker was sent again (a late error text without the rule name for the recipe, an unhandled ValueError for the template).

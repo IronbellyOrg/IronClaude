@@ -568,3 +568,203 @@ def test_an_unclassified_option_is_named() -> None:
         """Stand-in command with one option no set names."""
 
     assert _misclassified_params(throwaway) == ["brand_new_option"]
+
+
+# ---------------------------------------------------------------------------
+# Issue 1765, part 04 -- a place for the results before any model is called
+# ---------------------------------------------------------------------------
+
+
+def _count_dispatches(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Replace the worker dispatch by a recorder that must stay empty."""
+    import superclaude.cli.swarm.dispatch as dispatch_mod
+
+    calls: list[Any] = []
+
+    def _recorder(*args: Any, **kwargs: Any) -> list[Any]:
+        calls.append(args)
+        return []
+
+    monkeypatch.setattr(dispatch_mod, "dispatch_wave1", _recorder)
+    return calls
+
+
+def _assert_full_result_set(out: Path) -> None:
+    for name in (
+        "manifest.json",
+        ".swarm-state.json",
+        "return-contract.yaml",
+        "done.json",
+    ):
+        assert (out / name).is_file(), f"{name} missing in {out}"
+    # One raw answer and one normalized (``.final.md``) file per worker.
+    assert len(list(out.glob("bare-review-0*.final.md"))) == 3
+    assert len(list(out.glob("bare-review-0*.md"))) == 6
+
+
+@pytest.mark.parametrize("mode", ["spec-file", "stdin"])
+def test_job_output_dir_without_output_flag_holds_every_result(
+    tmp_path: Path, mode: str
+) -> None:
+    spec = _minimal_runnable_spec(tmp_path)
+    out = Path(spec["output"]["dir"])
+    if mode == "stdin":
+        result = CliRunner().invoke(run_cmd, ["--stdin"], input=json.dumps(spec))
+    else:
+        spec_path = tmp_path / "spec.json"
+        spec_path.write_text(json.dumps(spec), encoding="utf-8")
+        result = CliRunner().invoke(run_cmd, [str(spec_path)])
+    assert result.exit_code == EXIT_OK, result.output
+    _assert_full_result_set(out)
+
+
+def _run_without_folder(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    folder: Any,
+    transport: str,
+    background: bool,
+) -> None:
+    from superclaude.cli.swarm import tmux as swarm_tmux
+
+    monkeypatch.chdir(tmp_path)
+    spec = _minimal_runnable_spec(tmp_path)
+    spec["transport"]["kind"] = transport
+    if folder is None:
+        del spec["output"]["dir"]
+    else:
+        spec["output"]["dir"] = folder
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    calls = _count_dispatches(monkeypatch)
+    launches: list[Any] = []
+    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
+    monkeypatch.setattr(
+        swarm_tmux, "launch_detached", lambda *a, **k: launches.append(a)
+    )
+    args = [str(spec_path)] + (["--detached"] if background else [])
+    result = CliRunner().invoke(run_cmd, args)
+    assert result.exit_code == EXIT_USAGE, result.output
+    assert "--output" in result.output and "output.dir" in result.output
+    assert calls == [] and launches == []
+
+
+@pytest.mark.parametrize("transport", ["stub", "openai_compat"])
+@pytest.mark.parametrize("folder", [None, "", "   "])
+def test_normal_run_without_a_folder_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Any, transport: str
+) -> None:
+    _run_without_folder(tmp_path, monkeypatch, folder, transport, background=False)
+
+
+@pytest.mark.parametrize("transport", ["stub", "openai_compat"])
+def test_background_run_with_a_blank_folder_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, transport: str
+) -> None:
+    _run_without_folder(tmp_path, monkeypatch, "   ", transport, background=True)
+
+
+@pytest.mark.parametrize("transport", ["stub", "openai_compat"])
+def test_background_run_with_no_folder_at_all_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, transport: str
+) -> None:
+    # Refused before this change too, by the background launcher's own message.
+    _run_without_folder(tmp_path, monkeypatch, "", transport, background=True)
+
+
+def test_lens_run_without_output_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _count_dispatches(monkeypatch)
+    result = CliRunner().invoke(
+        run_cmd, ["--lens", "bare-review", "--target", str(_write_target(tmp_path))]
+    )
+    assert result.exit_code == EXIT_USAGE, result.output
+    assert "--output" in result.output and "output.dir" in result.output
+    assert calls == []
+
+
+def test_folder_name_keeps_its_spaces(tmp_path: Path) -> None:
+    spec = _minimal_runnable_spec(tmp_path)
+    out = tmp_path / " spaced "
+    spec["output"]["dir"] = str(out)
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    result = CliRunner().invoke(run_cmd, [str(spec_path)])
+    assert result.exit_code == EXIT_OK, result.output
+    _assert_full_result_set(out)
+    assert not (tmp_path / "spaced").exists()
+
+
+def test_template_leaving_the_folder_with_an_empty_lens_name_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from superclaude.cli.swarm.commands import EXIT_INVALID
+
+    spec = _minimal_runnable_spec(tmp_path)
+    spec["output"]["lens_name"] = ""
+    spec["output"]["filename_template"] = "{lens}/{index:02d}-{model_slug}.md"
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    calls = _count_dispatches(monkeypatch)
+    result = CliRunner().invoke(run_cmd, [str(spec_path)])
+    assert result.exit_code == EXIT_INVALID, result.output
+    assert "output.filename_template" in result.output
+    assert calls == []
+    assert not (Path(spec["output"]["dir"]) / "manifest.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value", "field"),
+    [
+        ("normalization", "recipe", "no-such-recipe", "normalization.recipe"),
+        ("normalization", "recipe", "custom", "normalization.recipe"),
+        (
+            None,
+            "recommended_next_command_template",
+            "sc:reflect on {job_id",
+            "recommended_next_command_template",
+        ),
+    ],
+)
+def test_bad_recipe_or_next_command_template_is_refused_before_any_model_call(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    section: str | None,
+    key: str,
+    value: str,
+    field: str,
+) -> None:
+    from superclaude.cli.swarm.commands import EXIT_INVALID
+
+    spec = _minimal_runnable_spec(tmp_path)
+    (spec if section is None else spec[section])[key] = value
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    calls = _count_dispatches(monkeypatch)
+    result = CliRunner().invoke(run_cmd, [str(spec_path)])
+    assert result.exit_code == EXIT_INVALID, result.output
+    assert field in result.output
+    assert calls == []
+    assert not (Path(spec["output"]["dir"]) / "manifest.json").exists()
+
+
+def test_output_dir_naming_a_file_is_refused_without_a_trace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from superclaude.cli.swarm.commands import EXIT_INVALID
+
+    spec = _minimal_runnable_spec(tmp_path)
+    blocker = tmp_path / "taken"
+    blocker.write_text("not a folder", encoding="utf-8")
+    spec["output"]["dir"] = str(blocker)
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    calls = _count_dispatches(monkeypatch)
+    result = CliRunner().invoke(run_cmd, [str(spec_path)])
+    assert result.exit_code == EXIT_INVALID, result.output
+    assert isinstance(result.exception, SystemExit)
+    assert str(blocker) in result.output
+    assert "Traceback" not in result.output
+    assert calls == []
+    assert blocker.read_text(encoding="utf-8") == "not a folder"

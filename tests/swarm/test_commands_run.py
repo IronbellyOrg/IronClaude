@@ -1045,7 +1045,11 @@ def test_completion_not_fabricated_without_terminal_reduction(
     spec = _runnable_spec(tmp_path)
     out = tmp_path / "out"
     args = [] if branch == "no-output" else ["--output", str(out)]
-    if branch == "no-recipe":
+    if branch == "no-output":
+        # Issue 1765, part 04: a run with no folder at all is refused.
+        spec["output"]["dir"] = ""
+    elif branch == "no-recipe":
+        # Issue 1765, part 04: an empty recipe is refused in the first checks.
         spec["normalization"]["recipe"] = ""
     elif branch == "preflight":
         Path(spec["target"]["path"]).write_text("tiny")
@@ -1060,6 +1064,15 @@ def test_completion_not_fabricated_without_terminal_reduction(
         swarm_group, ["run", str(_write_spec(tmp_path, spec)), *args]
     )
     assert result.exit_code == (
-        EXIT_INVALID if branch in {"preflight", "transport"} else EXIT_OK
+        EXIT_USAGE if branch == "no-output" else EXIT_INVALID
     ), result.output
-    assert not (out / "done.json").exists()
+    if branch == "no-recipe":
+        assert "normalization.recipe" in result.output
+    if branch == "transport":
+        # Issue 1765, part 04: an accepted run that cannot build its
+        # transport ends with a failed result and says so in done.json.
+        marker = json.loads((out / "done.json").read_text())
+        assert marker["terminal_status"] == "failed"
+        assert Path(marker["contract_path"]).is_file()
+    else:
+        assert not (out / "done.json").exists()

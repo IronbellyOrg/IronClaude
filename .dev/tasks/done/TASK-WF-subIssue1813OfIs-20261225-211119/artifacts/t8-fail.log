@@ -1,0 +1,80 @@
+sha256 of the two edited test files and of commands.py at the time of this run:
+005ea5a10f65b146953ed1b3c1997c3ce83cc12ab626dcd8079414a186f20ca9  tests/swarm/test_done_sentinel.py
+db0b33abff4282babddfca5cf96ce82b0f2e1372305b39057a97110253bf660f  tests/swarm/test_resume_crash_recovery.py
+746ffe4a1e51f036165856936e0d1e7a778e2723fde81984360beacf25b46dae  src/superclaude/cli/swarm/commands.py
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -v tests/swarm/test_done_sentinel.py::test_accepted_run_removes_an_older_completion_file_before_dispatch tests/swarm/test_done_sentinel.py::test_failed_start_without_completion_file_removes_an_older_one tests/swarm/test_done_sentinel.py::test_refused_run_keeps_an_older_completion_file tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 9 items
+
+tests/swarm/test_done_sentinel.py::test_accepted_run_removes_an_older_completion_file_before_dispatch FAILED [ 11%]
+tests/swarm/test_done_sentinel.py::test_failed_start_without_completion_file_removes_an_older_one FAILED [ 22%]
+tests/swarm/test_done_sentinel.py::test_refused_run_keeps_an_older_completion_file PASSED [ 33%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[fresh-True] FAILED [ 44%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[fresh-False] FAILED [ 55%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[redispatch-True] PASSED [ 66%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[redispatch-False] PASSED [ 77%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[reduction-True] PASSED [ 88%]
+tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[reduction-False] PASSED [100%]
+
+=================================== FAILURES ===================================
+______ test_accepted_run_removes_an_older_completion_file_before_dispatch ______
+tests/swarm/test_done_sentinel.py:432: in test_accepted_run_removes_an_older_completion_file_before_dispatch
+    assert seen == [False]
+E   assert [True] == [False]
+E     
+E     At index 0 diff: True != False
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E     -     False,
+E     +     True,
+E       ]
+________ test_failed_start_without_completion_file_removes_an_older_one ________
+tests/swarm/test_done_sentinel.py:456: in test_failed_start_without_completion_file_removes_an_older_one
+    assert not older.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1890/test_failed_start_without_comp0/out/done.json').exists
+________ test_resume_overlap_preservation_at_each_boundary[fresh-True] _________
+tests/swarm/test_resume_crash_recovery.py:1320: in test_resume_overlap_preservation_at_each_boundary
+    assert observed == [False]
+E   assert [True] == [False]
+E     
+E     At index 0 diff: True != False
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E     -     False,
+E     +     True,
+E       ]
+________ test_resume_overlap_preservation_at_each_boundary[fresh-False] ________
+tests/swarm/test_resume_crash_recovery.py:1320: in test_resume_overlap_preservation_at_each_boundary
+    assert observed == [False]
+E   assert [True] == [False]
+E     
+E     At index 0 diff: True != False
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E     -     False,
+E     +     True,
+E       ]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_done_sentinel.py::test_accepted_run_removes_an_older_completion_file_before_dispatch
+FAILED tests/swarm/test_done_sentinel.py::test_failed_start_without_completion_file_removes_an_older_one
+FAILED tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[fresh-True]
+FAILED tests/swarm/test_resume_crash_recovery.py::test_resume_overlap_preservation_at_each_boundary[fresh-False]
+==================== 4 failed, 5 passed, 1 warning in 2.77s ====================
+rc=1
+note: run before the Task 8 code change. Two new tests fail because the older done.json is still there (during dispatch, and after a failed start with the completion file switched off). The two fresh cases of the existing test test_resume_overlap_preservation_at_each_boundary fail on its changed last assertion (the older file is still there during dispatch of a new run). test_refused_run_keeps_an_older_completion_file passes today: it pins that a run refused by the first checks leaves the older file unchanged. The four resume cases of the existing test pass before and after.

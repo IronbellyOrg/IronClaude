@@ -1,0 +1,5 @@
+6c9236c7f48b6b64cc6478e0d7ec8d51834ee4c9
+A1 r1-1 F1.3 minor tests/swarm/test_swarm_run_inputs.py:672 ac=T2.AC1 chk=n,n,n,n the background test named no folder at all sets output.dir to an empty string, so no background test covers a job with the key missing; from reading the code that case is refused the same way
+A2 r2-1 F2.1 note src/superclaude/cli/swarm/commands.py:899 ac=scope chk=n,n,n,n the description of the function that builds a job for --lens still says the first checks report a missing output.dir; that was already untrue before this task and the line is not in this diff (inherited); follow-up only
+A2 r2-1 F2.2 note ./artifacts/t2-fail.log:6 ac=T2.AC1 chk=n,n,n,n the first saved failing run used a test file two lines shorter in the shared result-file check (the log cites line 616 for a call now at line 618); the tests failed earlier, on the missing job record, so the reason for failing still holds
+superseded A1 r1-1 F1.2 note src/superclaude/cli/swarm/commands.py:2012 ac=scope chk=n,y,n,n the unchanged comment at lines 2010 to 2013 still says only --output sets the folder and that a run without a folder is possible; inherited text, capped at note
