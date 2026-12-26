@@ -354,4 +354,4 @@ def test_inputs_refuse_a_brief_without_a_clean_criteria_block(repo, brief):
 def test_help_lists_the_commands(capsys):
     with pytest.raises(SystemExit):
         run.main(["--help"])
-    assert {"prepare", "save", "counts"} <= set(capsys.readouterr().out.split())
+    assert {"prepare", "save", "counts", "score", "report", "chances"} <= set(capsys.readouterr().out.split())

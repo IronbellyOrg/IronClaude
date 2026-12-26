@@ -1,0 +1,8 @@
+first call: shell error before the revert block ran (sc_retry_revert: command not found); nothing was changed. Second call:
+MOVED ./artifacts/t4-green-3.md -> .dev/tasks/to-do/TASK-WF-buildPart03OfThe-20261226-044505/artifacts/retries/T4/artifacts-2/t4-green-3.md
+MOVED ./artifacts/t4-red.md -> .dev/tasks/to-do/TASK-WF-buildPart03OfThe-20261226-044505/artifacts/retries/T4/artifacts-2/t4-red.md
+SWEEP refs/superclaude/implement/TASK-WF-buildPart03OfThe-20261226-044505/retry/T4/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/eval-workspaces/exp-subtract-first/score.py
+RESTORED .dev/eval-workspaces/exp-subtract-first/tests/test_score.py
+DONE
