@@ -180,8 +180,9 @@ def check_binary_available(
     """Check that a PATH binary runs and, when requested, has an exact version.
 
     The name may come from a file (the plugin eval preconditions). A name with any
-    character outside letters, digits, ``_``, ``.`` and ``-`` (a path included) starts no
-    program: it counts as not available. The pattern is the one for server names.
+    character outside letters, digits, ``_``, ``.`` and ``-`` (a path included), or one
+    that does not start with a letter or digit, starts no program: it counts as not
+    available. The pattern is the one for server names.
     """
     if not isinstance(binary_name, str) or not _SERVER_NAME.fullmatch(binary_name):
         return False
@@ -707,6 +708,9 @@ _SHOWN_PROGRAM = re.compile(r"[A-Za-z0-9_.-]{1,20}")
 _SHOWN_VERSION = re.compile(r"[0-9][A-Za-z0-9.+-]{0,19}")
 _SHOWN_REFERENCE = re.compile(r"(?:[A-Za-z0-9_-]*=)?\$\{[A-Za-z0-9_]+\}")
 _SHOWN_HEADER_REFERENCE = re.compile(r"(?:Bearer )?\$\{[A-Za-z0-9_]+\}")
+_SHOWN_HEADER_NAME = re.compile(r"[A-Za-z0-9-]{1,20}")
+_SHOWN_HOST = re.compile(r"[A-Za-z0-9.-]{1,64}")
+_SHOWN_IPV6_HOST = re.compile(r"[0-9A-Fa-f:.]{2,45}")
 _HIDDEN = "***"
 
 
@@ -728,21 +732,25 @@ def _older_registration_text(
     - the program, when it is the installer's own program or a short plain name (letters,
       digits, ``_``, ``.``, ``-``; at most 20 characters);
     - a word the installer's own registration also holds;
-    - a package of the installer's own registration (the part before the version of any
-      of its words), alone or with a version that is ``latest`` or a short plain version
-      (starts with a digit; only letters, digits, ``.``, ``+``, ``-``; at most 20
-      characters);
+    - a package of the installer's own registration (the part before the version of one
+      of its words; the program and words that start with ``-`` are not packages), alone
+      or with a version that is ``latest`` or a short plain version (starts with a digit;
+      only letters, digits, ``.``, ``+``, ``-``; at most 20 characters);
     - a ``${NAME}`` reference (NAME made only of letters, digits and ``_``), alone or
       after ``name=`` (name made only of letters, digits, ``_`` and ``-``);
     - for an http server: the address when it is the installer's own, otherwise only its
-      scheme, host and port (``***`` when it cannot be read); every header name; a header
-      value that is the installer's own or such a ``${NAME}`` reference, alone or after
-      ``Bearer ``.
+      scheme (``http`` or ``https``), host and port, and only when the host is a plain
+      name (letters, digits, ``.``, ``-``; at most 64 characters) or an IPv6 address
+      (shown in square brackets), else ``***``; a header name that is the installer's
+      own or a short plain name (letters, digits, ``-``; at most 20 characters); a
+      header value that is the installer's own or such a ``${NAME}`` reference, alone
+      or after ``Bearer ``.
 
     A package under another name is therefore shown as ``***``. Known limit: the place
     and the form of a part decide, not its meaning. So a typed key that stands in one
     of these places and has the form described there is still shown, for example in
-    place of the program name or of the version of a package the installer knows.
+    place of the program name, of the version of a package the installer knows, of the
+    host of another address or of a header name.
     """
     if server_info["transport"] == "http":
         url = _parse_mcp_get_url(registered_output)
@@ -751,30 +759,44 @@ def _older_registration_text(
         if url != server_info["url"]:
             try:
                 parts = urlsplit(url)
+                host = parts.hostname or ""
                 port = f":{parts.port}" if parts.port else ""
-                url = (
-                    f"{parts.scheme}://{parts.hostname}{port}"
-                    if parts.scheme and parts.hostname
-                    else _HIDDEN
-                )
+                if parts.scheme not in ("http", "https"):
+                    url = _HIDDEN
+                elif _SHOWN_HOST.fullmatch(host):
+                    url = f"{parts.scheme}://{host}{port}"
+                elif _SHOWN_IPV6_HOST.fullmatch(host):
+                    url = f"{parts.scheme}://[{host}]{port}"
+                else:
+                    url = _HIDDEN
             except ValueError:
                 url = _HIDDEN
         expected_headers = server_info.get("headers", {})
-        headers = {
-            name: value
-            if value == expected_headers.get(name)
-            or _SHOWN_HEADER_REFERENCE.fullmatch(value)
-            else _HIDDEN
+        # Pairs, not a dict: two hidden names must not fold into one entry.
+        pairs = sorted(
+            (
+                name
+                if name in expected_headers or _SHOWN_HEADER_NAME.fullmatch(name)
+                else _HIDDEN,
+                value
+                if value == expected_headers.get(name)
+                or _SHOWN_HEADER_REFERENCE.fullmatch(value)
+                else _HIDDEN,
+            )
             for name, value in _parse_mcp_get_headers(registered_output).items()
-        }
-        return _http_signature(url, headers)
+        )
+        return " ".join([url, *(f"{name}: {value}" for name, value in pairs)])
 
     registered = _parse_mcp_get_command(registered_output)
     if registered is None:
         return "<unparseable registration>"
     program, *words = registered.split(" ")
     expected = expected_command.split(" ")
-    packages = {_package_and_version(word)[0] for word in expected}
+    packages = {
+        _package_and_version(word)[0]
+        for word in expected[1:]
+        if not word.startswith("-")
+    }
 
     def shown(word: str) -> str:
         if word in expected or _SHOWN_REFERENCE.fullmatch(word):

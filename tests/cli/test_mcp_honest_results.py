@@ -516,9 +516,7 @@ def test_reregister_line_hides_typed_values(
         assert f"npx -y {older} *** *** *** *** ***" in line
 
 
-@pytest.mark.parametrize(
-    "package", ["tavily-mcp@latest", "tavily-mcp", "tavily-mcp@0.0.1 npx@10.2.0"]
-)
+@pytest.mark.parametrize("package", ["tavily-mcp@latest", "tavily-mcp"])
 @RUN_MODES
 def test_reregister_line_keeps_the_known_package_readable(
     keyed, capsys, monkeypatch, package, dry_run
@@ -620,6 +618,111 @@ def test_reregister_line_shows_only_the_host_of_another_address(keyed, capsys, d
     assert "<TYPED_B>" not in output
     for line in reregister_lines(output):
         assert f"https://other.example:8443 x-litellm-api-key: {reference} " in line
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_does_not_take_the_program_or_a_flag_for_a_package(
+    keyed, capsys, monkeypatch, dry_run
+):
+    monkeypatch.setenv("TAVILY_API_KEY", MADE_UP)
+    # "npx" and "-y" are words of the new registration, but neither is a package.
+    keyed.get = get_text("tavily", "-y tavily-mcp@0.0.1 npx@10.2.0 -y@1.0")
+
+    done = install("tavily", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "10.2.0" not in output
+    assert "-y@1.0" not in output
+    for line in reregister_lines(output):
+        assert "npx -y tavily-mcp@0.0.1 *** *** " in line
+    assert reregister_lines(output)
+
+
+@pytest.mark.parametrize(
+    "address,shown",
+    [
+        ("https://other\x08.example:8443/mcp", "***"),
+        ("https://other\u200b.example/mcp", "***"),
+        ("https://other\u202e.example/mcp", "***"),
+        (f"https://{'a' * 65}.example/mcp", "***"),
+        ("ftp://other.example/mcp", "***"),
+        ("https://other.example:port/mcp", "***"),
+        ("https://[fd00::1]:4000/mcp", "https://[fd00::1]:4000"),
+        ("http://10.0.0.7:4000/mcp", "http://10.0.0.7:4000"),
+    ],
+    ids=[
+        "backspace",
+        "zero-width",
+        "right-to-left",
+        "long",
+        "scheme",
+        "port",
+        "ipv6",
+        "ipv4",
+    ],
+)
+@RUN_MODES
+def test_reregister_line_shows_another_address_only_in_plain_form(
+    keyed, capsys, address, shown, dry_run
+):
+    reference = install_mcp.MCP_SERVERS["litellm"]["headers"]["x-litellm-api-key"]
+    keyed.get = http_get_text(address, {"x-litellm-api-key": reference})
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    for hidden in ("\x08", "\u200b", "\u202e", "a" * 65, "ftp", "port"):
+        assert hidden not in "".join(reregister_lines(output))
+    for line in reregister_lines(output):
+        assert f" {shown} x-litellm-api-key: {reference} " in line or (
+            f"({shown} x-litellm-api-key: {reference} " in line
+        )
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_hides_an_unusual_header_name(keyed, capsys, dry_run):
+    info = install_mcp.MCP_SERVERS["litellm"]
+    reference = info["headers"]["x-litellm-api-key"]
+    keyed.get = http_get_text(
+        info["url"],
+        {
+            TYPED_A: reference,
+            "x-\x1b[31mred": reference,
+            "x-other": TYPED_B,
+            "x-litellm-api-key": reference,
+        },
+    )
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_A>" not in output
+    assert "<TYPED_B>" not in output
+    assert "\x1b[31m" not in output
+    for line in reregister_lines(output):
+        assert (
+            f"{info['url']} ***: {reference} ***: {reference} "
+            f"x-litellm-api-key: {reference} x-other: *** "
+        ) in line
+    assert reregister_lines(output)
+
+
+@RUN_MODES
+def test_reregister_line_of_an_http_entry_without_an_address(keyed, capsys, dry_run):
+    keyed.get = f"litellm:\n  Scope: {USER_SCOPE}\n  Type: http\n  Headers:\n    x-other: {TYPED_B}\n"
+
+    done = install("litellm", dry_run=dry_run)
+    output = labelled_output(capsys)
+
+    assert done is True
+    assert "<TYPED_B>" not in output
+    for line in reregister_lines(output):
+        assert "<unparseable registration>" in line
     assert reregister_lines(output)
 
 
