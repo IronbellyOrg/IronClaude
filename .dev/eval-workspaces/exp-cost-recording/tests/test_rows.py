@@ -242,6 +242,20 @@ def test_a_script_created_by_a_shell_heredoc_and_run_later_rejects_the_package(t
         record.rows(*package)
 
 
+def test_a_script_stored_behind_a_mixed_quoted_tag_and_run_later_rejects_the_package(tmp_path):
+    """Issue 1947: a line that is only the short tag `E` must not make the storing command the record write."""
+    def shell(call_id, command):
+        return b.call(call_id, "Bash", {"command": command})
+
+    package = p.build(tmp_path, [
+        *p.turn("m1", 1, 1, shell("c1", f"cat > /tmp/w.sh <<'E'OF\nE\necho \"{p.start(1)}\" >> {p.REC}\nEOF")),
+        *p.turn("m2", 10, 1, shell("c2", "bash /tmp/w.sh")),
+        *p.turn("m3", 20, 1, p.bash("c3", p.done(1))),
+    ], {}, [p.start(1), p.done(1)])
+    with pytest.raises(record.UnmatchedRecord):
+        record.rows(*package)
+
+
 def test_a_helper_file_under_two_sessions_is_linked_whatever_the_order(tmp_path):
     """Review of pull request 1942: the copy of a helper that has its start call wins over the copy that has none."""
     helper = p.turn("x1", 15, 40)

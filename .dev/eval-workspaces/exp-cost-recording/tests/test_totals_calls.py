@@ -441,6 +441,22 @@ def test_a_stored_heredoc_is_never_a_record_write_whatever_its_tag(tmp_path, ope
     assert call["record_path"] is None and call["record_lines"] == []
 
 
+@pytest.mark.parametrize("opener", ["<<'E'OF", '<<"E"OF', "<<E'OF'"])
+@pytest.mark.parametrize("head", ["cat > /tmp/w.sh", "bash"])
+def test_a_tag_with_mixed_quoting_is_unreadable_and_its_body_is_never_counted(tmp_path, head, opener):
+    """Issue 1947: the short tag the old pattern read (`E`) must not close the body early and expose a record append."""
+    call = bash(tmp_path, f"{head} {opener}\nE\n{WRITES_T1}EOF")
+    assert call["record_path"] is None and call["record_lines"] == []
+
+
+@pytest.mark.parametrize("glue", ["\r", "\f", "\v", "\xa0", "\x1c"])
+@pytest.mark.parametrize("opener", ["<<'E'", "<<E"])
+def test_a_tag_followed_by_a_character_that_is_no_shell_blank_is_unreadable(tmp_path, opener, glue):
+    """Issue 1947: only a blank and a tab end a tag; a carriage return or a form feed is part of the shell's word."""
+    call = bash(tmp_path, f"cat > /tmp/w.sh {opener}{glue}OF\nE\n{WRITES_T1}E{glue}OF")
+    assert call["record_path"] is None and call["record_lines"] == []
+
+
 @pytest.mark.parametrize("opener, closer", [("<<'END-SCRIPT'", "END-SCRIPT"), ("<<-\\END.1", "\tEND.1")])
 def test_a_run_heredoc_with_a_punctuated_tag_still_writes_the_record(tmp_path, opener, closer):
     call = bash(tmp_path, f"bash {opener}\n{WRITES_T1}{closer}")
@@ -452,6 +468,16 @@ def test_a_stored_heredoc_gives_no_record_line_to_a_write_beside_it(tmp_path):
     stored = "cat > /tmp/w.sh <<'EOF'\n" + WRITES_T1.replace("T1:", "T2:") + "EOF\n"
     call = bash(tmp_path, stored + WRITES_T1)
     assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
+
+
+def test_the_patterns_of_a_written_file_are_built_once_and_only_when_a_command_names_it(tmp_path):
+    """Issue 1947: thirty written files and thirty shell calls must not build a pattern per file for every call."""
+    writes = [b.call(f"w{n}", "Write", {"file_path": f"/x/f{n}.sh", "content": WRITES_T1}) for n in range(30)]
+    shells = [b.call(f"c{n}", "Bash", {"command": "bash /x/f0.sh" if n % 2 else "ls"}) for n in range(30)]
+    sessions._use_patterns.cache_clear()
+    calls = sessions.tool_calls(b.write_session(tmp_path, "s1", [b.reply("r1", at=1, cwd="/x", tool_calls=writes + shells)]))
+    assert sessions._use_patterns.cache_info().misses == 1  # only /x/f0.sh is named by a command, and its patterns are built once for the 15 commands
+    assert [call["record_lines"] for call in calls[30:32]] == [[], [("1", "start")]]
 
 
 def test_a_here_string_is_not_a_heredoc(tmp_path):

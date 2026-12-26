@@ -1,10 +1,15 @@
 """Read real finished packages with `rows` and print counts only. Start state: none; it reads no runtime id at start.
 
 Usage: python -m expcost.realcheck <tasks done folder> <projects folder> [--max 10] [--name IronClaude]
+       [--limit-seconds 1800]
+
+Exit code: 0 a package gave rows, 1 none did, 3 the check stopped at `--limit-seconds` (it then prints one line
+`stopped: limit-seconds=<value> reached before the check ended`; 0 switches the limit off).
 """
 
 import argparse
 import re
+import signal
 import sys
 from collections import Counter
 from pathlib import Path
@@ -13,6 +18,11 @@ from expcost import record, sessions
 
 STAMP = re.compile(r"(\d{8}-\d{6})$")
 ROW_KINDS = ("task", "round", "review", "outside", "other", "totals_check", "client_starts")
+LIMIT_EXIT = 3  # the check stopped at its time limit; 0 is a good row, 1 is none, 2 is a wrong command line
+
+
+class _LimitReached(Exception):
+    pass
 
 
 def packages(done_folder):
@@ -62,14 +72,34 @@ def _error(error):
     return " ".join(parts)
 
 
+def _stop(signum, frame):
+    raise _LimitReached
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="expcost.realcheck")
     parser.add_argument("done_folder")
     parser.add_argument("projects_folder")
     parser.add_argument("--max", type=int, default=10)
     parser.add_argument("--name", default="IronClaude", help="what the name of a projects folder of this repository holds")
+    parser.add_argument("--limit-seconds", type=float, default=1800, help="stop after this many seconds; 0 is no limit")
     args = parser.parse_args(argv)
 
+    # shortcut: the timer needs the main thread of a system with SIGALRM, and it stops the check between two Python
+    # steps, so one long read can pass the limit; upgrade when the check must run elsewhere.
+    before = signal.signal(signal.SIGALRM, _stop)
+    signal.setitimer(signal.ITIMER_REAL, max(args.limit_seconds, 0))
+    try:
+        return _check(args)
+    except _LimitReached:
+        print(f"stopped: limit-seconds={args.limit_seconds:g} reached before the check ended")
+        return LIMIT_EXIT
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, before)
+
+
+def _check(args):
     chosen = packages(args.done_folder)[:args.max]
     found = candidates(args.projects_folder, [path.name for path in chosen], args.name)
     tried = ok = no_session = left_out = read_errors = 0
