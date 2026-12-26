@@ -879,6 +879,64 @@ def test_scan_writes_no_index_and_starts_no_hook(tmp_path):
     assert (project / ".git/index").read_bytes() == index
 
 
+def test_nested_repository_is_never_entered(tmp_path):
+    """A submodule has settings of its own; a filter named there is a program too."""
+    env = _scan_env(tmp_path, tmp_path / "home")
+    marker = tmp_path / "MARK"
+    identity = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
+
+    def git(folder, *args):
+        return subprocess.run(
+            ["git", "-C", str(folder), *args], env=env, capture_output=True, check=True
+        )
+
+    inner = _project(tmp_path, "inner")
+    _repo(tmp_path, inner)
+    (inner / "f.txt").write_text("one\n", encoding="utf-8")
+    (inner / ".gitattributes").write_text("f.txt filter=probe\n", encoding="utf-8")
+    git(inner, "add", "f.txt", ".gitattributes")
+    git(inner, *identity, "commit", "-qm", "file")
+    project = _project(tmp_path)
+    _repo(tmp_path, project)
+    git(
+        project,
+        "-c",
+        "protocol.file.allow=always",
+        "submodule",
+        "add",
+        "-q",
+        str(inner),
+        "sub",
+    )
+    git(project, *identity, "commit", "-qm", "submodule")
+    # The filter is named only in the submodule's own settings, not in the project's.
+    git(project / "sub", "config", "filter.probe.clean", f"touch {marker}; cat")
+    (project / "new.txt").touch()
+
+    def touch_nested_file(later):
+        # The same content with a newer time: git has to read the file to compare it.
+        stamp = time.time() + later
+        os.utime(project / "sub/f.txt", (stamp, stamp))
+
+    touch_nested_file(10)
+    assert not marker.exists()
+    # Control step: a plain status goes into the submodule and starts its filter.
+    git(project, "status", "--porcelain")
+    assert marker.exists(), "control failed: the plain status did not start the filter"
+    marker.unlink()
+    touch_nested_file(20)
+    result = _run_scan(tmp_path, project)
+    assert result.returncode == 0, result.stderr
+    assert not marker.exists()
+    state = json.loads(result.stdout)["git"]
+    # The project's own counts are still there: the new file, and nothing of the submodule.
+    assert state["is_repo"] is True
+    assert state["dirty_files"] == 1
+    assert state["untracked"] == 1
+    assert state["unstaged"] == ""
+    assert result.stderr == ""
+
+
 def test_plain_folder_is_not_a_repository(tmp_path):
     result = _run_scan(tmp_path, _project(tmp_path))
     assert result.returncode == 0, result.stderr

@@ -180,10 +180,13 @@ recent_sessions() {
 # Git state, if repo. Every git call turns core.fsmonitor off: that setting names a program
 # that git status would run. No hook is run (core.hooksPath), and git diff does not rewrite
 # the index (diff.autoRefreshIndex; GIT_OPTIONAL_LOCKS above does not stop that one).
-# The counts cover the scanned folder only (-- .).
+# A nested repository (a submodule) has settings of its own, which the filter check below
+# does not read: no call goes into one (submodule.recurse, --ignore-submodules=all), so a
+# change inside a submodule is not counted. git diff starts no external diff program and no
+# text conversion program. The counts cover the scanned folder only (-- .).
 git_state() {
   local g=(git -c core.fsmonitor=false -c core.hooksPath=/dev/null
-    -c diff.autoRefreshIndex=false -C "$ABS_PROJECT")
+    -c diff.autoRefreshIndex=false -c submodule.recurse=false -C "$ABS_PROJECT")
   local answer message dirty unstaged untracked last_commit unstaged_json last_commit_json
   local filter_status
   if [[ ! -e "$ABS_PROJECT/.git" ]]; then
@@ -223,9 +226,10 @@ git_state() {
     could_not_check "git diff in $ABS_PROJECT: a git filter program may be set"
   else
     # git's own message stays on stderr; the added line says the count is not known.
-    dirty=$("${g[@]}" status --porcelain -- . | wc -l; exit "${PIPESTATUS[0]}") \
-      || could_not_check "git status in $ABS_PROJECT"
-    unstaged=$("${g[@]}" diff --shortstat -- . | tr -d '\n'; exit "${PIPESTATUS[0]}") \
+    dirty=$("${g[@]}" status --porcelain --ignore-submodules=all -- . | wc -l
+      exit "${PIPESTATUS[0]}") || could_not_check "git status in $ABS_PROJECT"
+    unstaged=$("${g[@]}" diff --shortstat --ignore-submodules=all --no-ext-diff --no-textconv \
+      -- . | tr -d '\n'; exit "${PIPESTATUS[0]}") \
       || could_not_check "git diff in $ABS_PROJECT"
   fi
   untracked=$("${g[@]}" ls-files --others --exclude-standard 2>/dev/null | wc -l) || true
