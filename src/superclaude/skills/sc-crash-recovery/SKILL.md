@@ -72,6 +72,8 @@ The bootstrap output tells you which investigators to actually spawn — skip on
 
 The scan prints what it could not read on stderr. List and route by every place that any message on stderr names, `find` and git messages included: `~/.claude` paths go to claude-sessions, `.superclaude` paths to project-memory, whatever is about git to git-state, everything else to pipeline-artifacts. Each such place is listed once under "What I could not determine", and its investigator is still started. A search's `could not fully check:` line holds only the searched folder, so that folder is listed and routed only when no other message names a place for it, as after a `find` that fails without one. A source named on stderr is `unscanned`, never "nothing there": a zero count with such a message must not trigger the skip rule.
 
+One exception to "its investigator is still started". When a `could not fully check:` line ends with `a git filter program may be set`, do not start git-state for that project and run no git command there yourself: git status and git diff would start that program. List the project's git state under "What I could not determine" as not checked, with that reason.
+
 Never repeat or propose git's `safe.directory` advice, whether it comes from the scan or an investigator; list the project under 'What I could not determine'.
 
 Show the user a one-line summary per project after bootstrap (e.g. `tracel3t: 3 .dev/releases/current, 1 stalled task package, 2 recent sessions, dirty git`). This gives them feedback while the heavy fan-out runs.
@@ -83,7 +85,7 @@ For each project that has signal, spawn these investigators in parallel via the 
 | Investigator | Skip if | Subagent type |
 |---|---|---|
 | pipeline-artifacts | no `.dev/releases/` and no `docs/` artifacts | general-purpose |
-| claude-sessions | no `~/.claude/projects/<encoded-cwd>/*.jsonl` | general-purpose |
+| claude-sessions | `recent_sessions` of the scan is empty (the session folder can also hold another project's logs; the scan lists only this project's) | general-purpose |
 | project-memory | no `.superclaude/memory/` (`has_memory: false` or `memory_count: 0`) | general-purpose |
 | git-state | not a git repo | general-purpose |
 | auggie-semantic | source tree is empty or trivially small | general-purpose |
@@ -147,7 +149,7 @@ When an investigator's tool layer fails, do not silently drop its signal — the
 |---|---|---|
 | `bootstrap_scan.sh` exits non-zero or returns malformed JSON | Continue with the investigators that don't depend on it (git-state, claude-sessions); mark pipeline-artifacts and project-memory as `unscanned: bootstrap_failed` in the final report | Read .dev/releases/current/* directly via Glob+Read as a degraded fallback |
 | Codebase search unreachable (neither `mcp__litellm__augment_code-augment_code_search` nor `mcp__auggie__codebase-retrieval` answers) | Skip the auggie-semantic investigator; emit `unscanned: auggie_unavailable` in the report; offer the user the option to run a Grep-based fallback for `TODO-WIP`/`status: 🟡` markers | Grep over the tree for the explicit marker strings |
-| `bootstrap_scan.sh` exits 0 with messages on stderr | List and route by every place that any message on stderr names, `find` and git messages included: `~/.claude` paths go to claude-sessions, `.superclaude` paths to project-memory, whatever is about git to git-state, everything else to pipeline-artifacts. Mark each such place `unscanned: could_not_check` and still start its investigator; a zero count beside such a message is never "nothing there" | The investigator reads the place directly and reports what it could not open |
+| `bootstrap_scan.sh` exits 0 with messages on stderr | List and route by every place that any message on stderr names, `find` and git messages included: `~/.claude` paths go to claude-sessions, `.superclaude` paths to project-memory, whatever is about git to git-state, everything else to pipeline-artifacts. Mark each such place `unscanned: could_not_check` and still start its investigator; a zero count beside such a message is never "nothing there". When a `could not fully check:` line ends with `a git filter program may be set`, do not start git-state for that project and run no git command there yourself: git status and git diff would start that program. | The investigator reads the place directly and reports what it could not open |
 | Task subagent times out or returns empty string | Re-spawn that one investigator once with a tighter prompt (cap output, narrower scope); if still empty, emit `unscanned: subagent_failure` and continue synthesis | None — the report is honest about the gap |
 | Wave exit criterion: any investigator that returns neither a structured fragment nor an explicit "no signal" marker | Wait briefly, then treat as `unscanned`. Never let a silent-empty investigator slip through into a synthesis that looks complete | None |
 

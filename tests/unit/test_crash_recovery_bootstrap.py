@@ -70,6 +70,11 @@ def _session_dir_name(project):
     return re.sub(rb"[^A-Za-z0-9]", b"-", physical).decode("ascii")
 
 
+def _session_record(project):
+    """One line of a session log: a record that names the folder the session was started in."""
+    return json.dumps({"cwd": os.path.realpath(project)}) + "\n"
+
+
 def _old_session_dir_name(project):
     """The name the scan built before: '-', the path without its first '/', each '/' as '-'."""
     return "-" + str(project).lstrip("/").replace("/", "-")
@@ -264,7 +269,7 @@ def test_bootstrap_scan_resolves_session_logs_from_home(tmp_path):
     session_dir = home / ".claude" / "projects" / _session_dir_name(project)
     session_dir.mkdir(parents=True)
     session_log = session_dir / "session.jsonl"
-    session_log.write_text("{}\n", encoding="utf-8")
+    session_log.write_text(_session_record(project), encoding="utf-8")
 
     env = _scan_env(tmp_path, home)
     result = subprocess.run(
@@ -319,7 +324,9 @@ def test_bootstrap_scan_empty_and_large_inventories(tmp_path, case):
         (memory / "ignored.txt").touch()
     if case == "large_sessions":
         for index in range(2000):
-            (session_dir / f"session-{index:05d}.jsonl").touch()
+            (session_dir / f"session-{index:05d}.jsonl").write_text(
+                _session_record(project), encoding="utf-8"
+            )
     if case == "large_artifacts":
         for index in range(2000):
             artifact = project / ".dev/research" / f"artifact-{index:05d}"
@@ -366,7 +373,7 @@ def test_session_folder_name_uses_the_launcher_rule(tmp_path):
     session_dir = tmp_path / "home/.claude/projects" / _session_dir_name(project)
     session_dir.mkdir(parents=True)
     log = session_dir / "session.jsonl"
-    log.write_text("{}\n", encoding="utf-8")
+    log.write_text(_session_record(project), encoding="utf-8")
     result = _run_scan(tmp_path, link)
     assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
@@ -382,12 +389,50 @@ def test_session_folder_name_counts_bytes_outside_ascii(tmp_path):
     session_dir = tmp_path / "home/.claude/projects" / name
     session_dir.mkdir(parents=True)
     log = session_dir / "session.jsonl"
-    log.write_text("{}\n", encoding="utf-8")
+    log.write_text(_session_record(project), encoding="utf-8")
     locales = ["C", _language_utf8_locale()]
     for lc_all in filter(None, locales):
         result = _run_scan(tmp_path, project, lc_all=lc_all)
         assert result.returncode == 0, result.stderr
         assert json.loads(result.stdout)["recent_sessions"] == [str(log)], lc_all
+
+
+def test_only_sessions_started_in_the_project_are_listed(tmp_path):
+    """Two folders that differ only by punctuation share one session folder."""
+    dot = _project(tmp_path, "acme.prod")
+    dash = _project(tmp_path, "acme-prod")
+    assert _session_dir_name(dot) == _session_dir_name(dash)
+    session_dir = tmp_path / "home/.claude/projects" / _session_dir_name(dot)
+    session_dir.mkdir(parents=True)
+    logs = {}
+    for name, project in (("dot", dot), ("dash", dash)):
+        logs[name] = session_dir / f"{name}.jsonl"
+        # A record without a launch folder comes first, as in a real log.
+        logs[name].write_text(
+            '{"type":"summary"}\nnot json\n' + _session_record(project),
+            encoding="utf-8",
+        )
+    # A log that names no launch folder belongs to no project.
+    (session_dir / "nameless.jsonl").write_text('{"type":"summary"}\n', "utf-8")
+    for name, project in (("dot", dot), ("dash", dash)):
+        result = _run_scan(tmp_path, project)
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["recent_sessions"] == [str(logs[name])]
+        assert result.stderr == ""
+
+
+@not_as_root
+def test_unreadable_session_log_is_named(tmp_path):
+    project = _project(tmp_path)
+    session_dir = tmp_path / "home/.claude/projects" / _session_dir_name(project)
+    session_dir.mkdir(parents=True)
+    log = session_dir / "closed.jsonl"
+    log.write_text(_session_record(project), encoding="utf-8")
+    log.chmod(0)
+    result = _run_scan(tmp_path, project)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["recent_sessions"] == []
+    assert _named_on_stderr(result, str(log))
 
 
 @not_as_root
@@ -604,7 +649,7 @@ def test_home_with_a_space_lists_whole_session_paths(tmp_path):
         session_dir = home / ".claude/projects" / name
         session_dir.mkdir(parents=True)
         log = session_dir / "session.jsonl"
-        log.write_text("{}\n", encoding="utf-8")
+        log.write_text(_session_record(project), encoding="utf-8")
     result = _run_scan(tmp_path, project, env={"HOME": str(home)})
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["recent_sessions"] == [str(log)]
@@ -703,8 +748,8 @@ def test_planted_git_filter_is_not_run(tmp_path, change, control):
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["git"]["is_repo"] is True
     assert not marker.exists()
-    assert _named_on_stderr(result, "git diff in", str(copy))
-    assert _named_on_stderr(result, "git status in", str(copy))
+    assert _named_on_stderr(result, "git diff in", str(copy), FILTER_REASON)
+    assert _named_on_stderr(result, "git status in", str(copy), FILTER_REASON)
 
 
 def test_plain_folder_is_not_a_repository(tmp_path):
@@ -833,6 +878,14 @@ ROUTING = (
 )
 
 
+FILTER_REASON = "a git filter program may be set"
+NO_GIT_STATE = (
+    "When a `could not fully check:` line ends with `a git filter program may be set`, "
+    "do not start git-state for that project and run no git command there yourself: "
+    "git status and git diff would start that program."
+)
+
+
 def _skill_text():
     return (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
 
@@ -883,3 +936,27 @@ def test_skill_example_keeps_folder_names_with_spaces_apart():
         in skill
     )
     assert "PROJECTS=$(" not in skill
+
+
+def test_skill_starts_no_git_investigator_when_a_filter_is_set():
+    # Once in the scan step and once in the fallback table.
+    assert _skill_text().count(NO_GIT_STATE) == 2
+
+
+def test_git_prompt_checks_for_a_filter_first():
+    prompt = _investigator_prompt("4. git-state")
+    check = (
+        "git -c core.fsmonitor=false -C '<PROJECT_PATH>' config --name-only "
+        "--get-regexp '^filter\\..*\\.(clean|process)$'"
+    )
+    assert check in prompt
+    assert prompt.index(check) < prompt.index("status --short")
+    assert "run no other git command" in prompt
+
+
+def test_sessions_prompt_reads_only_the_listed_logs():
+    assert (
+        "Read only the session files listed above and never list the folder yourself: "
+        "it can hold the sessions of another project."
+        in _investigator_prompt("2. claude-sessions")
+    )

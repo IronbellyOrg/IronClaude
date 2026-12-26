@@ -115,7 +115,45 @@ recent_files() {
   (( status[1] == 0 && status[2] == 0 ))
 }
 
-# Recent claude session logs for this cwd, last 3 by mtime: a JSON list of full paths.
+# Of the NUL-ended session log paths on stdin (newest first), the first 3 that were started
+# in one of the folders given as arguments: a JSON list. Two project paths that differ only
+# by punctuation share one session folder, so the folder name alone does not tell whose log
+# it is. The launch folder is the first "cwd" a record names within the first 200 lines; a
+# log that names none is left out, and one that cannot be read is named on stderr.
+own_sessions() {
+  python3 -I -c '
+import json, os, sys
+wanted = {os.fsencode(arg) for arg in sys.argv[1:]}
+def launch_folder(path):
+    with open(path, "rb") as log:
+        for number, line in enumerate(log):
+            if number >= 200:
+                break
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(record, dict) and isinstance(record.get("cwd"), str):
+                return record["cwd"].encode("utf-8", "surrogatepass")
+    return None
+found = []
+for path in sys.stdin.buffer.read().split(b"\0"):
+    if not path:
+        continue
+    try:
+        folder = launch_folder(path)
+    except OSError:
+        sys.stderr.buffer.write(b"could not fully check: " + path + b"\n")
+        continue
+    if folder in wanted:
+        found.append(path.decode("utf-8", "replace"))
+        if len(found) == 3:
+            break
+json.dump(found, sys.stdout)
+' "$@"
+}
+
+# Recent claude session logs started in this project, last 3 by mtime: a JSON list of full paths.
 recent_sessions() {
   local parent status
   if [[ ! -d "$SESSION_DIR" ]]; then
@@ -129,7 +167,7 @@ recent_sessions() {
     return 0
   fi
   find "$SESSION_DIR" -maxdepth 1 -type f -name "*.jsonl" -printf '%T@ %p\0' \
-    | sort -z -n -r | sed -z -n '1,3{s/^[^ ]* //;p}' | to_json
+    | sort -z -n -r | sed -z 's/^[^ ]* //' | own_sessions "$PHYSICAL_PROJECT" "$ABS_PROJECT"
   status=("${PIPESTATUS[@]}")
   (( status[0] == 0 )) || could_not_check "$SESSION_DIR"
   (( status[1] == 0 && status[2] == 0 && status[3] == 0 ))
@@ -173,8 +211,9 @@ git_state() {
   if (( filter_status != 1 )); then
     dirty=0
     unstaged=""
-    could_not_check "git status in $ABS_PROJECT"
-    could_not_check "git diff in $ABS_PROJECT"
+    # The words after the colon tell the skill not to start its git investigator here.
+    could_not_check "git status in $ABS_PROJECT: a git filter program may be set"
+    could_not_check "git diff in $ABS_PROJECT: a git filter program may be set"
   else
     # git's own message stays on stderr; the added line says the count is not known.
     dirty=$("${g[@]}" status --porcelain -- . | wc -l; exit "${PIPESTATUS[0]}") \

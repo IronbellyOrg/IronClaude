@@ -58,7 +58,9 @@ You are extracting the last working state from Claude Code session logs for proj
 Session log directory: <SESSION_LOG_DIR>
 Most recent session files (already identified): <up to 3 paths>
 
-For each of the top 3 most recent sessions (by mtime):
+Read only the session files listed above and never list the folder yourself: it can hold the sessions of another project.
+
+For each of the session files listed above:
 1. Run ~/.claude/skills/sc-crash-recovery/scripts/parse_session_log.py '<session-file>' --turns 8 to get the last 8 conversational turns (when that file does not exist, run the project copy .claude/skills/sc-crash-recovery/scripts/parse_session_log.py the same way)
 2. From those turns, extract:
    - the last user prompt (verbatim, truncated to ~300 chars)
@@ -111,7 +113,11 @@ Return as a markdown list. For each relevant memory: filename, mtime, 2-3 senten
 ```
 You are inspecting git state for project <PROJECT_PATH>. The user just survived a crash and unstaged changes likely represent the work they had in progress.
 
-Run these commands (read-only, no modifications):
+First run this one command, which only reads the git settings:
+- git -c core.fsmonitor=false -C '<PROJECT_PATH>' config --name-only --get-regexp '^filter\..*\.(clean|process)$'
+If it prints anything, or exits with a status other than 1, a git filter program may be set, and git status and git diff would start it: run no other git command, and return only "git state not checked: a git filter program may be set".
+
+Otherwise run these commands (read-only, no modifications):
 - git -C <PROJECT_PATH> status --short
 - git -C <PROJECT_PATH> diff --stat
 - git -C <PROJECT_PATH> diff --stat --staged
