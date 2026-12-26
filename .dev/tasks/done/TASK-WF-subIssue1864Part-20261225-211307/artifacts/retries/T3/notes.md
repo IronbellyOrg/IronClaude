@@ -1,0 +1,2 @@
+77e0b84ac6f8c90dc6f2e00eaeb67d6568362998
+A1 r1-1 F1.1 minor ./artifacts/t3-red.log:1 ac=T3.AC6 n,n,n,n The saved failing run is a replay, not the original first run: the final tests were run against the start-of-task issues.py on copies in a temporary folder, replacing an earlier failing run whose test file lacked the schema import; the log's first line says so and the failures shown are the right ones.
