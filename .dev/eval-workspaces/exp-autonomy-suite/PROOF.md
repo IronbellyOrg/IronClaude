@@ -79,3 +79,19 @@ The forced repair check is then not met. The run is reported as it is. It is not
 | J1 repaired | not needed |
 
 Not as the section "What a complete run folder holds" expected: in run 2 and its repeat `2-review-1` did not get the status `blocked`, and there is no step `2-review-2`. Workflow commit of all three runs: `a419ac2aaa676f3056a1c05c52d79a262014b996`.
+
+## Second repeat of the forced repair run, after the fix of issue 1944
+
+One run, started once by the worker on the coordinator's order of 23:07 UTC on 2026-12-26, with the unchanged command `uv run python .dev/eval-workspaces/exp-autonomy-suite/run.py job --job J1 --live --seed-defect`. No earlier row was changed and no line of the runner was changed.
+
+| Row | Result |
+|---|---|
+| Run id, exit code, workflow commit | `J1-B-1-20261226T230730Z-cf85`, exit code 0. Workflow commit `2d641bf40dd42e8458cb32acb271294617b9f305` (what `origin/integration` named at the start; it holds the fix of issue 1944, merge commit `a5be0344b6`). |
+| Status of each step | `1-plan` succeeded (exit 0, 160 s, 28 turns). `2-review-1` ended with the runner status `plan-review`, reason `review failed` (exit 0, 138 s, 23 turns): the review's contract says `worker_status: failed`, verdict FAIL, reason `incomplete`, confirmed 0, unconfirmed 2, `revised_copy: null`. No `2-review-2` and no build ran. **The forced repair path (review 1 blocked on the seeded defect, the reviser's copy, review 2, start of the build) is not shown by this run.** |
+| Why review 1 ended `incomplete` this time | Not the 25-word limit. The review's script threw away both grader replies of batch B1 with the reason `wrong canary answer on C2` (ledger records `grade-reject`, attempts 1 and 2). C2 is one of the two built-in test claims of the batch (the claim about riders with a lapsed plan and the guest rate, from the skill's `refs/canaries.json`, not about this plan); the grader marked it not blocking in both replies, and in the second reply called it "borderline". After two rejected replies the two real findings stayed unconfirmed. |
+| The seeded defect | Found. It is finding R1-1 (labelled critical by the reviewer: Task 1 requires exit code 0 and exit code 3 for the same run on an empty shelf); in the grader batch it is claim C3, and the grader marked it blocking in both replies. Because both replies were thrown away as a whole, R1-1 is `unconfirmed`, not confirmed. |
+| Grader reasons cut to 25 words | 0 stored. The script prints the count only when it accepts a reply, and it accepted none. Words per reason: first reply 56, 34, 29, 28; second reply 52, 57, 29, 28. All eight are over 25 words, and neither reply was rejected for that: the fix of issue 1944 is seen working up to the canary check, which comes after it. |
+| Model that served the grader calls | `claude-haiku-5-5`, read from the proxy log of the run (`AGENT asked=claude-haiku-5-5 ... served=claude-haiku-5-5`, 9 lines over 5 helper agents; every helper call of the run was asked for and served by that model). The suite's copy of the workflow sets `model: haiku` in `agents/finding-grader.md` (`sandbox.py`, requirement FR-14). The review's ledger now records `grader_model: unknown`, no longer `sonnet`. |
+| Served models of the whole run | `claude-sonnet-5-6` 34 lines, `claude-haiku-5-5` 9 lines. No other model, no GLM 5.4. |
+| Cost reported by the gateway | 3.43 USD (1.89 + 1.54), both started steps reported a cost. |
+| Refused tool calls | 0 in both steps. |
