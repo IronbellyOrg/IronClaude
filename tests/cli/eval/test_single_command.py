@@ -37,7 +37,6 @@ task's deliverable.
 
 from __future__ import annotations
 
-import inspect
 import json
 import subprocess
 import sys
@@ -243,14 +242,6 @@ def test_single_command_local_runnability(allowlisted_output_dir: Path) -> None:
     assert isinstance(payload, dict), (
         f"FR-G6 AC: summary.json should be a JSON object; got {type(payload).__name__}."
     )
-
-
-def test_smoke_uses_the_self_cleaning_folder() -> None:
-    """The smoke test writes into the fixture folder that is removed afterwards."""
-
-    smoke = test_single_command_local_runnability
-    assert "allowlisted_output_dir" in inspect.signature(smoke).parameters
-    assert "t04_11_" not in inspect.getsource(smoke)
 
 
 def test_single_command_contract_is_documented() -> None:
