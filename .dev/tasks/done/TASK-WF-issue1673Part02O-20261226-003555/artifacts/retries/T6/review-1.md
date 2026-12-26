@@ -1,0 +1,10 @@
+start=35c6a4f3531bce11b864c61da3b07f266c4220e8 tree=b963796f3e81ac10d7bf1837bf5962b589747fc1 review=r1-1
+T6.AC1 met: .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1802
+T6.AC2 met: .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1865
+T6.AC3 met: .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1895
+T6.AC4 met: .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1937
+T6.AC5 met: .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1957
+T6.AC6 met: .dev/eval-workspaces/exp-claim-preflight/collect.py:1
+T6.AC7 met: T6.AC7@./artifacts/t6-green.log:5
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/eval-workspaces/exp-claim-preflight/collect.py:1352 anchor="`read_failed` of a case lists `issue` or `timeline` when that saved read is not `complete`" chk=n,n,n,y family=pr-claim-read-flag fix=Add `title body` to the PullRequest part of the "issue" query (collect.py:49) so the unconditional read works, and add a derive test where the claimed number is a pull request and its reply holds only the fields the query asks for. covers="`read_failed` of a case lists `issue` or `timeline` when that saved read is not `complete`" first=A1 origin=new: This change now reads title and body before checking whether the claimed number is a pull request, but the query asks only for the number of a pull request. A temporary-folder run of such a claim gave a complete saved read, yet `read_failed` was `['issue']` and Block 2 said "Issue #13: This read is missing." The frozen plan says a case flagged `issue` is never drawn, so every claim on a pull request number would wrongly drop out.
+F1.2 sev=minor trigger=none ac=scope at=.dev/eval-workspaces/exp-claim-preflight/collect.py:1111 anchor=.dev/eval-workspaces/exp-claim-preflight/collect.py:1115 chk=n,n,n,n family=pr-state-history fix=List each pull request's close and reopen times up to the cutoff in Block 4. covers="each related pull request with its text, times, state and branch" first=A1 origin=new: Block 4 shows only the creation time and the state at the cutoff. A reader cannot tell that a pull request was closed at the claim moment if it was reopened later.

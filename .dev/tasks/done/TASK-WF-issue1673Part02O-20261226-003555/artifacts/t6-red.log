@@ -1,0 +1,127 @@
+........................................................................ [ 30%]
+........................................................................ [ 60%]
+........................................................................ [ 91%]
+...........FFFFFFFFFF                                                    [100%]
+=================================== FAILURES ===================================
+____________ test_t6_reader_case_file_has_the_eight_blocks_in_order ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1807: in test_t6_reader_case_file_has_the_eight_blocks_in_order
+    assert (out / "raw" / "reader-cases" / "13.md").is_file()
+E   AssertionError: assert False
+E    +  where False = is_file()
+E    +    where is_file = (((PosixPath('/tmp/pytest-of-coder/pytest-2224/test_t6_reader_case_file_has_t0/a') / 'raw') / 'reader-cases') / '13.md').is_file
+___________ test_t6_missing_pull_request_reads_are_marked_in_block_4 ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1842: in test_t6_missing_pull_request_reads_are_marked_in_block_4
+    four = blocks(case_text(out, 12))[4]
+                  ^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1767: in case_text
+    return (out / "raw" / "reader-cases" / ("%d.md" % issue)).read_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-2224/test_t6_missing_pull_request_r0/one/raw/reader-cases/12.md'
+_____ test_t6_block_7_and_the_answer_form_come_word_for_word_from_the_plan _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1868: in test_t6_block_7_and_the_answer_form_come_word_for_word_from_the_plan
+    b = blocks(case_text(out, 12))
+               ^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1767: in case_text
+    return (out / "raw" / "reader-cases" / ("%d.md" % issue)).read_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-2224/test_t6_block_7_and_the_answer0/a/raw/reader-cases/12.md'
+_______ test_t6_nothing_dated_after_the_cutoff_is_in_a_reader_case_file ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1910: in test_t6_nothing_dated_after_the_cutoff_is_in_a_reader_case_file
+    text = case_text(out, 12)
+           ^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1767: in case_text
+    return (out / "raw" / "reader-cases" / ("%d.md" % issue)).read_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-2224/test_t6_nothing_dated_after_th0/a/raw/reader-cases/12.md'
+____________ test_t6_raw_sha256_has_one_checkable_line_per_raw_file ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1940: in test_t6_raw_sha256_has_one_checkable_line_per_raw_file
+    listed = [line.split("  ", 1) for line in (out / "raw.sha256").read_text().splitlines()]
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-2224/test_t6_raw_sha256_has_one_che0/a/raw.sha256'
+________ test_t6_derive_copies_the_collector_line_and_never_computes_it ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1960: in test_t6_derive_copies_the_collector_line_and_never_computes_it
+    assert "collect.py" not in (out / "raw.sha256").read_text()
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-2224/test_t6_derive_copies_the_coll0/a/raw.sha256'
+____________ test_t6_a_claimed_pull_request_is_no_failed_issue_read ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1976: in test_t6_a_claimed_pull_request_is_no_failed_issue_read
+    assert asked == ["number", "title", "body"]
+E   AssertionError: assert ['number'] == ['number', 'title', 'body']
+E     
+E     Right contains 2 more items, first extra item: 'title'
+E     Use -v to get more diff
+_______ test_t6_block_4_shows_each_close_and_reopening_up_to_the_cutoff ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2012: in test_t6_block_4_shows_each_close_and_reopening_up_to_the_cutoff
+    text = case_text(out, 12)
+           ^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1767: in case_text
+    return (out / "raw" / "reader-cases" / ("%d.md" % issue)).read_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-2224/test_t6_block_4_shows_each_clo0/a/raw/reader-cases/12.md'
+_ test_t6_a_comment_without_its_date_or_words_makes_the_timeline_a_failed_read _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2039: in test_t6_a_comment_without_its_date_or_words_makes_the_timeline_a_failed_read
+    assert "timeline" in case["read_failed"]
+E   AssertionError: assert 'timeline' in []
+_____ test_t6_a_failed_timeline_read_is_said_in_every_block_built_from_it ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2085: in test_t6_a_failed_timeline_read_is_said_in_every_block_built_from_it
+    text = case_text(out, 12)
+           ^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1767: in case_text
+    return (out / "raw" / "reader-cases" / ("%d.md" % issue)).read_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-2224/test_t6_a_failed_timeline_read0/read/raw/reader-cases/12.md'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_reader_case_file_has_the_eight_blocks_in_order
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_missing_pull_request_reads_are_marked_in_block_4
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_block_7_and_the_answer_form_come_word_for_word_from_the_plan
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_nothing_dated_after_the_cutoff_is_in_a_reader_case_file
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_raw_sha256_has_one_checkable_line_per_raw_file
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_derive_copies_the_collector_line_and_never_computes_it
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_a_claimed_pull_request_is_no_failed_issue_read
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_block_4_shows_each_close_and_reopening_up_to_the_cutoff
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_a_comment_without_its_date_or_words_makes_the_timeline_a_failed_read
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t6_a_failed_timeline_read_is_said_in_every_block_built_from_it
+10 failed, 227 passed in 7.59s
+rc=1

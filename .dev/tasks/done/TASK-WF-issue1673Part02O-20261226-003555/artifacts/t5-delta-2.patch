@@ -1,0 +1,179 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 424bbb760..8d4ef3073 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -508,17 +508,24 @@ def is_claim_comment(body, created, cutoff):
+     )
+ 
+ 
++def _comment(raw):
++    """One comment of the saved comment list, its reply fields read here and nowhere else."""
++    return {
++        "comment_id": _field(raw, "id"),
++        "created": _field(raw, "created_at"),
++        "claimer": _field(raw, "user", "login"),
++        "issue_url": _field(raw, "issue_url"),
++        "body": _field(raw, "body"),
++    }
++
++
+ def first_claims(comment_items, cutoff):
+     """The first claim comment of every issue: ``{issue: {comment_id, created, claimer}}``."""
+     claims = {}
+     for raw in comment_items:
+-        claim = {
+-            "comment_id": _field(raw, "id"),
+-            "created": _field(raw, "created_at"),
+-            "claimer": _field(raw, "user", "login"),
+-        }
+-        url = _field(raw, "issue_url")
+-        if not is_claim_comment(_field(raw, "body"), claim["created"], cutoff):
++        claim = _comment(raw)
++        url, body = claim.pop("issue_url"), claim.pop("body")
++        if not is_claim_comment(body, claim["created"], cutoff):
+             continue
+         try:
+             issue = int(url.rsplit("/", 1)[-1])
+@@ -579,6 +586,15 @@ def claim_state(timeline_items, claimer, claim_created, cutoff):
+     }
+ 
+ 
++def _today_blockers(today_nodes):
++    """Numbers of today's blockers in this repository; their reply fields are read only here."""
++    return [
++        _field(node, "number")
++        for node in today_nodes
++        if _field(node, "repository", "nameWithOwner") == REPO
++    ]
++
++
+ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+     """The blockers open at T, or ``BLOCKERS_UNREADABLE`` when one cannot be judged.
+ 
+@@ -594,11 +610,9 @@ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+             if event["at"] <= moment:
+                 last_link[event["number"]] = event["kind"]
+     counting = {n for n, kind in last_link.items() if kind == "blocked_by_added"}
+-    for node in today_nodes:
+-        number = _field(node, "number")
+-        if _field(node, "repository", "nameWithOwner") == REPO:
+-            if number not in last_link:
+-                counting.add(number)
++    for number in _today_blockers(today_nodes):
++        if number not in last_link:
++            counting.add(number)
+     listed = []
+     for number in sorted(counting):
+         history = histories.get(number)
+@@ -787,6 +801,17 @@ def open_at(intervals, t):
+     )
+ 
+ 
++def _listed_pull(raw):
++    """One item of the list of all pull requests, its reply fields read here and nowhere else."""
++    return {
++        "number": _field(raw, "number"),
++        "branch": _field(raw, "head", "ref"),
++        "created": _field(raw, "created_at"),
++        "merged": _field(raw, "merged_at"),
++        "closed": _field(raw, "closed_at"),
++    }
++
++
+ def open_at_candidates(pull_items, t):
+     """Numbers of the listed pull requests that may have been open at T.
+ 
+@@ -795,11 +820,11 @@ def open_at_candidates(pull_items, t):
+     """
+     moment = parse_time(t)
+     numbers = []
+-    for raw in pull_items:
+-        ends = [_field(raw, "closed_at"), _field(raw, "merged_at")]
++    for listed in map(_listed_pull, pull_items):
++        ends = [listed["closed"], listed["merged"]]
+         ends = [parse_time(end) for end in ends if end is not None]
+-        if parse_time(_field(raw, "created_at")) <= moment and all(e > moment for e in ends):
+-            numbers.append(_field(raw, "number"))
++        if parse_time(listed["created"]) <= moment and all(e > moment for e in ends):
++            numbers.append(listed["number"])
+     return sorted(numbers)
+ 
+ 
+@@ -935,12 +960,8 @@ def pull_listing(raw):
+     listing = {}
+     try:
+         for item in read["items"] or []:
+-            listing[_field(item, "number")] = {
+-                "branch": _field(item, "head", "ref"),
+-                "created": _field(item, "created_at"),
+-                "merged": _field(item, "merged_at"),
+-                "closed": _field(item, "closed_at"),
+-            }
++            listed = _listed_pull(item)
++            listing[listed.pop("number")] = listed
+     except ReplyFieldMissing:
+         return listing, False
+     return listing, _ok(read)
+@@ -953,9 +974,7 @@ def blocker_numbers(timeline_items, today_nodes):
+         if event["kind"] in ("blocked_by_added", "blocked_by_removed"):
+             if event["repo"] == REPO:
+                 numbers.add(event["number"])
+-    for node in today_nodes:
+-        if _field(node, "repository", "nameWithOwner") == REPO:
+-            numbers.add(_field(node, "number"))
++    numbers.update(_today_blockers(today_nodes))
+     return sorted(numbers)
+ 
+ 
+@@ -1073,7 +1092,8 @@ def derive(raw, out):
+         raise CollectError("the saved read of the claim comments is not complete")
+     cutoff = cutoff_of(date)
+     try:
+-        authors = {_field(c, "id"): _field(c, "user", "login") for c in comments["items"]}
++        saved = [_comment(item) for item in comments["items"]]
++        authors = {comment["comment_id"]: comment["claimer"] for comment in saved}
+         claimers = [authors[claim["comment_id"]] for claim in claims]
+     except KeyError:
+         raise CollectError("a claim of the collection file is not in the saved comments") from None
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 9c9ba4487..dbf847204 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -1465,12 +1465,20 @@ def steady_clock(monkeypatch):
+ 
+ @pytest.fixture
+ def no_calls(monkeypatch):
+-    """Any start of a program fails the test."""
++    """Any start of a program fails the test.
++
++    The read function turns an error of its runner into a failed read, so the
++    starts are also counted and checked when the test ends.
++    """
++    started = []
+ 
+     def refuse(*args, **kwargs):
++        started.append(args)
+         raise AssertionError("a program was started: %r" % (args,))
+ 
+     monkeypatch.setattr(C().subprocess, "run", refuse)
++    yield started
++    assert started == []
+ 
+ 
+ def run(args):
+@@ -1562,6 +1570,15 @@ def test_t5_derive_writes_the_two_record_files_without_any_call(tmp_path, no_cal
+     assert prs[78]["mention_numbers"] == [12]
+     text = (out / "cases.jsonl").read_text()
+     assert "scored" not in text and "draw_order" not in text
++    assert no_calls == []
++
++
++def test_t5_the_call_guard_catches_a_read_that_starts_a_program(tmp_path, no_calls):
++    c = C()
++    read = c.read_github(tmp_path / "raw", "issue-1", c.rest(PREFIX + "issues/1", single=True))
++    assert read["state"] == "failed"
++    assert len(no_calls) == 1
++    no_calls.clear()
+ 
+ 
+ def test_t5_derive_gives_the_same_bytes_twice_and_for_another_write_order(

@@ -1,0 +1,76 @@
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+............................................................FFFFFFFFFFF  [100%]
+=================================== FAILURES ===================================
+________ test_t4_opened_closed_reopened_and_merged_gives_two_intervals _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1051: in test_t4_opened_closed_reopened_and_merged_gives_two_intervals
+    assert c.open_intervals("2026-11-20T00:00:00Z", events) == [
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_intervals'
+______ test_t4_opened_exactly_at_t_is_open_and_closed_exactly_at_t_is_not ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1062: in test_t4_opened_exactly_at_t_is_open_and_closed_exactly_at_t_is_not
+    assert c.open_at([[PR_T, None]], PR_T) is True
+           ^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_at'
+_________ test_t4_candidates_by_the_list_are_narrowed_by_the_intervals _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1090: in test_t4_candidates_by_the_list_are_narrowed_by_the_intervals
+    assert c.open_at_candidates(listed, PR_T) == [1, 3, 6]
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_at_candidates'
+_____________________________ test_t4_branch_rule ______________________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1102: in test_t4_branch_rule
+    assert c.branch_carries("ironbelly/issue-1456", 1456) is True
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'branch_carries'
+_____ test_t4_cross_references_keep_only_pull_requests_of_this_repository ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1126: in test_t4_cross_references_keep_only_pull_requests_of_this_repository
+    assert c.cross_references(timeline, 12) == [
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'cross_references'
+_______ test_t4_commit_after_t_is_left_out_and_one_exactly_at_t_is_used ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1153: in test_t4_commit_after_t_is_left_out_and_one_exactly_at_t_is_used
+    assert c.files_for_case(record(commits), PR_T) == (
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'files_for_case'
+__________________ test_t4_commit_with_two_parents_is_skipped __________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1165: in test_t4_commit_with_two_parents_is_skipped
+    assert c.files_for_case(record(commits), PR_T) == (["src/a.py"], "ok")
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'files_for_case'
+______ test_t4_pull_request_with_only_later_commits_is_lost_for_that_case ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1171: in test_t4_pull_request_with_only_later_commits_is_lost_for_that_case
+    assert c.files_for_case(record(commits), PR_T) == ([], "lost")
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'files_for_case'
+__________ test_t4_only_a_merge_commit_before_t_is_lost_for_that_case __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1187: in test_t4_only_a_merge_commit_before_t_is_lost_for_that_case
+    assert c.files_for_case(record(commits), PR_T) == ([], "lost")
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'files_for_case'
+____________________ test_t4_files_state_of_a_round_2_read _____________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1194: in test_t4_files_state_of_a_round_2_read
+    assert c.files_state(ok, 2, 2, [ok, ok]) == "ok"
+           ^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'files_state'
+____________________________ test_t4_presumed_good _____________________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1216: in test_t4_presumed_good
+    assert good(own("2026-12-02T00:00:00Z", "2026-12-04T00:00:00Z")) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1214: in good
+    return c.presumed_good(12, PR_T, cutoff, list(prs))
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'presumed_good'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_opened_closed_reopened_and_merged_gives_two_intervals
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_opened_exactly_at_t_is_open_and_closed_exactly_at_t_is_not
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_candidates_by_the_list_are_narrowed_by_the_intervals
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_branch_rule
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_cross_references_keep_only_pull_requests_of_this_repository
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_commit_after_t_is_left_out_and_one_exactly_at_t_is_used
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_commit_with_two_parents_is_skipped
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_pull_request_with_only_later_commits_is_lost_for_that_case
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_only_a_merge_commit_before_t_is_lost_for_that_case
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_files_state_of_a_round_2_read
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t4_presumed_good
+11 failed, 204 passed in 6.82s
+rc=1

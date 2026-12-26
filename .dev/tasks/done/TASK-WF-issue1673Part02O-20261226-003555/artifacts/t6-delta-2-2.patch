@@ -1,0 +1,121 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 94671ba52..9f8b09037 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -375,6 +375,7 @@ def _event(raw):
+     """One timeline event, its reply fields read here and nowhere else.
+ 
+     None for a kind that is not used: such an event may lack ``created_at``.
++    A comment is shown to readers with its date and its words, so it needs both.
+     """
+     fields = _event_fields(raw)
+ 
+@@ -384,6 +385,9 @@ def _event(raw):
+         return fields[name]
+ 
+     kind = need("kind")
++    if kind == "commented":
++        need("at")
++        need("body")
+     if kind not in _USED_KINDS:
+         return None
+     event = {"kind": kind, "at": parse_time(fields["at"])}
+@@ -1069,10 +1073,16 @@ def _timeline_block(read, failed, cutoff):
+     if failed:
+         lines.append("This read counts as failed: an event below may be incomplete.")
+     for shown in map(_event_fields, read["items"]):
++        comment = shown["kind"] == "commented"
++        if comment and shown["at"] is None:
++            # its date is unknown, so its words are not shown
++            lines.append("- A comment without a date: %s" % MISSING)
+         if not _until(shown["at"], cutoff):
+             continue  # dated after the cutoff, or not dated at all
+         lines.append(_event_line(shown))
+-        if shown["kind"] == "commented":
++        if comment and shown["body"] is None:
++            lines.append("    The words of this comment: %s" % MISSING)
++        elif comment:
+             lines.extend(_quoted(shown["body"]))
+     return lines or ["No event at or before the cutoff."]
+ 
+@@ -1114,6 +1124,10 @@ def _pull_block(issue, record, text, cutoff):
+         "Created: %s" % record["created"],
+         "State at the cutoff: %s" % _state_at(record, cutoff),
+     ]
++    for start, end in record["open_intervals"] or []:
++        if _until(start, cutoff):  # a later reopening or close is not shown
++            shut = end is not None and _until(end, cutoff)
++            lines.append("Open from %s %s" % (start, "to %s" % end if shut else "on"))
+     if text is None:
+         lines.append("Text of pull request #%d: %s" % (number, MISSING))
+     else:
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 90bd5a33a..d5b8c5bfd 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -1991,3 +1991,65 @@ def test_t6_a_claimed_pull_request_is_no_failed_issue_read(tmp_path):
+     two = blocks(case_text(out, 13))[2]
+     assert "A claimed pull request" in two and "its text" in two
+     assert "This read is missing." not in two
++
++
++def test_t6_block_4_shows_each_close_and_reopening_up_to_the_cutoff(tmp_path):
++    w = basic_world()
++    # closed before T (2026-12-01), reopened after T, closed again, reopened after the cutoff
++    w.add_pull(83, "issue-12-again", "2026-11-20T00:00:00Z", events=[
++        ev("closed", "2026-11-25T00:00:00Z"),
++        ev("reopened", "2026-12-05T00:00:00Z"),
++        ev("closed", "2026-12-10T00:00:00Z"),
++        ev("reopened", AFTER),
++    ])
++    w.add_pull(84, "issue-12-once", "2026-11-21T00:00:00Z", events=[
++        ev("closed", "2026-11-26T00:00:00Z"),
++        ev("reopened", "2026-12-06T00:00:00Z"),
++    ])
++    w.related += [83, 84]
++    out, code = read_cases(tmp_path, w)
++    assert code == 0
++    text = case_text(out, 12)
++    four = blocks(text)[4]
++    again = four[four.index("Pull request #83"):].split("\n\n")[0].splitlines()
++    assert "Open from 2026-11-20T00:00:00Z to 2026-11-25T00:00:00Z" in again
++    assert "Open from 2026-12-05T00:00:00Z to 2026-12-10T00:00:00Z" in again
++    assert "State at the cutoff: closed at 2026-12-10T00:00:00Z" in again
++    assert sum(line.startswith("Open from") for line in again) == 2
++    assert "2026-12-26" not in text
++    once = four[four.index("Pull request #84"):].split("\n\n")[0].splitlines()
++    assert "Open from 2026-11-21T00:00:00Z to 2026-11-26T00:00:00Z" in once
++    assert "Open from 2026-12-06T00:00:00Z on" in once
++    assert "State at the cutoff: open" in once
++
++
++def test_t6_a_comment_without_its_date_or_words_makes_the_timeline_a_failed_read(tmp_path):
++    for lacking, shown in (
++        ("created_at", "- A comment without a date: This read is missing."),
++        ("body", "    The words of this comment: This read is missing."),
++    ):
++        w = basic_world()
++        comment = ev("commented", "2026-12-02T00:00:00Z", body="kept words",
++                     actor={"login": "ann"})
++        del comment[lacking]
++        w.timelines[12].append(comment)
++        out, code = read_cases(tmp_path, w, name=lacking)
++        assert code == 0
++        case = by(lines(out / "cases.jsonl"), "issue")[12]
++        assert "timeline" in case["read_failed"]
++        three = blocks(case_text(out, 12))[3]
++        assert three.splitlines()[0].startswith("This read counts as failed")
++        assert shown in three.splitlines()
++        assert "(empty)" not in three
++        # words whose date is unknown are never shown
++        assert "kept words" not in three
++    # another kind of event may still lack its creation time
++    w = basic_world()
++    w.timelines[12] += [
++        {"event": "subscribed"},
++        ev("commented", "2026-12-02T00:00:00Z", body="", actor={"login": "ann"}),
++    ]
++    out, code = read_cases(tmp_path, w, name="other")
++    assert code == 0
++    assert "timeline" not in by(lines(out / "cases.jsonl"), "issue")[12]["read_failed"]
++    assert "    (empty)" in blocks(case_text(out, 12))[3].splitlines()

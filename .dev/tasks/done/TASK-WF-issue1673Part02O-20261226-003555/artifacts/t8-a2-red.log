@@ -1,0 +1,28 @@
+........................................................................ [ 27%]
+........................................................................ [ 55%]
+........................................................................ [ 83%]
+..........................................FF                             [100%]
+=================================== FAILURES ===================================
+____ test_t8_a_commit_added_between_the_rounds_is_counted_by_a_round_2_read ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2831: in test_t8_a_commit_added_between_the_rounds_is_counted_by_a_round_2_read
+    assert record["files_state"] == "ok"
+E   AssertionError: assert 'unreadable' == 'ok'
+E     
+E     - ok
+E     + unreadable
+----------------------------- Captured stdout call -----------------------------
+labels to remove and read again:
+none changed
+_____________ test_t8_round2_and_derive_agree_on_what_round_1_read _____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2854: in test_t8_round2_and_derive_agree_on_what_round_1_read
+    assert "pull-90" in w.names and "timeline-90" in w.names
+E   AssertionError: assert ('pull-90' in ['commits-77', 'commit-aa11aa11', 'commit-bb22bb22', 'files-77', 'commits-78', 'files-78', ...])
+E    +  where ['commits-77', 'commit-aa11aa11', 'commit-bb22bb22', 'files-77', 'commits-78', 'files-78', ...] = <test_collect.World object at 0x78e90940fdd0>.names
+----------------------------- Captured stdout call -----------------------------
+labels to remove and read again:
+none changed
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t8_a_commit_added_between_the_rounds_is_counted_by_a_round_2_read
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t8_round2_and_derive_agree_on_what_round_1_read
+2 failed, 258 passed in 10.62s
+rc=1
