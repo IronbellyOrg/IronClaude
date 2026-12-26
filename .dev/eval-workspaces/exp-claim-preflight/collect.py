@@ -36,6 +36,8 @@ CLAIM_MARKER = "<!-- sc:issue:claim -->"
 
 PAGE_SIZE = 100
 PAGE_LIMIT = 50
+# The comment list of round 1 alone: 8,173 comments on 2026-12-26, and it only grows.
+COMMENT_PAGES = 200
 
 # The only GraphQL texts the collector may send. A request is compared with
 # these as a whole string.
@@ -1178,11 +1180,12 @@ def _saved_text(raw, name):
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
-def reader_case(raw, case, issue_text, related, list_ok, cutoff, texts):
+def reader_case(raw, case, issue_text, related, list_ok, cutoff, texts, landed):
     """The text of one reader case file: the eight blocks of part 8.4, in order.
 
     ``issue_text`` is the issue's (title, body) or None; ``related`` holds one
-    (record, text) pair per related pull request of round 1.
+    (record, text) pair per related pull request of round 1; ``landed`` is the
+    parsed saved commit list of integration, or None when that file is missing.
     """
     number = case["issue"]
     raw = Path(raw)
@@ -1239,14 +1242,13 @@ def reader_case(raw, case, issue_text, related, list_ok, cutoff, texts):
         names = sorted(name for name in names if branch_carries(name, number))
         lines += ["- %s" % name for name in names] or ["None."]
     lines += ["", "## Block 6: the commits on integration whose message carries #%d" % number]
-    commits = _saved_text(raw, COMMITS_FILE)
-    if commits is None:
+    if landed is None:
         lines += ["The saved commit list is missing."]
     else:
         carries = re.compile(r"#%d(?!\d)" % number)
         found = sorted(
             (c["at"], c["sha"], (c["message"].strip().splitlines() or [""])[0])
-            for c in integration_commits(commits)
+            for c in landed
             if carries.search(c["message"]) and _until(c["at"], cutoff)
         )
         for at, sha, first in found:
@@ -1545,7 +1547,8 @@ def _reported_commits(raw, key):
 def saved_commits(raw, prefix, number):
     """(commits or None, state of the list read, states of the per-commit file reads).
 
-    Reads saved files only; ``prefix`` is ``round2-`` or ``trial-``.
+    Reads saved files only; ``prefix`` is ``round2-`` or ``trial-``. The states
+    leave out merge commits: their files are never used (part 2.5 of the plan).
     """
     listed = load_read(raw, "%spr-%d-commits" % (prefix, number))
     commits, states = [], []
@@ -1553,7 +1556,8 @@ def saved_commits(raw, prefix, number):
         for item in listed["items"] or []:
             commit = _listed_commit(item)
             files = load_read(raw, "%scommit-%s" % (prefix, commit["sha"]))
-            states.append(files["state"])
+            if len(commit["parents"]) <= 1:
+                states.append(files["state"])
             commit["files"] = sorted(_file_name(entry) for entry in files["items"] or [])
             commits.append(commit)
     except ReplyFieldMissing:
@@ -1673,10 +1677,12 @@ def derive(raw, out, plan=None):
     # Reader case files use the round 1 reads only, so round 2 never changes them.
     folder = raw / READER_DIR
     folder.mkdir(exist_ok=True)
+    commits = _saved_text(raw, COMMITS_FILE)  # the same list for every case: parsed once
+    landed = None if commits is None else integration_commits(commits)
     for case in cases:
         shown = [(records[p], pull_texts[p]) for p in sorted(related[case["issue"]])]
         text = reader_case(
-            raw, case, issue_texts[case["issue"]], shown, list_ok, cutoff, texts
+            raw, case, issue_texts[case["issue"]], shown, list_ok, cutoff, texts, landed
         )
         (folder / ("%d.md" % case["issue"])).write_text(text, encoding="utf-8")
     write_raw_hashes(raw, out)
@@ -1740,7 +1746,8 @@ def _clear_marks(out):
 def _find_claims(raw, cutoff):
     """Read the comments that may hold the claim marker; the first claims, by issue number."""
     window = {"since": START_DATE + "T00:00:00Z", "sort": "created", "direction": "asc"}
-    read_github(raw, "claim-comments", rest(REST_PREFIX + "issues/comments", window))
+    request = rest(REST_PREFIX + "issues/comments", window)
+    read_github(raw, "claim-comments", request, page_limit=COMMENT_PAGES)
     comments = load_read(raw, "claim-comments")
     if not _ok(comments):
         raise CollectError("the list of comments could not be read completely")

@@ -66,3 +66,11 @@ The frozen plan is `.dev/eval-workspaces/exp-claim-preflight/plan.md`. It is not
 - The gap: the layout line does not name the author, although the worked histories show it and the label questions need it.
 - What the code does: `_pull_block` in `collect.py` prints one line `Author: <login>` before the title of each related pull request whose read succeeded, taken from the pull request read of round 1. A deleted account gives `Author: unknown` and is not a failed read. The author is not a field of a `prs.jsonl` line (part 8.2 fixes those fields). The test `test_t6_block_4_names_the_author_of_a_related_pull_request` holds this.
 - What is left out: the login is the one GitHub gives on the collection date; an account renamed since the claim is not handled. How GitHub reports the author of a pull request opened by an app is proven on real replies in part 03.
+
+## Review of pull request 1923: a failed file read of a merge commit
+
+- Found: 2026-12-26, by a reviewer of pull request 1923 (the automatic review after the fourth round).
+- What the plan says: part 2.5 (`.dev/eval-workspaces/exp-claim-preflight/plan.md:109`) says "Commits with more than one parent (merge commits) are skipped." Part 8.2 (`.dev/eval-workspaces/exp-claim-preflight/plan.md:317`) says `files_state` is `unreadable` when "a read failed or a list could not be shown complete".
+- The gap: the plan does not say whether a failed file read of a commit that is skipped anyway makes the whole pull request unreadable. Read word for word, line 317 says yes; then a fact the replay never uses can add a hold.
+- What the code does: `saved_commits` in `collect.py` leaves the file-read state of a merge commit out of the states that `files_state` tests, so only commits whose files can be used decide. The commit list itself and the number of commits GitHub reports are still tested with every commit, merge commits included. The test `test_t8_a_failed_file_read_of_a_merge_commit_leaves_the_list_readable` holds this. The same rule now applies to the line `trial-unmerged` prints.
+- What is left out: the collector still asks GitHub for the files of a merge commit and saves the reply. A `prs.jsonl` line can therefore hold a merge commit with an empty or short `files` list; no rule reads it.

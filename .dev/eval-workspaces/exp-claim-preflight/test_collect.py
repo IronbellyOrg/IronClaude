@@ -595,9 +595,10 @@ HTML_KINDS = [
 
 def disagreements(alphabet):
     """Bodies on which is_claim_comment and an independent Markdown parser differ."""
-    from markdown_it import MarkdownIt
+    # the project does not declare this package (it arrives with rich): skip, never an import error
+    markdown = pytest.importorskip("markdown_it")
 
-    parser, c, wrong = MarkdownIt("commonmark"), C(), []
+    parser, c, wrong = markdown.MarkdownIt("commonmark"), C(), []
     for count in range(4):
         for lines in itertools.product(alphabet, repeat=count):
             for pad in ("", "  ", "    "):
@@ -628,7 +629,7 @@ def test_t2_each_raw_html_block_kind_agrees_with_that_parser(opener, closer):
 
 
 def test_t2_every_html_block_name_may_follow_a_paragraph():
-    from markdown_it.common.html_blocks import block_names
+    block_names = pytest.importorskip("markdown_it.common.html_blocks").block_names
 
     c = C()
     for name in [*block_names, "pre", "script", "style", "textarea"]:
@@ -2460,6 +2461,38 @@ def test_t7_cut_off_claim_comment_list_stops_round1(tmp_path, monkeypatch):
     assert not (out / "cases.jsonl").exists()
 
 
+def test_t7_a_claim_comment_list_of_more_than_50_pages_is_read_complete(tmp_path, monkeypatch):
+    c = C()
+    assert c.PAGE_LIMIT == 50 and c.COMMENT_PAGES == 200
+    w = three_world()
+    count = c.PAGE_LIMIT * c.PAGE_SIZE + 5  # 51 pages
+    notes = [comment(100000 + i, 900, "2026-11-10T00:00:00Z", body="a note") for i in range(count)]
+    w.comments = notes + w.comments
+    stand_ins(monkeypatch, w)
+    out = tmp_path / "a"
+    assert round1(out) == 0
+    read = c.load_read(out / "raw", "claim-comments")
+    assert read["state"] == "complete" and len(read["items"]) == len(w.comments)
+    assert sorted(cases_of(out)) == [12, 13, 14]
+
+
+def test_t7_a_claim_comment_list_above_its_own_limit_still_stops_round1(tmp_path, monkeypatch):
+    c = C()
+    monkeypatch.setattr(c, "COMMENT_PAGES", 2)
+    w = three_world()
+    notes = [
+        comment(100000 + i, 900, "2026-11-10T00:00:00Z", body="a note")
+        for i in range(2 * c.PAGE_SIZE)
+    ]
+    w.comments = notes + w.comments  # a third page exists
+    stand_ins(monkeypatch, w, module=c)
+    out = tmp_path / "a"
+    assert round1(out, module=c) == 1
+    read = c.load_read(out / "raw", "claim-comments")
+    assert (read["state"], read["reason"]) == ("incomplete", "page_limit")
+    assert not (out / "cases.jsonl").exists()
+
+
 def test_t7_list_of_all_pull_requests_holds_unnamed_ones_and_flags_when_cut(
     tmp_path, monkeypatch
 ):
@@ -2994,6 +3027,29 @@ def test_t8_live_file_list_is_only_timed_and_failed_reads_are_told(
     assert cases[12]["read_failed"] == ["pr_list"] and cases[13]["read_failed"] == ["pr_list"]
     assert cases[14]["read_failed"] == []
     assert 90 in by(lines(out / "prs.jsonl"), "pr")
+
+
+def test_t8_a_failed_file_read_of_a_merge_commit_leaves_the_list_readable(tmp_path, monkeypatch):
+    c = C()
+    w = two_round_world()
+    merge = rest_commit("ff66ff66", "2026-11-30T00:00:00Z", parents=("aa11aa11", "00aa00aa"))
+    w.commits[77].append(merge)
+    w.pull_nodes[77]["commits"]["totalCount"] = 3
+    w.fail = {"commit-ff66ff66"}
+    w, out = after_round1(tmp_path, monkeypatch, w)
+    assert command("round2", out) == 0
+    assert c.load_read(out / "raw", "round2-commit-ff66ff66")["state"] == "failed"
+    record = by(lines(out / "prs.jsonl"), "pr")[77]
+    assert record["files_state"] == "ok"
+    assert [x["sha"] for x in record["commits"]] == ["aa11aa11", "bb22bb22", "ff66ff66"]
+    # the merge commit is skipped, the other commit dated at or before T is used
+    assert c.files_for_case(record, cases_of(out)[12]["t"]) == (["docs/x.md", "src/a/b.py"], "ok")
+    # the commit count is still checked: a merge commit missing from the list is unreadable
+    w = two_round_world()
+    w.pull_nodes[77]["commits"]["totalCount"] = 3
+    w, out = after_round1(tmp_path, monkeypatch, w, name="b")
+    assert command("round2", out) == 0
+    assert by(lines(out / "prs.jsonl"), "pr")[77]["files_state"] == "unreadable"
 
 
 def test_t8_every_call_of_round2_and_of_the_trial_is_a_read_of_this_repository(
