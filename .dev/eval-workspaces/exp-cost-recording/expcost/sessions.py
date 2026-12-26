@@ -267,6 +267,32 @@ def _uses(command, name):
     )
 
 
+_HEREDOC = re.compile(
+    r"(?m)^(?P<head>.*?<<-?[ \t]*(?P<quote>[\"']?)(?P<tag>\w+)(?P=quote).*)\n(?P<body>(?s:.*?))^[ \t]*(?P=tag)[ \t]*$"
+)
+
+
+def _executed(command):
+    """The command with the body of every heredoc it only stores in another file blanked out (same length).
+
+    Stored: the opening line holds `cat` or `tee`, every file it writes is not a task record, and nothing after the
+    heredoc in the same command runs that file. A heredoc fed to a shell or written to the record itself is kept.
+    """
+    def blank(match):
+        head, body = match.group("head"), match.group("body")
+        targets = [_unquote(target) for target in _REDIRECT.findall(head)]
+        targets += [_unquote(word) for tee in _TEE.finditer(head) for word in re.findall(_WORD, tee.group(1))]
+        targets = [target for target in targets if not target.startswith("-")]
+        if (
+            not re.search(r"(?<![\w./-])(?:cat|tee)(?![\w./-])", head) or not targets
+            or any(target.endswith("progress.md") or _uses(command[match.end():], target) for target in targets)
+        ):
+            return match.group(0)
+        return head + "\n" + re.sub(r"[^\n]", " ", body) + match.group(0)[len(head) + 1 + len(body):]
+
+    return _HEREDOC.sub(blank, command)
+
+
 def _text(tool_input, key):
     value = tool_input.get(key)
     return value if isinstance(value, str) else ""
@@ -285,7 +311,7 @@ def _derive(tool, tool_input, cwd, named_files=""):
             pattern.search(part) for part in _PART.split(command) for pattern in CLIENT_START_PATTERNS
         )
         command += named_files
-        write = _bash_write(command)
+        write = _bash_write(_executed(command))
         if write:
             position, target = write
             derived["record_path"] = _resolve(target, command[:position], cwd)

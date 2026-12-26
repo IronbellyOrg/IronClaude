@@ -396,3 +396,28 @@ def test_a_written_file_only_printed_beside_a_record_write_is_not_counted(tmp_pa
     command = "cat /tmp/w.sh" + joiner + WRITES_T1.strip()
     call = after_write(tmp_path, SCRIPT, WRITES_T1, command)
     assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
+
+
+STORES_T1 = "cat > /tmp/w.sh <<'EOF'\n" + WRITES_T1 + "EOF"
+
+
+@pytest.mark.parametrize("command", [
+    STORES_T1,
+    STORES_T1 + "\nchmod +x /tmp/w.sh",
+    "cat <<EOF > /tmp/w.sh\n" + WRITES_T1 + "EOF",
+    "tee /tmp/w.sh <<-'END'\n\t" + WRITES_T1 + "\tEND",
+])
+def test_a_heredoc_that_only_stores_a_script_is_not_a_record_write(tmp_path, command):
+    """Review of pull request 1942: creating a script with a heredoc does not run the record append inside it."""
+    call = bash(tmp_path, command)
+    assert call["record_path"] is None and call["record_lines"] == []
+
+
+@pytest.mark.parametrize("command", [
+    STORES_T1 + "\nbash /tmp/w.sh",
+    "bash <<'EOF'\n" + WRITES_T1 + "EOF",
+    "cat <<'EOF' | bash\n" + WRITES_T1 + "EOF",
+])
+def test_a_heredoc_that_is_run_still_writes_the_record(tmp_path, command):
+    call = bash(tmp_path, command)
+    assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
