@@ -109,6 +109,7 @@ def test_planned_cases_ignore_an_entry_for_a_pilot_case():
     {**CASES, "pilot": 5},
     {**CASES, "scored": [["P00/T1"], *CASES["scored"][1:]]},
     {**CASES, "replaced": None},
+    {**CASES, "scored": [True, *CASES["scored"][1:]]},  # true would stand for the case 1
     replaced(("P03/T1", "R1/T1"), reserve=7),
 ])
 def test_planned_cases_refuse_a_wrong_case_file(cases):
