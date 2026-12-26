@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `init-lite --scaffold` refuses links into `.claude/`, the codegraph step reuses its own download, and kept agents and templates that differ are named (issue 1766, part 07)
+
+- `superclaude init-lite --scaffold` now refuses, with exit code 1 and before it writes anything, when the way to a scaffold file's folder passes through the project's `.claude/` folder (or the folder it links to) by a link, or the file finally points at `CLAUDE.md`, `.mcp.json` or a file under `.claude/`. It also refuses, with `--force` too, when a scaffold file resolves to, or inside, the place a link found under `.claude/` points at, and when a step of the way, `.claude/` or a folder under it cannot be read, or the links form a loop. A link's own target is not searched for further links. On a disk that ignores letter case, a link that spells `.claude` in other letter case was not tried and may not be refused.
+- The codegraph step of the installer reuses the version folder it installed earlier when the program in it prints the pinned version, instead of downloading it again; a copy that prints another version is still downloaded again.
+- A plain `superclaude install` now names the kept agents and templates that differ from the shipped files, as it already did for core files and commands.
+
 ### Fixed: `update`, `install --list` and `doctor` no longer crash or read the wrong folder (issue 1766, part 06)
 
 - A step of `superclaude update` that fails on a file-system error (for example a read-only folder) is now reported as failed; the other steps still run and the command ends with exit code 1 instead of a traceback. `superclaude install-skill` reports such a failure the same way.

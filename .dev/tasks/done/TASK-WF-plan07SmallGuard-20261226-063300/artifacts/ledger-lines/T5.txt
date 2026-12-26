@@ -1,0 +1,1 @@
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2 evidence=T5.AC1@CHANGELOG.md:7,T5.AC2@CHANGELOG.md:9,notes@./artifacts/retries/T5/notes.md:1-2 extras=lint:skip,typecheck:skip,test:skip files=CHANGELOG.md

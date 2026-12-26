@@ -1,0 +1,263 @@
+# Provenance: This document was produced by /sc:adversarial
+# Base: reviewer-1-card (persona analyzer)
+# Merge date: 2026-12-26
+# Nobody ran a test or the proposed helper: every pass and fail prediction in the fixes comes from reading the code.
+merge_method: "adversarial"
+verdict: "FAIL"
+convergence_score: 1.0
+base_variant: "reviewer-1-card"
+source_cards:
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+merged_findings:
+  # Source: reviewer-1-card F1 (base), probe items INV-001, INV-002 and INV-007, per Change 1
+  - id: "B1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F1", "invariant-probe INV-001", "invariant-probe INV-002", "invariant-probe INV-007"]
+    severity: "blocking"
+    blocking: true
+    claim: "The scaffold check can still let a write into `.claude/` through. `superclaude init-lite --scaffold`, with `--force` or when the entry is a broken link, replaces an entry inside the project's `.claude/`."
+    citations:
+      # reviewer-1-card F1
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 64, line_end: 67}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 124, line_end: 124}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md", line_start: 15, line_end: 15}
+    disposition:
+      status: "kept"
+      reason: "Only the base card raised it (C-001, 95%), conceded by the Variant 2 advocate in both rounds. `init_lite.py` line 206 resolves the whole target path, line 233 replaces the last entry itself, and lines 276-278 write over an existing file under `--force`. The base card's own fix (the same check on `path.parent`) closes one of two layouts; the second rebuttal's helper closes both (judge's choice). Round 3, both advocates: the test cases must hold a chain of two relative links (INV-001), an existing user file under `--force` (INV-002) and folders in the record (INV-007), or a wrong build passes."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Safety)"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 64: a scaffold target is refused when `_is_protected_context_path` is true for it, or when a new private helper `_leads_into_claude(root, target.parent)` is true. The helper sits beside the unchanged `_is_protected_context_path`, follows the folder path one link at a time (absolute and relative links, `..` parts, at most 40 links, a loop is refused) and returns true as soon as a path on the way lies under `root/.claude`, so a path that enters `.claude/` is refused even when a later link leads out again. The helper's code is in `round2-variant-2.md` (section "C-001"); it is untested and the plan must say so.
+        - Plan line 38: the test has four cases, all from `_make_project(tmp_path)`. "project-guidance": `.dev/superclaude/project-guidance` is a link to `.claude/skills`. "refs": `project-guidance/` is a real folder and `refs` in it links to `.claude/skills`. "entry-link": `project-guidance/` is real, `refs` links to `.claude/skills/x`, and `.claude/skills/x/README.md` is a link to the missing `tmp_path / "missing.md"`. "linked-skill": `project-guidance` is the relative link `../alias`, `.dev/alias` is the relative link `../.claude/skills/x`, `.claude/skills/x` links to `tmp_path / "shared-x"`, `shared-x/SKILL.md` holds user text, and the run adds `--force`. Each case records every path under `.claude/`, folders included, with the bytes of each file (`None` for anything else; follow no link out), then runs the command. It asserts: exit code 1; the output holds `Refusing to write` and `are read-only`; the record is unchanged; no output line starts with `Scaffold: `; `.dev/superclaude/context-audit.md` does not exist (Change 4). The first three cases also assert that neither `SKILL.md` nor `refs/README.md` exists under `project-guidance`; "entry-link" that `README.md` is still a link; "linked-skill" instead that `shared-x` holds only `SKILL.md`, with the same bytes.
+        - Plan lines 53 and 72: "both cases" becomes "all four cases". Plan line 54: "the five failing cases" becomes "the seven failing cases".
+        - Plan lines 15, 28 and 124 (Goal, Constraints, changelog bullet): state the limit: a link that points straight at a folder outside `.claude/`, which a link inside `.claude/` also points to, is not checked.
+  # Source: reviewer-1-card F2 (base), probe item INV-004, per Change 2
+  - id: "B2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F2", "invariant-probe INV-004"]
+    severity: "blocking"
+    blocking: true
+    claim: "The reuse test cannot fail for the links and the complete mark. The test of plan line 42, which Task 3's acceptance rests on, passes on a reuse path that sets no link, writes no pointer and marks nothing, against source line 26."
+    citations:
+      # reviewer-1-card F2
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 42, line_end: 43}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md", line_start: 26, line_end: 26}
+    disposition:
+      status: "kept"
+      reason: "Only the base card raised it (C-002, 95%). The first install already sets `current` and `complete` (codegraph installer lines 351-353). Second rebuttal: the pointer file is also unchecked. Round 3, both advocates: the command link `~/.local/bin/codegraph` is the user's in every call, so no call shows it is set again (INV-004); that call must be the last, because discovery returns early once the link is good (lines 273-278)."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: null
+      recommended_fix: |-
+        Replace the text of plan line 42 after "a first `cg.acquire(run)` succeeds with one download." with: "Then delete `~/.codegraph/current` and `cg.pointer_path()`, and rewrite the receipt with `complete` false and `fresh` false. A second `cg.acquire(run)` succeeds; `len(urls)` is still 1; the returned launcher is `(vdir(box.home) / "bin/codegraph").resolve()`; the user's link still points at the other stub; `complete` and `fresh` are true in the receipt; `current` points at the version folder again; the pointer file holds the launcher path. A third call with nothing changed leaves `fresh` true. Last, set `fresh` false in the receipt, delete `~/.local/bin/codegraph` and call a fourth time: `len(urls)` is still 1, `fresh` is still false, and that link points at the version folder's `bin/codegraph`. Keep this order: once that link exists, a later call never reaches the reuse path." (The `fresh` parts belong to Change 5.)
+  # Source: reviewer-1-card F3 (base), probe item INV-003, per Change 3
+  - id: "B3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F3", "invariant-probe INV-003"]
+    severity: "blocking"
+    blocking: true
+    claim: "The names under the new note are untested: a build that names nothing, or every skipped file, passes, against plan line 15. Plan line 110 offers the guard test as proof that unchanged files are not named, and the guard edits no file."
+    citations:
+      # reviewer-1-card F3
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 47, line_end: 49}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 110, line_end: 110}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md", line_start: 27, line_end: 29}
+    disposition:
+      status: "kept"
+      reason: "Only the base card raised it (C-003, 95%). No check reads the names (`tests/cli/test_install_keep.py` lines 432-434 look only for the header words). Round 3: with one edited file a build that names only the first differing file still passes, so two files are edited (INV-003). The count text is the second advocate's, which cannot match 12."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 47, add: "In `test_plain_install_keeps_the_edit_and_makes_no_backup`, set `other = row.victims(target)[-1]` and call `_edit(other)` before the plain install. When `row.kept_note`, also assert (with `from itertools import takewhile`): `after = message.split("differ from this version", 1)[1].splitlines()[1:]`, `list(takewhile(lambda line: line.startswith("   - "), after)) == [f"   - {row.key(f, target)}" for f in (victim, other)]`, and `"  2 kept " in message`."
+        - Plan line 49: "Nothing else in the file changes." becomes "The only other changes are that second edit, those assertions, their import and the home fixture of the Constraints section."
+        - Plan line 110: "A kept file that equals the shipped one is not named: the list under the note holds exactly the two edited files in all three rows, the count says 2, and the three cases of `test_plain_install_of_unedited_files_prints_no_note` pass."
+  # Source: reviewer-1-card F4 (base), first-pass card F1 and extra point E-1, per Change 4
+  - id: "B4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F4", "first-pass card F1", "extra point E-1"]
+    severity: "blocking"
+    blocking: true
+    claim: "Nothing checks that the report file is absent after a refusal. Plan line 73 requires \"no report file\", but a build that writes the report first and refuses inside the scaffold step passes everything, against source line 25."
+    citations:
+      # reviewer-1-card F4
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 38, line_end: 38}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 73, line_end: 74}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md", line_start: 25, line_end: 25}
+    disposition:
+      status: "kept"
+      reason: "The first-pass card F1 and extra point E-1 are the same defect; counted once (C-004). Neither the test nor the by-hand listing looks for the report file. The base card's sentence that the review rule names such a check is dropped (no such wording; conceded)."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: "first-pass card F1"
+      recommended_fix: |-
+        Plan line 38: the test asserts that `.dev/superclaude/context-audit.md` does not exist (in the wording of Change 1). Plan line 69: "A listing of the files under the scratch project's `.claude/` and `.dev/superclaude/` before and after the run is added to the summary." Plan line 74: the by-hand summary shows the same file lists under both folders before and after.
+  # Source: reviewer-1-card F5 (base), probe item INV-005, per Change 5
+  - id: "B5"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F5", "invariant-probe INV-005"]
+    severity: "blocking"
+    blocking: true
+    claim: "Plan line 86 states that the receipt's `fresh` value is left as it is on reuse. Following it deletes the previous version in the same run after an upgrade that stopped before its last receipt write."
+    citations:
+      # reviewer-1-card F5
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 86, line_end: 86}
+    disposition:
+      status: "raised"
+      reason: "Raised from Medium by both Round 2 advocates (C-005). The behaviour is stated in the plan and following it deletes the previous version (codegraph installer lines 343 and 375-380). The window is narrow: it needs a run that stopped before the command link moved, or a link the user owns (conceded by the base card's advocate)."
+      blocking_flag_correct: false
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: null
+      recommended_fix: |-
+        Plan line 86, last sentence: "When the receipt as read was not `complete` (an earlier run stopped part way), `fresh` is set to true, so the previous version is kept one more run, as after a download; otherwise `fresh` is left as it is." The test of Change 2 checks all three: not complete gives true, a true mark stays true, a false mark stays false.
+  # Source: reviewer-2-card F3, per Change 6
+  - id: "B6"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+    sources: ["reviewer-2-card F3"]
+    severity: "blocking"
+    blocking: true
+    claim: "The criterion of plan line 52, that no test reads or writes outside `tmp_path`, cannot be met. The kept-file tests run the real installers, which read the shipped package files, and an existing test reads repository files."
+    citations:
+      # reviewer-2-card F3
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 45, line_end: 54}
+    disposition:
+      status: "added"
+      reason: "Only reviewer-2-card raised it (C-009); conceded by the base card's advocate. The shipped package files are read at `src/superclaude/cli/install_agents.py` lines 31-39 and 70-71."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: null
+      recommended_fix: |-
+        Plan line 52: "no test writes outside `tmp_path` or reads the user's real home folder (reading shipped package files and repository files is allowed), and none uses the network."
+  # Source: reviewer-1-card F6, reviewer-2-card F2 and first-pass card F2, per Change 7
+  - id: "M1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F6", "reviewer-2-card F2", "first-pass card F2"]
+    severity: "medium"
+    blocking: false
+    claim: "The by-hand check uses an empty temporary home. Source lines 69-74 name the seeded throwaway home for by-hand checks."
+    citations:
+      # reviewer-1-card F6
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 69, line_end: 69}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md", line_start: 69, line_end: 74}
+      # reviewer-2-card F2
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 22, line_end: 22}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 69, line_end: 74}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md", line_start: 69, line_end: 74}
+    disposition:
+      status: "raised"
+      reason: "A Note in the base card and Blocking (Missing) in reviewer-2-card; one defect, counted once. Medium (C-006 and X-001, 90%): init_lite reads no home folder, so no result changes. The flag value false is about reviewer-2-card's blocking flag."
+      blocking_flag_correct: false
+      grade_after_debate: "Medium"
+      merged_with: "reviewer-2-card F2"
+      recommended_fix: |-
+        Plan line 69: the by-hand command's `HOME` is the seeded throwaway home of source lines 69-74 (with its `settings.json` and `hooks/mine.sh`), made before the run; the command prefix of plan line 22 keeps its other parts.
+  # Source: reviewer-2-card F1, per Change 8
+  - id: "M2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+    sources: ["reviewer-2-card F1"]
+    severity: "medium"
+    blocking: false
+    claim: "The test commands set one temporary home for the whole run, not one per test. Source line 61 asks for a home under each test's temporary folder."
+    citations:
+      # reviewer-2-card F1
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 22, line_end: 22}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 34, line_end: 49}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md", line_start: 61, line_end: 61}
+    disposition:
+      status: "lowered"
+      reason: "Blocking (Missing) in reviewer-2-card; Medium after the debate (C-008, 88%). The installers read the home only when no target is given and the tests pass targets, so no real home is touched. The fault-finder checked the fixture against the existing tests of both files and `tests/conftest.py`."
+      blocking_flag_correct: false
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: |-
+        Plan line 22: "Every test uses a home under pytest's `tmp_path`" names how: `tests/cli/test_install_codegraph.py` has the fixture `box`; `tests/cli/test_init_lite.py` and `tests/cli/test_install_keep.py` each gain an autouse fixture that runs `monkeypatch.setenv("HOME", str(tmp_path / "home"))`. Task 1 names the fixture after plan line 34.
+  # Source: probe item INV-006, per Change 9
+  - id: "M3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["invariant-probe INV-006", "raised by neither source card; the base card path stands as source_card"]
+    severity: "medium"
+    blocking: false
+    claim: "No test shows that the new check stays off without `--scaffold`. A build that checks every run passes all tests and makes the plain audit refuse."
+    citations:
+      # Neither card: cited by the merge from the refactoring plan
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 64, line_end: 64}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 38, line_end: 38}
+    disposition:
+      status: "added"
+      reason: "Raised by the fault-finder; accepted by both Round 3 advocates as a separate Medium."
+      blocking_flag_correct: null
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: |-
+        Plan line 38, last sentence: "Last, in case "project-guidance", the same command without `--scaffold` exits 0 and writes the report."
+  # Source: reviewer-1-card F7 (base), per Change 10
+  - id: "N1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F7"]
+    severity: "note"
+    blocking: false
+    claim: "Task 4 cites the templates \"Skipped\" block as lines 101-106; it is lines 100-105."
+    citations:
+      # reviewer-1-card F7
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 103, line_end: 103}
+    disposition:
+      status: "kept"
+      reason: "A wrong line number on a true statement (C-007, 97%)."
+      blocking_flag_correct: true
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: |-
+        plan line 103: `:101-106` becomes `:100-105`.
+  # Source: first-pass card F3 (extra point E-7), per Change 11
+  - id: "N2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["first-pass card F3", "extra point E-7", "raised by neither source card; the base card path stands as source_card"]
+    severity: "note"
+    blocking: false
+    claim: "A dry run is not checked by the new scaffold check. A dry run writes nothing, and plan line 64 says it is unchecked."
+    citations:
+      # Neither card: cited by the merge from the refactoring plan
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md", line_start: 64, line_end: 64}
+    disposition:
+      status: "added"
+      reason: "Both Round 1 advocates: a Note at most; a dry run writes nothing (`init_lite.py` lines 348-352) and plan line 64 says it is unchecked."
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: |-
+        No change to the plan.
+rejected_changes:
+  - id: "R1"
+    change: "The base card's fix for F1 (run the same check on `path.parent`)"
+    reason: "Closes one of two layouts; replaced by the helper (Change 1)."
+  - id: "R2"
+    change: "The first rebuttal's fix for C-001 (compare the target's folder with `.claude/skills` as a special case)"
+    reason: "A single linked skill folder passes it and a user's `SKILL.md` can be replaced (second rebuttal, section \"C-001\")."
+  - id: "R3"
+    change: "reviewer-2-card's grade Blocking (Missing) for its F1 and F2"
+    reason: "Both Medium (Changes 7 and 8); conceded by its advocate."
+  - id: "R4"
+    change: "The base card's grade Note for F6 and Medium for F5"
+    reason: "Medium and Blocking (Changes 7 and 5)."
+  - id: "R5"
+    change: "A checksum when a recorded folder is reused (extra point E-2, shared assumption A-001)"
+    reason: "The source's rule is the version check (source line 26); folders that are not listed are already trusted the same way."
+  - id: "R6"
+    change: "A check against a link put in place between the check and the write (extra point E-8, first-pass card F4)"
+    reason: "Source line 25 asks only for a check before writing."
+  - id: "R7"
+    change: "Extra point E-4 (the report write can also lead into `.claude/` through a link) as a finding on the plan"
+    reason: "Real, Medium, older than this plan and outside it. It is not a finding on the plan; it goes on the follow-up list for the coordinator."
+probe_followups:
+  - {id: "INV-001", status: "settled in Round 3", in_finding: "B1"}
+  - {id: "INV-002", status: "settled in Round 3", in_finding: "B1"}
+  - {id: "INV-003", status: "settled in Round 3", in_finding: "B3"}
+  - {id: "INV-004", status: "settled in Round 3", in_finding: "B2"}
+  - {id: "INV-005", status: "settled in Round 3", in_finding: "B5"}
+  - {id: "INV-006", status: "settled in Round 3", in_finding: "M3"}
+  - {id: "INV-007", status: "settled in Round 3", in_finding: "B1"}
+  - id: "INV-008"
+    status: "addressed, no change"
+    note: "On Python 3.10 to 3.12 a link loop makes the older check raise before the helper runs, so the user sees a traceback instead of the refusal; nothing is written. No change; listed for the builder."

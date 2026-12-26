@@ -1,0 +1,33 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "The source has no labelled requirement ids (0 parsed, 48 inferred), so the parsed-sparse pre-filter forbids any Tier 1 stop; the plan also touches three domains (code, tests, docs), so rule 4 fires; S_dev_density 0.3125 is above 0.20 (rule 5). The calibrated confidence 0.85 would not have escalated by itself."
+confidence_calibrated: 0.85   # blind calibration of the T1 card: grounding 0.85, coverage reading 0.92, severity clarity 0.90, risk surface 0.72, actionability 0.82
+calibrator_launch_alias: sonnet
+calibrator_model_self_report: "configured as claude-gw-tier1b[1m] (a gateway alias); the session text also calls it Claude Fable 5.2; it cannot verify which model serves it"
+calibrator_diversity: degraded   # the opus slot was not used (owner's word of 2026-12-25: "Opus 5.6 should be avoided in general with sonnet 5.6 being the go to"), so the calibrator ran on the sonnet slot, which is also reviewer 1's class
+calibrator_per_finding: {F1: 0.80, F2: 0.95, F3: 0.92, F4: 0.55}
+calibrator_corrections:
+  - "F4: the sentence 'Neither file names HOME or Path.home today' is false: tests/cli/test_install_keep.py:569 patches Path.home. The calibrator says the conclusion still holds, because that patch overrides the HOME variable the fixture sets."
+  - "F1: 'a mistake would show as a failing case' is too wide: no test case exercises the 40-link loop limit."
+calibrator_missed:   # items the calibrator says the T1 card should have checked; passed to the debate as extra points
+  - "Plan line 123 (wording from source.md:147): after a rollback of the pinned version the reuse step leaves the 'fresh' mark off, so the cleanup (install_codegraph.py:377-400) deletes the newer version folder in the same run, where today's download keeps it one more run. Medium at most, per the calibrator."
+  - "Plan lines 91-93 and 104: the loop limit has no test, and line 104 speaks only of Python 3.10 to 3.12; on 3.13 a loop should reach the helper, which refuses the write (fails safe). Note."
+  - "Plan lines 88 and 23: the path comparison is case-sensitive; on a case-insensitive disk a link spelled .Claude/... would likely pass both checks, and the stated limit does not say so. Not verified on macOS. Low."
+  - "Plan lines 106 and 111 against source.md:46: the by-hand listings compare paths, not file contents. The unit test compares contents. Note."
+  - "Plan line 128: by reading, the calibrator found no existing test in tests/cli/test_install_codegraph.py that expects a new download of a recorded folder whose program prints the pinned version."
+calibrator_escalate: "no"
+S_scope: 8
+S_domains: 3
+S_dev_density: 0.3125
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
