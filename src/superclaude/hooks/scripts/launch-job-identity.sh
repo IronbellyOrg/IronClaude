@@ -19,7 +19,8 @@
 # Missing ordinary state must not require UV or create any launch state.
 # With UV present and an ordinary file or local stream socket as input, hook
 # mode reads its input once (at most the 1048577 bytes the Python code reads).
-# A session with no launch record then ends before the Python start. Otherwise
+# A session with no launch record then ends before the Python start; that end
+# needs jq, and without jq one line on standard error says so. Otherwise
 # the Python code gets exactly those bytes (after a failed read: an unreadable
 # input); input with more than 64 NUL bytes is passed on partly unread. Any
 # other input, a pipe included, goes to it untouched.
@@ -147,7 +148,10 @@ sys.stdin = types.SimpleNamespace(buffer=types.SimpleNamespace(read=_whole))
     launch_hook_ordinary() {
         local LC_ALL=C sid
         (( ${#launch_hook_pieces[@]} == 0 )) || return 1
-        command -v jq >/dev/null 2>&1 || return 1
+        if ! command -v jq >/dev/null 2>&1; then
+            printf '%s\n' 'launch job: jq not found; the early end is skipped and the Python code decides' >&2
+            return 1
+        fi
         [[ $launch_hook_last == *session_id* && $launch_hook_last != *session_id*session_id* &&
             $launch_hook_last != *\\u* ]] || return 1
         sid=$({ printf '%s' "$launch_hook_last" | jq -ers '

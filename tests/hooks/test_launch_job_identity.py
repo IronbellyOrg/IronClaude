@@ -1718,6 +1718,7 @@ _P08_BYTE_CASES = {
     "dangling-link-record": _p08_dangling,
     "dot-dot-id": lambda job: _p08_event(sid="../old"),
     "open-brace": lambda job: b"{",
+    "empty-input": lambda job: b"",
     "nul-then-more-text": lambda job: _p08_event() + b"\0more",
     "nul-and-line-break-in-command": lambda job: _p08_event("aMARKb").replace(
         b"MARK", b"\0\n"

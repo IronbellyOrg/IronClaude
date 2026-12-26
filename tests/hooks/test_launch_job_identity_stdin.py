@@ -242,6 +242,9 @@ _NUL_HEAVY_CASES = {
     ).encode("utf-32"),
     "1-mib-of-nul-bytes": lambda: b"\0" * (1 << 20),
     "65-nul-bytes-then-an-event": lambda: b"\0" * 65 + _p08_event(),
+    "65-nul-bytes-then-an-ordinary-event": lambda: (
+        b"\0" * 65 + _p08_event(sid="ordinary")
+    ),
 }
 
 
@@ -280,19 +283,30 @@ def test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input(job, tmp_pat
 
 @pytest.mark.parametrize("source", ["local-socket", "ordinary-file"])
 def test_p08_input_passed_on_partly_unread_reaches_python_whole(job, tmp_path, source):
-    # The stand-in for uv runs the lines bash puts in front of the Python text
-    # (everything before its first line) and then reads as that text does: it
-    # must get exactly the first 1048577 bytes that were sent.
+    # The stand-in for uv runs the real program bash hands over: the lines bash
+    # puts in front of the Python text, then the whole Python text. Between the
+    # two it only adds a recorder around the read, so the bytes that the hook
+    # code itself reads are checked: exactly the first 1048577 bytes sent.
     folder = tmp_path / "uv-join"
     folder.mkdir()
+    recorder = (
+        "import sys, types\n"
+        "from pathlib import Path\n"
+        "def _recorded(n, read=sys.stdin.buffer.read):\n"
+        "    data = read(n)\n"
+        f"    Path({str(folder / 'stdin')!r}).write_bytes(data)\n"
+        "    return data\n"
+        "sys.stdin = types.SimpleNamespace(buffer=types.SimpleNamespace(read=_recorded))\n"
+    )
     stand_in = folder / "uv"
     stand_in.write_text(
         f"#!{sys.executable}\n"
         "import sys\n"
-        "from pathlib import Path\n"
-        "front = sys.argv[sys.argv.index('-c') + 1].split('import ctypes', 1)[0]\n"
-        "exec(front)\n"
-        f"Path({str(folder / 'stdin')!r}).write_bytes(sys.stdin.buffer.read((1 << 20) + 1))\n"
+        "at = sys.argv.index('-c')\n"
+        "front, text = sys.argv[at + 1].split('import ctypes', 1)\n"
+        "assert front, 'bash put no lines in front of the Python text'\n"
+        "sys.argv = ['-c'] + sys.argv[at + 2:]\n"
+        f"exec(front + {recorder!r} + 'import ctypes' + text, {{'__name__': '__main__'}})\n"
     )
     stand_in.chmod(0o755)
     job.env["PATH"] = f"{folder}{os.pathsep}{job.env['PATH']}"
@@ -349,6 +363,24 @@ def test_p08_ordinary_file_keeps_the_early_end_for_an_ordinary_session(job, tmp_
     result = _run_kind(job, tmp_path, "ordinary-file", _p08_event(sid="ordinary"))
     assert _same(result) == (0, b"", b"")
     assert not (folder / "called").exists()
+
+
+def test_p08_without_jq_the_early_end_is_skipped_and_the_program_is_named(
+    job, tmp_path
+):
+    # Without jq the event cannot be judged in bash. The hook keeps the outcome
+    # it has for every input it cannot judge early: the Python code is started
+    # and gets the bytes. One line on standard error names the missing program.
+    folder = _p08_uv_stand_in(job, tmp_path, "record")
+    job.env["PATH"] = str(folder)
+    raw = _p08_event(sid="ordinary")
+    result = _p08_run_socket(job, raw)
+    assert (result.returncode, result.stdout) == (7, b"stand-in out\n")
+    assert (folder / "stdin").read_bytes() == raw
+    assert result.stderr == (
+        b"launch job: jq not found; the early end is skipped and the Python code"
+        b" decides\n"
+    )
 
 
 def test_p08_local_socket_with_an_urgent_byte_gives_the_python_result(job):
