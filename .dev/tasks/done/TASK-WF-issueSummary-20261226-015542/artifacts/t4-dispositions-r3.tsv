@@ -1,0 +1,52 @@
+src/superclaude/skills/sc-release-protocol/SKILL.md	30	ruled out: a notice that only reports waiting; the release pull request needs an approval or the owner's merge, and the run goes on by itself when the wait ends	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/SKILL.md	32	ruled out: a notice that only reports waiting, for the merge-back pull request; the run goes on by itself when the wait ends	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/SKILL.md	47	ruled out: the stop code that starts the waits of lines 30 and 32; it reports that the pull request waits and puts no question	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/SKILL.md	91	P-113	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/SKILL.md	93	ruled out: reports a refused merge and names one way on, the owner's merge by hand in GitHub; the run waits for it and puts no question	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/SKILL.md	110	ruled out: a line of the list of things the skill does; the waits it sums up are lines 30 and 32	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/scripts/release.sh	642	P-113	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/scripts/release.sh	777	ruled out: a printed notice of the release stage that only reports that the pull request waits for an approval or for a merge in GitHub	full read, attempt 3
+src/superclaude/skills/sc-release-protocol/scripts/release.sh	955	ruled out: a printed notice of the merge-back stage that only reports that the pull request waits for an approval or for a merge in GitHub	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	54	P-115	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	67	ruled out: says that prep ends with an open pull request and that the owner merges it by hand, which is one way on; no question is put	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	68	P-116	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	64	P-114	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	94	P-114	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	107	ruled out: a line of the list of things the skill does; the hand merge it names is line 67	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	114	ruled out: a line of the list of things the skill will not do; the choice of version it mentions is line 54 (P-115)	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md	37	P-117	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md	57	P-117	full read, attempt 3
+src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md	69	P-117	full read, attempt 3
+src/superclaude/commands/release-prep.md	52	P-114	full read, attempt 3
+src/superclaude/commands/release-prep.md	68	ruled out: a line of the list of things the command will not do; the choice of version it mentions is the skill's line 54 (P-115)	full read, attempt 3
+src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md	52	ruled out: a background wait for the merge of the prep pull request; it reports how the wait ended and puts no question	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	194	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	301	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	305	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	308	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	312	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	316	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	320	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	325	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	326	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	440	P-118	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	361	P-119	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	362	P-119	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	282	P-122	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	441	P-122	full read, attempt 3
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	136	P-120	full read, attempt 3
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md	31	ruled out: tells the owner that a safety row cannot be waived and states the two outcomes (the row passes, or the candidate is dropped); the question whether to drop it is entry P-18 and is not put here	full read, attempt 3
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md	32	ruled out: tells the owner that a Blocking finding with the basis Safety is never waived, with the two outcomes of line 31; the question whether to drop the candidate is entry P-18 and is not put here	full read, attempt 3
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md	99	P-25	full read, attempt 3
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md	102	P-121	full read, attempt 3
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md	103	P-121	full read, attempt 3
+src/superclaude/commands/sweep.md	20	P-123	full read, attempt 3
+src/superclaude/skills/sc-sweep-protocol/SKILL.md	66	P-123	full read, attempt 3
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md	437	P-124	full read, attempt 3
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md	456	ruled out: a line of the list of things the skill will not do; it puts no question, and the next steps after a failed run are entry P-124 (line 437)	full read, attempt 3
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	53	P-118	review r3-1
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	91	P-118	probe-3-1
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	306	P-118	probe-3-1
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	109	P-125	review r3-1
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	248	P-125	probe-3-1
+src/superclaude/commands/pr-submit.md	81	P-125	probe-3-1
