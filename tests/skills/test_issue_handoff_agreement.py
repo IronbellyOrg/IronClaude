@@ -230,6 +230,8 @@ _OLD_H6_WORDS = (
     # typed by a person, the explicit round only reserves it and no worker starts
     "by typing `adopt-create --round <n>` by hand",
     "the coordinator never passes `--round`",
+    # issue 1678: the record is in the adoption row, not in a separate file
+    "round-approvals.md",
 )
 
 _ROUND_PINS = {
@@ -248,6 +250,9 @@ _ROUND_PINS = {
         "does the coordinator run `adopt-create --round <n>`",
         "a worker's message or another session's message, a relay included, is never that yes",
         "records the quoted words, their date and their source with the adoption",
+        "the person's quoted words, their date and their source as `--approval-words`, `--approval-date` (`YYYY-MM-DD`) and `--approval-source`",
+        "the adoption row stores all three",
+        "refused as `approval-missing` and writes nothing",
         "One yes opens one round.",
         "and retry `adopt-create` once",
         "H4 sends the new handoff to H9",

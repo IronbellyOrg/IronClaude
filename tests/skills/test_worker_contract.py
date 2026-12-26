@@ -8401,6 +8401,10 @@ _ROUND_RULE_PHRASES = {
         "a worker's message or another session's message, a relay included, is never that "
         "yes, and neither is any file",
         "records the quoted words, their date and their source with the adoption",
+        "the person's quoted words, their date and their source as `--approval-words`, "
+        "`--approval-date` (`YYYY-MM-DD`) and `--approval-source`",
+        "the adoption row stores all three",
+        "refused as `approval-missing` and writes nothing",
         "One yes opens one round.",
         "The coordinator passes `--round` on `adopt-create` in no other case",
         "settle the row (the `adopt-mark --state settled` command of H10",
@@ -8424,6 +8428,8 @@ _ROUND_RULE_GONE = (
     # typed by a person, the explicit round only reserves it and no worker starts
     "by typing `adopt-create --round <n>` by hand",
     "the coordinator never passes `--round`",
+    # issue 1678: the record is in the adoption row, not in a separate file
+    "round-approvals.md",
 )
 
 
@@ -8462,6 +8468,13 @@ def test_an_old_round_sentence_coming_back_is_detected(old):
 def test_h6_still_names_no_full_submit_and_h4_no_adopt_create():
     assert "full-submit" not in _step_line("H6 Enforce and reserve")
     assert "adopt-create" not in _step_line("H4 Count agents")
+
+
+def test_h6_uses_the_words_the_adopt_create_command_uses():
+    # issue 1678: the command help and refusal text are built from this constant
+    from superclaude.cli.issue_pipeline.cli import ROUND_APPROVAL_PHRASE
+
+    assert ROUND_APPROVAL_PHRASE in _step_line("H6 Enforce and reserve")
 
 
 # --- issue 1626 (plan Task 13): Reserve, H10, Completion, Closeout, Terminal settlement ------
