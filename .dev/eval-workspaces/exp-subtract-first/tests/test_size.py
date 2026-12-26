@@ -60,14 +60,14 @@ def test_a_windows_line_end_is_not_a_character(tmp_path):
 
 
 def test_a_file_that_becomes_a_link_is_one_changed_file(tmp_path):
-    start, final = put(tmp_path / "s", {"a.txt": "x\ny\n", "b.txt": "1\n"}), put(tmp_path / "f", {"b.txt": "1\n2\n"})
-    (final / "a.txt").symlink_to("b.txt")  # git shows this as a deletion and a creation of the same path
+    start, final = put(tmp_path / "s", {"a é.txt": "x\ny\n", "b.txt": "1\n"}), put(tmp_path / "f", {"b.txt": "1\n2\n"})
+    (final / "a é.txt").symlink_to("b.txt")  # git shows this as a deletion and a creation, and quotes the name
     got = size.added_lines(start, final, [])
-    assert (got["total"], got["chars"], got["files"]) == (2, 6, ["a.txt", "b.txt"])  # the link adds its target
+    assert (got["total"], got["chars"], got["files"]) == (2, 6, ["a é.txt", "b.txt"])  # the link adds its target
     (final / "c.txt").write_text("c\n")  # a deleted file next to a new one stays two files
     (start / "a0.txt").write_text("gone\n")
     folders = size.added_lines(start, final, [])
-    assert folders["files"] == ["a.txt", "b.txt", "c.txt"]
+    assert folders["files"] == ["a é.txt", "b.txt", "c.txt"]
     git(final, "init", "-q")  # the same two versions as snapshots of one repository
     ids = [git(final, f"--work-tree={tree}", "add", "-A") or git(final, "write-tree") for tree in (start, final)]
     assert size.added_between(final, *ids, []) == folders

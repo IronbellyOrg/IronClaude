@@ -17,7 +17,7 @@ def compare(repo: Path, *ends: str) -> tuple[list[tuple[int | None, str]], dict[
     """The read-only git comparison of `ends`: (added, path) of every created or changed file, where added
     is None for a binary file, and the added lines of each path. A deleted file is not in either."""
     outs = []
-    for form in (("--numstat", "-z"), ("-U0",)):
+    for form in (("--numstat", "-z"), ("-U0",), ("--raw", "-z")):
         done = cases.git(repo, *DIFF, *form, *ends)
         if done.returncode not in (0, 1):  # 1 only says that the two differ
             raise ValueError(f"the comparison of {' and '.join(ends[-2:])} failed: {done.stderr.decode().strip()}")
@@ -35,14 +35,10 @@ def compare(repo: Path, *ends: str) -> tuple[list[tuple[int | None, str]], dict[
     lines = iter(outs[1].decode(errors="replace").split("\n"))
     for line in lines:
         hunk = HUNK.match(line)
-        if line.startswith("diff --git "):  # "diff --git a/<path> b/<path>": both halves name the same path
-            sections.append({"deleted": False, "added": [], "path": line[11:][len(line[11:]) // 2 + 3:]})
+        if line.startswith("diff --git "):
+            sections.append({"deleted": False, "added": []})
         elif line.startswith("deleted file mode"):
             sections[-1]["deleted"] = True
-        elif line.startswith("new file mode") and len(sections) > 1 and sections[-2]["deleted"]:
-            # a file that became a link (or back) is one listed file, shown as a deletion and then a creation
-            if len(sections) - 2 < len(records) and records[len(sections) - 2][1].lstrip("/") == sections[-1]["path"]:
-                del sections[-2]
         elif hunk:  # the header says how many lines follow, so a content line such as "++ b/x" is no header
             left = sum(int(n) if n is not None else 1 for n in hunk.groups())
             while left:
@@ -51,6 +47,11 @@ def compare(repo: Path, *ends: str) -> tuple[list[tuple[int | None, str]], dict[
                     left -= 1
                     if body.startswith("+"):
                         sections[-1]["added"].append(body[1:].removesuffix("\r"))  # a line end is no character
+    # a file that became a link (or back) has status T: one listed file, shown as a deletion and then a creation.
+    # The list is "<modes, ids, status>\0<path>\0" per file, so no path is read from a quoted header.
+    for i, about in enumerate(outs[2].split(b"\0")[:-1:2]):
+        if about.endswith(b"T") and i + 1 < len(sections):
+            del sections[i]
     if len(sections) != len(records):
         raise ValueError(f"the comparison of {' and '.join(ends[-2:])} lists {len(records)} files "
                          f"but shows {len(sections)}")
