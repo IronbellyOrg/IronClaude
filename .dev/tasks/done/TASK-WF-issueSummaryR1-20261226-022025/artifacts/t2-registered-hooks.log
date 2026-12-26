@@ -1,0 +1,25 @@
+# file name taken from each command entry of src/superclaude/hooks/hooks.json, and whether the hook table has its row
+command=~/.claude/hooks/session-init.sh name=session-init.sh row=yes
+command=~/.claude/hooks/freshness-session-start.sh name=freshness-session-start.sh row=yes
+command=~/.claude/hooks/codegraph-session-start.sh name=codegraph-session-start.sh row=yes
+command=~/.claude/skills/ccsession-tag/hooks/session-start.sh name=session-start.sh row=yes
+command=~/.claude/hooks/freshness-user-prompt.sh name=freshness-user-prompt.sh row=yes
+command=~/.claude/skills/ccsession-tag/hooks/session-name.sh name=session-name.sh row=yes
+command=~/.claude/hooks/launch-level-guard.sh name=launch-level-guard.sh row=yes
+command=~/.claude/skills/ccsession-tag/hooks/session-name.sh name=session-name.sh row=yes
+command=~/.claude/hooks/freshness-pre-edit.sh name=freshness-pre-edit.sh row=yes
+command=~/.claude/hooks/block-bare-python.sh name=block-bare-python.sh row=yes
+command=~/.claude/hooks/require-orca-worktree-agent.sh name=require-orca-worktree-agent.sh row=yes
+command=~/.claude/hooks/block-detached-background.sh name=block-detached-background.sh row=yes
+command=~/.claude/hooks/ask-format-check.sh pre-tool name=ask-format-check.sh row=yes
+command=~/.claude/hooks/sc-recommend-phase0.sh name=sc-recommend-phase0.sh row=yes
+command=~/.claude/hooks/launch-level-guard.sh name=launch-level-guard.sh row=yes
+command=~/.claude/hooks/launch-job-identity.sh name=launch-job-identity.sh row=yes
+command=~/.claude/hooks/freshness-post-read.sh name=freshness-post-read.sh row=yes
+command=~/.claude/hooks/auggie-flag-clear.sh name=auggie-flag-clear.sh row=yes
+command=~/.claude/hooks/freshness-subagent-start.sh name=freshness-subagent-start.sh row=yes
+command=node "$HOME/.claude/hooks/pragmatic-subagent.js" name=pragmatic-subagent.js row=yes
+command=~/.claude/hooks/freshness-subagent-stop.sh name=freshness-subagent-stop.sh row=yes
+command=~/.claude/hooks/ask-format-check.sh subagent-stop name=ask-format-check.sh row=yes
+command=~/.claude/hooks/worker-stop-guard.sh name=worker-stop-guard.sh row=yes
+command=~/.claude/hooks/ask-format-check.sh stop name=ask-format-check.sh row=yes
