@@ -106,6 +106,13 @@ def test_whole_file_write_contributes_its_new_line_only(tmp_path):
     assert [line["tool_use_id"] for line in matched] == ["c1", "c2", "c3"]
 
 
+def test_whole_file_write_after_an_unknown_path_append_contributes_its_new_line_only(tmp_path):
+    """Review of pull request 1942: a line appended through a path the reader cannot resolve is not new in a later Write."""
+    steps = [(bash("c1", START1, path="$PKG/progress.md"), "ok"), (write("c2", [START1, DONE1]), "ok")]
+    matched = match(tmp_path, steps, [START1, DONE1])
+    assert [line["tool_use_id"] for line in matched] == ["c1", "c2"]
+
+
 def test_unknown_path_calls_are_paired_like_others(tmp_path):
     steps = [(bash("c1", START1, path="$PKG/progress.md"), "ok")]
     calls = sessions.tool_calls(b.write_session(tmp_path, "s", session_records(steps)))

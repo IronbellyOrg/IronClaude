@@ -16,7 +16,7 @@ Words. A session file is the client's saved log of one conversation, one JSON re
 - `running_totals(path)`: every running total of a session file in file order, with its line number and the four counts per requested model.
 - `record_lines(text)`: the task record lines found in a text, as task id and kind.
 - `tool_calls(path)`: the tool calls of a file, each joined to its result, with where and which record lines it writes and whether it starts a model client. Nothing else from the input or the result is returned.
-- `merge_calls(lists)`: joins the call lists of several files; a call present in more than one file counts once.
+- `merge_calls(lists)`: joins the call lists of several files; a call present in more than one file counts once. The copy kept is one with a result before one without, then one that found a record write (a copy of a plain `bash <script>` call from a file that lacks the earlier `Write` of that script finds none), then the one with more record lines, whatever the order of the files; copies of equal rank keep the first.
 - `helper_files(session_path)`: helper id to path, for every helper file of a session.
 - `helper_links(path)`: helper id to its start call (ids, timestamp, and whether it is a review).
 - `helper_calls(session_path)`: one row per helper file, nested helpers included: who started it, its models, its four token sums, its first and last timestamp and its status. Raises `MissingHelper` when a start call names a helper id that has no file.
@@ -64,7 +64,7 @@ Path of a write. A target that starts with `/` is used as written. Every `$NAME`
 
 Matching. A call takes part when its path ends with `<package folder name>/progress.md` or is `unknown`. A call for another package's record does not take part. A refused `Edit` or `Write` wrote nothing and is dropped. A taking-part call that removes a record line rejects the package.
 
-Sure and unsure calls. A call with an ok result is sure. A shell call with an error result, and any call with no result, is unsure: it may or may not have written its line. For each task id and kind, the sure lines must not be more than the record holds, and sure plus unsure lines must not be fewer; all sure lines are used, then the earliest unsure ones. A `Write` of the whole file contributes only the lines that sure calls before it had not written.
+Sure and unsure calls. A call with an ok result is sure. A shell call with an error result, and any call with no result, is unsure: it may or may not have written its line. For each task id and kind, the sure lines must not be more than the record holds, and sure plus unsure lines must not be fewer; all sure lines are used, then the earliest unsure ones. A `Write` of the whole file contributes only the lines that sure calls before it had not written to the same path or to a path that stays `unknown`.
 
 Spans. A task starts at the instant of its first start line and ends at the instant of its first complete line, or of its last blocked line when it has no complete line. Its span is (start, end]. So the reply that writes the end line is counted in the ending task, and the reply that writes only the start line is counted outside the task it starts. Not every reply that worked on a task is therefore counted inside it. A task with a start line and no verdict line, and a task that starts inside another task's span, reject the package.
 
@@ -103,5 +103,5 @@ Counts only, from the 100 newest session files of this repository and their help
 - A running total that matches neither sum is reported, not explained.
 - A shell command that both searches for and writes a record line in one call is counted by every match in its text and so can reject its package. One command that writes to two task records gives every line to the first target.
 - A record line whose task id is built from a shell variable (such as `T$N: start sha=`) is not found and so rejects its package.
-- A session that wrote several packages' records through paths that stay `unknown` rejects those packages, because the lines cannot be told apart.
+- A session that wrote several packages' records through paths that stay `unknown` rejects those packages, because the lines cannot be told apart. The rejection is not complete: a line that a sure call wrote through an `unknown` path is left out of a later whole-file `Write` of this package's record, and a sure call is used before an unsure one. When the `unknown` call belonged to another package, a line of this package can then be paired with that call without an error, and its instant is wrong.
 - Timestamps are compared as text, which is correct while every timestamp has the same form, as the client writes them.

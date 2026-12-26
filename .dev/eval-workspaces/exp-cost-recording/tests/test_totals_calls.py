@@ -378,6 +378,18 @@ def test_a_written_file_passed_on_by_a_command_that_writes_the_record_counts(tmp
     assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
 
 
+def test_merge_calls_keeps_the_copy_that_saw_the_record_write(tmp_path):
+    """Review of pull request 1942: a copy that lacks the earlier Write of a script derives no record line for its run."""
+    run = b.call("b1", "Bash", {"command": "bash " + SCRIPT})
+    tail = [b.reply("r2", at=3, tool_calls=[run]), b.result("b1", at=4)]
+    head = [b.reply("r1", at=1, tool_calls=[b.call("w1", "Write", {"file_path": SCRIPT, "content": WRITES_T1})]), b.result("w1", at=2)]
+    partial = sessions.tool_calls(b.write_session(tmp_path, "s1", tail))
+    full = sessions.tool_calls(b.write_session(tmp_path, "s2", head + tail))
+    for lists in ([partial, full], [full, partial]):
+        merged = {call["tool_use_id"]: call for call in sessions.merge_calls(lists)}
+        assert merged["b1"]["record_lines"] == [("1", "start")] and merged["b1"]["file"] == "s2.jsonl"
+
+
 @pytest.mark.parametrize("joiner", ["; ", " && ", "\n"])
 def test_a_written_file_only_printed_beside_a_record_write_is_not_counted(tmp_path, joiner):
     """Review of pull request 1942: `cat file` in one statement and a record write in another passes nothing on."""

@@ -106,11 +106,13 @@ def match_record(record_lines, calls, package_name):
             raise UnmatchedRecord("", "", None, f"record line removed by call {call['tool_use_id']}")
         lines = Counter(call["record_lines"])
         sure = call["result"] == "ok"
-        earlier = sure_lines.setdefault(call["record_path"], Counter())
+        own = sure_lines.setdefault(call["record_path"], Counter())
         if call["whole_file"]:
+            # A path that stays unknown may be this record, so its sure lines are not new in a whole-file write.
+            earlier = own if call["record_path"] == UNKNOWN else own + sure_lines.get(UNKNOWN, Counter())
             lines = Counter({line: count - earlier[line] for line, count in lines.items() if count > earlier[line]})
         if sure:
-            earlier.update(lines)
+            own.update(lines)
         for line, count in lines.items():
             written.setdefault(line, []).extend([(order, sure, call)] * count)
     wanted = Counter(record_lines)

@@ -379,13 +379,20 @@ def tool_calls(path):
     return [call for call, _ in _raw_calls(path)]
 
 
+def _call_rank(call):
+    """Which copy of one call to keep: one with a result, then one that found a record write, then more record lines."""
+    return call["result"] != "none", call["record_path"] is not None, len(call["record_lines"])
+
+
 def merge_calls(lists):
     """Join the call lists of several files; a tool call present in more than one file counts once."""
     merged = {}
     for calls in lists:
         for call in calls:
             kept = merged.get(call["tool_use_id"])
-            if kept is None or (kept["result"] == "none" and call["result"] != "none"):
+            # A copy from a file that lacks the earlier Write of a script found no record write; the copy of higher
+            # rank is kept whatever the file order, and copies of equal rank keep the first.
+            if kept is None or _call_rank(call) > _call_rank(kept):
                 merged[call["tool_use_id"]] = call
     return list(merged.values())
 
