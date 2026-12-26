@@ -1,0 +1,57 @@
+diff --git a/src/superclaude/hooks/scripts/launch-job-identity.sh b/src/superclaude/hooks/scripts/launch-job-identity.sh
+index 752930a31..d2c197f06 100755
+--- a/src/superclaude/hooks/scripts/launch-job-identity.sh
++++ b/src/superclaude/hooks/scripts/launch-job-identity.sh
+@@ -17,6 +17,8 @@
+ # background descendants. Always use an explicit cwd/cd in each governed call;
+ # persistent Claude Bash cwd tracking and live auto-mode rewrites need Task4.
+ # Missing ordinary state must not require UV or create any launch state.
++# With UV present, hook mode reads its input once (at most the 1048577 bytes
++# the Python code reads) and passes exactly those bytes on to it.
+ if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
+     if [[ -z ${HOME:-} || ! -e "$HOME/.claude/state/launch-level" && ! -L "$HOME/.claude/state/launch-level" ]]; then
+         exit 0
+@@ -52,6 +54,35 @@ if ! command -v uv >/dev/null 2>&1; then
+     printf '%s\n' 'launch job: UV is required for this invocation' >&2
+     exit 2
+ fi
++if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
++    # Bash variables cannot hold a NUL byte, so the input is kept as the pieces
++    # between NUL bytes plus the piece after the last one. LC_ALL=C makes read
++    # count bytes; it is local, so the Python start keeps the caller's locale.
++    launch_hook_read() {
++        local LC_ALL=C piece left=1048577
++        launch_hook_pieces=()
++        launch_hook_last=''
++        while (( left > 0 )); do
++            if IFS= read -r -d '' -n "$left" piece; then
++                if (( ${#piece} == left )); then
++                    launch_hook_last=$piece
++                    left=0
++                else
++                    launch_hook_pieces+=("$piece")
++                    (( left -= ${#piece} + 1 ))
++                fi
++            else
++                launch_hook_last=$piece
++                break
++            fi
++        done
++    }
++    launch_hook_write() {
++        (( ${#launch_hook_pieces[@]} == 0 )) || printf '%s\0' "${launch_hook_pieces[@]}"
++        printf '%s' "$launch_hook_last"
++    }
++    launch_hook_read
++fi
+ IFS= read -r -d '' launch_identity_code <<'PY'
+ import ctypes
+ try:
+@@ -587,4 +618,7 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr
+     print('launch job: invalid invocation or unavailable private state', file=sys.stderr)
+     sys.exit(2)
+ PY
++if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
++    exec uv run --no-project python -I -c "$launch_identity_code" "$0" "$@" < <(launch_hook_write)
++fi
+ exec uv run --no-project python -I -c "$launch_identity_code" "$0" "$@"

@@ -1,0 +1,202 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 22 items
+
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_that_does_not_wait_is_left_to_python_which_blocks PASSED [  4%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_writing_only_is_left_to_python_which_blocks FAILED [  9%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_neither_reading_nor_writing_is_left_to_python FAILED [ 13%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_whose_read_fails_at_once_is_left_to_python_which_blocks FAILED [ 18%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_folder_as_input_ends_as_before_part_08 FAILED [ 22%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_packed_with_session_id_costs_no_more_than_plain_input PASSED [ 27%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_whose_flags_cannot_be_read_is_not_read_by_bash PASSED [ 31%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[no-data] FAILED [ 36%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[half-an-event] FAILED [ 40%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-bound-session] FAILED [ 45%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-session-without-record] FAILED [ 50%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[event-after-100-nul-bytes] FAILED [ 54%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_network_socket_reset_by_the_other_end_still_blocks FAILED [ 59%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_packet_socket_gives_the_same_result_as_the_python_text_alone FAILED [ 63%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session FAILED [ 68%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-16-event-with-a-varied-command] PASSED [ 72%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-16-event-of-1048576-bytes] PASSED [ 77%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-16-event-of-1048578-bytes] PASSED [ 81%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-32-event-of-about-1-mib] PASSED [ 86%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[1-mib-of-nul-bytes] PASSED [ 90%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[65-nul-bytes-then-an-event] PASSED [ 95%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input FAILED [100%]
+
+=================================== FAILURES ===================================
+_____ test_p08_input_open_for_writing_only_is_left_to_python_which_blocks ______
+tests/hooks/test_launch_job_identity_stdin.py:74: in test_p08_input_open_for_writing_only_is_left_to_python_which_blocks
+    assert (result.returncode, result.stdout, result.stderr) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...descriptor\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+____ test_p08_input_open_for_neither_reading_nor_writing_is_left_to_python _____
+tests/hooks/test_launch_job_identity_stdin.py:85: in test_p08_input_open_for_neither_reading_nor_writing_is_left_to_python
+    assert (result.returncode, result.stdout, result.stderr) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...descriptor\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+____ test_p08_input_whose_read_fails_at_once_is_left_to_python_which_blocks ____
+tests/hooks/test_launch_job_identity_stdin.py:94: in test_p08_input_whose_read_fails_at_once_is_left_to_python_which_blocks
+    assert (result.returncode, result.stdout, result.stderr) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h... connected\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_______________ test_p08_folder_as_input_ends_as_before_part_08 ________________
+tests/hooks/test_launch_job_identity_stdin.py:105: in test_p08_folder_as_input_ends_as_before_part_08
+    assert (result.returncode, result.stdout) == (1, b"")
+E   AssertionError: assert (0, b'') == (1, b'')
+E     
+E     At index 0 diff: 0 != 1
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     1,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+______ test_p08_local_socket_reset_by_the_other_end_still_blocks[no-data] ______
+tests/hooks/test_launch_job_identity_stdin.py:173: in test_p08_local_socket_reset_by_the_other_end_still_blocks
+    assert _same(result) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...et by peer\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+___ test_p08_local_socket_reset_by_the_other_end_still_blocks[half-an-event] ___
+tests/hooks/test_launch_job_identity_stdin.py:173: in test_p08_local_socket_reset_by_the_other_end_still_blocks
+    assert _same(result) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...et by peer\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-bound-session] _
+tests/hooks/test_launch_job_identity_stdin.py:173: in test_p08_local_socket_reset_by_the_other_end_still_blocks
+    assert _same(result) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...et by peer\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-session-without-record] _
+tests/hooks/test_launch_job_identity_stdin.py:173: in test_p08_local_socket_reset_by_the_other_end_still_blocks
+    assert _same(result) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...et by peer\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_p08_local_socket_reset_by_the_other_end_still_blocks[event-after-100-nul-bytes] _
+tests/hooks/test_launch_job_identity_stdin.py:173: in test_p08_local_socket_reset_by_the_other_end_still_blocks
+    assert _same(result) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...et by peer\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_________ test_p08_network_socket_reset_by_the_other_end_still_blocks __________
+tests/hooks/test_launch_job_identity_stdin.py:188: in test_p08_network_socket_reset_by_the_other_end_still_blocks
+    assert _same(result) == _REFUSED
+E   AssertionError: assert (0, b'', b'/h...et by peer\n') == (2, b'', b'la...vate state\n')
+E     
+E     At index 0 diff: 0 != 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     2,
+E     ?     ^...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_p08_local_packet_socket_gives_the_same_result_as_the_python_text_alone __
+tests/hooks/test_launch_job_identity_stdin.py:201: in test_p08_local_packet_socket_gives_the_same_result_as_the_python_text_alone
+    assert _same(result) == _same(_p08_python_alone(job, _p08_event()))
+E   assert (0, b'', b'') == (0, b'{"hookS...d."}}\n', b'')
+E     
+E     At index 1 diff: b'' != b'{"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {"command": "/bin/bash /home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/launch-job-identity.sh execute old toolu_01ABC123 true"}, "additionalContext": "Launch identity: this call uses a fresh Bash shell and waits for ordinary background descendants. Internal cd does not persist to later Bash calls; use an explicit working directory in each call. Normal permission checks still apply; concurrent hook rewrite ordering and live auto-mode behavior are unverifie...
+E     
+E     ...Full output truncated, use '-vv' to show
+___ test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session ___
+tests/hooks/test_launch_job_identity_stdin.py:218: in test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session
+    assert not (folder / "called").exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = (PosixPath('/tmp/pytest-of-coder/pytest-2341/test_p08_local_stream_socket_k0/uv-marker') / 'called').exists
+_______ test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input ________
+tests/hooks/test_launch_job_identity_stdin.py:275: in test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input
+    assert nul_heavy < 2.2 * plain, (nul_heavy, plain)
+E   AssertionError: (8.364778612973168, 0.669096247991547)
+E   assert 8.364778612973168 < (2.2 * 0.669096247991547)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_writing_only_is_left_to_python_which_blocks
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_neither_reading_nor_writing_is_left_to_python
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_whose_read_fails_at_once_is_left_to_python_which_blocks
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_folder_as_input_ends_as_before_part_08
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[no-data]
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[half-an-event]
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-bound-session]
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-session-without-record]
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[event-after-100-nul-bytes]
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_network_socket_reset_by_the_other_end_still_blocks
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_packet_socket_gives_the_same_result_as_the_python_text_alone
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input
+============= 13 failed, 9 passed, 1 warning in 121.40s (0:02:01) ==============
