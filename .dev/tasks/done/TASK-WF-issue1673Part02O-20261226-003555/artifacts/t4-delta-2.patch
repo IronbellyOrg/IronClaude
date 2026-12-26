@@ -1,0 +1,41 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 157776840..9ce3b2ad2 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -844,8 +844,11 @@ def files_for_case(record, t):
+     if state != "ok" or commits is None:
+         return [], "unreadable"
+     moment = parse_time(t)
+-    dated = [c for c in commits if parse_time(c["author_date"]) <= moment]
+-    if not dated:
++    used = [
++        c
++        for c in commits
++        if len(c["parents"]) <= 1 and parse_time(c["author_date"]) <= moment
++    ]
++    if not used:
+         return [], "lost"
+-    files = {path for c in dated if len(c["parents"]) <= 1 for path in c["files"]}
+-    return sorted(files), "ok"
++    return sorted({path for c in used for path in c["files"]}), "ok"
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 058d1e4fe..45afefe95 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -1178,6 +1178,16 @@ def test_t4_pull_request_with_only_later_commits_is_lost_for_that_case():
+     assert c.files_for_case(record(None, None), PR_T) == ([], "unreadable")
+ 
+ 
++def test_t4_only_a_merge_commit_before_t_is_lost_for_that_case():
++    c = C()
++    commits = [
++        commit("m", "2026-11-30T00:00:00Z", ["src/merged.py"], parents=2),
++        commit("c", "2026-12-02T00:00:00Z", ["src/late.py"]),
++    ]
++    assert c.files_for_case(record(commits), PR_T) == ([], "lost")
++    assert c.files_for_case(record(commits[:1]), PR_T) == ([], "lost")
++
++
+ def test_t4_files_state_of_a_round_2_read():
+     c = C()
+     ok = "complete"

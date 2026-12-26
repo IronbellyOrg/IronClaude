@@ -1,0 +1,26 @@
+........................................................................ [ 26%]
+........................................................................ [ 53%]
+........................................................................ [ 80%]
+....................................................FF                   [100%]
+=================================== FAILURES ===================================
+_______ test_t8_a_failed_read_of_a_candidate_closed_at_t_is_flagged_too ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3185: in test_t8_a_failed_read_of_a_candidate_closed_at_t_is_flagged_too
+    assert cases[12]["read_failed"] == ["pr_list"] and cases[13]["read_failed"] == ["pr_list"]
+E   AssertionError: assert ([] == ['pr_list']
+E     
+E     Right contains one more item: 'pr_list'
+E     Use -v to get more diff)
+----------------------------- Captured stdout call -----------------------------
+labels to remove and read again:
+none changed
+__________ test_the_pull_request_node_of_a_reply_is_read_in_one_place __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3193: in test_the_pull_request_node_of_a_reply_is_read_in_one_place
+    assert source.count('"pullRequest"') == 1
+E   assert 2 == 1
+E    +  where 2 = <built-in method count of str object at 0x5d47725409e0>('"pullRequest"')
+E    +    where <built-in method count of str object at 0x5d47725409e0> = '"""Collector of the claim pre-check experiment (issue 1673).\n\nIt reads GitHub (read calls only, one repository only... %s" % error, file=sys.stderr)\n        return 1\n    return 0\n\n\nif __name__ == "__main__":\n    sys.exit(main())\n'.count
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t8_a_failed_read_of_a_candidate_closed_at_t_is_flagged_too
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_the_pull_request_node_of_a_reply_is_read_in_one_place
+2 failed, 268 passed in 14.91s
+rc=1

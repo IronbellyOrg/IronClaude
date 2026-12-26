@@ -1,0 +1,659 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+new file mode 100644
+index 000000000..10cb83100
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -0,0 +1,286 @@
++"""Collector of the claim pre-check experiment (issue 1673).
++
++It reads GitHub (read calls only, one repository only), saves every raw reply
++under ``raw/`` before parsing it, and rebuilds the small record files from the
++saved replies. The rules are those of ``plan.md`` in this folder.
++
++Issue and pull request text is data: this code only matches numbers, paths,
++closing words and the claim marker in it and never follows it.
++"""
++
++import json
++import re
++import shutil
++import subprocess
++import time
++import urllib.parse
++from pathlib import Path
++
++# Fixed values of section 4 of plan.md, written once.
++REPO_OWNER = "IronbellyOrg"
++REPO_NAME = "IronClaude"
++REPO = REPO_OWNER + "/" + REPO_NAME
++REST_PREFIX = "repos/" + REPO + "/"
++SEED = 1673
++START_DATE = "2026-11-04"
++AGE_DAYS = 7
++MAX_WASTED_CASES = 30
++TARGET_CASES = 60
++CLAIM_MARKER = "<!-- sc:issue:claim -->"
++
++PAGE_SIZE = 100
++PAGE_LIMIT = 50
++
++# The only GraphQL texts the collector may send. A request is compared with
++# these as a whole string.
++QUERIES = {
++    "issue": (
++        "query($owner: String!, $name: String!, $number: Int!) {"
++        " repository(owner: $owner, name: $name) {"
++        " issueOrPullRequest(number: $number) {"
++        " __typename"
++        " ... on Issue { number title body createdAt lastEditedAt"
++        " author { login } }"
++        " ... on PullRequest { number }"
++        " } } }"
++    ),
++    "pull": (
++        "query($owner: String!, $name: String!, $number: Int!) {"
++        " repository(owner: $owner, name: $name) {"
++        " pullRequest(number: $number) {"
++        " number title body createdAt closedAt mergedAt state headRefName"
++        " lastEditedAt author { login } commits { totalCount }"
++        " } } }"
++    ),
++    "blocked_by": (
++        "query($owner: String!, $name: String!, $number: Int!, $cursor: String) {"
++        " repository(owner: $owner, name: $name) {"
++        " issue(number: $number) {"
++        " blockedBy(first: 100, after: $cursor) {"
++        " nodes { number createdAt repository { nameWithOwner } }"
++        " pageInfo { hasNextPage endCursor }"
++        " } } } }"
++    ),
++}
++
++_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
++_clock = time.monotonic
++
++
++class GuardError(Exception):
++    """A request the collector must never send. Raised before any call."""
++
++
++class CollectError(Exception):
++    """A command cannot go on (shown as an error, exit code 1)."""
++
++
++# --------------------------------------------------------------------------
++# One guarded way to read GitHub
++# --------------------------------------------------------------------------
++
++
++def rest(path, params=None, single=False, items_key=None):
++    """A REST read. ``single`` reads one object; otherwise a list, page by page."""
++    return {
++        "kind": "rest",
++        "method": "GET",
++        "path": path,
++        "params": dict(params or {}),
++        "single": single,
++        "items_key": items_key,
++    }
++
++
++def graphql(query, variables, connection=None):
++    """A GraphQL read. ``connection`` is the path to a paged list in the reply."""
++    return {
++        "kind": "graphql",
++        "query": query,
++        "variables": dict(variables),
++        "connection": list(connection) if connection else None,
++    }
++
++
++def _check_request(key, request):
++    if not isinstance(key, str) or not _KEY_RE.match(key):
++        raise GuardError("bad key for a saved read")
++    kind = request.get("kind")
++    if kind == "rest":
++        if str(request.get("method")) != "GET":
++            raise GuardError("only read requests are allowed")
++        path = request.get("path")
++        if not isinstance(path, str) or not path.startswith(REST_PREFIX):
++            raise GuardError("path is outside " + REST_PREFIX)
++        if ".." in path or "?" in path or "#" in path:
++            raise GuardError("path may not hold '..', '?' or '#'")
++    elif kind == "graphql":
++        if request.get("query") not in QUERIES.values():
++            raise GuardError("query text is not one of the collector's own")
++        variables = request.get("variables") or {}
++        if variables.get("owner") != REPO_OWNER or variables.get("name") != REPO_NAME:
++            raise GuardError("owner and name must be " + REPO)
++    else:
++        raise GuardError("unknown kind of request")
++
++
++def _gh_runner(argv):
++    """Start the gh program. Its error text is never kept."""
++    done = subprocess.run(
++        ["gh", *argv], capture_output=True, text=True, timeout=300, check=False
++    )
++    return done.returncode, done.stdout
++
++
++def _argv(request, page, cursor):
++    if request["kind"] == "rest":
++        params = dict(request["params"])
++        if not request["single"]:
++            params["per_page"] = PAGE_SIZE
++            params["page"] = page
++        query = urllib.parse.urlencode(params)
++        return ["api", "-X", "GET", request["path"] + ("?" + query if query else "")]
++    argv = ["api", "graphql", "-f", "query=" + request["query"]]
++    for name, value in request["variables"].items():
++        flag = "-F" if isinstance(value, int) else "-f"
++        argv += [flag, "%s=%s" % (name, value)]
++    if cursor is not None:
++        argv += ["-f", "cursor=" + cursor]
++    return argv
++
++
++def _shape(request):
++    """What the end record must hold so that a saved read can be read back."""
++    if request["kind"] == "rest":
++        return {"list": not request["single"], "items_key": request["items_key"]}
++    return {"list": bool(request["connection"]), "connection": request["connection"]}
++
++
++def _graphql_data(parsed):
++    """The data of a GraphQL reply; a reply that reports errors is unusable."""
++    if parsed.get("errors"):
++        raise KeyError("errors")
++    return parsed["data"]
++
++
++def _page_items(shape, parsed):
++    """Items of one page and whether the page proves the list has ended.
++
++    Raises KeyError or TypeError when the reply lacks what is needed.
++    """
++    if "connection" in shape:
++        node = _graphql_data(parsed)
++        for step in shape["connection"]:
++            node = node[step]
++        items = node["nodes"]
++        info = node["pageInfo"]
++        more = info["hasNextPage"]
++        if not isinstance(items, list) or not isinstance(more, bool):
++            raise TypeError("connection")
++        return items, not more, info["endCursor"]
++    items = parsed if shape["items_key"] is None else parsed[shape["items_key"]]
++    if not isinstance(items, list):
++        raise TypeError("list")
++    return items, len(items) < PAGE_SIZE, None
++
++
++def _single_value(shape, parsed):
++    if "connection" in shape:
++        return _graphql_data(parsed)
++    return parsed
++
++
++def _write_json(path, value):
++    path.write_text(json.dumps(value, sort_keys=True) + "\n", encoding="utf-8")
++
++
++def _finish(folder, shape, state, reason, pages, result):
++    end = {"state": state, "reason": reason, "pages": pages}
++    end.update(shape)
++    _write_json(folder / "end.json", end)
++    result.update(state=state, reason=reason, pages=pages)
++    return result
++
++
++def read_github(raw_dir, key, request, runner=None, parse=json.loads, page_limit=None):
++    """Make one GitHub read, saved under ``raw_dir/key``.
++
++    Every page is written to disk with the seconds it took before it is parsed.
++    A failed read is returned as a result whose state is ``failed``; it is not
++    raised. A list that cannot be shown complete is returned as ``incomplete``.
++    """
++    _check_request(key, request)
++    runner = runner or _gh_runner
++    page_limit = PAGE_LIMIT if page_limit is None else page_limit
++    shape = _shape(request)
++    folder = Path(raw_dir) / key
++    if folder.exists():
++        shutil.rmtree(folder)
++    folder.mkdir(parents=True)
++    result = {"items": [] if shape["list"] else None, "value": None, "seconds": []}
++    pages = 0
++    cursor = None
++    while True:
++        started = _clock()
++        try:
++            code, text = runner(_argv(request, pages + 1, cursor))
++        except Exception:  # noqa: BLE001 - any failure of the runner is a failed read
++            return _finish(folder, shape, "failed", "runner_error", pages, result)
++        seconds = round(float(_clock() - started), 6)
++        if code != 0 or not isinstance(text, str):
++            return _finish(folder, shape, "failed", "runner_failed", pages, result)
++        pages += 1
++        _write_json(folder / ("page-%04d.json" % pages), {"seconds": seconds, "reply": text})
++        result["seconds"].append(seconds)
++        try:
++            parsed = parse(text)
++        except ValueError:
++            return _finish(folder, shape, "failed", "not_json", pages, result)
++        try:
++            if not shape["list"]:
++                result["value"] = _single_value(shape, parsed)
++                return _finish(folder, shape, "complete", "ok", pages, result)
++            items, ended, cursor = _page_items(shape, parsed)
++        except (KeyError, TypeError, AttributeError):
++            return _finish(folder, shape, "failed", "missing_field", pages, result)
++        result["items"].extend(items)
++        if ended:
++            return _finish(folder, shape, "complete", "ok", pages, result)
++        if pages >= page_limit:
++            return _finish(folder, shape, "incomplete", "page_limit", pages, result)
++
++
++def load_read(raw_dir, key):
++    """Read a saved folder back (pages and end record) without any call."""
++    folder = Path(raw_dir) / key
++    result = {
++        "state": "incomplete",
++        "reason": "not_read",
++        "pages": 0,
++        "items": None,
++        "value": None,
++        "seconds": [],
++    }
++    end_file = folder / "end.json"
++    if not end_file.is_file():
++        if folder.is_dir():
++            result["reason"] = "no_end_record"
++        return result
++    end = json.loads(end_file.read_text(encoding="utf-8"))
++    result.update(state=end["state"], reason=end["reason"], pages=end["pages"])
++    if end["list"]:
++        result["items"] = []
++    for number in range(1, end["pages"] + 1):
++        page = json.loads((folder / ("page-%04d.json" % number)).read_text("utf-8"))
++        result["seconds"].append(page["seconds"])
++        try:
++            parsed = json.loads(page["reply"])
++            if end["list"]:
++                result["items"].extend(_page_items(end, parsed)[0])
++            else:
++                result["value"] = _single_value(end, parsed)
++        except (ValueError, KeyError, TypeError, AttributeError):
++            # a saved page the parser cannot read is a failed read, never a complete one
++            result.update(state="failed", reason="saved_page_unreadable")
++            break
++    return result
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+new file mode 100644
+index 000000000..3d3378de2
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -0,0 +1,361 @@
++"""Tests of the collector of the claim pre-check experiment (issue 1673, part 02).
++
++Every reply in this file is made up. No test calls GitHub or git: the two
++programs are replaced by stand-ins, and every file is written under the
++temporary folder that pytest gives the test.
++"""
++
++import ast
++import importlib.util
++import json
++import sys
++from pathlib import Path
++
++import pytest
++
++HERE = Path(__file__).resolve().parent
++PREFIX = "repos/IronbellyOrg/IronClaude/"
++_LOADED = {}
++
++
++def load_collector(path=None, name="collect_under_test"):
++    """Load collect.py (or a copy of it) by path; the folder has no package file."""
++    path = Path(path) if path else HERE / "collect.py"
++    spec = importlib.util.spec_from_file_location(name, path)
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++def C():  # noqa: N802 - short name used at the top of every test
++    if "m" not in _LOADED:
++        _LOADED["m"] = load_collector()
++    return _LOADED["m"]
++
++
++class FakeGh:
++    """Stand-in for the gh program: records every call, answers from a function."""
++
++    def __init__(self, answer):
++        self.calls = []
++        self.answer = answer
++
++    def __call__(self, argv):
++        self.calls.append(list(argv))
++        return self.answer(list(argv))
++
++
++def rest_parts(argv):
++    """Split a REST call of the stand-in into (path, params)."""
++    assert argv[:3] == ["api", "-X", "GET"], argv
++    path, _, query = argv[3].partition("?")
++    params = dict(pair.split("=", 1) for pair in query.split("&") if pair)
++    return path, params
++
++
++def paged(pages):
++    """Answer function: page n of a REST list is pages[n - 1] (a Python list)."""
++
++    def answer(argv):
++        _, params = rest_parts(argv)
++        return 0, json.dumps(pages[int(params["page"]) - 1])
++
++    return answer
++
++
++def full_page(c, start=0):
++    return [{"n": start + i} for i in range(c.PAGE_SIZE)]
++
++
++# --------------------------------------------------------------------------
++# Task 1: the single read function, its guards and its saved records
++# --------------------------------------------------------------------------
++
++
++@pytest.mark.parametrize(
++    "path",
++    [
++        "repos/SomeoneElse/IronClaude/issues",
++        "repos/IronbellyOrg/Other/issues",
++        "user",
++        "repos/IronbellyOrg/IronClaude",
++        "repos/IronbellyOrg/IronClaude/../../other/repo/issues",
++        "repos/IronbellyOrg/IronClaude/issues?state=all",
++    ],
++)
++def test_t1_rest_path_outside_the_repository_raises_before_any_call(tmp_path, path):
++    c = C()
++    gh = FakeGh(lambda argv: (0, "[]"))
++    with pytest.raises(c.GuardError):
++        c.read_github(tmp_path, "x", c.rest(path), runner=gh)
++    assert gh.calls == []
++    assert not (tmp_path / "x").exists()
++
++
++@pytest.mark.parametrize("method", ["POST", "PATCH", "PUT", "DELETE", "post"])
++def test_t1_write_method_raises_before_any_call(tmp_path, method):
++    c = C()
++    gh = FakeGh(lambda argv: (0, "{}"))
++    request = c.rest(PREFIX + "issues/12", single=True)
++    request["method"] = method
++    with pytest.raises(c.GuardError):
++        c.read_github(tmp_path, "x", request, runner=gh)
++    assert gh.calls == []
++
++
++def test_t1_graphql_text_outside_the_table_raises_before_any_call(tmp_path):
++    c = C()
++    gh = FakeGh(lambda argv: (0, "{}"))
++    good = c.QUERIES["issue"]
++    right = {"owner": "IronbellyOrg", "name": "IronClaude", "number": 12}
++    one_more_field = good.replace("title", "title url", 1)
++    assert one_more_field != good
++    bad_texts = [
++        one_more_field,
++        "mutation { addComment(input: {}) { clientMutationId } }",
++        'query { repository(owner: "SomeoneElse", name: "IronClaude") { id } }',
++    ]
++    for text in bad_texts:
++        with pytest.raises(c.GuardError):
++            c.read_github(tmp_path, "x", c.graphql(text, right), runner=gh)
++    for wrong in (
++        {"owner": "SomeoneElse", "name": "IronClaude", "number": 12},
++        {"owner": "IronbellyOrg", "name": "Other", "number": 12},
++        {"number": 12},
++    ):
++        with pytest.raises(c.GuardError):
++            c.read_github(tmp_path, "x", c.graphql(good, wrong), runner=gh)
++    assert gh.calls == []
++
++
++def test_t1_unknown_request_kind_and_bad_key_raise(tmp_path):
++    c = C()
++    gh = FakeGh(lambda argv: (0, "{}"))
++    with pytest.raises(c.GuardError):
++        c.read_github(tmp_path, "x", {"kind": "shell", "path": "ls"}, runner=gh)
++    with pytest.raises(c.GuardError):
++        c.read_github(tmp_path, "../x", c.rest(PREFIX + "issues/1"), runner=gh)
++    assert gh.calls == []
++
++
++def test_t1_a_table_query_is_sent_as_a_read_that_names_the_repository(tmp_path):
++    c = C()
++    reply = {"data": {"repository": {"issueOrPullRequest": {"number": 12}}}}
++    gh = FakeGh(lambda argv: (0, json.dumps(reply)))
++    variables = {"owner": "IronbellyOrg", "name": "IronClaude", "number": 12}
++    request = c.graphql(c.QUERIES["issue"], variables)
++    result = c.read_github(tmp_path, "issue-12", request, runner=gh)
++    assert result["state"] == "complete"
++    assert result["value"] == reply["data"]
++    argv = gh.calls[0]
++    assert argv[:2] == ["api", "graphql"]
++    assert "query=" + c.QUERIES["issue"] in argv
++    assert "owner=IronbellyOrg" in argv and "name=IronClaude" in argv
++    assert "number=12" in argv
++
++
++def test_t1_page_is_on_disk_with_its_seconds_before_it_is_parsed(tmp_path):
++    c = C()
++    seen = {}
++
++    def parser(text):
++        page = tmp_path / "bad" / "page-0001.json"
++        seen["existed"] = page.is_file()
++        seen["saved"] = json.loads(page.read_text())
++        raise ValueError("cannot parse")
++
++    gh = FakeGh(lambda argv: (0, "this is not json"))
++    request = c.rest(PREFIX + "issues/12", single=True)
++    result = c.read_github(tmp_path, "bad", request, runner=gh, parse=parser)
++    assert seen["existed"] is True
++    assert seen["saved"]["reply"] == "this is not json"
++    assert isinstance(seen["saved"]["seconds"], float)
++    assert seen["saved"]["seconds"] >= 0
++    assert result["state"] == "failed"
++    end = json.loads((tmp_path / "bad" / "end.json").read_text())
++    assert end["state"] == "failed"
++    assert end["reason"] == "not_json"
++
++
++def test_t1_three_page_list_is_complete_with_all_items(tmp_path):
++    c = C()
++    pages = [full_page(c), full_page(c, c.PAGE_SIZE), [{"n": "last"}]]
++    gh = FakeGh(paged(pages))
++    request = c.rest(PREFIX + "pulls", {"state": "all"})
++    result = c.read_github(tmp_path, "all-prs", request, runner=gh)
++    assert result["state"] == "complete"
++    assert result["pages"] == 3
++    assert len(result["items"]) == 2 * c.PAGE_SIZE + 1
++    assert result["items"][-1] == {"n": "last"}
++    end = json.loads((tmp_path / "all-prs" / "end.json").read_text())
++    assert end["state"] == "complete" and end["pages"] == 3
++    path, params = rest_parts(gh.calls[2])
++    assert path == PREFIX + "pulls"
++    assert params == {"state": "all", "per_page": str(c.PAGE_SIZE), "page": "3"}
++
++
++def test_t1_list_cut_off_at_the_page_limit_is_not_complete(tmp_path):
++    c = C()
++    pages = [full_page(c), full_page(c, c.PAGE_SIZE), [{"n": "last"}]]
++    gh = FakeGh(paged(pages))
++    request = c.rest(PREFIX + "pulls")
++    result = c.read_github(tmp_path, "cut", request, runner=gh, page_limit=2)
++    assert result["state"] == "incomplete"
++    assert result["reason"] == "page_limit"
++    assert len(gh.calls) == 2
++    end = json.loads((tmp_path / "cut" / "end.json").read_text())
++    assert end["state"] == "incomplete" and end["pages"] == 2
++
++
++def test_t1_list_whose_second_page_fails_is_not_complete(tmp_path):
++    c = C()
++
++    def answer(argv):
++        _, params = rest_parts(argv)
++        if params["page"] == "2":
++            return 1, "HTTP 502 from upstream-secret-host"
++        return 0, json.dumps(full_page(c))
++
++    gh = FakeGh(answer)
++    result = c.read_github(tmp_path, "half", c.rest(PREFIX + "pulls"), runner=gh)
++    assert result["state"] == "failed"
++    assert result["state"] != "complete"
++    assert len(result["items"]) == c.PAGE_SIZE
++    end = json.loads((tmp_path / "half" / "end.json").read_text())
++    assert end["state"] == "failed"
++
++
++def test_t1_graphql_list_ends_only_when_the_reply_says_no_next_page(tmp_path):
++    c = C()
++
++    def reply(nodes, more, cursor):
++        info = {"hasNextPage": more, "endCursor": cursor}
++        blocked = {"nodes": nodes, "pageInfo": info}
++        return {"data": {"repository": {"issue": {"blockedBy": blocked}}}}
++
++    def answer(argv):
++        if any(a == "cursor=c1" for a in argv):
++            return 0, json.dumps(reply([{"number": 2}], False, None))
++        return 0, json.dumps(reply([{"number": 1}], True, "c1"))
++
++    gh = FakeGh(answer)
++    variables = {"owner": "IronbellyOrg", "name": "IronClaude", "number": 12}
++    request = c.graphql(
++        c.QUERIES["blocked_by"],
++        variables,
++        connection=["repository", "issue", "blockedBy"],
++    )
++    result = c.read_github(tmp_path, "blockers-12", request, runner=gh)
++    assert result["state"] == "complete"
++    assert result["items"] == [{"number": 1}, {"number": 2}]
++    assert len(gh.calls) == 2
++
++    gh2 = FakeGh(lambda argv: (0, json.dumps(reply([{"number": 1}], True, "c1"))))
++    cut = c.read_github(tmp_path, "blockers-13", request, runner=gh2, page_limit=3)
++    assert cut["state"] == "incomplete"
++    assert len(gh2.calls) == 3
++
++
++def test_t1_second_run_of_a_key_replaces_the_whole_saved_list(tmp_path):
++    c = C()
++    pages = [full_page(c), full_page(c, c.PAGE_SIZE), [{"n": "last"}]]
++    request = c.rest(PREFIX + "pulls")
++    c.read_github(tmp_path, "k", request, runner=FakeGh(paged(pages)))
++    assert len(list((tmp_path / "k").glob("page-*.json"))) == 3
++    c.read_github(tmp_path, "k", request, runner=FakeGh(paged([[{"n": "only"}]])))
++    assert [p.name for p in (tmp_path / "k").glob("page-*.json")] == ["page-0001.json"]
++    end = json.loads((tmp_path / "k" / "end.json").read_text())
++    assert end["pages"] == 1
++    back = c.load_read(tmp_path, "k")
++    assert back["state"] == "complete"
++    assert back["items"] == [{"n": "only"}]
++    assert len(back["seconds"]) == 1
++
++
++def test_t1_helper_reads_back_what_the_read_returned_and_makes_no_call(tmp_path):
++    c = C()
++    pages = [full_page(c), [{"n": "last"}]]
++    result = c.read_github(
++        tmp_path, "k", c.rest(PREFIX + "pulls"), runner=FakeGh(paged(pages))
++    )
++    back = c.load_read(tmp_path, "k")
++    for field in ("state", "reason", "pages", "items", "seconds"):
++        assert back[field] == result[field], field
++    one = c.rest(PREFIX + "issues/12", single=True)
++    c.read_github(tmp_path, "one", one, runner=FakeGh(lambda a: (0, '{"a": 1}')))
++    assert c.load_read(tmp_path, "one")["value"] == {"a": 1}
++
++
++def test_t1_folder_without_end_record_counts_as_incomplete(tmp_path):
++    c = C()
++    request = c.rest(PREFIX + "pulls")
++    c.read_github(tmp_path, "k", request, runner=FakeGh(paged([[{"n": 1}]])))
++    (tmp_path / "k" / "end.json").unlink()
++    assert c.load_read(tmp_path, "k")["state"] == "incomplete"
++    assert c.load_read(tmp_path, "never-read")["state"] == "incomplete"
++
++
++@pytest.mark.parametrize("reply", ["not json", '{"message": "not a list"}'])
++def test_t1_saved_page_that_no_longer_parses_reads_back_as_failed(tmp_path, reply):
++    c = C()
++    pages = [full_page(c), [{"n": "last"}]]
++    c.read_github(tmp_path, "k", c.rest(PREFIX + "pulls"), runner=FakeGh(paged(pages)))
++    page = tmp_path / "k" / "page-0002.json"
++    page.write_text(json.dumps({"seconds": 0.1, "reply": reply}))
++    back = c.load_read(tmp_path, "k")
++    assert back["state"] == "failed"
++    assert back["reason"] == "saved_page_unreadable"
++
++
++def test_t1_failed_runner_call_gives_a_failed_result_without_error_text(tmp_path):
++    c = C()
++    gh = FakeGh(lambda argv: (1, "gh: token ghp_SECRETSECRET rejected, boom"))
++    request = c.rest(PREFIX + "issues/12", single=True)
++    result = c.read_github(tmp_path, "f", request, runner=gh)
++    assert result["state"] == "failed"
++    assert result["reason"] == "runner_failed"
++    end_text = (tmp_path / "f" / "end.json").read_text()
++    assert json.loads(end_text)["reason"] == "runner_failed"
++    assert "boom" not in end_text and "SECRET" not in end_text
++
++    def explode(argv):
++        raise RuntimeError("boom ghp_SECRETSECRET")
++
++    result = c.read_github(tmp_path, "g", request, runner=explode)
++    assert result["state"] == "failed"
++    assert result["reason"] == "runner_error"
++    for saved in (tmp_path / "g").iterdir():
++        assert "boom" not in saved.read_text()
++
++
++def test_t1_reply_that_lacks_the_list_counts_as_a_failed_read(tmp_path):
++    c = C()
++    gh = FakeGh(lambda argv: (0, '{"message": "not a list"}'))
++    result = c.read_github(tmp_path, "k", c.rest(PREFIX + "pulls"), runner=gh)
++    assert result["state"] == "failed"
++    assert result["reason"] == "missing_field"
++
++
++def test_t1_fixed_values_are_named_constants():
++    c = C()
++    assert c.REPO == "IronbellyOrg/IronClaude"
++    assert c.SEED == 1673
++    assert c.START_DATE == "2026-11-04"
++    assert c.AGE_DAYS == 7
++    assert c.MAX_WASTED_CASES == 30
++    assert c.TARGET_CASES == 60
++    assert c.CLAIM_MARKER == "<!-- sc:issue:claim -->"
++
++
++def test_t1_collector_imports_only_the_standard_library():
++    tree = ast.parse((HERE / "collect.py").read_text())
++    names = set()
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Import):
++            names.update(alias.name.split(".")[0] for alias in node.names)
++        elif isinstance(node, ast.ImportFrom):
++            assert node.level == 0
++            names.add(node.module.split(".")[0])
++    assert names, "collect.py imports nothing?"
++    assert names <= set(sys.stdlib_module_names), names - set(sys.stdlib_module_names)
++    assert "superclaude" not in names

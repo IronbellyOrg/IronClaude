@@ -1,0 +1,13 @@
+start=be0db414c05ba1a4768958c25692f6cf445cf28e tree=430870e45a46ddc6bb97944e2bacb7206b040775 review=r1-1
+T5.AC1 unmet (F1.1): T5.AC1@.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1473
+T5.AC2 met: T5.AC2@.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1567
+T5.AC3 met: T5.AC3@.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1580
+T5.AC4 met: T5.AC4@.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1611
+T5.AC5 met: T5.AC5@.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1645
+T5.AC6 met: T5.AC6@.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1686
+T5.AC7 met: T5.AC7@.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1694
+T5.AC8 met: T5.AC8@.dev/eval-workspaces/exp-claim-preflight/collect.py:1
+T5.AC9 met: T5.AC9@./artifacts/t5-green.log:5
+F1.1 sev=blocking trigger=B1 ac=T5.AC1 at=.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1470 anchor="then runs `derive` with a runner that fails the test if it is called" chk=y,n,n,n family=swallowed-call-guard fix=make the stand-in call pytest.fail (its error is not an ordinary Exception), or record each call and assert the list is empty after derive first=A1 origin=new: the test's "no program may start" guard raises AssertionError, which the shared GitHub read function catches as an ordinary failed read (collect.py:230), so a call made by derive through that function would not by itself fail the test. derive makes no call today; the fault is in the proof.
+F1.2 sev=blocking trigger=B4 ac=scope at=.dev/eval-workspaces/exp-claim-preflight/collect.py:1076 anchor="each field name is read in one place" chk=n,n,n,y family=duplicate-field-read fix=read each of these reply fields through one shared helper and call it from both places first=A1 origin=new: the new code reads fields a second time that earlier code already reads. These are the comment id and author login (collect.py:1076 and 516-518), the listed pull request's number and created, merged and closed times (938-942 and 799-802), and a blocker's number and repository name (957-958 and 598-599). If the first real collection shows a different field name, one copy could be fixed and the other missed.
+F1.3 sev=note trigger=none ac=scope at=.dev/eval-workspaces/exp-claim-preflight/collect.py:1091 anchor="once round 2 files exist, for each pull request that was open at T of a case marked `scored`" chk=n,n,n,n family=round2-deferred fix=have Task 8 (the second collecting command) add this to derive first=A1 origin=new: derive does not yet add those pull requests, fill the commit and file fields, or apply the matching "list incomplete" flag. No second-round files can exist before Task 8 defines them, and Task 8's own criteria cover the filling and the added lines.

@@ -1,0 +1,239 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 5d7cc886d..340434c9e 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -325,9 +325,24 @@ def cutoff_of(collection_date):
+     return fmt_time(parse_time(collection_date + "T23:59:59Z"))
+ 
+ 
++_USED_KINDS = (
++    "closed",
++    "reopened",
++    "assigned",
++    "unassigned",
++    "blocked_by_added",
++    "blocked_by_removed",
++)
++
++
+ def _event(raw):
+-    """One timeline event, its reply fields read here and nowhere else."""
++    """One timeline event, its reply fields read here and nowhere else.
++
++    None for a kind that is not used: such an event may lack ``created_at``.
++    """
+     kind = _field(raw, "event")
++    if kind not in _USED_KINDS:
++        return None
+     event = {"kind": kind, "at": parse_time(_field(raw, "created_at"))}
+     if kind in ("assigned", "unassigned"):
+         event["who"] = _field(raw, "assignee", "login")
+@@ -338,7 +353,8 @@ def _event(raw):
+ 
+ 
+ def _events(timeline_items):
+-    return sorted((_event(raw) for raw in timeline_items), key=lambda e: e["at"])
++    events = [_event(raw) for raw in timeline_items]
++    return sorted((e for e in events if e), key=lambda e: e["at"])
+ 
+ 
+ # Markdown block rules, needed to know which lines lie inside a fenced code block.
+@@ -355,10 +371,41 @@ def _split_indent(rest):
+     return len(rest) - len(text), text
+ 
+ 
++# The raw HTML blocks of Markdown (CommonMark 0.31.2, section 4.6), in its order: how
++# one starts, how it ends ("^$" is a blank line), and whether it may interrupt a
++# paragraph. A fence line inside such a block is plain text.
++_HTML_NAMES = (
++    "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
++    "dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|"
++    "frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|"
++    "noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|"
++    "th|thead|title|tr|track|ul"
++)
++_HTML_RAW = "(?:pre|script|style|textarea)"
++_HTML_TAG = (
++    r"(?:<[a-z][a-z0-9-]*"
++    r"(?: +[a-z_:][a-z0-9:._-]*(?: *= *(?:[^\x00-\x20\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*"
++    r" */?>|</[a-z][a-z0-9-]* *>) *$"
++)
++_HTML_BLOCKS = [
++    (re.compile(start, re.I | re.A), re.compile(end, re.I | re.A), interrupts)
++    for start, end, interrupts in (
++        (rf"<{_HTML_RAW}(?= |>|$)", rf"</{_HTML_RAW}>", True),
++        (r"<!--", r"-->", True),
++        (r"<\?", r"\?>", True),
++        (r"<![a-z]", r">", True),
++        (r"<!\[(?-i:CDATA)\[", r"\]\]>", True),
++        (rf"</?(?:{_HTML_NAMES})(?= |/?>|$)", r"^$", True),
++        (_HTML_TAG, r"^$", False),
++    )
++]
++
++
+ def _lines_outside_fences(body):
+-    """Yield the non-blank lines that are neither in a fenced code block nor a fence."""
++    """Yield the lines that are neither in a fenced code block nor a fence."""
+     holders = []  # the open list items and quotes, outermost first
+-    leaf = None  # the run that opened a fence, or "-->" inside an HTML comment
++    fence = None  # the run that opened the open fence
++    html = None  # the pattern that ends the open raw HTML block
+     para = bare = False  # the last line was paragraph text / an empty list item
+     for line in re.split(r"\r\n|\r|\n", body):
+         # 1. which open list items and quotes does this line still belong to?
+@@ -378,18 +425,20 @@ def _lines_outside_fences(body):
+             depth += 1
+         matched = depth == len(holders)
+         indent, text = _split_indent(rest)
+-        # 2. an open fence or comment goes on until its end or the end of its holder
+-        if leaf and matched:
++        # 2. an open HTML block or fence goes on until its end or its holder's end
++        if html and matched:
++            yield line
++            if html.search(text):
++                html = None
++            continue
++        if fence and matched:
+             run = text.rstrip(" ")
+-            if leaf == "-->":
+-                yield line
+-                if leaf in text:
+-                    leaf = None
+-            elif indent < 4 and len(run) >= len(leaf) and not run.strip(leaf[0]):
+-                leaf = None
++            if indent < 4 and len(run) >= len(fence) and not run.strip(fence[0]):
++                fence = None
+             continue
+         # 3. new quotes and list items on this line
+-        kept, in_para, leaf, bare = holders[:depth], para and matched, None, False
++        fence = html = None
++        kept, in_para, bare = holders[:depth], para and matched, False
+         while indent < 4 and text:
+             mark = _LIST_MARK.match(text)
+             if text[0] == ">":
+@@ -416,12 +465,17 @@ def _lines_outside_fences(body):
+         elif indent > 3:
+             holders = holders if para else kept
+             yield line
+-        elif fence := _FENCE.match(text):
+-            holders, para, leaf = kept, False, fence[1] or fence[2]
++        elif opened := _FENCE.match(text):
++            holders, para, fence = kept, False, opened[1] or opened[2]
+         else:
+-            if text.startswith("<!--"):
++            for start, end, interrupts in _HTML_BLOCKS:
++                if (interrupts or not para) and start.match(text):
++                    html = end
++                    break
++            if html:
+                 holders, para = kept, False
+-                leaf = None if "-->" in text else "-->"
++                if html.search(text):
++                    html = None
+             elif (
+                 _RULE.match(text)
+                 or _HEADING.match(text)
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 687bf1b46..98b424e21 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -507,6 +507,21 @@ def test_t2_second_claim_comment_adds_no_case_and_does_not_move_t():
+         ("> ```\n> code\n" + MARK, True),
+         ("- > text\nlazy\n  ```\n  code\n" + MARK, True),
+         ("<!--\n```\n-->\n" + MARK, True),
++        ("<div>\n```\n\n```\n" + MARK, False),
++        ("<details>\n```\n\n```\n" + MARK, False),
++        ("<pre>\n```\n</pre>\n" + MARK, True),
++        ("<br>\n~~~\n" + MARK, True),
++        ("<pre>\n\n```\n</pre>\n" + MARK, True),
++        ("<div>\n\n```\n" + MARK + "\n```", False),
++        ("text\n<div>\n```\n" + MARK, True),
++        ("text\n<br>\n```\n" + MARK + "\n```", False),
++        ("<DIV>\n```\n" + MARK, True),
++        ('<br class="a b" id=\'c\' x=1 />\n```\n' + MARK, True),
++        ("<br> text\n```\n" + MARK, False),
++        ("<https://example.com>\n```\n" + MARK + "\n```", False),
++        ("> <div>\n```\n" + MARK, False),
++        ("- <div>\n```\n" + MARK, False),
++        ("- <div>\n  ```\n" + MARK, True),
+         ("no marker at all", False),
+         ("", False),
+     ],
+@@ -518,15 +533,28 @@ def test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment(body, expec
+ TRICKY = [
+     "", "text", "```", "  ```", "    ```", "````", "~~~", "```x```", "- text",
+     "- ```", "  - ```", "1. ```", "2. ```", "-", "===", "<!--", "-->",
++    "<div>", "<pre>", "</pre>", "<br>",
+ ]
+ 
++# One opening line and one closing-looking line for each kind of raw HTML block.
++HTML_KINDS = [
++    ("<pre>", "</pre>"),
++    ("<!--", "-->"),
++    ("<?", "?>"),
++    ("<!X", "x>"),
++    ("<![CDATA[", "]]>"),
++    ("<div>", "</div>"),
++    ("<br>", "</b>"),
++]
+ 
+-def test_t2_fence_rule_agrees_with_an_independent_markdown_parser():
++
++def disagreements(alphabet):
++    """Bodies on which is_claim_comment and an independent Markdown parser differ."""
+     from markdown_it import MarkdownIt
+ 
+     parser, c, wrong = MarkdownIt("commonmark"), C(), []
+     for count in range(4):
+-        for lines in itertools.product(TRICKY, repeat=count):
++        for lines in itertools.product(alphabet, repeat=count):
+             for pad in ("", "  ", "    "):
+                 body = "\n".join([*lines, pad + MARK])
+                 inside = any(
+@@ -535,9 +563,45 @@ def test_t2_fence_rule_agrees_with_an_independent_markdown_parser():
+                 )
+                 if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+                     wrong.append(body)
++    return wrong
++
++
++def test_t2_fence_rule_agrees_with_an_independent_markdown_parser():
++    wrong = disagreements(TRICKY)
++    assert not wrong, (len(wrong), wrong[:10])
++
++
++@pytest.mark.parametrize("opener,closer", HTML_KINDS)
++def test_t2_each_raw_html_block_kind_agrees_with_that_parser(opener, closer):
++    wrong = disagreements(
++        [
++            "", "text", "```", "~~~", "- text", opener, closer,
++            "  " + opener, "    " + opener, "- " + opener,
++        ]
++    )
+     assert not wrong, (len(wrong), wrong[:10])
+ 
+ 
++def test_t2_every_html_block_name_may_follow_a_paragraph():
++    from markdown_it.common.html_blocks import block_names
++
++    c = C()
++    for name in [*block_names, "pre", "script", "style", "textarea"]:
++        body = f"text\n<{name}>\n```\n{MARK}"
++        assert c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is True, name
++
++
++def test_t2_event_kinds_that_are_not_used_need_no_date():
++    got = state(
++        [
++            {"event": "reviewed", "submitted_at": "2026-12-01T09:00:00Z"},
++            {"event": "committed", "sha": "abc"},
++            assigned("2026-12-01T09:30:00Z", "bot"),
++        ]
++    )
++    assert got["t"] == "2026-12-01T09:30:00Z"
++
++
+ @pytest.mark.parametrize(
+     "created,expected",
+     [

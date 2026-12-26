@@ -1,0 +1,553 @@
+............................FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [ 66%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                     [100%]
+=================================== FAILURES ===================================
+______ test_t2_t_is_the_claimers_last_assignment_in_the_two_hours_before _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:410: in test_t2_t_is_the_claimers_last_assignment_in_the_two_hours_before
+    got = state(events)
+          ^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+_________ test_t2_without_such_an_event_t_is_the_comment_creation_time _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:416: in test_t2_without_such_an_event_t_is_the_comment_creation_time
+    got = state([ev("labeled", "2026-12-01T09:00:00Z")])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+_______ test_t2_old_assignment_or_another_persons_assignment_is_not_used _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:426: in test_t2_old_assignment_or_another_persons_assignment_is_not_used
+    got = state(events)
+          ^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+__________ test_t2_edited_claim_comment_still_gives_its_creation_time __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:434: in test_t2_edited_claim_comment_still_gives_its_creation_time
+    claims = c.first_claims([edited], CUTOFF)
+             ^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'first_claims'
+___________________ test_t2_event_dated_exactly_at_t_counts ____________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:445: in test_t2_event_dated_exactly_at_t_counts
+    got = state(events)
+          ^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+________ test_t2_assigned_then_unassigned_before_t_is_not_assigned_at_t ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:461: in test_t2_assigned_then_unassigned_before_t_is_not_assigned_at_t
+    assert state(events)["assignees_at_t"] == ["stays"]
+           ^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+________ test_t2_second_claim_comment_adds_no_case_and_does_not_move_t _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:471: in test_t2_second_claim_comment_adds_no_case_and_does_not_move_t
+    claims = c.first_claims(comments, CUTOFF)
+             ^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'first_claims'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[Claimed.\n  <!-- sc:issue:claim -->  \nmore text-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\r\n<!-- sc:issue:claim -->\r\n-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[the marker <!-- sc:issue:claim --> inside a sentence-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> <!-- sc:issue:claim -->-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[~~~\n<!-- sc:issue:claim -->\n~~~\nafter-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[~~~\n```\n<!-- sc:issue:claim -->\n~~~-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[````\n```\n<!-- sc:issue:claim -->\n```\n````-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n```py\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n  <!-- sc:issue:claim -->\n  ```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n<!-- sc:issue:claim -->-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```x``` is inline code\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\ncode\n```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n    ```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n\t```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[   ```\ncode\n     ```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n  code\n\n  <!-- sc:issue:claim -->\n  ```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n      ```\n  <!-- sc:issue:claim -->\n  ```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[1. a\n   - b\nlazy\n     ```\n     <!-- sc:issue:claim -->\n     ```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> ```\n```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n  code\n\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[    ```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[   ```\ncode\n  ```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- a\n  - ```\n    code\n  <!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\n2. ```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> ```\n> code\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- > text\nlazy\n  ```\n  code\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<!--\n```\n-->\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<div>\n```\n\n```\n<!-- sc:issue:claim -->-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<details>\n```\n\n```\n<!-- sc:issue:claim -->-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<pre>\n```\n</pre>\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<br>\n~~~\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<pre>\n\n```\n</pre>\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<div>\n\n```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\n<div>\n```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\n<br>\n```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<DIV>\n```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<br class="a b" id='c' x=1 />\n```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<br> text\n```\n<!-- sc:issue:claim -->-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<https://example.com>\n```\n<!-- sc:issue:claim -->\n```-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> <div>\n```\n<!-- sc:issue:claim -->-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- <div>\n```\n<!-- sc:issue:claim -->-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- <div>\n  ```\n<!-- sc:issue:claim -->-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[no marker at all-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+___ test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[-False] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:530: in test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment
+    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+________ test_t2_fence_rule_agrees_with_an_independent_markdown_parser _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:570: in test_t2_fence_rule_agrees_with_an_independent_markdown_parser
+    wrong = disagreements(TRICKY)
+            ^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+____ test_t2_each_raw_html_block_kind_agrees_with_that_parser[<pre>-</pre>] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:576: in test_t2_each_raw_html_block_kind_agrees_with_that_parser
+    wrong = disagreements(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+______ test_t2_each_raw_html_block_kind_agrees_with_that_parser[<!----->] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:576: in test_t2_each_raw_html_block_kind_agrees_with_that_parser
+    wrong = disagreements(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_______ test_t2_each_raw_html_block_kind_agrees_with_that_parser[<?-?>] ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:576: in test_t2_each_raw_html_block_kind_agrees_with_that_parser
+    wrong = disagreements(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_______ test_t2_each_raw_html_block_kind_agrees_with_that_parser[<!X-x>] _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:576: in test_t2_each_raw_html_block_kind_agrees_with_that_parser
+    wrong = disagreements(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+___ test_t2_each_raw_html_block_kind_agrees_with_that_parser[<![CDATA[-]]>] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:576: in test_t2_each_raw_html_block_kind_agrees_with_that_parser
+    wrong = disagreements(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+____ test_t2_each_raw_html_block_kind_agrees_with_that_parser[<div>-</div>] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:576: in test_t2_each_raw_html_block_kind_agrees_with_that_parser
+    wrong = disagreements(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_____ test_t2_each_raw_html_block_kind_agrees_with_that_parser[<br>-</b>] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:576: in test_t2_each_raw_html_block_kind_agrees_with_that_parser
+    wrong = disagreements(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:564: in disagreements
+    if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_____________ test_t2_every_html_block_name_may_follow_a_paragraph _____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:591: in test_t2_every_html_block_name_may_follow_a_paragraph
+    assert c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is True, name
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+______________ test_t2_event_kinds_that_are_not_used_need_no_date ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:595: in test_t2_event_kinds_that_are_not_used_need_no_date
+    got = state(
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+_ test_t2_claim_comment_must_lie_in_the_claim_window[2026-11-03T23:59:59Z-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:616: in test_t2_claim_comment_must_lie_in_the_claim_window
+    assert c.is_claim_comment(MARK, created, CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_claim_comment_must_lie_in_the_claim_window[2026-11-04T00:00:00Z-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:616: in test_t2_claim_comment_must_lie_in_the_claim_window
+    assert c.is_claim_comment(MARK, created, CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_claim_comment_must_lie_in_the_claim_window[2026-12-25T23:59:59Z-True] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:616: in test_t2_claim_comment_must_lie_in_the_claim_window
+    assert c.is_claim_comment(MARK, created, CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_ test_t2_claim_comment_must_lie_in_the_claim_window[2026-12-26T00:00:00Z-False] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:616: in test_t2_claim_comment_must_lie_in_the_claim_window
+    assert c.is_claim_comment(MARK, created, CUTOFF) is expected
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_claim_comment'
+_____________ test_t2_reopened_after_holds_reopenings_up_to_t_only _____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:628: in test_t2_reopened_after_holds_reopenings_up_to_t_only
+    got = state(events)
+          ^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+__________________ test_t2_too_young_is_decided_to_the_second __________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:634: in test_t2_too_young_is_decided_to_the_second
+    old = state([], claimed="2026-12-18T23:59:59Z")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:401: in state
+    return C().claim_state(events, who, claimed, cutoff)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'claim_state'
+______ test_t2_timeline_event_that_lacks_a_needed_field_is_a_failed_read _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:643: in test_t2_timeline_event_that_lacks_a_needed_field_is_a_failed_read
+    with pytest.raises(c.ReplyFieldMissing):
+                       ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'ReplyFieldMissing'
+____________ test_t2_blocker_added_before_t_and_open_at_t_is_listed ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:678: in test_t2_blocker_added_before_t_and_open_at_t_is_listed
+    assert blockers(timeline, [today(50)], {50: history()}) == [50]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+_________________ test_t2_blocker_added_after_t_is_not_listed __________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:683: in test_t2_blocker_added_after_t_is_not_listed
+    assert blockers(timeline, [today(50)], {50: history()}) == []
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+_________ test_t2_blocker_added_before_t_and_removed_after_t_is_listed _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:691: in test_t2_blocker_added_before_t_and_removed_after_t_is_listed
+    assert blockers(timeline, [], {50: history()}) == [50]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+___________ test_t2_blocker_added_and_removed_before_t_is_not_listed ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:699: in test_t2_blocker_added_and_removed_before_t_is_not_listed
+    assert blockers(timeline, [], {}) == []
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+____ test_t2_blocker_on_todays_list_without_dated_event_is_listed_when_open ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:703: in test_t2_blocker_on_todays_list_without_dated_event_is_listed_when_open
+    assert blockers([], [today(50)], {50: history()}) == [50]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+_____ test_t2_blocker_closed_before_t_is_not_listed_and_closed_after_t_is ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:715: in test_t2_blocker_closed_before_t_is_not_listed_and_closed_after_t_is
+    assert blockers([], todays, histories) == [51, 53]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+________________ test_t2_blocker_created_after_t_is_not_listed _________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:719: in test_t2_blocker_created_after_t_is_not_listed
+    assert blockers([], [today(50)], {50: history(created="2026-12-02T00:00:00Z")}) == []
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+______________ test_t2_blocker_of_another_repository_is_left_out _______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:726: in test_t2_blocker_of_another_repository_is_left_out
+    assert blockers(timeline, todays, {}) == []
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+__ test_t2_missing_or_incomplete_history_of_a_counting_blocker_is_unreadable ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:731: in test_t2_missing_or_incomplete_history_of_a_counting_blocker_is_unreadable
+    assert blockers([], [today(50)], {}) == c.BLOCKERS_UNREADABLE
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:673: in blockers
+    return C().open_blockers_at_t(timeline, today_list, histories, T)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'open_blockers_at_t'
+_______ test_t2_is_pull_request_comes_from_the_kind_of_the_claimed_item ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:742: in test_t2_is_pull_request_comes_from_the_kind_of_the_claimed_item
+    assert c.is_pull_request({"__typename": "Issue"}) is False
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'is_pull_request'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_t_is_the_claimers_last_assignment_in_the_two_hours_before
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_without_such_an_event_t_is_the_comment_creation_time
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_old_assignment_or_another_persons_assignment_is_not_used
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_edited_claim_comment_still_gives_its_creation_time
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_event_dated_exactly_at_t_counts
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_assigned_then_unassigned_before_t_is_not_assigned_at_t
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_second_claim_comment_adds_no_case_and_does_not_move_t
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[Claimed.\n  <!-- sc:issue:claim -->  \nmore text-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\r\n<!-- sc:issue:claim -->\r\n-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[the marker <!-- sc:issue:claim --> inside a sentence-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> <!-- sc:issue:claim -->-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[~~~\n<!-- sc:issue:claim -->\n~~~\nafter-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[~~~\n```\n<!-- sc:issue:claim -->\n~~~-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[````\n```\n<!-- sc:issue:claim -->\n```\n````-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n```py\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n  <!-- sc:issue:claim -->\n  ```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n<!-- sc:issue:claim -->-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```x``` is inline code\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\ncode\n```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n    ```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[```\n\t```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[   ```\ncode\n     ```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n  code\n\n  <!-- sc:issue:claim -->\n  ```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n      ```\n  <!-- sc:issue:claim -->\n  ```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[1. a\n   - b\nlazy\n     ```\n     <!-- sc:issue:claim -->\n     ```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> ```\n```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- ```\n  code\n\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[    ```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[   ```\ncode\n  ```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- a\n  - ```\n    code\n  <!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\n2. ```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> ```\n> code\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- > text\nlazy\n  ```\n  code\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<!--\n```\n-->\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<div>\n```\n\n```\n<!-- sc:issue:claim -->-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<details>\n```\n\n```\n<!-- sc:issue:claim -->-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<pre>\n```\n</pre>\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<br>\n~~~\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<pre>\n\n```\n</pre>\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<div>\n\n```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\n<div>\n```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[text\n<br>\n```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<DIV>\n```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<br class="a b" id='c' x=1 />\n```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<br> text\n```\n<!-- sc:issue:claim -->-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[<https://example.com>\n```\n<!-- sc:issue:claim -->\n```-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[> <div>\n```\n<!-- sc:issue:claim -->-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- <div>\n```\n<!-- sc:issue:claim -->-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[- <div>\n  ```\n<!-- sc:issue:claim -->-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[no marker at all-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment[-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_fence_rule_agrees_with_an_independent_markdown_parser
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_each_raw_html_block_kind_agrees_with_that_parser[<pre>-</pre>]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_each_raw_html_block_kind_agrees_with_that_parser[<!----->]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_each_raw_html_block_kind_agrees_with_that_parser[<?-?>]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_each_raw_html_block_kind_agrees_with_that_parser[<!X-x>]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_each_raw_html_block_kind_agrees_with_that_parser[<![CDATA[-]]>]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_each_raw_html_block_kind_agrees_with_that_parser[<div>-</div>]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_each_raw_html_block_kind_agrees_with_that_parser[<br>-</b>]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_every_html_block_name_may_follow_a_paragraph
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_event_kinds_that_are_not_used_need_no_date
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_claim_comment_must_lie_in_the_claim_window[2026-11-03T23:59:59Z-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_claim_comment_must_lie_in_the_claim_window[2026-11-04T00:00:00Z-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_claim_comment_must_lie_in_the_claim_window[2026-12-25T23:59:59Z-True]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_claim_comment_must_lie_in_the_claim_window[2026-12-26T00:00:00Z-False]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_reopened_after_holds_reopenings_up_to_t_only
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_too_young_is_decided_to_the_second
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_timeline_event_that_lacks_a_needed_field_is_a_failed_read
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_added_before_t_and_open_at_t_is_listed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_added_after_t_is_not_listed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_added_before_t_and_removed_after_t_is_listed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_added_and_removed_before_t_is_not_listed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_on_todays_list_without_dated_event_is_listed_when_open
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_closed_before_t_is_not_listed_and_closed_after_t_is
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_created_after_t_is_not_listed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_blocker_of_another_repository_is_left_out
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_missing_or_incomplete_history_of_a_counting_blocker_is_unreadable
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t2_is_pull_request_comes_from_the_kind_of_the_claimed_item
+80 failed, 28 passed in 1.92s
+rc=1

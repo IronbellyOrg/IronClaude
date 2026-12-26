@@ -1,0 +1,464 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 340434c9e..f77b9a83a 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -332,6 +332,7 @@ _USED_KINDS = (
+     "unassigned",
+     "blocked_by_added",
+     "blocked_by_removed",
++    "renamed",
+ )
+ 
+ 
+@@ -598,3 +599,156 @@ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+         if _open_at(_events(history["events"]), moment)[0]:
+             listed.append(number)
+     return listed
++
++
++# Text rules of side B: paths named in an issue, closing words in a pull request.
++# Bold, italic and strike-through marks are taken out of the whole text first, so
++# both rules read the words as a page shows them. Forms handled:
++#   marks         * ** *** _ __ ~ ~~ and nestings, around a word or a phrase
++#   left as text  code spans, fenced code, __name__ next to a slash
++#   line numbers  :42 :42:7 :42-50 :L42 #L42 #L10-L20 #L3C1-L4C9
++# shortcut: marks of unequal length (***a** b*) and backslash escapes stay as
++# written, extend _TOKEN if real issues use them.
++UNREADABLE = "unreadable"
++_MARKS = "*_~"
++_TOKEN = re.compile(
++    r"(?P<fence>^[ \t>]*(?P<bar>`{3,}|~{3,})[^`\n]*(?:\n|\Z)"
++    r"(?:.*?^[ \t>]*(?P=bar)[`~]*[ \t]*$|.*))"
++    r"|(?P<code>(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=ticks)(?!`))"
++    r"|(?P<end>\n(?=[ \t>]*(?:\n|\||(?:[-+*]|[0-9]+[.)]|#{1,6})[ \t])))"
++    r"|(?P<name>(?<=/)__[A-Za-z0-9]\w*?__|__[A-Za-z0-9]\w*?__(?=/))"
++    r"|(?P<mark>_+?(?=__[A-Za-z0-9]\w*?__/)|\*+|_+|~+)",
++    re.M | re.S,
++)
++_INSIDE_WORD = re.compile(r"[A-Za-z0-9/.-]")
++_WORD_GOES_ON = re.compile(r"[A-Za-z0-9/]|[.-][A-Za-z0-9]")
++_ONE_PATH = re.compile(r"[\w./-]+")
++
++_CHUNK_BREAK = re.compile(r"[\s`\"'()|]+")
++_WORD_BREAK = re.compile(r"</?\w+/?>|[\[\]<>{},;=]+")
++_NAME_SLOT = re.compile(r"/\$?[<\[{]\w|\w\{")  # src/{a,b}/c, src/[ab], src/<name>/c
++_WEB = re.compile(
++    r"(?<![\w+.-])[\w+.-]*://"
++    r"|(?<![\w./-])(?:www\.|(?:[\w-]+\.)+(?:com|org|net|io|dev|ai)[:/])",
++    re.I,
++)
++_END_MARKS = re.compile(r"(?<![/.])[.:!?]+$|(?<=/)[.:!?]$")
++_LINE_NUMBER = re.compile(
++    r"(?::L?|#L)[0-9]+(?:C[0-9]+)?(?:[-\u2013:]L?[0-9]+(?:C[0-9]+)?)*$", re.I
++)
++_ROOTED = re.compile(r"[/~$]|[A-Za-z]:[/\\]")
++
++_NUMBER = re.compile(
++    r"(?<![A-Za-z0-9_&])_*"
++    r"(?:(?<![A-Za-z0-9]-)(close[sd]?|fix(?:es|ed)?|resolve[sd]?)[^\S\n]*_*"
++    r"|(?<![A-Za-z0-9/.-])%s)?"
++    r"#([0-9]+)(?![A-Za-z0-9])" % re.escape(REPO),
++    re.I,
++)
++
++
++def _plain(text):
++    """The text without its paired bold, italic and strike-through marks."""
++    text = re.sub(r"\r\n?", "\n", text or "")
++    waiting, hidden = [], []  # opening marks not closed yet / spans to leave out
++    for token in _TOKEN.finditer(text):
++        if token.lastgroup in ("fence", "end"):
++            waiting.clear()  # marks never pair across blocks
++        if token.lastgroup != "mark":
++            continue
++        run, start, end = token[0], token.start(), token.end()
++        left, right = start, end
++        while left and text[left - 1] in _MARKS:
++            left -= 1
++        while right < len(text) and text[right] in _MARKS:
++            right += 1
++        after = text[right : right + 2]
++        opener = next((w for w in reversed(waiting) if w[0] == run), None)
++        if (
++            opener
++            and not text[start - 1].isspace()
++            and not _WORD_GOES_ON.match(after)
++            # a star after a slash is a wildcard, unless the pair wraps one path
++            and (
++                run[0] != "*"
++                or text[start - 1] != "/"
++                or _ONE_PATH.fullmatch(text, opener[2], start)
++            )
++        ):
++            hidden += [opener[1:], (start, end)]
++            del waiting[waiting.index(opener) :]
++        elif (
++            not _INSIDE_WORD.match(text[left - 1 : left])
++            and text[end : end + 1].strip()
++            and not (run[0] == "*" and after[:1] == "/")
++        ):
++            waiting.append((run, start, end))
++    kept, at = [], 0
++    for start, end in sorted(hidden):
++        kept.append(text[at:start])
++        at = end
++    return "".join(kept) + text[at:]
++
++
++def _trim(word):
++    """A word without end punctuation and line number, in whatever order they stand."""
++    while True:
++        shorter = _LINE_NUMBER.sub("", _END_MARKS.sub("", word))
++        if shorter == word:
++            return word
++        word = shorter
++
++
++def extract_paths(title, body):
++    """The file paths written in an issue's title and body, sorted, no duplicates."""
++    paths = set()
++    for text in (title, body):
++        for chunk in _CHUNK_BREAK.split(_plain(text)):
++            if _NAME_SLOT.search(chunk):
++                continue
++            for word in _WORD_BREAK.split(_WEB.split(chunk, maxsplit=1)[0]):
++                word = _trim(word)
++                if "/" not in word or _ROOTED.match(word) or ".." in word:
++                    continue
++                if "*" in word or "?" in word:
++                    continue
++                paths.add(word)
++    return sorted(paths)
++
++
++def closing_and_mentions(title, body):
++    """(closing_numbers, mention_numbers) of a pull request's title and body."""
++    closing, mentions = set(), set()
++    for text in (title, body):
++        for match in _NUMBER.finditer(_plain(text)):
++            (closing if match[1] else mentions).add(int(match[2]))
++    return sorted(closing), sorted(mentions)
++
++
++def last_edit_value(reply):
++    """The last-edit value of a reply: a time, None (never edited) or UNREADABLE."""
++    if not isinstance(reply, dict) or "lastEditedAt" not in reply:
++        return UNREADABLE
++    return reply["lastEditedAt"]
++
++
++def title_change_times(timeline_items):
++    return [fmt_time(e["at"]) for e in _events(timeline_items) if e["kind"] == "renamed"]
++
++
++def last_text_change(last_edit, created, title_changes):
++    """The time a title and body were last changed, or None when unreadable.
++
++    ``title_changes`` is None when the event list is missing or incomplete.
++    """
++    if last_edit == UNREADABLE or title_changes is None:
++        return None
++    moments = [parse_time(last_edit or created)]
++    moments += [parse_time(at) for at in title_changes]
++    return fmt_time(max(moments))
++
++
++def text_edited_after_t(last_change, t):
++    if last_change is None:
++        return None
++    return parse_time(last_change) > parse_time(t)
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 98b424e21..ed2140c0e 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -743,3 +743,290 @@ def test_t2_is_pull_request_comes_from_the_kind_of_the_claimed_item():
+     assert c.is_pull_request({"__typename": "PullRequest"}) is True
+     with pytest.raises(c.ReplyFieldMissing):
+         c.is_pull_request({})
++
++
++# --------------------------------------------------------------------------
++# Task 3: paths, closing words and edit marks read out of text
++# --------------------------------------------------------------------------
++
++
++def test_t3_only_a_path_with_a_slash_is_extracted():
++    c = C()
++    assert c.extract_paths("Fix src/a/b.py", "") == ["src/a/b.py"]
++    assert c.extract_paths("Update README.md", "see setup.py too") == []
++
++
++def test_t3_trailing_line_number_is_stripped():
++    c = C()
++    assert c.extract_paths("", "the bug is at src/a/b.py:42 here") == ["src/a/b.py"]
++    assert c.extract_paths("", "lines src/a/b.py:42-50.") == ["src/a/b.py"]
++
++
++@pytest.mark.parametrize(
++    "text",
++    [
++        "/etc/passwd",
++        "../x/y.py",
++        "src/../x/y.py",
++        "src/*.py",
++        "src/a?.py",
++        "https://example.com/a/b",
++        "http://example.com/a/b.py",
++    ],
++)
++def test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored(text):
++    assert C().extract_paths("title " + text, "body " + text + " end") == []
++
++
++def test_t3_paths_are_sorted_without_duplicates_and_read_out_of_markup():
++    c = C()
++    body = (
++        "Change `tools/z.py` and [the doc](docs/guide/a.md), then tools/z.py.\n"
++        "Also (lib/m.py), \"lib/q.py\" and tools/z.py:7"
++    )
++    assert c.extract_paths("lib/m.py first", body) == [
++        "docs/guide/a.md",
++        "lib/m.py",
++        "lib/q.py",
++        "tools/z.py",
++    ]
++
++
++def test_t3_bold_and_italic_marks_around_a_path_are_removed():
++    c = C()
++    assert c.extract_paths("", "see **src/a/b.py** and _lib/m.py_.") == ["lib/m.py", "src/a/b.py"]
++    assert c.extract_paths("", "__docs/x.md__, *tools/z.py:7* and ~~old/y.py~~") == [
++        "docs/x.md",
++        "old/y.py",
++        "tools/z.py",
++    ]
++    assert c.extract_paths("", "src/* and **src/*.py** and src/__init__.py") == [
++        "src/__init__.py"
++    ]
++
++
++@pytest.mark.parametrize(
++    "text",
++    ["src/a/b.py:42:7", "src/a/b.py#L42", "src/a/b.py#L10-L20", "src/a/b.py#L10-20",
++     "src/a/b.py#L3C1-L4C9", "**src/a/b.py:42**"],
++)
++def test_t3_other_line_number_forms_are_stripped(text):
++    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
++
++
++@pytest.mark.parametrize("text", ["www.example.com/a/b", "WWW.example.com/a/b.py", "**www.x.org/a**"])
++def test_t3_web_address_without_a_scheme_is_ignored(text):
++    assert C().extract_paths("see " + text, text) == []
++
++
++def test_t3_closing_word_does_not_reach_over_a_line_end():
++    c = C()
++    assert c.closing_and_mentions("", "## What this fixes\n\n#12 is related") == ([], [12])
++    assert c.closing_and_mentions("", "fixes\n#12") == ([], [12])
++    assert c.closing_and_mentions("", "fixes \t#12") == ([12], [])
++
++
++def test_t3_long_form_of_this_repository_is_a_mention_and_other_repositories_are_not():
++    c = C()
++    assert c.closing_and_mentions("", "see IronbellyOrg/IronClaude#12") == ([], [12])
++    assert c.closing_and_mentions("", "see SomeoneElse/Other#12 and abc#13") == ([], [])
++    assert c.closing_and_mentions("", "see xIronbellyOrg/IronClaude#12") == ([], [])
++
++
++@pytest.mark.parametrize(
++    "text",
++    ["Fixes #12", "closed #12", "CLOSES #12", "fix #12", "fixed #12", "close #12",
++     "resolve #12", "Resolves #12", "resolved #12", "This closes #12."],
++)
++def test_t3_closing_word_directly_before_the_number_is_a_closing_number(text):
++    c = C()
++    assert c.closing_and_mentions(text, "") == ([12], [])
++    assert c.closing_and_mentions("", text) == ([12], [])
++
++
++@pytest.mark.parametrize(
++    "text", ["see #12", "fixes the bug in #12", "prefixes #12", "fixes: #12", "#12"]
++)
++def test_t3_any_other_number_is_a_plain_mention(text):
++    assert C().closing_and_mentions("title", text) == ([], [12])
++
++
++def test_t3_a_longer_number_is_never_read_as_a_shorter_one():
++    c = C()
++    assert c.closing_and_mentions("Fixes #120", "see #1200") == ([120], [1200])
++    closing, mentions = c.closing_and_mentions("Fixes #12 and #13", "closes #14, see #12")
++    assert closing == [12, 14]
++    assert mentions == [12, 13]
++
++
++EDIT_T = "2026-12-01T10:00:00Z"
++MADE = "2026-11-20T08:00:00Z"
++
++
++def edit_marks(last_edit, title_changes=()):
++    """(text_last_edited of a pull request, text_edited_after_t of a case)."""
++    c = C()
++    changed = c.last_text_change(last_edit, MADE, title_changes)
++    return changed, c.text_edited_after_t(changed, EDIT_T)
++
++
++def test_t3_text_edited_after_t_is_true_and_at_or_before_t_is_false():
++    assert edit_marks("2026-12-01T10:00:01Z") == ("2026-12-01T10:00:01Z", True)
++    assert edit_marks(EDIT_T) == (EDIT_T, False)
++    assert edit_marks("2026-11-25T00:00:00Z") == ("2026-11-25T00:00:00Z", False)
++
++
++def test_t3_explicit_empty_last_edit_value_means_never_edited():
++    c = C()
++    reply = {"createdAt": MADE, "lastEditedAt": None}
++    assert c.last_edit_value(reply) is None
++    assert edit_marks(c.last_edit_value(reply)) == (MADE, False)
++
++
++def test_t3_reply_without_the_field_and_failed_reply_are_unreadable():
++    c = C()
++    assert c.last_edit_value({"createdAt": MADE}) == c.UNREADABLE
++    assert c.last_edit_value(None) == c.UNREADABLE
++    assert edit_marks(c.UNREADABLE) == (None, None)
++    assert edit_marks(c.UNREADABLE, ["2026-12-05T00:00:00Z"]) == (None, None)
++
++
++def test_t3_title_changed_after_t_marks_a_never_edited_text_as_edited():
++    c = C()
++    events = [
++        ev("renamed", "2026-12-03T00:00:00Z"),
++        ev("labeled", "2026-12-04T00:00:00Z"),
++    ]
++    times = c.title_change_times(events)
++    assert times == ["2026-12-03T00:00:00Z"]
++    assert edit_marks(None, times) == ("2026-12-03T00:00:00Z", True)
++    assert edit_marks("2026-11-25T00:00:00Z", times) == ("2026-12-03T00:00:00Z", True)
++    assert edit_marks("2026-12-06T00:00:00Z", times) == ("2026-12-06T00:00:00Z", True)
++    assert edit_marks(None, ["2026-11-22T00:00:00Z"]) == ("2026-11-22T00:00:00Z", False)
++
++
++def test_t3_incomplete_event_list_makes_the_last_change_unreadable():
++    assert edit_marks(None, None) == (None, None)
++    assert edit_marks("2026-11-25T00:00:00Z", None) == (None, None)
++
++
++# Every written form the text rules handle, tested in every combination.
++MARK_PAIRS = [
++    ("", ""), ("**", "**"), ("__", "__"), ("*", "*"), ("_", "_"), ("~~", "~~"),
++    ("~", "~"), ("***", "***"), ("**_", "_**"), ("_**", "**_"), ("~~**", "**~~"),
++]
++BOXES = ["%s", "`%s`", "(%s)", '"%s"', "[%s](https://example.com/a/b)", "<b>%s</b>"]
++LINE_FORMS = [
++    "", ":42", ":42:7", ":42-50", ":L42", "#L42", "#L10-L20", "#L10-20", "#L3C1-L4C9",
++]
++END_FORMS = ["", ".", ",", ":", ";", "!", "?", "..."]
++PATH_NAMES = [
++    "src/a/b.py", "src/a_b.py", "src/__init__.py", ".dev/x.md",
++    "__tests__/a_b/__snapshots__",
++]
++IGNORED = [
++    "/etc/passwd", "~/.claude/RULES.md", "C:/x/y.py", "../x/y.py", "src/../y.py",
++    "src/..", "src/*.py", "src/*", "src/**", "src/a?.py", "**/y.py",
++    "src/{a,b}/c.py", "src/[ab]/c.py", "src/<name>/c.py",
++    "https://example.com/a,b/c", "www.example.com/a/b", "github.com/x/y",
++]
++
++
++@pytest.mark.parametrize("name", PATH_NAMES)
++def test_t3_every_mark_box_line_number_and_end_gives_the_bare_path(name):
++    c, wrong = C(), []
++    for (left, right), box, line, end in itertools.product(
++        MARK_PAIRS, BOXES, LINE_FORMS, END_FORMS
++    ):
++        for text in (
++            left + box % (name + line) + right + end,
++            left + box % name + right + line + end,
++        ):
++            if c.extract_paths("", "see " + text + " now") != [name]:
++                wrong.append(text)
++    assert wrong == []
++
++
++@pytest.mark.parametrize("name", PATH_NAMES)
++def test_t3_marks_around_a_whole_phrase_leave_the_path_bare(name):
++    c, wrong = C(), []
++    for (left, right), phrase in itertools.product(
++        MARK_PAIRS, ["see %s", "%s is old", "see %s today", "see\n%s"]
++    ):
++        text = left + phrase % name + right
++        if c.extract_paths(text, "") != [name]:
++            wrong.append(text)
++    assert wrong == []
++
++
++@pytest.mark.parametrize("name", IGNORED)
++def test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored(name):
++    c, wrong = C(), []
++    for (left, right), box, end in itertools.product(MARK_PAIRS, BOXES, END_FORMS):
++        text = left + box % name + right + end
++        if c.extract_paths("", "see " + text + " now") != []:
++            wrong.append(text)
++    assert wrong == []
++
++
++@pytest.mark.parametrize(
++    "text, expected",
++    [
++        ("**src/cli/** and src/cli/.", ["src/cli/"]),
++        ("src/a/b.py:42\u201350", ["src/a/b.py"]),
++        ("`*.py` and `src/a*`", []),
++        ("- *.py\n- lib/a*", []),
++        ("tests/test_*.py, src/test_*", []),
++        ("```\n*.py\nsrc/a*\n```\n**lib/m.py**:3", ["lib/m.py"]),
++        ("|**src/a/b.py**:4|https://example.com/x|lib/m.py|", ["lib/m.py", "src/a/b.py"]),
++        ("one<br/>two", []),
++    ],
++)
++def test_t3_code_blocks_tables_and_wildcards_next_to_marks(text, expected):
++    assert C().extract_paths("", text) == expected
++
++
++@pytest.mark.parametrize(
++    "word",
++    ["close", "closes", "closed", "fix", "fixes", "fixed", "resolve", "resolves",
++     "resolved"],
++)
++def test_t3_every_closing_word_mark_and_gap_gives_a_closing_number(word):
++    c, wrong = C(), []
++    for (left, right), gap, end, shown in itertools.product(
++        MARK_PAIRS, [" ", "  ", "\t"], END_FORMS,
++        [word, word.capitalize(), word.upper()],
++    ):
++        for text in (
++            left + shown + gap + "#12" + right + end,
++            left + shown + right + gap + "#12" + end,
++            shown + gap + left + "#12" + right + end,
++        ):
++            if c.closing_and_mentions("", "This " + text) != ([12], []):
++                wrong.append(text)
++    assert wrong == []
++
++
++def test_t3_every_mark_around_a_plain_number_gives_a_mention():
++    c = C()
++    for (left, right), end in itertools.product(MARK_PAIRS, END_FORMS):
++        for number in ("#12", "IronbellyOrg/IronClaude#12", "ironbellyorg/ironclaude#12"):
++            text = "see " + left + number + right + end
++            assert c.closing_and_mentions(text, "") == ([], [12]), text
++
++
++@pytest.mark.parametrize(
++    "text, expected",
++    [
++        ("Fixes#12", ([12], [])),
++        ("Fixes #12\r\nmore", ([12], [])),
++        ("pre_fixes #12", ([], [12])),
++        ("hot-fix #12", ([], [12])),
++        ("**Fixes:** #12", ([], [12])),
++        ("Fixes IronbellyOrg/IronClaude#12", ([], [12])),
++        ("my-IronbellyOrg/IronClaude#12", ([], [])),
++        ("colour #12ab34 and &#12;", ([], [])),
++    ],
++)
++def test_t3_neighbours_of_the_closing_and_number_forms(text, expected):
++    assert C().closing_and_mentions("", text) == expected

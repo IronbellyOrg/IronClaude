@@ -1,0 +1,728 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 10cb83100..340434c9e 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -14,6 +14,7 @@ import shutil
+ import subprocess
+ import time
+ import urllib.parse
++from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ 
+ # Fixed values of section 4 of plan.md, written once.
+@@ -284,3 +285,316 @@ def load_read(raw_dir, key):
+             result.update(state="failed", reason="saved_page_unreadable")
+             break
+     return result
++
++
++# --------------------------------------------------------------------------
++# The dated facts (pure functions: parsed replies in, values out, no read)
++# --------------------------------------------------------------------------
++
++CLAIM_ASSIGNMENT_WINDOW = timedelta(hours=2)
++BLOCKERS_UNREADABLE = "blockers unreadable"
++
++
++class ReplyFieldMissing(KeyError):
++    """A parsed reply lacks a field the parser needs: the read counts as failed."""
++
++
++def _field(reply, *names):
++    value = reply
++    for name in names:
++        if not isinstance(value, dict) or name not in value:
++            raise ReplyFieldMissing(name)
++        value = value[name]
++    return value
++
++
++def parse_time(text):
++    try:
++        moment = datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
++    except (TypeError, ValueError):
++        raise ReplyFieldMissing("time") from None
++    return moment.replace(tzinfo=timezone.utc)
++
++
++def fmt_time(moment):
++    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def cutoff_of(collection_date):
++    """The cutoff instant of a collection date: that date at 23:59:59 UTC."""
++    return fmt_time(parse_time(collection_date + "T23:59:59Z"))
++
++
++_USED_KINDS = (
++    "closed",
++    "reopened",
++    "assigned",
++    "unassigned",
++    "blocked_by_added",
++    "blocked_by_removed",
++)
++
++
++def _event(raw):
++    """One timeline event, its reply fields read here and nowhere else.
++
++    None for a kind that is not used: such an event may lack ``created_at``.
++    """
++    kind = _field(raw, "event")
++    if kind not in _USED_KINDS:
++        return None
++    event = {"kind": kind, "at": parse_time(_field(raw, "created_at"))}
++    if kind in ("assigned", "unassigned"):
++        event["who"] = _field(raw, "assignee", "login")
++    elif kind in ("blocked_by_added", "blocked_by_removed"):
++        event["number"] = _field(raw, "blocking_issue", "number")
++        event["repo"] = _field(raw, "blocking_issue", "repository", "full_name")
++    return event
++
++
++def _events(timeline_items):
++    events = [_event(raw) for raw in timeline_items]
++    return sorted((e for e in events if e), key=lambda e: e["at"])
++
++
++# Markdown block rules, needed to know which lines lie inside a fenced code block.
++_QUOTE = 0  # an open list item is held as the width of its indent, which is never 0
++_LIST_MARK = re.compile(r"(?:[-+*]|([0-9]{1,9})[.)])(?= |$)")
++_RULE = re.compile(r"([-*_])(?: *\1){2,} *$")
++_HEADING = re.compile(r"#{1,6}(?: |$)")
++_UNDERLINE = re.compile(r"(?:=+|-+) *$")
++_FENCE = re.compile(r"(`{3,})[^`]*$|(~{3,})")
++
++
++def _split_indent(rest):
++    text = rest.lstrip(" ")
++    return len(rest) - len(text), text
++
++
++# The raw HTML blocks of Markdown (CommonMark 0.31.2, section 4.6), in its order: how
++# one starts, how it ends ("^$" is a blank line), and whether it may interrupt a
++# paragraph. A fence line inside such a block is plain text.
++_HTML_NAMES = (
++    "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
++    "dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|"
++    "frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|"
++    "noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|"
++    "th|thead|title|tr|track|ul"
++)
++_HTML_RAW = "(?:pre|script|style|textarea)"
++_HTML_TAG = (
++    r"(?:<[a-z][a-z0-9-]*"
++    r"(?: +[a-z_:][a-z0-9:._-]*(?: *= *(?:[^\x00-\x20\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*"
++    r" */?>|</[a-z][a-z0-9-]* *>) *$"
++)
++_HTML_BLOCKS = [
++    (re.compile(start, re.I | re.A), re.compile(end, re.I | re.A), interrupts)
++    for start, end, interrupts in (
++        (rf"<{_HTML_RAW}(?= |>|$)", rf"</{_HTML_RAW}>", True),
++        (r"<!--", r"-->", True),
++        (r"<\?", r"\?>", True),
++        (r"<![a-z]", r">", True),
++        (r"<!\[(?-i:CDATA)\[", r"\]\]>", True),
++        (rf"</?(?:{_HTML_NAMES})(?= |/?>|$)", r"^$", True),
++        (_HTML_TAG, r"^$", False),
++    )
++]
++
++
++def _lines_outside_fences(body):
++    """Yield the lines that are neither in a fenced code block nor a fence."""
++    holders = []  # the open list items and quotes, outermost first
++    fence = None  # the run that opened the open fence
++    html = None  # the pattern that ends the open raw HTML block
++    para = bare = False  # the last line was paragraph text / an empty list item
++    for line in re.split(r"\r\n|\r|\n", body):
++        # 1. which open list items and quotes does this line still belong to?
++        rest, depth = line.expandtabs(4), 0
++        for holder in holders:
++            indent, text = _split_indent(rest)
++            if holder == _QUOTE:
++                if indent > 3 or not text.startswith(">"):
++                    break
++                rest = text[1:].removeprefix(" ")
++            elif text:
++                if indent < holder:
++                    break
++                rest = rest[holder:]
++            elif bare and depth == len(holders) - 1:
++                break
++            depth += 1
++        matched = depth == len(holders)
++        indent, text = _split_indent(rest)
++        # 2. an open HTML block or fence goes on until its end or its holder's end
++        if html and matched:
++            yield line
++            if html.search(text):
++                html = None
++            continue
++        if fence and matched:
++            run = text.rstrip(" ")
++            if indent < 4 and len(run) >= len(fence) and not run.strip(fence[0]):
++                fence = None
++            continue
++        # 3. new quotes and list items on this line
++        fence = html = None
++        kept, in_para, bare = holders[:depth], para and matched, False
++        while indent < 4 and text:
++            mark = _LIST_MARK.match(text)
++            if text[0] == ">":
++                kept.append(_QUOTE)
++                rest = text[1:].removeprefix(" ")
++            elif mark and not _RULE.match(text):
++                after = text[mark.end() :]
++                gap, words = _split_indent(after)
++                # only a non-empty bullet or number 1 may interrupt a paragraph
++                if in_para and (not words or int(mark[1] or 1) != 1):
++                    break
++                if not words or gap > 4:
++                    gap = 1
++                kept.append(indent + mark.end() + gap)
++                rest = after[gap:]
++            else:
++                break
++            para = in_para = False
++            indent, text = _split_indent(rest)
++        # 4. what the rest of the line is; paragraph text keeps every holder open
++        if not text:
++            bare = len(kept) > depth and kept[-1] != _QUOTE
++            holders, para = kept, False
++        elif indent > 3:
++            holders = holders if para else kept
++            yield line
++        elif opened := _FENCE.match(text):
++            holders, para, fence = kept, False, opened[1] or opened[2]
++        else:
++            for start, end, interrupts in _HTML_BLOCKS:
++                if (interrupts or not para) and start.match(text):
++                    html = end
++                    break
++            if html:
++                holders, para = kept, False
++                if html.search(text):
++                    html = None
++            elif (
++                _RULE.match(text)
++                or _HEADING.match(text)
++                or (in_para and _UNDERLINE.match(text))
++            ):
++                holders, para = kept, False
++            elif not para:
++                holders, para = kept, True
++            yield line
++
++
++def is_claim_comment(body, created, cutoff):
++    """True when a line outside a code block is the marker, inside the claim window."""
++    moment = parse_time(created)
++    if not parse_time(START_DATE + "T00:00:00Z") <= moment <= parse_time(cutoff):
++        return False
++    return any(
++        line.strip() == CLAIM_MARKER for line in _lines_outside_fences(body or "")
++    )
++
++
++def first_claims(comment_items, cutoff):
++    """The first claim comment of every issue: ``{issue: {comment_id, created, claimer}}``."""
++    claims = {}
++    for raw in comment_items:
++        claim = {
++            "comment_id": _field(raw, "id"),
++            "created": _field(raw, "created_at"),
++            "claimer": _field(raw, "user", "login"),
++        }
++        url = _field(raw, "issue_url")
++        if not is_claim_comment(_field(raw, "body"), claim["created"], cutoff):
++            continue
++        try:
++            issue = int(url.rsplit("/", 1)[-1])
++        except (AttributeError, ValueError):
++            raise ReplyFieldMissing("issue_url") from None
++        order = (parse_time(claim["created"]), claim["comment_id"])
++        if issue not in claims or order < claims[issue][0]:
++            claims[issue] = (order, claim)
++    return {issue: claim for issue, (_, claim) in claims.items()}
++
++
++def is_pull_request(item_node):
++    return _field(item_node, "__typename") == "PullRequest"
++
++
++def _open_at(events, moment):
++    """(open or not, reopen times) from closed and reopened events up to a moment."""
++    is_open, reopened = True, []
++    for event in events:
++        if event["at"] > moment:
++            break
++        if event["kind"] == "closed":
++            is_open = False
++        elif event["kind"] == "reopened":
++            is_open = True
++            reopened.append(fmt_time(event["at"]))
++    return is_open, reopened
++
++
++def claim_state(timeline_items, claimer, claim_created, cutoff):
++    """The claim moment T and what the issue's own events say at T."""
++    events = _events(timeline_items)
++    created = parse_time(claim_created)
++    own = [
++        e["at"]
++        for e in events
++        if e["kind"] == "assigned"
++        and e["who"] == claimer
++        and created - CLAIM_ASSIGNMENT_WINDOW <= e["at"] <= created
++    ]
++    moment = max(own) if own else created
++    is_open, reopened = _open_at(events, moment)
++    assignees = set()
++    for event in events:
++        if event["at"] > moment:
++            break
++        if event["kind"] == "assigned":
++            assignees.add(event["who"])
++        elif event["kind"] == "unassigned":
++            assignees.discard(event["who"])
++    return {
++        "t": fmt_time(moment),
++        "t_source": "assignment" if own else "comment",
++        "state_at_t": "open" if is_open else "closed",
++        "assignees_at_t": sorted(assignees),
++        "reopened_after": reopened,
++        "too_young": moment > parse_time(cutoff) - timedelta(days=AGE_DAYS),
++    }
++
++
++def open_blockers_at_t(timeline_items, today_nodes, histories, t):
++    """The blockers open at T, or ``BLOCKERS_UNREADABLE`` when one cannot be judged.
++
++    ``histories`` maps a blocker number to ``{complete, created, events}``.
++    """
++    moment = parse_time(t)
++    last_link = {}
++    for event in _events(timeline_items):
++        if event["kind"] in ("blocked_by_added", "blocked_by_removed"):
++            if event["repo"] != REPO:
++                continue
++            last_link.setdefault(event["number"], None)
++            if event["at"] <= moment:
++                last_link[event["number"]] = event["kind"]
++    counting = {n for n, kind in last_link.items() if kind == "blocked_by_added"}
++    for node in today_nodes:
++        number = _field(node, "number")
++        if _field(node, "repository", "nameWithOwner") == REPO:
++            if number not in last_link:
++                counting.add(number)
++    listed = []
++    for number in sorted(counting):
++        history = histories.get(number)
++        if not history or not history["complete"]:
++            return BLOCKERS_UNREADABLE
++        if parse_time(history["created"]) > moment:
++            continue
++        if _open_at(_events(history["events"]), moment)[0]:
++            listed.append(number)
++    return listed
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 3d3378de2..98b424e21 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -7,6 +7,7 @@ temporary folder that pytest gives the test.
+ 
+ import ast
+ import importlib.util
++import itertools
+ import json
+ import sys
+ from pathlib import Path
+@@ -359,3 +360,386 @@ def test_t1_collector_imports_only_the_standard_library():
+     assert names, "collect.py imports nothing?"
+     assert names <= set(sys.stdlib_module_names), names - set(sys.stdlib_module_names)
+     assert "superclaude" not in names
++
++
++# --------------------------------------------------------------------------
++# Task 2: the claim moment, the state of an issue and its blockers at T
++# --------------------------------------------------------------------------
++
++CUTOFF = "2026-12-25T23:59:59Z"
++ISSUE_URL = "https://api.github.com/repos/IronbellyOrg/IronClaude/issues/%d"
++MARK = "<!-- sc:issue:claim -->"
++
++
++def ev(kind, at, **extra):
++    """One made-up timeline event in the shape of a GitHub REST reply."""
++    event = {"event": kind, "created_at": at}
++    event.update(extra)
++    return event
++
++
++def assigned(at, who):
++    return ev("assigned", at, assignee={"login": who})
++
++
++def unassigned(at, who):
++    return ev("unassigned", at, assignee={"login": who})
++
++
++def comment(ident, issue, at, body=MARK, who="bot", updated=None):
++    return {
++        "id": ident,
++        "issue_url": ISSUE_URL % issue,
++        "created_at": at,
++        "updated_at": updated or at,
++        "user": {"login": who},
++        "body": body,
++    }
++
++
++def state(events, claimed="2026-12-01T10:00:00Z", who="bot", cutoff=CUTOFF):
++    return C().claim_state(events, who, claimed, cutoff)
++
++
++def test_t2_t_is_the_claimers_last_assignment_in_the_two_hours_before():
++    events = [
++        assigned("2026-12-01T09:00:00Z", "bot"),
++        assigned("2026-12-01T09:30:00Z", "bot"),
++        assigned("2026-12-01T10:05:00Z", "bot"),
++    ]
++    got = state(events)
++    assert got["t"] == "2026-12-01T09:30:00Z"
++    assert got["t_source"] == "assignment"
++
++
++def test_t2_without_such_an_event_t_is_the_comment_creation_time():
++    got = state([ev("labeled", "2026-12-01T09:00:00Z")])
++    assert got["t"] == "2026-12-01T10:00:00Z"
++    assert got["t_source"] == "comment"
++
++
++def test_t2_old_assignment_or_another_persons_assignment_is_not_used():
++    events = [
++        assigned("2026-12-01T07:59:59Z", "bot"),
++        assigned("2026-12-01T09:30:00Z", "someone-else"),
++    ]
++    got = state(events)
++    assert got["t"] == "2026-12-01T10:00:00Z"
++    assert got["t_source"] == "comment"
++
++
++def test_t2_edited_claim_comment_still_gives_its_creation_time():
++    c = C()
++    edited = comment(7, 12, "2026-12-01T10:00:00Z", updated="2026-12-09T08:00:00Z")
++    claims = c.first_claims([edited], CUTOFF)
++    assert claims[12]["created"] == "2026-12-01T10:00:00Z"
++    assert claims[12]["comment_id"] == 7
++    assert claims[12]["claimer"] == "bot"
++
++
++def test_t2_event_dated_exactly_at_t_counts():
++    events = [
++        assigned("2026-12-01T09:30:00Z", "bot"),
++        ev("closed", "2026-12-01T09:30:00Z"),
++    ]
++    got = state(events)
++    assert got["t"] == "2026-12-01T09:30:00Z"
++    assert got["state_at_t"] == "closed"
++    assert got["assignees_at_t"] == ["bot"]
++    later = state([ev("closed", "2026-12-01T10:00:01Z")])
++    assert later["state_at_t"] == "open"
++
++
++def test_t2_assigned_then_unassigned_before_t_is_not_assigned_at_t():
++    events = [
++        assigned("2026-11-30T08:00:00Z", "early"),
++        unassigned("2026-11-30T09:00:00Z", "early"),
++        assigned("2026-11-30T08:00:00Z", "stays"),
++        unassigned("2026-12-02T09:00:00Z", "stays"),
++        assigned("2026-12-03T09:00:00Z", "late"),
++    ]
++    assert state(events)["assignees_at_t"] == ["stays"]
++
++
++def test_t2_second_claim_comment_adds_no_case_and_does_not_move_t():
++    c = C()
++    comments = [
++        comment(9, 12, "2026-12-05T10:00:00Z", who="second"),
++        comment(7, 12, "2026-12-01T10:00:00Z", who="first"),
++        comment(8, 13, "2026-12-02T10:00:00Z", who="other"),
++    ]
++    claims = c.first_claims(comments, CUTOFF)
++    assert sorted(claims) == [12, 13]
++    assert claims[12]["comment_id"] == 7
++    assert claims[12]["created"] == "2026-12-01T10:00:00Z"
++    assert claims[12]["claimer"] == "first"
++
++
++@pytest.mark.parametrize(
++    "body,expected",
++    [
++        (MARK, True),
++        ("Claimed.\n  " + MARK + "  \nmore text", True),
++        ("text\r\n" + MARK + "\r\n", True),
++        ("the marker " + MARK + " inside a sentence", False),
++        ("> " + MARK, False),
++        ("```\n" + MARK + "\n```", False),
++        ("~~~\n" + MARK + "\n~~~\nafter", False),
++        ("~~~\n```\n" + MARK + "\n~~~", False),
++        ("````\n```\n" + MARK + "\n```\n````", False),
++        ("```\n```py\n" + MARK + "\n```", False),
++        ("- ```\n  " + MARK + "\n  ```", False),
++        ("```\n" + MARK, False),
++        ("```x``` is inline code\n" + MARK, True),
++        ("```\ncode\n```\n" + MARK, True),
++        ("```\n    ```\n" + MARK + "\n```", False),
++        ("```\n\t```\n" + MARK + "\n```", False),
++        ("   ```\ncode\n     ```\n" + MARK + "\n```", False),
++        ("- ```\n  code\n\n  " + MARK + "\n  ```", False),
++        ("- ```\n      ```\n  " + MARK + "\n  ```", False),
++        ("1. a\n   - b\nlazy\n     ```\n     " + MARK + "\n     ```", False),
++        ("> ```\n```\n" + MARK + "\n```", False),
++        ("- ```\n  code\n\n" + MARK, True),
++        ("    ```\n" + MARK, True),
++        ("   ```\ncode\n  ```\n" + MARK, True),
++        ("- a\n  - ```\n    code\n  " + MARK, True),
++        ("text\n2. ```\n" + MARK, True),
++        ("> ```\n> code\n" + MARK, True),
++        ("- > text\nlazy\n  ```\n  code\n" + MARK, True),
++        ("<!--\n```\n-->\n" + MARK, True),
++        ("<div>\n```\n\n```\n" + MARK, False),
++        ("<details>\n```\n\n```\n" + MARK, False),
++        ("<pre>\n```\n</pre>\n" + MARK, True),
++        ("<br>\n~~~\n" + MARK, True),
++        ("<pre>\n\n```\n</pre>\n" + MARK, True),
++        ("<div>\n\n```\n" + MARK + "\n```", False),
++        ("text\n<div>\n```\n" + MARK, True),
++        ("text\n<br>\n```\n" + MARK + "\n```", False),
++        ("<DIV>\n```\n" + MARK, True),
++        ('<br class="a b" id=\'c\' x=1 />\n```\n' + MARK, True),
++        ("<br> text\n```\n" + MARK, False),
++        ("<https://example.com>\n```\n" + MARK + "\n```", False),
++        ("> <div>\n```\n" + MARK, False),
++        ("- <div>\n```\n" + MARK, False),
++        ("- <div>\n  ```\n" + MARK, True),
++        ("no marker at all", False),
++        ("", False),
++    ],
++)
++def test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment(body, expected):
++    assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
++
++
++TRICKY = [
++    "", "text", "```", "  ```", "    ```", "````", "~~~", "```x```", "- text",
++    "- ```", "  - ```", "1. ```", "2. ```", "-", "===", "<!--", "-->",
++    "<div>", "<pre>", "</pre>", "<br>",
++]
++
++# One opening line and one closing-looking line for each kind of raw HTML block.
++HTML_KINDS = [
++    ("<pre>", "</pre>"),
++    ("<!--", "-->"),
++    ("<?", "?>"),
++    ("<!X", "x>"),
++    ("<![CDATA[", "]]>"),
++    ("<div>", "</div>"),
++    ("<br>", "</b>"),
++]
++
++
++def disagreements(alphabet):
++    """Bodies on which is_claim_comment and an independent Markdown parser differ."""
++    from markdown_it import MarkdownIt
++
++    parser, c, wrong = MarkdownIt("commonmark"), C(), []
++    for count in range(4):
++        for lines in itertools.product(alphabet, repeat=count):
++            for pad in ("", "  ", "    "):
++                body = "\n".join([*lines, pad + MARK])
++                inside = any(
++                    token.type == "fence" and token.map[0] <= count < token.map[1]
++                    for token in parser.parse(body)
++                )
++                if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
++                    wrong.append(body)
++    return wrong
++
++
++def test_t2_fence_rule_agrees_with_an_independent_markdown_parser():
++    wrong = disagreements(TRICKY)
++    assert not wrong, (len(wrong), wrong[:10])
++
++
++@pytest.mark.parametrize("opener,closer", HTML_KINDS)
++def test_t2_each_raw_html_block_kind_agrees_with_that_parser(opener, closer):
++    wrong = disagreements(
++        [
++            "", "text", "```", "~~~", "- text", opener, closer,
++            "  " + opener, "    " + opener, "- " + opener,
++        ]
++    )
++    assert not wrong, (len(wrong), wrong[:10])
++
++
++def test_t2_every_html_block_name_may_follow_a_paragraph():
++    from markdown_it.common.html_blocks import block_names
++
++    c = C()
++    for name in [*block_names, "pre", "script", "style", "textarea"]:
++        body = f"text\n<{name}>\n```\n{MARK}"
++        assert c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is True, name
++
++
++def test_t2_event_kinds_that_are_not_used_need_no_date():
++    got = state(
++        [
++            {"event": "reviewed", "submitted_at": "2026-12-01T09:00:00Z"},
++            {"event": "committed", "sha": "abc"},
++            assigned("2026-12-01T09:30:00Z", "bot"),
++        ]
++    )
++    assert got["t"] == "2026-12-01T09:30:00Z"
++
++
++@pytest.mark.parametrize(
++    "created,expected",
++    [
++        ("2026-11-03T23:59:59Z", False),
++        ("2026-11-04T00:00:00Z", True),
++        ("2026-12-25T23:59:59Z", True),
++        ("2026-12-26T00:00:00Z", False),
++    ],
++)
++def test_t2_claim_comment_must_lie_in_the_claim_window(created, expected):
++    c = C()
++    assert c.is_claim_comment(MARK, created, CUTOFF) is expected
++    claims = c.first_claims([comment(1, 12, created)], CUTOFF)
++    assert (12 in claims) is expected
++
++
++def test_t2_reopened_after_holds_reopenings_up_to_t_only():
++    events = [
++        ev("closed", "2026-11-20T08:00:00Z"),
++        ev("reopened", "2026-11-21T08:00:00Z"),
++        ev("closed", "2026-11-22T08:00:00Z"),
++        ev("reopened", "2026-12-02T08:00:00Z"),
++    ]
++    got = state(events)
++    assert got["reopened_after"] == ["2026-11-21T08:00:00Z"]
++    assert got["state_at_t"] == "closed"
++
++
++def test_t2_too_young_is_decided_to_the_second():
++    old = state([], claimed="2026-12-18T23:59:59Z")
++    young = state([], claimed="2026-12-19T00:00:00Z")
++    assert old["too_young"] is False
++    assert young["too_young"] is True
++    assert C().cutoff_of("2026-12-25") == CUTOFF
++
++
++def test_t2_timeline_event_that_lacks_a_needed_field_is_a_failed_read():
++    c = C()
++    with pytest.raises(c.ReplyFieldMissing):
++        state([{"event": "assigned", "created_at": "2026-12-01T09:00:00Z"}])
++    with pytest.raises(c.ReplyFieldMissing):
++        state([{"event": "closed"}])
++    with pytest.raises(c.ReplyFieldMissing):
++        c.first_claims([{"id": 1, "body": MARK}], CUTOFF)
++
++
++T = "2026-12-01T10:00:00Z"
++OWN = {"full_name": "IronbellyOrg/IronClaude"}
++
++
++def link(kind, at, number, repo=None):
++    blocking = {"number": number, "repository": repo or OWN}
++    return ev("blocked_by_" + kind, at, blocking_issue=blocking)
++
++
++def today(number, repo="IronbellyOrg/IronClaude"):
++    return {
++        "number": number,
++        "createdAt": "2026-11-10T00:00:00Z",
++        "repository": {"nameWithOwner": repo},
++    }
++
++
++def history(created="2026-11-10T00:00:00Z", events=(), complete=True):
++    return {"complete": complete, "created": created, "events": list(events)}
++
++
++def blockers(timeline, today_list, histories):
++    return C().open_blockers_at_t(timeline, today_list, histories, T)
++
++
++def test_t2_blocker_added_before_t_and_open_at_t_is_listed():
++    timeline = [link("added", "2026-11-20T00:00:00Z", 50)]
++    assert blockers(timeline, [today(50)], {50: history()}) == [50]
++
++
++def test_t2_blocker_added_after_t_is_not_listed():
++    timeline = [link("added", "2026-12-02T00:00:00Z", 50)]
++    assert blockers(timeline, [today(50)], {50: history()}) == []
++
++
++def test_t2_blocker_added_before_t_and_removed_after_t_is_listed():
++    timeline = [
++        link("added", "2026-11-20T00:00:00Z", 50),
++        link("removed", "2026-12-02T00:00:00Z", 50),
++    ]
++    assert blockers(timeline, [], {50: history()}) == [50]
++
++
++def test_t2_blocker_added_and_removed_before_t_is_not_listed():
++    timeline = [
++        link("added", "2026-11-20T00:00:00Z", 50),
++        link("removed", "2026-11-21T00:00:00Z", 50),
++    ]
++    assert blockers(timeline, [], {}) == []
++
++
++def test_t2_blocker_on_todays_list_without_dated_event_is_listed_when_open():
++    assert blockers([], [today(50)], {50: history()}) == [50]
++
++
++def test_t2_blocker_closed_before_t_is_not_listed_and_closed_after_t_is():
++    before = history(events=[ev("closed", "2026-11-30T00:00:00Z")])
++    after = history(events=[ev("closed", "2026-12-02T00:00:00Z")])
++    exact = history(events=[ev("closed", T)])
++    reopened = history(
++        events=[ev("closed", "2026-11-28T00:00:00Z"), ev("reopened", "2026-11-29T00:00:00Z")]
++    )
++    todays = [today(50), today(51), today(52), today(53)]
++    histories = {50: before, 51: after, 52: exact, 53: reopened}
++    assert blockers([], todays, histories) == [51, 53]
++
++
++def test_t2_blocker_created_after_t_is_not_listed():
++    assert blockers([], [today(50)], {50: history(created="2026-12-02T00:00:00Z")}) == []
++
++
++def test_t2_blocker_of_another_repository_is_left_out():
++    other = {"full_name": "SomeoneElse/Other"}
++    timeline = [link("added", "2026-11-20T00:00:00Z", 60, repo=other)]
++    todays = [today(61, repo="SomeoneElse/Other")]
++    assert blockers(timeline, todays, {}) == []
++
++
++def test_t2_missing_or_incomplete_history_of_a_counting_blocker_is_unreadable():
++    c = C()
++    assert blockers([], [today(50)], {}) == c.BLOCKERS_UNREADABLE
++    cut = {50: history(complete=False)}
++    assert blockers([], [today(50)], cut) == c.BLOCKERS_UNREADABLE
++    timeline = [link("added", "2026-11-20T00:00:00Z", 51)]
++    mixed = {50: history()}
++    assert blockers(timeline, [today(50)], mixed) == c.BLOCKERS_UNREADABLE
++    assert not isinstance(c.BLOCKERS_UNREADABLE, list)
++
++
++def test_t2_is_pull_request_comes_from_the_kind_of_the_claimed_item():
++    c = C()
++    assert c.is_pull_request({"__typename": "Issue"}) is False
++    assert c.is_pull_request({"__typename": "PullRequest"}) is True
++    with pytest.raises(c.ReplyFieldMissing):
++        c.is_pull_request({})
