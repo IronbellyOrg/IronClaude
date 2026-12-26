@@ -1779,7 +1779,7 @@ Each entry is one stop and has the same fields as the entries of the command sec
 
 - Command: `/sc:auggie-review`.
 - File and step: `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, "Required Input (STOP if missing)", line 44 (also lines 171 and 523).
-- What is asked: when the change is "over 5000 counted lines without `--force`" the run stops with the message "Diff too large (<N> lines). Narrow the target, or rerun with --force." (line 44; lines 171 and 523 hold the same message). The text puts no question; it names two ways on.
+- What is asked: when the change is "over 5000 counted lines without `--force`" and leaving out `.dev/**` "leaves nothing or still more than 5000", the run stops with the message "Diff too large (<N> lines). Narrow the target, or rerun with --force." (line 44; lines 171 and 523 hold the same message). The text puts no question; it names two ways on.
 - Kind of answer: a choice between stated options.
 - Gain: small. Decide could say from the list of changed files whether a narrower target would still cover the change.
 - Cost: one model run at a stop that a second run of the command solves.
