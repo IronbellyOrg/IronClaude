@@ -5352,7 +5352,9 @@ def _model_list_in_process(monkeypatch):
     return int(head.split()[1]), body
 
 
-@pytest.mark.parametrize("case", ["closed-port", "cut-off-200", "cut-off-500", "timeout"])
+@pytest.mark.parametrize(
+    "case", ["closed-port", "cut-off-200", "cut-off-500", "timeout"]
+)
 def test_model_list_says_the_gateway_is_unreachable(shim, monkeypatch, case) -> None:
     _, start, _ = shim
     gateway = None
