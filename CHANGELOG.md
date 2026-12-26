@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: `update`, `install --list` and `doctor` no longer crash or read the wrong folder (issue 1766, part 06)
+
+- A step of `superclaude update` that fails on a file-system error (for example a read-only folder) is now reported as failed; the other steps still run and the command ends with exit code 1 instead of a traceback. `superclaude install-skill` reports such a failure the same way.
+- `superclaude install --list --target <folder>` now counts the commands in that folder; a folder that does not exist shows none installed.
+- `superclaude doctor` no longer crashes on a command file it cannot read (no permission, not UTF-8, broken link): the skills check fails and names the file. A `~/.claude/CLAUDE.md` that is not UTF-8 no longer crashes the codegraph check.
+- Loading the command line no longer adds a folder to Python's import path.
+
 ### Changed: Understand-Anything and the browser download are pinned, and odd Orca output is no longer a crash (issue 1766, part 03)
 
 - The default Understand-Anything plugin is now `understand-anything@ironclaude`, installed at tag v2.10.6 (commit `526d0b2a29bb4d63855e4f11e1bb2d9f6d219370`) through the pinned `ironclaude` marketplace. The settings defaults no longer add the `understand-anything` marketplace.

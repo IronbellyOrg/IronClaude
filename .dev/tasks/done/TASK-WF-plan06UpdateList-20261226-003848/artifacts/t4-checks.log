@@ -1,0 +1,62 @@
+$ git diff --stat 683021dbb398a0456e597d8013e8461a4de5e26e -- src tests CHANGELOG.md
+ src/superclaude/cli/doctor.py | 23 +++++++++++++++++++++--
+ 1 file changed, 21 insertions(+), 2 deletions(-)
+$ git diff 683021dbb398a0456e597d8013e8461a4de5e26e -- src CHANGELOG.md
+diff --git a/src/superclaude/cli/doctor.py b/src/superclaude/cli/doctor.py
+index 8665acbfe..e56de57b3 100644
+--- a/src/superclaude/cli/doctor.py
++++ b/src/superclaude/cli/doctor.py
+@@ -207,7 +207,7 @@ def _check_codegraph(home: Path | None = None) -> Dict[str, Any]:
+                 "~/.claude/CLAUDE.md has a <!-- CODEGRAPH_START --> block from "
+                 "upstream's installer; `superclaude install` replaces that file"
+             )
+-    except OSError:
++    except (OSError, ValueError):
+         pass
+ 
+     try:
+@@ -349,9 +349,14 @@ def _check_skills_installed(
+     skills.sort()
+ 
+     required_skills = set()
++    unreadable = []
+     if commands_dir.exists():
+         for command_path in commands_dir.glob("*.md"):
+-            required_skills.update(skill_activation_targets(command_path))
++            try:
++                required_skills.update(skill_activation_targets(command_path))
++            except (OSError, ValueError):
++                # No permission, broken link or not UTF-8: name the file.
++                unreadable.append(str(command_path))
+ 
+     installed = set(skills)
+     unresolved = sorted(
+@@ -359,6 +364,20 @@ def _check_skills_installed(
+         for target in required_skills
+         if target not in installed and target.replace(":", "-", 1) not in installed
+     )
++    if unreadable:
++        line = "Could not read command file(s): " + ", ".join(sorted(unreadable))
++        details = [line]
++        if unresolved:
++            details.append(
++                "Missing command-required skill(s): " + ", ".join(unresolved)
++            )
++        return {
++            "name": "Skills installed",
++            "passed": False,
++            "details": details,
++            "warnings": [line],
++        }
++
+     if unresolved:
+         return {
+             "name": "Skills installed",
+$ git diff -- src/superclaude/cli/install_skills.py tests/unit/test_cli_install.py tests/cli/test_install_failures.py (vs HEAD)
+end of that diff (nothing between the two lines means no change)
+$ grep -n "sys.path" src/superclaude/cli/main.py
+13:sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+exit code of that grep: 0 (1 means it printed nothing)
+$ uv run ruff check src/superclaude/cli/doctor.py; uv run ruff format --check src/superclaude/cli/doctor.py
+All checks passed!
+1 file already formatted
