@@ -255,6 +255,8 @@ git fetch origin
 git switch -c post-release-vX.Y.Z origin/<development>
 ```
 
+`post-release-vX.Y.Z` is an exception to the work-branch form, listed under "Also allowed as named" in [`HOW-WE-WORK.md`](../../src/superclaude/core/HOW-WE-WORK.md), section "Worktrees and branches".
+
 A branch cut before the release-prep PR merged carries the old version metadata, and the WARN bullet of Wave 0 of `sc-post-release-protocol` then raises a false release-integrity finding. Then run in Claude Code:
 
 ```text

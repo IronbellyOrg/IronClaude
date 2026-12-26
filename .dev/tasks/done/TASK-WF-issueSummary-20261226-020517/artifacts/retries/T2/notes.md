@@ -1,0 +1,3 @@
+7703823fa27ae48451e7f510db0f9096e531e1d4
+A1 r1-1 F1.1 note src/superclaude/core/HOW-WE-WORK.md:415 ac=T2.AC1 n,n,n,n The removed sentence "A removed worktree means a new one." is now only implied by "while it still exists"; a removed worktree is also absent from `orca worktree list`, so an agent could stop and ask where it previously made a new one. The task orders this removal; the fallback behaviour is the more cautious one.
+A1 r1-1 F1.2 minor src/superclaude/core/HOW-WE-WORK.md:417 ac=scope n,n,n,n A person whose login has a run of 2 to 4 digits has no valid name form for work with no issue: the only stated fallback needs an issue number. The sentence is word for word what the task requires, and a mismatch is only warned. Follow-up candidate.

@@ -1,0 +1,589 @@
+........................................................................ [ 35%]
+....................................FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [ 70%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF             [100%]
+=================================== FAILURES ===================================
+________________ test_t3_only_a_path_with_a_slash_is_extracted _________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:755: in test_t3_only_a_path_with_a_slash_is_extracted
+    assert c.extract_paths("Fix src/a/b.py", "") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___________________ test_t3_trailing_line_number_is_stripped ___________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:761: in test_t3_trailing_line_number_is_stripped
+    assert c.extract_paths("", "the bug is at src/a/b.py:42 here") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+__ test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[/etc/passwd] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:778: in test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored
+    assert C().extract_paths("title " + text, "body " + text + " end") == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___ test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[../x/y.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:778: in test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored
+    assert C().extract_paths("title " + text, "body " + text + " end") == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[src/../x/y.py] __
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:778: in test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored
+    assert C().extract_paths("title " + text, "body " + text + " end") == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+____ test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[src/*.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:778: in test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored
+    assert C().extract_paths("title " + text, "body " + text + " end") == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___ test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[src/a?.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:778: in test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored
+    assert C().extract_paths("title " + text, "body " + text + " end") == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[https://example.com/a/b] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:778: in test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored
+    assert C().extract_paths("title " + text, "body " + text + " end") == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[http://example.com/a/b.py] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:778: in test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored
+    assert C().extract_paths("title " + text, "body " + text + " end") == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+______ test_t3_paths_are_sorted_without_duplicates_and_read_out_of_markup ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:787: in test_t3_paths_are_sorted_without_duplicates_and_read_out_of_markup
+    assert c.extract_paths("lib/m.py first", body) == [
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___________ test_t3_bold_and_italic_marks_around_a_path_are_removed ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:797: in test_t3_bold_and_italic_marks_around_a_path_are_removed
+    assert c.extract_paths("", "see **src/a/b.py** and _lib/m.py_.") == ["lib/m.py", "src/a/b.py"]
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+________ test_t3_other_line_number_forms_are_stripped[src/a/b.py:42:7] _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:814: in test_t3_other_line_number_forms_are_stripped
+    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_________ test_t3_other_line_number_forms_are_stripped[src/a/b.py#L42] _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:814: in test_t3_other_line_number_forms_are_stripped
+    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_______ test_t3_other_line_number_forms_are_stripped[src/a/b.py#L10-L20] _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:814: in test_t3_other_line_number_forms_are_stripped
+    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_______ test_t3_other_line_number_forms_are_stripped[src/a/b.py#L10-20] ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:814: in test_t3_other_line_number_forms_are_stripped
+    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+______ test_t3_other_line_number_forms_are_stripped[src/a/b.py#L3C1-L4C9] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:814: in test_t3_other_line_number_forms_are_stripped
+    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_______ test_t3_other_line_number_forms_are_stripped[**src/a/b.py:42**] ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:814: in test_t3_other_line_number_forms_are_stripped
+    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_____ test_t3_web_address_without_a_scheme_is_ignored[www.example.com/a/b] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:819: in test_t3_web_address_without_a_scheme_is_ignored
+    assert C().extract_paths("see " + text, text) == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___ test_t3_web_address_without_a_scheme_is_ignored[WWW.example.com/a/b.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:819: in test_t3_web_address_without_a_scheme_is_ignored
+    assert C().extract_paths("see " + text, text) == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_______ test_t3_web_address_without_a_scheme_is_ignored[**www.x.org/a**] _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:819: in test_t3_web_address_without_a_scheme_is_ignored
+    assert C().extract_paths("see " + text, text) == []
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_____________ test_t3_closing_word_does_not_reach_over_a_line_end ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:824: in test_t3_closing_word_does_not_reach_over_a_line_end
+    assert c.closing_and_mentions("", "## What this fixes\n\n#12 is related") == ([], [12])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_long_form_of_this_repository_is_a_mention_and_other_repositories_are_not _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:831: in test_t3_long_form_of_this_repository_is_a_mention_and_other_repositories_are_not
+    assert c.closing_and_mentions("", "see IronbellyOrg/IronClaude#12") == ([], [12])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[Fixes #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[closed #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[CLOSES #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[fix #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[fixed #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[close #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[resolve #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[Resolves #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[resolved #12] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_closing_word_directly_before_the_number_is_a_closing_number[This closes #12.] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:843: in test_t3_closing_word_directly_before_the_number_is_a_closing_number
+    assert c.closing_and_mentions(text, "") == ([12], [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_____________ test_t3_any_other_number_is_a_plain_mention[see #12] _____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:851: in test_t3_any_other_number_is_a_plain_mention
+    assert C().closing_and_mentions("title", text) == ([], [12])
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+______ test_t3_any_other_number_is_a_plain_mention[fixes the bug in #12] _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:851: in test_t3_any_other_number_is_a_plain_mention
+    assert C().closing_and_mentions("title", text) == ([], [12])
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+__________ test_t3_any_other_number_is_a_plain_mention[prefixes #12] ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:851: in test_t3_any_other_number_is_a_plain_mention
+    assert C().closing_and_mentions("title", text) == ([], [12])
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+___________ test_t3_any_other_number_is_a_plain_mention[fixes: #12] ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:851: in test_t3_any_other_number_is_a_plain_mention
+    assert C().closing_and_mentions("title", text) == ([], [12])
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_______________ test_t3_any_other_number_is_a_plain_mention[#12] _______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:851: in test_t3_any_other_number_is_a_plain_mention
+    assert C().closing_and_mentions("title", text) == ([], [12])
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+____________ test_t3_a_longer_number_is_never_read_as_a_shorter_one ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:856: in test_t3_a_longer_number_is_never_read_as_a_shorter_one
+    assert c.closing_and_mentions("Fixes #120", "see #1200") == ([120], [1200])
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_______ test_t3_text_edited_after_t_is_true_and_at_or_before_t_is_false ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:874: in test_t3_text_edited_after_t_is_true_and_at_or_before_t_is_false
+    assert edit_marks("2026-12-01T10:00:01Z") == ("2026-12-01T10:00:01Z", True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:869: in edit_marks
+    changed = c.last_text_change(last_edit, MADE, title_changes)
+              ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'last_text_change'
+__________ test_t3_explicit_empty_last_edit_value_means_never_edited ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:882: in test_t3_explicit_empty_last_edit_value_means_never_edited
+    assert c.last_edit_value(reply) is None
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'last_edit_value'
+_______ test_t3_reply_without_the_field_and_failed_reply_are_unreadable ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:888: in test_t3_reply_without_the_field_and_failed_reply_are_unreadable
+    assert c.last_edit_value({"createdAt": MADE}) == c.UNREADABLE
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'last_edit_value'
+______ test_t3_title_changed_after_t_marks_a_never_edited_text_as_edited _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:900: in test_t3_title_changed_after_t_marks_a_never_edited_text_as_edited
+    times = c.title_change_times(events)
+            ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'title_change_times'
+________ test_t3_incomplete_event_list_makes_the_last_change_unreadable ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:909: in test_t3_incomplete_event_list_makes_the_last_change_unreadable
+    assert edit_marks(None, None) == (None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:869: in edit_marks
+    changed = c.last_text_change(last_edit, MADE, title_changes)
+              ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'last_text_change'
+__ test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[src/a/b.py] __
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:945: in test_t3_every_mark_box_line_number_and_end_gives_the_bare_path
+    if c.extract_paths("", "see " + text + " now") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+__ test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[src/a_b.py] __
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:945: in test_t3_every_mark_box_line_number_and_end_gives_the_bare_path
+    if c.extract_paths("", "see " + text + " now") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[src/__init__.py] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:945: in test_t3_every_mark_box_line_number_and_end_gives_the_bare_path
+    if c.extract_paths("", "see " + text + " now") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+__ test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[.dev/x.md] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:945: in test_t3_every_mark_box_line_number_and_end_gives_the_bare_path
+    if c.extract_paths("", "see " + text + " now") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[__tests__/a_b/__snapshots__] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:945: in test_t3_every_mark_box_line_number_and_end_gives_the_bare_path
+    if c.extract_paths("", "see " + text + " now") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_____ test_t3_marks_around_a_whole_phrase_leave_the_path_bare[src/a/b.py] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:957: in test_t3_marks_around_a_whole_phrase_leave_the_path_bare
+    if c.extract_paths(text, "") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_____ test_t3_marks_around_a_whole_phrase_leave_the_path_bare[src/a_b.py] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:957: in test_t3_marks_around_a_whole_phrase_leave_the_path_bare
+    if c.extract_paths(text, "") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___ test_t3_marks_around_a_whole_phrase_leave_the_path_bare[src/__init__.py] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:957: in test_t3_marks_around_a_whole_phrase_leave_the_path_bare
+    if c.extract_paths(text, "") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+______ test_t3_marks_around_a_whole_phrase_leave_the_path_bare[.dev/x.md] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:957: in test_t3_marks_around_a_whole_phrase_leave_the_path_bare
+    if c.extract_paths(text, "") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_marks_around_a_whole_phrase_leave_the_path_bare[__tests__/a_b/__snapshots__] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:957: in test_t3_marks_around_a_whole_phrase_leave_the_path_bare
+    if c.extract_paths(text, "") != [name]:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+__ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[/etc/passwd] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[~/.claude/RULES.md] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[C:/x/y.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[../x/y.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+__ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/../y.py] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_____ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/..] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+____ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/*.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_____ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/*] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_____ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/**] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+___ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/a?.py] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+____ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[**/y.py] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/{a,b}/c.py] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/[ab]/c.py] __
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/<name>/c.py] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[https://example.com/a,b/c] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[www.example.com/a/b] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[github.com/x/y] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:967: in test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored
+    if c.extract_paths("", "see " + text + " now") != []:
+       ^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[**src/cli/** and src/cli/.-expected0] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[src/a/b.py:42\u201350-expected1] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[`*.py` and `src/a*`-expected2] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[- *.py\n- lib/a*-expected3] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[tests/test_*.py, src/test_*-expected4] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[```\n*.py\nsrc/a*\n```\n**lib/m.py**:3-expected5] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[|**src/a/b.py**:4|https://example.com/x|lib/m.py|-expected6] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+_ test_t3_code_blocks_tables_and_wildcards_next_to_marks[one<br/>two-expected7] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:986: in test_t3_code_blocks_tables_and_wildcards_next_to_marks
+    assert C().extract_paths("", text) == expected
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'extract_paths'
+____ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[close] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+____ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[closes] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+____ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[closed] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_____ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[fix] ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+____ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[fixes] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+____ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[fixed] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+___ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[resolve] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+___ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[resolves] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+___ test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[resolved] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1005: in test_t3_every_closing_word_mark_and_gap_gives_a_closing_number
+    if c.closing_and_mentions("", "This " + text) != ([12], []):
+       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+___________ test_t3_every_mark_around_a_plain_number_gives_a_mention ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1015: in test_t3_every_mark_around_a_plain_number_gives_a_mention
+    assert c.closing_and_mentions(text, "") == ([], [12]), text
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+____ test_t3_neighbours_of_the_closing_and_number_forms[Fixes#12-expected0] ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_neighbours_of_the_closing_and_number_forms[Fixes #12\r\nmore-expected1] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_neighbours_of_the_closing_and_number_forms[pre_fixes #12-expected2] __
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+__ test_t3_neighbours_of_the_closing_and_number_forms[hot-fix #12-expected3] ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_neighbours_of_the_closing_and_number_forms[**Fixes:** #12-expected4] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_neighbours_of_the_closing_and_number_forms[Fixes IronbellyOrg/IronClaude#12-expected5] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_neighbours_of_the_closing_and_number_forms[my-IronbellyOrg/IronClaude#12-expected6] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+_ test_t3_neighbours_of_the_closing_and_number_forms[colour #12ab34 and &#12;-expected7] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1032: in test_t3_neighbours_of_the_closing_and_number_forms
+    assert C().closing_and_mentions("", text) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'closing_and_mentions'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_only_a_path_with_a_slash_is_extracted
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_trailing_line_number_is_stripped
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[/etc/passwd]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[../x/y.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[src/../x/y.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[src/*.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[src/a?.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[https://example.com/a/b]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored[http://example.com/a/b.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_paths_are_sorted_without_duplicates_and_read_out_of_markup
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_bold_and_italic_marks_around_a_path_are_removed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_other_line_number_forms_are_stripped[src/a/b.py:42:7]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_other_line_number_forms_are_stripped[src/a/b.py#L42]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_other_line_number_forms_are_stripped[src/a/b.py#L10-L20]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_other_line_number_forms_are_stripped[src/a/b.py#L10-20]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_other_line_number_forms_are_stripped[src/a/b.py#L3C1-L4C9]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_other_line_number_forms_are_stripped[**src/a/b.py:42**]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_web_address_without_a_scheme_is_ignored[www.example.com/a/b]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_web_address_without_a_scheme_is_ignored[WWW.example.com/a/b.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_web_address_without_a_scheme_is_ignored[**www.x.org/a**]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_does_not_reach_over_a_line_end
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_long_form_of_this_repository_is_a_mention_and_other_repositories_are_not
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[Fixes #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[closed #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[CLOSES #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[fix #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[fixed #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[close #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[resolve #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[Resolves #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[resolved #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_closing_word_directly_before_the_number_is_a_closing_number[This closes #12.]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_any_other_number_is_a_plain_mention[see #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_any_other_number_is_a_plain_mention[fixes the bug in #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_any_other_number_is_a_plain_mention[prefixes #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_any_other_number_is_a_plain_mention[fixes: #12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_any_other_number_is_a_plain_mention[#12]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_a_longer_number_is_never_read_as_a_shorter_one
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_text_edited_after_t_is_true_and_at_or_before_t_is_false
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_explicit_empty_last_edit_value_means_never_edited
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_reply_without_the_field_and_failed_reply_are_unreadable
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_title_changed_after_t_marks_a_never_edited_text_as_edited
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_incomplete_event_list_makes_the_last_change_unreadable
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[src/a/b.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[src/a_b.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[src/__init__.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[.dev/x.md]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_line_number_and_end_gives_the_bare_path[__tests__/a_b/__snapshots__]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_marks_around_a_whole_phrase_leave_the_path_bare[src/a/b.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_marks_around_a_whole_phrase_leave_the_path_bare[src/a_b.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_marks_around_a_whole_phrase_leave_the_path_bare[src/__init__.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_marks_around_a_whole_phrase_leave_the_path_bare[.dev/x.md]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_marks_around_a_whole_phrase_leave_the_path_bare[__tests__/a_b/__snapshots__]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[/etc/passwd]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[~/.claude/RULES.md]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[C:/x/y.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[../x/y.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/../y.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/..]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/*.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/*]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/**]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/a?.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[**/y.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/{a,b}/c.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/[ab]/c.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[src/<name>/c.py]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[https://example.com/a,b/c]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[www.example.com/a/b]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored[github.com/x/y]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[**src/cli/** and src/cli/.-expected0]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[src/a/b.py:42\u201350-expected1]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[`*.py` and `src/a*`-expected2]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[- *.py\n- lib/a*-expected3]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[tests/test_*.py, src/test_*-expected4]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[```\n*.py\nsrc/a*\n```\n**lib/m.py**:3-expected5]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[|**src/a/b.py**:4|https://example.com/x|lib/m.py|-expected6]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_code_blocks_tables_and_wildcards_next_to_marks[one<br/>two-expected7]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[close]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[closes]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[closed]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[fix]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[fixes]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[fixed]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[resolve]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[resolves]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_closing_word_mark_and_gap_gives_a_closing_number[resolved]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_every_mark_around_a_plain_number_gives_a_mention
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[Fixes#12-expected0]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[Fixes #12\r\nmore-expected1]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[pre_fixes #12-expected2]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[hot-fix #12-expected3]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[**Fixes:** #12-expected4]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[Fixes IronbellyOrg/IronClaude#12-expected5]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[my-IronbellyOrg/IronClaude#12-expected6]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t3_neighbours_of_the_closing_and_number_forms[colour #12ab34 and &#12;-expected7]
+96 failed, 108 passed in 6.93s
+rc=1

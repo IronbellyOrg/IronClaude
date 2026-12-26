@@ -1,0 +1,627 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 9c9998c30..b99e8c258 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -1510,6 +1510,212 @@ def derive(raw, out, plan=None):
+     return cases, records
+ 
+ 
++# --------------------------------------------------------------------------
++# round1: the first collection round
++# --------------------------------------------------------------------------
++
++# The only two calls of the git program: both only read, neither fetches.
++GIT_BRANCHES = ("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin")
++GIT_COMMITS = ("log", "--format=%H%x1f%P%x1f%ct%x1f%B%x1e", "origin/integration")
++TIPS_FILE = "integration-tips.json"
++READER_HASHES = "reader-cases.sha256"
++RERUN_HEADING = "labels to remove and read again"
++ROUND2_PREFIX = "round2-"
++
++
++def _git_runner(argv):
++    """Start the git program in the repository this file lies in. Its error text is never kept."""
++    done = subprocess.run(
++        ["git", "-C", str(HERE), *argv],
++        capture_output=True,
++        encoding="utf-8",
++        errors="replace",
++        timeout=300,
++        check=False,
++    )
++    return done.returncode, done.stdout
++
++
++def _git_read(raw, name, argv):
++    """Make one of the two fixed git reads and save its output as ``raw/name``."""
++    if argv not in (GIT_BRANCHES, GIT_COMMITS):
++        raise GuardError("only the two fixed git reads are allowed")
++    try:
++        code, text = _git_runner(list(argv))
++    except Exception:  # noqa: BLE001 - any failure of the runner stops the round
++        code, text = 1, None
++    if code != 0 or not isinstance(text, str):
++        raise CollectError("the local repository could not be read")
++    Path(raw, name).write_text(text, encoding="utf-8")
++    return text
++
++
++def _number_vars(number):
++    return {"owner": REPO_OWNER, "name": REPO_NAME, "number": number}
++
++
++def _clear_marks(out):
++    """Remove the marks of the draw from every line of an existing cases.jsonl (M10)."""
++    path = Path(out) / "cases.jsonl"
++    if path.is_file():
++        records = _read_jsonl(path)
++        for record in records:
++            for mark in DRAW_MARKS:
++                record.pop(mark, None)
++        _write_jsonl(path, records)
++
++
++def _find_claims(raw, cutoff):
++    """Read the comments that may hold the claim marker; the first claims, by issue number."""
++    window = {"since": START_DATE + "T00:00:00Z", "sort": "created", "direction": "asc"}
++    read_github(raw, "claim-comments", rest(REST_PREFIX + "issues/comments", window))
++    comments = load_read(raw, "claim-comments")
++    if not _ok(comments):
++        raise CollectError("the list of comments could not be read completely")
++    try:
++        firsts = first_claims(comments["items"], cutoff)
++    except ReplyFieldMissing:
++        raise CollectError("a comment of the list lacks a field") from None
++    return [
++        {"issue": n, "comment_id": firsts[n]["comment_id"], "created": firsts[n]["created"]}
++        for n in sorted(firsts)
++    ]
++
++
++def _read_pull(raw, number, prefix=""):
++    """The two reads of one pull request: its text and times, and its event list."""
++    key = "%spr-%d" % (prefix, number)
++    read_github(raw, key, graphql(QUERIES["pull"], _number_vars(number)))
++    read_github(raw, key + "-timeline", rest(REST_PREFIX + "issues/%d/timeline" % number))
++
++
++def _collect_round1(raw, claims):
++    """Every GitHub read of round 1 after the claim list is known."""
++    read_github(raw, "all-prs", rest(REST_PREFIX + "pulls", {"state": "all"}))
++    listing, _ = pull_listing(raw)
++    blockers, related = set(), set()
++    for claim in claims:
++        number = claim["issue"]
++        key = "issue-%d" % number
++        read_github(raw, key, graphql(QUERIES["issue"], _number_vars(number)))
++        read_github(raw, key + "-timeline", rest(REST_PREFIX + "issues/%d/timeline" % number))
++        blocked = graphql(
++            QUERIES["blocked_by"],
++            _number_vars(number),
++            connection=["repository", "issue", "blockedBy"],
++        )
++        read_github(raw, key + "-blockers", blocked)
++        timeline, today = load_read(raw, key + "-timeline"), load_read(raw, key + "-blockers")
++        try:
++            if _ok(timeline):
++                related.update(m["pr"] for m in cross_references(timeline["items"], number))
++                if _ok(today):
++                    blockers.update(blocker_numbers(timeline["items"], today["items"]))
++        except ReplyFieldMissing:
++            pass  # derive sets the flag of this case
++        related.update(p for p, row in listing.items() if branch_carries(row["branch"], number))
++    for number in sorted(blockers):
++        key = "blocker-%d" % number
++        read_github(raw, key, rest(REST_PREFIX + "issues/%d" % number, single=True))
++        read_github(raw, key + "-timeline", rest(REST_PREFIX + "issues/%d/timeline" % number))
++    for number in sorted(related):
++        _read_pull(raw, number)
++    # Timed only: a live check reads this list once. Its content is not used.
++    read_github(raw, "open-pr-list", rest(REST_PREFIX + "pulls", {"state": "open"}))
++
++
++def _local_repository(raw):
++    """Save the branch names and the commit list of ``integration``; check its tip (M9)."""
++    _git_read(raw, BRANCHES_FILE, GIT_BRANCHES)
++    commits = integration_commits(_git_read(raw, COMMITS_FILE, GIT_COMMITS))
++    if not commits:
++        raise CollectError("the saved commit list of integration is empty")
++    read_github(raw, "integration-tip", rest(REST_PREFIX + "branches/integration", single=True))
++    try:
++        reported = _field(_node(load_read(raw, "integration-tip")), "commit", "sha")
++    except ReplyFieldMissing:
++        raise CollectError("the tip of integration could not be read from GitHub") from None
++    tips = {"github": reported, "local": commits[0]["sha"]}
++    _write_json(Path(raw) / TIPS_FILE, tips)
++    if tips["github"] != tips["local"]:
++        raise CollectError(
++            "the local integration branch is not at the tip GitHub reports: fetch it, then rerun"
++        )
++
++
++def _record_collector(out):
++    """Write the line for the collector, as it is now, into raw.sha256."""
++    target = Path(out) / RAW_HASHES
++    old = target.read_text(encoding="utf-8").splitlines()
++    lines = [line for line in old if line.split("  ", 1)[-1] != COLLECTOR_NAME]
++    lines.append("%s  %s" % (_sha256(Path(__file__).resolve()), COLLECTOR_NAME))
++    target.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
++
++
++def _report_changed(raw, out, claims):
++    """Print the claims whose reader case file differs from its line in reader-cases.sha256.
++
++    A run that finds no such file writes it. A rerun only removes the lines of
++    the claims it prints, so a printed claim is printed again until it was read
++    again and its line was appended. No label is removed here.
++    """
++    current = {}
++    for claim in claims:
++        path = Path(raw) / READER_DIR / ("%d.md" % claim["issue"])
++        name = Path(os.path.relpath(path, out)).as_posix()
++        current[claim["issue"]] = "%s  %s" % (_sha256(path), name)
++    target = Path(out) / READER_HASHES
++    print(RERUN_HEADING + ":")
++    if not target.is_file():
++        lines = [current[n] for n in sorted(current)]
++        target.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
++        print("none changed")
++        return []
++    old = target.read_text(encoding="utf-8").splitlines()
++    changed = [n for n in sorted(current) if current[n] not in old]
++    if not changed:
++        print("none changed")
++        return []
++    names = {current[n].split("  ", 1)[1] for n in changed}
++    kept = [line for line in old if line.split("  ", 1)[-1] not in names]
++    target.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
++    for number in changed:
++        print(number)
++    print(
++        "Once a listed claim is read again, append its sha256sum line, with the path"
++        " raw/reader-cases/<N>.md relative to the output folder, to %s." % READER_HASHES
++    )
++    return changed
++
++
++def round1(date, raw, out, plan=None):
++    """The first collection round, or a rerun of it when the collection file exists."""
++    raw, out = Path(raw), Path(out)
++    try:
++        cutoff = cutoff_of(date)
++    except ReplyFieldMissing:
++        raise CollectError("the collection date must be written as YYYY-MM-DD") from None
++    plan_texts(plan or HERE / PLAN_FILE)
++    rerun = (raw / COLLECTION_FILE).is_file()
++    if rerun:
++        saved_date, claims = load_collection(raw)
++        if saved_date != date:
++            raise CollectError("a rerun keeps the collection date %s" % saved_date)
++    # Nothing is removed before the date check has passed.
++    _clear_marks(out)
++    for folder in sorted(raw.glob(ROUND2_PREFIX + "*")):
++        if folder.is_dir():
++            shutil.rmtree(folder)
++    if not rerun:
++        claims = _find_claims(raw, cutoff)
++        _write_json(raw / COLLECTION_FILE, {"collection_date": date, "claims": claims})
++    _collect_round1(raw, claims)
++    _local_repository(raw)
++    derive(raw, out, plan)
++    _record_collector(out)
++    _report_changed(raw, out, claims)
++
++
+ # --------------------------------------------------------------------------
+ # Command line
+ # --------------------------------------------------------------------------
+@@ -1525,10 +1731,15 @@ def main(argv=None):
+     parser = argparse.ArgumentParser(prog="collect.py", description=__doc__)
+     commands = parser.add_subparsers(dest="command", required=True)
+     _folders(commands.add_parser("derive", help="rebuild the record files from raw/"))
++    first = commands.add_parser("round1", help="the first collection round, or a rerun of it")
++    first.add_argument("--collection-date", required=True, help="YYYY-MM-DD; a rerun keeps it")
++    _folders(first)
+     args = parser.parse_args(argv)
+     try:
+         if args.command == "derive":
+             derive(args.raw, args.out, args.plan)
++        elif args.command == "round1":
++            round1(args.collection_date, args.raw, args.out, args.plan)
+     except CollectError as error:
+         print("error: %s" % error, file=sys.stderr)
+         return 1
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index dd2795741..9fb76240a 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -2116,3 +2116,389 @@ def test_t6_a_failed_timeline_read_is_said_in_every_block_built_from_it(tmp_path
+     assert "counts as failed" not in text
+     assert "Claim moment T of this claim: 2026-12-01T09:55:00Z" in text
+     assert "Pull request #77" in blocks(text)[4]
++
++
++# --------------------------------------------------------------------------
++# Task 7: round1 and its rerun rule
++# --------------------------------------------------------------------------
++
++TIP = "f0f0f0f0f0f0f0f0"
++
++
++def git_text(commits):
++    return "".join(
++        "\x1f".join([sha, " ".join(parents), str(stamp), message]) + "\x1e\n"
++        for sha, parents, stamp, message in commits
++    )
++
++
++def three_world():
++    """Three claimed issues (12, 13, 14) with the made-up local repository of round 1."""
++    w = basic_world()
++    w.add_issue(14, title="Third issue", body="docs/guide.md needs care")
++    w.comments.append(comment(4, 14, "2026-12-04T10:00:00Z"))
++    w.branches = ["origin/integration", "origin/issue-12-fix", "origin/issue-120"]
++    w.git_commits = [
++        git_commit(TIP, "2026-12-20T00:00:00Z", "work for #12", ["0b0b0b0b0b0b0b0b"]),
++        git_commit("0b0b0b0b0b0b0b0b", "2026-12-19T00:00:00Z", "only #120 here", []),
++    ]
++    w.tip = TIP
++    w.git_calls = []
++    w.git_fail = False
++    return w
++
++
++def stand_ins(monkeypatch, w, module=None, gh=None):
++    """Replace the two runners of the collector by the made-up GitHub and git."""
++    c = module or C()
++
++    def git(argv):
++        w.git_calls.append(list(argv))
++        if w.git_fail:
++            return 1, "made-up git failure"
++        if tuple(argv) == tuple(c.GIT_BRANCHES):
++            return 0, "".join(name + "\n" for name in w.branches)
++        assert tuple(argv) == tuple(c.GIT_COMMITS), argv
++        return 0, git_text(w.git_commits)
++
++    monkeypatch.setattr(c, "_gh_runner", gh or w)
++    monkeypatch.setattr(c, "_git_runner", git)
++
++
++def round1(out, date="2026-12-25", module=None, plan=None):
++    args = ["round1", "--collection-date", date, "--raw", out / "raw", "--out", out]
++    args += ["--plan", plan] if plan else []
++    return (module or C()).main([str(a) for a in args])
++
++
++def printed_claims(capsys):
++    """The issue numbers printed under the rerun heading, and the text after the heading."""
++    out = capsys.readouterr().out
++    assert out.count("labels to remove and read again") == 1
++    tail = out.split("labels to remove and read again", 1)[1]
++    return [line.strip() for line in tail.splitlines() if line.strip().isdigit()], tail
++
++
++def reader_line(out, issue):
++    data = (out / "raw" / "reader-cases" / ("%d.md" % issue)).read_bytes()
++    return "%s  raw/reader-cases/%d.md" % (hashlib.sha256(data).hexdigest(), issue)
++
++
++def cases_of(out):
++    return by(lines(out / "cases.jsonl"), "issue")
++
++
++def test_t7_round1_saves_every_read_and_writes_every_file(tmp_path, monkeypatch):
++    c = C()
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    raw = out / "raw"
++    keys = ["claim-comments", "all-prs", "open-pr-list", "integration-tip"]
++    for n in (12, 13, 14):
++        keys += ["issue-%d" % n, "issue-%d-timeline" % n, "issue-%d-blockers" % n]
++    keys += ["blocker-50", "blocker-50-timeline"]
++    for p in (77, 78, 79):
++        keys += ["pr-%d" % p, "pr-%d-timeline" % p]
++    folders = sorted(p.name for p in raw.iterdir() if p.is_dir() and p.name != "reader-cases")
++    assert folders == sorted(keys)
++    for key in keys:
++        assert json.loads((raw / key / "end.json").read_text())["state"] == "complete", key
++        assert (raw / key / "page-0001.json").is_file()
++    saved = json.loads((raw / "collection.json").read_text())
++    assert saved["collection_date"] == "2026-12-25"
++    assert saved["claims"] == [
++        {"issue": 12, "comment_id": 1, "created": "2026-12-01T10:00:00Z"},
++        {"issue": 13, "comment_id": 2, "created": "2026-12-02T10:00:00Z"},
++        {"issue": 14, "comment_id": 4, "created": "2026-12-04T10:00:00Z"},
++    ]
++    assert sorted(cases_of(out)) == [12, 13, 14]
++    assert sorted(by(lines(out / "prs.jsonl"), "pr")) == [77, 78, 79]
++    names = sorted(p.name for p in (raw / "reader-cases").iterdir())
++    assert names == ["12.md", "13.md", "14.md"]
++    hashes = (out / "raw.sha256").read_text().splitlines()
++    collector = hashlib.sha256((HERE / "collect.py").read_bytes()).hexdigest()
++    assert hashes.count(collector + "  collect.py") == 1
++    assert sum(line.endswith("  collect.py") for line in hashes) == 1
++    assert (raw / "git-branches.txt").read_text() == "".join(b + "\n" for b in w.branches)
++    assert (raw / "git-integration.txt").read_text() == git_text(w.git_commits)
++    assert json.loads((raw / "integration-tips.json").read_text()) == {"github": TIP, "local": TIP}
++    assert c.load_read(raw, "integration-tip")["state"] == "complete"
++
++
++def test_t7_every_call_is_a_read_of_this_repository(tmp_path, monkeypatch):
++    c = C()
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    assert round1(tmp_path / "a") == 0
++    assert len(w.calls) > 15
++    for argv in w.calls:
++        if argv[:2] == ["api", "graphql"]:
++            fields = dict(a.split("=", 1) for a in argv[2:] if "=" in a)
++            assert fields["query"] in c.QUERIES.values()
++            assert fields["owner"] == "IronbellyOrg" and fields["name"] == "IronClaude"
++        else:
++            assert argv[:3] == ["api", "-X", "GET"] and len(argv) == 4, argv
++            assert argv[3].startswith(PREFIX), argv
++    fixed = [list(c.GIT_BRANCHES), list(c.GIT_COMMITS)]
++    assert w.git_calls == fixed
++    for argv in fixed:
++        assert not {"fetch", "pull", "push", "checkout", "reset"} & set(argv)
++
++
++def test_t7_cut_off_claim_comment_list_stops_round1(tmp_path, monkeypatch):
++    c = C()
++    w = three_world()
++    notes = [
++        comment(1000 + i, 900, "2026-11-10T00:00:00Z", body="a note") for i in range(c.PAGE_SIZE)
++    ]
++    w.comments = notes + w.comments
++    w.fail_page = {("comments", 2)}
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 1
++    assert not (out / "raw" / "collection.json").exists()
++    assert not (out / "cases.jsonl").exists()
++
++
++def test_t7_list_of_all_pull_requests_holds_unnamed_ones_and_flags_when_cut(
++    tmp_path, monkeypatch
++):
++    c = C()
++    w = three_world()
++    # named by no claimed issue, open at T of issue 12, closed today
++    w.add_pull(90, "feature/unrelated", "2026-11-20T00:00:00Z", closed="2026-12-10T00:00:00Z")
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    listed = c.load_read(out / "raw", "all-prs")
++    assert listed["state"] == "complete"
++    assert 90 in [item["number"] for item in listed["items"]]
++    assert 90 in c.open_at_candidates(listed["items"], cases_of(out)[12]["t"])
++    assert all("pr_list" not in case["read_failed"] for case in cases_of(out).values())
++    w = three_world()
++    w.filler = c.PAGE_SIZE
++    w.fail_page = {("pulls-all", 2)}
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "b"
++    assert round1(out) == 0
++    assert c.load_read(out / "raw", "all-prs")["state"] != "complete"
++    assert all("pr_list" in case["read_failed"] for case in cases_of(out).values())
++
++
++def test_t7_failed_reads_become_flags_and_never_a_crash(tmp_path, monkeypatch):
++    w = three_world()
++    w.fail = {"timeline-50", "pull-79"}
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    cases = cases_of(out)
++    assert cases[12]["read_failed"] == ["blockers"]
++    assert cases[12]["open_blockers_at_t"] is None
++    assert cases[13]["read_failed"] == ["pr_list"]
++    assert cases[14]["read_failed"] == []
++    w = three_world()
++    w.fail = {"timeline-13"}
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "b"
++    assert round1(out) == 0
++    cases = cases_of(out)
++    assert "timeline" in cases[13]["read_failed"]
++    assert cases[12]["read_failed"] == [] and cases[14]["read_failed"] == []
++    assert sorted(cases) == [12, 13, 14]
++
++
++def test_t7_open_pull_request_list_is_timed_apart_and_its_content_is_not_used(
++    tmp_path, monkeypatch, steady_clock
++):
++    c = C()
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    out_a = tmp_path / "a"
++    assert round1(out_a) == 0
++    saved = c.load_read(out_a / "raw", "open-pr-list")
++    assert saved["state"] == "complete" and len(saved["seconds"]) == 1
++    for case in cases_of(out_a).values():
++        assert case["read_seconds"]["open_pr_list"] == saved["seconds"][0]
++    w = three_world()
++
++    def other_open_list(argv):
++        if argv[:3] == ["api", "-X", "GET"] and "state=open" in argv[3]:
++            w.calls.append(list(argv))
++            return 0, json.dumps([pull(4242, "2026-12-01T00:00:00Z", branch="issue-12-other")])
++        return w(argv)
++
++    stand_ins(monkeypatch, w, gh=other_open_list)
++    out_b = tmp_path / "b"
++    assert round1(out_b) == 0
++    changed = c.load_read(out_b / "raw", "open-pr-list")["items"]
++    assert [item["number"] for item in changed] == [4242]
++    assert changed != saved["items"]
++    for name in ("cases.jsonl", "prs.jsonl"):
++        assert (out_b / name).read_bytes() == (out_a / name).read_bytes()
++    assert case_text(out_b, 12) == case_text(out_a, 12)
++
++
++def test_t7_local_branches_and_commits_and_the_stops_of_the_local_reads(tmp_path, monkeypatch):
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    b = blocks(case_text(out, 12))
++    assert "- origin/issue-12-fix" in b[5] and "issue-120" not in b[5]
++    assert "work for #12" in b[6] and "only #120 here" not in b[6]
++    w = three_world()
++    w.git_fail = True
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "b"
++    assert round1(out) == 1
++    assert not (out / "cases.jsonl").exists()
++    w = three_world()
++    w.tip = "0000000000000000"  # GitHub reports another tip than the saved list starts with
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "c"
++    assert round1(out) == 1
++    assert not (out / "cases.jsonl").exists()
++    tips = json.loads((out / "raw" / "integration-tips.json").read_text())
++    assert tips == {"github": "0000000000000000", "local": TIP}
++    w = three_world()
++    w.fail = {"tip"}
++    stand_ins(monkeypatch, w)
++    assert round1(tmp_path / "d") == 1
++
++
++def test_t7_rerun_with_another_date_stops_before_any_call_and_removes_nothing(
++    tmp_path, monkeypatch
++):
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    second = out / "raw" / "round2-pr-77"
++    second.mkdir()
++    (second / "end.json").write_text("{}")
++    records = lines(out / "cases.jsonl")
++    records[0].update(scored=True, draw_order=3)
++    (out / "cases.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
++    w.calls.clear()
++    w.git_calls.clear()
++    assert round1(out, date="2026-12-24") == 1
++    assert w.calls == [] and w.git_calls == []
++    # the saved second-round replies and the marks are still there
++    assert (second / "end.json").is_file()
++    assert cases_of(out)[12]["scored"] is True
++    saved = json.loads((out / "raw" / "collection.json").read_text())
++    assert saved["collection_date"] == "2026-12-25"
++    # a rerun with the saved date removes the second-round folders
++    assert round1(out) == 0
++    assert not second.exists()
++
++
++def test_t7_rerun_keeps_the_claim_list_and_prints_the_changed_claims(
++    tmp_path, monkeypatch, capsys
++):
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    assert printed_claims(capsys)[0] == []
++    hashes = out / "reader-cases.sha256"
++    assert hashes.read_text().splitlines() == [reader_line(out, n) for n in (12, 13, 14)]
++    # unchanged replies: none changed
++    w.calls.clear()
++    assert round1(out) == 0
++    numbers, tail = printed_claims(capsys)
++    assert numbers == [] and "none changed" in tail
++    assert not any("issues/comments" in argv[3] for argv in w.calls if len(argv) == 4)
++    # issue 13 gets a new comment before the cutoff; a fourth issue gets a claim comment
++    note = ev("commented", "2026-12-20T00:00:00Z", body="a new comment", actor={"login": "ann"})
++    w.timelines[13].append(note)
++    w.add_issue(15, title="Fourth issue")
++    w.comments.append(comment(5, 15, "2026-12-06T10:00:00Z"))
++    assert round1(out) == 0
++    numbers, tail = printed_claims(capsys)
++    assert numbers == ["13"]
++    assert "append" in tail and "reader-cases.sha256" in tail and "raw/reader-cases/<N>.md" in tail
++    saved = json.loads((out / "raw" / "collection.json").read_text())
++    assert [claim["issue"] for claim in saved["claims"]] == [12, 13, 14]
++    assert sorted(cases_of(out)) == [12, 13, 14]
++    # a second rerun in a row prints it again, also when its replies are back to the first ones
++    assert round1(out) == 0
++    assert printed_claims(capsys)[0] == ["13"]
++    w.timelines[13].remove(note)
++    assert round1(out) == 0
++    assert printed_claims(capsys)[0] == ["13"]
++    # once it was read again and its line was appended, it is not printed
++    with open(hashes, "a") as handle:
++        handle.write(reader_line(out, 13) + "\n")
++    assert round1(out) == 0
++    numbers, tail = printed_claims(capsys)
++    assert numbers == [] and "none changed" in tail
++    # a claim with no line counts as changed
++    kept = [line for line in hashes.read_text().splitlines() if not line.endswith("/14.md")]
++    hashes.write_text("".join(line + "\n" for line in kept))
++    assert round1(out) == 0
++    assert printed_claims(capsys)[0] == ["14"]
++
++
++def test_t7_a_stopped_rerun_and_a_plain_derive_do_not_hide_a_changed_claim(
++    tmp_path, monkeypatch, capsys
++):
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    w.timelines[13].append(
++        ev("commented", "2026-12-20T00:00:00Z", body="a new comment", actor={"login": "ann"})
++    )
++    w.git_fail = True
++    assert round1(out) == 1
++    assert derive(out / "raw", out) == 0
++    w.git_fail = False
++    capsys.readouterr()
++    assert round1(out) == 0
++    assert printed_claims(capsys)[0] == ["13"]
++
++
++def test_t7_reruns_after_a_stopped_first_run_print_none_changed(tmp_path, monkeypatch, capsys):
++    w = three_world()
++    w.git_fail = True
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 1
++    assert (out / "raw" / "collection.json").is_file()
++    assert not (out / "reader-cases.sha256").exists()
++    w.git_fail = False
++    capsys.readouterr()
++    assert round1(out) == 0
++    numbers, tail = printed_claims(capsys)
++    assert numbers == [] and "none changed" in tail
++    assert len((out / "reader-cases.sha256").read_text().splitlines()) == 3
++    assert round1(out) == 0
++    numbers, tail = printed_claims(capsys)
++    assert numbers == [] and "none changed" in tail
++
++
++def test_t7_rerun_removes_the_marks_of_the_draw_also_when_it_stops(tmp_path, monkeypatch):
++    w = three_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++
++    def mark():
++        records = lines(out / "cases.jsonl")
++        for order, record in enumerate(records):
++            record.update(scored=True, draw_order=order + 1)
++        (out / "cases.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
++
++    mark()
++    assert round1(out) == 0
++    text = (out / "cases.jsonl").read_text()
++    assert "scored" not in text and "draw_order" not in text
++    mark()
++    w.git_fail = True
++    assert round1(out) == 1
++    text = (out / "cases.jsonl").read_text()
++    assert "scored" not in text and "draw_order" not in text
++    assert len(text.splitlines()) == 3

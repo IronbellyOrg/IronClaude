@@ -1,0 +1,4 @@
+working folder: /tmp/tmp.S4oL44ICjE (made with mktemp -d, outside the checkout /home/coder/workspaces/worktrees/IronClaude/issue-1766)
+$ PYTHONDONTWRITEBYTECODE=1 uv run --project /home/coder/workspaces/worktrees/IronClaude/issue-1766 env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME=<temporary folder> superclaude --version
+SuperClaude, version 6.5.0
+exit code: 0

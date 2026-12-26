@@ -1,0 +1,21 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: null
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 1
+  blast_radius: 2
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "S_domains is 3 (instruction files under src/, docs/, tests/): rule 4 of section 5.3 escalates. Rule 6 would also fire (C 0.76 below 0.85)."
+confidence_calibrated: 0.76
+S_scope: 9
+S_domains: 3
+S_dev_density: 0.1538
+coverage_pct: 1.0
+coverage_pct_union: 0.8462
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

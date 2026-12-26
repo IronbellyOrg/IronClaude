@@ -1,0 +1,359 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C3",
+    "C5"
+  ],
+  "blocking_clusters": 4,
+  "calibration_coverage": {
+    "calibrated_findings": 9,
+    "clustered_findings": 9
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 21,
+    "unresolved": 2
+  },
+  "cluster_agreement": 0.5964467005076142,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 2's -k 'update or ...' matches the file name test_update_command.py, so all its tests run, including the list-target and import-path tests that fail until Tasks 3 and 5. The criterion cannot pass at the end of Task 2.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.98,
+        0.93,
+        0.98
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.98,
+          "fp": "e64bef32d3f361f6704d70fb5ef384deb8376f9b1f03e257c70c7a7769c80dac",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 69,
+            "line_start": 69,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "e64bef32d3f361f6704d70fb5ef384deb8376f9b1f03e257c70c7a7769c80dac",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 66,
+            "line_start": 66,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.98,
+          "fp": "e64bef32d3f361f6704d70fb5ef384deb8376f9b1f03e257c70c7a7769c80dac",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 69,
+            "line_start": 69,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9949238578680203,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "doctor prints check details only with --verbose (main.py:540-548). Task 4 puts the unreadable paths only in details, so a plain run names no file, against the plan's Goal, its changelog bullet and the source.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.99,
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.99,
+          "fp": "65ac629a29cf34774f68d083a42c04fc90843c09dc32577c63afd7b0e3fafe68",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 15,
+            "line_start": 15,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0499"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "65ac629a29cf34774f68d083a42c04fc90843c09dc32577c63afd7b0e3fafe68",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 48,
+            "line_start": 48,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0499"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5025380710659898,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 5 says the coordinator branch tests cover a new-process import of superclaude.cli.main. Their start check loads a stand-in package with an empty main.py, so the criterion cannot fail because of this change.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.97
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.97,
+          "fp": "f88d39fcf246222d63f8e7d3bc590abe27b8c517cc8f28495ee20a0eb8f3f3b3",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 126,
+            "line_start": 126,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0548"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.49238578680203043,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The update test needs the text install_core_files, which _run_step takes from the replacement function's name. The plan does not require that name, so a differently named fake fails at Task 2.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.94
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.94,
+          "fp": "b6591e0cecab6389f2dd4401d9a5761ed3f24663b03d131fb887f48d142fc7c9",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 41,
+            "line_start": 41,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0549"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.47715736040609136,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): Both unreadable-command test cases also contain a missing skill, so they can pass without proving that an unreadable file alone makes the health check fail.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.78
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.78,
+          "fp": "7c26735373aea57d958ff820d39ec8a3a96eec725472b65407ca2d241cf14071",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 48,
+            "line_start": 48,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-014",
+            "INF-023"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.39593908629441626,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Medium: The coverage matrix omits the source's condition that audit statements C-1240 and C-1383 remain open on issue 1766 until issue 1786 names them.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.35
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.35,
+          "fp": null,
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 44,
+            "line_start": 43,
+            "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/artifacts/inferred-requirements.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [
+            "C-1240",
+            "C-1383"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.17766497461928932,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

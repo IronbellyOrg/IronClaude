@@ -25,13 +25,40 @@ _BRANCH_RE = re.compile(
     r"^([A-Za-z0-9]+(-[A-Za-z0-9]+)*/)?issue-[1-9][0-9]*(-[a-z0-9]+)*$"
 )
 _ISSUE_PART_RE = re.compile(r"issue-[1-9][0-9]*")
+# Work with no issue: `<login>/<words>`, or `<words>` alone when the login is left
+# out. Words that start with `issue-<digit>` are a (possibly broken) issue form.
+# shortcut: any bare lowercase name passes (`main` too), because the checker cannot
+# know the login; add a login argument if production code ever uses it.
+_NO_ISSUE_RE = re.compile(
+    r"^([A-Za-z0-9]+(-[A-Za-z0-9]+)*/)?(?!issue-[0-9])[a-z0-9]+(-[a-z0-9]+)*$"
+)
 _MAX_LENGTH = 24
+
+
+def _no_issue_errors(branch: str) -> list[str]:
+    """Reasons a `[<login>/]<words>` name breaks the rule (limits of the issue form)."""
+    login, _, words = branch.rpartition("/")  # login is "" when the name has none
+    errors = []
+    if len(branch) > _MAX_LENGTH:
+        errors.append(f"{len(branch)} characters, at most {_MAX_LENGTH}")
+    if _NUMBER_RUN.search(words):
+        errors.append("the words hold a run of 2 to 4 digits that cleanup reads")
+    if _NUMBER_RUN.search(login):
+        errors.append(
+            "the login holds a run of 2 to 4 digits that cleanup reads: "
+            "leave the login out and use <words>"
+        )
+    return errors
 
 
 def branch_errors(branch: str) -> list[str]:
     """Reasons a branch name breaks the rule; an empty list means it is valid."""
     if not _BRANCH_RE.match(branch):
-        return ["does not match [<login>/]issue-<N>[-<words>], no spaces"]
+        if _NO_ISSUE_RE.match(branch):
+            return _no_issue_errors(branch)
+        return [
+            "does not match [<login>/]issue-<N>[-<words>] or [<login>/]<words>, no spaces"
+        ]
     login, _, rest = branch.rpartition("/")  # login is "" when the name has none
     issue_part = _ISSUE_PART_RE.match(rest).group(0)
     words = rest[len(issue_part) :]
@@ -76,6 +103,13 @@ def max_words_length(login: str, digits: int) -> int:
         "issue-289",  # 9
         "averylonglogin/issue-289",  # 24
         "abcdefghijklmno/issue-289",  # 25; the bare form over 24 is kept
+        "clayphi/fix-release-prep",  # 24; work with no issue: <login>/<words>
+        "ironbelly/prep-notes",  # 20; no issue
+        "clayphi/eval-race",  # 17; no issue
+        "clayphi/issue-tracker",  # 21; no issue: words may start with `issue-`
+        "no-login-words",  # no issue, login left out (a login with a digit run)
+        "fix-prep",  # the same
+        "issue-289-r2",  # a hand-back round branch of the worker contract
     ],
 )
 def test_checker_accepts(branch):
@@ -101,6 +135,13 @@ def test_checker_accepts(branch):
         "issue-0289",  # leading zero, no login
         "averylonglogin1/issue-289-x",  # 27; the words do not fit
         "issue-289-more-words-here",  # 25; no login, ordinary words over the limit
+        "clayphi/fix_release",  # no issue: an underscore in the words
+        "clayphi/Fix-prep",  # no issue: an upper-case letter in the words
+        "clayphi/prep-6-4-2026",  # no issue: a 4 digit run in the words
+        "clayphi/a-name-that-is-far-too-long",  # no issue: 35 characters
+        "dev42/fix-prep",  # no issue: a 2 digit run in the login, leave it out
+        "prep-2026",  # no issue, no login: a 4 digit run in the words
+        "clayphi/",  # no words
     ],
 )
 def test_checker_rejects(branch):
@@ -180,6 +221,13 @@ _KEY_PHRASES = [
     "own `.dev/` notes",
     "issue 881",
     "the coordinator may, after the person's yes",
+    "release-prep-<date>-<time>",
+    "post-release-vX.Y.Z",
+    "promote-<sha7>",
+    "auto/upstream/",
+    "<login>/<words>",
+    "own rule comes first",
+    "never refused",
 ]
 
 
@@ -253,6 +301,123 @@ def test_pointer_names_the_section():
     assert len(rows) == 1
     assert "Worktrees and branches" in rows[0]
     assert "item 4 of issue 289" not in rows[0]
+
+
+# Agreement between the guide section and the files that repeat or point to it.
+_GUIDE_PATH = "src/superclaude/core/HOW-WE-WORK.md"
+_CLAUDE_MD_HEADING = "### Parallel Development with Git Worktrees"
+# Each of these files names the guide file and its section.
+_POINTER_FILES = [
+    "CLAUDE.md",
+    "docs/developer-guide/contributing-code.md",
+    "docs/developer-guide/documentation-index.md",
+    "docs/developer-guide/git-standards-protocols.md",
+    "docs/developer-guide/release-procedure.md",
+    "src/superclaude/core/RULES.md",
+    "src/superclaude/core/WORKER-CONTRACT.md",
+    "src/superclaude/skills/sc-git-protocol/refs/branch.md",
+    "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+    "src/superclaude/skills/sc-issue-protocol/refs/claim.md",
+    "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
+    "src/superclaude/skills/sc-release-prep-protocol/SKILL.md",
+    "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
+    "src/superclaude/skills/sc-release-testing-protocol/refs/promote.md",
+    "src/superclaude/skills/sc-release-testing-protocol/refs/fix.md",
+    "src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md",
+]
+_POINTER_STRINGS = ("HOW-WE-WORK.md", "Worktrees and branches")
+# None of these files prescribes one of the retired branch prefixes.
+_NO_OLD_PREFIX_FILES = [
+    "CLAUDE.md",
+    "docs/developer-guide/contributing-code.md",
+    "docs/developer-guide/documentation-index.md",
+    "src/superclaude/core/RULES.md",
+    "src/superclaude/commands/git.md",
+    "src/superclaude/commands/pr-submit.md",
+]
+# `feature/*`, or a branch argument that starts with an old prefix. Plain words such
+# as `feature/domain` and paths such as `docs/developer-guide/` do not match.
+_OLD_PREFIX_RE = re.compile(
+    r"\b(?:feature|fix|docs)/\*"
+    r"|(?:(?<![\w-])-[bc]|\bcreate|\bswitch|--head|\borigin)\s+(?:feature|fix|docs)/"
+)
+# What `CLAUDE.md` repeats from the guide section, word for word.
+_REPEATED_FRAGMENTS = [
+    "<login>/issue-<N>[-<words>]",
+    "at most 24 characters",
+    "no spaces",
+    "--name issue-<N>-<words>",
+    "never stop on it",
+    "run of 2 to 4 digits",
+]
+
+
+def _slice(text: str, heading: str) -> str:
+    """The text from a heading line up to the next line that starts with `## `."""
+    lines = text.splitlines()
+    if heading not in lines:
+        return ""
+    start = lines.index(heading)
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
+        len(lines),
+    )
+    return "\n".join(lines[start:end])
+
+
+def agreement_errors(read) -> list[str]:
+    """Plain-word errors; `read` maps a repo-relative path to that file's text."""
+    errors = []
+    for path in _POINTER_FILES:
+        text = read(path)
+        for needle in _POINTER_STRINGS:
+            if needle not in text:
+                errors.append(f"{path}: does not name {needle!r}")
+    for path in _NO_OLD_PREFIX_FILES:
+        found = _OLD_PREFIX_RE.search(read(path))
+        if found:
+            errors.append(f"{path}: prescribes an old prefix: {found.group(0)!r}")
+    sections = {
+        "CLAUDE.md": _slice(read("CLAUDE.md"), _CLAUDE_MD_HEADING),
+        _GUIDE_PATH: _slice(read(_GUIDE_PATH), _SECTION_HEADING),
+    }
+    for path, section in sections.items():
+        for fragment in _REPEATED_FRAGMENTS:
+            if fragment not in section:
+                errors.append(f"{path}: the naming section lacks {fragment!r}")
+    return errors
+
+
+def _read_repo(path: str) -> str:
+    return (_REPO / path).read_text(encoding="utf-8")
+
+
+def test_instruction_files_agree_with_the_guide():
+    assert agreement_errors(_read_repo) == []
+
+
+_BRANCH_REF = "src/superclaude/skills/sc-git-protocol/refs/branch.md"
+_RULES = "src/superclaude/core/RULES.md"
+
+
+@pytest.mark.parametrize(
+    ("path", "change"),
+    [
+        (_BRANCH_REF, lambda text: text.replace("HOW-WE-WORK.md", "")),
+        (
+            "CLAUDE.md",
+            lambda text: text.replace("at most 24 characters", "at most 30 characters"),
+        ),
+        (_RULES, lambda text: text + "\ngit checkout -b feature/x\n"),
+    ],
+    ids=["pointer-removed", "repeated-rule-drifts", "old-prefix-returns"],
+)
+def test_agreement_check_names_the_changed_file(path, change):
+    def read(name: str) -> str:
+        text = _read_repo(name)
+        return change(text) if name == path else text
+
+    assert any(error.startswith(f"{path}:") for error in agreement_errors(read))
 
 
 _S12_INTRO = (

@@ -1,0 +1,2 @@
+d9c57a64ec827b689a374b9f42a3d1eb661cf7ac
+A1 r1-1 F1.1 minor .dev/eval-workspaces/exp-subtract-first/score.py:212 ac=scope n,n,n,n The simulated pairs carry floating-point values into four_lines, so a trial's medians and pass-line checks use floating arithmetic, unlike the real verdict path. Not counted as a breach: the task defines the draws as e to the power of a normal draw, and a trial only estimates a chance and decides nothing in the experiment. Fix: none required; to follow the letter, wrap the drawn values in Fraction (slower).

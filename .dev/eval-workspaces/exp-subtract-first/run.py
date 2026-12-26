@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import json
 import sys
 from pathlib import Path
 
 import cases
 import counter
+import score
 import size
 
 from superclaude.cli.review.decide.eval.runner_env import (
@@ -167,6 +169,78 @@ def counts(root: Path = cases.ROOT, frozen: Path = HERE / "frozen") -> int:
     return 0
 
 
+def scored(command):
+    """A scoring command: a file that is absent or holds what the scorer refuses gives one message and 2."""
+    @functools.wraps(command)
+    def guarded(folder: Path = HERE, **more) -> int:
+        try:
+            return command(folder, **more)
+        except (OSError, ValueError) as err:
+            print(f"error: {err}; nothing written", file=sys.stderr)
+            return 2
+    return guarded
+
+
+def loaded(folder: Path) -> tuple[dict, list, dict]:
+    """The plan values, the result lines and the case file of the experiment folder."""
+    plan, path, lines = score.plan_values(folder / "PLAN.md"), folder / "results.jsonl", []
+    # only the newline ends a record: splitlines() would also cut at U+2028, U+2029 and U+0085 inside a text
+    for n, text in enumerate(path.read_text().split("\n"), 1):
+        try:
+            lines += [json.loads(text)] if text.strip() else []
+        except ValueError as err:
+            raise ValueError(f"{path} line {n} is not JSON ({err})") from None
+    drawn = json.loads((folder / "frozen" / "cases.json").read_text())
+    if not isinstance(drawn, dict):
+        raise ValueError(f"{folder / 'frozen' / 'cases.json'} holds no object")
+    return plan, lines, drawn
+
+
+@scored
+def verdict(folder: Path) -> int:
+    """Print the counts, the four pass lines and the verdict of the recorded result lines. It writes nothing."""
+    plan, lines, drawn = loaded(folder)
+    rule = score.pass_rule(lines, plan, drawn)
+    print("\n".join([
+        f"planned {rule['planned']}, complete {rule['complete']}, left out {rule['left_out']}, open {rule['open']}",
+        f"accepted: A {rule['accepted']['A']}, B {rule['accepted']['B']}; both-accepted pairs (n) {rule['n']}, "
+        f"wins (w) {rule['w']}",
+        *(f"{score.LINE_NAMES[key]}: {'met' if one['met'] else 'not met'} ({one['number']})"
+          for key, one in rule["lines"].items()),
+        *(["stop: PASS cannot be reached"] if rule["open"] and not score.reachable(lines, plan, drawn) else []),
+        rule["why"], rule["verdict"]]))
+    return 0
+
+
+@scored
+def write_report(folder: Path) -> int:
+    """Write `results.md` from the recorded result lines and print its path and its last word."""
+    plan, lines, drawn = loaded(folder)
+    text = score.report(lines, plan, drawn)
+    atomic_write(folder / "results.md", text)
+    print(f"{folder / 'results.md'}: {text.splitlines()[-1]}")
+    return 0
+
+
+@scored
+def chances(folder: Path, runs: int = 200_000) -> int:
+    """Print how often the pass rule passes a truly better and a truly equal side B. It writes nothing."""
+    if runs < 1:
+        raise ValueError("--runs must be at least 1")
+    try:
+        got = score.simulate(score.plan_values(folder / "PLAN.md"), runs)
+    except OverflowError as err:  # a finite scenario value can still be beyond what the simulation computes
+        raise ValueError(f"a scenario value is too large to simulate ({err})") from None
+    print("\n".join([
+        *(f"A truly {kind} side B passes in {got[kind]['independent']:.1%} of the runs when the pairs are independent, "
+          f"in {got[kind]['linked']:.1%} when the two pairs of a case are linked." for kind in ("better", "equal")),
+        f"runs {got['runs']}, seed {got['seed']}",
+        "Scenario values (assumed, not measured): " + ", ".join(f"{k} {v}" for k, v in got["scenarios"].items()),
+        "Limits: the figures hold only for the assumed values; left-out pairs and the stop are not simulated. "
+        + score.NOT_INDEPENDENT]))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -175,7 +249,15 @@ def main(argv: list[str] | None = None) -> int:
     two = commands.add_parser("save", help="save the snapshot archives, write frozen/snapshots.json")
     two.add_argument("--case", action="append", help="also save this case id (a reserve that replaces a case)")
     commands.add_parser("counts", help="print added lines and earlier same-place fixes of the past cases; writes nothing")
+    commands.add_parser("score", help="print the four pass lines and the verdict of results.jsonl; writes nothing")
+    commands.add_parser("report", help="write results.md from results.jsonl")
+    odds = commands.add_parser("chances", help="print how often the pass rule passes a better and an equal side B")
+    odds.add_argument("--runs", type=int, default=200_000, help="simulated runs per figure (default: 200000)")
     args = parser.parse_args(argv)
+    if args.command in ("score", "report"):
+        return verdict() if args.command == "score" else write_report()
+    if args.command == "chances":
+        return chances(runs=args.runs)
     if args.command == "counts":
         return counts()
     if args.command == "save":

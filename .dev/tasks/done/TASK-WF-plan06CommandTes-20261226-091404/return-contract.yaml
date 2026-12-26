@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan06CommandTes-20261226-090411
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 4f4c48d2d23281273cc8c2348a58b43bde5324fee5795f71e5d75a6ce491b1d8
+status: success
+slug: TASK-WF-plan06CommandTes-20261226-091404
+plan_path: ./TASK-WF-plan06CommandTes-20261226-091404.md
+source_path: ./source.md
+source_origin: issue 1763 part 06 text (issue comment 8076133601), with the revision sections added by the regeneration and the two repairs
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # first review FAIL 5 blocking, 2 Medium, 5 Notes (.dev/reflect/pre-plan06CommandTes-20261226070537/REPORT.md), plan regenerated (fix cycle 1); second review FAIL 3 blocking, 0 Medium, 5 Notes, status partial because 2 of 89 citations were dropped and the debate did not converge (.dev/reflect/pre-plan06CommandTes-20261226081000/REPORT.md); the 3 blockers repaired in fix cycle 2, review 3 of 4 PASS with 1 Medium and 2 Notes (.dev/reflect/rereview3-plan06CommandTes-20261226/REPORT.md); the Medium repaired in one pass; final review PASS with 2 Notes, scope changed lines (.dev/reflect/final-plan06CommandTes-20261226/REPORT.md)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/reflect/pre-plan06CommandTes-20261226081000/REPORT.md
+unresolved:
+  - "note, not repaired (final review N1): the evidence command in Constraints names the owner label TASK-WF-plan06CommandTes-20261226-075914, an earlier plan id; it only names the folder of the raw evidence copies, no check changes"
+  - "note, not repaired (final review N2): the lead sentence of Task 1 says each record uses the evidence command while its first bullet says plain shell redirect"
+  - "notes of the second review, not repaired (N1 to N5): see .dev/reflect/pre-plan06CommandTes-20261226081000/REPORT.md"

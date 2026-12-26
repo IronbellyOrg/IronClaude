@@ -53,6 +53,8 @@ from superclaude.cli.swarm.schema import (
     validate,
 )
 
+from .test_commands_run import _successful_workers
+
 # ---------------------------------------------------------------------------
 # Fixtures -- minimal preflight-valid spec + on-disk target/output helpers
 # ---------------------------------------------------------------------------
@@ -185,7 +187,7 @@ def fake_dispatch(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     def _fake(preflight_result: Any, transport: Any = None, **_: Any) -> list[Any]:
         captured["preflight_result"] = preflight_result
         captured["transport"] = transport
-        return []
+        return _successful_workers(preflight_result)
 
     import superclaude.cli.swarm.dispatch as dispatch_mod
 
@@ -412,7 +414,7 @@ def test_three_modes_resolve_to_equivalent_jobspec(
         preflight_result: Any, transport: Any = None, **_: Any
     ) -> list[Any]:
         captures.append(preflight_result)
-        return []
+        return _successful_workers(preflight_result)
 
     import superclaude.cli.swarm.dispatch as dispatch_mod
 

@@ -1,0 +1,536 @@
+start tree: 07771d21496cdfb1ec9c9fbec086ba1329543795
+reviewed tree: 3db5544b5a569b064375eab99382950c6ee828c3
+
+ .../exp-find-then-disprove/ftd/casecheck.py        | 175 +++++++++++++++
+ .../exp-find-then-disprove/tests/sample.py         |  93 ++++++++
+ .../tests/test_casecheck_case.py                   | 242 +++++++++++++++++++++
+ 3 files changed, 510 insertions(+)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+new file mode 100644
+index 000000000..1c3d80c51
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+@@ -0,0 +1,175 @@
++"""Pass or refuse one saved case and the whole case list (SPEC.md decision 4, FR-01, FR-05 to FR-09).
++
++Files are read only by the loading functions; every rule takes loaded data and returns
++its refusals as (code, sentence) pairs. A sentence is made of fixed words, file names of
++the layout, numbers and checked identifiers: never of text from a record or a case file.
++"""
++
++import hashlib
++import re
++from pathlib import Path
++from typing import NamedTuple
++
++from superclaude.cli.review.handoff.safety import _KEY_OPEN, _PATTERNS
++
++from . import difflines
++
++FILES = ("task.md", "change.diff")
++MAX_LINES, MAX_BYTES = 130, 24 * 1024
++_SNAPSHOT = re.compile(r"[0-9a-f]{40}")
++
++
++class Refusal(NamedTuple):
++    code: str
++    case: str  # the checked identifier, or "-"
++    sentence: str
++
++
++def load_case(folder):
++    """Entry names of a case folder and the bytes of its two files: the only file reads of a case."""
++    names = sorted(entry.name for entry in Path(folder).iterdir())
++    data = {}
++    for name in FILES:
++        path = Path(folder) / name
++        if path.is_file() and not path.is_symlink():
++            data[name] = path.read_bytes()
++    return names, data
++
++
++def file_rule(names, data):
++    found = [("missing-file", f"{name} is not a regular file of the case folder") for name in FILES if name not in data]
++    extra = sum(name not in FILES for name in names)
++    if extra:
++        found.append(("extra-file", f"the case folder holds {extra} entries besides task.md and change.diff"))
++    return found
++
++
++def hash_rule(record, data):
++    pairs = (("task.md", "task_sha256"), ("change.diff", "diff_sha256"))
++    return [
++        ("changed-byte", f"{name} differs from the {key} of its record")
++        for name, key in pairs
++        if name in data and hashlib.sha256(data[name]).hexdigest() != record[key]
++    ]
++
++
++def _lines(data):
++    return data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
++
++
++def size_rule(task, diff, line):
++    """The stored bytes of both files plus the record's stored line, which counts as one line."""
++    lines = _lines(task) + _lines(diff) + 1
++    size = len(task) + len(diff) + len(line.encode("utf-8")) + 1
++    found = []
++    if lines > MAX_LINES:
++        found.append(("over-lines", f"the case has {lines} lines; the limit is {MAX_LINES}"))
++    if size > MAX_BYTES:
++        found.append(("over-bytes", f"the case has {size} bytes; the limit is {MAX_BYTES}"))
++    return found
++
++
++def diff_rule(text):
++    """Refusals of change.diff and, when it can be read, its lines per file (else None)."""
++    try:
++        files, deleted = difflines.read_diff(text)
++    except difflines.DiffError as error:
++        code = "cut-short-hunk" if error.code == "hunk" else "diff-path"
++        return [(code, f"change.diff cannot be read: {error}")], None
++    if not files and not deleted:
++        return [("no-hunk", "change.diff holds no hunk")], files
++    if not deleted and not any(lines.added for lines in files.values()):
++        return [("empty-diff", "change.diff adds no line and deletes no line")], files
++    return [], files
++
++
++def snapshot_rule(record):
++    return [
++        ("snapshot-id", f"{key} is not a commit id of 40 characters from 0-9a-f")
++        for key in ("start_snapshot", "end_snapshot")
++        if not isinstance(record[key], str) or not _SNAPSHOT.fullmatch(record[key])
++    ]
++
++
++def has_criterion(task):
++    """A top-level `- ` bullet after the line `Acceptance criteria:` and before the block ends."""
++    inside = False
++    for line in task.split("\n"):
++        if not inside:
++            inside = line.strip() == "Acceptance criteria:"
++        elif line.strip():
++            if not line.lstrip().startswith("- "):
++                return False  # a heading or a label, indented or not, ends the block
++            if line.startswith("- ") and not line[2:3].isspace() and line[2:3]:
++                return True
++    return False
++
++
++def ruling_rule(ruling):
++    empty = [key for key in ("reader", "made_by", "date", "verdict") if not _is_text(ruling[key])]
++    if empty:
++        return [("ruling-missing", f"the ruling has no {key}") for key in empty]
++    if ruling["verdict"] != "confirmed":
++        return [("ruling-not-confirmed", "the ruling's verdict is not confirmed")]
++    return []
++
++
++def _is_text(value):
++    return isinstance(value, str) and bool(value.strip())
++
++
++def place_rule(places, files):
++    """Each accepted place lies on shown lines of the diff and holds an added line (FR-06)."""
++    found = []
++    for position, place in enumerate(places, 1):
++        lines = files.get(place["file"]) if isinstance(place["file"], str) else None
++        span = range(place["start"], place["end"] + 1)
++        if lines is None or not all(number in lines.shown for number in span):
++            found.append(("place-outside-diff", f"accepted place {position} is not on lines the diff shows"))
++        elif not any(number in lines.added for number in span):
++            found.append(("place-no-added-line", f"accepted place {position} holds no line the change added"))
++    return found
++
++
++def line_forms(line):
++    """A line as stored and without its first character (a diff line's marker)."""
++    return line, line[1:]
++
++
++def is_secret(text):
++    return bool(_KEY_OPEN.search(text)) or any(pattern.search(text) for _, pattern, _ in _PATTERNS)
++
++
++def secret_lines(text):
++    """Numbers of the lines that a secret pattern matches, as stored or without the first character."""
++    lines = enumerate(text.split("\n"), 1)
++    return [number for number, line in lines if any(is_secret(form) for form in line_forms(line))]
++
++
++def check_case(folder, record, line):
++    """Every refusal of one case; `record` and `line` are one pair of `formats.read_records_raw`."""
++    names, data = load_case(folder)
++    found, texts = file_rule(names, data), {}
++    for name in FILES:
++        try:
++            if name in data:
++                texts[name] = data[name].decode("utf-8")
++        except UnicodeDecodeError:
++            found.append(("not-utf8", f"{name} is not valid UTF-8"))
++    # From here on a rule runs only when the files it needs are there and readable.
++    found += hash_rule(record, {name: data[name] for name in texts})
++    if len(texts) == len(FILES):
++        found += size_rule(data["task.md"], data["change.diff"], line)
++    files = None
++    if "change.diff" in texts:
++        refusals, files = diff_rule(texts["change.diff"])
++        found += refusals
++    found += snapshot_rule(record)
++    if "task.md" in texts and not has_criterion(texts["task.md"]):
++        found.append(("no-criterion", "task.md holds no acceptance criterion"))
++    found += ruling_rule(record["ruling"])
++    if files is not None and "defect" in record:
++        found += place_rule(record["defect"]["places"], files)
++    for name in texts:
++        found += [("secret", f"{name} line {number} matches a secret pattern") for number in secret_lines(texts[name])]
++    return [Refusal(code, record["id"], sentence) for code, sentence in found]
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/sample.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/sample.py
+new file mode 100644
+index 000000000..f8f816dbf
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/sample.py
+@@ -0,0 +1,93 @@
++"""Build a made-up valid case set for the tests; no sample case file is committed.
++
++Run as a script with one folder argument, it builds the full set there: 30 scored
++cases (15 planted, five of them security or data loss, and 15 clean) and three pilot cases.
++"""
++
++import hashlib
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
++
++from ftd import formats  # noqa: E402
++
++HEADER = {"format": formats.CASE_LIST, "record": "header", "seed": 7}
++TASK = "# Task\n\nMake the second line upper case.\n\nAcceptance criteria:\n- The second line is upper case.\n"
++DIFF_HEAD = "diff --git a/src/a.py b/src/a.py\n--- a/src/a.py\n+++ b/src/a.py\n"
++DIFF = DIFF_HEAD + "@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n"
++PILOTS = (("p1", "clean", "pilot"), ("p2", "planted", "pilot"), ("p3", "planted", "spare-pilot"))
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def secret_value():
++    """A text that the secret patterns match, built from parts so that no file holds it."""
++    return "s" + "k-" + "Ab3x" * 6
++
++
++def folder_of(root, case):
++    return Path(root) / ("scored" if case["use"] == "scored" else "pilot") / case["id"]
++
++
++def record(case_id, kind, use, safety=False):
++    case = {
++        "format": formats.CASE_LIST,
++        "id": case_id,
++        "kind": kind,
++        "use": use,
++        "package": f"pkg-{case_id}",
++        "task": "T1",
++        "start_snapshot": "a" * 40,
++        "end_snapshot": "b" * 40,
++        "changed_lines": 2,
++        "criteria_removed": 0,
++        "constraints_removed": 0,
++        "task_sha256": sha(TASK.encode()),
++        "diff_sha256": sha(DIFF.encode()),
++        "ruling": {"reader": "second-reader", "made_by": "a-person", "date": "2026-12-25", "verdict": "confirmed"},
++    }
++    if kind == "planted":
++        place = {"file": "src/a.py", "start": 2, "end": 2}  # the one added line of DIFF
++        case["defect"] = {"kind": "wrong-value", "safety": safety, "original_lines": "two"}
++        case["defect"].update(wrong_result="The second line is wrong.", places=[place])
++    return case
++
++
++def add_folder(root, case):
++    folder = folder_of(root, case)
++    folder.mkdir(parents=True)
++    (folder / "task.md").write_bytes(TASK.encode())
++    (folder / "change.diff").write_bytes(DIFF.encode())
++    return folder
++
++
++def refresh(root, case):
++    """Take the two fingerprints of the case again from its files, where they exist."""
++    for name, key in (("task.md", "task_sha256"), ("change.diff", "diff_sha256")):
++        path = folder_of(root, case) / name
++        if path.is_file():
++            case[key] = sha(path.read_bytes())
++
++
++def write(root, records, header=HEADER):
++    formats.write_records(Path(root) / "case-list.jsonl", formats.CASE_LIST, [header, *records])
++
++
++def build(root, planted=1, clean=1, safety=0):
++    """Build the set in `root`; return its case records, the three pilot cases first."""
++    records = [record(*pilot) for pilot in PILOTS]
++    for index in range(planted + clean):
++        kind = "planted" if index < planted else "clean"
++        records.append(record(f"c{index + 1:02d}", kind, "scored", safety=index < safety))
++    Path(root).mkdir(parents=True, exist_ok=True)
++    for case in records:
++        add_folder(root, case)
++    write(root, records)
++    return records
++
++
++if __name__ == "__main__":
++    build(sys.argv[1], planted=15, clean=15, safety=5)
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py
+new file mode 100644
+index 000000000..6b3348109
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py
+@@ -0,0 +1,242 @@
++"""The check of one saved case (`ftd/casecheck.py`, `check_case`)."""
++
++from pathlib import Path
++
++import pytest
++import sample
++from ftd import casecheck, formats
++
++FOLDER = Path(casecheck.__file__).resolve().parent.parent
++ONLY_CONTEXT = sample.DIFF_HEAD + "@@ -1,2 +1,2 @@\n one\n three\n"
++ONLY_DELETED = sample.DIFF_HEAD + "@@ -1,3 +1,2 @@\n one\n-two\n three\n"
++FILE_DELETED = "diff --git a/src/a.py b/src/a.py\n--- a/src/a.py\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-one\n-two\n"
++HEADING = "Acceptance criteria:\n"
++
++
++def check(root, records, case):
++    """Write the list, read it back raw and check the one case."""
++    sample.write(root, records)
++    pairs = formats.read_records_raw(root / "case-list.jsonl", formats.CASE_LIST)
++    record, line = next(pair for pair in pairs[1:] if pair[0]["id"] == case["id"])
++    found = casecheck.check_case(sample.folder_of(root, case), record, line)
++    assert all(refusal.case == case["id"] for refusal in found)
++    return found
++
++
++def codes(root, records, case):
++    return [refusal.code for refusal in check(root, records, case)]
++
++
++def put(name, data, refresh=True):
++    """Change: write one file of the case; by default its fingerprint is taken again."""
++
++    def change(root, case):
++        (sample.folder_of(root, case) / name).write_bytes(data.encode() if isinstance(data, str) else data)
++        if refresh:
++            sample.refresh(root, case)
++
++    return change
++
++
++def remove(name, leave_folder=False):
++    def change(root, case):
++        (sample.folder_of(root, case) / name).unlink()
++        if leave_folder:
++            (sample.folder_of(root, case) / name).mkdir()
++
++    return change
++
++
++def new_entry(name, folder=False):
++    def change(root, case):
++        path = sample.folder_of(root, case) / name
++        path.mkdir() if folder else path.write_text("x\n")
++
++    return change
++
++
++def field(*path_and_value):
++    """Change: set one value of the record, reached by the keys before it."""
++    *path, last, value = path_and_value
++
++    def change(root, case):
++        holder = case
++        for key in path:
++            holder = holder[key]
++        holder[last] = value
++
++    return change
++
++
++def place(**values):
++    return field("defect", "places", 0, {"file": "src/a.py", "start": 2, "end": 2, **values})
++
++
++@pytest.fixture
++def case_set(tmp_path):
++    root = tmp_path / "cases"
++    records = sample.build(root)
++    return root, records, {record["id"]: record for record in records}
++
++
++# name: (the case to change: c01 is planted and c02 is clean, the change, the codes that come back)
++REFUSED = {
++    "one byte of task.md changed": ("c02", put("task.md", sample.TASK + "x", refresh=False), ["changed-byte"]),
++    "one byte of change.diff changed": (
++        "c02",
++        put("change.diff", sample.DIFF.replace("TWO", "TWo"), refresh=False),
++        ["changed-byte"],
++    ),
++    "task.md missing": ("c02", remove("task.md"), ["missing-file"]),
++    "change.diff missing": ("c02", remove("change.diff"), ["missing-file"]),
++    "task.md is a folder": ("c02", remove("task.md", leave_folder=True), ["missing-file"]),
++    "an extra file": ("c02", new_entry("notes.txt"), ["extra-file"]),
++    "an extra folder": ("c02", new_entry("more", folder=True), ["extra-file"]),
++    "task.md is not valid UTF-8": ("c02", put("task.md", b"\xff\xfe" + sample.TASK.encode()), ["not-utf8"]),
++    "a diff with no hunk": ("c02", put("change.diff", sample.DIFF_HEAD), ["no-hunk"]),
++    "a hunk of context lines only": ("c02", put("change.diff", ONLY_CONTEXT), ["empty-diff"]),
++    "a cut-short hunk": ("c02", put("change.diff", sample.DIFF.replace(" three\n", "")), ["cut-short-hunk"]),
++    "a new-side path without b/": ("c02", put("change.diff", sample.DIFF.replace("+++ b/", "+++ ")), ["diff-path"]),
++    "start_snapshot of 39 characters": ("c02", field("start_snapshot", "a" * 39), ["snapshot-id"]),
++    "end_snapshot with an upper-case letter": ("c02", field("end_snapshot", "B" + "b" * 39), ["snapshot-id"]),
++    "a snapshot that is a number": ("c02", field("start_snapshot", 7), ["snapshot-id"]),
++    "no bullet under the heading": ("c02", put("task.md", HEADING + "\nNothing is asked.\n"), ["no-criterion"]),
++    "no heading": ("c02", put("task.md", "# Task\n\n- The second line is upper case.\n"), ["no-criterion"]),
++    "bullets only under a ### heading": ("c02", put("task.md", HEADING + "\n### Notes\n- a note\n"), ["no-criterion"]),
++    "bullets only under a plain label": ("c02", put("task.md", HEADING + "Constraints:\n- keep it small\n"), ["no-criterion"]),
++    # only the label is indented: its bullet starts at the left edge, like a criterion
++    "bullets only under an indented label": (
++        "c02",
++        put("task.md", HEADING + "  Constraints:\n- keep it small\n"),
++        ["no-criterion"],
++    ),
++    "empty reader": ("c02", field("ruling", "reader", ""), ["ruling-missing"]),
++    "empty made_by": ("c02", field("ruling", "made_by", ""), ["ruling-missing"]),
++    "empty date": ("c02", field("ruling", "date", ""), ["ruling-missing"]),
++    "verdict of spaces only": ("c02", field("ruling", "verdict", "   "), ["ruling-missing"]),
++    "verdict other than confirmed": ("c02", field("ruling", "verdict", "rejected"), ["ruling-not-confirmed"]),
++    "place in a file that is not in the diff": ("c01", place(file="src/b.py"), ["place-outside-diff"]),
++    "place whose last line is not shown": ("c01", place(end=4), ["place-outside-diff"]),
++    "place on context lines only": ("c01", place(start=1, end=1), ["place-no-added-line"]),
++}
++
++
++@pytest.mark.parametrize("case_id", ["c01", "c02"])
++def test_valid_sample_case_passes(case_set, case_id):
++    root, records, by_id = case_set
++    assert check(root, records, by_id[case_id]) == []
++
++
++def test_the_checker_imports_no_subprocess():
++    source = Path(casecheck.__file__).read_text(encoding="utf-8")
++    assert "import subprocess" not in source
++    assert "from subprocess" not in source
++
++
++@pytest.mark.parametrize("name", sorted(REFUSED))
++def test_one_change_gives_its_refusal(case_set, name):
++    root, records, by_id = case_set
++    case_id, change, expected = REFUSED[name]
++    change(root, by_id[case_id])
++    assert codes(root, records, by_id[case_id]) == expected
++
++
++# name: a change of the clean case c02 after which it still passes
++PASSES = {
++    "a diff that only deletes lines": put("change.diff", ONLY_DELETED),
++    "a diff that deletes a whole file": put("change.diff", FILE_DELETED),
++    "a reader equal to made_by": field("ruling", "made_by", "second-reader"),
++    "an indented bullet before the top-level criterion": put("task.md", HEADING + "  - a sub point\n- The real one.\n"),
++}
++
++
++@pytest.mark.parametrize("name", sorted(PASSES))
++def test_changed_case_still_passes(case_set, name):
++    root, records, by_id = case_set
++    PASSES[name](root, by_id["c02"])
++    assert check(root, records, by_id["c02"]) == []
++
++
++def measured(root, records, case):
++    """Lines and bytes of the case as the size rule counts them (both sample files end in a newline)."""
++    sample.refresh(root, case)
++    sample.write(root, records)
++    pairs = formats.read_records_raw(root / "case-list.jsonl", formats.CASE_LIST)
++    line = next(line for record, line in pairs[1:] if record["id"] == case["id"])
++    files = [(sample.folder_of(root, case) / name).read_bytes() for name in casecheck.FILES]
++    return sum(data.count(b"\n") for data in files) + 1, sum(map(len, files)) + len(line.encode()) + 1
++
++
++@pytest.mark.parametrize("index, limit, unit, code", [(0, 130, b"x\n", "over-lines"), (1, 24576, b" ", "over-bytes")])
++def test_case_at_the_size_limit_passes_and_one_over_is_refused(case_set, index, limit, unit, code):
++    root, records, by_id = case_set
++    case = by_id["c02"]
++    task = sample.folder_of(root, case) / "task.md"
++    task.write_bytes(unit * (limit - measured(root, records, case)[index]) + task.read_bytes())
++    assert measured(root, records, case)[index] == limit
++    assert codes(root, records, case) == []
++    task.write_bytes(unit + task.read_bytes())
++    sample.refresh(root, case)  # the fingerprint is taken after the change, so no other code appears
++    assert codes(root, records, case) == [code]
++
++
++def with_value(name, text):
++    return put(name, text.replace("VALUE", sample.secret_value()))
++
++
++def both(*changes):
++    return lambda root, case: [change(root, case) for change in changes]
++
++
++# name: (the change of c02, the file that holds the value, its line number there, the codes that come back)
++SECRETS = {
++    "in task.md": (with_value("task.md", sample.TASK + "see VALUE\n"), "task.md", 7, ["secret"]),
++    "on an added diff line, right after the marker": (
++        with_value("change.diff", sample.DIFF.replace("+TWO", "+VALUE")),
++        "change.diff",
++        7,
++        ["secret"],
++    ),
++    "in change.diff while task.md is missing": (
++        both(with_value("change.diff", sample.DIFF.replace("+TWO", "+VALUE")), remove("task.md")),
++        "change.diff",
++        7,
++        ["missing-file", "secret"],
++    ),
++}
++
++
++@pytest.mark.parametrize("name", sorted(SECRETS))
++def test_secret_is_refused_and_its_sentence_gives_only_file_and_line(case_set, name):
++    root, records, by_id = case_set
++    change, file_name, number, expected = SECRETS[name]
++    change(root, by_id["c02"])
++    found = check(root, records, by_id["c02"])
++    assert [refusal.code for refusal in found] == expected
++    sentence, value = found[-1].sentence, sample.secret_value()
++    assert sentence.startswith(f"{file_name} line {number} ")
++    assert not any(value[start : start + 7] in sentence for start in range(len(value) - 6))
++
++
++def test_the_two_forms_of_a_line_are_the_line_and_the_line_without_its_first_character():
++    assert casecheck.line_forms("+value") == ("+value", "value")
++
++
++def test_no_file_of_this_change_holds_text_a_secret_pattern_matches():
++    files = [p for d in ("ftd", "tests") for p in (FOLDER / d).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
++    assert len(files) > 8
++    assert {p.name: n for p in files if (n := casecheck.secret_lines(p.read_text(encoding="utf-8")))} == {}
++
++
++def test_two_faults_come_back_in_the_order_of_the_rules(case_set):
++    root, records, by_id = case_set
++    put("task.md", sample.TASK + "x", refresh=False)(root, by_id["c02"])
++    field("ruling", "verdict", "rejected")(root, by_id["c02"])
++    assert codes(root, records, by_id["c02"]) == ["changed-byte", "ruling-not-confirmed"]
++
++
++def test_rules_take_plain_data_and_no_path():
++    assert [code for code, _ in casecheck.size_rule(b"x\n" * 130, b"", "{}")] == ["over-lines"]
++    ruling = {"reader": "r", "made_by": "m", "date": "", "verdict": "confirmed"}
++    assert [code for code, _ in casecheck.ruling_rule(ruling)] == ["ruling-missing"]
++    assert [code for code, _ in casecheck.place_rule([{"file": "a.py", "start": 1, "end": 1}], {})] == ["place-outside-diff"]

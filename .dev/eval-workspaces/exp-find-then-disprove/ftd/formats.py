@@ -34,7 +34,7 @@ def _int(value, where):
 
 
 def _text(value, where):
-    if not isinstance(value, str) or not value:
+    if not isinstance(value, str) or not value.strip():  # white space alone is no text
         _fail(where, "must be a non-empty text")
 
 
@@ -157,7 +157,6 @@ _DEFECT = _Obj(
         "places": _ListOf(_PLACE, non_empty=True),  # line numbers in the new file
     }
 )
-_HEADER = _record({"record": _one_of("header"), "seed": _int})
 _CASE = _record(
     {
         "id": _any,
@@ -178,6 +177,11 @@ _CASE = _record(
     },
     optional=("note", "defect"),
     rule=_case_rule,
+)
+# A header may not carry a case field: a case written into line 1 would skip every case rule.
+_HEADER = _record(
+    {"record": _one_of("header"), "seed": _int},
+    forbidden=tuple(key for key in _CASE.fields if key != "format"),
 )
 
 # Finding, long form, and the short form kept in a repeat row. In both, `file` and
@@ -323,6 +327,14 @@ def validate(format, record, index=0):
     return schema.order(record)
 
 
+def _no_doubled_key(pairs):
+    """Build one JSON object; a key written twice would make the line and the record disagree."""
+    record = dict(pairs)
+    if len(record) != len(pairs):  # the message never names the key: it can be any text
+        raise FormatError("a key is written twice in one object")
+    return record
+
+
 def read_records_raw(path, format):
     """Return, per record of the file, the validated record and the exact text of its line."""
     _known(format)
@@ -336,7 +348,7 @@ def read_records_raw(path, format):
     pairs = []
     for number, line in enumerate(lines, 1):
         try:
-            record = json.loads(line)
+            record = json.loads(line, object_pairs_hook=_no_doubled_key)
             validate(format, record, number - 1)
         except ValueError as error:  # FormatError and a JSON error are both ValueError
             raise FormatError(f"{path}: line {number}: {error}") from None

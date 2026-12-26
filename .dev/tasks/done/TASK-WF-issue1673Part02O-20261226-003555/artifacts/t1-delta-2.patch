@@ -1,0 +1,39 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 0f4c7e71f..6f336a77b 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -156,15 +156,20 @@ def _shape(request):
+     return {"list": bool(request["connection"]), "connection": request["connection"]}
+ 
+ 
++def _graphql_data(parsed):
++    """The data of a GraphQL reply; a reply that reports errors is unusable."""
++    if parsed.get("errors"):
++        raise KeyError("errors")
++    return parsed["data"]
++
++
+ def _page_items(shape, parsed):
+     """Items of one page and whether the page proves the list has ended.
+ 
+     Raises KeyError or TypeError when the reply lacks what is needed.
+     """
+     if "connection" in shape:
+-        if parsed.get("errors"):
+-            raise KeyError("errors")
+-        node = parsed["data"]
++        node = _graphql_data(parsed)
+         for step in shape["connection"]:
+             node = node[step]
+         items = node["nodes"]
+@@ -181,9 +186,7 @@ def _page_items(shape, parsed):
+ 
+ def _single_value(shape, parsed):
+     if "connection" in shape:
+-        if parsed.get("errors"):
+-            raise KeyError("errors")
+-        return parsed["data"]
++        return _graphql_data(parsed)
+     return parsed
+ 
+ 

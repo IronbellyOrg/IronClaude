@@ -1,0 +1,92 @@
+........................................................................ [ 28%]
+........................................................................ [ 57%]
+........................................................................ [ 86%]
+.....................FFFFFFFFFFFF                                        [100%]
+=================================== FAILURES ===================================
+____________ test_t7_round1_saves_every_read_and_writes_every_file _____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2194: in test_t7_round1_saves_every_read_and_writes_every_file
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+_______________ test_t7_every_call_is_a_read_of_this_repository ________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2233: in test_t7_every_call_is_a_read_of_this_repository
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+_______________ test_t7_cut_off_claim_comment_list_stops_round1 ________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2258: in test_t7_cut_off_claim_comment_list_stops_round1
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+___ test_t7_list_of_all_pull_requests_holds_unnamed_ones_and_flags_when_cut ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2272: in test_t7_list_of_all_pull_requests_holds_unnamed_ones_and_flags_when_cut
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+_____________ test_t7_failed_reads_become_flags_and_never_a_crash ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2293: in test_t7_failed_reads_become_flags_and_never_a_crash
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+__ test_t7_open_pull_request_list_is_timed_apart_and_its_content_is_not_used ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2317: in test_t7_open_pull_request_list_is_timed_apart_and_its_content_is_not_used
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+_____ test_t7_local_branches_and_commits_and_the_stops_of_the_local_reads ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2345: in test_t7_local_branches_and_commits_and_the_stops_of_the_local_reads
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+__ test_t7_rerun_with_another_date_stops_before_any_call_and_removes_nothing ___
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2375: in test_t7_rerun_with_another_date_stops_before_any_call_and_removes_nothing
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+_______ test_t7_rerun_keeps_the_claim_list_and_prints_the_changed_claims _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2402: in test_t7_rerun_keeps_the_claim_list_and_prints_the_changed_claims
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+____ test_t7_a_stopped_rerun_and_a_plain_derive_do_not_hide_a_changed_claim ____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2449: in test_t7_a_stopped_rerun_and_a_plain_derive_do_not_hide_a_changed_claim
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+_________ test_t7_reruns_after_a_stopped_first_run_print_none_changed __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2467: in test_t7_reruns_after_a_stopped_first_run_print_none_changed
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+________ test_t7_rerun_removes_the_marks_of_the_draw_also_when_it_stops ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2485: in test_t7_rerun_removes_the_marks_of_the_draw_also_when_it_stops
+    stand_ins(monkeypatch, w)
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2165: in stand_ins
+    monkeypatch.setattr(c, "_git_runner", git)
+E   AttributeError: <module 'collect_under_test' from '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'> has no attribute '_git_runner'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_round1_saves_every_read_and_writes_every_file
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_every_call_is_a_read_of_this_repository
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_cut_off_claim_comment_list_stops_round1
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_list_of_all_pull_requests_holds_unnamed_ones_and_flags_when_cut
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_failed_reads_become_flags_and_never_a_crash
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_open_pull_request_list_is_timed_apart_and_its_content_is_not_used
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_local_branches_and_commits_and_the_stops_of_the_local_reads
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_rerun_with_another_date_stops_before_any_call_and_removes_nothing
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_rerun_keeps_the_claim_list_and_prints_the_changed_claims
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_a_stopped_rerun_and_a_plain_derive_do_not_hide_a_changed_claim
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_reruns_after_a_stopped_first_run_print_none_changed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t7_rerun_removes_the_marks_of_the_draw_also_when_it_stops
+12 failed, 237 passed in 11.48s
+rc=1

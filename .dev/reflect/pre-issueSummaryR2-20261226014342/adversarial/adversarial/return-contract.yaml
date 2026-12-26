@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummaryR2-20261226014342/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-issueSummaryR2-20261226014342/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "variant-2"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: INV-001
+      severity: HIGH
+      summary: "With no refused reply no observer runs, yet the comment must still carry the stand-in sentence and the zero-leak sentence in every outcome."
+    - id: INV-002
+      severity: HIGH
+      summary: "A declared probe call listed with the helper calls breaks the plan's own count checks (18 plus retries) unless it is counted apart."

@@ -1,0 +1,18 @@
+........................................................................ [ 26%]
+........................................................................ [ 53%]
+........................................................................ [ 80%]
+...................................................F                     [100%]
+=================================== FAILURES ===================================
+______ test_t9_two_lines_for_one_claim_stop_the_draw_and_the_label_check _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3168: in test_t9_two_lines_for_one_claim_stop_the_draw_and_the_label_check
+    assert draw(out) == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = draw(PosixPath('/tmp/pytest-of-coder/pytest-2290/test_t9_two_lines_for_one_clai0/a'))
+----------------------------- Captured stdout call -----------------------------
+scored cases: 2
+shortfall: 58 below 60
+wasted cases in the scored set: 0
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_two_lines_for_one_claim_stop_the_draw_and_the_label_check
+1 failed, 267 passed in 16.80s
+rc=1

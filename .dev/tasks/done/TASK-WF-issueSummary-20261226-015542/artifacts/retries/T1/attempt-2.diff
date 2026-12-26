@@ -1,0 +1,58 @@
+diff --git a/docs/designs/decide-call-sites.md b/docs/designs/decide-call-sites.md
+new file mode 100644
+index 000000000..0faa794a4
+--- /dev/null
++++ b/docs/designs/decide-call-sites.md
+@@ -0,0 +1,52 @@
++---
++ask_format: 1
++title: Where commands and skills stop to ask a person, ranked for a Decide call
++issue: 919
++status: list for the owner, nothing wired
++---
++
++# Where commands and skills stop to ask a person, ranked for a Decide call
++
++## In plain words
++
++Background: This is a ranked list of every place where a command or a skill of this repository stops to ask a person a question or puts a set of decisions to them, written for issue 919 (the request to review all commands and skills and say where a call to Decide, the tool behind `/sc:decide` that recommends an answer to an open decision, would be worth adding). Nothing is wired by this file: no command, skill or agent was changed.
++
++What each answer does:
++
++- Top five, automatic: each of the five places named first becomes its own issue to add a Decide call that runs without being asked.
++- Top five, on request: the same five issues are opened, but the call runs only when a person asks for it.
++- None for now: no issue is opened until the deeper Decide runs of issue 1720 (the work to switch Decide's multi-model settings back on) work.
++- Other places: the owner names the places and says whether their call is automatic or on request, and each becomes its own issue.
++
++Risks: This list could be read as permission to call Decide everywhere. It is not permission to call Decide anywhere; only the owner's answer to the question at the end starts any work. Decide's deeper settings are still switched off (issue 1720), so today a call can only use the basic single-model setting.
++
++## How this list was made
++
++**What was reviewed.** The review was made at commit `999325cec71b486caba0a71ac728a7588c369e22` of this repository. It covers the 46 command files under `src/superclaude/commands` (every `.md` file there except `README.md`) and the 38 skill folders under `src/superclaude/skills`. Agent files were not reviewed.
++
++**What counts as an asking place.** An asking place is a step that does one of two things. It stops and waits for a person's answer to a question (also when the question goes to the coordinator, the session that stands in for the owner). Or it puts a set of decisions to the user: it shows a person two or more open decisions, options or findings to choose among, approve or rule on, whether or not the text words a question or says to wait. A prompt inside a script counts, and so does a printed message that puts a question or a decision to a person. These do not count: a rule that says a step must not ask, an example, quoted text, a message to another agent that no person answers, and a notice that only reports waiting.
++
++**Step 1: text searches.** Three searches were run with `git grep`, which reads every tracked file, over `src/superclaude/commands` and `src/superclaude/skills`, without regard to upper or lower case.
++
++- Core terms: `AskUserQuestion`, `DECISION NEEDED`, `ask the user`, `STOP and ask`.
++- Wide terms: `prompt user`, `prompt the user`, `ask user`, `asks the user`, `wait for the user`, `user approval`, `confirm with the user`, `confirm before`, `present to user`, `present to the user`, `y/n`, `yes/no`, `yes / no`, `STOP AND WAIT`, `--interactive`, `outstanding decisions`, `user decision`.
++- Script terms, over files that are not Markdown: `input(`, `getpass`, `read -p`, `read -r -p`, `select ` at the start of a shell line, `click.confirm`, `click.prompt`, `questionary`.
++
++**Step 2: a full read by helpers.** Every command file and every tracked file of the 38 skill folders (scripts, JSON, YAML, text and files without an extension included) was then read in full by a helper agent on a small model (Haiku 5.5, read-only), which listed the asking places it found. The searches were leads for the helpers and never the only evidence. No job was given to two large models, and no helper ran on a large model.
++
++**Step 3: a read of each candidate.** The session that wrote this list then read the steps the searches and the helpers pointed to, and gave every candidate either an entry in this file or a recorded reason for leaving it out.
++
++**Limits of the method.** The read record is the helpers' own report: each helper states which line ranges it read, and no tool measured that independently. A place that no search term matches and no helper lists still passes the checks, so the list can miss a place.
++
++**Where the evidence is kept.** The ledger of candidate places (one row per candidate, with its entry id or the reason it was ruled out), the three files of search hits and the helpers' read records are kept in the task package `TASK-WF-issueSummary-20261226-015542` under `.dev/tasks/`, in its `artifacts` folder.
++
++**Two limits that apply to every entry.** Both were recorded in the analysis made when issue 919 was claimed (`.dev/issues/919/analysis/analyze-commands.md`) and were read again in the skill file for this list.
++
++1. With the basic setting, the only one that runs today, the calling session answers the question itself. Step 5 of `src/superclaude/skills/sc-decide-protocol/SKILL.md` (line 32) says: "answer it yourself in this session". A Decide call made directly from a command or a skill therefore adds no second model. Line 15 of the same file says: "Only `v0` runs for now." (`v0` is the code name of the basic single-model setting.)
++2. A call that passes the question as typed text records this repository's name in its request file, even when the command runs in another project. Step 1 of the same file (line 28) writes the request "with `repo: "IronbellyOrg/IronClaude"`".
++
++## Decide today
++
++One place calls Decide today. It is the coordinator's watch step, `src/superclaude/skills/sc-coordinator-protocol/refs/watch.md`. A worker session (a separate Claude session doing one piece of work) can relay a question to the coordinator. For a relayed question whose class is an earlier answer, an open decision or high stakes, line 25 of that file runs `superclaude asks decide build <ask id>`. Unless that command reports that a result already exists (line 26), line 27 then starts one helper agent that runs `/sc:decide` on the request the command printed. A question of fact and a question only the owner may settle get no Decide run (lines 16 and 20), and neither does a relay that comes from the coordinator's own checkout (line 22). Line 23 says that only the basic single-model setting runs for now, and line 35 says never to run Decide twice for one question.
++
++The rule that says which questions a Decide answer may be sent for is in `src/superclaude/core/WORKER-CONTRACT.md`, line 166 (the paragraph that starts "Decide on a relayed Dispatch question"; a Dispatch question is one that a worker sends to the coordinator through Orca, the tool that starts and messages the worker sessions). It says a Decide answer is "a recommendation, not a settlement of the ask", and that a ruling, a plan approval, a permission prompt, a merge, a push or another outward action stays with the person.

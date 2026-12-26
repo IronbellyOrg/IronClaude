@@ -1,0 +1,2 @@
+e934c7a0a655b09f6b3965ce35645570738b0ef6
+A2 r2-1 F2.2 note .dev/eval-workspaces/exp-find-then-disprove/ftd/difflines.py:71 ac=scope chk=n,n,n,n A hand-made `change.diff` whose hunk header holds a 5,000-digit line count makes the command print a 20-line traceback ending in `ValueError` and exit 1, with no refusal lines (run on a temporary sample set). Git never writes such a header. The fault is in the diff reader from an earlier task, and the task's "No traceback is printed" sentence sits with the cases that exit 2, so this is a note only.

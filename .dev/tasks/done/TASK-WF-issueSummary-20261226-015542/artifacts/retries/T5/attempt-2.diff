@@ -1,0 +1,197 @@
+ docs/designs/decide-call-sites.md | 183 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 183 insertions(+)
+
+diff --git a/docs/designs/decide-call-sites.md b/docs/designs/decide-call-sites.md
+index 63ff1a47f..e0d470e57 100644
+--- a/docs/designs/decide-call-sites.md
++++ b/docs/designs/decide-call-sites.md
+@@ -51,6 +51,189 @@ Among the commands and skills, one step calls Decide today: the coordinator's wa
+ 
+ The rule that says which questions a Decide answer may be sent for is in `src/superclaude/core/WORKER-CONTRACT.md`, line 166 (the paragraph that starts "Decide on a relayed Dispatch question"; a Dispatch question is one that a worker sends to the coordinator through Orca, the tool that starts and messages the worker sessions). It says a Decide answer is "a recommendation, not a settlement of the ask", and that a ruling, a plan approval, a permission prompt, a merge, a push or another outward action stays with the person.
+ 
++## Ranking
++
++The ranking rule: the value of a Decide call at a place is how often the place interrupts a person and how much a recommendation attached to it would help. That value is set against the cost of the call (time and model calls) and the harm if a wrong recommendation is acted on. A place whose answer only the owner may settle, a prompt inside a script, and a place that needs a Decide setting that does not run today rank lower.
++
++The rule was applied in seven groups, and the last column of the table names the group of each place. Group 1 is the five places named under the table. Group 2 holds places that need only the basic setting (the single-model setting that runs today) and where the entry sees a clear gain; group 3 holds such places with a small gain. Group 4 holds places whose answer only the owner may settle, where a call could only be advice. Group 5 holds places that need a setting that does not run today: the deeper runs of issue 1720, or the quick mode of issue 1140 (a request for a quick Decide mode, still open). Group 6 holds prompts and messages of scripts where the entry sees some gain. Group 7 holds places where the entry sees no gain worth a call, where the gain is already taken, or where it names no suitable setting; a script prompt with no gain is in group 7. Inside a group, places whose entry calls the gain high come first, then the others by entry id; that order inside a group is not an order of value. The table gives the kind of answer and the setting in short form; the full wording is in each entry. The ranking is a judgement made from the entries. It approves nothing and decides nothing: no place below has a Decide call because of this list, and none gets one until the owner answers the question at the end of this file.
++
++The table names each place by its command or skill. These are the commands, each in the words of its entry further down:
++
++- `/sc:adversarial`: which has several agents debate two or more drafts and merge the best one.
++- `/sc:agent`: the general helper that owns a task from start to finish.
++- `/sc:auggie-review`: a code review of a change.
++- `/sc:brainstorm`: which turns an idea into a written proposal through questions and a debate.
++- `/sc:cleanup`: which removes dead code and unused files.
++- `/sc:cli-eval`: which creates or runs a suite of tests of the command-line tools.
++- `/sc:coordinator`: which sets a session up as the coordinator of worker sessions.
++- `/sc:issue`: which claims an existing GitHub issue or creates a new one.
++- `/sc:iteration-clickup`: which builds the items of a planned iteration in ClickUp (the team's task board).
++- `/sc:iteration-plan`: which plans one iteration of a team.
++- `/sc:recommend`: which says which command or skill fits a goal.
++- `/sc:reflect`: which checks a plan before work or audits finished work.
++- `/sc:release-split`: which studies whether a release should be cut in two.
++- `/sc:release-testing`: which tests a release candidate.
++- `/sc:spec-panel`: a review of a specification by a panel of expert roles.
++- `/sc:spec-panel-stoprule`: the variant of the panel review in which a separate grader agent decides which findings block and a script computes the verdict.
++- `/sc:swarm-wizard`: a guided setup of a review by many small agents.
++- `/sc:task`: which runs a task at one of several levels of checking.
++- `/sc:troubleshoot`: which finds the cause of a fault.
++- `/sc:worktrees`: which cleans up finished working copies of the repository.
++- `/sc:research`: a web research run.
++- `/sc:business-panel`: a discussion of a business document by a panel of expert roles.
++- `/sc:pr-submit`: which opens a pull request and handles the automatic reviewers' findings.
++- `/sc:pm`: the project manager command.
++- `/sc:post-release`: the follow-through after a release.
++- `/sc:workflow`: which writes an implementation plan and has it reviewed.
++- `/sc:release`: which releases a tested candidate.
++- `/sc:release-prep`: which prepares a release.
++- `/sc:sweep`: which writes one read-only report on runs, worktrees and sessions.
++- `/sc:validate-tests`: which validates tier classification against test specifications.
++
++Other names in the table: `/sc:cleanup-audit` is a read-only audit of the repository that recommends what to clean up; `/sc:closeout` settles a merged pull request and decides whether its issue is done; `/sc:decide` is the Decide tool itself; `/sc:git` runs local git steps for a person; `/sc:implement` carries out a written plan task by task. The session tool is a script in the folder `src/superclaude/skills/ccsession-tag` that gives Claude sessions names. The skill `confidence-check` assesses how ready a session is before it starts work, and the skill `sc-crash-recovery` reports the work found after a crash. ClickUp is the team's task board. A worktree is a working copy of the repository. A worker is a separate Claude session doing one piece of work. A swarm is a review by many small agents. Monitor level 1 is the setting of `/sc:pr-submit` at which the run proposes fixes and edits nothing. The stop-rule variant and the stop-rule panel are `/sc:spec-panel-stoprule`. A release candidate is the commit that `/sc:release-testing` tests. A repair chain is the follow-up that a review or a diagnosis offers: a repair plan, the review of that plan, and a check after the repair. A submodule is a repository kept inside another.
++
++| Rank | Entry | Command or skill | The place in a few words | Kind of answer | Decide setting it needs | Group |
++|---|---|---|---|---|---|---|
++| 1 | P-11 | `/sc:issue` | the one question before a new issue is filed | a choice between options | basic | 1 |
++| 2 | P-33 | `/sc:pr-submit` | "fix these?" after the reviews of a pull request | a choice between options | basic | 1 |
++| 3 | P-68 | `/sc:issue` | the decisions an issue summary leaves open | all three kinds occur | basic | 1 |
++| 4 | P-50 | `/sc:coordinator` | the showing of the outstanding decisions | all three kinds occur | basic | 1 |
++| 5 | P-65 | the skill `sc-crash-recovery` | the work found after a crash and the next commands to choose from | a choice between options | basic, as advice only | 1 |
++| 6 | P-7 | `/sc:cleanup` | approve the removal of code that may still be used | a choice between options | basic | 2 |
++| 7 | P-54 | the skill `sc-crash-recovery` | conflicting signals left for the person | a matter of fact | basic | 2 |
++| 8 | P-4 | `/sc:auggie-review` | offer the follow-up chain after a code review | a choice between options | basic | 2 |
++| 9 | P-6 | `/sc:brainstorm` | choose what to do when a follow-up skill is missing | a choice between options | basic | 2 |
++| 10 | P-9 | `/sc:cli-eval` | confirm the exact test run and its safety settings | a choice between options | basic | 2 |
++| 11 | P-16 | `/sc:reflect` | offer the repair plan after an audit | a choice between options | basic | 2 |
++| 12 | P-19 | `/sc:spec-panel` | which release a technical design covers | a matter of fact | basic | 2 |
++| 13 | P-20 | `/sc:spec-panel` | whether to open an issue for the smaller findings | a choice between options | basic | 2 |
++| 14 | P-22 | `/sc:spec-panel-stoprule` | which release a technical design covers (stop-rule variant) | a matter of fact | basic | 2 |
++| 15 | P-25 | `/sc:swarm-wizard` | stop and ask when the review choice is unclear | a choice between options | basic, as advice only | 2 |
++| 16 | P-29 | `/sc:troubleshoot` | offer the repair chain after a diagnosis | a choice between options | basic, as advice only | 2 |
++| 17 | P-39 | `/sc:auggie-review` | go on or rework the plan after its review, in the repair chain of a code review | a choice between options | basic | 2 |
++| 18 | P-41 | `/sc:auggie-review` | how to go on when the check after the repair fails | a choice between options | basic | 2 |
++| 19 | P-42 | `/sc:cleanup-audit` | the files of an audit that need a person's decision | a choice between options | basic | 2 |
++| 20 | P-44 | `/sc:cli-eval` | go on when a source document of the test tools is missing or was moved | a choice between options | basic | 2 |
++| 21 | P-61 | `/sc:implement` | confirm that an interrupted archive run has stopped | a matter of fact | basic, as advice only | 2 |
++| 22 | P-64 | `/sc:git` | the clean-up lines a person may choose from | a choice between options | basic, as advice only | 2 |
++| 23 | P-66 | `/sc:brainstorm` | design or implement next, after a brainstorm | a choice between options | basic | 2 |
++| 24 | P-72 | `/sc:issue` | the other approaches listed in a new feature issue | a choice between options | basic | 2 |
++| 25 | P-76 | `/sc:post-release` | confirm the output folder of a post-release run | a choice between options | basic | 2 |
++| 26 | P-80 | `/sc:pr-submit` | "resolve these conflicts?" at monitor level 1 | a choice between options | basic | 2 |
++| 27 | P-85 | `/sc:recommend` | the plugins to pick from after a plugin search | a choice between options | basic | 2 |
++| 28 | P-88 | `/sc:reflect` | the decisions a reflect report leaves to a person | a choice between options | basic | 2 |
++| 29 | P-90 | `/sc:reflect` | go on or rework the repair plan after its review, in the repair chain of reflect | a choice between options | basic | 2 |
++| 30 | P-91 | `/sc:reflect` | revert, patch or accept after the check of the repair, in the repair chain of reflect | a choice between options | basic | 2 |
++| 31 | P-95 | `/sc:release-split` | the repair options when a split is not verified | a choice between options | basic | 2 |
++| 32 | P-99 | `/sc:release-testing` | a commit that the development branch holds | a matter of fact | basic, as advice only | 2 |
++| 33 | P-104 | `/sc:swarm-wizard` | run the next step or review again, after a swarm run | a choice between options | basic | 2 |
++| 34 | P-106 | `/sc:swarm-wizard` | resume or retry after a swarm run that partly failed | a choice between options | basic | 2 |
++| 35 | P-108 | `/sc:troubleshoot` | go on or rework the repair plan after its review, in the repair chain of a diagnosis | a choice between options | basic | 2 |
++| 36 | P-109 | `/sc:troubleshoot` | revert, patch or accept after the check of the repair, in the repair chain of a diagnosis | a choice between options | basic | 2 |
++| 37 | P-113 | `/sc:release` | the temporary checkout of a release cannot be made | a choice between options | basic, as advice only | 2 |
++| 38 | P-118 | `/sc:pr-submit` | the ways on when the conflict handling of a pull request halts | a choice between options | basic, as advice only | 2 |
++| 39 | P-119 | `/sc:pr-submit` | what to do with a fix that was not pushed | a choice between options | basic, as advice only | 2 |
++| 40 | P-124 | `/sc:validate-tests` | what to change after failed classification tests | a choice between options | basic | 2 |
++| 41 | P-125 | `/sc:pr-submit` | finish or abort a resolved merge that a pull request run left uncommitted | a choice between options | basic, as advice only | 2 |
++| 42 | P-128 | `/sc:troubleshoot` | the decisions a diagnosis report leaves to a person | a choice between options | basic | 2 |
++| 43 | P-131 | `/sc:post-release` | which release tag is meant when only longer names start with the version | a choice between options | basic, as advice only | 2 |
++| 44 | P-38 | the skill `confidence-check` | more context at low confidence | a matter of fact | basic | 3 |
++| 45 | P-82 | `/sc:recommend` | a required input that is missing from the request | a matter of fact | basic | 3 |
++| 46 | P-97 | `/sc:release-testing` | resume or drop a release candidate that is already open | a choice between options | basic, as advice only | 3 |
++| 47 | P-10 | `/sc:coordinator` | the typed go before a merge | only the owner may settle it | basic, as advice only | 4 |
++| 48 | P-12 | `/sc:iteration-clickup` | the approver's exact line before ClickUp items are created | only the owner may settle it | basic, as advice only | 4 |
++| 49 | P-14 | `/sc:iteration-plan` | a blocking finding still open after the second review of an iteration plan | only the owner may settle it | basic, as advice only | 4 |
++| 50 | P-30 | `/sc:worktrees` | the person's yes before a worktree is archived or removed | only the owner may settle it | basic, as advice only | 4 |
++| 51 | P-46 | `/sc:issue` | approve a worker's plan | only the owner may settle it | basic, as advice only | 4 |
++| 52 | P-47 | `/sc:coordinator` | the go that names a close | only the owner may settle it | basic, as advice only | 4 |
++| 53 | P-48 | `/sc:coordinator` | a new approval before handed-back work restarts | only the owner may settle it | basic, as advice only | 4 |
++| 54 | P-57 | `/sc:git` | commits on no branch in a repository kept inside another | only the owner may settle it | basic, as advice only | 4 |
++| 55 | P-59 | `/sc:implement` | the owner's choice after a commit step stops | only the owner may settle it | basic, as advice only | 4 |
++| 56 | P-77 | `/sc:post-release` | confirm the outward actions of a post-release run | only the owner may settle it | basic, as advice only | 4 |
++| 57 | P-78 | `/sc:post-release` | which commit is right when the local and the published release tag differ | only the owner may settle it | basic, as advice only | 4 |
++| 58 | P-83 | `/sc:recommend` | a project rule that conflicts with the authority the person asked for | only the owner may settle it | basic, as advice only | 4 |
++| 59 | P-96 | `/sc:release-testing` | required test rows that have no result | only the owner may settle it | basic, as advice only | 4 |
++| 60 | P-107 | `/sc:task` | a diagnosis that points at the test or at the documents instead of the code | only the owner may settle it | basic, as advice only | 4 |
++| 61 | P-115 | `/sc:release-prep` | which version to prepare | only the owner may settle it | basic, as advice only | 4 |
++| 62 | P-116 | `/sc:release-prep` | when to make a held draft pull request of a release preparation ready | only the owner may settle it | basic, as advice only | 4 |
++| 63 | P-117 | `/sc:release-prep` | a failed check of a release preparation that the run cannot repair | only the owner may settle it | basic, as advice only | 4 |
++| 64 | P-123 | `/sc:sweep` | what to close or remove after a sweep report | only the owner may settle it | basic, as advice only | 4 |
++| 65 | P-126 | `/sc:pr-submit` | a commit that the evidence check of a pull request run refuses | only the owner may settle it | basic, as advice only | 4 |
++| 66 | P-129 | `/sc:pr-submit` | a review finding that needs a person's decision in a pull request run | only the owner may settle it | basic, as advice only | 4 |
++| 67 | P-21 | `/sc:spec-panel` | the open blocking findings after the last allowed review | a choice between options | deeper runs (issue 1720) | 5 |
++| 68 | P-27 | `/sc:task` | choose the checking level when the classifier is unsure | a choice between options | quick mode (issue 1140) | 5 |
++| 69 | P-111 | `/sc:workflow` | the open blocking findings of a plan after the last allowed repair | only the owner may settle it | deeper runs (issue 1720) | 5 |
++| 70 | P-1 | `/sc:adversarial` | pause at the decision points of a debate | a choice between options | deeper runs (issue 1720) | 5 |
++| 71 | P-3 | `/sc:agent` | go back to the person when confidence stalls | a matter of fact | deeper runs (issue 1720) | 5 |
++| 72 | P-5 | `/sc:brainstorm` | pause during a brainstorm | a choice between options | deeper runs (issue 1720) | 5 |
++| 73 | P-13 | `/sc:iteration-plan` | the approval brief of an iteration plan | only the owner may settle it | deeper runs (issue 1720) | 5 |
++| 74 | P-17 | `/sc:release-split` | confirm between the phases of a release split | a choice between options | quick mode (issue 1140) | 5 |
++| 75 | P-18 | `/sc:release-testing` | the owner's ruling after two failed fix rounds of a release test | only the owner may settle it | deeper runs (issue 1720) | 5 |
++| 76 | P-23 | `/sc:spec-panel-stoprule` | the open blocking findings after the last allowed review (stop-rule variant) | a choice between options | deeper runs (issue 1720) | 5 |
++| 77 | P-26 | `/sc:swarm-wizard` | ask before launching the swarm | a choice between options | quick mode (issue 1140) | 5 |
++| 78 | P-34 | `/sc:research` | confirm the plan of a research run | a choice between options | quick mode (issue 1140) | 5 |
++| 79 | P-37 | the skill `confidence-check` | alternatives and questions at middling confidence | a choice between options | deeper runs (issue 1720) | 5 |
++| 80 | P-45 | `/sc:closeout` | the one question when it cannot be told whether an issue is done | a matter of fact | deeper runs (issue 1720) | 5 |
++| 81 | P-51 | the skill `sc-crash-recovery` | a project path that does not exist | a matter of fact | quick mode (issue 1140) | 5 |
++| 82 | P-60 | `/sc:implement` | fix, ruling or resume after a task fails its review for good | only the owner may settle it | deeper runs (issue 1720) | 5 |
++| 83 | P-62 | `/sc:issue` | the open blockers when the plan check refuses a push | only the owner may settle it | deeper runs (issue 1720) | 5 |
++| 84 | P-71 | `/sc:issue` | the flags of a new issue that the person may change | a choice between options | quick mode (issue 1140) | 5 |
++| 85 | P-74 | `/sc:iteration-clickup` | which earlier iteration to review when none is known | a choice between options | quick mode (issue 1140) | 5 |
++| 86 | P-84 | `/sc:recommend` | the alternative prompts the recommender prints | a choice between options | quick mode (issue 1140) | 5 |
++| 87 | P-87 | `/sc:reflect` | authorize or revert each change the specification did not ask for | a choice between options | deeper runs (issue 1720) | 5 |
++| 88 | P-92 | `/sc:release-split` | confirm that the input of a release split is a specification | a matter of fact | quick mode (issue 1140) | 5 |
++| 89 | P-94 | `/sc:release-split` | confirm or abort when the split variants barely agree | a choice between options | deeper runs (issue 1720) | 5 |
++| 90 | P-100 | `/sc:release-testing` | what to do when the merged release does not match the tested commit | only the owner may settle it | deeper runs (issue 1720) | 5 |
++| 91 | P-101 | `/sc:spec-panel-stoprule` | start the next review of a specification, in a worker run of the stop-rule panel | a choice between options | quick mode (issue 1140) | 5 |
++| 92 | P-102 | `/sc:swarm-wizard` | the other questions of the swarm interview | a choice between options | quick mode (issue 1140) | 5 |
++| 93 | P-103 | `/sc:swarm-wizard` | confirm the plan of a swarm run in one sentence | a choice between options | quick mode (issue 1140) | 5 |
++| 94 | P-110 | `/sc:troubleshoot` | the ways on that a diagnosis report prints | a choice between options | quick mode (issue 1140) | 5 |
++| 95 | P-112 | `/sc:release` | a release branch that holds a commit the tested branch lacks | a choice between options | quick mode (issue 1140) | 5 |
++| 96 | P-114 | `/sc:release-prep` | the documentation commit of a release preparation failed | a choice between options | quick mode (issue 1140) | 5 |
++| 97 | P-120 | `/sc:release-testing` | a test step file that is missing at the candidate commit | a choice between options | quick mode (issue 1140) | 5 |
++| 98 | P-127 | `/sc:release-testing` | a release preparation that is not ready when testing starts | a choice between options | quick mode (issue 1140) | 5 |
++| 99 | P-130 | `/sc:swarm-wizard` | check the folder when the swarm tool cannot be reached | a choice between options | quick mode (issue 1140) | 5 |
++| 100 | P-63 | `/sc:issue` | the owner's answer to the trial report of an outside scoring model | only the owner may settle it | basic, as advice only | 6 |
++| 101 | P-69 | the session tool | the ways on when a session of that name is already running | a choice between options | basic, as advice only | 6 |
++| 102 | P-2 | `/sc:agent` | confirm what success means before starting | a matter of fact | quick mode (issue 1140) | 7 |
++| 103 | P-8 | `/sc:cli-eval` | pick the test suite from a menu | a choice between options | quick mode (issue 1140) | 7 |
++| 104 | P-15 | `/sc:recommend` | the one clarifying question of the recommender | a matter of fact | none is suitable | 7 |
++| 105 | P-24 | `/sc:swarm-wizard` | the goal and the target of a swarm review | a matter of fact | none is suitable | 7 |
++| 106 | P-28 | `/sc:troubleshoot` | ask for more detail before a deep diagnosis | a matter of fact | none is suitable | 7 |
++| 107 | P-31 | `/sc:research` | clarifying questions before a research run | a matter of fact | none is suitable | 7 |
++| 108 | P-32 | `/sc:business-panel` | the question-driven mode of the business panel | a matter of fact | none is suitable | 7 |
++| 109 | P-35 | the session tool | the typed number before saved sessions are deleted | only the owner may settle it | basic, as advice only | 7 |
++| 110 | P-36 | the session tool | the name of a new session | a matter of fact | quick mode (issue 1140) | 7 |
++| 111 | P-40 | `/sc:auggie-review` | the sign-off before the repair plan is carried out | only the owner may settle it | basic, as advice only | 7 |
++| 112 | P-43 | `/sc:cli-eval` | create a suite or run one | a choice between options | quick mode (issue 1140) | 7 |
++| 113 | P-49 | `/sc:coordinator` | a worker's question shown to the person | all three kinds occur | basic | 7 |
++| 114 | P-52 | the skill `sc-crash-recovery` | go on with a project that looks untouched | a choice between options | quick mode (issue 1140) | 7 |
++| 115 | P-53 | the skill `sc-crash-recovery` | confirm a sweep of more than six projects | a choice between options | quick mode (issue 1140) | 7 |
++| 116 | P-55 | the skill `sc-crash-recovery` | the offer of a plain text search when the code search is down | a choice between options | quick mode (issue 1140) | 7 |
++| 117 | P-56 | `/sc:decide` | the card that Decide itself shows a person | all three kinds occur | deeper runs (issue 1720) | 7 |
++| 118 | P-58 | `/sc:git` | the person repeats the address a submodule is cloned from | only the owner may settle it | basic, as advice only | 7 |
++| 119 | P-67 | `/sc:brainstorm` | choose another hand-over when a removed one is asked for | a choice between options | quick mode (issue 1140) | 7 |
++| 120 | P-70 | the session tool | how to keep saved sessions longer | a choice between options | quick mode (issue 1140) | 7 |
++| 121 | P-73 | `/sc:iteration-clickup` | the permission question before the write to ClickUp | only the owner may settle it | none is suitable | 7 |
++| 122 | P-75 | `/sc:pm` | the questions for a vague feature request | a matter of fact | none is suitable | 7 |
++| 123 | P-79 | `/sc:post-release` | the base branch of a pull request when it could not be read from origin | a matter of fact | none is suitable | 7 |
++| 124 | P-81 | `/sc:recommend` | who owns a custom command that has the same name | a matter of fact | none is suitable | 7 |
++| 125 | P-86 | `/sc:recommend` | the person says the plugin is set up before the test runs | a matter of fact | none is suitable | 7 |
++| 126 | P-89 | `/sc:reflect` | more detail before a deep reflect run | a matter of fact | none is suitable | 7 |
++| 127 | P-93 | `/sc:release-split` | what the first release should hold, for a custom split | a matter of fact | none is suitable | 7 |
++| 128 | P-98 | `/sc:release-testing` | drop the candidate or detach an issue that does not belong to a fast test run | only the owner may settle it | none is suitable | 7 |
++| 129 | P-105 | `/sc:swarm-wizard` | confirm the pick between options that cannot be combined | a choice between options | quick mode (issue 1140) | 7 |
++| 130 | P-121 | `/sc:swarm-wizard` | a display mode of a swarm run that cannot start | a choice between options | none is suitable | 7 |
++| 131 | P-122 | `/sc:pr-submit` | the folder given to a pull request run is not a checkout of this repository | a choice between options | none is suitable | 7 |
++
++### The five to do first
++
++- P-11 (the one question before a new issue is filed), in `src/superclaude/commands/issue.md`. The stop comes up whenever a new issue contradicts its description, duplicates an existing issue or overlaps one, and those are facts a call can check against the existing issues. A wrong recommendation costs little, because the person still gives the answer and an issue can be changed or closed afterwards.
++- P-33 ("fix these?" after the reviews of a pull request), in `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`. The findings are already verified when the question is put, so a recommendation can carry that evidence at once. The question is put only at monitor level 1, where the run makes no edit and no push, so nothing later in the run catches a wrong answer; the yes or no stays with the person.
++- P-68 (the decisions an issue summary leaves open), in `src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md`. Every issue summary lists the decisions it leaves open, and each already says what every answer would do. A recommendation written beside each line when the summary is written reaches the person at the moment they read it, and it changes nothing by itself.
++- P-50 (the showing of the outstanding decisions), in `src/superclaude/skills/sc-coordinator-protocol/refs/watch.md`. Here a person sees the open decisions together, so a recommendation beside each would help often. The cost is real: the watch file makes a newly relayed question the trigger of a run and never this list, so that rule would have to change first.
++- P-65 (the work found after a crash and the next commands to choose from), in `src/superclaude/skills/sc-crash-recovery/SKILL.md`. Every report of the skill ends with numbered next commands for the person to pick from, so the place comes up at each use of the skill. A recommended order would be advice only: the skill does not run the commands itself, and a recommendation must never run a command marked `REVIEW`.
++
+ ## Coverage: command files
+ 
+ One row per command file. "Asks itself" lists the entries of the next section that belong to the command; each entry names the file and line where its question is written. "Hands over to" names the skill folder the command file activates; the asking places of the skills are listed in their own section. A command file that hands over to a skill can still have entries of its own. Entries P-114, P-123 and P-125 stand in the section on skills and are listed here as well, because the command file names the same stop.

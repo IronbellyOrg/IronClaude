@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1673Part02O-20261226-003555
+plan_path: ./TASK-WF-issue1673Part02O-20261226-003555.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/final-issue1673Part02O-20261226004000/review-final.md
+unresolved:
+  - "reflect_status records the final review after the Medium pass (verdict PASS, scope: changed lines plus prior findings), not a full review of the plan."
+  - "medium-ids reported 'unreadable: 9': the published report of review 2 has no machine-readable findings list, so its nine Medium findings were counted once as unreadable and once by id from the merged card. All nine are among the 11 repaired ids; none is open."
+  - "Final review Medium H1 (listed only, not repaired): round1 stops when the development branch gets a new commit between the fetch and the tip check."
+  - "Final review Medium H2 (listed only, not repaired): the plan does not say that a rerun of round1 deletes raw/round2-* only after the date check."
+  - "Final review Medium H3 (listed only, not repaired): a failed event-list read could print the number of a related pull request created after the cutoff in Block 4."
+  - "Notes never repaired: M12 (page size), M13 (no folder argument for labels.jsonl), M14 (cited fixture shows comments), F3 (plan-faults check is manual). Gaps of the frozen analysis plan P1 and P2 stay open."
+supersedes: TASK-WF-issue1673Part02O-20261226-003219
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 11, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 543ff930f7923bb021a2529b7ddb78b012f29eaa5e6b1006c27a8b3e4f4276f4

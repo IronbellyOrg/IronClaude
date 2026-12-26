@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan08JobIdentit-20261226-003804
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 3}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: b7583de618383238481a0950780685bc1fc87909256141720314536840d11065
+status: success
+slug: TASK-WF-plan08JobIdentit-20261226-005536
+plan_path: ./TASK-WF-plan08JobIdentit-20261226-005536.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1775/.dev/reflect/final-review-plan08JobIdentit-20261226/REPORT.md
+unresolved: []

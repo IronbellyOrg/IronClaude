@@ -1,0 +1,32 @@
+## red run, taken 2026-12-26T03:16:33Z: the two new tests are added, commands.py is unchanged
+$ uv run pytest tests/cli/eval/test_coverage_gate_integration.py -q -p no:cacheprovider
+......FFFFFF                                                             [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert 'FAILED' in 'coverage gate: no in-scope matchers (passed)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_coverage_gate_integration.py:374: AssertionError: assert 'FAILED' in 'coverage gate: no in-scope matchers (passed)'
+E   AssertionError: assert 'FAILED' in 'coverage gate: no in-scope matchers (passed)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_coverage_gate_integration.py:374: AssertionError: assert 'FAILED' in 'coverage gate: no in-scope matchers (passed)'
+E   AssertionError: assert 'FAILED' in 'coverage gate: no in-scope matchers (passed)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_coverage_gate_integration.py:374: AssertionError: assert 'FAILED' in 'coverage gate: no in-scope matchers (passed)'
+E   AssertionError: assert 'Expecting property name enclosed in double quotes: line 1 column 2 (char 1)' in 'eval run: coverage gate FAILED — uncovered matcher patterns:\n'
+     +  where 'eval run: coverage gate FAILED — uncovered matcher patterns:\n' = <Result SystemExit(2)>.stderr
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_coverage_gate_integration.py:401: AssertionError: assert 'Expecting property name enclosed in double quotes: line 1 column 2 (char 1)' in 'eval run: coverage gate FAILED — uncovered matcher patterns:\n'
+E   assert "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte" in 'eval run: coverage gate FAILED — uncovered matcher patterns:\n'
+     +  where 'eval run: coverage gate FAILED — uncovered matcher patterns:\n' = <Result SystemExit(2)>.stderr
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_coverage_gate_integration.py:401: assert "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte" in 'eval run: coverage gate FAILED — uncovered matcher patterns:\n'
+E   AssertionError: assert 'settings.json top-level is list, expected Mapping' in 'eval run: coverage gate FAILED — uncovered matcher patterns:\n'
+     +  where 'eval run: coverage gate FAILED — uncovered matcher patterns:\n' = <Result SystemExit(2)>.stderr
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_coverage_gate_integration.py:401: AssertionError: assert 'settings.json top-level is list, expected Mapping' in 'eval run: coverage gate FAILED — uncovered matcher patterns:\n'
+=============================== warnings summary ===============================
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_coverage_gate_integration.py::test_doctor_explains_corrupt_settings[not-json]
+FAILED tests/cli/eval/test_coverage_gate_integration.py::test_doctor_explains_corrupt_settings[not-text]
+FAILED tests/cli/eval/test_coverage_gate_integration.py::test_doctor_explains_corrupt_settings[top-level-list]
+FAILED tests/cli/eval/test_coverage_gate_integration.py::test_run_explains_corrupt_settings[not-json]
+FAILED tests/cli/eval/test_coverage_gate_integration.py::test_run_explains_corrupt_settings[not-text]
+FAILED tests/cli/eval/test_coverage_gate_integration.py::test_run_explains_corrupt_settings[top-level-list]
+6 failed, 6 passed, 1 warning in 1.79s
+exit=1
+$ git diff --stat -- src/superclaude/cli/eval/commands.py
+(empty: commands.py is unchanged)

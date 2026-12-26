@@ -295,34 +295,9 @@ def test_eval_run_no_pty_skips_real_suite_end_to_end(
     the patched worker. The assertion is on the synthesised summary's
     totals: every eval ends up in ``skipped`` and none flow to the
     runner.
-
-    T04.16 lands the closure wiring, but the surrounding helpers
-    (``_run_one_spec``, ``_new_run_id``, ``_compute_run_stats``,
-    ``RUN_CLEAN_EXIT_CODE``, ``RUN_FAILURES_EXIT_CODE``) are T04.10
-    deliverables. While those are absent we skip this end-to-end pin
-    cleanly; the four per-branch tests above still pin the closure
-    contract. The skip auto-clears once T04.10 lands.
     """
 
     pytest.importorskip("click")
-
-    from superclaude.cli.eval import commands as _commands_mod
-
-    forward_deps = (
-        "_run_one_spec",
-        "_new_run_id",
-        "_compute_run_stats",
-        "RUN_CLEAN_EXIT_CODE",
-        "RUN_FAILURES_EXIT_CODE",
-    )
-    missing = [n for n in forward_deps if not hasattr(_commands_mod, n)]
-    if missing:
-        pytest.skip(
-            f"T04.10 forward dependency not yet landed: {missing!r}. "
-            "Per-branch closure assertions above still pin the DOC-OQ3 "
-            "contract; this end-to-end pin un-skips once T04.10 wires "
-            "the run helpers."
-        )
 
     output_dir = allowlisted_output_dir / "run"
     output_dir.mkdir(parents=True, exist_ok=True)

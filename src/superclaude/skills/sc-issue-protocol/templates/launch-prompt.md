@@ -29,6 +29,8 @@ Ruling halt: when `/sc:implement` stops for a Ruling (`E-HALT-QA` or `E-NO-RULIN
 
 Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.
 
+Branch name: the branch of this worktree keeps the name it was created with. The naming rule is `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches"; a name that breaks it is a warning for your report, never a reason to stop, and you never rename a branch that is already pushed.
+
 At the start of every stage, including a stage a person tells you in this session to begin, first, if `.dev/issues/<N>/result.md` exists, rename it to `result.done` when its `pull_request:` line holds a number, and delete it otherwise; then write `.dev/issues/<N>/stage.md` with exactly one line `stage: <research|spec|plan|implement|debug>` (the word of the stage you are starting). The coordinator reads `stage.md` to move the Project Status; you never move it yourself.
 
 <!-- block:worktree -->

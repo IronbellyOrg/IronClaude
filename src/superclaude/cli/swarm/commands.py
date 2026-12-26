@@ -64,6 +64,7 @@ from superclaude.cli.swarm.schema import (
     SchemaValidationFailure,
     validate,
 )
+from superclaude.cli.swarm.state import _utc_now_iso
 
 if TYPE_CHECKING:
     from superclaude.cli.swarm.logging_ import Logger
@@ -222,6 +223,16 @@ to the reader (same parameter name, no rename hazard).
 EXIT_OK: int = 0
 EXIT_INVALID: int = 1
 EXIT_USAGE: int = 2
+# Issue 1765, part 05 -- ``swarm run`` only: enough workers succeeded, not all.
+EXIT_PARTIAL: int = 3
+
+# The one table that maps the status of a ``swarm run`` result to an exit
+# code (read by ``_exit_run``); one entry per ``ResultStatus`` value.
+RUN_STATUS_EXIT_CODES: dict[str, int] = {
+    "success": EXIT_OK,
+    "partial": EXIT_PARTIAL,
+    "failed": EXIT_INVALID,
+}
 
 # INV-012 / FR-1 / FR-4 -- ``swarm run --tui`` render poll-loop tunables.
 #
@@ -877,6 +888,45 @@ def _finish_run(
         )
 
 
+# Issue 1765, part 05 -- the steady clock behind ``elapsed_ms``. Only
+# ``_attempt_times`` and the two places that record a start read it and
+# ``_utc_now_iso``, so a test can replace both without touching dispatch.
+_monotonic = time.monotonic
+
+
+def _attempt_times(started: str, started_clock: float) -> tuple[str, str, int]:
+    """``(started, finished, elapsed_ms)`` of the attempt that ends now.
+
+    ``finished`` is never earlier than ``started`` (a wall clock that went
+    back gives ``started``) and ``elapsed_ms`` is whole milliseconds of the
+    steady clock, never below 0.
+    """
+    finished = max(started, _utc_now_iso())  # same fixed-width UTC text form
+    elapsed_ms = max(0, int((_monotonic() - started_clock) * 1000))
+    return started, finished, elapsed_ms
+
+
+def _exit_run(contract: Any, output_dir: Path) -> None:
+    """Exit ``swarm run`` with the code of its status (issue 1765, part 05).
+
+    For a code other than 0, one line on the error output first names the
+    status, the counts and the result file this run wrote. With no result
+    nothing is printed and the exit is 0: an accepted run always
+    has a result, and no file that was not written is ever named.
+    """
+    if contract is None:
+        raise click.exceptions.Exit(EXIT_OK)
+    code = RUN_STATUS_EXIT_CODES[contract.status]
+    if code != EXIT_OK:
+        click.echo(
+            f"swarm run: status={contract.status} "
+            f"succeeded={contract.workers_succeeded}/{contract.workers_requested}; "
+            f"see {(output_dir / RESULT_CONTRACT_FILENAME).resolve()}",
+            err=True,
+        )
+    raise click.exceptions.Exit(code)
+
+
 def _finish_failed_start(
     *,
     workers_requested: int,
@@ -891,13 +941,16 @@ def _finish_failed_start(
     caller_metadata: Any,
     on_completion: Any,
     run_files: list[Path],
+    started: str,
+    started_clock: float,
     extra: Optional[Mapping[str, Any]] = None,
-) -> None:
+) -> Any:
     """End a run that was accepted but can call no model (issue 1765, part 04).
 
     Writes a ``failed`` result with one ``proxy_error`` record (0 attempts)
     per requested worker, then the ``terminal`` state and ``done.json``
-    through :func:`_finish_run`. ``run_files`` are the files of THIS run the
+    through :func:`_finish_run`, and returns that result so the caller can
+    exit through :func:`_exit_run`. ``run_files`` are the files of THIS run the
     result may name (job record, state file, logs); without the list the
     result builder would name whatever an older job left in the folder.
     ``extra`` adds top-level keys to the result file before the run is finished.
@@ -911,6 +964,7 @@ def _finish_failed_start(
         "execution-log.jsonl": "event_log_jsonl",
         "execution-log.md": "event_log_md",
     }
+    started, finished, elapsed_ms = _attempt_times(started, started_clock)
     contract = reduce_wave3(
         [
             WorkerResult(index=index, status="proxy_error", attempts=0)
@@ -931,6 +985,9 @@ def _finish_failed_start(
         ),
         recommended_next_command_template="",
         resume=False,
+        started=started,
+        finished=finished,
+        elapsed_ms=elapsed_ms,
     )
     if extra:
         import yaml
@@ -945,6 +1002,7 @@ def _finish_failed_start(
             ),
         )
     _finish_run(contract, output_dir, job_id, on_completion)
+    return contract
 
 
 def _build_spec_from_lens(lens_name: str) -> dict[str, Any]:
@@ -2044,6 +2102,9 @@ def run_cmd(
     # Acquire before preflight can create a manifest or failure contract. Click's
     # resource stack releases on every exit, after the TUI worker is joined.
     click.get_current_context().with_resource(_claim_active_output(run_output_dir))
+    # Issue 1765, part 05 -- the start of this attempt, shared by the normal
+    # ending and the two failed-start endings.
+    run_started, run_started_clock = _utc_now_iso(), _monotonic()
     # An older done.json that is a folder can never be retired below, and by
     # then the checks have replaced the older job record or result file: so
     # refuse here, before anything in the folder is written.
@@ -2095,7 +2156,7 @@ def run_cmd(
                 )
                 raise click.exceptions.Exit(EXIT_INVALID)
             lens_name = empty_job.lens or ""
-            _finish_failed_start(
+            failed_result = _finish_failed_start(
                 workers_requested=int(empty_job.workers.count or 0),
                 mode=empty_job.amalgamation_mode,
                 status_policy=empty_job.status_policy,
@@ -2119,6 +2180,8 @@ def run_cmd(
                 # Raised before the job record and the logs exist: only the
                 # state file is this run's, so no older job's file is named.
                 run_files=[ended_dir / SWARM_STATE_FILENAME],
+                started=run_started,
+                started_clock=run_started_clock,
                 extra={
                     "reason": ENV_MISSING_REASON,
                     "preflight_failures": [
@@ -2132,6 +2195,8 @@ def run_cmd(
                     ],
                 },
             )
+            # Issue 1765, part 05 -- exit 1 as before, after the status line.
+            _exit_run(failed_result, ended_dir)
         raise click.exceptions.Exit(EXIT_INVALID)
     except OSError as err:
         # output.dir of a job file can name an existing file (--output cannot).
@@ -2258,7 +2323,7 @@ def run_cmd(
         # completion file. No worker file is written and nothing is sent.
         if state_output_dir is not None:
             manifest = preflight_result.manifest
-            _finish_failed_start(
+            failed_result = _finish_failed_start(
                 workers_requested=manifest.preflight.workers_requested,
                 mode=inline_job.amalgamation_mode,
                 status_policy=inline_job.status_policy,
@@ -2274,10 +2339,14 @@ def run_cmd(
                     Path(preflight_result.manifest_path),
                     state_output_dir / SWARM_STATE_FILENAME,
                 ],
+                started=run_started,
+                started_clock=run_started_clock,
                 # The printed line is gone with a background session: keep
                 # the cause (already free of job-chosen names) in the result.
                 extra={"reason": "transport-unavailable", "detail": str(shown)},
             )
+            # Issue 1765, part 05 -- exit 1 as before, after the status line.
+            _exit_run(failed_result, state_output_dir)
         raise click.exceptions.Exit(EXIT_INVALID)
 
     # F-P3-3 -- transition to ``dispatching`` before Wave 1 fans out, so a
@@ -2553,6 +2622,7 @@ def run_cmd(
             else:
                 # An invalid suggestion must not change status or discard reports.
                 next_cmd_template = ""
+        started, finished, elapsed_ms = _attempt_times(run_started, run_started_clock)
         result_contract = reduce_wave3(
             normalized_workers,
             mode=inline_job.amalgamation_mode,
@@ -2568,6 +2638,9 @@ def run_cmd(
             recommended_next_command_template=next_cmd_template,
             recommended_next_command_substitutions=next_cmd_subs,
             resume=False,
+            started=started,
+            finished=finished,
+            elapsed_ms=elapsed_ms,
         )
 
     # F-P3-3 -- flip ``terminal`` AFTER the reduce wave (the stub flipped it
@@ -2591,7 +2664,7 @@ def run_cmd(
         f"workers={preflight_result.manifest.preflight.workers_requested}, "
         f"results={len(worker_results)})"
     )
-    raise click.exceptions.Exit(EXIT_OK)
+    _exit_run(result_contract, state_output_dir)
 
 
 # ---------------------------------------------------------------------------
@@ -2851,7 +2924,8 @@ def _run_resume_branch(
            ``merged.md`` from the crashed prior run is deleted before
            the regenerated body lands (INV-010 / T06.02).
         8. Emit a grep-friendly success line on stdout (mode=resume,
-           workers, skipped, redispatched counts) and exit 0.
+           workers, skipped, redispatched counts) and exit with the
+           code of the resumed result's status (:func:`_exit_run`).
 
     Args:
         job_id: the prior job identifier the operator wants to resume.
@@ -2874,6 +2948,9 @@ def _run_resume_branch(
             lens body is re-resolved. Surfaces an EXIT_USAGE error
             when the lens name is no longer registered.
     """
+    # Issue 1765, part 05 -- the start of the resumed attempt only; the first
+    # attempt's times are not reused.
+    resume_started, resume_started_clock = _utc_now_iso(), _monotonic()
     from superclaude.cli.swarm.dispatch import dispatch_wave1
     from superclaude.cli.swarm.models import (
         Manifest as _Manifest,
@@ -3323,6 +3400,7 @@ def _run_resume_branch(
     next_cmd_subs.setdefault(
         "compare_files", ",".join(["<existing-review>", *succeeded_final_paths])
     )
+    started, finished, elapsed_ms = _attempt_times(resume_started, resume_started_clock)
     result_contract = reduce_wave3(
         combined,
         mode=amalgamation_mode,
@@ -3338,6 +3416,9 @@ def _run_resume_branch(
         recommended_next_command_template=next_template,
         recommended_next_command_substitutions=next_cmd_subs,
         resume=True,
+        started=started,
+        finished=finished,
+        elapsed_ms=elapsed_ms,
     )
 
     # F-P3-3 -- resume reached its terminal wave; persist the terminal state
@@ -3356,7 +3437,7 @@ def _run_resume_branch(
         f"skipped={len(succeeded)} "
         f"redispatched={len(remaining_indices)}"
     )
-    raise click.exceptions.Exit(EXIT_OK)
+    _exit_run(result_contract, output_path)
 
 
 # ---------------------------------------------------------------------------
@@ -4261,7 +4342,9 @@ def attach_cmd(job_id: str) -> None:
 #
 #     * 0 -- session terminated cleanly OR no session was present
 #       (idempotent no-op per the AC "Idempotent (kill twice no-op)").
-#     * 2 -- usage error: tmux not installed / nested tmux session,
+#     * 1 -- tmux refused the kill and the session is still running;
+#       no state or done file is written.
+#     * 2 -- usage error: tmux not installed,
 #       JOB_ID carries tmux-illegal characters, or ``--output`` points
 #       at an existing non-directory.
 #
@@ -4385,10 +4468,20 @@ def kill_cmd(job_id: str, output_dir: Optional[Path]) -> None:
         * 0 -- session terminated cleanly OR no live session was
           present (the AC "Idempotent (kill twice no-op)" branch --
           calling kill on an already-terminated job is a clean no-op).
-        * 2 -- usage error: tmux is not installed, the caller is
-          already nested inside a tmux session, ``JOB_ID`` carries
+        * 1 -- tmux refused the kill and the session is still running;
+          nothing is written to ``--output``.
+        * 2 -- usage error: tmux is not installed, ``JOB_ID`` carries
           tmux-illegal characters, or ``--output`` points at a
           non-directory.
+
+    Known limits. Typed inside the job's own tmux session, this command
+    can be ended together with that session before it writes the final
+    state with ``--output``; run it from another terminal. The command
+    looks only in the tmux server it is typed in. Typed inside a tmux
+    server on another socket it does not find the job: it then reports
+    success (exit 0) and, with ``--output``, records the job as killed
+    although the job still runs, so run it from outside that server.
+    This case has not been tested.
     """
     # Lazy import keeps the module-load surface light for
     # ``validate`` / ``validate-lenses`` callers that never touch the
@@ -4404,21 +4497,16 @@ def kill_cmd(job_id: str, output_dir: Optional[Path]) -> None:
         click.echo(f"swarm kill: invalid job_id: {exc}", err=True)
         raise click.exceptions.Exit(EXIT_USAGE)
 
-    if not swarm_tmux.is_tmux_available():
-        click.echo(
-            "swarm kill: tmux is not available "
-            "(missing on PATH or already nested inside a tmux session); "
-            "detached jobs require tmux",
-            err=True,
-        )
-        raise click.exceptions.Exit(EXIT_USAGE)
-
     try:
         killed = swarm_tmux.kill(job_id)
     except swarm_tmux.TmuxUnavailableError as exc:
-        # Race: tmux disappeared between is_tmux_available() and kill().
+        # tmux is not installed: nothing to kill a session with.
         click.echo(f"swarm kill: {exc}", err=True)
         raise click.exceptions.Exit(EXIT_USAGE)
+    except swarm_tmux.TmuxKillFailedError as exc:
+        # The job still runs: report it and record nothing as killed.
+        click.echo(f"swarm kill: {exc}", err=True)
+        raise click.exceptions.Exit(EXIT_INVALID)
 
     if killed:
         click.echo(

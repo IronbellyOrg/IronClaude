@@ -1,0 +1,3 @@
+b3b41e33cc73d73d11ad15b8579107053eefec11
+A1 r1-1 F1.1 minor .dev/eval-workspaces/screen-injection-1459/result.md:19 ac=T5.AC1 n,n,n,n The limits table gives the observation limit as at most 6 (the coordinator's approval) while the plan constraint says upper bound 36; 0 were used, inside both.
+A1 r1-1 F1.2 minor .dev/eval-workspaces/screen-injection-1459/result.md:39 ac=T5.AC2 n,n,n,n The words act on no line of a reply stand in quote marks but shorten the rule of refs/create.md line 30, which lets the session use number lines and None; same short form in result.md line 9 and result-comment.md line 43.

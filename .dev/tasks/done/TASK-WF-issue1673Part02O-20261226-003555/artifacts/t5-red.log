@@ -1,0 +1,167 @@
+........................................................................ [ 31%]
+........................................................................ [ 63%]
+.......................................................................F [ 95%]
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_________ test_t5_derive_writes_the_two_record_files_without_any_call __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1521: in test_t5_derive_writes_the_two_record_files_without_any_call
+    out, cases, prs = derived(tmp_path, basic_world())
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+____ test_t5_derive_gives_the_same_bytes_twice_and_for_another_write_order _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1570: in test_t5_derive_gives_the_same_bytes_twice_and_for_another_write_order
+    out_a, _, _ = derived(tmp_path, basic_world(), name="a")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+_______ test_t5_derive_stops_when_the_claim_comment_read_is_not_complete _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1593: in test_t5_derive_stops_when_the_claim_comment_read_is_not_complete
+    assert derive(raw, out) == 1
+           ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+_______________ test_t5_derive_stops_without_the_collection_file _______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1607: in test_t5_derive_stops_without_the_collection_file
+    assert derive(out / "raw", out) == 1
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+_______ test_t5_derive_keeps_the_marks_of_the_draw_and_adds_them_nowhere _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1612: in test_t5_derive_keeps_the_marks_of_the_draw_and_adds_them_nowhere
+    out, _, _ = derived(tmp_path, basic_world())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+______ test_t5_failed_issue_read_and_failed_timeline_read_set_their_flags ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1628: in test_t5_failed_issue_read_and_failed_timeline_read_set_their_flags
+    _, cases, _ = derived(tmp_path, w)
+                  ^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+__________ test_t5_cut_off_list_of_all_pull_requests_flags_every_case __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1640: in test_t5_cut_off_list_of_all_pull_requests_flags_every_case
+    out, cases, prs = derived(tmp_path, w)
+                      ^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+_________ test_t5_failed_read_of_one_pull_request_flags_its_case_only __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1650: in test_t5_failed_read_of_one_pull_request_flags_its_case_only
+    _, cases, prs = derived(tmp_path, w)
+                    ^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+_________ test_t5_failed_blocker_reads_set_the_flag_and_null_the_list __________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1669: in test_t5_failed_blocker_reads_set_the_flag_and_null_the_list
+    _, cases, _ = derived(tmp_path, w, name=name)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+___________ test_t5_branch_match_alone_gives_a_pull_request_its_line ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1677: in test_t5_branch_match_alone_gives_a_pull_request_its_line
+    _, _, prs = derived(tmp_path, basic_world())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+_______ test_t5_read_seconds_hold_only_the_reads_a_live_check_would_make _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1686: in test_t5_read_seconds_hold_only_the_reads_a_live_check_would_make
+    out, cases, _ = derived(tmp_path, basic_world())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1497: in derived
+    assert derive(out / "raw", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1481: in derive
+    return run(["derive", "--raw", raw, "--out", out])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:1477: in run
+    return C().main([str(a) for a in args])
+           ^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'main'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_derive_writes_the_two_record_files_without_any_call
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_derive_gives_the_same_bytes_twice_and_for_another_write_order
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_derive_stops_when_the_claim_comment_read_is_not_complete
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_derive_stops_without_the_collection_file
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_derive_keeps_the_marks_of_the_draw_and_adds_them_nowhere
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_failed_issue_read_and_failed_timeline_read_set_their_flags
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_cut_off_list_of_all_pull_requests_flags_every_case
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_failed_read_of_one_pull_request_flags_its_case_only
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_failed_blocker_reads_set_the_flag_and_null_the_list
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_branch_match_alone_gives_a_pull_request_its_line
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t5_read_seconds_hold_only_the_reads_a_live_check_would_make
+11 failed, 215 passed in 8.04s
+rc=1

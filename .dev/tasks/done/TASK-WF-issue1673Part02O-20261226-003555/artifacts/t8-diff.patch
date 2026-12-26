@@ -1,0 +1,664 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index b99e8c258..10baed58d 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -1413,16 +1413,20 @@ def _case(raw, claim, claimer, cutoff, listing):
+     return case, related, mentions, text
+ 
+ 
+-def _pr_record(raw, number, listed, mentions):
+-    """One line of prs.jsonl, whether its round 1 reads were complete, and its (title, body)."""
++def _pr_record(raw, number, listed, mentions, prefix=""):
++    """One line of prs.jsonl, whether its two reads were complete, and its (title, body).
++
++    ``prefix`` is empty for the reads of round 1 and ``round2-`` for a pull
++    request that only round 2 read.
++    """
+     record = dict.fromkeys(PR_FIELDS)
+     record.update(pr=number, repo=REPO, cross_references=mentions)
+     record.update(listed or {})
+     complete = True
+-    events = load_read(raw, "pr-%d-timeline" % number)
++    events = load_read(raw, "%spr-%d-timeline" % (prefix, number))
+     node = text = None
+     try:
+-        node = _node(load_read(raw, "pr-%d" % number), "repository", "pullRequest")
++        node = _node(load_read(raw, "%spr-%d" % (prefix, number)), "repository", "pullRequest")
+         record.update(
+             branch=_field(node, "headRefName"),
+             created=_field(node, "createdAt"),
+@@ -1448,16 +1452,104 @@ def _pr_record(raw, number, listed, mentions):
+     return record, complete, text
+ 
+ 
+-def derive(raw, out, plan=None):
+-    """Rebuild the record files in ``out`` and the reader case files from the saved replies.
++ROUND2_PREFIX = "round2-"
++TRIAL_PREFIX = "trial-"
++_SHA = re.compile(r"[0-9a-f]{7,64}")
++
++
++def _listed_commit(raw):
++    """One item of a pull request's commit list, its reply fields read here and nowhere else."""
++    parents = _field(raw, "parents")
++    if not isinstance(parents, list):
++        raise ReplyFieldMissing("parents")
++    commit = {
++        "sha": _field(raw, "sha"),
++        "author_date": fmt_time(parse_time(_field(raw, "commit", "author", "date"))),
++        "parents": [_field(parent, "sha") for parent in parents],
++    }
++    # the sha becomes part of a request path and of a folder name
++    if not isinstance(commit["sha"], str) or not _SHA.fullmatch(commit["sha"]):
++        raise ReplyFieldMissing("sha")
++    return commit
+ 
+-    Writes cases.jsonl, prs.jsonl and raw.sha256 in ``out`` and one reader case
+-    file per case under ``raw``. The fixed text of the reader case files comes
+-    from the frozen plan, ``plan`` (by default the one beside this file).
++
++def _file_name(raw):
++    """The path of one item of a file list, its reply field read here and nowhere else."""
++    return _field(raw, "filename")
++
++
++def _reported_commits(raw, key):
++    """The number of commits a saved pull request read reports, or None."""
++    try:
++        node = _node(load_read(raw, key), "repository", "pullRequest")
++        count = _field(node, "commits", "totalCount")
++    except ReplyFieldMissing:
++        return None
++    return count if isinstance(count, int) else None
++
++
++def saved_commits(raw, prefix, number):
++    """(commits or None, state of the list read, states of the per-commit file reads).
++
++    Reads saved files only; ``prefix`` is ``round2-`` or ``trial-``.
++    """
++    listed = load_read(raw, "%spr-%d-commits" % (prefix, number))
++    commits, states = [], []
++    try:
++        for item in listed["items"] or []:
++            commit = _listed_commit(item)
++            files = load_read(raw, "%scommit-%s" % (prefix, commit["sha"]))
++            states.append(files["state"])
++            commit["files"] = sorted(_file_name(entry) for entry in files["items"] or [])
++            commits.append(commit)
++    except ReplyFieldMissing:
++        return None, "failed", states
++    return commits, listed["state"], states
++
++
++def _candidates(items, t):
++    try:
++        return open_at_candidates(items, t)
++    except ReplyFieldMissing:
++        return []  # the list cannot be parsed: the case holds pr_list already
++
++
++def _round2_records(raw, scored, listing, records, complete):
++    """Fill the round 2 fields from the round 2 files; add the pull requests open at T."""
++    items = load_read(raw, "all-prs")["items"] or []
++    filled = set()
++    for case in scored:
++        for number in _candidates(items, case["t"]):
++            if number in records:  # read in round 1, or added below for an earlier case
++                record, done = records[number], complete[number]
++            else:
++                record, done, _ = _pr_record(raw, number, listing.get(number), [], ROUND2_PREFIX)
++            intervals = record["open_intervals"]
++            if intervals is not None and not open_at(intervals, case["t"]):
++                continue  # its event list shows it was closed at T
++            records[number], complete[number] = record, done
++            if not done:
++                case["read_failed"].add("pr_list")
++            if intervals is None or number in filled:
++                continue
++            filled.add(number)
++            commits, listed, states = saved_commits(raw, ROUND2_PREFIX, number)
++            # the number of commits as round 2 read it, also for a pull request of round 1
++            reported = _reported_commits(raw, "%spr-%d" % (ROUND2_PREFIX, number))
++            state = files_state(listed, len(commits or []), reported, states)
++            record["files_state"] = state
++            record["commits"] = None if state == "unreadable" else commits
++            live = load_read(raw, "%spr-%d-files" % (ROUND2_PREFIX, number))
++            record["live_read_seconds"] = _seconds(live) if _ok(live) else None
++
++
++def _round1_records(raw):
++    """All that derive takes from the reads of round 1 alone.
++
++    ``round2`` asks it too, so one rule says which pull requests round 1 read:
++    the keys of the records returned here, never the folders found in ``raw``.
+     """
+-    raw, out = Path(raw), Path(out)
+     date, claims = load_collection(raw)
+-    texts = plan_texts(plan or HERE / PLAN_FILE)
+     comments = load_read(raw, "claim-comments")
+     if not _ok(comments):
+         raise CollectError("the saved read of the claim comments is not complete")
+@@ -1469,7 +1561,6 @@ def derive(raw, out, plan=None):
+     except KeyError:
+         raise CollectError("a claim of the collection file is not in the saved comments") from None
+     listing, list_ok = pull_listing(raw)
+-    marks = {line.get("issue"): line for line in _read_jsonl(out / "cases.jsonl")}
+     cases, related, mentions, issue_texts = [], {}, {}, {}
+     for claim, claimer in zip(claims, claimers):
+         case, numbers, found, issue_texts[claim["issue"]] = _case(
+@@ -1486,6 +1577,29 @@ def derive(raw, out, plan=None):
+         records[number], complete[number], pull_texts[number] = _pr_record(
+             raw, number, listing.get(number), found
+         )
++    first = (cutoff, cases, related, issue_texts, listing, list_ok)
++    return first, (records, complete, pull_texts)
++
++
++def derive(raw, out, plan=None):
++    """Rebuild the record files in ``out`` and the reader case files from the saved replies.
++
++    Writes cases.jsonl, prs.jsonl and raw.sha256 in ``out`` and one reader case
++    file per case under ``raw``. The fixed text of the reader case files comes
++    from the frozen plan, ``plan`` (by default the one beside this file).
++    """
++    raw, out = Path(raw), Path(out)
++    texts = plan_texts(plan or HERE / PLAN_FILE)
++    first, (records, complete, pull_texts) = _round1_records(raw)
++    cutoff, cases, related, issue_texts, listing, list_ok = first
++    marks = {line.get("issue"): line for line in _read_jsonl(out / "cases.jsonl")}
++    # Round 2 fields come from round 2 files only, and only once round 2 has ended its reads.
++    second = load_read(raw, ROUND2_PREFIX + "open-pr-list")
++    scored = [case for case in cases if marks.get(case["issue"], {}).get("scored")]
++    if scored and second["reason"] not in ("not_read", "no_end_record"):
++        _round2_records(raw, scored, listing, records, complete)
++        for case in scored:
++            case["read_seconds"]["open_pr_list_round2"] = _seconds(second)
+     for case in cases:
+         own = [records[p] for p in sorted(related[case["issue"]])]
+         if not list_ok or not all(complete[r["pr"]] for r in own):
+@@ -1520,7 +1634,6 @@ GIT_COMMITS = ("log", "--format=%H%x1f%P%x1f%ct%x1f%B%x1e", "origin/integration"
+ TIPS_FILE = "integration-tips.json"
+ READER_HASHES = "reader-cases.sha256"
+ RERUN_HEADING = "labels to remove and read again"
+-ROUND2_PREFIX = "round2-"
+ 
+ 
+ def _git_runner(argv):
+@@ -1716,6 +1829,84 @@ def round1(date, raw, out, plan=None):
+     _report_changed(raw, out, claims)
+ 
+ 
++# --------------------------------------------------------------------------
++# round2 and trial-unmerged
++# --------------------------------------------------------------------------
++
++
++def _read_commits(raw, prefix, number):
++    """Read the commits of one pull request and the file list of each commit."""
++    key = "%spr-%d-commits" % (prefix, number)
++    read_github(raw, key, rest(REST_PREFIX + "pulls/%d/commits" % number))
++    for item in load_read(raw, key)["items"] or []:
++        try:
++            sha = _listed_commit(item)["sha"]
++        except ReplyFieldMissing:
++            continue  # the list then counts as unreadable
++        files = rest(REST_PREFIX + "commits/" + sha, items_key="files")
++        read_github(raw, "%scommit-%s" % (prefix, sha), files)
++
++
++def round2(raw, out, plan=None):
++    """The second collection round: the pull requests open at T of each scored case."""
++    raw, out = Path(raw), Path(out)
++    hashes = out / RAW_HASHES
++    lines = hashes.read_text(encoding="utf-8").splitlines() if hashes.is_file() else []
++    if "%s  %s" % (_sha256(Path(__file__).resolve()), COLLECTOR_NAME) not in lines:
++        raise CollectError(
++            "raw.sha256 holds no line for this collector as it is now: round 1 must be run again"
++        )
++    scored = [case for case in _read_jsonl(out / "cases.jsonl") if case.get("scored")]
++    if not scored:
++        raise CollectError("no case is marked scored: the draw comes before round 2")
++    plan_texts(plan or HERE / PLAN_FILE)
++    (*_, listing, _), (records, _, _) = _round1_records(raw)
++    items = load_read(raw, "all-prs")["items"] or []
++    wanted = {}
++    for case in scored:
++        for number in _candidates(items, case["t"]):
++            wanted.setdefault(number, []).append(case["t"])
++    for number in sorted(wanted):
++        key = "%spr-%d" % (ROUND2_PREFIX, number)
++        if number in records:  # read in round 1, by the rule of derive
++            record = records[number]
++        else:
++            _read_pull(raw, number, ROUND2_PREFIX)
++            record = _pr_record(raw, number, listing.get(number), [], ROUND2_PREFIX)[0]
++        intervals = record["open_intervals"]
++        if intervals is None or not any(open_at(intervals, t) for t in wanted[number]):
++            continue
++        if number in records:
++            # Read again for its number of commits now: round 2 fields use round 2 files only.
++            read_github(raw, key, graphql(QUERIES["pull"], _number_vars(number)))
++        _read_commits(raw, ROUND2_PREFIX, number)
++        # Timed only: a live check reads the current file list once. Its content is not used.
++        live = rest(REST_PREFIX + "pulls/%d/files" % number)
++        read_github(raw, "%spr-%d-files" % (ROUND2_PREFIX, number), live)
++    # Timed only, and the sign for derive that the reads of round 2 have ended.
++    read_github(raw, ROUND2_PREFIX + "open-pr-list", rest(REST_PREFIX + "pulls", {"state": "open"}))
++    derive(raw, out, plan)
++    _record_collector(out)
++
++
++def trial_unmerged(prs, raw):
++    """Say for three or more pull requests whether GitHub still returns commits and files."""
++    try:
++        numbers = sorted({int(part) for part in prs.split(",")})
++    except ValueError:
++        raise CollectError("--prs takes pull request numbers separated by commas") from None
++    if len(numbers) < 3 or numbers[0] < 1:
++        raise CollectError("trial-unmerged needs three or more pull request numbers")
++    for number in numbers:
++        _read_commits(raw, TRIAL_PREFIX, number)
++        commits, listed, states = saved_commits(raw, TRIAL_PREFIX, number)
++        back = bool(commits) and listed == "complete" and all(s == "complete" for s in states)
++        if back:
++            print("pull request %d: its %d commits and their files came back" % (number, len(commits)))
++        else:
++            print("pull request %d: its commits and their files did not come back" % number)
++
++
+ # --------------------------------------------------------------------------
+ # Command line
+ # --------------------------------------------------------------------------
+@@ -1734,12 +1925,20 @@ def main(argv=None):
+     first = commands.add_parser("round1", help="the first collection round, or a rerun of it")
+     first.add_argument("--collection-date", required=True, help="YYYY-MM-DD; a rerun keeps it")
+     _folders(first)
++    _folders(commands.add_parser("round2", help="the second collection round, after the draw"))
++    trial = commands.add_parser("trial-unmerged", help="try the commit reads on three pull requests")
++    trial.add_argument("--prs", required=True, help="three or more numbers, separated by commas")
++    _folders(trial)
+     args = parser.parse_args(argv)
+     try:
+         if args.command == "derive":
+             derive(args.raw, args.out, args.plan)
+         elif args.command == "round1":
+             round1(args.collection_date, args.raw, args.out, args.plan)
++        elif args.command == "round2":
++            round2(args.raw, args.out, args.plan)
++        elif args.command == "trial-unmerged":
++            trial_unmerged(args.prs, args.raw)
+     except CollectError as error:
+         print("error: %s" % error, file=sys.stderr)
+         return 1
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 9fb76240a..8b5ad06b7 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -11,6 +11,7 @@ import importlib.util
+ import itertools
+ import json
+ import re
++import shutil
+ import sys
+ from pathlib import Path
+ 
+@@ -2502,3 +2503,358 @@ def test_t7_rerun_removes_the_marks_of_the_draw_also_when_it_stops(tmp_path, mon
+     text = (out / "cases.jsonl").read_text()
+     assert "scored" not in text and "draw_order" not in text
+     assert len(text.splitlines()) == 3
++
++
++
++# --------------------------------------------------------------------------
++# Task 8: round2 and trial-unmerged
++# --------------------------------------------------------------------------
++
++
++def rest_commit(sha, at, parents=("00aa00aa",)):
++    """One made-up item of a pull request's commit list, in the shape of a GitHub REST reply."""
++    return {
++        "sha": sha,
++        "parents": [{"sha": parent} for parent in parents],
++        "commit": {"author": {"date": at}},
++    }
++
++
++def two_round_world():
++    """three_world plus commits and two pull requests that no claimed issue names.
++
++    T is 2026-12-01T09:55:00Z for issue 12 and 2026-12-02T09:59:00Z for issue 13.
++    """
++    w = three_world()
++    w.commits[77] = [
++        rest_commit("aa11aa11", "2026-11-29T01:00:00Z"),
++        rest_commit("bb22bb22", "2026-12-10T00:00:00Z", parents=("aa11aa11",)),
++    ]
++    w.commit_files = {"aa11aa11": ["src/a/b.py", "docs/x.md"], "bb22bb22": ["src/late.py"]}
++    w.pull_nodes[77]["commits"]["totalCount"] = 2
++    # open at both T, closed today, named by no claimed issue
++    w.add_pull(90, "feature/unrelated", "2026-11-20T00:00:00Z", closed="2026-12-10T00:00:00Z",
++               commit_count=1)
++    w.commits[90] = [rest_commit("cc33cc33", "2026-11-21T00:00:00Z")]
++    w.commit_files["cc33cc33"] = ["src/a/b.py"]
++    # a candidate by the list, closed at both T by its event list
++    w.add_pull(91, "feature/paused", "2026-11-20T00:00:00Z", closed="2026-12-12T00:00:00Z",
++               events=[
++                   ev("closed", "2026-11-25T00:00:00Z"),
++                   ev("reopened", "2026-12-08T00:00:00Z"),
++                   ev("closed", "2026-12-12T00:00:00Z"),
++               ])
++    w.commits[91] = [rest_commit("dd44dd44", "2026-11-21T00:00:00Z")]
++    return w
++
++
++def mark_scored(out, **orders):
++    """Mark the cases named as ``i12=5`` as scored with that draw_order, as the draw does."""
++    records = lines(out / "cases.jsonl")
++    for record in records:
++        order = orders.get("i%d" % record["issue"])
++        if order is not None:
++            record.update(scored=True, draw_order=order)
++    (out / "cases.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
++
++
++def command(name, out, module=None, plan=None, extra=()):
++    args = [name, "--raw", out / "raw", "--out", out, *extra]
++    args += ["--plan", plan] if plan else []
++    return (module or C()).main([str(a) for a in args])
++
++
++def after_round1(tmp_path, monkeypatch, w=None, name="a"):
++    """Round 1 on the world, with issues 12 and 13 marked as scored."""
++    w = w or two_round_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / name
++    assert round1(out) == 0
++    mark_scored(out, i12=5, i13=2)
++    w.calls.clear()
++    w.names.clear()
++    return w, out
++
++
++def folder_bytes(folder):
++    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
++
++
++def only_reads_of_this_repository(c, calls):
++    assert calls
++    for argv in calls:
++        if argv[:2] == ["api", "graphql"]:
++            fields = dict(a.split("=", 1) for a in argv[2:] if "=" in a)
++            assert fields["query"] in c.QUERIES.values()
++            assert fields["owner"] == "IronbellyOrg" and fields["name"] == "IronClaude"
++        else:
++            assert argv[:3] == ["api", "-X", "GET"] and len(argv) == 4, argv
++            assert argv[3].startswith(PREFIX), argv
++
++
++def test_t8_round_2_keys_stand_apart_from_round_1_and_from_the_trial(tmp_path, monkeypatch):
++    w, out = after_round1(tmp_path, monkeypatch)
++    raw = out / "raw"
++    first = {name: data for name, data in folder_bytes(raw).items()}
++    # the trial reads fill nothing
++    assert command("trial-unmerged", out, extra=["--prs", "77,90,91"]) == 0
++    assert sorted(p.name for p in raw.iterdir() if p.name.startswith("trial-")) == [
++        "trial-commit-aa11aa11", "trial-commit-bb22bb22", "trial-commit-cc33cc33",
++        "trial-commit-dd44dd44", "trial-pr-77-commits", "trial-pr-90-commits",
++        "trial-pr-91-commits",
++    ]
++    assert derive(raw, out) == 0
++    for record in lines(out / "prs.jsonl"):
++        assert record["commits"] is None and record["files_state"] is None
++        assert record["live_read_seconds"] is None
++    assert command("round2", out) == 0
++    after = folder_bytes(raw)
++    new = sorted({name.split("/")[0] for name in after if name not in first})
++    assert new and all(name.startswith(("round2-", "trial-")) for name in new)
++    for name, data in first.items():
++        if name.split("/")[0] != "reader-cases":
++            assert after[name] == data, name
++    assert any(p.name.startswith("round2-") for p in raw.iterdir())
++    # a rerun of round 1 leaves no folder of round 2
++    assert round1(out) == 0
++    assert not any(p.name.startswith("round2-") for p in raw.iterdir())
++    for record in lines(out / "prs.jsonl"):
++        assert record["commits"] is None and record["files_state"] is None
++
++
++def test_t8_round2_fills_the_pull_requests_open_at_t_and_keeps_the_marks(
++    tmp_path, monkeypatch, steady_clock
++):
++    w, out = after_round1(tmp_path, monkeypatch)
++    assert command("round2", out) == 0
++    cases = cases_of(out)
++    assert (cases[12]["scored"], cases[12]["draw_order"]) == (True, 5)
++    assert (cases[13]["scored"], cases[13]["draw_order"]) == (True, 2)
++    assert "scored" not in cases[14] and "draw_order" not in cases[14]
++    prs = by(lines(out / "prs.jsonl"), "pr")
++    assert prs[77]["files_state"] == "ok"
++    assert prs[77]["commits"] == [
++        {"sha": "aa11aa11", "author_date": "2026-11-29T01:00:00Z", "parents": ["00aa00aa"],
++         "files": ["docs/x.md", "src/a/b.py"]},
++        {"sha": "bb22bb22", "author_date": "2026-12-10T00:00:00Z", "parents": ["aa11aa11"],
++         "files": ["src/late.py"]},
++    ]
++    assert prs[77]["live_read_seconds"] == 0.25
++    # named by no claimed issue, open at T, closed today: it has a line and its commits
++    assert prs[90]["branch"] == "feature/unrelated" and prs[90]["closed"] == "2026-12-10T00:00:00Z"
++    assert prs[90]["files_state"] == "ok" and prs[90]["cross_references"] == []
++    assert [c["sha"] for c in prs[90]["commits"]] == ["cc33cc33"]
++    # closed at T by its event list: read as a candidate, no commit read, no line
++    assert "pull-91" in w.names and "timeline-91" in w.names
++    assert "commits-91" not in w.names and "commit-dd44dd44" not in w.names
++    assert 91 not in prs
++    # 78 was created after T of issue 12 and is open at T of issue 13; it has no commit
++    assert prs[78]["files_state"] == "lost" and prs[78]["commits"] == []
++    # 79 is a candidate of no scored case
++    assert prs[79]["commits"] is None and prs[79]["files_state"] is None
++    assert "commits-79" not in w.names
++    for issue in (12, 13):
++        seconds = cases[issue]["read_seconds"]
++        assert seconds["open_pr_list"] == 0.25 and seconds["open_pr_list_round2"] == 0.25
++    assert "open_pr_list_round2" not in cases[14]["read_seconds"]
++    assert cases[12]["read_failed"] == [] and cases[13]["read_failed"] == []
++    # derive alone gives the same files from the saved replies
++    before = {name: (out / name).read_bytes() for name in ("cases.jsonl", "prs.jsonl")}
++    assert derive(out / "raw", out) == 0
++    assert {name: (out / name).read_bytes() for name in before} == before
++
++
++def test_t8_reader_case_files_keep_their_bytes_in_round2(tmp_path, monkeypatch):
++    w, out = after_round1(tmp_path, monkeypatch)
++    before = folder_bytes(out / "raw" / "reader-cases")
++    assert sorted(before) == ["12.md", "13.md", "14.md"]
++    assert command("round2", out) == 0
++    assert folder_bytes(out / "raw" / "reader-cases") == before
++
++
++def test_t8_raw_sha256_after_round2(tmp_path, monkeypatch):
++    w, out = after_round1(tmp_path, monkeypatch)
++
++    def collector_lines():
++        text = (out / "raw.sha256").read_text().splitlines()
++        return [line for line in text if line.endswith("  collect.py")]
++
++    first = collector_lines()
++    assert len(first) == 1
++    assert command("round2", out) == 0
++    assert collector_lines() == first
++    listed = [line.split("  ", 1)[1] for line in (out / "raw.sha256").read_text().splitlines()]
++    files = sorted(p.relative_to(out).as_posix() for p in (out / "raw").rglob("*") if p.is_file())
++    assert listed == files + ["collect.py"]
++    assert "raw/round2-pr-90/page-0001.json" in files
++    assert "raw/round2-commit-aa11aa11/end.json" in files
++    assert "raw/round2-open-pr-list/end.json" in files
++
++
++def test_t8_round2_stops_when_the_collector_changed_or_has_no_line(tmp_path, monkeypatch):
++    copy = tmp_path / "collect.py"
++    original = (HERE / "collect.py").read_bytes()
++    copy.write_bytes(original)
++    m = load_collector(copy, name="collect_copy_for_round2")
++    plan = HERE / "plan.md"
++    w = two_round_world()
++    stand_ins(monkeypatch, w, module=m)
++    out = tmp_path / "a"
++    assert round1(out, module=m, plan=plan) == 0
++    mark_scored(out, i12=5, i13=2)
++    w.calls.clear()
++    w.git_calls.clear()
++    changed = bytearray(original)
++    changed[-1] ^= 1
++    copy.write_bytes(bytes(changed))
++    assert command("round2", out, module=m, plan=plan) == 1
++    assert w.calls == [] and w.git_calls == []
++    copy.write_bytes(original)
++    hashes = out / "raw.sha256"
++    kept = [line for line in hashes.read_text().splitlines() if not line.endswith("  collect.py")]
++    with_line = hashes.read_text()
++    hashes.write_text("".join(line + "\n" for line in kept))
++    assert command("round2", out, module=m, plan=plan) == 1
++    assert w.calls == [] and w.git_calls == []
++    assert not any(p.name.startswith("round2-") for p in (out / "raw").iterdir())
++    # with its line back and its bytes back, the same copy runs round 2
++    hashes.write_text(with_line)
++    assert command("round2", out, module=m, plan=plan) == 0
++    assert w.calls
++
++
++def test_t8_round2_stops_when_no_case_is_marked(tmp_path, monkeypatch):
++    w = two_round_world()
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    w.calls.clear()
++    w.git_calls.clear()
++    assert command("round2", out) == 1
++    assert w.calls == [] and w.git_calls == []
++
++
++def test_t8_live_file_list_is_only_timed_and_failed_reads_are_told(
++    tmp_path, monkeypatch, steady_clock
++):
++    w, out_a = after_round1(tmp_path, monkeypatch)
++    assert command("round2", out_a) == 0
++    w = two_round_world()
++
++    def other_files(argv):
++        if argv[:3] == ["api", "-X", "GET"] and "/files" in argv[3]:
++            w.calls.append(list(argv))
++            return 0, json.dumps([{"filename": "quite/another.py"}, {"filename": "src/a/b.py"}])
++        return w(argv)
++
++    stand_ins(monkeypatch, w, gh=other_files)
++    out_b = tmp_path / "b"
++    assert round1(out_b) == 0
++    mark_scored(out_b, i12=5, i13=2)
++    assert command("round2", out_b) == 0
++    assert C().load_read(out_b / "raw", "round2-pr-77-files")["items"] != C().load_read(
++        out_a / "raw", "round2-pr-77-files"
++    )["items"]
++    for number, a in by(lines(out_a / "prs.jsonl"), "pr").items():
++        b = by(lines(out_b / "prs.jsonl"), "pr")[number]
++        assert (a["commits"], a["files_state"]) == (b["commits"], b["files_state"]), number
++    assert by(lines(out_a / "prs.jsonl"), "pr")[77]["live_read_seconds"] == 0.25
++    # a failed commit read: unreadable, never a shorter list with the state ok
++    w = two_round_world()
++    w.fail = {"commit-bb22bb22"}
++    w, out = after_round1(tmp_path, monkeypatch, w, name="c")
++    assert command("round2", out) == 0
++    prs = by(lines(out / "prs.jsonl"), "pr")
++    assert prs[77]["files_state"] == "unreadable" and prs[77]["commits"] is None
++    assert prs[90]["files_state"] == "ok"
++    # a commit list shorter than the reported number is unreadable too
++    w = two_round_world()
++    w.pull_nodes[77]["commits"]["totalCount"] = 3
++    w, out = after_round1(tmp_path, monkeypatch, w, name="d")
++    assert command("round2", out) == 0
++    assert by(lines(out / "prs.jsonl"), "pr")[77]["files_state"] == "unreadable"
++    # a failed read of a candidate: the flag on the scored cases, and still a line
++    w = two_round_world()
++    w.fail = {"pull-90"}
++    w, out = after_round1(tmp_path, monkeypatch, w, name="e")
++    assert command("round2", out) == 0
++    cases = cases_of(out)
++    assert cases[12]["read_failed"] == ["pr_list"] and cases[13]["read_failed"] == ["pr_list"]
++    assert cases[14]["read_failed"] == []
++    assert 90 in by(lines(out / "prs.jsonl"), "pr")
++
++
++def test_t8_every_call_of_round2_and_of_the_trial_is_a_read_of_this_repository(
++    tmp_path, monkeypatch
++):
++    c = C()
++    w, out = after_round1(tmp_path, monkeypatch)
++    assert command("round2", out) == 0
++    only_reads_of_this_repository(c, w.calls)
++    assert w.git_calls == [list(c.GIT_BRANCHES), list(c.GIT_COMMITS)]  # those of round 1 only
++    w.calls.clear()
++    assert command("trial-unmerged", out, extra=["--prs", "77,90,91"]) == 0
++    only_reads_of_this_repository(c, w.calls)
++    assert len(w.git_calls) == 2
++
++
++def test_t8_trial_unmerged_needs_three_numbers_and_prints_one_line_each(
++    tmp_path, monkeypatch, capsys
++):
++    w = two_round_world()
++    w.fail = {"commit-cc33cc33"}
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert command("trial-unmerged", out, extra=["--prs", "77,90"]) == 1
++    assert command("trial-unmerged", out, extra=["--prs", "77,90,x"]) == 1
++    assert w.calls == []
++    capsys.readouterr()
++    assert command("trial-unmerged", out, extra=["--prs", "77,90,78"]) == 0
++    printed = capsys.readouterr().out.splitlines()
++    assert printed == [
++        "pull request 77: its 2 commits and their files came back",
++        "pull request 78: its commits and their files did not come back",
++        "pull request 90: its commits and their files did not come back",
++    ]
++
++
++def test_t8_a_commit_added_between_the_rounds_is_counted_by_a_round_2_read(tmp_path, monkeypatch):
++    w, out = after_round1(tmp_path, monkeypatch)
++    raw = out / "raw"
++    # pull request 77 was read in round 1 with two commits; a third arrives before round 2
++    w.commits[77].append(rest_commit("ee55ee55", "2026-12-24T00:00:00Z", parents=("bb22bb22",)))
++    w.commit_files["ee55ee55"] = ["src/new.py"]
++    w.pull_nodes[77]["commits"]["totalCount"] = 3
++    first = folder_bytes(raw / "pr-77")
++    assert command("round2", out) == 0
++    record = by(lines(out / "prs.jsonl"), "pr")[77]
++    assert record["files_state"] == "ok"
++    assert [c["sha"] for c in record["commits"]] == ["aa11aa11", "bb22bb22", "ee55ee55"]
++    # the number of commits comes from a read of round 2; the round 1 folder keeps its bytes
++    assert folder_bytes(raw / "pr-77") == first
++    assert (raw / "round2-pr-77" / "end.json").is_file()
++    # when that read of round 2 fails, the commits are unreadable, never judged by round 1
++    w = two_round_world()
++    w, out = after_round1(tmp_path, monkeypatch, w, name="b")
++    w.fail = {"pull-77"}
++    assert command("round2", out) == 0
++    record = by(lines(out / "prs.jsonl"), "pr")[77]
++    assert record["files_state"] == "unreadable" and record["commits"] is None
++    assert record["branch"] is not None  # its line still comes from the round 1 read
++
++
++def test_t8_round2_and_derive_agree_on_what_round_1_read(tmp_path, monkeypatch):
++    w, out = after_round1(tmp_path, monkeypatch)
++    raw = out / "raw"
++    # folders left by an earlier run of round 1 that had named pull request 90
++    shutil.copytree(raw / "pr-77", raw / "pr-90")
++    shutil.copytree(raw / "pr-77-timeline", raw / "pr-90-timeline")
++    assert command("round2", out) == 0
++    # no claim names 90 now, so round 2 reads it itself and derive uses that read
++    assert "pull-90" in w.names and "timeline-90" in w.names
++    record = by(lines(out / "prs.jsonl"), "pr")[90]
++    assert record["branch"] == "feature/unrelated"
++    assert record["open_intervals"] and record["files_state"] == "ok"
++    assert [c["sha"] for c in record["commits"]] == ["cc33cc33"]
++    cases = cases_of(out)
++    assert cases[12]["read_failed"] == [] and cases[13]["read_failed"] == []

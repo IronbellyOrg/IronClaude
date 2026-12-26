@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan06UpdateList-20261226-003848
+plan_path: ./TASK-WF-plan06UpdateList-20261226-003848.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/sub-issues/06-update-list-doctor-crashes.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review, scoped to the lines changed by the Medium pass: PASS with one Medium follow-up and one note; first review verdict FAIL with 3 blocking findings, re-review 2 of 4 PASS)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Follow-up candidate (Medium, final review F1, not repaired): the plan asks to take in origin/integration before each commit and to commit the Task 6 changelog entry last on its own, but does not say how the uncommitted CHANGELOG.md edit is set aside if origin/integration changed that file; the merge would then stop until the committer sets the entry aside by hand."
+  - "Note (final review F2, not repaired): plan line 43 lost the word 'and' between `_stub_installers` and 'the listings are not stubbed', and line 66 has two colons in one sentence; the meaning is unchanged."
+  - "Notes N1 to N5 of the first review were not repaired (notes are never repaired): coordinator branch tests, the review's own coverage record, the full run keeps the normal environment, the by-hand command in two pieces, three narrow gaps of the unreadable-file test."
+  - "The first review used no model of the opus slot for calibration (sonnet and haiku slots crosswise), recorded there as calibrator_diversity: degraded; reviewer 2 was pinned to the haiku slot and its record shows another model (identity_mismatch_suspected: true)."
+  - "The plan's pointer to ./artifacts/codegraph-grounding.md had no file in the placed packages; the file was carried over unchanged from the first package of this chain."
+  - "The Wave 3 format gate on each repaired copy was checked by hand (frontmatter, slug, 6 tasks, 6 acceptance sections, no checkbox or numbered lines), not by a script."
+  - "Generated record over 1,000 lines, to be left out of the commit and listed with its sha256: .dev/tasks/archive/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/reviewer-briefs/reviewer-1.md (1,648 lines)."
+supersedes: TASK-WF-plan06UpdateList-20261226-003205
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 62ea8e8ade5f7ba8815a3586c345f160528459d323affc995fb8ba6b0df3dd86

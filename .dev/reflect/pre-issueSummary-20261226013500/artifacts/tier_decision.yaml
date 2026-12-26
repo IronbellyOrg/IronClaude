@@ -1,0 +1,21 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 1
+  blast_radius: 2
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "Step 1B.2b: 11 inferred requirements against 8 parsed ones (parsed-sparse), which forces Tier 2 before the rule table. Rule 4 of section 5.3 would also fire (S_domains is 3: src/, docs/, tests/), and rule 6 too (C 0.77 below 0.85)."
+confidence_calibrated: 0.77
+S_scope: 9
+S_domains: 3
+S_dev_density: 0.3158
+coverage_pct: 1.0
+coverage_pct_union: 0.6842
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

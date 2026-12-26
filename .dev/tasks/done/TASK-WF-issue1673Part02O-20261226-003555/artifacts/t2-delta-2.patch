@@ -1,0 +1,58 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 635ba6e6b..15e23a5a5 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -341,17 +341,31 @@ def _events(timeline_items):
+     return sorted((_event(raw) for raw in timeline_items), key=lambda e: e["at"])
+ 
+ 
++# A code fence, also as the first line of a list item. An unclosed block runs to the end.
++# shortcut: a fence indented four or more spaces still counts as a fence here; upgrade
++# if part 03 finds a claim comment that depends on it.
++_FENCE_OPEN = re.compile(r"^(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$")
++_FENCE_CLOSE = re.compile(r"^(`{3,}|~{3,})$")
++
++
+ def is_claim_comment(body, created, cutoff):
+     """True when a line outside a code block is the marker, inside the claim window."""
+     moment = parse_time(created)
+     if not parse_time(START_DATE + "T00:00:00Z") <= moment <= parse_time(cutoff):
+         return False
+-    fenced = False
++    fence = None  # the run of backticks or tildes that opened the code block
+     for line in (body or "").splitlines():
+         line = line.strip()
+-        if line.startswith(("```", "~~~")):
+-            fenced = not fenced
+-        elif not fenced and line == CLAIM_MARKER:
++        if fence:
++            closing = _FENCE_CLOSE.match(line)
++            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
++                fence = None
++            continue
++        opening = _FENCE_OPEN.match(line)
++        # a backtick fence whose rest of line holds a backtick is inline code
++        if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
++            fence = opening.group(1)
++        elif line == CLAIM_MARKER:
+             return True
+     return False
+ 
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 0bde71de8..4ba707020 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -484,6 +484,13 @@ def test_t2_second_claim_comment_adds_no_case_and_does_not_move_t():
+         ("> " + MARK, False),
+         ("```\n" + MARK + "\n```", False),
+         ("~~~\n" + MARK + "\n~~~\nafter", False),
++        ("~~~\n```\n" + MARK + "\n~~~", False),
++        ("````\n```\n" + MARK + "\n```\n````", False),
++        ("```\n```py\n" + MARK + "\n```", False),
++        ("- ```\n  " + MARK + "\n  ```", False),
++        ("```\n" + MARK, False),
++        ("```x``` is inline code\n" + MARK, True),
++        ("```\ncode\n```\n" + MARK, True),
+         ("no marker at all", False),
+         ("", False),
+     ],

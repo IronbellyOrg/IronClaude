@@ -1,0 +1,30 @@
+# every name ending in .sh or .js in docs/designs/worktree-write-boundary.md, and the existence check of its source path
+ask-format-check.sh known-hook-file=yes source=src/superclaude/hooks/scripts/ask-format-check.sh exists=yes
+auggie-flag-clear.sh known-hook-file=yes source=src/superclaude/hooks/scripts/auggie-flag-clear.sh exists=yes
+block-bare-python.sh known-hook-file=yes source=src/superclaude/hooks/scripts/block-bare-python.sh exists=yes
+block-detached-background.sh known-hook-file=yes source=src/superclaude/hooks/scripts/block-detached-background.sh exists=yes
+codegraph-session-start.sh known-hook-file=yes source=src/superclaude/hooks/scripts/codegraph-session-start.sh exists=yes
+estimate-agent-guard.sh known-hook-file=yes source=src/superclaude/hooks/scripts/estimate-agent-guard.sh exists=yes
+freshness-file-changed.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-file-changed.sh exists=yes
+freshness-post-read.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-post-read.sh exists=yes
+freshness-pre-edit.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-pre-edit.sh exists=yes
+freshness-session-start.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-session-start.sh exists=yes
+freshness-subagent-start.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-subagent-start.sh exists=yes
+freshness-subagent-stop.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-subagent-stop.sh exists=yes
+freshness-user-prompt.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-user-prompt.sh exists=yes
+launch-job-identity.sh known-hook-file=yes source=src/superclaude/hooks/scripts/launch-job-identity.sh exists=yes
+launch-level-guard.sh known-hook-file=yes source=src/superclaude/hooks/scripts/launch-level-guard.sh exists=yes
+launch-level-pre-push.sh known-hook-file=yes source=src/superclaude/hooks/scripts/launch-level-pre-push.sh exists=yes
+pragmatic-subagent.js known-hook-file=yes source=src/superclaude/hooks/scripts/pragmatic-subagent.js exists=yes
+reject-workspace-writes.sh known-hook-file=yes source=src/superclaude/hooks/scripts/reject-workspace-writes.sh exists=yes
+require-orca-worktree-agent.sh known-hook-file=yes source=src/superclaude/hooks/scripts/require-orca-worktree-agent.sh exists=yes
+run-ledger-record.sh known-hook-file=yes source=src/superclaude/hooks/scripts/run-ledger-record.sh exists=yes
+sc-recommend-phase0.sh known-hook-file=yes source=src/superclaude/hooks/scripts/sc-recommend-phase0.sh exists=yes
+session-init.sh known-hook-file=yes source=src/superclaude/scripts/session-init.sh exists=yes
+session-name.sh known-hook-file=yes source=src/superclaude/skills/ccsession-tag/hooks/session-name.sh exists=yes
+session-start.sh known-hook-file=yes source=src/superclaude/skills/ccsession-tag/hooks/session-start.sh exists=yes
+worker-stop-guard.sh known-hook-file=yes source=src/superclaude/hooks/scripts/worker-stop-guard.sh exists=yes
+names-that-are-not-known-hook-files=0
+hook-table-rows=25
+rows-with-empty-last-cell=0
+files-in-scripts-folder=22

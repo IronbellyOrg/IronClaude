@@ -1,0 +1,40 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR1-20261226-021328
++slug: TASK-WF-issueSummaryR1-20261226-022025
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -113,7 +113,7 @@
+ - A private per-session folder under the system temporary folder (created for the session, for example with `mktemp -d`, and removed at its end): kind A. Evidence: a proposal, not an existing folder.
+ - A private per-session cache folder for package and build tools, with shared caches readable but not writable: kind A. Evidence: a proposal, from component 4 of the design.
+ - Temporary checkouts that tools and tests create and remove themselves (the exception list in `CLAUDE.md` lines 152 to 153): kind A when they sit inside the session's private temporary folder, otherwise kind C.
+-- `$HOME/.claude/state` including `worker-stop`, `ask-check` and `launch-level` under it (written by the freshness scripts, `auggie-flag-clear.sh`, `worker-stop-guard.sh`, `ask-format-check.sh` and `launch-job-identity.sh`): kind B. Evidence: lines of the path search below.
++- `$HOME/.claude/state` including `worker-stop`, `ask-check` and `launch-level` under it (written by the freshness scripts, `auggie-flag-clear.sh`, `worker-stop-guard.sh`, `ask-format-check.sh`, `launch-job-identity.sh` and, at its lines 23 and 486, `launch-level-guard.sh`): kind B. Evidence: lines of the path search below.
+ - `$HOME/.claude/logs` (written by `freshness-pre-edit.sh`, `freshness-session-start.sh`, `freshness-user-prompt.sh` and `auggie-flag-clear.sh`): kind B. Evidence: lines of the path search below.
+ - `${XDG_STATE_HOME:-$HOME/.local/state}/superclaude` (written by `codegraph-session-start.sh` and `run-ledger-record.sh`): kind B. Evidence: lines of the path search below.
+ - The temporary file `freshness-pre-edit.sh` creates with `mktemp` (line 47, fallback name under `/tmp`): kind B, with the note that a build would move it into framework state or a session folder. Evidence: that script line.
+@@ -131,8 +131,8 @@
+ 
+ Acceptance criteria:
+ - The section `## Proposed allowlist of folders outside the checkout` exists, and every table row has a folder, a kind (A, B, C or, for the memory folder only, open), a non-empty reason and a non-empty Evidence cell.
+-- The table has a row for `/tmp` as a whole and a separate row for a private per-session temporary folder, with different kinds.
+-- The output of `grep -rn 'claude/state\|claude/logs\|XDG_STATE_HOME' src/superclaude/hooks/scripts/` is saved in `./artifacts/t3-state-paths.log` and contains the three rows that cite it: `$HOME/.claude/state`, `$HOME/.claude/logs` and the `XDG_STATE_HOME` folder. No other row is checked against this output.
++- The table has a row for `/tmp` as a whole and a separate row for a private per-session temporary folder, with different kinds. It also has every other row listed above, including the private cache folder, the temporary checkouts, the installed framework under `$HOME/.claude/`, the Git common directory with other checkouts and worktrees, and the rest of the home folder and every other path.
++- The output of `grep -rn 'claude/state\|claude/logs\|XDG_STATE_HOME' src/superclaude/hooks/scripts/` is saved in `./artifacts/t3-state-paths.log` and holds lines for the three rows that cite it: `$HOME/.claude/state`, `$HOME/.claude/logs` and the `XDG_STATE_HOME` folder. No other row is checked against this output.
+ - `./artifacts/t3-other-evidence.log` holds the matching line (file, line number, text) for the `mktemp` row, the `CLAUDE_ENV_FILE` row and the memory folder row, and each Evidence cell that names a script line agrees with it.
+ - Every destination found by tracing the helper calls has a row whose Evidence cell cites the helper's line, including lines 582, 744 and 784, and `./artifacts/t3-other-evidence.log` also holds those lines.
+ - The row for the client's session records says that no file of this repository shows the write, and the memory folder has its own row marked open.
+@@ -150,7 +150,7 @@
+ 
+ Add a second-level section `## Recommended first build` directly before "Suggested Phases". It restates the design's two levels in plain words and keeps them as the design defines them:
+ 
+-- The limited guard (the design's hook-only deployment, slice 2 of "Suggested Phases"): path checks on the file tools the design lists (Write, Edit, MultiEdit and NotebookEdit) against the session's fixed checkout and the allowlist, and, because a hook cannot see what a process writes, a block on unconfined execution. The section quotes the design: "In a hook-only deployment, arbitrary Bash, interpreters, build tools, generic browser execution and opaque MCP mutators are blocked." It also states the cost the design names: general coding workflows are unavailable until containment exists.
++- The limited guard (the design's hook-only deployment, slice 2 of "Suggested Phases"): path checks on the file tools the design lists (Write, Edit, MultiEdit and NotebookEdit) against the session's fixed checkout and the allowlist's kind A folders (the memory folder follows the answer to its closing question), and, because a hook cannot see what a process writes, a block on unconfined execution. The section quotes the design: "In a hook-only deployment, arbitrary Bash, interpreters, build tools, generic browser execution and opaque MCP mutators are blocked." It also states the cost the design names: general coding workflows are unavailable until containment exists.
+ - Full confinement of every process (the operating-system or container boundary of component 4, slice 3 of "Suggested Phases").
+ 
+ The section recommends building the limited guard first, as the design defines it, and gives the reasons from the design itself (it needs no containment backend, it stops the mistake the design's regression reproducer describes for file tools, and "Suggested Phases" orders it before confinement). It states the limit in the same paragraph: it must be labelled a limited guard and never reported as confinement. It says that a guard on the file tools that leaves shell commands running would be a weaker variant that departs from the design, that this document does not recommend it, and that the closing questions let a person choose it knowingly. It says the recommendation is the document's proposal and that the choice belongs to a person.

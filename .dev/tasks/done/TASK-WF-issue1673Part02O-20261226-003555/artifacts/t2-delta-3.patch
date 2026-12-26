@@ -1,0 +1,195 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 15e23a5a5..5d7cc886d 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -341,11 +341,96 @@ def _events(timeline_items):
+     return sorted((_event(raw) for raw in timeline_items), key=lambda e: e["at"])
+ 
+ 
+-# A code fence, also as the first line of a list item. An unclosed block runs to the end.
+-# shortcut: a fence indented four or more spaces still counts as a fence here; upgrade
+-# if part 03 finds a claim comment that depends on it.
+-_FENCE_OPEN = re.compile(r"^(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$")
+-_FENCE_CLOSE = re.compile(r"^(`{3,}|~{3,})$")
++# Markdown block rules, needed to know which lines lie inside a fenced code block.
++_QUOTE = 0  # an open list item is held as the width of its indent, which is never 0
++_LIST_MARK = re.compile(r"(?:[-+*]|([0-9]{1,9})[.)])(?= |$)")
++_RULE = re.compile(r"([-*_])(?: *\1){2,} *$")
++_HEADING = re.compile(r"#{1,6}(?: |$)")
++_UNDERLINE = re.compile(r"(?:=+|-+) *$")
++_FENCE = re.compile(r"(`{3,})[^`]*$|(~{3,})")
++
++
++def _split_indent(rest):
++    text = rest.lstrip(" ")
++    return len(rest) - len(text), text
++
++
++def _lines_outside_fences(body):
++    """Yield the non-blank lines that are neither in a fenced code block nor a fence."""
++    holders = []  # the open list items and quotes, outermost first
++    leaf = None  # the run that opened a fence, or "-->" inside an HTML comment
++    para = bare = False  # the last line was paragraph text / an empty list item
++    for line in re.split(r"\r\n|\r|\n", body):
++        # 1. which open list items and quotes does this line still belong to?
++        rest, depth = line.expandtabs(4), 0
++        for holder in holders:
++            indent, text = _split_indent(rest)
++            if holder == _QUOTE:
++                if indent > 3 or not text.startswith(">"):
++                    break
++                rest = text[1:].removeprefix(" ")
++            elif text:
++                if indent < holder:
++                    break
++                rest = rest[holder:]
++            elif bare and depth == len(holders) - 1:
++                break
++            depth += 1
++        matched = depth == len(holders)
++        indent, text = _split_indent(rest)
++        # 2. an open fence or comment goes on until its end or the end of its holder
++        if leaf and matched:
++            run = text.rstrip(" ")
++            if leaf == "-->":
++                yield line
++                if leaf in text:
++                    leaf = None
++            elif indent < 4 and len(run) >= len(leaf) and not run.strip(leaf[0]):
++                leaf = None
++            continue
++        # 3. new quotes and list items on this line
++        kept, in_para, leaf, bare = holders[:depth], para and matched, None, False
++        while indent < 4 and text:
++            mark = _LIST_MARK.match(text)
++            if text[0] == ">":
++                kept.append(_QUOTE)
++                rest = text[1:].removeprefix(" ")
++            elif mark and not _RULE.match(text):
++                after = text[mark.end() :]
++                gap, words = _split_indent(after)
++                # only a non-empty bullet or number 1 may interrupt a paragraph
++                if in_para and (not words or int(mark[1] or 1) != 1):
++                    break
++                if not words or gap > 4:
++                    gap = 1
++                kept.append(indent + mark.end() + gap)
++                rest = after[gap:]
++            else:
++                break
++            para = in_para = False
++            indent, text = _split_indent(rest)
++        # 4. what the rest of the line is; paragraph text keeps every holder open
++        if not text:
++            bare = len(kept) > depth and kept[-1] != _QUOTE
++            holders, para = kept, False
++        elif indent > 3:
++            holders = holders if para else kept
++            yield line
++        elif fence := _FENCE.match(text):
++            holders, para, leaf = kept, False, fence[1] or fence[2]
++        else:
++            if text.startswith("<!--"):
++                holders, para = kept, False
++                leaf = None if "-->" in text else "-->"
++            elif (
++                _RULE.match(text)
++                or _HEADING.match(text)
++                or (in_para and _UNDERLINE.match(text))
++            ):
++                holders, para = kept, False
++            elif not para:
++                holders, para = kept, True
++            yield line
+ 
+ 
+ def is_claim_comment(body, created, cutoff):
+@@ -353,21 +438,9 @@ def is_claim_comment(body, created, cutoff):
+     moment = parse_time(created)
+     if not parse_time(START_DATE + "T00:00:00Z") <= moment <= parse_time(cutoff):
+         return False
+-    fence = None  # the run of backticks or tildes that opened the code block
+-    for line in (body or "").splitlines():
+-        line = line.strip()
+-        if fence:
+-            closing = _FENCE_CLOSE.match(line)
+-            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
+-                fence = None
+-            continue
+-        opening = _FENCE_OPEN.match(line)
+-        # a backtick fence whose rest of line holds a backtick is inline code
+-        if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
+-            fence = opening.group(1)
+-        elif line == CLAIM_MARKER:
+-            return True
+-    return False
++    return any(
++        line.strip() == CLAIM_MARKER for line in _lines_outside_fences(body or "")
++    )
+ 
+ 
+ def first_claims(comment_items, cutoff):
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 4ba707020..687bf1b46 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -7,6 +7,7 @@ temporary folder that pytest gives the test.
+ 
+ import ast
+ import importlib.util
++import itertools
+ import json
+ import sys
+ from pathlib import Path
+@@ -491,6 +492,21 @@ def test_t2_second_claim_comment_adds_no_case_and_does_not_move_t():
+         ("```\n" + MARK, False),
+         ("```x``` is inline code\n" + MARK, True),
+         ("```\ncode\n```\n" + MARK, True),
++        ("```\n    ```\n" + MARK + "\n```", False),
++        ("```\n\t```\n" + MARK + "\n```", False),
++        ("   ```\ncode\n     ```\n" + MARK + "\n```", False),
++        ("- ```\n  code\n\n  " + MARK + "\n  ```", False),
++        ("- ```\n      ```\n  " + MARK + "\n  ```", False),
++        ("1. a\n   - b\nlazy\n     ```\n     " + MARK + "\n     ```", False),
++        ("> ```\n```\n" + MARK + "\n```", False),
++        ("- ```\n  code\n\n" + MARK, True),
++        ("    ```\n" + MARK, True),
++        ("   ```\ncode\n  ```\n" + MARK, True),
++        ("- a\n  - ```\n    code\n  " + MARK, True),
++        ("text\n2. ```\n" + MARK, True),
++        ("> ```\n> code\n" + MARK, True),
++        ("- > text\nlazy\n  ```\n  code\n" + MARK, True),
++        ("<!--\n```\n-->\n" + MARK, True),
+         ("no marker at all", False),
+         ("", False),
+     ],
+@@ -499,6 +515,29 @@ def test_t2_only_a_marker_on_a_line_of_its_own_makes_a_claim_comment(body, expec
+     assert C().is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is expected
+ 
+ 
++TRICKY = [
++    "", "text", "```", "  ```", "    ```", "````", "~~~", "```x```", "- text",
++    "- ```", "  - ```", "1. ```", "2. ```", "-", "===", "<!--", "-->",
++]
++
++
++def test_t2_fence_rule_agrees_with_an_independent_markdown_parser():
++    from markdown_it import MarkdownIt
++
++    parser, c, wrong = MarkdownIt("commonmark"), C(), []
++    for count in range(4):
++        for lines in itertools.product(TRICKY, repeat=count):
++            for pad in ("", "  ", "    "):
++                body = "\n".join([*lines, pad + MARK])
++                inside = any(
++                    token.type == "fence" and token.map[0] <= count < token.map[1]
++                    for token in parser.parse(body)
++                )
++                if c.is_claim_comment(body, "2026-12-01T10:00:00Z", CUTOFF) is inside:
++                    wrong.append(body)
++    assert not wrong, (len(wrong), wrong[:10])
++
++
+ @pytest.mark.parametrize(
+     "created,expected",
+     [

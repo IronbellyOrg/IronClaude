@@ -1,0 +1,228 @@
+src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md	32	P-73
+src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md	39	P-74
+src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md	53	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md	71	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py	51	P-74
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py	64	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py	747	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py	758	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py	33	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py	41	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py	58	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py	77	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py	82	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py	97	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py	121	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/preview.md	3	P-12
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/preview.md	27	P-12
+src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md	53	ruled out: describes the form of every wait of this skill and is not a step; the waits are the rows of entries P-13 and P-14
+src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md	82	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md	91	ruled out: describes the form of every wait of this skill and is not a step; the waits are the rows of entries P-13 and P-14
+src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md	92	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json	105	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/data/handoff-routes.json	8	ruled out: text of a hand-over route for later work on an issue of the kind decision; the run of this skill stops nowhere for it and puts no question to a person
+src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md	8	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md	11	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md	15	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md	3	ruled out: describes what the status verb prints, including the reprint of a wait line; the waits are the rows of entries P-13 and P-14
+src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md	11	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py	8	ruled out: a code comment on the form of a wait; the printed lines are iterplan.py 1707 (P-13) and lib/qa.py 25 (P-14)
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py	114	ruled out: a code comment on the form of a wait; the printed lines are iterplan.py 1707 (P-13) and lib/qa.py 25 (P-14)
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py	1629	ruled out: a code comment on the form of a wait; the printed lines are iterplan.py 1707 (P-13) and lib/qa.py 25 (P-14)
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py	1707	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py	1917	ruled out: a code comment on the form of a wait; the printed lines are iterplan.py 1707 (P-13) and lib/qa.py 25 (P-14)
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py	1918	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py	257	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py	273	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py	278	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py	351	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py	362	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py	375	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py	27	ruled out: a code comment on the form of a wait; the printed lines are iterplan.py 1707 (P-13) and lib/qa.py 25 (P-14)
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py	34	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py	84	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py	193	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py	220	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py	302	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py	345	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py	408	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py	25	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py	104	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py	171	P-14
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/approval-brief.md	15	P-13
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/approval-brief.md	24	P-13
+src/superclaude/skills/sc-pm-protocol/SKILL.md	32	ruled out: the search term y/n matched inside a file path (memory/next_actions.md); the line asks nothing
+src/superclaude/skills/sc-pm-protocol/SKILL.md	52	ruled out: the search term y/n matched inside a file path (memory/next_actions.md); the line asks nothing
+src/superclaude/skills/sc-pm-protocol/SKILL.md	60	P-75
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	23	P-77
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	100	P-78
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	117	P-76
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	310	P-76
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	405	P-78
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	410	P-76
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	428	P-77
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	444	P-77
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	456	P-79
+src/superclaude/skills/sc-post-release-protocol/SKILL.md	461	P-77
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	323	ruled out: says that a run with --frozen-head never prints the question; the question is row 359 (P-33)
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	353	ruled out: says what replaces the question on a run with --frozen-head; the question is row 359 (P-33)
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	359	P-33
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	45	P-80
+src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md	45	P-33
+src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md	78	P-33
+src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md	99	ruled out: says what replaces the question on a run with --frozen-head; the question is row 45 (P-33)
+src/superclaude/skills/sc-recommend/SKILL.md	35	P-84
+src/superclaude/skills/sc-recommend/SKILL.md	61	P-15
+src/superclaude/skills/sc-recommend/SKILL.md	91	P-82
+src/superclaude/skills/sc-recommend/SKILL.md	148	P-81
+src/superclaude/skills/sc-recommend/SKILL.md	162	P-15
+src/superclaude/skills/sc-recommend/SKILL.md	255	P-82
+src/superclaude/skills/sc-recommend/SKILL.md	256	P-83
+src/superclaude/skills/sc-recommend/SKILL.md	274	ruled out: opens the list of fields printed for each plugin found; the choice among several plugins is refs/plugin-ecosystem-sources.md 62 (P-85)
+src/superclaude/skills/sc-recommend/SKILL.md	307	P-86
+src/superclaude/skills/sc-recommend/refs/delegation-vs-native-heuristics.md	98	P-84
+src/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md	62	P-85
+src/superclaude/skills/sc-recommend/refs/surface-enumeration.md	53	P-81
+src/superclaude/skills/sc-recommend/refs/surface-enumeration.md	64	P-81
+src/superclaude/skills/sc-recommend/refs/surface-enumeration.md	97	P-84
+src/superclaude/skills/sc-recommend/refs/surface-enumeration.md	99	P-15
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	389	ruled out: says that the question is not shown in a run with nobody present; the question itself has its own row
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	391	P-16
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	691	ruled out: names the rule of the confidence-check skill, whose stops are entries P-37 and P-38; the line is a table row of other skills and not a step of its own
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1001	P-88
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1002	P-88
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1092	P-87
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1131	P-16
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1145	ruled out: an example value inside a template field (text after e.g.); no step asks it
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1159	P-88
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1178	P-87
+src/superclaude/skills/sc-reflect-protocol/SKILL.md	1486	P-89
+src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md	70	P-87
+src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md	143	ruled out: an example value inside a template field (text after e.g.); no step asks it
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	30	P-16
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	69	P-87
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	85	P-90
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	109	P-91
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	115	P-16
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	131	P-16
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	136	P-16
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	151	ruled out: says that the question is not shown in a run with nobody present; the question itself has its own row
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	155	ruled out: says that the question is not shown in a run with nobody present; the question itself has its own row
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	177	P-87
+src/superclaude/skills/sc-reflect-protocol/refs/report-template.md	49	P-88
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	5	ruled out: names the flag --interactive only; no question is put on this line
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	88	P-92
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	162	ruled out: names the flag --interactive only; no question is put on this line
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	177	P-93
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	183	P-17
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	185	P-17
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	209	ruled out: names the flag --interactive only; no question is put on this line
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	228	P-94
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	260	P-17
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	374	P-95
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	439	P-95
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	444	ruled out: a stop without a question, for a run without --interactive; the question with the flag is row 228 (P-94)
+src/superclaude/skills/sc-release-split-protocol/SKILL.md	445	ruled out: a stop that asks nothing, whatever the flag
+src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md	52	ruled out: names the flag --interactive only; no question is put on this line
+src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md	117	P-94
+src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md	137	ruled out: an abort that asks nothing, whatever the flag
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	89	P-96
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	95	P-18
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	101	P-97
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	110	P-18
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	119	ruled out: a rule on the order of the printed lines; the wait it mentions is row 95 (P-18)
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	138	P-98
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	145	P-18
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	149	P-99
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md	175	ruled out: a rule on the order of the printed lines; the wait it mentions is row 95 (P-18)
+src/superclaude/skills/sc-release-testing-protocol/refs/promote.md	28	P-100
+src/superclaude/skills/sc-release-testing-protocol/refs/promote.md	62	P-100
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md	31	ruled out: tells the owner that a waiver is refused and puts no question; the waiver itself belongs to entry P-18
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md	32	ruled out: tells the owner that a waiver is refused and puts no question; the waiver itself belongs to entry P-18
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md	47	P-18
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh	491	P-98
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh	354	ruled out: a refusal that names one way on (a person closes the extra parent issue); it puts no question and no choice
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh	470	P-100
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh	472	P-100
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh	434	P-18
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh	590	P-18
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md	29	P-23
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md	55	P-23
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md	78	P-101
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py	1483	P-23
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	7	ruled out: the list of tools the skill may use; no question is put on this line
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	48	P-24
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	50	P-24
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	52	P-103
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	59	P-25
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	81	ruled out: tells the session to load the question bank; the questions are the rows of refs/interview.md
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	84	P-102
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	88	P-102
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	95	P-25
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	143	P-26
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	164	P-104
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	192	P-25
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	193	P-25
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	194	P-105
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	196	P-106
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	203	P-26
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	3	ruled out: says how the questions are put (multiple choice); the questions are rows 12, 29 and 35 of this file
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	4	P-103
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	12	P-24
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	23	P-103
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	24	P-25
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	29	P-24
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	35	P-102
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	40	P-25
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	45	P-102
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	48	P-102
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	55	P-102
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md	77	P-103
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md	91	P-104
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md	105	ruled out: tells the person to check a setting after an error; it puts no question and no choice
+src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md	21	P-104
+src/superclaude/skills/sc-task-protocol/SKILL.md	78	P-27
+src/superclaude/skills/sc-task-protocol/SKILL.md	80	ruled out: says that the question is not shown in a run with nobody present; the question itself has its own row
+src/superclaude/skills/sc-task-protocol/SKILL.md	161	P-107
+src/superclaude/skills/sc-task-protocol/SKILL.md	235	P-107
+src/superclaude/skills/sc-task-protocol/SKILL.md	236	P-107
+src/superclaude/skills/sc-task-protocol/SKILL.md	243	ruled out: says that the question is not shown in a run with nobody present; the question itself has its own row
+src/superclaude/skills/sc-task-protocol/SKILL.md	401	P-27
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	59	P-28
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	92	ruled out: a rule that the step must not ask; the line names the question tool only to forbid it
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	209	ruled out: a rule that the step must not ask; the line names the question tool only to forbid it
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	215	ruled out: a rule that the step must not ask the user
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	216	ruled out: a rule that the step must not ask; the line names the question tool only to forbid it
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	544	ruled out: a rule that the step must not ask; the line names the question tool only to forbid it
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	588	P-29
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	589	ruled out: says that the question is not shown in a run with nobody present; the question itself has its own row
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	593	P-108
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	649	ruled out: a rule that the step must not ask; the line names the question tool only to forbid it
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	664	P-110
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	667	P-28
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	704	ruled out: the search term y/n matched inside other words (boundary/near-miss); the line asks nothing
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hardening-output-contract.md	5	ruled out: a rule that the step must not ask; the line names the question tool only to forbid it
+src/superclaude/skills/sc-troubleshoot-protocol/refs/primitive-differential.md	17	ruled out: the search term y/n matched inside other words (key/name); the line asks nothing
+src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md	25	P-29
+src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md	48	P-29
+src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md	111	P-108
+src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md	142	P-109
+src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md	159	P-108
+src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	119	P-110
+src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	174	P-110
+src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	175	P-110
+src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	177	P-29
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md	456	ruled out: a line of the list of things the skill will not do; the helper read of the whole file found no step that asks for that approval
+src/superclaude/skills/sc-workflow-protocol/refs/remediation.md	115	P-111
+src/superclaude/skills/sc-workflow-protocol/refs/remediation.md	122	P-111
+src/superclaude/skills/sc-workflow-protocol/refs/remediation.md	124	P-111
+src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md	60	P-18	review r1-1
+src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md	79	P-18	review r1-1
+src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md	73	ruled out: tells the person to merge one named request and waits for the merge; no question is put and no options are shown	probe-1-1
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	107	ruled out: a wait for a person to merge or approve a pull request on GitHub; no question is put and no options are shown	probe-1-1
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md	114	ruled out: says the owner may type another version; the skill puts no question and reports the version the script picked	probe-1-1
+src/superclaude/skills/sc-release-protocol/SKILL.md	30	ruled out: a wait for a person to merge or approve a pull request on GitHub; no question is put and no options are shown	probe-1-1
+src/superclaude/skills/sc-release-protocol/SKILL.md	45	P-112	probe-1-1
+src/superclaude/skills/sc-release-protocol/SKILL.md	47	ruled out: a wait for a person to merge or approve a pull request on GitHub; no question is put and no options are shown	probe-1-1
+src/superclaude/skills/sc-release-protocol/SKILL.md	91	ruled out: a wait for a person to merge or approve a pull request on GitHub; no question is put and no options are shown	probe-1-1
+src/superclaude/skills/sc-release-protocol/SKILL.md	110	ruled out: a wait for a person to merge or approve a pull request on GitHub; no question is put and no options are shown	probe-1-1

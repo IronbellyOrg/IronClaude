@@ -1,0 +1,2 @@
+a3596ce1e2c1069e6bed9d530ee1bba8ea561de3
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-plan05GatewayHel-20261226-051104/artifacts/t4-failing-run.md:13 ac=T4.AC3 n,n,n,n The kept failing run shows only "200 != 404" with the reply body shortened, so `grok-4.7` is not printed and the test stops before its "skipped afterwards" check. Both follow from the old code and the scripted gateway, so the failure is for the task's own reason.

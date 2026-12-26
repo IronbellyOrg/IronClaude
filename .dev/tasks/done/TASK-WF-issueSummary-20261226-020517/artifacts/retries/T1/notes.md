@@ -1,0 +1,3 @@
+ffd9a7e91e2747345bd0a038b12f3845fa38e834
+A1 r1-1 F1.2 minor tests/core/test_how_we_work_worktree_policy.py:44 ac=scope n,n,n,n No test case has a run of 2 to 4 digits in the login of a no-issue name, so removing the login check of `_no_issue_errors` would fail no test; the code itself rejects `dev42/prep` today. Follow-up candidate: add a rejected case such as `dev42/prep`.
+A2 r2-1 F2.1 note tests/core/test_how_we_work_worktree_policy.py:31 ac=scope n,n,n,n A no-issue name whose words start with `issue-` plus a digit and then letters, such as `clayphi/issue-2fa`, is still refused by the test-only checker; the code comment states the choice. No case or listed file uses such a name.

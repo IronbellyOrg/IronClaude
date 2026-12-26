@@ -207,7 +207,7 @@ def _check_codegraph(home: Path | None = None) -> Dict[str, Any]:
                 "~/.claude/CLAUDE.md has a <!-- CODEGRAPH_START --> block from "
                 "upstream's installer; `superclaude install` replaces that file"
             )
-    except OSError:
+    except (OSError, ValueError):
         pass
 
     try:
@@ -349,9 +349,14 @@ def _check_skills_installed(
     skills.sort()
 
     required_skills = set()
+    unreadable = []
     if commands_dir.exists():
         for command_path in commands_dir.glob("*.md"):
-            required_skills.update(skill_activation_targets(command_path))
+            try:
+                required_skills.update(skill_activation_targets(command_path))
+            except (OSError, ValueError):
+                # No permission, broken link or not UTF-8: name the file.
+                unreadable.append(str(command_path))
 
     installed = set(skills)
     unresolved = sorted(
@@ -359,6 +364,20 @@ def _check_skills_installed(
         for target in required_skills
         if target not in installed and target.replace(":", "-", 1) not in installed
     )
+    if unreadable:
+        line = "Could not read command file(s): " + ", ".join(sorted(unreadable))
+        details = [line]
+        if unresolved:
+            details.append(
+                "Missing command-required skill(s): " + ", ".join(unresolved)
+            )
+        return {
+            "name": "Skills installed",
+            "passed": False,
+            "details": details,
+            "warnings": [line],
+        }
+
     if unresolved:
         return {
             "name": "Skills installed",

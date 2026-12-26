@@ -13,6 +13,7 @@ Token weight is estimated deterministically as ``ceil(bytes / 4)``.
 """
 
 import os
+import stat
 from pathlib import Path
 from typing import List, NamedTuple
 
@@ -264,15 +265,95 @@ def _write_report(
     _atomic_write(out_path, content)
 
 
-def _write_scaffold(project_root: Path, force: bool) -> List[str]:
-    """Create advisory project-guidance scaffold files; idempotent unless ``force``."""
+def _leads_into_claude(root: Path, folder: Path) -> bool:
+    """True when following ``folder`` one link at a time touches ``root/.claude``
+    or the folder it links to, or when a step cannot be examined."""
+    claude = root / ".claude"
+    try:
+        real = claude.resolve()
+        here, todo, hops = Path(folder.anchor), list(folder.parts[1:]), 0
+        while todo:
+            part = todo.pop(0)
+            here = here.parent if part == ".." else here / part
+            if here.is_relative_to(claude) or here.is_relative_to(real):
+                return True
+            try:  # lstat, not is_symlink: is_symlink hides some read errors
+                is_link = stat.S_ISLNK(os.lstat(here).st_mode)
+            except FileNotFoundError:
+                is_link = False  # not there yet: a plain new folder
+            if is_link:
+                hops += 1
+                if hops > 40:  # link loop: refuse
+                    return True
+                link = Path(os.readlink(here))
+                todo = list(link.parts[1:] if link.is_absolute() else link.parts) + todo
+                here = Path(link.anchor) if link.is_absolute() else here.parent
+    except (
+        OSError,
+        RuntimeError,
+    ):  # a step that cannot be read, or a link loop: refuse
+        return True
+    return False
+
+
+def _behind_a_claude_link(root: Path, target: Path) -> bool:
+    """True when ``target`` resolves to, or inside, what a link found under ``root/.claude`` points at.
+
+    shortcut: a link's own target is not searched for further links, upgrade if
+    links behind links must be covered.
+    """
+    # lexists, not is_dir: a .claude that exists but cannot be reached must reach the walk and refuse
+    if not os.path.lexists(root / ".claude"):
+        return False
+
+    def _stop(
+        err: OSError,
+    ) -> None:  # os.walk skips unreadable folders unless told to raise
+        raise err
+
+    try:
+        real = target.resolve()
+        for base, dirs, files in os.walk(root / ".claude", onerror=_stop):
+            for name in dirs + files:
+                entry = Path(base) / name
+                if entry.is_symlink() and real.is_relative_to(entry.resolve()):
+                    return True
+    except (OSError, RuntimeError):  # unreadable folder or link loop: refuse
+        return True
+    return False
+
+
+def _scaffold_targets(project_root: Path) -> tuple[tuple[Path, str], ...]:
+    """The scaffold files and their text: the one list the check and the write share."""
     guidance = project_root / SCAFFOLD_DIR_RELPATH
-    targets = (
+    return (
         (guidance / "SKILL.md", _SCAFFOLD_SKILL),
         (guidance / "refs" / "README.md", _SCAFFOLD_REFS_README),
     )
+
+
+def _refuse_protected_scaffold(project_root: Path) -> None:
+    """Stop before any write when a scaffold file would land in a context input."""
+    for path, _ in _scaffold_targets(project_root):
+        try:
+            refuse = (
+                _is_protected_context_path(project_root, path)
+                or _leads_into_claude(project_root, path.parent)
+                or _behind_a_claude_link(project_root, path)
+            )
+        except (OSError, RuntimeError):  # a check that cannot finish refuses
+            refuse = True
+        if refuse:
+            raise click.ClickException(
+                f"Refusing to write {path}: target-project context inputs "
+                f"(CLAUDE.md, .mcp.json, .claude/**) are read-only."
+            )
+
+
+def _write_scaffold(project_root: Path, force: bool) -> List[str]:
+    """Create advisory project-guidance scaffold files; idempotent unless ``force``."""
     created: List[str] = []
-    for path, body in targets:
+    for path, body in _scaffold_targets(project_root):
         if path.exists() and not force:
             continue
         _atomic_write(path, body)
@@ -351,6 +432,8 @@ def init_lite_command(
         click.echo("[dry-run] No files written; .dev/superclaude/ not created.")
         return
 
+    if scaffold:
+        _refuse_protected_scaffold(root)
     _write_report(root, out_path, report, force)
     click.echo(f"Context audit written to {out_path}")
     click.echo(f"Surfaces: {len(surfaces)}; estimated tokens: {total_tokens}")

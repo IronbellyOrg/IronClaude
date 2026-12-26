@@ -516,15 +516,18 @@ def test_a_failed_upstream_check_is_not_a_refusal(tmp_path, rc, out):
             assert url not in line
 
 
-@pytest.mark.parametrize(
-    "overrides",
-    [{"port": "abc"}, {"base_url": "http://[::1/cli"}],
-    ids=["port-abc", "unbalanced-ipv6-url"],
-)
-def test_a_crashing_upstream_check_is_not_a_refusal(tmp_path, overrides):
-    done, marker = _check_launch(tmp_path, **overrides)
+def test_a_crashing_upstream_check_is_not_a_refusal(tmp_path):
+    done, marker = _check_launch(tmp_path, base_url="http://[::1/cli")
     _assert_check_failed(done, marker, 1)
     assert "ValueError" in done.stderr
+
+
+def test_a_bad_port_for_the_upstream_check_is_not_a_refusal(tmp_path):
+    # Issue 1779, part 05: the check names the bad port in one line and exits 2.
+    done, marker = _check_launch(tmp_path, port="abc")
+    _assert_check_failed(done, marker, 2)
+    assert "port 'abc' is not a whole number" in done.stderr
+    assert "Traceback" not in done.stderr
 
 
 @pytest.mark.parametrize(

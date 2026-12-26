@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummaryR2-20261226-024103
+plan_path: ./TASK-WF-issueSummaryR2-20261226-024103.md
+source_path: ./source.md
+source_origin: .dev/issues/1459/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success: final review PASS, scope = changed sections plus addressed blockers (blocking stays with the changed hunks of those sections), not a full review of the plan"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1459/.dev/reflect/final-TASK-WF-issueSummaryR2-20261226-024103/REPORT.md
+unresolved:
+  - "Final review follow-up candidates, recorded and not repaired (the one Medium pass is used): F1 to F5 Medium, F6 and F7 Note, in .dev/reflect/final-TASK-WF-issueSummaryR2-20261226-024103/REPORT.md"
+  - "Notes not repaired: M18, M19 (.dev/reflect/pre-issueSummaryR2-20261226014342/REPORT.md), R2, R3 (.dev/reflect/rereview3-issueSummaryR2-20261226-022250/REPORT.md)"
+  - "The worktree digest around each reviser run left out submodule content: the launch guard refused that part of the command"
+supersedes: TASK-WF-issueSummaryR2-20261226-023728
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: f9f09b2b00533ab4fc4ac416e96ca1c48891061a14e4aae1f049a2ee0a5b6669

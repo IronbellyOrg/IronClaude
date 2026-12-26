@@ -837,6 +837,16 @@ def test_every_refusal_token_of_the_scripts_is_named_in_the_text() -> None:
         assert own, name
 
 
+def test_promote_and_fix_refs_point_to_the_naming_rule() -> None:
+    # Issue 1418: the bookmark is an allowed name of the guide; the fix name is ordinary.
+    promote = PROMOTE_MD.read_text(encoding="utf-8")
+    fix = FIX_MD.read_text(encoding="utf-8")
+    for text in (promote, fix):
+        assert "~/.claude/HOW-WE-WORK.md" in text and "Worktrees and branches" in text
+    assert "git push origin --delete promote-<sha7>" in promote
+    assert "--name issue-<n>-<words>" in fix
+
+
 def test_the_six_refusals_of_check_are_in_promote_md_in_the_header_order() -> None:
     found = re.search(
         r"Tokens\s*:\s*(.*?)\s*\(the six lines of check, in that order\)",

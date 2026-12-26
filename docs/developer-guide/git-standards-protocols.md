@@ -49,6 +49,8 @@ task_type: "static"
 
 ## Git Standards and Repository Protocols
 
+> **Not used in IronClaude:** the branch naming scheme on this page is not used in IronClaude. Work branches here are named as [`HOW-WE-WORK.md`](../../src/superclaude/core/HOW-WE-WORK.md), section "Worktrees and branches", says.
+
 ← Back to [10_development_process.md](../10_development_process.md)
 
 > **WHAT:** Comprehensive Git workflow, branching strategy, PR standards, commit conventions, code review checklist, release process, and hotfix procedures for the GFxAI project. This document consolidates what was previously `development-workflow.md` with comprehensive GitHub repository protocols.
@@ -227,6 +229,8 @@ flowchart TD
 > **Note:** By separating branches and environments clearly like this, it's easy to extend the Mermaid chart with swimlanes or subgraphs if you want.
 
 ### Branch Types and Naming
+
+> **Not used in IronClaude:** the branch naming scheme on this page is not used in IronClaude. Work branches here are named as [`HOW-WE-WORK.md`](../../src/superclaude/core/HOW-WE-WORK.md), section "Worktrees and branches", says.
 
 | Branch Type | Naming Pattern | Purpose | Lifetime |
 |-------------|----------------|---------|----------|

@@ -1,0 +1,46 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR1-20261226-012726
++slug: TASK-WF-issueSummaryR1-20261226-021328
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -66,7 +66,7 @@
+ - `src/superclaude/hooks/scripts/reject-workspace-writes.sh`: it rejects one pattern (a skill workspace folder beside an installed skill), reads only `file_path` and allows a missing path.
+ - `src/superclaude/cli/install_hooks.py`, `tests/cli/test_install_hooks.py` and `tests/cli/test_verify_sync_hooks.py`: named as references for a future build, not work of this document; none of them is run or changed.
+ - Where this file lives: `docs/designs/`, by the coordinator's decision for issue 322 (replaces the old bullet about `.dev/research/`).
+-- Negative evidence: no general boundary was found by reading the registrations and searching the hook files; this is a bounded search, not proof about every installed tool. The statement "no hook limits writes" is qualified with the two hooks that do limit some writes: `estimate-agent-guard.sh` (one specialist agent's Write calls, one output file) and `launch-level-guard.sh` (governed sessions only, selected control paths only).
++- Negative evidence: no general boundary was found by reading the registrations and searching the hook files; this is a bounded search, not proof about every installed tool. The statement "no hook limits writes" is qualified with the three hooks that do limit some writes: `estimate-agent-guard.sh` (one specialist agent's Write calls, one output file), `reject-workspace-writes.sh` (one misplaced-folder pattern) and `launch-level-guard.sh` (governed sessions only, selected control paths only).
+ 
+ Add a subsection `### Hooks that exist today and why each is or is not part of a write boundary` with one table of 25 rows: one row for each of the 22 files in `src/superclaude/hooks/scripts/` (`ask-format-check.sh`, `auggie-flag-clear.sh`, `block-bare-python.sh`, `block-detached-background.sh`, `codegraph-session-start.sh`, `estimate-agent-guard.sh`, `freshness-file-changed.sh`, `freshness-post-read.sh`, `freshness-pre-edit.sh`, `freshness-session-start.sh`, `freshness-subagent-start.sh`, `freshness-subagent-stop.sh`, `freshness-user-prompt.sh`, `launch-job-identity.sh`, `launch-level-guard.sh`, `launch-level-pre-push.sh`, `pragmatic-subagent.js`, `reject-workspace-writes.sh`, `require-orca-worktree-agent.sh`, `run-ledger-record.sh`, `sc-recommend-phase0.sh`, `worker-stop-guard.sh`) and one row for each of the three hook files registered from other folders (`session-init.sh`, `session-start.sh`, `session-name.sh`; the row gives the source path from the Constraints so the short name is not mistaken for `freshness-session-start.sh` or `codegraph-session-start.sh`).
+ 
+@@ -76,7 +76,7 @@
+ - `estimate-agent-guard.sh`: partly (one agent type, one output file).
+ - `reject-workspace-writes.sh`: partly (one misplaced-folder pattern).
+ - `launch-level-pre-push.sh`, `require-orca-worktree-agent.sh`, `worker-stop-guard.sh`: no, each with what it checks instead (pushes of governed jobs; agent presence in worktree-create commands; stopping of workers).
+-- `session-init.sh`, `session-start.sh`, `session-name.sh`: no, each with what the file does as read today, including anything it writes outside the checkout.
++- `session-init.sh`, `session-start.sh`, `session-name.sh`: no, each with what the file does as read today, including anything it writes outside the checkout (for `session-name.sh` and `session-start.sh` also what the helper program `src/superclaude/skills/ccsession-tag/ccsession` writes when they call it).
+ 
+ Update the rest of the design where today's repository contradicts it:
+ 
+@@ -118,7 +118,7 @@
+ - `${XDG_STATE_HOME:-$HOME/.local/state}/superclaude` (written by `codegraph-session-start.sh` and `run-ledger-record.sh`): kind B. Evidence: lines of the path search below.
+ - The temporary file `freshness-pre-edit.sh` creates with `mktemp` (line 47, fallback name under `/tmp`): kind B, with the note that a build would move it into framework state or a session folder. Evidence: that script line.
+ - The environment file the client names in `CLAUDE_ENV_FILE`, to which `session-start.sh` appends the session id (line 35 of `src/superclaude/skills/ccsession-tag/hooks/session-start.sh`): kind B. Evidence: that script line.
+-- Any other destination outside the checkout that `session-init.sh` or `session-name.sh` writes, or that a program they start is shown by the script text to write: one row each, kind B, with the script line as evidence. When reading the two files shows no such write, the section says so in one sentence instead of a row.
++- Any destination outside the checkout that `session-init.sh` or `session-name.sh` writes itself, or that the helper program `src/superclaude/skills/ccsession-tag/ccsession` writes when the hooks call it: read it and trace the calls `--sync-name`, `--orca-tab-session` and `--orca-tab-clear` from `session-name.sh` (which `session-start.sh` also runs). One row each, kind B, with the script or helper line as evidence. They include at least the repository's session name list (`$HOME/.claude/projects/<key>/topics`, helper line 582; its own row, apart from the client's session records, because the helper builds its own `<key>`), the tab-title cache (`${XDG_CACHE_HOME:-$HOME/.cache}/ccsession/orca-titles`, line 744) and the tab state (`${XDG_STATE_HOME:-$HOME/.local/state}/ccsession/orca-tabs`, line 784).
+ - Session records under `$HOME/.claude/projects/<key>/` written by the client program itself: kind B as a proposal. Evidence: no file of this repository writes them; the row says this is the client's own behaviour, not verified in this refresh, and that a build must confirm it.
+ - The memory folder `$HOME/.claude/projects/<key>/memory`: its own row with the kind "open". Agents write it with the Write tool today and `freshness-session-start.sh` reads it (lines 71 to 73), so it is agent-written state outside the checkout; the closing questions decide whether it stays agent-writable or moves behind a framework service. Evidence: those script lines (they show the read, not the write).
+ - The installed framework under `$HOME/.claude/` (hooks, skills, agents, commands, settings): kind C, because it is live enforcement and instruction code.
+@@ -134,6 +134,7 @@
+ - The table has a row for `/tmp` as a whole and a separate row for a private per-session temporary folder, with different kinds.
+ - The output of `grep -rn 'claude/state\|claude/logs\|XDG_STATE_HOME' src/superclaude/hooks/scripts/` is saved in `./artifacts/t3-state-paths.log` and contains the three rows that cite it: `$HOME/.claude/state`, `$HOME/.claude/logs` and the `XDG_STATE_HOME` folder. No other row is checked against this output.
+ - `./artifacts/t3-other-evidence.log` holds the matching line (file, line number, text) for the `mktemp` row, the `CLAUDE_ENV_FILE` row and the memory folder row, and each Evidence cell that names a script line agrees with it.
++- Every destination found by tracing the helper calls has a row whose Evidence cell cites the helper's line, including lines 582, 744 and 784, and `./artifacts/t3-other-evidence.log` also holds those lines.
+ - The row for the client's session records says that no file of this repository shows the write, and the memory folder has its own row marked open.
+ - The section says in words that the list is a proposal for a person and that nothing in it is approved.
+ - Every name ending in `.sh` or `.js` in the file is still the file name of a known hook file (Constraints), and `grep -ci serena docs/designs/worktree-write-boundary.md` still prints 0.

@@ -1,0 +1,2 @@
+360838ea2a0de03e8497ffbb73df9cd1a9313c34
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-issue1765Part05S-20261226-042249/artifacts/t3-pass.md:6 ac=scope n,n,n,n origin=inherited the evidence command in the plan names the replaced package id ending 031152 as owner; the raw logs are filed under the current package id ending 042249 (accepted by the coordinator). To be named in artifacts/pr-notes.md by Task 7. The reviewer also disclosed that a text search printed lines from the retries folder; it opened no file there and cites nothing from it.
