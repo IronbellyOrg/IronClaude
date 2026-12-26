@@ -604,13 +604,22 @@ def check_mcp_server_installed(server_name: str) -> bool:
     return _run_mcp_get(server_name) is not None
 
 
+# A server name may come from a file (the plugin eval preconditions), and on Windows the
+# command goes through `cmd /c`, which acts on `&`, `|`, `%` and the like in an argument.
+_SERVER_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+
+
 def _run_mcp_get(server_name: str) -> Optional[str]:
     """Return the raw stdout of ``claude mcp get <name>``, or ``None``.
 
     ``claude mcp get`` is an EXACT-name lookup, so a non-``None`` return means a server named
     exactly ``server_name`` is registered. ``None`` means it is not registered (non-zero exit)
     or the command could not be run. :func:`check_mcp_server_installed` is this same lookup.
+    A name with any character outside letters, digits, ``_``, ``.`` and ``-`` is never put
+    into a command: it counts as not registered.
     """
+    if not isinstance(server_name, str) or not _SERVER_NAME.fullmatch(server_name):
+        return None
     try:
         result = _run_command(
             ["claude", "mcp", "get", server_name],
@@ -727,9 +736,10 @@ def _missing_key_text(api_key_env: str, older: bool) -> Optional[str]:
         return None
     state = "kept the existing older registration" if older else "not installed"
     if platform.system() == "Windows":  # neither Windows shell knows `export`
+        # No `<` or `>` in these lines: cmd.exe reads them as redirection.
         hint = (
-            f"cmd.exe:    set {api_key_env}=<your key>\n"
-            f'PowerShell: $env:{api_key_env} = "<your key>"'
+            f"cmd.exe:    set {api_key_env}=your-api-key-here\n"
+            f'PowerShell: $env:{api_key_env} = "your-api-key-here"'
         )
     else:
         hint = f'export {api_key_env}="<your key>"'

@@ -170,6 +170,24 @@ def test_similar_server_name_is_not_installed(monkeypatch):
     assert install_mcp.check_mcp_server_installed("tavily") is False
 
 
+@pytest.mark.parametrize(
+    "name", ["x&calc", "a b", "a|b", "a>b", "%PATH%", "--help", "", 'a"b', "a^b"]
+)
+def test_unusual_server_name_is_never_put_into_a_command(monkeypatch, name):
+    # On Windows the command goes through `cmd /c`, which would act on such characters.
+    def no_command(cmd, **kwargs):
+        pytest.fail(f"a command was started for the name {name!r}")
+
+    monkeypatch.setattr(install_mcp, "_run_command", no_command)
+
+    assert install_mcp.check_mcp_server_installed(name) is False
+
+
+def test_registry_server_names_pass_the_name_check():
+    for name in install_mcp.MCP_SERVERS:
+        assert install_mcp._SERVER_NAME.fullmatch(name), name
+
+
 def test_commands_run_without_a_shell(tmp_path, monkeypatch):
     script = tmp_path / "write_arg.py"
     out = tmp_path / "arg.txt"
@@ -315,8 +333,9 @@ def test_unset_variable_hint_on_windows_names_no_export(
     lines = "".join(capsys.readouterr()).splitlines()
     assert changes(keyed) == []
     assert not any("export" in line for line in lines)
-    assert f"cmd.exe:    set {var}=<your key>" in lines
-    assert f'PowerShell: $env:{var} = "<your key>"' in lines
+    # No `<` or `>`: cmd.exe reads them as redirection in a pasted line.
+    assert f"cmd.exe:    set {var}=your-api-key-here" in lines
+    assert f'PowerShell: $env:{var} = "your-api-key-here"' in lines
 
 
 @pytest.mark.parametrize("name,var", KEYED)
