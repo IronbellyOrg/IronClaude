@@ -551,6 +551,7 @@ def test_partial_or_failed_run_writes_result_state_done_in_order_then_exits(
         results = real_dispatch(*args, **kwargs)
         for worker in results[successes:]:
             worker.status = "timeout"
+            worker.body = ""  # as the proxy transport reports a timeout
         return results
 
     monkeypatch.setattr(dispatch, "dispatch_wave1", workers)

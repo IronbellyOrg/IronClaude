@@ -693,18 +693,15 @@ def _fixed_clock(monkeypatch, started: str, finished: str, begin: float, end: fl
     import superclaude.cli.swarm.commands as commands
 
     stamps, clocks = [started, finished], [begin, end]
-    # raising=False: before part 05 the two names do not exist yet.
     monkeypatch.setattr(
         commands,
         "_utc_now_iso",
         lambda: stamps.pop(0) if len(stamps) > 1 else stamps[0],
-        raising=False,
     )
     monkeypatch.setattr(
         commands,
         "_monotonic",
         lambda: clocks.pop(0) if len(clocks) > 1 else clocks[0],
-        raising=False,
     )
 
 

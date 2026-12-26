@@ -1146,6 +1146,7 @@ def _run_with_successes(
         results = real_dispatch(*args, **kwargs)
         for worker in results[successes:]:
             worker.status = "timeout"
+            worker.body = ""  # as the proxy transport reports a timeout
         return results
 
     monkeypatch.setattr(dispatch, "dispatch_wave1", workers)

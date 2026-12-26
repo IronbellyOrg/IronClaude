@@ -911,7 +911,7 @@ def _exit_run(contract: Any, output_dir: Path) -> None:
 
     For a code other than 0, one line on the error output first names the
     status, the counts and the result file this run wrote. With no result
-    nothing is printed and the exit is 0, as before: an accepted run always
+    nothing is printed and the exit is 0: an accepted run always
     has a result, and no file that was not written is ever named.
     """
     if contract is None:

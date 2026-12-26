@@ -64,7 +64,7 @@ recommended_next_command: "/sc:adversarial --compare <existing>,<bare…> --susp
 | `--reviewers` out of `[2,4]` / target missing / <50 non-ws bytes (IMM-4) | STOP, no dispatch |
 | Proxy 5xx | retry once after 2s, then `proxy_error`, continue |
 | Proxy 4xx / timeout / parse fail | per-reviewer status, continue (parse_error → §7.4 salvage) |
-| `M < 2` / `2 ≤ M < N` | `failed` (do NOT proceed) / `partial` (only successful files listed) |
+| `M < 2` / `2 ≤ M < N` | `failed` (do NOT proceed) / `partial` (proceed with the `output_files` entries whose `status` is `success`) |
 
 **Will:** read target; N parallel reviews; per-reviewer hard timeout; continue on partial success
 (≥2); always `suspect: true`; emit `recommended_next_command`; write only inside `--output`.
