@@ -267,30 +267,44 @@ def _uses(command, name):
     )
 
 
-_HEREDOC = re.compile(
-    r"(?m)^(?P<head>.*?<<-?[ \t]*(?P<quote>[\"']?)(?P<tag>\w+)(?P=quote).*)\n(?P<body>(?s:.*?))^[ \t]*(?P=tag)[ \t]*$"
-)
+# A heredoc opener and its tag: 'TAG', "TAG", \TAG or a bare word of any characters the shell takes unquoted.
+_OPENER = re.compile(r"""(?<!<)<<(?!<)(-?)[ \t]*(?:(["'])([^"'\n]+)\2|\\?([^\s;&|<>()"'\\`$]+))?""")
 
 
 def _executed(command):
-    """The command with the body of every heredoc it only stores in another file blanked out (same length).
+    """The command with every heredoc body that is not known to be executed blanked out (same length).
 
-    Stored: the opening line holds `cat` or `tee`, every file it writes is not a task record, and nothing after the
-    heredoc in the same command runs that file. A heredoc fed to a shell or written to the record itself is kept.
+    Stored, so blanked: the opening line holds `cat` or `tee`, every file it writes is not a task record, and nothing
+    after the heredoc in the same command runs that file. A heredoc fed to a shell or written to the record itself is
+    kept. An opener that cannot be read (no readable tag, no closing line, two openers on one line) blanks the rest
+    of the command: its body is never counted as a write, so a record line it did write has no call and the package
+    is rejected.
     """
-    def blank(match):
-        head, body = match.group("head"), match.group("body")
+    lines = command.split("\n")
+    index = 0
+    while index < len(lines):
+        head = lines[index]
+        openers = list(_OPENER.finditer(head))
+        index += 1
+        if not openers:
+            continue
+        tag = openers[0].group(3) or openers[0].group(4)
+        strip = "\t" if openers[0].group(1) else ""
+        end = next((at for at in range(index, len(lines)) if tag and lines[at].lstrip(strip) == tag), None)
+        if len(openers) > 1 or end is None:
+            lines[index:] = [" " * len(line) for line in lines[index:]]
+            break
         targets = [_unquote(target) for target in _REDIRECT.findall(head)]
         targets += [_unquote(word) for tee in _TEE.finditer(head) for word in re.findall(_WORD, tee.group(1))]
         targets = [target for target in targets if not target.startswith("-")]
+        rest = "\n".join(lines[end + 1:])
         if (
-            not re.search(r"(?<![\w./-])(?:cat|tee)(?![\w./-])", head) or not targets
-            or any(target.endswith("progress.md") or _uses(command[match.end():], target) for target in targets)
+            re.search(r"(?<![\w./-])(?:cat|tee)(?![\w./-])", head) and targets
+            and not any(target.endswith("progress.md") or _uses(rest, target) for target in targets)
         ):
-            return match.group(0)
-        return head + "\n" + re.sub(r"[^\n]", " ", body) + match.group(0)[len(head) + 1 + len(body):]
-
-    return _HEREDOC.sub(blank, command)
+            lines[index:end] = [" " * len(line) for line in lines[index:end]]
+        index = end + 1
+    return "\n".join(lines)
 
 
 def _text(tool_input, key):
@@ -311,11 +325,12 @@ def _derive(tool, tool_input, cwd, named_files=""):
             pattern.search(part) for part in _PART.split(command) for pattern in CLIENT_START_PATTERNS
         )
         command += named_files
-        write = _bash_write(_executed(command))
+        executed = _executed(command)
+        write = _bash_write(executed)
         if write:
             position, target = write
             derived["record_path"] = _resolve(target, command[:position], cwd)
-            derived["record_lines"] = record_lines(command)
+            derived["record_lines"] = record_lines(executed)
     elif tool in ("Edit", "Write") and _is_record(_text(tool_input, "file_path")):
         derived["record_path"] = _resolve(_text(tool_input, "file_path"), "", cwd)
         if tool == "Write":

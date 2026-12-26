@@ -421,3 +421,39 @@ def test_a_heredoc_that_only_stores_a_script_is_not_a_record_write(tmp_path, com
 def test_a_heredoc_that_is_run_still_writes_the_record(tmp_path, command):
     call = bash(tmp_path, command)
     assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
+
+
+@pytest.mark.parametrize("opener, closer", [
+    ("<<'END-SCRIPT'", "END-SCRIPT"),
+    ("<<END.1", "END.1"),
+    ('<< "END OF FILE"', "END OF FILE"),
+    ("<<\\EOF", "EOF"),
+    ("<<!", "!"),
+    ('<<"$TAG"', "$TAG"),
+    ("<<E'O'F", "EOF"),
+    ("<<EOF", "  EOF"),
+    ("<<EOF", "NEVER CLOSED"),
+    ("<<A <<B", "A\nB"),
+])
+def test_a_stored_heredoc_is_never_a_record_write_whatever_its_tag(tmp_path, opener, closer):
+    """Review of pull request 1942: a tag the reader cannot read must not turn a stored script into a record write."""
+    call = bash(tmp_path, f"cat > /tmp/w.sh {opener}\n{WRITES_T1}{closer}")
+    assert call["record_path"] is None and call["record_lines"] == []
+
+
+@pytest.mark.parametrize("opener, closer", [("<<'END-SCRIPT'", "END-SCRIPT"), ("<<-\\END.1", "\tEND.1")])
+def test_a_run_heredoc_with_a_punctuated_tag_still_writes_the_record(tmp_path, opener, closer):
+    call = bash(tmp_path, f"bash {opener}\n{WRITES_T1}{closer}")
+    assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
+
+
+def test_a_stored_heredoc_gives_no_record_line_to_a_write_beside_it(tmp_path):
+    """The lines of a stored script are not counted for a real record write in the same command."""
+    stored = "cat > /tmp/w.sh <<'EOF'\n" + WRITES_T1.replace("T1:", "T2:") + "EOF\n"
+    call = bash(tmp_path, stored + WRITES_T1)
+    assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
+
+
+def test_a_here_string_is_not_a_heredoc(tmp_path):
+    call = bash(tmp_path, "cat <<< hello\n" + WRITES_T1)
+    assert call["record_lines"] == [("1", "start")]
