@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 UNKNOWN = "unknown"
-LINE = re.compile(r"(F\d+(?:\.\d+)?)\s+(.*)")
+LINE = re.compile(r"(F\d+(?:\.\d+)?)(?::\s*|\s+)(.*)")  # "F1.1 open" and "F1.1: open" are the same line
 STATUS = re.compile(r"(open|regressed|resolved)\b")
 
 
@@ -39,9 +39,10 @@ def fields(rest: str) -> str:
 def place(rest: str, family: bool) -> tuple[str, str] | None:
     """(file, family) of a blocking finding line; None when it cannot be told. The line number is dropped."""
     rest = fields(rest)
-    at = re.search(r"(?:^|\s)at=([^\s:]+)", rest)
+    # a leading "./" is dropped, so one file written two ways is one place; "C:/..." is a drive, not a file "C"
+    at = re.search(r"(?:^|\s)at=(?:\./)*([^\s:]+)(:[/\\])?", rest)
     fam = re.search(r"(?:^|\s)family=(\S+)", rest)
-    if not at or at.group(1).startswith("/") or (family and not fam):
+    if not at or at.group(1).startswith("/") or at.group(2) or (family and not fam):
         return None
     return at.group(1), fam.group(1) if family else ""
 

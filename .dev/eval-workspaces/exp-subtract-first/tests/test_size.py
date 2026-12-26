@@ -163,8 +163,14 @@ def test_added_between_writes_nothing(trees, tmp_path):
 
 
 def test_a_persons_git_settings_do_not_change_the_count(tmp_path, monkeypatch):
-    for key, value in (("COUNT", "1"), ("KEY_0", "diff.interHunkContext"), ("VALUE_0", "5")):
-        monkeypatch.setenv(f"GIT_CONFIG_{key}", value)  # this setting joins nearby hunks
+    (tmp_path / "attributes").write_text("*.py diff=twice\n")
+    # joined hunks, an outside diff program that prints nothing, and a text filter that shows every line twice
+    settings = {"diff.interHunkContext": "5", "diff.external": "true", "diff.twice.textconv": "sed p",
+                "core.attributesFile": str(tmp_path / "attributes")}
+    monkeypatch.setenv("GIT_CONFIG_COUNT", str(len(settings)))
+    for i, (key, value) in enumerate(settings.items()):
+        monkeypatch.setenv(f"GIT_CONFIG_KEY_{i}", key)
+        monkeypatch.setenv(f"GIT_CONFIG_VALUE_{i}", value)
     start = put(tmp_path / "s", {"a.py": "1\n2\n3\n", "b.py": "x\n"})
     final = put(tmp_path / "f", {"a.py": "0\n1\n2\n3\n4\n", "b.py": "x\ny\n"})
     got = size.added_lines(start, final, [])

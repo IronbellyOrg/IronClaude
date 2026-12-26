@@ -74,6 +74,10 @@ def test_the_line_number_is_not_part_of_the_place(tmp_path):
     absolute = review(tmp_path, "abs.md", find("F9.1", at="/home/x/a.py:1"))
     assert counter.same_place([files[0], absolute], []) == {A: UNKNOWN, ("", ""): UNKNOWN}
     assert counter.next_fix(absolute, []) == UNKNOWN
+    dotted = [review(tmp_path, f"d{i}.md", find("F1.1", at=at)) for i, at in enumerate(("./a.py:1", "a.py:2"))]
+    assert counter.same_place(dotted, []) == {A: 2}  # one file written two ways is one place
+    for drive in ("C:/work/a.py:12", "C:\\work\\a.py:12"):  # a path with a drive letter is absolute too
+        assert counter.next_fix(review(tmp_path, "drive.md", find("F9.2", at=drive)), []) == UNKNOWN
 
 
 def test_fields_inside_quoted_text_or_the_fix_text_are_not_read(tmp_path):
@@ -106,6 +110,8 @@ def test_next_fix_reads_findings_and_status_lines(tmp_path):
     assert next_fix(find("F4.1"), "F4.1 resolved") == {A}  # a status appended after the replayed moment
     assert next_fix("F5.1 regressed (see notes)") == {B}  # a status line only: looked up in the first review
     assert next_fix("F6.1 open", "F6.1 resolved") == {("c.py", "fam")}
+    assert next_fix("F5.1: open") == {B} and next_fix("F2.1: resolved") == set()  # a colon after the id
+    assert next_fix(find("F4.1").replace("F4.1 ", "F4.1: ")) == {A}
     assert next_fix("F7.1 open") == UNKNOWN  # an id found in no file
     assert next_fix(find("F8.1"), find("F8.2", at="b.py:2")) == {A, B}  # two open findings, two places
     assert next_fix(find("F8.1", family=None)) == UNKNOWN
@@ -193,6 +199,13 @@ def test_repair_shapes_and_files_of_other_names_or_later_rounds(world, capsys):
     assert table(capsys, repo, frozen) == failed_repair
     review(folder, "review-2.md", "F2.1 resolved")  # the repair passed: two earlier fixes, none due
     assert table(capsys, repo, frozen)[1][4:8] == ["2", "0", "0", "2/0"]
+
+
+def test_an_empty_leftover_folder_does_not_hide_the_reviews(world, capsys):
+    repo, frozen, _, _ = world
+    before = table(capsys, repo, frozen)
+    (repo / ".dev/tasks/done" / PKG).mkdir(parents=True)  # the package was moved and an empty folder stayed behind
+    assert table(capsys, repo, frozen) == before
 
 
 def test_a_missing_snapshot_prints_words_and_the_other_rows(world, capsys):
