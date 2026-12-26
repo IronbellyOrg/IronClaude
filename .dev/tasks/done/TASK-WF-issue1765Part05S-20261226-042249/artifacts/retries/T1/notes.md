@@ -1,0 +1,2 @@
+94bf5022511326d7e0dda1e536bdfcc1da2d6fda
+A2 r2-1 F2.1 note .dev/tasks/to-do/TASK-WF-issue1765Part05S-20261226-042249/TASK-WF-issue1765Part05S-20261226-042249.md:24 ac=scope n,n,n,n origin=inherited the evidence command in the plan text still names the retired package id ending 031152; the evidence was saved under the current package id ending 042249, as the coordinator accepted. The approved plan is not edited.

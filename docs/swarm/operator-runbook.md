@@ -26,7 +26,7 @@ subcommands:
 All commands run through the project's UV environment — prefix with
 `uv run` per the [Environment Mandate](./runbook.md#environment-mandate-ac-001).
 The global exit-code convention is `0` success · `1` rule/contract failure ·
-`2` usage error; per-command specifics are in the
+`2` usage error (`swarm run` also uses `3` for a partial result); per-command specifics are in the
 [Command Reference](./command-reference.md).
 
 **Sibling OPS docs** (cross-linked where relevant):

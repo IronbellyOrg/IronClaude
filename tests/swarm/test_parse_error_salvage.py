@@ -400,7 +400,9 @@ def _run_job_with_one_parse_error(tmp_path, monkeypatch, install_recipe, *, salv
     path = tmp_path / "spec.json"
     path.write_text(json.dumps(spec))
     result = CliRunner().invoke(run_cmd, [str(path), "--output", str(output)])
-    assert result.exit_code == 0, result.output
+    # Issue 1765, part 05: with the salvage off slot 0 stays failed, so the
+    # run is partial and exits 3.
+    assert result.exit_code == (0 if salvage else 3), result.output
     return output
 
 
@@ -456,6 +458,8 @@ def test_resume_with_salvage_off_keeps_the_parse_error(
     result = CliRunner().invoke(
         run_cmd, ["--resume", "salvage-job", "--output", str(output)]
     )
-    assert result.exit_code == 0, result.output
+    # Issue 1765, part 05: the exit code follows the resumed result's status;
+    # the kept parse error leaves 2 of 3 workers succeeded.
+    assert result.exit_code == 3, result.output
     assert "redispatched=1" in result.output
     assert _slot_zero_meta(output) == _KEPT_PARSE_ERROR

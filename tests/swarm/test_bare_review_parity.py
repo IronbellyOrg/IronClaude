@@ -269,7 +269,8 @@ def _run_cli(
             "stub",
         ],
     )
-    assert result.exit_code == 0, (
+    # Issue 1765, part 05: a partial run exits 3.
+    assert result.exit_code == (3 if scenario_id == "partial-with-timeout" else 0), (
         f"scenario {scenario_id}: CLI exited {result.exit_code}\n{result.output}"
     )
 
@@ -514,3 +515,16 @@ def test_bare_review_lens_prompt_ends_with_canonical_injection_guard() -> None:
         "CANONICAL_INJECTION_GUARD_SENTENCE unexpectedly short -- a regression "
         "to an empty/trivial guard would make the endswith check vacuous."
     )
+
+
+def test_skill_and_wizard_texts_name_exit_3_for_a_partial_result() -> None:
+    """Issue 1765, part 05: the two callers that read the exit code of
+    ``swarm run`` say that exit 3 (partial) is not a stop."""
+    skills = Path(__file__).resolve().parents[2] / "src/superclaude/skills"
+    skill = (skills / "sc-bare-review/SKILL.md").read_text(encoding="utf-8")
+    assert "**Exit 3 (partial) is not a stop.**" in skill
+    assert "\n- On exit 0 or 3, `Read` " in skill
+    wizard = (skills / "sc-swarm-wizard-protocol/refs/cli-contract.md").read_text(
+        encoding="utf-8"
+    )
+    assert "**3** partial result (`swarm run` only)" in wizard

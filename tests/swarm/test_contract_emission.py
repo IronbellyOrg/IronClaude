@@ -677,3 +677,131 @@ def test_status_policy_default_does_not_affect_emit(tmp_path: Path) -> None:
     _ = StatusPolicy()  # noqa: F841
     _ = AmalgamationMode  # noqa: F841
     _ = ResultStatus  # noqa: F841
+
+
+# ---------------------------------------------------------------------------
+# Issue 1765, part 05 -- the result file of ``swarm run`` holds real times.
+# ---------------------------------------------------------------------------
+
+_T0, _T1 = "2026-01-01T00:00:00Z", "2026-01-01T00:00:03Z"
+_T2, _T3 = "2026-02-02T10:00:00Z", "2026-02-02T10:00:07Z"
+
+
+def _fixed_clock(monkeypatch, started: str, finished: str, begin: float, end: float):
+    """Replace the two clock names of ``commands``: the first reading is the
+    start, every later reading is the finish."""
+    import superclaude.cli.swarm.commands as commands
+
+    stamps, clocks = [started, finished], [begin, end]
+    # raising=False: before part 05 the two names do not exist yet.
+    monkeypatch.setattr(
+        commands,
+        "_utc_now_iso",
+        lambda: stamps.pop(0) if len(stamps) > 1 else stamps[0],
+        raising=False,
+    )
+    monkeypatch.setattr(
+        commands,
+        "_monotonic",
+        lambda: clocks.pop(0) if len(clocks) > 1 else clocks[0],
+        raising=False,
+    )
+
+
+def _times(out: Path) -> tuple:
+    saved = yaml.safe_load((out / "return-contract.yaml").read_text())
+    return saved["started"], saved["finished"], saved["elapsed_ms"]
+
+
+def test_new_run_result_holds_the_start_finish_and_elapsed_time(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from .test_done_sentinel import _start, _start_job
+
+    spec, out = _start_job(tmp_path, monkeypatch)
+    _fixed_clock(monkeypatch, _T0, _T1, 100.0, 102.5)
+    result = _start(tmp_path, spec)
+    assert result.exit_code == 0, result.output
+    assert _times(out) == (_T0, _T1, 2500)
+
+
+def test_resumed_run_result_holds_the_times_of_the_resume(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import json
+
+    from click.testing import CliRunner
+
+    from superclaude.cli.swarm import swarm_group
+
+    from .test_done_sentinel import _start, _start_job
+
+    spec, out = _start_job(tmp_path, monkeypatch)
+    _fixed_clock(monkeypatch, _T0, _T1, 100.0, 102.5)
+    assert _start(tmp_path, spec).exit_code == 0
+    meta = sorted(out.glob("*.meta.json"))[0]
+    data = json.loads(meta.read_text())
+    data["status"] = "timeout"
+    meta.write_text(json.dumps(data))
+
+    _fixed_clock(monkeypatch, _T2, _T3, 500.0, 507.0)
+    result = CliRunner().invoke(
+        swarm_group, ["run", "--resume", "failed-start", "--output", str(out)]
+    )
+    assert result.exit_code == 0, result.output
+    assert "redispatched=1" in result.output
+    assert _times(out) == (_T2, _T3, 7000)
+
+
+@pytest.mark.parametrize("form", ["transport", "empty-model-list"])
+def test_failed_start_result_holds_the_times(
+    tmp_path: Path, monkeypatch, form: str
+) -> None:
+    import superclaude.cli.swarm.commands as commands
+    from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
+
+    from .test_done_sentinel import _no_dispatch, _start, _start_job
+
+    spec, out = _start_job(tmp_path, monkeypatch)
+    if form == "transport":
+
+        def fail(*args, **kwargs):
+            raise TransportEnvError(("T2ProxyUrl",))
+
+        monkeypatch.setattr(commands, "_resolve_run_transport_factory", fail)
+    else:
+        spec["workers"]["models"] = []
+    called = _no_dispatch(monkeypatch)
+    _fixed_clock(monkeypatch, _T0, _T1, 100.0, 102.5)
+    result = _start(tmp_path, spec)
+    assert result.exit_code == 1, result.output
+    assert called == []
+    assert _times(out) == (_T0, _T1, 2500)
+
+
+def test_new_run_with_the_real_clock_records_ordered_times(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from .test_done_sentinel import _start, _start_job
+
+    spec, out = _start_job(tmp_path, monkeypatch)
+    result = _start(tmp_path, spec)
+    assert result.exit_code == 0, result.output
+    started, finished, elapsed_ms = _times(out)
+    assert started and finished
+    assert finished >= started  # same fixed-width UTC form, so text order is time order
+    assert type(elapsed_ms) is int and elapsed_ms >= 0
+
+
+def test_attempt_times_never_go_backwards(monkeypatch) -> None:
+    import superclaude.cli.swarm.commands as commands
+
+    # The wall clock and the steady clock both read earlier than the start.
+    _fixed_clock(
+        monkeypatch, "2025-12-31T23:59:59Z", "2025-12-31T23:59:59Z", 90.0, 90.0
+    )
+    assert commands._attempt_times(_T0, 100.0) == (_T0, _T0, 0)
+    _fixed_clock(monkeypatch, _T1, _T1, 100.0004, 100.0004)
+    assert commands._attempt_times(_T0, 100.0) == (_T0, _T1, 0)
+    _fixed_clock(monkeypatch, _T1, _T1, 102.5, 102.5)
+    assert commands._attempt_times(_T0, 100.0) == (_T0, _T1, 2500)

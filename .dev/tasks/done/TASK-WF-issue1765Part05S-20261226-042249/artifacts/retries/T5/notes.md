@@ -1,0 +1,2 @@
+6812d3ee6aff719116fd4cad67950a47737de4f5
+A1 r1-1 F1.1 note src/superclaude/skills/sc-bare-review/SKILL.md:67 ac=scope n,n,n,n origin=inherited the table of failure cases in the skill says a partial result lists only successful files, but the result file lists every worker with its status (src/superclaude/cli/swarm/reduce.py:709). The line predates this task and is outside its two edits; the new bullet at line 41 gives the correct instruction. Follow-up candidate for the report to the coordinator.

@@ -38,9 +38,10 @@ superclaude swarm run --lens bare-review --target <target> --output <output-dir>
   --transport openai_compat
 ```
 
-- **Non-zero exit → STOP**; surface stderr verbatim. Empty-target (IMM-4) and env-missing fail at
-  preflight before any reviewer dispatches.
-- On success, `Read` `<output-dir>/return-contract.yaml` and relay it. The CLI fans out the N
+- **Exit 3 (partial) is not a stop.** Some reviewers failed, but enough succeeded. Continue as for exit 0, say that the result is partial, and use only the `output_files` entries whose `status` is `success`.
+- **Exit 0 does not promise a merged report.** Read `merged_path` in the contract.
+- **Any other non-zero exit → STOP**; surface stderr verbatim. Exit 1 means the run failed or was refused (empty target and missing environment variables are refused before any reviewer starts). Exit 2 means a usage error.
+- On exit 0 or 3, `Read` `<output-dir>/return-contract.yaml` and relay it. The CLI fans out the N
   reviewers internally (no manual single-message dispatch), normalizes each into the §4 template,
   writes `bare-review-NN-<model>.md`, and emits the contract.
 

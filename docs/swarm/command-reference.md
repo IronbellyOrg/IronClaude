@@ -5,7 +5,7 @@ Generated against the live `--help` surface; run `uv run superclaude swarm <cmd>
 for the authoritative text in your installed version.
 
 **Global exit-code convention:** `0` success · `1` rule/contract failure · `2` usage
-error. Per-command specifics below.
+error; `swarm run` also uses `3` for a partial result. Per-command specifics below.
 
 **Contents:** [run](#swarm-run) · [scaffold](#swarm-scaffold) · [validate](#swarm-validate)
 · [validate-lenses](#swarm-validate-lenses) · [status](#swarm-status) · [logs](#swarm-logs)
@@ -66,9 +66,10 @@ with exit 1. A run that reaches its workers writes the per-worker outputs, `merg
 
 | Code | Condition |
 |---|---|
-| `0` | Job ran to `terminal` (stub or proxy). stdout ends `swarm run: dispatched job (mode=…, workers=N, results=N)`. The run status (`success` / `partial` / `failed`) is in `return-contract.yaml`; read it with [`swarm status`](#swarm-status). |
-| `1` | Preflight failed (e.g. `imm4.target_too_small`; `inv007.env_missing`; a recipe that is not registered, `normalization.recipe`; a refused file-name template, `output.filename_template`; a refused next-command template, `recommended_next_command_template`). Structured rule block on stderr. Output dir **not** created on IMM-4 failure. Also exit `1`, but with a failed `return-contract.yaml`, the `terminal` state and `done.json` (when the job allows it): a new run that cannot build its transport, and a new run whose only preflight failure is an empty model list (`inv007.env_missing`). This does not hold for `--resume` (a resume that cannot build its transport exits `1` and keeps the earlier files) or for the launching process of `--detached` (it refuses an empty model list and writes nothing). |
+| `0` | The run (new or resumed) finished with status `success` (stub or proxy); stdout of a new run ends `swarm run: dispatched job (mode=…, workers=N, results=N)`. Also: a background job was launched (`--detached`). Exit `0` does not promise a merged report; read `merged_path` in `return-contract.yaml`. |
+| `1` | The run (new or resumed) finished with status `failed`: after its files are written, one line on stderr reads `swarm run: status=<status> succeeded=<M>/<N>; see <contract path>`. Also: preflight failed (e.g. `imm4.target_too_small`; `inv007.env_missing`; a recipe that is not registered, `normalization.recipe`; a refused file-name template, `output.filename_template`; a refused next-command template, `recommended_next_command_template`). Structured rule block on stderr. Output dir **not** created on IMM-4 failure. Also exit `1`, but with a failed `return-contract.yaml`, the `terminal` state and `done.json` (when the job allows it): a new run that cannot build its transport, and a new run whose only preflight failure is an empty model list (`inv007.env_missing`); both then print the `status=failed` line after their own message. This does not hold for `--resume` (a resume that cannot build its transport exits `1` and keeps the earlier files) or for the launching process of `--detached` (it refuses an empty model list and writes nothing). |
 | `2` | Usage error (unknown lens, conflicting input modes, `--detached` without tmux). |
+| `3` | The run (new or resumed) finished with status `partial`: enough workers succeeded, but not all. The same stderr line as for a failed run names the status, the counts and the result file. |
 | `130` | Interrupted with Ctrl-C during a `--tui` run (the terminal is restored and the dispatch thread drained first). |
 
 ### Examples

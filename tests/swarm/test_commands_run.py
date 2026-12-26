@@ -177,6 +177,23 @@ def _runnable_spec(tmp_path: Path) -> dict[str, Any]:
     return spec
 
 
+def _successful_workers(preflight_result: Any) -> list[Any]:
+    """One successful worker per requested worker, for a fake dispatch.
+
+    Issue 1765, part 05: a run exits 0 only when its status is ``success``,
+    so a fake dispatch that returned no workers would now end the run as
+    ``failed``.
+    """
+    from superclaude.cli.swarm.models import WorkerResult
+
+    workers = []
+    for index in range(preflight_result.manifest.preflight.workers_requested):
+        worker = WorkerResult(index=index, model_id=f"model-{index}", status="success")
+        worker.body = "## Verdict\nNo findings.\n"
+        workers.append(worker)
+    return workers
+
+
 # ---------------------------------------------------------------------------
 # Registration -- run_cmd resolves on swarm_group
 # ---------------------------------------------------------------------------
@@ -319,7 +336,7 @@ def test_run_cmd_spec_file_mode_invokes_preflight_and_dispatch(
         captured["preflight_result"] = preflight_result
         captured["transport"] = transport
         captured["transport_for_slot"] = transport_for_slot
-        return []
+        return _successful_workers(preflight_result)
 
     # The run_cmd body does a lazy import; patch the source module so
     # the lazy import inside the function picks up the fake.
@@ -416,7 +433,7 @@ def test_run_cmd_target_override_propagates_to_preflight(
         preflight_result: Any, transport: Any = None, **kwargs: Any
     ) -> list[Any]:
         captured["ok"] = True
-        return []
+        return _successful_workers(preflight_result)
 
     import superclaude.cli.swarm.dispatch as dispatch_mod
 
@@ -576,7 +593,10 @@ def test_refactor_find_partial_handoff(
             str(output),
         ],
     )
-    assert result.exit_code == EXIT_OK, result.output
+    # Issue 1765, part 05: the exit code follows the run's status.
+    assert result.exit_code == {"failed": 1, "partial": 3}[expected_status], (
+        result.output
+    )
     contract = yaml.safe_load((output / "return-contract.yaml").read_text())
     assert contract["status"] == expected_status
     assert contract["workers_succeeded"] == len(successful_slots)
@@ -997,7 +1017,10 @@ def test_completion_uses_reduced_status_and_order(
     result = CliRunner().invoke(
         swarm_group, ["run", str(_write_spec(tmp_path, spec)), "--output", str(out)]
     )
-    assert result.exit_code == EXIT_OK, result.output
+    # Issue 1765, part 05: the exit code follows the run's status.
+    assert result.exit_code == {"success": 0, "partial": 3, "failed": 1}[expected], (
+        result.output
+    )
     assert json.loads((out / "done.json").read_text())["terminal_status"] == expected
     assert events == ["terminal", "marker"]
 
@@ -1076,3 +1099,154 @@ def test_completion_not_fabricated_without_terminal_reduction(
         assert Path(marker["contract_path"]).is_file()
     else:
         assert not (out / "done.json").exists()
+
+
+# ---------------------------------------------------------------------------
+# Issue 1765, part 05 -- the exit code reports the run's status
+# ---------------------------------------------------------------------------
+
+
+def _run_with_successes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    successes: int,
+    *,
+    policy: dict[str, Any] | None = None,
+    older: bool = False,
+):
+    """Run the three-worker stub job; the first ``successes`` workers succeed.
+
+    ``older`` first leaves the result file and ``done.json`` of another,
+    successful job in the output folder.
+    """
+    import superclaude.cli.swarm.dispatch as dispatch
+
+    spec = _runnable_spec(tmp_path)
+    spec["job_id"] = "exit-code-job"
+    spec["amalgamation_mode"] = "normalize"
+    spec["status_policy"].update(policy or {})
+    out = tmp_path / "out"
+    if older:
+        out.mkdir()
+        (out / "return-contract.yaml").write_text(
+            "job_id: older-job\nstatus: success\n"
+        )
+        (out / "done.json").write_text(
+            json.dumps(
+                {
+                    "atomic_write": True,
+                    "terminal_status": "success",
+                    "contract_path": str(out / "return-contract.yaml"),
+                }
+            )
+        )
+    real_dispatch = dispatch.dispatch_wave1
+
+    def workers(*args: Any, **kwargs: Any) -> list[Any]:
+        results = real_dispatch(*args, **kwargs)
+        for worker in results[successes:]:
+            worker.status = "timeout"
+        return results
+
+    monkeypatch.setattr(dispatch, "dispatch_wave1", workers)
+    result = CliRunner().invoke(
+        swarm_group, ["run", str(_write_spec(tmp_path, spec)), "--output", str(out)]
+    )
+    return result, out
+
+
+def _assert_status_line(result: Any, out: Path, status: str, succeeded: int) -> None:
+    """The one error-output line, and the result file it names is this run's."""
+    contract_path = (out / "return-contract.yaml").resolve()
+    line = f"swarm run: status={status} succeeded={succeeded}/3; see {contract_path}"
+    assert line in result.stderr.splitlines(), result.stderr
+    contract = yaml.safe_load(contract_path.read_text())
+    assert contract["job_id"] == "exit-code-job"
+    assert contract["status"] == status
+
+
+def test_run_with_every_worker_succeeded_exits_0_without_a_status_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result, out = _run_with_successes(tmp_path, monkeypatch, 3)
+    assert result.exit_code == 0, result.output
+    assert "status=" not in result.stderr
+    assert "swarm run: dispatched job (" in result.stdout
+    assert yaml.safe_load((out / "return-contract.yaml").read_text())["status"] == (
+        "success"
+    )
+
+
+@pytest.mark.parametrize(
+    "successes,status,code", [(2, "partial", 3), (1, "failed", 1), (0, "failed", 1)]
+)
+def test_run_that_did_not_succeed_exits_non_zero_with_one_status_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, successes, status, code
+) -> None:
+    result, out = _run_with_successes(tmp_path, monkeypatch, successes)
+    assert result.exit_code == code, result.output
+    _assert_status_line(result, out, status, successes)
+    assert "swarm run: dispatched job (" in result.stdout
+
+
+def test_run_status_exit_code_table_has_one_code_per_status() -> None:
+    import typing
+
+    import superclaude.cli.swarm.commands as commands
+    from superclaude.cli.swarm.models import ResultStatus
+
+    assert commands.EXIT_PARTIAL == 3
+    assert set(commands.RUN_STATUS_EXIT_CODES) == set(typing.get_args(ResultStatus))
+    assert commands.RUN_STATUS_EXIT_CODES == {"success": 0, "partial": 3, "failed": 1}
+
+
+def test_run_exit_code_follows_the_jobs_own_status_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One of three succeeded: partial under a floor of 1, failed by default."""
+    result, out = _run_with_successes(
+        tmp_path, monkeypatch, 1, policy={"floor": 1, "partial_threshold": 1}
+    )
+    assert result.exit_code == 3, result.output
+    _assert_status_line(result, out, "partial", 1)
+
+
+def test_new_run_in_a_reused_folder_that_succeeds_exits_0_without_a_status_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result, out = _run_with_successes(tmp_path, monkeypatch, 3, older=True)
+    assert result.exit_code == 0, result.output
+    assert "status=" not in result.stderr
+    contract = yaml.safe_load((out / "return-contract.yaml").read_text())
+    assert contract["job_id"] == "exit-code-job"
+    assert json.loads((out / "done.json").read_text())["terminal_status"] == "success"
+
+
+@pytest.mark.parametrize("successes,status,code", [(2, "partial", 3), (0, "failed", 1)])
+def test_new_run_in_a_reused_folder_reports_its_own_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, successes, status, code
+) -> None:
+    """The line names the result file of this run, not the older job's."""
+    result, out = _run_with_successes(tmp_path, monkeypatch, successes, older=True)
+    assert result.exit_code == code, result.output
+    _assert_status_line(result, out, status, successes)
+    assert json.loads((out / "done.json").read_text())["terminal_status"] == status
+
+
+def test_refused_new_run_in_a_reused_folder_prints_no_status_line(
+    tmp_path: Path,
+) -> None:
+    """A refusal has its own message; the older result file is not reported."""
+    spec = _runnable_spec(tmp_path)
+    Path(spec["target"]["path"]).write_text("tiny")  # too small: refused
+    out = tmp_path / "out"
+    out.mkdir()
+    older = out / "return-contract.yaml"
+    older.write_text("job_id: older-job\nstatus: success\n")
+    result = CliRunner().invoke(
+        swarm_group, ["run", str(_write_spec(tmp_path, spec)), "--output", str(out)]
+    )
+    assert result.exit_code in (EXIT_INVALID, EXIT_USAGE), result.output
+    assert "preflight FAILED" in result.stderr
+    assert "status=" not in result.stderr
+    assert older.read_text() == "job_id: older-job\nstatus: success\n"
