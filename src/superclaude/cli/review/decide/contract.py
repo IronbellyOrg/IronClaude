@@ -59,10 +59,21 @@ CONFIG_DEPTH = {
 V0 = "v0"
 # With no `config`, `depth` picks one of these (amendment A1, rule 4 and 18.1 rule 1).
 DEPTH_CONFIG = {"quick": "quick-t3", "standard": "standard", "deep": "deep"}
-# Switched off for now (issue 917): only `v0` runs. `intake` refuses every name here before
-# any model call, and a request that names neither `config` nor `depth` runs `v0`. The full
-# pipeline does not finish a run and a quick seat that reads a file is recorded as unknown.
-NOT_READY = tuple(CONFIG_DEPTH)
+# Switched off (issue 917): `intake` refuses every name here before any model call. A request
+# made by hand may run `v0`, `quick-t3`, `standard` and `deep` (issue 1720): each of the three
+# is proven by one real run before it stays out of this list. A request that names neither
+# `config` nor `depth` runs `standard`, or `v0` while `standard` is in this list. Building a
+# deeper run for a worker's question is a separate switch (`asks/decision_decide.py`,
+# `DEPTHS_READY`).
+NOT_READY = (
+    "quick-t4",
+    "direct-t3",
+    "direct-t4",
+    "quick-worker-tier2",
+    "quick-duo",
+    "quick-trio",
+    "deep-opus",
+)
 # Configurations whose result has no pack: `v0` and the `v0` prompt run by a Tier 2 worker.
 PACKLESS_CONFIGS = (V0, "quick-worker-tier2")
 REPLY_ROUTES = ("dispatch-reply", "person-only", "none")
@@ -185,11 +196,11 @@ def resolve_config_depth(request: dict[str, Any]) -> tuple[str, str]:
     Only `config`: the depth of that configuration. Only `depth`: the configuration of that
     depth (`quick` is `quick-t3`). Both: they agree (intake refused them otherwise); `v0` and
     an unlisted name take the given depth. Neither: `standard` and `standard`, or `v0` at
-    `standard` while `NOT_READY` names configurations."""
+    `standard` while `NOT_READY` names `standard`."""
     config, depth = request.get("config"), request.get("depth")
     if config is None:
         if depth is None:
-            return (V0 if NOT_READY else "standard"), "standard"
+            return (V0 if "standard" in NOT_READY else "standard"), "standard"
         return DEPTH_CONFIG[depth], depth
     if depth is None:
         depth = CONFIG_DEPTH.get(config, "standard")
@@ -206,7 +217,8 @@ def switched_off(request: Any) -> str | None:
     config, _ = resolve_config_depth(request)
     if config not in NOT_READY:
         return None
-    return f"configuration {config} is switched off: only {V0} runs"
+    runs = ", ".join([V0, *(c for c in CONFIG_DEPTH if c not in NOT_READY)])
+    return f"configuration {config} is switched off; these run: {runs}"
 
 
 def _decision_problems(decisions: Any) -> list[str]:
