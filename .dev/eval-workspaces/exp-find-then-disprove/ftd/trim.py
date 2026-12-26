@@ -54,8 +54,9 @@ def trim(plan_text, task_id, drop=()):
         raise TrimError("plan-form", "the plan is not of schema workflow-plan/1.2")
     heading = f"## Task {task_id.removeprefix('T')}:"
     section = _section(lines, lambda line: line.startswith(heading), "no-task")
+    section = [line for line in section if not line.startswith("Depends on:")]  # wherever it stands in the task
     labels = [index for index, line in enumerate(section) if line.strip() == "Acceptance criteria:"]
-    body = [line for line in section[1 : labels[0]] if not line.startswith("Depends on:")] if labels else []
+    body = section[1 : labels[0]] if labels else []
     if len(labels) != 1 or any(line.strip() == "Constraints:" for line in body):
         raise TrimError("plan-form", "the task does not hold exactly one label line of its criteria and no other label")
     criteria = _bullets(section[labels[0] + 1 :])

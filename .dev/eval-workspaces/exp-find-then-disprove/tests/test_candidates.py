@@ -158,6 +158,14 @@ def test_made_up_task_is_a_candidate(tmp_path, name):
     assert files[0] in difflines.read_diff(text)[0]
 
 
+@pytest.mark.parametrize("name", ["*.md", ":(glob)**/n.md"])
+def test_a_listed_name_is_taken_literally_and_never_as_a_pattern_of_git(tmp_path, name):
+    repo = Repo(tmp_path / "clone")
+    task(repo, after={A: GROWN, ".dev/notes/n.md": "x\n"}, files=f"{A},{name}")
+    records, text = outcome(repo)
+    assert records[0]["changed_lines"] == 25 and "n.md" not in text
+
+
 def test_records_come_sorted_by_package_and_task_and_the_counts_hold_every_reason(tmp_path):
     repo = Repo(tmp_path / "clone")
     a, b, c = (repo.commit({A: lines(1, last)}) for last in (30, 55, 80))

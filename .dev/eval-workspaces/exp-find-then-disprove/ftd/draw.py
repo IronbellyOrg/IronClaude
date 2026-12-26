@@ -7,6 +7,8 @@ sha256, so the result depends on neither the Python version nor hash randomisati
 import hashlib
 from collections import Counter
 
+from . import formats
+
 FORMAT = "ftd-draw/1"
 PILOTS = ("p1", "p2", "p3")
 BATCHES = tuple(tuple(f"c{number:02d}" for number in range(first, first + 10)) for first in (1, 11, 21))
@@ -47,15 +49,17 @@ def assign(candidates, seed, rejections=()):
     if len(by_key) != len(candidates):
         raise DrawError("a candidate (package and task) is given twice")
     order = sorted(by_key, key=lambda key: (_rank(seed, "candidate", *key), key))
-    held, rejected, replaced = {}, {}, {name: [] for name in SLOTS}
+    held, rejected, early, replaced = {}, {}, set(), {name: [] for name in SLOTS}
 
     def fill(name):
         """The next spare: of a package with no slot; when there is none, of a package with exactly one."""
         slots = Counter(key[0] for key in held.values())
-        free = [key for key in order if key not in held.values() and key not in rejected]
+        free = [key for key in order if key not in held.values() and (key not in rejected or key in early)]
         chosen = next((key for limit in (0, 1) for key in free if slots[key[0]] == limit), None)
         if chosen is None:
             raise DrawError(f"too few candidates: no spare is left for slot {name}")
+        if chosen in early:  # the file is append-only (TRIMMING.md rule 5): this order would lose a reason
+            raise DrawError(f"the rejection of {chosen[0]} {chosen[1]} stands before the line whose slot it would fill")
         held[name] = chosen
 
     for name in SLOTS:
@@ -66,15 +70,16 @@ def assign(candidates, seed, rejections=()):
             problem = "is rejected twice" if key in rejected else "is not in the candidate list"
             raise DrawError(f"the rejected candidate {key[0]} {key[1]} {problem}")
         rejected[key] = rejection["reason"]
+        early.update({key} - set(held.values()))  # rejected while it held no slot
         for name in [name for name in SLOTS if held[name] == key]:
             del held[name]  # emptied first: it no longer counts as a slot of that package
             replaced[name].append(f"replaces {key[0]} {key[1]}: {rejection['reason']}")
             fill(name)
 
     def record(key, use, kind=None, batch=None, safety=False, name=None, note=None):
-        fields = {field: value for field, value in by_key[key].items() if field != "format"}
+        fields = {field: by_key[key][field] for field in formats._CANDIDATE_FIELDS}  # no other key of the record
         draw = {"format": FORMAT, "seed": seed, "id": name, "use": use, "kind": kind, "batch": batch, "safety": safety}
-        return {**draw, **fields, "note": note}
+        return {**fields, **draw, "note": note}  # the drawn fields last: nothing writes over them
 
     # notes are worked out last, from the final slots only
     slots, role = Counter(key[0] for key in held.values()), roles(seed)

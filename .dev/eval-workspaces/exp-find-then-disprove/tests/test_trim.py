@@ -81,6 +81,8 @@ def test_the_text_has_the_fixed_layout_and_the_checker_finds_its_criterion():
     text = trim.trim(PLAN, "T2").text
     assert text == TEXT and "Depends on:" not in text
     assert casecheck.has_criterion(text)
+    moved = PLAN.replace("Depends on: Task 1\n\n", "").replace("the third.\n", "the third.\n\nDepends on: Task 1\n")
+    assert trim.trim(moved, "T2").text == TEXT  # the line is taken out wherever it stands in the task
 
 
 def test_a_plan_without_constraints_gives_a_text_without_that_label():

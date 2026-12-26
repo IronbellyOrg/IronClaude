@@ -57,7 +57,8 @@ def read_ledger(text):
 
 def _git(repository, *arguments, may_fail=False):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_ATTR_NOSYSTEM="1")
+    # literal: a listed file name is never read as a pattern or as a `:(...)` prefix of git
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_ATTR_NOSYSTEM="1", GIT_LITERAL_PATHSPECS="1")
     command = ["git", "-C", str(repository), "-c", f"core.attributesFile={os.devnull}", *arguments]
     done = subprocess.run(command, env=env, capture_output=True, check=False)
     if done.returncode and not may_fail:

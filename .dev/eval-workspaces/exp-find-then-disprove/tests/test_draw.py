@@ -115,6 +115,21 @@ def test_a_rejected_slot_takes_the_next_spare_and_no_other_slot_moves():
     assert spare_rejected[:33] == base[:33] and spare_rejected[-1]["use"] == "rejected"
 
 
+def test_an_extra_key_of_a_candidate_record_changes_no_drawn_value():
+    found = many(40)
+    extra = [{**record, "seed": 999, "id": "zz", "kind": "clean", "batch": 3, "safety": True, "more": 1} for record in found]
+    assert draw.assign(extra, SEED) == draw.assign(found, SEED)
+
+
+def test_a_spare_rejected_before_the_line_whose_slot_it_would_fill_is_refused():
+    found = many(40)
+    base = draw.assign(found, SEED)
+    lines = [reject(base[5]), reject(base[33])]  # the append order: the slot holder, then its replacement
+    assert key(draw.assign(found, SEED, lines)[5]) == key(base[34])
+    with pytest.raises(draw.DrawError, match="stands before"):
+        draw.assign(found, SEED, lines[::-1])
+
+
 # name: the candidates and the rejections of a draw that fails
 FAILS = {
     "a rejection of an unknown key": (many(40), [reject(candidate("pkg-99"))]),
