@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan01SessionRea-20261226-144111
++slug: TASK-WF-plan01SessionRea-20261226-144837
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -112,7 +112,7 @@
+ 
+ `record_path` is the target the write names, resolved so that two packages are told apart. A target that starts with `/` is used as written. A target that starts with `$NAME/` or `${NAME}/` (quotes ignored) is resolved when the same command holds an assignment `NAME=<value>` before it whose value has no `$` and no backquote; the value replaces the variable. A relative target, also after such a replacement, is joined to the record's `cwd`, unless the command holds a `cd` before the write, in which case it is not resolved. A target that cannot be resolved gives `record_path` equal to the string `unknown`. Measured on this repository's session files: of 1487 writes through a variable, 1485 set the variable in the same command; about 300 writes use a relative path.
+ 
+-`starts_client` is true when a `Bash` command starts another model client. `CLIENT_START_PATTERNS` is a short list of regular expressions tried on each part of the command (the command is split at `;`, `&&`, `||`, `|` and line ends): the word `claude` followed in the same part by `-p` or `--print` as a separate word; the word `codex` followed by `exec`; the word `superclaude` followed by any number of words and then `run` as a separate word (N4; the repository's own runner starts the client from Python, `src/superclaude/cli/pipeline/process.py` lines 141 to 142); and `curl` with an address that holds `/v1/messages`, `/v1/chat/completions` or `/v1/responses`. `claude --version`, `claude mcp list` and a file path that holds the word `claude` do not match. The command text itself is never returned.
++`starts_client` is true when a `Bash` command starts another model client. `CLIENT_START_PATTERNS` is a short list of regular expressions tried on each part of the command (the command is split at `;`, `&&`, `||`, `|` and line ends): the word `claude` followed in the same part by `-p` or `--print` as a separate word; the word `codex` followed by `exec`; the word `superclaude` followed by any number of words that do not start with `-` (F1) and then `run` as a separate word (N4; the repository's own runner starts the client from Python, `src/superclaude/cli/pipeline/process.py` lines 141 to 142); and `curl` with an address that holds `/v1/messages`, `/v1/chat/completions` or `/v1/responses`. `claude --version`, `claude mcp list` and a file path that holds the word `claude` do not match. The command text itself is never returned.
+ 
+ `merge_calls(lists)` joins the call lists of several files and drops repeats: a `tool_use_id` that appears in more than one file counts once (the copy with a result other than `none` is kept, else the first).
+ 
+@@ -125,7 +125,7 @@
+ - An `Edit` call whose `old_string` holds `T1: start sha=` and whose `new_string` holds that same line plus `T1: complete verdict=` gives `record_lines == [("1", "complete")]`; an `Edit` whose `new_string` drops a record line of `old_string` has `removes_lines` true.
+ - A `Write` call on `progress.md` has `whole_file` true and lists every record line of its content.
+ - A call with an error result has `result == "error"`; a call with no result line has `result == "none"`; a file whose request copy (`api-request-blob`) repeats a tool call returns that call once; `merge_calls` returns one call for a `tool_use_id` present in two files.
+-- `starts_client` is true for `claude -p`, `codex exec`, `superclaude reflect run`, `superclaude review decide eval run` (N4) and a `curl` to an address holding `/v1/messages`, and false for `claude --version`, `claude mcp list` and a command that only names a file path holding the word `claude`.
++- `starts_client` is true for `claude -p`, `codex exec`, `superclaude reflect run`, `superclaude review decide eval run` (N4) and a `curl` to an address holding `/v1/messages`, and false for `claude --version`, `claude mcp list`, `superclaude evidence capture --kind pytest --out X --owner Y -- uv run pytest` (F1) and a command that only names a file path holding the word `claude`.
+ - No returned value holds the marker string, although the built calls and results carry it.
+ 
+ ## Task 5: Find helper files at any depth and export one row per helper call
