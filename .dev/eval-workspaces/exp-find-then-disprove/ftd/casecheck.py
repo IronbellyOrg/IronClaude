@@ -145,8 +145,14 @@ def line_forms(line):
     return line, line[1:]
 
 
+# The experiment's own pattern: a name that says secret, then an assignment of 16 or more value characters.
+_NAMES = "password|passwd|pwd|passphrase|secret|token|api_key|api-key|apikey"
+_ASSIGNED = re.compile(rf"""(?i)(?:{_NAMES})[A-Za-z0-9_-]*["']?[ \t]*[:=][ \t]*["']?[A-Za-z0-9/+=_-]{{16,}}""")
+
+
 def is_secret(text):
-    return bool(_KEY_OPEN.search(text)) or any(pattern.search(text) for _, pattern, _ in _PATTERNS)
+    found = bool(_KEY_OPEN.search(text)) or any(pattern.search(text) for _, pattern, _ in _PATTERNS)
+    return found or bool(_ASSIGNED.search(text))
 
 
 def secret_lines(text):

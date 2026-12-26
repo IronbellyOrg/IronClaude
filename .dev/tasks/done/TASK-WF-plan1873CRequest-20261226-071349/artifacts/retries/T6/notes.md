@@ -1,0 +1,3 @@
+ead221f2f9ee528180c67f4e0d00ba6f92becb3a
+A2 r2-1 F2.1 note ./artifacts/t6-make-test.md:2 ac=T6.AC10 n,n,n,n family=attempt2-record-names: the three file names the criterion gives hold attempt 1 (`make test` exit 2); attempt 2 is saved under the `-2` names. The pull request text names the three `-2` records as the passing ones and `t6-make-test.md` as the failed first run. Recorded, not edited.
+A2 r2-1 F2.2 minor ./artifacts/raw-records.md:22 ac=T6.AC10 n,n,n,n family=raw-records-not-updated: raw-records.md describes only the second `make test` run and lists only the first lint and sync-check summaries; the two attempts and the `-2` lint and sync-check summaries are named in ./artifacts/t6-attempts.md. Recorded, not edited.

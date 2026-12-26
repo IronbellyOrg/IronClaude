@@ -227,8 +227,21 @@ def test_the_two_forms_of_a_line_are_the_line_and_the_line_without_its_first_cha
     assert casecheck.line_forms("+value") == ("+value", "value")
 
 
+ORDINARY = ("token = get_token(request)", "password = None", "api_key = settings.API_KEY")
+ORDINARY += ("secret_lines = casecheck.secret_lines(text)",)
+
+
+def test_the_scan_takes_the_five_shapes_and_leaves_ordinary_lines():
+    value = sample.long_value()
+    taken = [casecheck.is_secret(shape.replace("VALUE", value)) for shape in sample.SHAPES.values()]
+    left = [casecheck.is_secret(line) for line in ORDINARY]
+    short = casecheck.is_secret(sample.SHAPES["bare assignment"].replace("VALUE", value[:15]))
+    assert (taken, left, short) == ([True] * 5, [False] * 4, False)
+
+
 def test_no_file_of_this_change_holds_text_a_secret_pattern_matches():
-    files = [p for d in ("ftd", "tests") for p in (FOLDER / d).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    files = [p for d in ("ftd", "tests", "draw") for p in (FOLDER / d).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    files += [*FOLDER.glob("*.py"), *(FOLDER / name for name in ("README.md", "TRIMMING.md") if (FOLDER / name).is_file())]
     assert len(files) > 8
     assert {p.name: n for p in files if (n := casecheck.secret_lines(p.read_text(encoding="utf-8")))} == {}
 

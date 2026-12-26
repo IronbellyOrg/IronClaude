@@ -64,6 +64,7 @@ def test_write_read_write_is_byte_identical(tmp_path, records):
     assert first.read_bytes() == second.read_bytes()
 
 
-def test_the_table_holds_exactly_the_five_formats():
+def test_the_table_holds_exactly_the_five_formats_and_the_three_working_file_formats():
     five = {"ftd-case-list/1", "ftd-finding/1", "ftd-repeat-row/1", "ftd-label/1", "ftd-check/1"}
-    assert set(formats.FORMATS) == five
+    three = {"ftd-candidate/1", "ftd-rejection/1", "ftd-draw/1"}
+    assert set(formats.FORMATS) == five | three

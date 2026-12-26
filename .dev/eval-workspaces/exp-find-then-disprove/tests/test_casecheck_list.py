@@ -208,6 +208,37 @@ def test_secret_sentence_names_the_list_and_the_line(small):
     assert found.sentence.startswith("case-list.jsonl line 3 ")
 
 
+def shape_in_task(root, records, line):
+    (root / "scored" / "c02" / "task.md").write_text(sample.TASK + line + "\n")
+    return "task.md line 7 "
+
+
+def shape_in_diff(root, records, line):
+    (root / "scored" / "c02" / "change.diff").write_text(sample.DIFF.replace("+TWO", "+" + line))
+    return "change.diff line 7 "
+
+
+def shape_in_note(root, records, line):
+    records[-1]["note"] = line
+    return "case-list.jsonl line 6 "
+
+
+PLACES = {"task.md": shape_in_task, "an added line of change.diff": shape_in_diff, "the note of its record": shape_in_note}
+SHAPE_ROWS = [pytest.param(shape, place, id=f"{name} in {place}") for name, shape in sample.SHAPES.items() for place in PLACES]
+
+
+@pytest.mark.parametrize("shape, place", SHAPE_ROWS)
+def test_each_secret_shape_is_refused_in_each_place(small, shape, place):
+    root, records = small
+    value = sample.long_value()  # built here: never a parameter, so a failing run prints no value
+    start = PLACES[place](root, records, shape.replace("VALUE", value))
+    sample.refresh(root, records[-1])
+    found = run(root, records)
+    leak = any(value[at : at + 7] in refusal.sentence for refusal in found for at in range(len(value) - 6))
+    result = [refusal.code for refusal in found], [refusal.sentence.startswith(start) for refusal in found], leak
+    assert result == (["secret"], [True], False)
+
+
 def test_no_part_of_an_unchecked_id_is_returned(small):
     root, records = small
     value = sample.secret_value()
