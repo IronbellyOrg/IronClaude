@@ -143,6 +143,8 @@ export TAVILY_API_KEY="your-api-key-here"
 export MORPH_API_KEY="your-api-key-here"
 ```
 
+On Windows use `set TAVILY_API_KEY=your-api-key-here` in cmd.exe or `$env:TAVILY_API_KEY = "your-api-key-here"` in PowerShell; the installer prints these two forms there.
+
 - The installer never asks for a key and never stores one. The registration holds the text `${TAVILY_API_KEY}` (or `${MORPH_API_KEY}`), not the key.
 - Keep the variable exported wherever Claude Code starts, for example in your shell's start-up file. Claude Code reads the variable when it starts the server.
 - When the variable is not set, a server that is not already registered and up to date is not registered, an older registration of it is kept, and the command ends with exit code 1. A dry run only reports this. The other servers you selected are still installed.

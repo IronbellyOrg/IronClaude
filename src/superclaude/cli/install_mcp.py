@@ -37,7 +37,8 @@ AIRIS_GATEWAY = {
 # Docs/YAML keep the literal `tavily-mcp@0.2.22`, guarded by test_tavily_version_single_pin.
 TAVILY_MCP_VERSION = "0.2.22"
 
-# Claude Code 2.1.358 fills in a `${NAME}` value of a user-scope server's env when it starts it.
+# Observed with Claude Code 2.1.358 for the user, local and project scopes: a server whose
+# stored env holds `${NAME}` is started with the value of NAME (the literal text when NAME is unset).
 ENV_REFERENCE_PROVEN = True
 
 # Individual MCP Server Registry (legacy, for users who prefer individual servers)
@@ -725,7 +726,14 @@ def _missing_key_text(api_key_env: str, older: bool) -> Optional[str]:
     if os.environ.get(api_key_env):
         return None
     state = "kept the existing older registration" if older else "not installed"
-    return f'{state}: {api_key_env} is not set\nexport {api_key_env}="<your key>"'
+    if platform.system() == "Windows":  # neither Windows shell knows `export`
+        hint = (
+            f"cmd.exe:    set {api_key_env}=<your key>\n"
+            f'PowerShell: $env:{api_key_env} = "<your key>"'
+        )
+    else:
+        hint = f'export {api_key_env}="<your key>"'
+    return f"{state}: {api_key_env} is not set\n{hint}"
 
 
 def _echo_missing_key(text: str, dry_run: bool) -> None:
@@ -733,7 +741,7 @@ def _echo_missing_key(text: str, dry_run: bool) -> None:
     prefix = "[DRY RUN] A real run would report: " if dry_run else "❌ "
     click.echo(f"   {prefix}{first}", err=not dry_run)
     if rest:
-        click.echo(rest, err=not dry_run)  # the `export` line starts at column 0
+        click.echo(rest, err=not dry_run)  # the hint lines start at column 0
 
 
 def _old_key_state(

@@ -305,6 +305,21 @@ def test_unset_variable_registers_nothing(keyed, capsys, name, var):
 
 
 @pytest.mark.parametrize("name,var", KEYED)
+def test_unset_variable_hint_on_windows_names_no_export(
+    keyed, capsys, monkeypatch, name, var
+):
+    monkeypatch.setattr(install_mcp.platform, "system", lambda: "Windows")
+
+    assert install(name) is False
+
+    lines = "".join(capsys.readouterr()).splitlines()
+    assert changes(keyed) == []
+    assert not any("export" in line for line in lines)
+    assert f"cmd.exe:    set {var}=<your key>" in lines
+    assert f'PowerShell: $env:{var} = "<your key>"' in lines
+
+
+@pytest.mark.parametrize("name,var", KEYED)
 @pytest.mark.parametrize("value", [None, ""], ids=["unset", "empty"])
 def test_unset_variable_keeps_the_existing_server(
     keyed, capsys, monkeypatch, name, var, value
