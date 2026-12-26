@@ -1,0 +1,38 @@
+{
+  "run_id": "231000Z-9d754db8",
+  "started_at": "2026-12-25T23:10:00Z",
+  "finished_at": "2026-12-25T23:10:00Z",
+  "duration_sec": 0.002038568025454879,
+  "suite": "/home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/suites/real.yaml",
+  "manifest_version": "1.0",
+  "parallel": 8,
+  "counts": {
+    "manifest_n": 17,
+    "expanded_n_prime": 1,
+    "kept_k": 0,
+    "skipped_s": 1,
+    "kept_plus_skipped_equals_n_prime": true
+  },
+  "totals": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 1,
+    "errored": 0,
+    "interrupted": 0,
+    "timeout": 0
+  },
+  "evals": [
+    {
+      "eval_id": "E1",
+      "title": "auggie-first sticky lifecycle — set then clear",
+      "status": "SKIPPED",
+      "duration_sec": 0.0,
+      "expects": [],
+      "skip_reason": "not run: no executor is connected to eval run; this result is not authoritative",
+      "skip_flag_triggered": null,
+      "artifacts": {},
+      "error_class": null
+    }
+  ],
+  "artifacts": {}
+}

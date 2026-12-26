@@ -3,6 +3,7 @@
 **Owner:** RyanW
 **Task:** T06.11 (Phase 6, Roadmap R-113, Deliverable D-0114)
 **Status:** B1 (NameError) closed at PR #66 (`dce3c3cb`); B2 (ptytest vendoring SOFT-SKIP) remains the only open blocker. All 4 commands now resolve their pre-existing-NameError gate; full attestation still pends on B2. See [§5 Known blockers](#5-known-blockers).
+**Status update (2026-12-25, issue 1763 part 01):** B2 is no longer the only open blocker. Command 4 now has a second condition, at least one evaluation with status PASS, and that condition is **not met** until a real executor is connected to `eval run` (blocker B3 in §5). Full attestation pends on B2 and B3.
 
 This document defines the **canonical validation command sequence** that an operator (or CI) must execute to demonstrate the cliEval v1 harness is healthy on a clean dev machine. It is the basis of the OPS-005 release checklist (T06.13) and is consumed by the M6 exit-gate checkpoint (T06.16).
 
@@ -10,14 +11,14 @@ This document defines the **canonical validation command sequence** that an oper
 
 ## 1. Contract
 
-OPS-004 fixes the **order, surface, and exit-code expectation** of four commands. Every release candidate MUST execute all four in sequence and produce **exit 0** on each. Any non-zero exit halts the release until the offending command is fixed or its evidence is explicitly waived in `decisions.md`.
+OPS-004 fixes the **order, surface, and exit-code expectation** of four commands. Every release candidate MUST execute all four in sequence and produce **exit 0** on each. For command 4, exit code 0 alone is not enough: the `summary.json` of its run MUST also hold at least one evaluation with status PASS, not only exit code 0 (a run in which nothing ran also exits 0). Any non-zero exit halts the release until the offending command is fixed or its evidence is explicitly waived in `decisions.md`.
 
 | # | Command | Purpose | Tier | Expected exit |
 |---|---------|---------|------|---------------|
 | 1 | `uv run pytest tests/cli/eval/test_describe.py tests/cli/eval/test_doctor.py -v` | Targeted smoke — exercises the read-only surface of the eval CLI (describe + doctor) | Smoke | **0** |
 | 2 | `make verify-sync` | Source-of-truth gate — confirms `src/superclaude/{skills,agents,commands,hooks}/` is in sync with `.claude/` dev copies | Source-of-truth | **0** |
 | 3 | `uv run superclaude eval doctor` | Capability gate — confirms HARD capabilities present, SOFT-SKIPs identified | Capability | **0** |
-| 4 | `uv run superclaude eval run --suite real --eval E1` | End-to-end smoke — drives a single PTY-isolated eval (E1: auggie-first sticky-cleared lifecycle) | End-to-end | **0** (B1 NameError gate cleared at PR #66; full exit 0 still pends on B2 ptytest vendoring) |
+| 4 | `uv run superclaude eval run --suite real --eval E1` | End-to-end smoke — drives a single PTY-isolated eval (E1: auggie-first sticky-cleared lifecycle) | End-to-end | **0** and at least one evaluation with status PASS in `summary.json`, not only exit code 0. **Not met today**, and not until a real executor exists (B3): the run exits 0 with every row SKIPPED. (B1 NameError gate cleared at PR #66; B2 ptytest vendoring also still open) |
 
 **Why these four:** the sequence walks the harness inside-out — tests → sync → capabilities → live invocation. A failure on any step localises the regression band:
 
@@ -96,13 +97,15 @@ uv run superclaude eval doctor
 uv run superclaude eval run --suite real --eval E1
 ```
 
-**Purpose:** End-to-end smoke. Drives E1 (auggie-first sticky-cleared lifecycle, `suites/real.yaml` row 1) through the orchestrator + HomeIsolation + PTY driver + assertion engine in a single ephemeral HOME.
+**Purpose:** End-to-end smoke. Drives E1 (auggie-first sticky-cleared lifecycle, `suites/real.yaml` row 1) through the orchestrator + HomeIsolation + PTY driver + assertion engine in a single ephemeral HOME. The command is satisfied only when it exits 0 **and** the `summary.json` of the run holds at least one evaluation with status PASS; exit code 0 alone does not show that E1 ran.
 
 **Evidence:** [`evidence/T06.11/04-eval-run-E1.log`](../../.dev/releases/current/cliEval/evidence/T06.11/04-eval-run-E1.log)
 **Observed result (2026-05-20):** **NameError: `_new_run_id` is not defined**, EXIT_CODE=1 ❌ (stale — B1 closed at PR #66 / `dce3c3cb`)
 **Observed result (2026-05-22 post-PR #66):** B1 NameError gate **cleared** — the previously-missing `_new_run_id` and `_default_output_dir` helpers now live at `src/superclaude/cli/eval/commands.py:1326` and `:1339` respectively. Re-run produces either a structured PASS, FAIL, or `SKIPPED` outcome depending on the B2 (ptytest vendoring) state — no more NameError. Capture fresh evidence to `04-eval-run-E1.log` and replace the 2026-05-20 line above.
+**Observed result (2026-12-25, issue 1763 part 01):** EXIT_CODE=0, nothing on stdout, and on stderr the one line `eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.` The `summary.json` of the run holds one row: E1, status `SKIPPED`, `skip_reason` `not run: no executor is connected to eval run; this result is not authoritative`; totals 0 passed, 1 skipped. No temporary HOME was made. **Nothing passed, so command 4 is not met** ❌ (run with an empty temporary HOME and `--output-dir` under `/tmp/eval-runs/`).
 
 **Status:** B1 RESOLVED; B2 remains the only open follow-up — see [§5 Known blockers](#5-known-blockers).
+**Status (2026-12-25):** command 4 is **not met**, today and until a real executor exists. While no executor is connected to `eval run`, the run exits 0 and every row is SKIPPED with the reason `not run: no executor is connected to eval run; this result is not authoritative`; the condition "at least one evaluation with status PASS" fails. Open: B2 and B3.
 
 ---
 
@@ -125,7 +128,7 @@ Each command is **idempotent** — re-running on a clean tree produces identical
 |-------------|----------|
 | `docs/eval/validation-commands.md` documents the 4 validation commands in order. | This file — §1 contract table and §2 per-command details. |
 | Each command's evidence path is linked under `TASKLIST_ROOT/evidence/T06.11/`. | §2.1 / §2.2 / §2.3 / §2.4 — direct relative links. |
-| All 4 commands exit 0 on the current tree. | **B1 (NameError) closed at PR #66 (`dce3c3cb`); B2 (ptytest vendoring) remains the only open blocker.** Commands 1–3 attest GREEN. Command 4 (§2.4) no longer raises NameError but full exit-0 attestation still pends on B2. Partial attestation continues under `Fallback Allowed: Yes` on T06.11 phase metadata until B2 closes. |
+| All 4 commands exit 0 on the current tree. | **B1 (NameError) closed at PR #66 (`dce3c3cb`); B2 (ptytest vendoring) remains the only open blocker.** Commands 1–3 attest GREEN. Command 4 (§2.4) no longer raises NameError but full exit-0 attestation still pends on B2. Partial attestation continues under `Fallback Allowed: Yes` on T06.11 phase metadata until B2 closes. **Update 2026-12-25:** command 4 does exit 0 on the current tree, but exit code 0 alone no longer satisfies it: it also needs at least one evaluation with status PASS, and today every row is SKIPPED (not run). This row stays partial until B2 and B3 close. |
 | `TASKLIST_ROOT/artifacts/D-0114/spec.md` records the command sequence. | [`.dev/releases/current/cliEval/artifacts/D-0114/spec.md`](../../.dev/releases/current/cliEval/artifacts/D-0114/spec.md). |
 
 ---
@@ -146,7 +149,7 @@ uv run python -c "from superclaude.cli.eval.commands import _new_run_id, _defaul
 # → helpers exist: True True
 ```
 
-**T06.11-FU01 is RESOLVED.** The remaining gate on full attestation is B2 (ptytest vendoring SOFT-SKIP); see B2 below.
+**T06.11-FU01 is RESOLVED.** The remaining gate on full attestation is B2 (ptytest vendoring SOFT-SKIP); see B2 below. Since 2026-12-25 a second gate remains as well: a real executor (B3 below).
 
 **Historical note (pre-PR #66):** Command 4 exited with `NameError: name '_new_run_id' is not defined` at `commands.py:1467`; `_default_output_dir` was likewise undefined. The cliEval Phase 5+6 remediation (TASK-RF-20260522-153212) confirmed the helpers were present and added the missing infrastructure (canonical exit-code module, `orchestrator.allocate_session_id`, etc.) on top.
 
@@ -156,13 +159,21 @@ uv run python -c "from superclaude.cli.eval.commands import _new_run_id, _defaul
 
 **Root cause:** The ptytest vendoring (D-1 / R5 ADR) was scheduled for M2 but the `cli/eval/pty/` package has not been populated yet. The directory `src/superclaude/cli/eval/pty/` exists but lacks `__init__.py`.
 
-**Impact on OPS-004:** Command 4 will still fail or degrade even after B1 is closed, because `suites/real.yaml` E1 declares PTY-driven semantics (`no_pty: skip` on every eval row). Without vendored ptytest, the PTY driver cannot drive a real Claude Code subprocess and the eval will short-circuit to SKIPPED rather than PASS.
+**Impact on OPS-004:** Command 4 will still fail or degrade even after B1 is closed, because `suites/real.yaml` E1 declares PTY-driven semantics (`no_pty: skip` on every eval row). Without vendored ptytest, the PTY driver cannot drive a real Claude Code subprocess and the eval will short-circuit to SKIPPED rather than PASS. Since 2026-12-25 that outcome is explicit: command 4 exits 0 with E1 reported as SKIPPED (not run), which does not satisfy command 4, because it needs at least one evaluation with status PASS.
 
-**Recommended follow-up:** Closure of B1 alone is insufficient. The full OPS-004 attestation requires both B1 (helpers) and B2 (vendoring). Track B2 as **T06.11-FU02 — Land M2 ptytest vendoring under `cli/eval/pty/`**, blocking on the original M2 plan owner.
+**Recommended follow-up:** Closure of B1 alone is insufficient. The full OPS-004 attestation requires both B1 (helpers) and B2 (vendoring). Track B2 as **T06.11-FU02 — Land M2 ptytest vendoring under `cli/eval/pty/`**, blocking on the original M2 plan owner. **Update 2026-12-25:** B1 and B2 together are not sufficient either; a real executor (B3) is needed too.
+
+### B3 — no executor is connected to `eval run` (recorded 2026-12-25, issue 1763 part 01)
+
+**Symptom:** `eval run` prints the `_NullLifecycleExecutor` WARNING on stderr, exits 0, and reports every evaluation that `--no-pty` did not skip as `SKIPPED` with the reason `not run: no executor is connected to eval run; this result is not authoritative`.
+
+**Root cause:** `eval run` is wired to a stand-in executor only; no real executor exists yet. Until issue 1763 part 01 such a run reported every evaluation as PASS although nothing ran.
+
+**Impact on OPS-004:** Command 4 cannot be met: its run holds no evaluation with status PASS. See `docs/eval/runtime.md`, section "`_NullLifecycleExecutor` stderr WARNING".
 
 ### Closure path
 
-Once B1 + B2 are closed, re-execute command 4 and replace `04-eval-run-E1.log` with the passing capture; flip the AC §4 row "All 4 commands exit 0" from partial to PASS; update `decisions.md` SC1 / OPS-004 entries to status `resolved`.
+Once B1 + B2 are closed, re-execute command 4 and replace `04-eval-run-E1.log` with the passing capture; flip the AC §4 row "All 4 commands exit 0" from partial to PASS; update `decisions.md` SC1 / OPS-004 entries to status `resolved`. **Update 2026-12-25:** B3 must be closed as well, and the capture is passing only when command 4 exits 0 **and** its `summary.json` holds at least one evaluation with status PASS.
 
 ---
 
@@ -175,6 +186,7 @@ To re-execute the full sequence on a clean checkout:
 make dev
 
 # Commands 1-4 (run in order; halt on first non-zero)
+# Command 4 also needs at least one evaluation with status PASS in its summary.json; exit 0 alone is not enough.
 uv run pytest tests/cli/eval/test_describe.py tests/cli/eval/test_doctor.py -v
 make verify-sync
 uv run superclaude eval doctor

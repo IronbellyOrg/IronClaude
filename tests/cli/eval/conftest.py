@@ -20,6 +20,7 @@ import shutil
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -44,6 +45,49 @@ def allowlisted_output_dir() -> Path:
         yield root
     finally:
         shutil.rmtree(root, ignore_errors=True)
+
+
+@pytest.fixture
+def clean_claude_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Redirect ``Path.home()`` to ``tmp_path`` so the coverage gate is empty.
+
+    The FR-G5 coverage gate inside :func:`eval_run` reads
+    ``~/.claude/settings.json`` BEFORE worker dispatch. On a dev host with
+    matchers like ``mcp__auggie__.*`` the gate would fail because the
+    ``real`` suite's E1 has no inputs yet (T05.02 is deferred), so no
+    eval covers any matcher. Pointing ``$HOME`` at an empty directory
+    makes the gate treat the matcher set as empty, which always passes.
+    """
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    return tmp_path
+
+
+@pytest.fixture
+def inject_executor(
+    clean_claude_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[[Callable[[], Any]], None]:
+    """Return a function that makes ``eval run`` use a test's own executor.
+
+    Call it with a callable that builds an executor (an object with the
+    ``spawn``, ``inject`` and ``observe`` methods of ``LifecycleExecutor``).
+    It replaces ``commands._resolve_executor_factory`` so that ``eval run``
+    builds a new executor from that callable for every evaluation. The
+    factory is untagged on purpose: it does not carry
+    ``produces_null_executor``, so ``eval run`` treats it as a connected
+    executor. Requesting ``clean_claude_home`` shields every user of this
+    fixture from the developer's own settings file.
+    """
+
+    def install(build_executor: Callable[[], Any]) -> None:
+        def factory(**_kwargs: Any) -> Any:
+            return build_executor()
+
+        monkeypatch.setattr(
+            "superclaude.cli.eval.commands._resolve_executor_factory",
+            lambda: factory,
+        )
+
+    return install
 
 
 def _scratch_snapshot(root: Path = DEFAULT_SCRATCH_ROOT) -> set[str]:
