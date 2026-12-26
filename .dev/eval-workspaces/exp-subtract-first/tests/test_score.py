@@ -657,6 +657,16 @@ def test_score_command_names_the_unmet_lines_and_no_stop_when_every_pair_is_in(t
     assert "stop:" not in out and "Pass lines not met: size, line_cut." in out and last(out) == "FAIL"
 
 
+@pytest.mark.parametrize("mark", ["\u2028", "\u2029", "\u0085"])
+def test_result_line_with_a_unicode_line_separator_in_a_text_is_read_as_one_line(tmp_path, capsys, mark):
+    lines = pairs_of(24)
+    lines[0]["reason"] = f"first{mark}second"  # valid JSON when written unescaped; only the newline ends a record
+    folder(tmp_path, lines, text="".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines))
+    assert run.loaded(tmp_path)[1] == lines
+    assert run.verdict(tmp_path) == 0 and last(capsys.readouterr().out) == "PASS"
+    assert run.write_report(tmp_path) == 0
+
+
 def test_chances_command_refuses_scenario_values_too_large_to_simulate(tmp_path, capsys):
     plan_file(tmp_path, {**PLAN, "scenarios": {**SCENARIOS, "token_spread": 10 ** 400}})
     assert run.chances(tmp_path, runs=5) == 2

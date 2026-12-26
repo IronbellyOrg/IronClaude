@@ -184,7 +184,8 @@ def scored(command):
 def loaded(folder: Path) -> tuple[dict, list, dict]:
     """The plan values, the result lines and the case file of the experiment folder."""
     plan, path, lines = score.plan_values(folder / "PLAN.md"), folder / "results.jsonl", []
-    for n, text in enumerate(path.read_text().splitlines(), 1):
+    # only the newline ends a record: splitlines() would also cut at U+2028, U+2029 and U+0085 inside a text
+    for n, text in enumerate(path.read_text().split("\n"), 1):
         try:
             lines += [json.loads(text)] if text.strip() else []
         except ValueError as err:
