@@ -1,0 +1,3 @@
+54989309a2e23854deb6fa78ef11c057240bd751
+A1 r1-1 F1.2 minor .dev/eval-workspaces/exp-finding-followups/score.py:67 ac=T7.AC2 n,n,n,n The code follows the plan (a group is recorded only through a put-off row of the group's own stage), but no test holds it to that. In a temporary copy, removing the put-off condition, or removing the own-stage condition, left all 25 tests of test_score.py passing.
+A1 r1-1 F1.3 minor .dev/eval-workspaces/exp-finding-followups/score.py:94 ac=T7.AC4 n,n,n,n The count of controls called real is correct (both readers), but no test has a control with one yes and one no on real. In a temporary copy, changing all to any on this line left all 25 tests of test_score.py passing.
