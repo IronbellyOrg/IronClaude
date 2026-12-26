@@ -1,0 +1,7 @@
+src/superclaude/commands/explain.md	104	ruled out: a rule that refuses the interactive format when no person is present; neither this line nor any other line of the file shows a question or a set of decisions
+src/superclaude/commands/pr-submit.md	58	P-33
+src/superclaude/core/RESEARCH_CONFIG.md	19	P-31	review of Task 2
+src/superclaude/core/RESEARCH_CONFIG.md	20	P-31	review of Task 2
+src/superclaude/modes/MODE_Business_Panel.md	99	P-32	review of Task 2
+src/superclaude/commands/cleanup.md	22	ruled out: the usage line that only lists the flag; what the flag adds is described in entry P-7
+src/superclaude/commands/cleanup.md	86	ruled out: a usage example that only shows the flag; what the flag adds is described in entry P-7

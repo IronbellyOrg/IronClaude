@@ -1,0 +1,81 @@
+src/superclaude/commands/adversarial.md	68	P-1
+src/superclaude/commands/adversarial.md	100	ruled out: a usage example that only shows the flag; the pause it switches on is entry P-1 (line 68)
+src/superclaude/commands/adversarial.md	136	ruled out: a usage example that only shows the flag; the pause it switches on is entry P-1 (line 68)
+src/superclaude/commands/adversarial.md	160	ruled out: a rule that refuses the flag when no person is present, so nothing is asked here
+src/superclaude/commands/adversarial.md	186	ruled out: a rule about what the command will not do (override a person's decisions); no question is put here
+src/superclaude/commands/agent.md	29	P-2
+src/superclaude/commands/agent.md	42	P-3
+src/superclaude/commands/auggie-review.md	54	P-4
+src/superclaude/commands/auggie-review.md	68	P-4
+src/superclaude/commands/auggie-review.md	156	P-4
+src/superclaude/commands/auggie-review.md	166	ruled out: a rule about what the command will not do (start the follow-up chain by itself); the confirmation it protects is entry P-4 (line 156)
+src/superclaude/commands/brainstorm.md	38	ruled out: the usage line that only lists the flag; the pause it switches on is entry P-5 (line 60)
+src/superclaude/commands/brainstorm.md	60	P-5
+src/superclaude/commands/brainstorm.md	155	ruled out: a rule that refuses the flag when no person is present, so nothing is asked here
+src/superclaude/commands/brainstorm.md	178	P-6
+src/superclaude/commands/business-panel.md	129	ruled out: a rule about what the command will not do (act on decisions without approval); the file names no step that asks
+src/superclaude/commands/cleanup.md	22	ruled out: the usage line that only lists the flag; the file does not say what the flag asks, and its approval stop is entry P-7
+src/superclaude/commands/cleanup.md	86	ruled out: a usage example that only shows the flag; the file does not say what the flag asks
+src/superclaude/commands/cleanup.md	105	ruled out: a rule that refuses the flag when no person is present, so nothing is asked here
+src/superclaude/commands/cleanup.md	133	P-7
+src/superclaude/commands/cleanup.md	142	P-7
+src/superclaude/commands/cleanup.md	143	P-7
+src/superclaude/commands/cleanup.md	144	P-7
+src/superclaude/commands/cli-eval.md	26	P-8
+src/superclaude/commands/cli-eval.md	27	P-9
+src/superclaude/commands/cli-eval.md	38	P-8
+src/superclaude/commands/cli-eval.md	52	P-8
+src/superclaude/commands/cli-eval.md	53	P-9
+src/superclaude/commands/cli-eval.md	85	ruled out: the rule for runs with no person present; it says the menu and the confirmation are not shown there, and those two stops are entries P-8 and P-9
+src/superclaude/commands/coordinator.md	43	P-10
+src/superclaude/commands/design.md	57	ruled out: a rule that says the run never asks the user because of the code index
+src/superclaude/commands/issue.md	19	P-11
+src/superclaude/commands/iteration-clickup.md	15	P-12
+src/superclaude/commands/iteration-clickup.md	30	P-12
+src/superclaude/commands/iteration-clickup.md	50	P-12
+src/superclaude/commands/iteration-plan.md	14	P-13
+src/superclaude/commands/iteration-plan.md	50	P-14
+src/superclaude/commands/iteration-plan.md	57	P-14
+src/superclaude/commands/iteration-plan.md	58	P-13
+src/superclaude/commands/pr-submit.md	58	ruled out: the line describes an option under which the question "fix these? y/n" is replaced and not asked; the question itself is a step of the skill the command hands over to
+src/superclaude/commands/recommend.md	48	P-15
+src/superclaude/commands/reflect.md	208	ruled out: an example inside a code block; the offer it shows is entry P-16 (line 302)
+src/superclaude/commands/reflect.md	223	ruled out: an example inside a code block; the offer it shows is entry P-16 (line 302)
+src/superclaude/commands/reflect.md	263	ruled out: the rule for runs with no person present; it says the yes or no prompt is not shown there
+src/superclaude/commands/reflect.md	302	P-16
+src/superclaude/commands/release-split.md	32	ruled out: a usage example that only shows the flag; the pause it switches on is entry P-17 (line 55)
+src/superclaude/commands/release-split.md	55	P-17
+src/superclaude/commands/release-split.md	79	ruled out: a usage example that only shows the flag; the pause it switches on is entry P-17 (line 55)
+src/superclaude/commands/release-split.md	117	ruled out: a rule that refuses the flag when no person is present, so nothing is asked here
+src/superclaude/commands/release-split.md	118	ruled out: the rule for runs with no person present; it says these questions are not put to a person there, and the questions themselves are steps of the skill the command hands over to
+src/superclaude/commands/release-testing.md	58	P-18
+src/superclaude/commands/release-testing.md	70	P-18
+src/superclaude/commands/spec-panel-stoprule.md	45	P-22
+src/superclaude/commands/spec-panel-stoprule.md	136	ruled out: the mode prints a list of teaching questions as its report; the step does not wait for an answer and puts no decision to the person
+src/superclaude/commands/spec-panel-stoprule.md	215	ruled out: the search term matched inside other words on a line about test cases; the line asks nothing
+src/superclaude/commands/spec-panel-stoprule.md	270	P-23
+src/superclaude/commands/spec-panel.md	36	P-19
+src/superclaude/commands/spec-panel.md	127	ruled out: the mode prints a list of teaching questions as its report; the step does not wait for an answer and puts no decision to the person
+src/superclaude/commands/spec-panel.md	206	ruled out: the search term matched inside other words on a line about test cases; the line asks nothing
+src/superclaude/commands/spec-panel.md	260	P-20
+src/superclaude/commands/spec-panel.md	261	P-21
+src/superclaude/commands/swarm-wizard.md	28	P-24
+src/superclaude/commands/swarm-wizard.md	29	P-24
+src/superclaude/commands/swarm-wizard.md	31	P-25
+src/superclaude/commands/swarm-wizard.md	84	P-26
+src/superclaude/commands/task.md	95	P-27
+src/superclaude/commands/task.md	173	ruled out: the rule for runs with no person present; it says these stops are not put to a person there, the confidence question is entry P-27 and the other stops are steps of the skill the command hands over to
+src/superclaude/commands/troubleshoot.md	33	P-28
+src/superclaude/commands/troubleshoot.md	54	P-29
+src/superclaude/commands/troubleshoot.md	71	P-29
+src/superclaude/commands/troubleshoot.md	79	P-29
+src/superclaude/commands/troubleshoot.md	176	ruled out: the rule for runs with no person present; it says the two questions are not put to a person there, and they are entries P-28 and P-29
+src/superclaude/commands/troubleshoot.md	192	P-29
+src/superclaude/commands/troubleshoot.md	197	ruled out: a rule about what the command will not do (change code without the flag and a confirmation); the confirmation it protects is entry P-29
+src/superclaude/commands/troubleshoot.md	209	P-29
+src/superclaude/commands/troubleshoot.md	214	P-29
+src/superclaude/commands/worktrees.md	19	P-30
+src/superclaude/commands/worktrees.md	23	P-30
+src/superclaude/commands/worktrees.md	42	P-30
+src/superclaude/commands/worktrees.md	79	P-30
+src/superclaude/commands/worktrees.md	86	ruled out: a rule about what the command will not do (let the coordinator act before the person's yes); the yes it protects is entry P-30
