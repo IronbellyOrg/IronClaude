@@ -391,11 +391,21 @@ def test_dry_run_names_the_missing_variable(keyed):
 
     from superclaude.cli.main import main
 
-    for get in (None, older_get("tavily")):
+    for get, state in (
+        (None, "not installed"),
+        (older_get("tavily"), "kept the existing older registration"),
+    ):
         keyed.get = get
         result = CliRunner().invoke(main, ["mcp", "-s", "tavily", "--dry-run"])
         assert result.exit_code == 0, result.output
-        assert "TAVILY_API_KEY is not set" in result.output
+        assert (
+            f"[DRY RUN] A real run would report: {state}: TAVILY_API_KEY is not set"
+            in result.output
+        )
+        # The preview must not also say the opposite of what a real run does.
+        assert "Would re-register" not in result.output
+        assert "Re-registering" not in result.output
+        assert "Would run" not in result.output
     assert changes(keyed) == []
 
 

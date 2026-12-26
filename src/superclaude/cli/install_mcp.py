@@ -1258,8 +1258,7 @@ def install_mcp_server(
                 missing_key = _missing_key_text(api_key_env, older=True)
                 if missing_key:
                     _echo_missing_key(missing_key, dry_run)
-                    if not dry_run:
-                        return False
+                    return dry_run  # a dry run has reported it; a real run fails
 
             # Drift (version/command change) or an unparseable registration -> re-register.
             registered_scope = _parse_mcp_get_scope(registered_output)
@@ -1311,8 +1310,7 @@ def install_mcp_server(
             missing_key = _missing_key_text(api_key_env, older=False)
             if missing_key:
                 _echo_missing_key(missing_key, dry_run)
-                if not dry_run:
-                    return False
+                return dry_run  # a dry run has reported it; a real run fails
         env_args = ["-e", f"{api_key_env}=${{{api_key_env}}}"]
 
     # Inject server-level DEFAULT_PARAMETERS as a repeatable -e pair (M1).

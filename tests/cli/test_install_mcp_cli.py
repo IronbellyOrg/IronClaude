@@ -234,6 +234,9 @@ def test_mcp_dry_run_api_key_and_binary_paths_never_prompt_or_mutate(
 
 
 def test_mcp_dry_run_stale_registration_does_not_remove(mcp_cli, monkeypatch):
+    # Changed on purpose (issue 1766, part 05): without the variable a real run keeps the
+    # older registration, so the preview says that and no longer says "re-register".
+    monkeypatch.setenv("TAVILY_API_KEY", "made-up-value-1")
     monkeypatch.setattr(mcp_cli.module, "check_mcp_server_installed", lambda name: True)
     monkeypatch.setattr(
         mcp_cli.module.click,
