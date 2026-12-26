@@ -1,0 +1,8 @@
+Implementer claims (not facts) about attempts 1 and 2 of task 4.
+1. Built: report() in score.py as one function that formats the output of pairs() and pass_rule() into Markdown, with small helpers (show, part, clean, table, run_row, five, wilson) and tests in tests/test_score.py.
+2. Why this approach: the report only reads what pairs() already checked, so it adds no checks of its own and formats values directly with str(), int(), float() and statistics.quantiles.
+3. Attempt 1 failed on four points: a seconds value of infinity crashed show(); a pair that is not both-accepted showed a dash for its cut; the win column was headed "B smaller"; cuts lacked fraction plus percentage in two places.
+4. The fix pass (attempt 2) closed these one by one: number() refuses non-finite values, show() catches overflow, part() prints fraction and percentage, the pair table shows the cut of every pair under the head "win".
+5. The repair closed the next one the same way: whole() and number() refuse values from 2**53 up (TOO_LARGE), so sums and quartiles cannot overflow.
+6. What every attempt shares: each crash was closed at the one site a reviewer named, by narrowing an input check or guarding one formatter. No attempt made report() safe as a whole for values pairs() never checks (the fields of superseded lines), so the next review found one more such site (str() of a whole number above the digit limit in clean()).
+7. Believed met: T4.AC1 to T4.AC13 by the tests named in review-2.md; the three reviews marked all 13 met each time. The open blocker is on the task text "for every input that pairs accepts ... it returns a text", not on an acceptance criterion.

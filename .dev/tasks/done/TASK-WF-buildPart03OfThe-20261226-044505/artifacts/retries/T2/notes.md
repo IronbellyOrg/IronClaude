@@ -1,0 +1,3 @@
+2d109e5533e02fc79999cf8557c807e2572c57e7
+A1 r1-1 F1.1 minor .dev/eval-workspaces/exp-subtract-first/score.py:186 ac=scope n,n,n,n When all 24 pairs are in and the size line fails, the reason reads "even in the best case for the pairs not yet run to the end" although none remain, and it does not name the failed line. The verdict is the same. Proposed fix: use the stop sentence only while pairs are open.
+A1 r1-1 F1.2 minor .dev/eval-workspaces/exp-subtract-first/tests/test_score.py:19 ac=scope n,n,n,n Every made-up valid line puts all its tokens under input, so code that added up only that kind would still pass the tests. The current code is correct. Proposed fix: one token-line case where the difference sits in cache_read or output.
