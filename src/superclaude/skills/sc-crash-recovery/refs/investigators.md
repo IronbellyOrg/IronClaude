@@ -125,7 +125,7 @@ Otherwise run these commands (read-only, no modifications):
 - git -C <PROJECT_PATH> stash list
 - git -C <PROJECT_PATH> branch --show-current
 
-Pass `-c core.fsmonitor=false` to every git command you run. In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
+Pass `-c core.fsmonitor=false` to every git command you run. Set `GIT_NO_LAZY_FETCH=1` and `GIT_OPTIONAL_LOCKS=0` in the environment of every git command you run, and pass `-c core.hooksPath=/dev/null -c diff.autoRefreshIndex=false` to each. In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
 
 Return:
 - current branch

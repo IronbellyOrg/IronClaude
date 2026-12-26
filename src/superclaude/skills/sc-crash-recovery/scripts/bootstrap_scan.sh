@@ -10,6 +10,10 @@
 set -euo pipefail
 # In a language locale such as en_US.UTF-8, [0-9] also matches full-width and superscript digits.
 export LC_ALL=C
+# For every git call below. A partial copy of a repository fetches a missing object on
+# demand, and its remote can name a program: fetch nothing. git status rewrites its index
+# when a file was only touched and then runs the hook post-index-change: write nothing.
+export GIT_NO_LAZY_FETCH=1 GIT_OPTIONAL_LOCKS=0
 
 # JSON for NUL-ended strings on stdin: a list of strings, or with key names as arguments
 # a list of objects, one per group of fields. -I: no code is loaded from the project folder.
@@ -174,9 +178,12 @@ recent_sessions() {
 }
 
 # Git state, if repo. Every git call turns core.fsmonitor off: that setting names a program
-# that git status would run. The counts cover the scanned folder only (-- .).
+# that git status would run. No hook is run (core.hooksPath), and git diff does not rewrite
+# the index (diff.autoRefreshIndex; GIT_OPTIONAL_LOCKS above does not stop that one).
+# The counts cover the scanned folder only (-- .).
 git_state() {
-  local g=(git -c core.fsmonitor=false -C "$ABS_PROJECT")
+  local g=(git -c core.fsmonitor=false -c core.hooksPath=/dev/null
+    -c diff.autoRefreshIndex=false -C "$ABS_PROJECT")
   local answer message dirty unstaged untracked last_commit unstaged_json last_commit_json
   local filter_status
   if [[ ! -e "$ABS_PROJECT/.git" ]]; then
@@ -218,7 +225,8 @@ git_state() {
     # git's own message stays on stderr; the added line says the count is not known.
     dirty=$("${g[@]}" status --porcelain -- . | wc -l; exit "${PIPESTATUS[0]}") \
       || could_not_check "git status in $ABS_PROJECT"
-    unstaged=$("${g[@]}" diff --shortstat -- . 2>/dev/null | tr -d '\n') || true
+    unstaged=$("${g[@]}" diff --shortstat -- . | tr -d '\n'; exit "${PIPESTATUS[0]}") \
+      || could_not_check "git diff in $ABS_PROJECT"
   fi
   untracked=$("${g[@]}" ls-files --others --exclude-standard 2>/dev/null | wc -l) || true
   # No commits yet is normal, so this one stays silent.

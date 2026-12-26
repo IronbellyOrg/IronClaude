@@ -775,6 +775,110 @@ def test_planted_git_filter_is_not_run(tmp_path, change, control):
     assert _named_on_stderr(result, "git status in", str(copy), FILTER_REASON)
 
 
+def _plant(tmp_path, marker):
+    """A program that leaves `marker` when it is started."""
+    plant = tmp_path / "plant.sh"
+    plant.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(marker))}\n", encoding="utf-8")
+    plant.chmod(0o755)
+    return plant
+
+
+def test_missing_object_starts_no_remote_program(tmp_path):
+    """A partial copy fetches a missing file version on demand; its remote can name a program."""
+    env = _scan_env(tmp_path, tmp_path / "home")
+    marker = tmp_path / "MARK"
+
+    def git(*args):
+        return subprocess.run(["git", *args], env=env, capture_output=True, check=True)
+
+    source = _project(tmp_path, "source")
+    git("init", "-q", str(source))
+    (source / "f.txt").write_text("one\n", encoding="utf-8")
+    git("-C", str(source), "add", "f.txt")
+    git(
+        "-C",
+        str(source),
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-qm",
+        "file",
+    )
+    git("-C", str(source), "config", "uploadpack.allowFilter", "true")
+    project = tmp_path / "project"
+    # The copy has the commit and its file list, not the content of f.txt.
+    git(
+        "clone",
+        "-q",
+        "--filter=blob:none",
+        "--no-checkout",
+        f"file://{source}",
+        str(project),
+    )
+    git("-C", str(project), "read-tree", "HEAD")
+    (project / "f.txt").write_text("one and more\n", encoding="utf-8")
+    git("-C", str(project), "config", "protocol.ext.allow", "always")
+    git(
+        "-C",
+        str(project),
+        "config",
+        "remote.origin.url",
+        f"ext::{_plant(tmp_path, marker)}",
+    )
+    # Control step: a plain diff asks the remote for the content and so starts the program.
+    subprocess.run(
+        ["git", "-C", str(project), "diff", "--shortstat"],
+        env=env,
+        capture_output=True,
+        check=False,
+    )
+    assert marker.exists(), "control failed: the plain diff did not start the program"
+    marker.unlink()
+    result = _run_scan(tmp_path, project)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["git"]["is_repo"] is True
+    assert not marker.exists()
+    assert _named_on_stderr(result, "git diff in", str(project))
+
+
+def test_scan_writes_no_index_and_starts_no_hook(tmp_path):
+    """git status rewrites its index for a touched file and then runs the hook post-index-change."""
+    project = _project(tmp_path)
+    env = _repo(tmp_path, project)
+    marker = tmp_path / "MARK"
+    tracked = project / "f.txt"
+    tracked.write_text("one\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(project), "add", "f.txt"], env=env, check=True)
+    hook = project / ".git/hooks/post-index-change"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_bytes(_plant(tmp_path, marker).read_bytes())
+    hook.chmod(0o755)
+
+    def touch(later):
+        stamp = time.time() + later
+        os.utime(tracked, (stamp, stamp))
+
+    touch(10)
+    # Control step: a plain status rewrites the index and starts the hook.
+    subprocess.run(
+        ["git", "-C", str(project), "status", "--porcelain"],
+        env=env,
+        capture_output=True,
+        check=False,
+    )
+    assert marker.exists(), "control failed: the plain status did not start the hook"
+    marker.unlink()
+    touch(20)
+    index = (project / ".git/index").read_bytes()
+    result = _run_scan(tmp_path, project)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["git"]["dirty_files"] == 1
+    assert not marker.exists()
+    assert (project / ".git/index").read_bytes() == index
+
+
 def test_plain_folder_is_not_a_repository(tmp_path):
     result = _run_scan(tmp_path, _project(tmp_path))
     assert result.returncode == 0, result.stderr
@@ -975,6 +1079,14 @@ def test_git_prompt_checks_for_a_filter_first():
     assert check in prompt
     assert prompt.index(check) < prompt.index("status --short")
     assert "run no other git command" in prompt
+
+
+def test_git_prompt_fetches_nothing_and_writes_no_index():
+    assert (
+        "Set `GIT_NO_LAZY_FETCH=1` and `GIT_OPTIONAL_LOCKS=0` in the environment of "
+        "every git command you run, and pass `-c core.hooksPath=/dev/null "
+        "-c diff.autoRefreshIndex=false` to each."
+    ) in _investigator_prompt("4. git-state")
 
 
 def test_sessions_prompt_reads_only_the_listed_logs():
