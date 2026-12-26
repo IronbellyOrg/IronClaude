@@ -46,7 +46,7 @@ def compare(repo: Path, *ends: str) -> tuple[list[tuple[int | None, str]], dict[
                 if not body.startswith("\\"):  # "\ No newline at end of file"
                     left -= 1
                     if body.startswith("+"):
-                        sections[-1]["added"].append(body[1:])
+                        sections[-1]["added"].append(body[1:].removesuffix("\r"))  # a line end is no character
     if len(sections) != len(records):
         raise ValueError(f"the comparison of {' and '.join(ends[-2:])} lists {len(records)} files "
                          f"but shows {len(sections)}")

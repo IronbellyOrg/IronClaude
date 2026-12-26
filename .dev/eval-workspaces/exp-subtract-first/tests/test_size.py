@@ -53,6 +53,12 @@ def test_a_persons_color_setting_does_not_change_the_count(two, monkeypatch):
     assert size.added_lines(*two, []) == SIX
 
 
+def test_a_windows_line_end_is_not_a_character(tmp_path):
+    start, final = put(tmp_path / "s", {"keep.txt": "k\n"}), put(tmp_path / "f", {"keep.txt": "k\n", "w.txt": "hi\r\nyo\r\n"})
+    got = size.added_lines(start, final, [])
+    assert (got["total"], got["chars"]) == (2, 4)
+
+
 def test_identical_folders_add_nothing(tmp_path):
     one, other = put(tmp_path / "one", START), put(tmp_path / "other", START)
     assert size.added_lines(one, other, []) == {"total": 0, "code": 0, "tests": 0, "chars": 0, "files": []}
