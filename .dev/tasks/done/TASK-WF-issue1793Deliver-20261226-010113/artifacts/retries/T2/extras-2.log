@@ -1,0 +1,2 @@
+Q6 extras for attempt 2 of T2: lint skip (no code changed), typecheck skip, test skip (the task runs no test; it changes no delivery file).
+git status --short -- src tests: empty (0 lines).

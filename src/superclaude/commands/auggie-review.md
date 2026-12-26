@@ -17,7 +17,7 @@ argument-hint: "[<PR-num|PR-URL>|--diff <base>...HEAD|--snapshot <path>] [--focu
 1. **Direct invocation**: User types `/sc:auggie-review ...`
 2. **Programmatic call**: Another `/sc:*` command invokes the `sc:auggie-review-protocol` skill directly
 
-The trigger discipline exists because deep reviews are expensive (the session's model reads the whole change, and a deep review adds a second reviewer) and false-positive activation in mid-conversation wastes user time. See "Boundaries → Will Not" below.
+The trigger discipline exists because deep reviews are expensive (the session's model reads the whole change, and a deep review adds a second reviewer) and false-positive activation in mid-conversation wastes user time.
 
 ## Required Input
 
@@ -73,12 +73,6 @@ The full multi-wave protocol lives in the skill. The command file performs only:
 > Skill sc:auggie-review-protocol
 
 Do NOT proceed with protocol execution using only this command file. The full behavioral specification — input collection, the review pass, finding validation, severity rubric, PR posting, remediation handoff — is in the protocol skill.
-
-## MCP Integration
-
-- **litellm (Augment code search)**: `mcp__litellm__augment_code-augment_code_search` gives background about pushed code of one branch; a result is a lead, never proof about the change under review, and a missing or failing search does not stop the review
-- **codegraph**: caller and definition cross-check when validating `file:line` citations (then Read); only when the index is fresh and the checkout holds the reviewed version, guide `~/.claude/CODEGRAPH.md`
-- **Native Read / Grep floor**: Cross-reference when validating file:line citations against actual code (Grep for the definition, then Read the range; Grep with a word-boundary pattern for references, then Read the call sites)
 
 ## Tool Coordination
 
@@ -146,30 +140,4 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
 
 ## Boundaries
 
-**Will:**
-
-- Run a deep, evidence-based code review by the session's own model, with code search as background about the rest of the code base
-- Catch both narrow bugs (off-by-one, null-deref, race conditions, leaked resources) and architectural risks (layering violations, coupling smells, missing abstractions, anti-patterns)
-- Auto-post the report to the PR when the target is a PR (no confirmation; the user opted in by invoking the command)
-- Attach inline `gh` review comments for Critical and High findings, anchored to real file:line in the diff
-- Validate every file:line citation against the reviewed content before including it (no hallucinated locations in the report)
-- Offer the `/sc:design` → `sc:workflow` → `/sc:reflect` → `/sc:implement` remediation chain after the report posts, gated on user confirmation
-- Write the full markdown report, the findings files and an audit log to `--output-dir` for later reference, and keep the raw diff and the copies of the reviewed files in the ignored `.dev/evidence/`
-
-**Will Not:**
-
-- Activate on conversational keywords ("review", "audit", "check") — explicit `/sc:auggie-review` invocation or a programmatic call from another `/sc:*` command only
-- Modify any code under review (advisory only — code changes happen later via the remediation chain)
-- Approve, request-changes, or merge the PR (the report posts as a `--comment` review, never `--approve` or `--request-changes`)
-- Run outside a git working tree or, for PR targets, without an authed `gh` CLI — STOP with a clear error
-- Bypass the file:line validation step (a finding that cannot be grounded in a real file is dropped, not promoted to "low confidence")
-- Auto-trigger the remediation chain — that step always requires explicit user confirmation
-- Post to a PR when `--no-post-pr` is specified, regardless of target type
-
-## Related Commands
-
-- **`/sc:design`** — Used in the remediation chain to convert review findings into an architecture/component remediation spec
-- **`/sc:reflect`** — Pre + post gates in the remediation chain. The pre gate is `sc:workflow`'s built-in `--mode pre` (not re-run), the post gate is `--mode post`
-- **`/sc:workflow`** → **`/sc:implement`** — Remediation chain: workflow turns the design spec into a tasklist package (and runs its own `/sc:reflect --mode pre`), the user runs implement
-- **`/sc:adversarial`** — Complementary; use `/sc:adversarial` when you need multi-model debate on a single artifact, vs this command's whole-diff review
-- **`/sc:cleanup-audit`** — Complementary; whole-repo audit vs this command's diff/PR-scoped review
+The limits of this command are the `## Will Do` and `## Will Not Do` lists of the `sc:auggie-review-protocol` skill and, for merging, its Wave 4 step 1 (the human merges; the skill advises), and the command never activates from conversational keywords.

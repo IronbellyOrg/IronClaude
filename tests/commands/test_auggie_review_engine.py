@@ -1127,7 +1127,11 @@ def test_will_lists_name_no_program():
     for heading in ("## Will Do", "## Will Not Do"):
         text = section(SKILL, heading)
         assert "Auggie" not in text, heading
-    assert "Trust a reviewer's own severity" in section(SKILL, "## Will Not Do")
+    will_not = section(SKILL, "## Will Not Do")
+    assert "Trust a reviewer's own severity" in will_not
+    # the size line must agree with the Wave 1 size step (`.dev/**` is left out first)
+    assert "leaving out `.dev/**` leaves nothing or still more than 5000" in will_not
+    assert "diffs > 5000" not in will_not
 
 
 # --- Task 7: COMMAND ---------------------------------------------------------
@@ -1385,8 +1389,8 @@ def test_every_agent_input_is_named_in_wave2_of_skill():
 # Each check takes the two texts, so that it can be shown to fail on an altered copy.
 
 FLOOR_SENTENCE = (
-    "Any state other than `fresh` only means Wave 3 uses the local floor of "
-    "Grep, Glob and Read."
+    "Any state other than `fresh` only means the lead and the agent use the "
+    "local floor of Grep, Glob and Read."
 )
 NO_CALLERS_SENTENCE = (
     'An empty answer from codegraph is not proof and is never reported as "no callers".'

@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1793Deliver-20261226-004335
++slug: TASK-WF-issue1793Deliver-20261226-010113
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -103,11 +103,11 @@
+ Edit `src/superclaude/commands/auggie-review.md` only (items 1, 2 and 3 of `.dev/issues/1793/ponytail-review-d3.md`).
+ 
+ - Delete the section `## MCP Integration` (its heading, three bullets and blank lines). The section `## Tool Coordination` stays byte for byte.
+-- Under the heading `## Boundaries`, which stays, replace the `**Will:**` list and the `**Will Not:**` list (14 bullets) with one sentence: the limits of this command are the `## Will Do` and `## Will Not Do` lists of the `sc:auggie-review-protocol` skill, and the command never activates from conversational keywords.
++- Under the heading `## Boundaries`, which stays, replace the `**Will:**` list and the `**Will Not:**` list (14 bullets) with one sentence (finding R2:N5): the limits of this command are the `## Will Do` and `## Will Not Do` lists of the `sc:auggie-review-protocol` skill and, for merging, its Wave 4 step 1 (the human merges; the skill advises), and the command never activates from conversational keywords.
+ - In the paragraph under `## Triggers` that starts "The trigger discipline exists because", delete only the last sentence `See "Boundaries → Will Not" below.`
+ - Delete the section `## Related Commands` (heading and five bullets).
+ 
+-Write the deletion inventory rows for these cuts into `./artifacts/t3-inventory.md`: for each deleted part, the text that stays and covers it, with file and section. Starting rows: `## MCP Integration` is covered by the command's `## Tool Coordination` and by Wave 1 step 8 and Wave 2 step 2 of the skill; the Will and Will Not lists by the skill's `## Will Do` and `## Will Not Do`, by Wave 0 step 3 of the skill (git working tree and `gh` login) and by the `--no-post-pr` row of `## Options`; `## Related Commands` by the `--remediation-offer` row of `## Options` and the `### Remediation chain` example. Read each covering text before writing its row; a deleted bullet that no remaining text covers is not deleted, and the row says so.
++Write the deletion inventory rows for these cuts into `./artifacts/t3-inventory.md`: for each deleted part, the text that stays and covers it, with file and section. Starting rows: `## MCP Integration` is covered by the command's `## Tool Coordination` and by Wave 1 step 8 and Wave 2 step 2 of the skill; the Will and Will Not lists by the skill's `## Will Do` and `## Will Not Do`, by Wave 4 step 1 of the skill ("The human merges; the skill advises.") (finding R2:N5), by Wave 0 step 3 of the skill (git working tree and `gh` login) and by the `--no-post-pr` row of `## Options`; `## Related Commands` by the `--remediation-offer` row of `## Options` and the `### Remediation chain` example. Read each covering text before writing its row; a deleted bullet that no remaining text covers is not deleted, and the row says so.
+ 
+ Acceptance criteria:
+ - `git status --short -- src tests` shows only `src/superclaude/commands/auggie-review.md` changed; its diff has deletions and at most two added lines; the headings `## Tool Coordination`, `## Examples`, `### Remediation chain`, `## Unattended mode` and `## Boundaries` are still present, and the `## Unattended mode` section is byte for byte the same (`git diff` shows no hunk inside it).

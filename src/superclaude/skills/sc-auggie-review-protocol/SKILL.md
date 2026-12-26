@@ -47,7 +47,6 @@ The skill receives one of three target modes from `/sc:auggie-review`:
 **WARN (proceed)** if:
 
 - More than 30 files changed (recommend `--focus` to scope down)
-- The PR base branch is not the repo's default branch (mention in report header)
 
 ## Output Contract
 
@@ -91,7 +90,7 @@ Wave 4: Post & Handoff       ← loads refs/remediation-handoff.md
 
 **Steps**:
 
-1. Validate `--revagent` before any environment check, Auggie call, diff fetch, or agent spawn. Validation applies at every `--depth`, and a bad value never falls back to the default:
+1. Validate `--revagent` before any environment check, search call, diff fetch, or agent spawn. Validation applies at every `--depth`, and a bad value never falls back to the default:
    - Accepted: `opus`, `sonnet`, `haiku`, `fable`.
    - These are the native Agent tool model aliases; full model IDs and backend/gateway aliases are not accepted.
    - Omitted → `revagent = default` (reviewer agents keep their frontmatter model).
@@ -197,7 +196,7 @@ revagent: <opus|sonnet|haiku|fable|default>
    - With the Write tool, write the changed or removed names to `<evidence>/names.txt`, one per line: at most 40 names, each at least 4 characters long, taken from the changed or removed definitions (functions, classes, constants, options, file names without extension). A common word (for example `line`, `HEAD` or `PASS`), and a name that the change only uses without defining, changing or removing it, is left out. No name from the change is typed into a command.
    - Run one fixed search on the reviewed commit and save its output as `<evidence>/name-search.txt`: `git grep -n -w -F -C 10 -f <evidence>/names.txt <head> -- . ':(exclude).dev'`. The last three words leave `.dev/` out, because the task records there can be far larger than the code and would fill the result. Only when every reviewed file is under `.dev/` is the search run without them. The result is one file, given to the lead and the agent alike.
    - If `name-search.txt` is over 256 KiB, repeat the search once with `-C 0` in place of `-C 10`. If it is still over, keep the file; both reviewers read its first 2000 lines only, and the `**Not reviewed**` header line says `name search truncated (<N> lines)`. This does not lower the status.
-8. Run the codegraph readiness check once (Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEGRAPH.md`)): MCP `codegraph_status` when it is listed, never the CLI (this skill has no `Bash(codegraph …)` pattern). Record `index_state`, `checked_at`, `worktree_root` and `projectPath` in the audit log for the Wave 2 brief and Wave 3; record any `graph:*` token in the audit log. Any state other than `fresh` only means Wave 3 uses the local floor of Grep, Glob and Read. An empty answer from codegraph is not proof and is never reported as "no callers".
+8. Run the codegraph readiness check once (Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEGRAPH.md`)): MCP `codegraph_status` when it is listed, never the CLI (this skill has no `Bash(codegraph …)` pattern). Record `index_state`, `checked_at`, `worktree_root` and `projectPath` in the audit log for the Wave 2 brief and Wave 3; record any `graph:*` token in the audit log. Any state other than `fresh` only means the lead and the agent use the local floor of Grep, Glob and Read. An empty answer from codegraph is not proof and is never reported as "no callers".
 9. Impact context (diff and PR modes only): invoke
    > Skill sc:impact-protocol
    with `--diff <base> --depth 1 --output-dir <output-dir>/inputs/impact --caller sc-auggie-review-protocol` and read only `status`, `degraded`, `readiness.index_state`, `dependents[].caller` and `dependents[].file` from its `return-contract.yaml`. Put only those dependent names and files into the review notes, as context, and copy `degraded` into the audit log. The Wave 3 diff-hunk rule is unchanged: a finding citing a line outside the diff hunks is still downgraded to "context" or dropped by severity, and a dependent file never brings a finding into scope. `status: blocked|failed` counts as `graph:absent` (continue without it).
@@ -500,7 +499,7 @@ duration_sec: <N>
 - Modify code under review (advisory only)
 - Auto-trigger the remediation chain — that step is always user-gated
 - Auto-commit after the remediation chain — `/sc:reflect --mode post` is the final gate before the user commits manually
-- Run on diffs > 5000 lines without `--force` (no useful signal at that scale; recommend scoping down)
+- Review a change of over 5000 counted lines without `--force` when leaving out `.dev/**` leaves nothing or still more than 5000 (Wave 1 size step)
 - Trust a reviewer's own severity — always remap via the rubric
 
 ## Error Handling

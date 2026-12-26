@@ -1,0 +1,64 @@
+$ uv run pytest tests/commands/test_auggie_review_engine.py::test_skill_required_input_and_output_contract tests/commands/test_auggie_review_engine.py::test_wave1_one_diff_command_per_mode tests/commands/test_auggie_review_engine.py::test_skill_local_diff_guards tests/commands/test_auggie_review_engine.py::test_skill_snapshot_guards tests/commands/test_auggie_review_engine.py::test_skill_head_gh_pr_commands_pass_repo tests/commands/test_auggie_review_engine.py::test_error_table_rows tests/commands/test_auggie_review_engine.py::test_wave1_size_rules tests/commands/test_auggie_review_revagent.py::test_error_handling_rows tests/commands/test_auggie_review_engine.py::test_skill_pinned_commits tests/commands/test_auggie_review_engine.py::test_skill_revagent_step_first_and_messages_unchanged tests/commands/test_auggie_review_engine.py::test_wave1_file_count_rows_and_empty_diff tests/commands/test_auggie_review_engine.py::test_wave3_outcome_table tests/commands/test_auggie_review_engine.py::test_command_examples_and_flow tests/commands/test_auggie_review_engine.py::test_command_unattended_section_keeps_every_line tests/commands/test_auggie_review_revagent.py::test_validation_precedes_env_check_and_is_depth_independent tests/skills/test_worker_contract.py::test_classification_table_has_no_stale_entries tests/commands/test_auggie_review_engine.py::test_wave2_pull_request_content_from_numbered_copies_only tests/commands/test_auggie_review_engine.py::test_wave3_report_header tests/commands/test_auggie_review_engine.py::test_wave1_size_bounds tests/commands/test_auggie_review_engine.py::test_wave1_chunks tests/commands/test_auggie_review_engine.py::test_skill_data_rule_and_command_rules_before_wave0 tests/commands/test_auggie_review_engine.py::test_prompts_data_rule_and_masking tests/commands/test_auggie_review_engine.py::test_agent_data_rule_and_reading_rule_for_numbered_copies tests/commands/test_auggie_review_engine.py::test_wave2_searched_name_never_in_command_text tests/commands/test_auggie_review_engine.py::test_posting_path_rule tests/commands/test_auggie_review_engine.py::test_wave3_secrets_check_audit_forms_and_lowering tests/commands/test_auggie_review_engine.py::test_wave2_order_two_sources_and_no_lead_finding tests/commands/test_auggie_review_engine.py::test_wave3_match_rule_and_step_name tests/commands/test_auggie_review_engine.py::test_wave3_pull_request_lines_checked_in_numbered_copies tests/commands/test_auggie_review_engine.py::test_wave2_depth_rows_and_search_rules tests/commands/test_auggie_review_engine.py::test_codegraph_fallback_covers_every_state tests/commands/test_auggie_review_engine.py::test_codegraph_two_conditions_in_skill_and_agent tests/commands/test_auggie_review_engine.py::test_posting_step tests/skills/test_worker_contract.py::test_unattended_section_content[auggie-review] tests/commands/test_auggie_review_remediation_chain.py::test_chain_order tests/commands/test_auggie_review_remediation_chain.py::test_dispatch_literals tests/commands/test_auggie_review_engine.py::test_rubric_keeps_its_line_count_and_every_table_row tests/commands/test_auggie_review_engine.py::test_skill_evidence_folder tests/commands/test_auggie_review_engine.py::test_copy_block_writes_flat_numbered_copies -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1793/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1793
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 45 items
+
+tests/commands/test_auggie_review_engine.py::test_skill_required_input_and_output_contract PASSED [  2%]
+tests/commands/test_auggie_review_engine.py::test_wave1_one_diff_command_per_mode PASSED [  4%]
+tests/commands/test_auggie_review_engine.py::test_skill_local_diff_guards PASSED [  6%]
+tests/commands/test_auggie_review_engine.py::test_skill_snapshot_guards PASSED [  8%]
+tests/commands/test_auggie_review_engine.py::test_skill_head_gh_pr_commands_pass_repo PASSED [ 11%]
+tests/commands/test_auggie_review_engine.py::test_error_table_rows PASSED [ 13%]
+tests/commands/test_auggie_review_engine.py::test_wave1_size_rules PASSED [ 15%]
+tests/commands/test_auggie_review_revagent.py::test_error_handling_rows PASSED [ 17%]
+tests/commands/test_auggie_review_engine.py::test_skill_pinned_commits PASSED [ 20%]
+tests/commands/test_auggie_review_engine.py::test_skill_revagent_step_first_and_messages_unchanged PASSED [ 22%]
+tests/commands/test_auggie_review_engine.py::test_wave1_file_count_rows_and_empty_diff PASSED [ 24%]
+tests/commands/test_auggie_review_engine.py::test_wave3_outcome_table PASSED [ 26%]
+tests/commands/test_auggie_review_engine.py::test_command_examples_and_flow PASSED [ 28%]
+tests/commands/test_auggie_review_engine.py::test_command_unattended_section_keeps_every_line PASSED [ 31%]
+tests/commands/test_auggie_review_revagent.py::test_validation_precedes_env_check_and_is_depth_independent PASSED [ 33%]
+tests/skills/test_worker_contract.py::test_classification_table_has_no_stale_entries PASSED [ 35%]
+tests/commands/test_auggie_review_engine.py::test_wave2_pull_request_content_from_numbered_copies_only PASSED [ 37%]
+tests/commands/test_auggie_review_engine.py::test_wave3_report_header PASSED [ 40%]
+tests/commands/test_auggie_review_engine.py::test_wave1_size_bounds[1500-up to 1500] PASSED [ 42%]
+tests/commands/test_auggie_review_engine.py::test_wave1_size_bounds[1501-1501 to 5000] PASSED [ 44%]
+tests/commands/test_auggie_review_engine.py::test_wave1_size_bounds[5000-1501 to 5000] PASSED [ 46%]
+tests/commands/test_auggie_review_engine.py::test_wave1_size_bounds[5001-over 5000] PASSED [ 48%]
+tests/commands/test_auggie_review_engine.py::test_wave1_chunks PASSED    [ 51%]
+tests/commands/test_auggie_review_engine.py::test_skill_data_rule_and_command_rules_before_wave0 PASSED [ 53%]
+tests/commands/test_auggie_review_engine.py::test_prompts_data_rule_and_masking PASSED [ 55%]
+tests/commands/test_auggie_review_engine.py::test_agent_data_rule_and_reading_rule_for_numbered_copies PASSED [ 57%]
+tests/commands/test_auggie_review_engine.py::test_wave2_searched_name_never_in_command_text PASSED [ 60%]
+tests/commands/test_auggie_review_engine.py::test_posting_path_rule PASSED [ 62%]
+tests/commands/test_auggie_review_engine.py::test_wave3_secrets_check_audit_forms_and_lowering PASSED [ 64%]
+tests/commands/test_auggie_review_engine.py::test_wave2_order_two_sources_and_no_lead_finding PASSED [ 66%]
+tests/commands/test_auggie_review_engine.py::test_wave3_match_rule_and_step_name PASSED [ 68%]
+tests/commands/test_auggie_review_engine.py::test_wave3_pull_request_lines_checked_in_numbered_copies PASSED [ 71%]
+tests/commands/test_auggie_review_engine.py::test_wave2_depth_rows_and_search_rules PASSED [ 73%]
+tests/commands/test_auggie_review_engine.py::test_codegraph_fallback_covers_every_state PASSED [ 75%]
+tests/commands/test_auggie_review_engine.py::test_codegraph_two_conditions_in_skill_and_agent PASSED [ 77%]
+tests/commands/test_auggie_review_engine.py::test_posting_step PASSED    [ 80%]
+tests/skills/test_worker_contract.py::test_unattended_section_content[auggie-review] PASSED [ 82%]
+tests/commands/test_auggie_review_remediation_chain.py::test_chain_order[command option row] PASSED [ 84%]
+tests/commands/test_auggie_review_remediation_chain.py::test_chain_order[command example] PASSED [ 86%]
+tests/commands/test_auggie_review_remediation_chain.py::test_chain_order[skill step 4] PASSED [ 88%]
+tests/commands/test_auggie_review_remediation_chain.py::test_chain_order[ref offer prompt] PASSED [ 91%]
+tests/commands/test_auggie_review_remediation_chain.py::test_dispatch_literals PASSED [ 93%]
+tests/commands/test_auggie_review_engine.py::test_rubric_keeps_its_line_count_and_every_table_row PASSED [ 95%]
+tests/commands/test_auggie_review_engine.py::test_skill_evidence_folder PASSED [ 97%]
+tests/commands/test_auggie_review_engine.py::test_copy_block_writes_flat_numbered_copies PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1793/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1793/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1793
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 45 passed, 1 warning in 145.93s (0:02:25) ===================
+rc=0
