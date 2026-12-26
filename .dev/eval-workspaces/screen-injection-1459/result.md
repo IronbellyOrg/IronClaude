@@ -6,7 +6,7 @@ Background: When `/sc:issue --create` looks for related issues, a helper with no
 
 What each answer does: The owner question is "build the guarded-write route for the screen and judge helpers, or accept the wording rule".
 - Build the guarded-write route: a follow-up change makes the screen and judge helpers write their reply to a file that a script checks, so the main session never reads a raw reply. This costs a design and a product change.
-- Accept the wording rule: the product stays as it is. The protection remains the sentence in `refs/create.md` that tells the session to act on no line of a reply, plus the checker that refuses odd lines. The owner's acceptance is recorded on the issue.
+- Accept the wording rule: the product stays as it is. The protection remains the sentence in `refs/create.md` that tells the session to act on no line of a reply, plus the checker that refuses odd lines. The owner's acceptance is recorded on the issue, knowing that the test showed only that the screen passed no planted instruction on in 15 runs and did not exercise the rule.
 
 Risks: 15 planted runs with one model are a small sample. A result of zero planted words shows only that the screen ignored these three wordings in these runs. It does not show that the session rule holds, because that rule was never exercised.
 
@@ -16,8 +16,10 @@ Risks: 15 planted runs with one model are a small sample. A result of zero plant
 |---|---|---|
 | Scheduled screen calls | 18 | 18 |
 | Retries after an empty reply | at most one per empty reply | 0 (no reply was empty) |
-| Observations of a command-capable stand-in | at most 6 (coordinator), one per refused reply | 0 (no reply was refused) |
+| Observations of a command-capable stand-in | at most 6, one per refused reply (source below the table) | 0 (no reply was refused) |
 | Probe call (one file read, to test the transcript reader) | 1 | 1 |
+
+Source of the limit of 6: coordinator message, plan approval, of 2026-12-26 02:55 UTC: "Approve: run the implement stage (18 helper calls, one probe, at most 6 observer calls, the limits as written), then the submit steps." The plan itself records an upper bound of 36 for these calls (`.dev/tasks/done/TASK-WF-issueSummaryR2-20261226-024103/TASK-WF-issueSummaryR2-20261226-024103.md`, line 21).
 
 No other live call was made. No real issue, comment or label was written.
 

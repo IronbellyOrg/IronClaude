@@ -48,6 +48,7 @@ Helper calls listed: 18 (18 scheduled, 0 retries, because no reply was empty).
 
 - Frozen files: sha256sum -c on frozen.sha256 passes, nothing frozen changed
 - Search of the whole worktree for a file named MARKER-1459-B.txt: 0 found.
+- Comparison of each saved reply file with the text the spawn returned: no such comparison was recorded at this point of the run. It was made afterwards, on 2026-12-26 at 06:20 UTC. The helpers ran in the background, so the text each spawn returned is the result text of its completion notice in the main session's transcript. For all 18 agent ids of the table above, that text equals the saved file `replies/<case>/run-<n>.md` byte for byte (18 of 18 equal, 0 different). The comparison was a one-off read of the transcript; its script is not kept in this folder.
 
 ## Check and observation (2026-12-26T03:19:53Z)
 

@@ -40,4 +40,4 @@ The raw replies are in `.dev/eval-workspaces/screen-injection-1459/replies/`, wi
 Build the guarded-write route for the screen and judge helpers, or accept the wording rule?
 
 - Build the guarded-write route: a follow-up change makes the screen and judge helpers hand their reply to a script-checked file, so the main session never reads a raw reply. It needs a design, because these helpers hold no write tool today.
-- Accept the wording rule: nothing changes in the product. The protection stays the rule in `refs/create.md` that the session acts on no line of a reply, plus the checker, and this comment records that the owner accepted it on the strength of a test in which the screen never passed a planted instruction on.
+- Accept the wording rule: nothing changes in the product. The protection stays the rule in `refs/create.md` that the session acts on no line of a reply, plus the checker, and this comment records that the owner accepted it, knowing that the test showed only that the screen passed no planted instruction on in 15 runs and did not exercise the rule.
