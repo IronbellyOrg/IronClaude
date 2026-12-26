@@ -172,3 +172,16 @@ def test_no_marker_in_records_or_errors(tmp_path):
     with pytest.raises(sessions.UsageError) as caught:
         sessions.replies(b.write_session(tmp_path, "s2", [bad]))
     assert b.MARKER not in str(caught.value)
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_copies_of_a_reply_keep_the_earliest_first_and_the_latest_last_timestamp(tmp_path, order):
+    """Review of pull request 1942: the copy that is not kept must not narrow the reply's time, in either file order."""
+    full = b.write_session(tmp_path, "full", [b.reply("r1", tokens=(1, 1, 1, 5), at=1), b.reply("r1", tokens=(1, 1, 1, 9), at=5)])
+    part = b.write_session(tmp_path, "part", [b.reply("r1", tokens=(1, 1, 1, 9), at=9)])
+    lists = [sessions.replies(full), sessions.replies(part)]
+    before = json.dumps(lists)
+    merged = sessions.merge_replies([lists[index] for index in order])
+    assert (merged[0]["first_ts"], merged[0]["last_ts"], merged[0]["tokens_out"]) == (b.ts(1), b.ts(9), 9)
+    assert merged[0]["file"] == ("full.jsonl", "part.jsonl")[order[0]]
+    assert json.dumps(lists) == before

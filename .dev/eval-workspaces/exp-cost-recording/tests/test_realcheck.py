@@ -106,3 +106,12 @@ def test_readme_has_the_named_sections():
                     "## What the survey found", "## Known limits"):
         assert heading in text
     assert "uv run pytest .dev/eval-workspaces/exp-cost-recording/ -q" in text
+
+
+def test_a_package_named_only_in_a_helper_file_gives_its_session(tmp_path):
+    """Review of pull request 1942: a helper alone wrote the task record, so only the helper file holds the package name."""
+    mine = tmp_path / "projects" / "-home-x-IronClaude"
+    session = b.write_session(mine, "main", [*p.turn("m1", 0, 1, b.agent("a1"), helpers={"a1": "h"})])
+    b.write_helper(mine, "main", "h", p.turn("x1", 5, 1, p.bash("c1", p.start(1), rec=rec(GOOD))))
+    b.write_session(mine, "unrelated", p.turn("u1", 0, 1))
+    assert realcheck.candidates(tmp_path / "projects", [GOOD], "IronClaude") == {GOOD: [session]}

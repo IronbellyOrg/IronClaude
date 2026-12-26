@@ -120,3 +120,12 @@ def test_usage_row_has_exactly_the_issue_1674_fields(tmp_path):
 def test_is_review(tmp_path, start, expected):
     session = b.write_session(tmp_path, "s", [b.reply("m1", tool_calls=[start]), b.result("a1", helper_id="h1")])
     assert sessions.helper_links(session)["h1"]["is_review"] is expected
+
+
+def test_a_later_start_call_that_names_the_same_helper_keeps_the_first(tmp_path):
+    """Review of pull request 1942: a helper that is continued keeps the reply and the review flag of its first start call."""
+    session = b.write_session(tmp_path, "s", [
+        b.reply("m1", at=0, tool_calls=[b.agent("a1", subagent_type="reflect-reviewer")]), b.result("a1", helper_id="h1", at=5),
+        b.reply("m2", at=10, tool_calls=[b.agent("a2")]), b.result("a2", helper_id="h1", at=15),
+    ])
+    assert sessions.helper_links(session) == {"h1": {"tool_use_id": "a1", "reply_id": "m1", "ts": b.ts(0), "is_review": True}}

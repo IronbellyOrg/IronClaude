@@ -22,14 +22,17 @@ def packages(done_folder):
 
 
 def candidates(projects_folder, names, folder_name):
-    """Package name to the session files, in the projects folders of this repository, in which that name occurs."""
+    """Package name to the session files, in the projects folders of this repository, in which that name occurs.
+
+    The name counts when it is in the session file or in one of its helper files; the session file is listed once.
+    """
     found = {name: [] for name in names}
     folders = [path for path in sorted(Path(projects_folder).iterdir()) if path.is_dir() and folder_name in path.name]
     for folder in folders:
         for session in sorted(folder.glob("*.jsonl")):
-            data = session.read_bytes()
+            texts = [path.read_bytes() for path in (session, *sessions.helper_files(session).values())]
             for name in names:
-                if name.encode() in data:
+                if any(name.encode() in data for data in texts):
                     found[name].append(session)
     return found
 

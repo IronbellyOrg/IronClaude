@@ -116,16 +116,18 @@ def merge_replies(lists):
         for reply in replies_of_file:
             kept = merged.get(reply["call_id"])
             if kept is None:
-                merged[reply["call_id"]] = reply
+                merged[reply["call_id"]] = dict(reply)  # an own copy: the lists given are never changed
                 continue
             where = f"reply {reply['call_id']} in {kept['file']} and {reply['file']}"
             if (kept["requested_model"], kept["served_model"]) != (reply["requested_model"], reply["served_model"]):
                 raise UsageError(f"{where}: copies name different models")
+            first, last = min(kept["first_ts"], reply["first_ts"]), max(kept["last_ts"], reply["last_ts"])
             if all(reply[name] >= kept[name] for name in TOKEN_NAMES):
                 if any(reply[name] > kept[name] for name in TOKEN_NAMES):
-                    merged[reply["call_id"]] = reply
+                    kept = merged[reply["call_id"]] = dict(reply)
             elif not all(kept[name] >= reply[name] for name in TOKEN_NAMES):
                 raise UsageError(f"{where}: copies have crossed counts")
+            kept["first_ts"], kept["last_ts"] = first, last
     return list(merged.values())
 
 
@@ -290,7 +292,18 @@ def _raw_calls(path):
     """(call mapping, tool input) for every tool call of a file, in file order."""
     name = Path(path).name
     found = {}
-    written = {}  # path -> text of each other file this session wrote, kept in memory only and never returned
+    # path -> the Write and Edit calls on each other file this session wrote, as (call id, old text or None, new text);
+    # kept in memory only and never returned. A call whose result is an error changed nothing and is skipped.
+    written, refused = {}, set()
+
+    def text_of(written_path):
+        text = None
+        for change_id, old, new in written[written_path]:
+            if change_id in refused:
+                continue
+            text = new if old is None else text.replace(old, new) if text is not None else None
+        return text
+
     for number, record in records(path):
         if record["type"] == "assistant":
             for item in _items(record, "tool_use"):
@@ -306,15 +319,17 @@ def _raw_calls(path):
                 if item["name"] == "Bash":
                     command = _text(tool_input, "command")
                     folder = record.get("cwd") + "/" if isinstance(record.get("cwd"), str) else None
+                    # shortcut: a change refused after this shell call was read (same reply) still counts here;
+                    # upgrade to deriving shell calls after all results if real files show that case.
                     named_files = "".join(
-                        "\n" + text for written_path, text in written.items()
+                        "\n" + (text_of(written_path) or "") for written_path in written
                         if written_path in command
                         or (folder and written_path.startswith(folder) and written_path[len(folder):] in command)
                     )
                 elif item["name"] == "Write" and file_path and not _is_record(file_path):
-                    written[file_path] = _text(tool_input, "content")
+                    written.setdefault(file_path, []).append((call_id, None, _text(tool_input, "content")))
                 elif item["name"] == "Edit" and file_path in written:
-                    written[file_path] = written[file_path].replace(_text(tool_input, "old_string"), _text(tool_input, "new_string"))
+                    written[file_path].append((call_id, _text(tool_input, "old_string"), _text(tool_input, "new_string")))
                 found[call_id] = ({
                     "ts": stamp, "reply_id": reply_id, "tool": item["name"], "tool_use_id": call_id, "file": name,
                     "result": "none", "helper_id": None, **_derive(item["name"], tool_input, record.get("cwd"), named_files),
@@ -326,6 +341,8 @@ def _raw_calls(path):
                 if item.get("tool_use_id") in found:
                     call = found[item["tool_use_id"]][0]
                     call["result"] = "error" if item.get("is_error") is True else "ok"
+                    if call["result"] == "error":
+                        refused.add(item["tool_use_id"])
                     if isinstance(helper_id, str):
                         call["helper_id"] = helper_id
     return list(found.values())
@@ -370,7 +387,8 @@ def helper_links(path):
     """Helper id to its start call (ids, timestamp and whether it is a review), for one session or helper file."""
     links = {}
     for call, tool_input in _raw_calls(path):
-        if call["tool"] != "Agent" or call["helper_id"] is None:
+        # The first start call wins: a later call that names the same helper continues it.
+        if call["tool"] != "Agent" or call["helper_id"] is None or call["helper_id"] in links:
             continue
         links[call["helper_id"]] = {
             "tool_use_id": call["tool_use_id"], "reply_id": call["reply_id"], "ts": call["ts"],

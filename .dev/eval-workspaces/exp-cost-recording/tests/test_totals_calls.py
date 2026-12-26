@@ -300,3 +300,29 @@ def test_an_edit_of_a_written_file_is_followed(tmp_path):
 def test_a_script_that_starts_a_client_is_still_not_detected(tmp_path):
     call = after_write(tmp_path, "/tmp/w.sh", "claude -p hello\n", "bash /tmp/w.sh")
     assert call["starts_client"] is False
+
+
+SCRIPT = "/tmp/w.sh"
+
+
+def _edit(call_id, old, new):
+    return b.call(call_id, "Edit", {"file_path": SCRIPT, "old_string": old, "new_string": new})
+
+
+@pytest.mark.parametrize("edits, refused, lines", [
+    ([_edit("e1", "T1:", "T2:")], {"e1"}, [("1", "start")]),
+    ([_edit("e1", "T1:", "T2:"), _edit("e2", "T1:", "T3:")], {"e1"}, [("3", "start")]),
+    ([_edit("e1", "T1:", "T2:")], {"w1"}, []),
+    ([], {"w1"}, []),
+])
+def test_a_refused_write_or_edit_of_a_written_file_is_not_applied(tmp_path, edits, refused, lines):
+    """Review of pull request 1942: a file change with an error result changed nothing; every result here comes after all calls."""
+    ids = ["w1", *(item["id"] for item in edits)]
+    content = f'echo "T1: start sha={SHA}" >> /x/pkg-a/progress.md\n'
+    records = [
+        b.reply("r1", at=1, tool_calls=[b.call("w1", "Write", {"file_path": SCRIPT, "content": content}), *edits]),
+        *(b.result(call_id, is_error=call_id in refused, at=2) for call_id in ids),
+        b.reply("r2", at=3, tool_calls=[b.call("b1", "Bash", {"command": "bash " + SCRIPT, "description": b.MARKER})]),
+        b.result("b1", at=4),
+    ]
+    assert sessions.tool_calls(b.write_session(tmp_path, "s1", records))[-1]["record_lines"] == lines

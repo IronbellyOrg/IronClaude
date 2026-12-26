@@ -41,7 +41,7 @@ Words. A session file is the client's saved log of one conversation, one JSON re
 `expcost/realcheck.py` (standard library and `expcost` only):
 
 - `packages(done_folder)`: the finished package folders whose name ends with a timestamp, newest first.
-- `candidates(projects_folder, names, folder_name)`: for each package name, the session files in which that name occurs.
+- `candidates(projects_folder, names, folder_name)`: for each package name, the session files in which that name occurs; a name found only in a helper file of a session counts for that session.
 - `main(argv)`: the command line `python -m expcost.realcheck <tasks done folder> <projects folder> [--max 10] [--name IronClaude]`; `--name` is what the name of a projects folder of this repository holds. It prints one line per package it could read or had to reject, and a last line of counts. It stops after the first package that gives rows.
 
 ## Known record types
@@ -54,7 +54,7 @@ Three are read: `assistant` (replies and tool calls), `user` (tool results) and 
 
 Counting. A reply is written over several lines with the same reply id. Its counts are those of its last line, so each reply is counted once. A line whose model is `<synthetic>` is a notice written by the client and is not counted. A count that is missing, negative, not a whole number or lower than on an earlier line of the same reply stops the reader.
 
-Copies. The same reply id can be in more than one file. The merged list holds it once, with the larger counts; copies that name different models, or whose counts cross, stop the reader.
+Copies. The same reply id can be in more than one file. The merged list holds it once, with the larger counts, the earliest first timestamp and the latest last timestamp of all copies; copies that name different models, or whose counts cross, stop the reader.
 
 Instant. The instant of a reply is the timestamp of its last line. The instant of a tool call is the instant of the reply that made it. The instant of a record line is the instant of the call matched to it. A span written (a, b] holds an instant t when a < t <= b.
 
