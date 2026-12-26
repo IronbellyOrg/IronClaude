@@ -272,13 +272,13 @@ def test_one_draft_file_per_problem(tmp_path):
     assert names(out) == sorted(f"{draft_id(each[0])}.md" for each in (first, apart))
     assert (out / f"{draft_id(first[0])}.md").read_text(encoding="utf-8") == (
         "# the second problem\n\nProblem: the second problem\nConsequence: C two\n"
-        f"Evidence: src/a.py:30 {QUOTE}\nSources:\n- pA/T1:1\n- pA/T1:2\n"
+        f"Evidence: src/a.py:30 quoted from src/b.py: {QUOTE}\nSources:\n- pA/T1:1\n- pA/T1:2\n"
     )
     assert second[0]["line"] == 2  # the line of the notes file, which is not the cited line 30
     assert made[0] == schema.make_row(
         "draft", draft_id=draft_id(first[0]), stage="1", package="pA", source_ids="pA/T1:1 pA/T1:2",
         title="the second problem", problem="the second problem", consequence="C two", path="src/a.py", line="30",
-        quote=QUOTE, scan="clean",
+        quote=f"quoted from src/b.py: {QUOTE}", scan="clean",
     )
     assert (made[1]["title"], made[1]["problem"], made[1]["owner"], made[1]["due"]) == (apart[0]["text"], "", "", "")
     again, _, _ = wrote(out, first, second, apart)
@@ -299,17 +299,19 @@ def test_a_later_stage_row_does_not_change_a_draft(tmp_path):
 
 
 def test_a_token_is_masked_in_the_file_and_in_the_row(tmp_path):
-    made, _, _ = wrote(tmp_path, note(1, "alpha bravo", problem="P", consequence="C", quote=f"key = {TOKEN}"))
+    found = note(1, "alpha bravo", problem="P", consequence="C", quote=f"key = {TOKEN}", quote_path="src/a.py")
+    made, _, _ = wrote(tmp_path, found)
     text = (tmp_path / f"{made[0]['draft_id']}.md").read_text(encoding="utf-8")
     assert TOKEN not in text and not any(TOKEN in value for value in made[0].values())
-    assert "Evidence: src/a.py:30 key = " in text
+    assert "Evidence: src/a.py:30 quoted from src/a.py: key = " in text
 
 
 def test_a_key_header_in_the_title_does_not_swallow_the_rest(tmp_path):
-    made, _, _ = wrote(tmp_path, note(1, "alpha bravo", problem=f"{KEY_HEADER} was pasted", consequence="C", quote=QUOTE))
+    found = note(1, "alpha bravo", problem=f"{KEY_HEADER} was pasted", consequence="C", quote=QUOTE, quote_path="src/a.py")
+    made, _, _ = wrote(tmp_path, found)
     text = (tmp_path / f"{made[0]['draft_id']}.md").read_text(encoding="utf-8")
     assert KEY_HEADER not in text
-    assert f"Consequence: C\nEvidence: src/a.py:30 {QUOTE}\nSources:\n- pA/T1:1\n" in text
+    assert f"Consequence: C\nEvidence: src/a.py:30 quoted from src/a.py: {QUOTE}\nSources:\n- pA/T1:1\n" in text
 
 
 @pytest.mark.parametrize("in_problem", [True, False])
@@ -324,6 +326,19 @@ def test_a_token_is_masked_before_the_title_is_cut(tmp_path, in_problem):
     text = (tmp_path / f"{made[0]['draft_id']}.md").read_text(encoding="utf-8")
     assert TOKEN[:10] not in text and not any(TOKEN[:10] in value for value in made[0].values())
     assert len(made[0]["title"]) == 80
+
+
+@pytest.mark.parametrize("quote_path, quote, source", [
+    ("src/a.py", QUOTE, "src/a.py"),
+    ("src/other.py", QUOTE, "src/other.py"),
+    ("made/up.py", "src/a.py:30 alpha bravo", "finding pA/T1:1"),  # a quote from the finding's own text names no file
+])
+def test_a_clean_draft_names_where_its_quote_was_checked(tmp_path, quote_path, quote, source):
+    made, _, _ = wrote(tmp_path, note(1, "alpha bravo", problem="P", consequence="C", quote=quote, quote_path=quote_path))
+    text = (tmp_path / f"{made[0]['draft_id']}.md").read_text(encoding="utf-8")
+    assert (made[0]["quote"], made[0]["path"], made[0]["line"]) == (f"quoted from {source}: {quote}", "src/a.py", "30")
+    assert f"Evidence: src/a.py:30 quoted from {source}: {quote}\n" in text
+    assert "made/up.py" not in text and "made/up.py" not in made[0]["quote"]
 
 
 @pytest.mark.parametrize("quote_path, quote, pointer", [

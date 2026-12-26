@@ -120,13 +120,13 @@ def recorded_count(rows):
 def draft_fields(group, rows, findings, pointer=False):
     """The values of the group's draft, from its first rated `put off` source; each text is masked by itself."""
     finding, row = next(pair for pair in _rated(group, rows, findings) if pair[1]["final_answer"] == "put off")
-    quote = row["quote"]
-    if pointer:  # a reply holds no line for its quote, so the pointer names the finding or the file only
-        own = issues.quote_ok(quote, {"title": "", "body": finding["text"]})
-        quote = f"see finding {finding['id']}" if own else f"see {row['quote_path']}"
+    # the quote was checked against the finding's own text or the file `quote_path`, not against the cited lines
+    own = issues.quote_ok(row["quote"], {"title": "", "body": finding["text"]})
+    where = redact(f"finding {finding['id']}" if own else row["quote_path"])
+    quote = f"see {where}" if pointer else f"quoted from {where}: {redact(row['quote'])}"
     return {
         "title": redact(row["problem"] or finding["text"])[:80], "problem": redact(row["problem"]),
-        "consequence": redact(row["consequence"]), "quote": redact(quote), "path": finding["path"], "line": finding["lines"],
+        "consequence": redact(row["consequence"]), "quote": quote, "path": finding["path"], "line": finding["lines"],
     }
 
 
