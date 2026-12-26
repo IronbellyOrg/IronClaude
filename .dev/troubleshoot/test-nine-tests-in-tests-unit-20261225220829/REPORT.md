@@ -18,6 +18,8 @@
 > Diagnosability Context and pending evidence in Next Steps below. Execution remains subject to
 > capability, authorization, transport and round-cap restrictions.
 
+> Note added 2026-12-26: the status stayed `partial` because the second evidence check dropped three statements, which are corrected in the text below (Grounding Gaps). The coordinator then chose to build the repair plan from this partial report (`.dev/tasks/done/TASK-WF-remediationSourc-20261225-233905/source.md`, line 15); the repair is in pull request 1916.
+
 ## In plain words
 
 Background: Nine tests of the session tool (the program that names and resumes Claude sessions) fail whenever the whole test suite runs in one process, and pass when run alone. The cause is found and reproduced in 2.25 seconds: tests of a research runner leave a temporary copy of a module called `models` behind in the test process, and the nine tests then pick up that copy, which has no data file beside it.
@@ -74,6 +76,81 @@ The tenth test of the earlier full run (`tests/skills/test_api_error_recovery_ru
 13. Command: the command of item 9 with a second temporary probe (`-p ic1903_src`, records after each test body which copy is registered and what its `load()` returns) → `source-probe-failing.log`: for both session tool tests `file=/tmp/pytest-of-coder/pytest-1819/test_the_panel_judges_the_unio0/root/src/superclaude/skills/ccsession-tag/models.py bundled_exists=False load_source='built-in minimum'`; `source-probe-failing.stdout.log`: `2 failed, 1 passed, 1 warning in 86.46s (0:01:26)`, `exit=1`.
 14. Command: the same two session tool tests alone with the same probe (reference arm) → `source-probe-reference.log`: `file=/home/coder/workspaces/worktrees/IronClaude/issue-1903/src/superclaude/skills/ccsession-tag/models.py bundled_exists=True load_source='bundled'` for both; `source-probe-reference.stdout.log`: `2 passed, 1 warning in 0.86s`, `exit=0`.
 15. `/tmp/ic1671/impl/make-test-clean.log:2077` — `FAILED tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message`, listed before the nine in that run's failure summary (lines 2078-2086); its file name sorts before `test_issue_research_runner.py` in the same folder.
+
+## Evidence logs kept out of git (added 2026-12-26, after the review of pull request 1916)
+
+This section and the note under the header were added after publication; `REPORT.md.draft` is the text as it was validated, without them.
+
+The log files this record cites sit beside it on the work machine and are not in the pull request: `.gitignore:86` (`*.log`) keeps them out, and they were not force-added. They are listed here with line count and sha256 in the way the owner's rule for generated logs asks (chat, 2026-12-23, as relayed and recorded by the coordinator: "no files longer than 1000 lines kept out but only log files ir evidence, not code or planning docs. just generated artifacts"). All of them are in the folder `/home/coder/workspaces/worktrees/IronClaude/issue-1903/.dev/troubleshoot/test-nine-tests-in-tests-unit-20261225220829/`; the full local path is that folder plus the file name. The worktree must be archived before it is removed, or these files are lost.
+
+| File | Cited by | Lines | sha256 |
+|---|---|---|---|
+| `probe-run-67s.log` | evidence 8 | 24 | `f9deb55515a824dad63f5c10d913035cb4183e96f39d71cfbba1185b966ca473` |
+| `repro-min-before.log` | evidence 9 | 5 | `5e1b996289e2480b5d36c191bc0b50f3a9700aaaa6260784140677681c523460` |
+| `repro-three-files-before.log` | evidence 10 | 60 | `e46fbbb4cf29e93f7af993ebd0a1cc4b255fbf8733851116fbce5cd78b1e59b0` |
+| `control-two-files-alone.log` | evidence 11 | 21 | `87383dd4c59fe37558e38048749ab68cf4b6bed2698b1273272200448b532324` |
+| `tenth-alone.log` | evidence 12 | 10 | `7c477d5ce0fca8ddf0a6f0942c2dc4d5c2223c52b95f9ba12ed5b2f98512f264` |
+| `source-probe-failing.log` | evidence 13 | 3 | `b3891761e5c8a460b8fca579632d6aac013a78cbbc8b975473abc574b058290b` |
+| `source-probe-failing.stdout.log` | evidence 13 | 27 | `3dd09c6d5e35a5a28f477dc2fe015cf1fdc8c50dff2a1acc3254e36effc74caa` |
+| `source-probe-reference.log` | evidence 14 | 2 | `20fd95a1c51918ea41d81e1482868399db4079314cae560f260008ce191c647f` |
+| `source-probe-reference.stdout.log` | evidence 14 | 10 | `588dc863cbc09b22e1e9fd82311758d01239148b239076cabc12370cbfbaf7c5` |
+| `audit.log` | Audit section | 45 | `4c788cd12a4896823bfc59ad2c7651a9012fcf56e1f903da475af72eb43ef480` |
+| `guard-fails-without-restore.log` | Test to verify | 20 | `b0dbad9f0d9ecc3f5ce1f0e4dd1df583b35d09fea1b9df4fd449314d0bc8aa46` |
+| `other-leak-search.log` | not cited in this report (follow-up search) | 44 | `f2a76821a12119462e1330ef119546e609f20489d20ad381720f9a8fbf3ba02f` |
+
+`guard-fails-without-restore.log` is the one of these that is in the branch, as the copy `.dev/tasks/done/TASK-WF-remediationSourc-20261225-233905/artifacts/t4-guard-fails-without-restore.log`. The earlier run's log of evidence 15 (`/tmp/ic1671/impl/make-test-clean.log`) was never in this folder and is not listed.
+
+The lines the "before" claims rest on, quoted from the files above (file name, line numbers, text):
+
+- `repro-min-before.log` lines 3-5 (evidence 9):
+
+```text
+FAILED tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+FAILED tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+2 failed, 1 passed, 1 warning in 2.25s
+```
+
+- `repro-three-files-before.log` lines 50-60 (evidence 10):
+
+```text
+FAILED tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+FAILED tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+FAILED tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+9 failed, 999 passed, 1 warning in 593.94s (0:09:53)
+exit=1
+```
+
+- `control-two-files-alone.log` lines 20-21 (evidence 11):
+
+```text
+902 passed, 1 warning in 508.90s (0:08:28)
+exit=0
+```
+
+- `tenth-alone.log` line 10 (evidence 12): `1 passed, 1 warning in 9.81s`
+- `source-probe-failing.log` lines 2-3 (evidence 13), and `source-probe-failing.stdout.log` lines 26-27: `2 failed, 1 passed, 1 warning in 86.46s (0:01:26)`, `exit=1`:
+
+```text
+AFTER-CALL tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases: file=/tmp/pytest-of-coder/pytest-1819/test_the_panel_judges_the_unio0/root/src/superclaude/skills/ccsession-tag/models.py bundled_exists=False load_source='built-in minimum' models_count=0
+AFTER-CALL tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids: file=/tmp/pytest-of-coder/pytest-1819/test_the_panel_judges_the_unio0/root/src/superclaude/skills/ccsession-tag/models.py bundled_exists=False load_source='built-in minimum' models_count=0
+```
+
+- `source-probe-reference.log` lines 1-2 (evidence 14), and `source-probe-reference.stdout.log` lines 9-10: `2 passed, 1 warning in 0.86s`, `exit=0`:
+
+```text
+AFTER-CALL tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases: file=/home/coder/workspaces/worktrees/IronClaude/issue-1903/src/superclaude/skills/ccsession-tag/models.py bundled_exists=True load_source='bundled' models_count=0
+AFTER-CALL tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids: file=/home/coder/workspaces/worktrees/IronClaude/issue-1903/src/superclaude/skills/ccsession-tag/models.py bundled_exists=True load_source='bundled' models_count=0
+```
+
+- `probe-run-67s.log` (evidence 8) is not quoted: its lines are long, cut-off change records, and the same observation is captured whole by evidence 13.
+
+**The full-suite figure of the pull request.** The pull request text gives "54140 passed, 93 skipped, 10 xfailed, exit code 0" for the full test run after the repair (commit `fdcd5adc3`; it was not run again after commit `794f9577a`). That line is line 2015 of `/home/coder/workspaces/worktrees/IronClaude/issue-1903/.dev/issues/1903/regression-test.log`: `=== 54140 passed, 93 skipped, 10 xfailed, 45 warnings in 4870.74s (1:21:10) ====`. The file has 2016 lines, sha256 `cc53be288460c277a2a1b5ba50f7d5c520069944b80fabd1c465555bc1c91beb`, and is kept out of git: it is a generated log over 1000 lines, and the folder `.dev/issues/` is never staged in this repository.
 
 ## Proposed Fix
 
