@@ -60,7 +60,7 @@ def _run_record(action: Callable[[], dict[str, Any]]) -> None:
                 f"a person must decide: {exc.next_round - 1} rounds of this issue and stage are "
                 f"used; round {exc.next_round} opens only after a person says yes to the "
                 f"coordinator, which runs adopt-create with --round {exc.next_round}, "
-                f"--approval-words, --approval-date and --approval-source, which store "
+                f"--approval-words, --approval-date (YYYY-MM-DD) and --approval-source, which store "
                 f"{ROUND_APPROVAL_PHRASE} in the adoption row, and then starts the worker"
             )
         elif exc.reason in ("approval-missing", "bad-approval"):
@@ -137,11 +137,7 @@ _ROUND = click.option(
     "round_number",
     type=click.IntRange(min=1),
     default=None,
-    help=(
-        "The round to name; with none, the latest round (adopt-mark) or the next one "
-        "(adopt-create, refused as round-limit after 3 rounds). The coordinator passes "
-        "--round to adopt-create only for a round that a person approved in their own words."
-    ),
+    help=("The round to mark; with none, the latest round."),
 )
 
 

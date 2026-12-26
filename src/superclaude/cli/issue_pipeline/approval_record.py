@@ -28,7 +28,8 @@ import json
 import os
 import re
 import stat
-from datetime import datetime, timezone
+from datetime import date as _date
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -174,20 +175,33 @@ def _round_approval(words: object, date: object, source: object) -> dict[str, st
     """The record of a person's yes to a round above ``MAX_ROUNDS``, ends stripped.
 
     ``approval-missing`` when one of the three is not a string or is blank;
-    ``bad-approval`` when the date is not ``YYYY-MM-DD`` or the words or the source hold
-    no visible character. It is a record of what the caller says: nothing here can check
-    that the words are real.
+    ``bad-approval`` when the date is not a real calendar date written ``YYYY-MM-DD``, is
+    a day that has not begun anywhere yet, or the words or the source hold no visible
+    character. It is a record of what the caller says: nothing here can check that the
+    words are real, so no length is asked of them.
     """
     given = {"words": words, "date": date, "source": source}
     if any(not isinstance(v, str) or not v.strip() for v in given.values()):
         raise ApprovalError("approval-missing")
     clean = {key: str(value).strip() for key, value in given.items()}
-    if not _DATE.fullmatch(clean["date"]) or not all(
+    if not _real_past_date(clean["date"]) or not all(
         any(c.isprintable() and not c.isspace() for c in clean[key])
         for key in ("words", "source")
     ):
         raise ApprovalError("bad-approval")
     return clean
+
+
+def _real_past_date(text: str) -> bool:
+    """A calendar date ``YYYY-MM-DD`` that is today or earlier somewhere on Earth."""
+    if not _DATE.fullmatch(text):  # fromisoformat alone also takes 20261226 on 3.11+
+        return False
+    try:
+        day = _date.fromisoformat(text)
+    except ValueError:
+        return False
+    # The person's own date can be ahead of UTC, by at most 14 hours.
+    return day <= (datetime.now(timezone.utc) + timedelta(hours=14)).date()
 
 
 def _valid_round_approval(value: object) -> bool:

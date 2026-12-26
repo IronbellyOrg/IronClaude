@@ -1239,7 +1239,7 @@ def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
     assert "a person must decide: 3 rounds of this issue" in refused.output
     assert "says yes to the coordinator" in refused.output
     assert "--round 4" in refused.output
-    for needed in (*_OPTIONS, pipeline_cli.ROUND_APPROVAL_PHRASE):
+    for needed in (*_OPTIONS, "(YYYY-MM-DD)", pipeline_cli.ROUND_APPROVAL_PHRASE):
         assert needed in refused.output
     # the route it names works, once, and prints the round
     opened = _cli_json(
@@ -1291,6 +1291,10 @@ def test_a_round_above_the_limit_with_no_approval_argument_is_approval_missing(
     [
         {"approval_date": "2026-1-5"},
         {"approval_date": "yesterday"},
+        {"approval_date": "2026-99-99"},  # shaped like a date, not a calendar date
+        {"approval_date": "2026-02-30"},
+        {"approval_date": "0000-00-00"},
+        {"approval_date": "9999-12-31"},  # a day that has not begun anywhere
         {"approval_words": "\u200b"},
         {"approval_source": "\u200b"},
     ],
