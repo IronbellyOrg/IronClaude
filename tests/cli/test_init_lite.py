@@ -461,6 +461,72 @@ def test_scaffold_refuses_a_link_into_the_claude_folder(
         assert (owned / "context-audit.md").exists()
 
 
+@pytest.mark.parametrize("case", ["same-folder", "folder-below", "linked-file"])
+def test_scaffold_refuses_a_place_that_a_link_under_claude_leads_to(
+    runner: CliRunner, tmp_path: Path, case: str
+) -> None:
+    """The scaffold folder links straight to a place outside ``.claude/`` that a
+    link held inside ``.claude/`` also leads to: never written, also with --force."""
+    _make_project(tmp_path)
+    claude = tmp_path / ".claude"
+    owned = tmp_path / ".dev" / "superclaude"
+    shared = tmp_path / "shared-x"
+    (shared / "sub").mkdir(parents=True)
+    (shared / "SKILL.md").write_bytes(b"my own skill\n")
+    (shared / "sub" / "SKILL.md").write_bytes(b"my own skill below\n")
+    owned.mkdir(parents=True)
+    if case == "linked-file":
+        (claude / "note.md").symlink_to(shared / "SKILL.md")
+    else:
+        (claude / "skills" / "x").symlink_to(shared)
+    (owned / "project-guidance").symlink_to(
+        shared / "sub" if case == "folder-below" else shared
+    )
+    before = _record(shared)
+
+    result = runner.invoke(
+        main,
+        [
+            "init-lite",
+            "--context-optimized",
+            "--project-root",
+            str(tmp_path),
+            "--scaffold",
+            "--force",
+        ],
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "Refusing to write" in result.output
+    assert _record(shared) == before
+    assert not (owned / "context-audit.md").exists()
+
+
+def test_scaffold_still_writes_beside_an_unrelated_link_under_claude(
+    runner: CliRunner, tmp_path: Path
+) -> None:
+    _make_project(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (tmp_path / ".claude" / "skills" / "x").symlink_to(elsewhere)
+
+    result = runner.invoke(
+        main,
+        [
+            "init-lite",
+            "--context-optimized",
+            "--project-root",
+            str(tmp_path),
+            "--scaffold",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    guidance = tmp_path / ".dev" / "superclaude" / "project-guidance"
+    assert (guidance / "SKILL.md").exists()
+    assert list(elsewhere.iterdir()) == []
+
+
 # --- CLI: --force scope + protected-path refusal --------------------------
 
 

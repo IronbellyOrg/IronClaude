@@ -284,6 +284,24 @@ def _leads_into_claude(root: Path, folder: Path) -> bool:
     return False
 
 
+def _behind_a_claude_link(root: Path, target: Path) -> bool:
+    """True when ``target`` resolves to, or inside, what a link found under ``root/.claude`` points at.
+
+    shortcut: a link's own target is not searched for further links, upgrade if
+    links behind links must be covered.
+    """
+    try:
+        real = target.resolve()
+        for base, dirs, files in os.walk(root / ".claude"):
+            for name in dirs + files:
+                entry = Path(base) / name
+                if entry.is_symlink() and real.is_relative_to(entry.resolve()):
+                    return True
+    except (OSError, RuntimeError):  # unreadable folder or link loop: refuse
+        return True
+    return False
+
+
 def _scaffold_targets(project_root: Path) -> tuple:
     """The scaffold files and their text: the one list the check and the write share."""
     guidance = project_root / SCAFFOLD_DIR_RELPATH
@@ -296,8 +314,10 @@ def _scaffold_targets(project_root: Path) -> tuple:
 def _refuse_protected_scaffold(project_root: Path) -> None:
     """Stop before any write when a scaffold file would land in a context input."""
     for path, _ in _scaffold_targets(project_root):
-        if _is_protected_context_path(project_root, path) or _leads_into_claude(
-            project_root, path.parent
+        if (
+            _is_protected_context_path(project_root, path)
+            or _leads_into_claude(project_root, path.parent)
+            or _behind_a_claude_link(project_root, path)
         ):
             raise click.ClickException(
                 f"Refusing to write {path}: target-project context inputs "
