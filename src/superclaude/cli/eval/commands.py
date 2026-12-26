@@ -1391,10 +1391,10 @@ class _NullLifecycleExecutor:
     :func:`_run_one_spec`. ``eval run`` does not call the null executor:
     with the tagged factory of :func:`_resolve_executor_factory`,
     ``run_one`` returns the ``--no-pty`` row or the not-run row
-    (:data:`_NOT_RUN`) first. Its
-    three methods only fire when a test injects it through an untagged
-    factory; they return canned values so ``run_eval`` flows end-to-end
-    without spawning a subprocess.
+    (:data:`_NOT_RUN`) first, and :func:`_run_one_spec` returns the same
+    not-run row when a factory without the tag builds this class. Its
+    three methods return canned values and only fire when a caller hands
+    the object to ``EvalRunner`` directly.
     """
 
     def spawn(self, ctx: ExecutorContext) -> None:
@@ -1474,9 +1474,11 @@ def _run_one_spec(
        (run_id, eval_id)-deterministic and orthogonal across runs.
     3. Wires the executor + an empty ``expect_callables`` tuple. The
        expects resolver (manifest ``expects:`` row → callable) lands in
-       a follow-up. ``eval run`` does not reach this function with the
-       null executor: with the tagged factory ``run_one`` returns the
-       ``--no-pty`` row or the not-run row (:data:`_NOT_RUN`) first.
+       a follow-up. With the tagged factory ``run_one`` returns the
+       ``--no-pty`` row or the not-run row (:data:`_NOT_RUN`) before
+       this function is called; when an untagged factory builds the
+       null executor, this function returns the not-run row itself,
+       before step 1.
     4. Folds ``timeout_mult`` into the runner's ``default_timeout_sec``
        so the operator's ``--timeout-mult`` scales every spec uniformly.
 
@@ -1486,6 +1488,15 @@ def _run_one_spec(
     ``ERRORED`` outcome.
     """
 
+    executor = executor_factory()
+    # Decided on the executor itself, not on the factory's tag: the stand-in
+    # never runs a spec, whichever factory built it. Checked before any
+    # per-eval folder or HOME is made.
+    if isinstance(executor, _NullLifecycleExecutor):
+        return EvalOutcome(
+            eval_id=spec.id, title=spec.title, duration_sec=0.0, **_NOT_RUN
+        )
+
     paths = allocate_per_eval_paths(run_dir, spec.id, create=True)
 
     home = HomeIsolation(
@@ -1493,8 +1504,6 @@ def _run_one_spec(
         home_root=home_root,
         session_id=allocate_session_id(run_id=run_id, eval_id=spec.id),
     )
-
-    executor = executor_factory()
 
     # ``timeout_sec`` on the spec is authoritative when set; the
     # multiplier scales the suite-wide fallback the orchestrator wires.
@@ -1725,7 +1734,10 @@ def eval_run(
     Exit codes (design-spec §4):
 
     * ``0`` — every expanded eval reached a terminal PASS / SKIPPED /
-      XFAIL outcome and no breach occurred.
+      XFAIL outcome and no breach occurred. While no executor is
+      connected every row is SKIPPED with the not-run reason and the exit
+      code is still ``0``, so a caller checks the count of passed rows
+      (``totals.passed``).
     * ``1`` — at least one eval ended in FAIL, ERRORED, TIMEOUT, or XPASS.
     * ``2`` — harness-level rejection (invalid flag, scratch-root
       violation, suite not found, disk-budget exceeded, etc.).

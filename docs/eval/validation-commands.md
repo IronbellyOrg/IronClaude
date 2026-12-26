@@ -2,7 +2,7 @@
 
 **Owner:** RyanW
 **Task:** T06.11 (Phase 6, Roadmap R-113, Deliverable D-0114)
-**Status:** B1 (NameError) closed at PR #66 (`dce3c3cb`); B2 (ptytest vendoring SOFT-SKIP) remains the only open blocker. All 4 commands now resolve their pre-existing-NameError gate; full attestation still pends on B2. See [§5 Known blockers](#5-known-blockers).
+**Status:** B1 (NameError) closed at PR #66 (`dce3c3cb`); B2 (ptytest vendoring SOFT-SKIP) was then the only open blocker (no longer true, see the next line). All 4 commands now resolve their pre-existing-NameError gate; full attestation pends on B2 and B3. See [§5 Known blockers](#5-known-blockers).
 **Status update (2026-12-25, issue 1763 part 01):** B2 is no longer the only open blocker. Command 4 now has a second condition, at least one evaluation with status PASS, and that condition is **not met** until a real executor is connected to `eval run` (blocker B3 in §5). Full attestation pends on B2 and B3.
 
 This document defines the **canonical validation command sequence** that an operator (or CI) must execute to demonstrate the cliEval v1 harness is healthy on a clean dev machine. It is the basis of the OPS-005 release checklist (T06.13) and is consumed by the M6 exit-gate checkpoint (T06.16).
@@ -104,7 +104,7 @@ uv run superclaude eval run --suite real --eval E1
 **Observed result (2026-05-22 post-PR #66):** B1 NameError gate **cleared** — the previously-missing `_new_run_id` and `_default_output_dir` helpers now live at `src/superclaude/cli/eval/commands.py:1326` and `:1339` respectively. Re-run produces either a structured PASS, FAIL, or `SKIPPED` outcome depending on the B2 (ptytest vendoring) state — no more NameError. Capture fresh evidence to `04-eval-run-E1.log` and replace the 2026-05-20 line above.
 **Observed result (2026-12-25, issue 1763 part 01):** EXIT_CODE=0, nothing on stdout, and on stderr the one line `eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.` The `summary.json` of the run holds one row: E1, status `SKIPPED`, `skip_reason` `not run: no executor is connected to eval run; this result is not authoritative`; totals 0 passed, 1 skipped. No temporary HOME was made. **Nothing passed, so command 4 is not met** ❌ (run with an empty temporary HOME and `--output-dir` under `/tmp/eval-runs/`).
 
-**Status:** B1 RESOLVED; B2 remains the only open follow-up — see [§5 Known blockers](#5-known-blockers).
+**Status:** B1 RESOLVED; B2 was then the only open follow-up (no longer true, see the next line) — see [§5 Known blockers](#5-known-blockers).
 **Status (2026-12-25):** command 4 is **not met**, today and until a real executor exists. While no executor is connected to `eval run`, the run exits 0 and every row is SKIPPED with the reason `not run: no executor is connected to eval run; this result is not authoritative`; the condition "at least one evaluation with status PASS" fails. Open: B2 and B3.
 
 ---

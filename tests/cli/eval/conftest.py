@@ -73,8 +73,9 @@ def inject_executor(
     It replaces ``commands._resolve_executor_factory`` so that ``eval run``
     builds a new executor from that callable for every evaluation. The
     factory is untagged on purpose: it does not carry
-    ``produces_null_executor``, so ``eval run`` treats it as a connected
-    executor. Requesting ``clean_claude_home`` shields every user of this
+    ``produces_null_executor``, so ``eval run`` prints no warning and runs
+    the executor it builds (unless that is the stand-in class, which is
+    never run). Requesting ``clean_claude_home`` shields every user of this
     fixture from the developer's own settings file.
     """
 

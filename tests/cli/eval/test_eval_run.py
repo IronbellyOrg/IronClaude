@@ -847,13 +847,26 @@ def test_injected_executor_still_reports_pass(
     inject_executor: Callable[[Callable[[], Any]], None],
     allowlisted_output_dir: Path,
 ) -> None:
-    """A connected (untagged) executor still runs each evaluation to PASS.
+    """A connected executor still runs each evaluation to PASS.
 
-    Guard for issue 1763 part 01: only the tagged stand-in factory is
-    reported as not run. The same canned executor, injected through an
-    untagged factory, runs as before and prints no warning.
+    Guard for issue 1763 part 01: only the stand-in executor is reported
+    as not run. Any other executor whose run ends with exit code 0 runs
+    as before and prints no warning.
     """
-    inject_executor(commands_module._NullLifecycleExecutor)
+
+    class _ConnectedExecutor:
+        def spawn(self, ctx: Any) -> None:
+            return None
+
+        def inject(self, ctx: Any) -> None:
+            return None
+
+        def observe(self, ctx: Any) -> Any:
+            return commands_module.ObservedRun(
+                exit_code=0, stdout="", stderr="", duration_sec=0.0
+            )
+
+    inject_executor(_ConnectedExecutor)
     result = CliRunner().invoke(
         eval_group,
         [
@@ -925,6 +938,26 @@ def test_run_without_executor_never_reports_pass(
     assert "not authoritative" in (run_dir / "summary.md").read_text(encoding="utf-8")
 
 
+def test_untagged_stand_in_executor_never_reports_pass(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+) -> None:
+    """The stand-in executor is not run even when its factory has no tag."""
+    inject_executor(commands_module._NullLifecycleExecutor)
+    output_dir = allowlisted_output_dir / "untagged"
+    result = _run_smoke_json(output_dir)
+
+    assert result.exit_code == RUN_CLEAN_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    payload = json.loads(result.stdout)
+    assert len(payload["evals"]) == 3
+    assert [row["status"] for row in payload["evals"]] == ["SKIPPED"] * 3
+    assert [row["skip_reason"] for row in payload["evals"]] == [_NOT_RUN_REASON] * 3
+    assert payload["totals"]["passed"] == 0
+    assert list((_find_run_dir(output_dir) / "homes").iterdir()) == []
+
+
 @pytest.mark.parametrize(
     "value",
     [
@@ -966,4 +999,9 @@ def test_json_run_prints_the_warning_on_stderr(
     result = _run_smoke_json(allowlisted_output_dir / "json-warning")
 
     assert "NullLifecycleExecutor" in (result.stderr or "")
+    # ``result.stdout`` is standard output alone (``result.output`` merges both
+    # streams and starts with the warning), so these fail if the warning is
+    # printed to standard output.
+    assert result.stdout.lstrip().startswith("{")
+    assert "WARNING" not in result.stdout
     json.loads(result.stdout)
