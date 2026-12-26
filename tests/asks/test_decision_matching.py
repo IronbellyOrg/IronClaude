@@ -2073,6 +2073,20 @@ def test_a_question_region_is_cut_at_its_byte_cap_and_a_cut_refuses_the_window(
     assert (window.outcome, window.candidates) == ("window_overflow", [])
 
 
+def test_a_region_of_exactly_the_cap_with_no_closing_line_is_accepted_and_one_byte_more_is_cut():
+    """Mutants: a newline counted after the last line of the text (a region of exactly the cap is
+    cut); the cap raised by one instead (a capped line followed by a newline is no longer cut)."""
+    cap = dc.MAX_RELAY_REGION_BYTES
+    head = f"[ASK-RELAY] {ask_id(1)}\nKind: question Code: q-000001\n\n"
+    for lead in ("", "Short?\n"):  # a one-line region, then a two-line region
+        exact = lead + "x" * (cap - len(lead))
+        found, cut = dc._relay_lines(head + exact)
+        assert (cut, found[0][2]) == (False, exact)
+        assert dc._relay_lines(head + exact + "x")[1] is True
+    # a newline that is in the text still counts: a line of exactly the cap before ``---`` is cut
+    assert dc._relay_lines(head + "x" * cap + "\n---\n")[1] is True
+
+
 def test_a_relay_with_a_wrong_code_or_a_stale_question_is_dropped_and_listed(world):
     """Mutants: drop the ``Code:`` comparison; drop the contiguous-question comparison."""
     world, tx = reader_world(world)
