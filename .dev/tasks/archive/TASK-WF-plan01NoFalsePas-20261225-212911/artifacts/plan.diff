@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan01NoFalsePas-20261225-204203
++slug: TASK-WF-plan01NoFalsePas-20261225-212911
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -82,7 +82,7 @@
+ - `./artifacts/t3-red.log` holds the output of `uv run pytest tests/cli/eval/test_eval_run.py -q` taken after adding the two tests and before changing `commands.py`: `test_run_without_executor_never_reports_pass` and both cases of `test_not_run_status_is_one_switch` fail, and every other test of the file passes.
+ - `./artifacts/t3-green.log` holds the output of the same command after the change: all tests of the file pass, `test_injected_executor_still_reports_pass` among them.
+ - `src/superclaude/cli/eval/commands.py` holds exactly one definition of `_NOT_RUN`, with status `SKIPPED` and the reason text of the source, word for word; the status and reason of a not-run row are written nowhere else in the file.
+-- The tag `produces_null_executor` is read once in `eval_run` (the warning condition is changed to use the same value in Task 4).
++- `no_executor` is assigned once in `eval_run`, directly after `executor_factory` (B1: the old read in the warning condition stays until Task 4).
+ - A run with `--no-pty` still gives rows with `skip_reason` equal to `--no-pty`: `test_run_no_pty_full_suite_skips_every_eval` and `test_run_real_suite_no_pty_skips_e1_and_exits_clean` in `tests/cli/eval/test_eval_run.py` pass unchanged.
+ - `./artifacts/t3-dependents.log` holds the output of `uv run pytest tests/cli/eval/test_no_pty_exclusion.py tests/cli/eval/test_orchestrator.py tests/cli/eval/test_exit_codes.py tests/cli/eval/test_retention_policy.py tests/cli/eval/test_single_command.py tests/cli/eval/test_home_isolation_extend.py -q`: nothing that passed before fails (these files call or replace `_run_one_spec` or `_resolve_executor_factory`, or run the command).
+ - `git diff` of `src/superclaude/cli/eval/commands.py` shows no change outside the constant, the one read of the tag, the branch in `run_one` and the two docstrings.

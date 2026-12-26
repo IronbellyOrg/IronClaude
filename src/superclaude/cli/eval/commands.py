@@ -1388,10 +1388,13 @@ class _NullLifecycleExecutor:
     only operator-reachable green path is ``--no-pty``, which
     short-circuits every spec in ``real.yaml`` (DOC-OQ3 / R-077 tags
     every E1-E15 ``no_pty: skip``) **before** ``run_one`` calls
-    :func:`_run_one_spec`. The null executor's three methods therefore
-    only fire on synthetic tests or future suites whose specs are NOT
-    PTY-tagged; they return canned values so ``run_eval`` flows
-    end-to-end without spawning a subprocess.
+    :func:`_run_one_spec`. ``eval run`` does not call the null executor:
+    with the tagged factory of :func:`_resolve_executor_factory`,
+    ``run_one`` returns the ``--no-pty`` row or the not-run row
+    (:data:`_NOT_RUN`) first, and :func:`_run_one_spec` returns the same
+    not-run row when a factory without the tag builds this class. Its
+    three methods return canned values and only fire when a caller hands
+    the object to ``EvalRunner`` directly.
     """
 
     def spawn(self, ctx: ExecutorContext) -> None:
@@ -1418,8 +1421,10 @@ def _resolve_executor_factory() -> Callable[..., LifecycleExecutor]:
     monkeypatch this function to inject canned executors.
 
     The returned factory is tagged with ``produces_null_executor = True``
-    so the one-shot WARNING probe in ``run_eval`` can classify it
-    without instantiating an executor. Constructor side-effects in
+    so ``eval_run`` can classify it without instantiating an executor.
+    The tag selects the one-shot WARNING and the not-run row
+    (:data:`_NOT_RUN`) that ``run_one`` returns instead of running a
+    spec. Constructor side-effects in
     future real executors (PTY descriptors, helper threads, scratch
     dirs) would otherwise leak resources before orchestration starts.
     """
@@ -1429,6 +1434,19 @@ def _resolve_executor_factory() -> Callable[..., LifecycleExecutor]:
 
     factory.produces_null_executor = True  # type: ignore[attr-defined]
     return factory
+
+
+# How ``eval run`` reports an evaluation that did not run because no executor
+# is connected. This constant is the only place where the owner's choice of
+# issue 1763 is written. The other value would be
+# {"status": "ERRORED", "error_class": "builtins.NotImplementedError"}.
+_NOT_RUN: dict[str, Any] = {
+    "status": "SKIPPED",
+    "skip_reason": (
+        "not run: no executor is connected to eval run; "
+        "this result is not authoritative"
+    ),
+}
 
 
 def _run_one_spec(
@@ -1456,8 +1474,11 @@ def _run_one_spec(
        (run_id, eval_id)-deterministic and orthogonal across runs.
     3. Wires the executor + an empty ``expect_callables`` tuple. The
        expects resolver (manifest ``expects:`` row → callable) lands in
-       a follow-up; for now every spec that survives the ``--no-pty``
-       short-circuit returns PASS via the null executor.
+       a follow-up. With the tagged factory ``run_one`` returns the
+       ``--no-pty`` row or the not-run row (:data:`_NOT_RUN`) before
+       this function is called; when an untagged factory builds the
+       null executor, this function returns the not-run row itself,
+       before step 1.
     4. Folds ``timeout_mult`` into the runner's ``default_timeout_sec``
        so the operator's ``--timeout-mult`` scales every spec uniformly.
 
@@ -1467,6 +1488,15 @@ def _run_one_spec(
     ``ERRORED`` outcome.
     """
 
+    executor = executor_factory()
+    # Decided on the executor itself, not on the factory's tag: the stand-in
+    # never runs a spec, whichever factory built it. Checked before any
+    # per-eval folder or HOME is made.
+    if isinstance(executor, _NullLifecycleExecutor):
+        return EvalOutcome(
+            eval_id=spec.id, title=spec.title, duration_sec=0.0, **_NOT_RUN
+        )
+
     paths = allocate_per_eval_paths(run_dir, spec.id, create=True)
 
     home = HomeIsolation(
@@ -1474,8 +1504,6 @@ def _run_one_spec(
         home_root=home_root,
         session_id=allocate_session_id(run_id=run_id, eval_id=spec.id),
     )
-
-    executor = executor_factory()
 
     # ``timeout_sec`` on the spec is authoritative when set; the
     # multiplier scales the suite-wide fallback the orchestrator wires.
@@ -1696,15 +1724,20 @@ def eval_run(
 
     Wires the twelve FR-CLI1 flags to :class:`RunOrchestrator`,
     :class:`CapabilityGates`, the :class:`Reporter`, and the
-    :class:`DiskBudgetPoller`. Each spec is executed inside its own
-    per-eval HOME (``HomeIsolation``) under the resolved ``--output-dir``
-    so the AC12 scratch-root allowlist remains the single source of truth
-    for filesystem writes.
+    :class:`DiskBudgetPoller`. Each spec that runs is executed inside its
+    own per-eval HOME (``HomeIsolation``) under the resolved
+    ``--output-dir`` so the AC12 scratch-root allowlist remains the single
+    source of truth for filesystem writes. While no executor is connected
+    no spec runs: each spec not skipped by ``--no-pty`` is reported with
+    the not-run row (``_NOT_RUN``) and gets no per-eval HOME.
 
     Exit codes (design-spec §4):
 
     * ``0`` — every expanded eval reached a terminal PASS / SKIPPED /
-      XFAIL outcome and no breach occurred.
+      XFAIL outcome and no breach occurred. While no executor is
+      connected every row is SKIPPED with the not-run reason and the exit
+      code is still ``0``, so a caller checks the count of passed rows
+      (``totals.passed``).
     * ``1`` — at least one eval ended in FAIL, ERRORED, TIMEOUT, or XPASS.
     * ``2`` — harness-level rejection (invalid flag, scratch-root
       violation, suite not found, disk-budget exceeded, etc.).
@@ -1891,27 +1924,18 @@ def eval_run(
     # Per-eval worker closure
     # ------------------------------------------------------------------
     executor_factory = _resolve_executor_factory()
+    no_executor = getattr(executor_factory, "produces_null_executor", False)
 
-    # M2: emit a one-shot stderr WARNING when the resolved factory returns
-    # ``_NullLifecycleExecutor`` so operators cannot mistake null-runner
-    # results for authoritative ones. Sampling once at orchestrator startup
-    # (NOT inside ``_run_one_spec``) means the WARNING fires even when every
-    # eval is SKIPPED via ``--no-pty``-and-``no_pty:skip`` short-circuit, and
-    # a future test that monkeypatches ``_resolve_executor_factory`` to inject
-    # a real executor will correctly NOT see the WARNING. The ``--json``
-    # guard keeps machine-readable stdout clean — CliRunner mixes stderr
-    # into stdout by default and downstream tools parsing the JSON payload
-    # cannot tolerate the WARNING prefix.
-    # We classify by inspecting the ``produces_null_executor`` attribute the
-    # factory carries (set in ``_resolve_executor_factory``) rather than by
-    # calling ``executor_factory()`` and discarding the result. When M5 / M6
-    # lands ``ClaudeProcessAdapter + PtyDriver`` the real executor's
-    # constructor will allocate PTY descriptors / helper threads / scratch
-    # dirs; instantiating-and-discarding here would leak those resources
-    # before per-spec orchestration even starts. Test monkeypatches that
-    # inject real executors simply won't set the attribute, so the WARNING
-    # correctly suppresses.
-    if getattr(executor_factory, "produces_null_executor", False) and not as_json:
+    # M2: print the WARNING once per run, on stderr, with and without
+    # ``--json`` (stdout stays pure JSON), so nobody mistakes the results of
+    # a run without an executor for authoritative ones. It is printed here,
+    # not per spec, so it also appears when ``--no-pty`` skips every eval.
+    # ``no_executor`` is the ``produces_null_executor`` tag read from the
+    # factory above, without building an executor (a real executor's
+    # constructor will allocate PTY descriptors, threads and scratch dirs).
+    # A factory without the tag, such as one a test injects, prints no
+    # WARNING.
+    if no_executor:
         click.echo(
             "eval run: WARNING: _NullLifecycleExecutor active — "
             "non-production executor selected; run results MUST NOT be "
@@ -1937,6 +1961,10 @@ def eval_run(
                 skip_flag_triggered="--no-pty",
                 artifacts={},
                 error_class=None,
+            )
+        if no_executor:
+            return EvalOutcome(
+                eval_id=spec.id, title=spec.title, duration_sec=0.0, **_NOT_RUN
             )
         return _run_one_spec(
             spec,

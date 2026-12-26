@@ -364,7 +364,7 @@ def test_eval_run_no_pty_skips_real_suite_end_to_end(
     # eval is in the SKIPPED bucket with the --no-pty trigger.
     import json
 
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert payload["totals"]["skipped"] == len(payload["evals"])
     assert payload["totals"]["passed"] == 0
     assert payload["totals"]["failed"] == 0

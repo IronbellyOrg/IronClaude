@@ -51,7 +51,7 @@ Concretely:
 
 Until the production lifecycle executor ships, `eval run` is wired to a null
 executor and emits the following WARNING to **stderr** at the start of every
-run:
+run, with and without `--json` (stdout stays pure JSON under `--json`):
 
 ```text
 eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.
@@ -61,7 +61,23 @@ Run results from the null executor MUST NOT be treated as authoritative for
 production gating. The warning will stop firing once the production executor
 replaces the null stub. Pinned in `commands.py` at the call site (see AC matrix
 row **M2** at `.dev/tasks/to-do/TASK-RF-20260522-153212/phase-outputs/reports/06-ac-matrix.md`)
-and exercised by `tests/cli/eval/test_eval_run.py::test_run_emits_warning_when_null_lifecycle_executor_active`.
+and exercised by `tests/cli/eval/test_eval_run.py::test_run_emits_warning_when_null_lifecycle_executor_active`
+(without `--json`) and `tests/cli/eval/test_eval_run.py::test_json_run_prints_the_warning_on_stderr`
+(with `--json`).
+
+While no executor is connected, `eval run` runs no evaluation. Each evaluation
+that `--no-pty` does not skip is reported with status `SKIPPED` and this text in `skip_reason`, so it appears
+in `summary.json`, `summary.md` and the JUnit file:
+
+```text
+not run: no executor is connected to eval run; this result is not authoritative
+```
+
+No temporary HOME is made for such an evaluation. The run exits with code 0,
+and that exit code does **not** mean the evaluations passed: nothing ran and
+`totals.passed` is 0. Evaluations skipped by `--no-pty` keep the reason
+`--no-pty`. Pinned by
+`tests/cli/eval/test_eval_run.py::test_run_without_executor_never_reports_pass`.
 
 ### Verbose summary line — full DM-012 taxonomy (H3)
 

@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan01NoFalsePas-20261225-212911
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 86da3d32f064bed3d6b4f3242ead606831b83ff6a846406d8ce021e8cd7b2fe9
+status: success
+slug: TASK-WF-plan01NoFalsePas-20261225-213209
+plan_path: ./TASK-WF-plan01NoFalsePas-20261225-213209.md
+source_path: ./source.md
+source_origin: .dev/issues/1763/sub-issues/01-no-false-pass.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # first review FAIL with 1 blocking, 6 Medium and 6 Notes (Tier 2, two reviewers; status partial because 1 of 49 citations was dropped and the two reviewers did not converge on two points); blocker repaired in fix cycle 1, review 2 of 4 PASS (.dev/reflect/rereview2-plan01NoFalsePas-20261225/REPORT.md); 6 Medium repaired in one pass; final review PASS with 2 Medium and 1 Note, recorded and not repaired (.dev/reflect/final-plan01NoFalsePas-20261225/final-review.md)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/reflect/pre-plan01NoFalsePas-20261225205604/REPORT.md
+unresolved:
+  - "follow-up candidate (final review F1, Medium): save the summary.json of command 4 under artifacts before the temporary folders are removed"
+  - "follow-up candidate (final review F2, Medium): also run ruff check on the four changed Python files in Task 5, because make lint stops at its first half when that already fails"

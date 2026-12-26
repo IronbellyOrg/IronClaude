@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-plan01NoFalsePas-20261225-204203
+plan_path: ./TASK-WF-plan01NoFalsePas-20261225-204203.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-plan01NoFalsePas-20261225-212911: do not run /sc:implement on this package."
+superseded_by: TASK-WF-plan01NoFalsePas-20261225-212911
