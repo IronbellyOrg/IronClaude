@@ -47,7 +47,6 @@ The skill receives one of three target modes from `/sc:auggie-review`:
 **WARN (proceed)** if:
 
 - More than 30 files changed (recommend `--focus` to scope down)
-- The PR base branch is not the repo's default branch (mention in report header)
 
 ## Output Contract
 
@@ -91,7 +90,7 @@ Wave 4: Post & Handoff       ← loads refs/remediation-handoff.md
 
 **Steps**:
 
-1. Validate `--revagent` before any environment check, Auggie call, diff fetch, or agent spawn. Validation applies at every `--depth`, and a bad value never falls back to the default:
+1. Validate `--revagent` before any environment check, search call, diff fetch, or agent spawn. Validation applies at every `--depth`, and a bad value never falls back to the default:
    - Accepted: `opus`, `sonnet`, `haiku`, `fable`.
    - These are the native Agent tool model aliases; full model IDs and backend/gateway aliases are not accepted.
    - Omitted → `revagent = default` (reviewer agents keep their frontmatter model).
