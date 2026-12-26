@@ -1,0 +1,4 @@
+comparison of the named test file with its state at the end of Task 1 (t1-diff.patch against t3-testfile-now.patch, both the output of git diff against ccba5a81e for tests/hooks/test_launch_job_identity.py):
+IDENTICAL: cmp status 0
+b7308f25b00dac79145f2f589367592c009ca1a760a3808c9b8aa3342ae847d6  .dev/tasks/to-do/TASK-WF-plan08JobIdentit-20261226-005536/artifacts/t1-diff.patch
+b7308f25b00dac79145f2f589367592c009ca1a760a3808c9b8aa3342ae847d6  .dev/tasks/to-do/TASK-WF-plan08JobIdentit-20261226-005536/artifacts/t3-testfile-now.patch

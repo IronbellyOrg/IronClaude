@@ -1,0 +1,118 @@
+diff --git a/src/superclaude/hooks/scripts/launch-job-identity.sh b/src/superclaude/hooks/scripts/launch-job-identity.sh
+index 313c48c3c..c5dc837b2 100755
+--- a/src/superclaude/hooks/scripts/launch-job-identity.sh
++++ b/src/superclaude/hooks/scripts/launch-job-identity.sh
+@@ -66,7 +66,7 @@ if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
+         launch_hook_pieces=()
+         launch_hook_last=''
+         while (( left > 0 )); do
+-            if IFS= read -r -d '' -n "$left" piece; then
++            if IFS= read -r -d '' -n "$left" piece 2>/dev/null; then
+                 if (( ${#piece} == left )); then
+                     launch_hook_last=$piece
+                     left=0
+@@ -86,22 +86,49 @@ if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
+     }
+     # A read on input that does not wait for data fails at once and loses
+     # bytes. So the input is read here only when the flags of standard input
+-    # can be read and show that it waits; otherwise nothing is read and the
+-    # Python start gets standard input untouched.
++    # can be read and show that it waits and is open for reading (write bit 01 clear,
++    # so not write-only 01 and not mode 03; not path-only 010000000); otherwise nothing is read and the Python
++    # start gets standard input untouched.
+     launch_hook_waits() {
+         local TMOUT= key value flags=
+         while read -r -u 3 key value; do
+             [[ $key == flags: ]] && flags=$value
+         done 3</proc/self/fdinfo/0
+-        [[ $flags =~ ^[0-7]+$ ]] && (( (8#$flags & 04000) == 0 ))
++        [[ $flags =~ ^[0-7]+$ ]] &&
++            (( (8#$flags & 04000) == 0 && (8#$flags & 1) == 0 && (8#$flags & 010000000) == 0 ))
+     } 2>/dev/null
++    # An ordinary session ends here, before Python is started, only where the
++    # Python code would also end with status 0 and print nothing: jq and Python
++    # must read the same session id (so: session_id once, no \u escape, no NUL
++    # byte) and neither a file nor a link may exist for that id.
++    launch_hook_ordinary() {
++        local LC_ALL=C sid
++        (( ${#launch_hook_pieces[@]} == 0 )) || return 1
++        command -v jq >/dev/null 2>&1 || return 1
++        [[ $launch_hook_last == *session_id* && $launch_hook_last != *session_id*session_id* &&
++            $launch_hook_last != *\\u* ]] || return 1
++        sid=$({ printf '%s' "$launch_hook_last" | jq -ers '
++            select(length == 1) | .[0] | select(type == "object") |
++            .session_id | select(type == "string") |
++            select(test("\\A[A-Za-z0-9][A-Za-z0-9_-]{0,127}\\z"))
++        '; } 2>/dev/null) || return 1
++        [[ ${HOME:-} == /* ]] || return 1
++        [[ ! -e $HOME/.claude/state/launch-level/sessions/$sid && ! -L $HOME/.claude/state/launch-level/sessions/$sid ]]
++    }
+     # An inherited allexport setting would put the kept input into the
+     # environment of the Python start, which fails for a large input.
+     set +a
+     launch_hook_kept=
+     if launch_hook_waits; then
+         launch_hook_read
+-        launch_hook_kept=1
++        # A failed read looks like the end of the input. When nothing was read,
++        # the Python start gets standard input itself, as before part 08.
++        if (( ${#launch_hook_pieces[@]} )) || [[ -n $launch_hook_last ]]; then
++            launch_hook_kept=1
++        fi
++        if launch_hook_ordinary; then
++            exit 0
++        fi
+     fi
+ fi
+ IFS= read -r -d '' launch_identity_code <<'PY'
+diff --git a/tests/hooks/test_launch_job_identity.py b/tests/hooks/test_launch_job_identity.py
+index d36c7c3ef..1ecae52d5 100644
+--- a/tests/hooks/test_launch_job_identity.py
++++ b/tests/hooks/test_launch_job_identity.py
+@@ -1821,46 +1821,3 @@ def test_p08_missing_uv_over_the_read_limit_still_blocks(job, tmp_path):
+         b"launch job: UV is required for this invocation\n",
+     )
+     assert not (job.root / "requests").exists()
+-
+-
+-# Ordered by the coordinator after the review of Task 2 (2026-12-26): the early
+-# read happens only when standard input is known to wait for data.
+-
+-
+-def test_p08_input_that_does_not_wait_is_left_to_python_which_blocks(job):
+-    # Nothing is written yet and the writing end stays open: the Python code
+-    # gets no data at once and refuses, as it did before part 08.
+-    read_end, write_end = os.pipe()
+-    os.set_blocking(read_end, False)
+-    try:
+-        result = subprocess.run(
+-            ["/bin/bash", str(SCRIPT)],
+-            stdin=read_end,
+-            env=job.env,
+-            capture_output=True,
+-            timeout=60,
+-        )
+-    finally:
+-        os.close(read_end)
+-        os.close(write_end)
+-    assert (result.returncode, result.stdout, result.stderr) == (
+-        2,
+-        b"",
+-        b"launch job: invalid invocation or unavailable private state\n",
+-    )
+-
+-
+-def test_p08_input_whose_flags_cannot_be_read_reaches_uv_untouched(job, tmp_path):
+-    # With standard input closed there is no flags line to read. The stand-in
+-    # then finds no standard input either; on the replay path it would have been
+-    # given an empty one, written the "stdin" file and ended with status 7.
+-    folder = _p08_uv_stand_in(job, tmp_path, "record")
+-    result = subprocess.run(
+-        ["/bin/bash", str(SCRIPT)],
+-        env=job.env,
+-        capture_output=True,
+-        timeout=60,
+-        preexec_fn=lambda: os.close(0),
+-    )
+-    assert result.returncode == 1
+-    assert not (folder / "stdin").exists()

@@ -1,0 +1,16 @@
+2c2
+< index 752930a31..f2fdf0494 100755
+---
+> index 752930a31..f184e93bc 100755
+14c14
+< @@ -52,6 +54,37 @@ if ! command -v uv >/dev/null 2>&1; then
+---
+> @@ -52,6 +54,40 @@ if ! command -v uv >/dev/null 2>&1; then
+46a47,49
+> +    # An inherited allexport setting would put the kept input into the
+> +    # environment of the Python start, which fails for a large input.
+> +    set +a
+52c55
+< @@ -587,4 +620,7 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr
+---
+> @@ -587,4 +623,7 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr

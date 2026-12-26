@@ -1,0 +1,11 @@
+== git status --short (paths outside .dev)
+ M plugins/superclaude/hooks/scripts/launch-job-identity.sh
+ M src/superclaude/hooks/scripts/launch-job-identity.sh
+ M tests/hooks/test_launch_job_identity.py
+?? tests/hooks/test_launch_job_identity_stdin.py
+== cmp of the script and its plugin copy
+status=0
+-rwxr-xr-x 1 coder coder 29583 Dec 26 04:31 plugins/superclaude/hooks/scripts/launch-job-identity.sh
+-rwxr-xr-x 1 coder coder 29583 Dec 26 04:11 src/superclaude/hooks/scripts/launch-job-identity.sh
+== hooks.json against HEAD
+status=0 (no line above = unchanged)
