@@ -47,6 +47,12 @@ def test_what_is_counted_and_what_is_left_out(two):
     assert "runs/r.jsonl" not in size.added_lines(start, final, ["**.jsonl"])["files"]  # `**` does
 
 
+def test_a_persons_color_setting_does_not_change_the_count(two, monkeypatch):
+    for name, value in {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "color.ui", "GIT_CONFIG_VALUE_0": "always"}.items():
+        monkeypatch.setenv(name, value)
+    assert size.added_lines(*two, []) == SIX
+
+
 def test_identical_folders_add_nothing(tmp_path):
     one, other = put(tmp_path / "one", START), put(tmp_path / "other", START)
     assert size.added_lines(one, other, []) == {"total": 0, "code": 0, "tests": 0, "chars": 0, "files": []}
