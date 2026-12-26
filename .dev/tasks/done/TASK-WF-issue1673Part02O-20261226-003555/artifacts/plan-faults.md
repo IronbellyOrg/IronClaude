@@ -58,3 +58,11 @@ The frozen plan is `.dev/eval-workspaces/exp-claim-preflight/plan.md`. It is not
 - The gap: the layout line does not name the comments of a pull request, although the label rules rely on them.
 - What the code does: `_pull_block` in `collect.py` shows, under a `Comments:` line, the comments of the pull request dated at or before the cutoff, taken from its saved event list. A comment without a date is named as missing and its words are not shown. The test `test_t6_block_4_shows_the_comments_of_a_related_pull_request` holds this.
 - What is left out: review texts and line comments on code are other kinds of entries and are not shown. An issue's close reason is not shown either. A pull request whose creation time is unknown shows no comments.
+
+## Review of pull request 1923: the author of a related pull request in Block 4
+
+- Found: 2026-12-26, by a reviewer of pull request 1923 (third review round).
+- What the plan says: part 8.4 (`.dev/eval-workspaces/exp-claim-preflight/plan.md:335`) says Block 4 holds "each related pull request with its text, times, state and branch". The worked histories of part 9, which are shown "in the full layout of part 8.4" (`.dev/eval-workspaces/exp-claim-preflight/plan.md:466`), name the author in Block 4, for example "pull request 9101 by `worker-a`" (`.dev/eval-workspaces/exp-claim-preflight/plan.md:473`). Questions 1 and 3 of section 3 turn on whether a pull request is the claim's own work or another one.
+- The gap: the layout line does not name the author, although the worked histories show it and the label questions need it.
+- What the code does: `_pull_block` in `collect.py` prints one line `Author: <login>` before the title of each related pull request whose read succeeded, taken from the pull request read of round 1. A deleted account gives `Author: unknown` and is not a failed read. The author is not a field of a `prs.jsonl` line (part 8.2 fixes those fields). The test `test_t6_block_4_names_the_author_of_a_related_pull_request` holds this.
+- What is left out: the login is the one GitHub gives on the collection date; an account renamed since the claim is not handled. How GitHub reports the author of a pull request opened by an app is proven on real replies in part 03.

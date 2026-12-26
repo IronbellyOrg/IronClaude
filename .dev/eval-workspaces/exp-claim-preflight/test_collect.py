@@ -2015,6 +2015,35 @@ def test_t6_block_4_shows_the_comments_of_a_related_pull_request(tmp_path):
         assert hidden not in text
 
 
+def test_t6_block_4_names_the_author_of_a_related_pull_request(tmp_path):
+    w = basic_world()
+    w.pull_nodes[77]["author"] = {"login": "someone-else"}
+    w.timelines[77] = [ev("commented", "2026-12-03T00:00:00Z", body="a remark")]
+    out, code = read_cases(tmp_path, w, name="named")
+    assert code == 0
+    four = blocks(case_text(out, 12))[4]
+    entry = four[four.index("Pull request #77"):].split("\n\n")[0].splitlines()
+    assert entry.index("Author: someone-else") < entry.index("Comments:")
+    assert "Author: dev" in four[four.index("Pull request #78"):]
+    assert "author" not in by(lines(out / "prs.jsonl"), "pr")[77]
+    # a deleted account: no name, and the read still counts as complete
+    w = basic_world()
+    w.pull_nodes[77]["author"] = None
+    out, code = read_cases(tmp_path, w, name="deleted")
+    assert code == 0
+    assert "Author: unknown" in blocks(case_text(out, 12))[4]
+    assert by(lines(out / "cases.jsonl"), "issue")[12]["read_failed"] == []
+    # a reply without the field is a failed read, like every other field
+    w = basic_world()
+    del w.pull_nodes[77]["author"]
+    out, code = read_cases(tmp_path, w, name="absent")
+    assert code == 0
+    four = blocks(case_text(out, 12))[4]
+    assert "Text of pull request #77: This read is missing." in four
+    assert "Author:" not in four[four.index("Pull request #77"):].split("\n\n")[0]
+    assert by(lines(out / "cases.jsonl"), "issue")[12]["read_failed"] == ["pr_list"]
+
+
 def test_t6_a_bad_comment_of_a_related_pull_request_is_said_not_shown(tmp_path):
     w = basic_world()
     w.timelines[77] = [
@@ -2788,6 +2817,21 @@ def test_t8_round_2_keys_stand_apart_from_round_1_and_from_the_trial(tmp_path, m
     assert not any(p.name.startswith("round2-") for p in raw.iterdir())
     for record in lines(out / "prs.jsonl"):
         assert record["commits"] is None and record["files_state"] is None
+
+
+def test_t8_a_failed_live_file_list_read_keeps_its_seconds(tmp_path, monkeypatch, steady_clock):
+    w = two_round_world()
+    w.fail = {"files-77"}
+    w, out = after_round1(tmp_path, monkeypatch, w)
+    assert command("round2", out) == 0
+    assert C().load_read(out / "raw", "round2-pr-77-files")["state"] == "failed"
+    prs = by(lines(out / "prs.jsonl"), "pr")
+    # the read is only timed: its failure sets no flag and changes no other field
+    assert prs[77]["live_read_seconds"] == 0.25
+    assert prs[77]["files_state"] == "ok"
+    assert cases_of(out)[12]["read_failed"] == []
+    # a pull request that round 2 never read keeps null
+    assert prs[79]["live_read_seconds"] is None
 
 
 def test_t8_round2_fills_the_pull_requests_open_at_t_and_keeps_the_marks(

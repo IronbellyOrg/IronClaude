@@ -1130,7 +1130,7 @@ def _state_at(record, cutoff):
 def _pull_block(issue, record, text, cutoff, events):
     """The lines of one related pull request in Block 4; none when it is after the cutoff.
 
-    ``text`` is its (title, body), or None when its read failed. ``events`` is the saved
+    ``text`` is its (title, body, author), or None when its read failed. ``events`` is the saved
     read of its event list, from which only the comments are shown.
     """
     number = record["pr"]
@@ -1157,6 +1157,7 @@ def _pull_block(issue, record, text, cutoff, events):
     if text is None:
         lines.append("Text of pull request #%d: %s" % (number, MISSING))
     else:
+        lines.append("Author: %s" % (text[2] or "unknown"))
         lines += ["Title:"] + _quoted(text[0]) + ["Text:"] + _quoted(text[1])
     if record["open_intervals"] is None:
         lines.append("Event list of pull request #%d: %s" % (number, MISSING))
@@ -1457,8 +1458,16 @@ def _pull_node(raw, key):
     return _node(load_read(raw, key), "repository", "pullRequest")
 
 
+def _author(node):
+    """The login of a pull request's author, read here only; None for a deleted account."""
+    author = _field(node, "author")
+    return None if author is None else _field(author, "login")
+
+
 def _pr_record(raw, number, listed, mentions, prefix=""):
-    """One line of prs.jsonl, whether its two reads were complete, and its (title, body).
+    """One line of prs.jsonl, whether its two reads were complete, and its (title, body, author).
+
+    The author is for the reader case file only: a line of prs.jsonl holds no such field.
 
     ``prefix`` is empty for the reads of round 1 and ``round2-`` for a pull
     request that only round 2 read.
@@ -1480,6 +1489,7 @@ def _pr_record(raw, number, listed, mentions, prefix=""):
         text = (_field(node, "title"), _field(node, "body"))
         closing, plain = closing_and_mentions(*text)
         record.update(closing_numbers=closing, mention_numbers=plain)
+        text += (_author(node),)
     except ReplyFieldMissing:
         complete, node, text = False, None, None
     try:
@@ -1584,7 +1594,9 @@ def _round2_records(raw, scored, listing, records, complete):
             record["files_state"] = state
             record["commits"] = None if state == "unreadable" else commits
             live = load_read(raw, "%spr-%d-files" % (ROUND2_PREFIX, number))
-            record["live_read_seconds"] = _seconds(live) if _ok(live) else None
+            # a failed read took time too; null only for a read that was never made
+            made = live["reason"] not in ("not_read", "no_end_record")
+            record["live_read_seconds"] = _seconds(live) if made else None
 
 
 def _round1_records(raw):
