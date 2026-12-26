@@ -1,0 +1,9 @@
+start=5d34f0d1ecc2196f2744de934b3e2de2677eb3aa tree=212f3808382f52ce9a26a7e8927837f9e562e5b5
+T2.AC1 met tests/skills/test_stoprule_script.py:1373-1382; src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1585-1593
+T2.AC2 met tests/skills/test_stoprule_script.py:1385-1402; src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1587-1592
+T2.AC3 met src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:2038; tests/skills/test_stoprule_script.py:1405-1409
+T2.AC4 met .dev/tasks/to-do/TASK-WF-issue1944OfIronb-20261226-213827/artifacts/t2-readers.md:8
+T2.AC5 met .dev/tasks/to-do/TASK-WF-issue1944OfIronb-20261226-213827/artifacts/t2-green.md:8; plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:2038
+T2.AC6 met src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:2038
+
+F1.1 sev=blocking trigger=B4 ac=scope at=.claude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:2013 anchor="copy the file byte for byte to the same path under `plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/`, then run `make sync-dev`" chk=n,n,n,y family=sync-dev fix=run `make sync-dev` from the checkout root and stage nothing under .claude/ covers="After each edit of `SKILL.md` or `stoprule.py` there, copy the file byte for byte to the same path under `plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/`, then run `make sync-dev`." first=A1 origin=new: The local development copy of the script under .claude/ is out of date. It still has `("--grader-model", {"default": "sonnet"})` at line 2013 and the old reply check `why missing or over 25 words` at line 811, and has no `why_cut` anywhere. So the sync step was not run after this task's edit, or after Task 1's. Anyone running that copy still gets `sonnet` recorded without passing a model.

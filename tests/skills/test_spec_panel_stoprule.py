@@ -420,6 +420,47 @@ def test_rubric_hash_is_pinned():
     assert hashlib.sha256(RUBRIC.read_bytes()).hexdigest()[:12] == RUBRIC_SHA12
 
 
+# Issue 1944: what the script does with a long grader reason, and when a grader model is recorded.
+ROW_PHRASES = {
+    "| S5 apply-grades |": (
+        "a reason of more than 25 words does not reject the reply",
+        "stores its first 25 words and marks the grade record `why_cut`",
+    ),
+    "| S9 finalize |": (
+        "read the served model id from each grader call's own result or transcript",
+        "every grader call of the review shows the same served model id",
+        "a requested model, an alias or a setting is never passed",
+        "otherwise the option is left out and the record says `unknown`",
+        "It never names a model that was not checked",
+    ),
+}
+
+
+def check_row_phrases(body):
+    for row, phrases in ROW_PHRASES.items():
+        (line,) = [ln for ln in body.splitlines() if ln.startswith(row)]
+        for phrase in phrases:
+            assert phrase in line, f"row {row} lacks {phrase!r}"
+    assert "--grader-model sonnet" not in body
+
+
+def test_skill_rows_state_the_cut_reason_and_the_unknown_grader_model():
+    check_row_phrases(text(SKILL))
+
+
+@pytest.mark.parametrize(
+    "phrase", [p for phrases in ROW_PHRASES.values() for p in phrases]
+)
+def test_row_phrase_check_fails_when_a_phrase_is_dropped(phrase):
+    with pytest.raises(AssertionError):
+        check_row_phrases(text(SKILL).replace(phrase, ""))
+
+
+def test_row_phrase_check_fails_when_the_sonnet_example_returns():
+    with pytest.raises(AssertionError):
+        check_row_phrases(text(SKILL) + "\nfinalize --grader-model sonnet\n")
+
+
 @pytest.mark.parametrize("path", [VARIANT, SKILL, AGENT])
 def test_files_exist(path):
     assert path.is_file()

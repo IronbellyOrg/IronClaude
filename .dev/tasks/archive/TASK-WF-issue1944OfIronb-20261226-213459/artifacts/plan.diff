@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-issue1944OfIronb-20261226-211854
++slug: TASK-WF-issue1944OfIronb-20261226-213459
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -72,7 +72,7 @@
+ 
+ Changes, each as small as the sentence allows:
+ - Row S5 (apply-grades): add that a reason of more than 25 words does not reject the reply; the script stores its first 25 words and marks the grade record `why_cut`.
+-- Row S9 (finalize): `--grader-model` is passed only with the model that served the grader calls, when the session knows it (for example from its own model setting for sub-agents); otherwise the option is left out and the record says `unknown`. It never names a model that was not checked. Remove the literal `--grader-model sonnet` example.
++- Row S9 (finalize; F1): `--grader-model` is passed only when the session read the served model id from the grader call's own result or transcript; a requested model, an alias or a setting is never passed; otherwise the option is left out and the record says `unknown`. It never names a model that was not checked. Remove the literal `--grader-model sonnet` example.
+ - The failure row "grader reply invalid twice" (line 52) and the unattended status table (line 72) stay true and stay as they are; add no sentence that widens them.
+ 
+ Acceptance criteria:
