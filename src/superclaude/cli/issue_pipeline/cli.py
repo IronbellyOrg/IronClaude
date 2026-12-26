@@ -1,7 +1,9 @@
 """The ``superclaude issue-pipeline`` command group.
 
 Verbs only sequence calls into the package and print closed result words; no
-verb prints file or GitHub text.
+verb prints file or GitHub text, except that `adopt-create` and `adopt-mark` print
+the adoption row, which for a round above the limit holds the free-text approval
+values the caller gave.
 """
 
 from __future__ import annotations
@@ -39,6 +41,9 @@ _EXIT_REFUSED = 1
 _EXIT_CONFIG = 2
 _GH_TIMEOUT_S = 60.0
 _EXIT_LOCK_HELD = 75  # the watcher's own code for a held lock
+# What a round above the limit needs; the option help, the round-limit text and the
+# approval refusals all use these words.
+ROUND_APPROVAL_PHRASE = "the person's quoted words, their date and their source"
 
 
 def _run_record(action: Callable[[], dict[str, Any]]) -> None:
@@ -54,8 +59,14 @@ def _run_record(action: Callable[[], dict[str, Any]]) -> None:
             click.echo(
                 f"a person must decide: {exc.next_round - 1} rounds of this issue and stage are "
                 f"used; round {exc.next_round} opens only after a person says yes to the "
-                f"coordinator, which records the words, runs adopt-create with --round "
-                f"{exc.next_round} and starts the worker"
+                f"coordinator, which runs adopt-create with --round {exc.next_round}, "
+                f"--approval-words, --approval-date (YYYY-MM-DD) and --approval-source, which store "
+                f"{ROUND_APPROVAL_PHRASE} in the adoption row, and then starts the worker"
+            )
+        elif exc.reason in ("approval-missing", "bad-approval"):
+            click.echo(
+                f"a round above 3 needs {ROUND_APPROVAL_PHRASE}: pass --approval-words, "
+                f"--approval-date (YYYY-MM-DD) and --approval-source; nothing was written"
             )
         raise SystemExit(_EXIT_REFUSED) from None
     click.echo(json.dumps(result, sort_keys=True))
@@ -126,11 +137,7 @@ _ROUND = click.option(
     "round_number",
     type=click.IntRange(min=1),
     default=None,
-    help=(
-        "The round to name; with none, the latest round (adopt-mark) or the next one "
-        "(adopt-create, refused as round-limit after 3 rounds). The coordinator passes "
-        "--round to adopt-create only for a round that a person approved in their own words."
-    ),
+    help=("The round to mark; with none, the latest round."),
 )
 
 
@@ -138,14 +145,58 @@ _ROUND = click.option(
 @_DIR
 @_ISSUE
 @_STAGE
-@_ROUND
+@click.option(
+    "--round",
+    "round_number",
+    type=click.IntRange(min=1),
+    default=None,
+    help=(
+        "The round to open; with none, the next one (refused as round-limit after 3 "
+        "rounds). The coordinator passes --round only for a round that a person approved "
+        "in their own words. A round above 3 also needs --approval-words, --approval-date "
+        f"(YYYY-MM-DD) and --approval-source: {ROUND_APPROVAL_PHRASE}, which are stored "
+        "in the adoption row; the call is refused as approval-missing when one is absent "
+        "or blank. The values are a record: the command cannot check that the words are "
+        "real."
+    ),
+)
+@click.option(
+    "--approval-words",
+    default=None,
+    help=f"For a round above 3: the quoted words, one of {ROUND_APPROVAL_PHRASE}.",
+)
+@click.option(
+    "--approval-date",
+    default=None,
+    help=f"For a round above 3: the date (YYYY-MM-DD), one of {ROUND_APPROVAL_PHRASE}.",
+)
+@click.option(
+    "--approval-source",
+    default=None,
+    help=(
+        "For a round above 3: the source (where the person said it), one of "
+        f"{ROUND_APPROVAL_PHRASE}."
+    ),
+)
 def adopt_create_command(
-    approvals_dir: str, issue: int, stage: str, round_number: int | None
+    approvals_dir: str,
+    issue: int,
+    stage: str,
+    round_number: int | None,
+    approval_words: str | None,
+    approval_date: str | None,
+    approval_source: str | None,
 ) -> None:
     """Reserve a round of (issue, stage); only a `created` result may start a worker."""
     _run_record(
         lambda: approval_record.adopt_create(
-            approvals_dir, issue, stage, round=round_number
+            approvals_dir,
+            issue,
+            stage,
+            round=round_number,
+            approval_words=approval_words,
+            approval_date=approval_date,
+            approval_source=approval_source,
         )
     )
 

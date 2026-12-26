@@ -17,7 +17,9 @@ Every mutation holds ``FileStore(<dir>).lock()``: an exclusive non-blocking
 once and the verbs say "retry", never "lost". ``record.py`` of the watcher is not
 edited; only its ``FileStore.lock`` is used. Rows are written with
 ``write_prepared_bytes`` followed by a directory sync, as ``FileStore.save`` does.
-Nothing here keeps or prints GitHub text: every stored value matches a fixed pattern.
+Nothing here keeps or prints GitHub text: every stored value matches a fixed pattern,
+except the ``round_approval`` words and source of an adoption row above the round
+limit, which are free text given by the caller.
 """
 
 from __future__ import annotations
@@ -26,7 +28,8 @@ import json
 import os
 import re
 import stat
-from datetime import datetime, timezone
+from datetime import date as _date
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -41,10 +44,13 @@ _STAGE = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _HASH = re.compile(r"[0-9a-f]{64}")
 _ID = re.compile(r"[0-9A-Za-z_:.=-]{1,80}")
 _TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 CHANNELS = ("label", "comment", "reply")
 ADOPTION_STATES = ("reserved", "started", "uncertain", "settled")
 # The most rounds of one (issue, stage) that a default ``adopt_create`` opens; the next one
-# is refused as ``round-limit`` and a person decides (an explicit ``round`` still opens it).
+# is refused as ``round-limit`` and a person decides (an explicit ``round`` still opens it,
+# but only with the person's quoted words, their date and their source, which the new row
+# stores under ``round_approval``).
 MAX_ROUNDS = 3
 APPROVAL_STATES = ("recorded", "instructed", "acked", "revoked")
 _FORWARD = {"recorded": "instructed", "instructed": "acked"}
@@ -162,6 +168,50 @@ _APPROVAL_KEYS = frozenset(
     }
 )
 _EVIDENCE_KEYS = frozenset({"channel", "id", "actor", "time"})
+_ROUND_APPROVAL_KEYS = frozenset({"words", "date", "source"})
+
+
+def _round_approval(words: object, date: object, source: object) -> dict[str, str]:
+    """The record of a person's yes to a round above ``MAX_ROUNDS``, ends stripped.
+
+    ``approval-missing`` when one of the three is not a string or is blank;
+    ``bad-approval`` when the date is not a real calendar date written ``YYYY-MM-DD``, is
+    a day that has not begun anywhere yet, or the words or the source hold no visible
+    character. It is a record of what the caller says: nothing here can check that the
+    words are real, so no length is asked of them.
+    """
+    given = {"words": words, "date": date, "source": source}
+    if any(not isinstance(v, str) or not v.strip() for v in given.values()):
+        raise ApprovalError("approval-missing")
+    clean = {key: str(value).strip() for key, value in given.items()}
+    if not _real_past_date(clean["date"]) or not all(
+        any(c.isprintable() and not c.isspace() for c in clean[key])
+        for key in ("words", "source")
+    ):
+        raise ApprovalError("bad-approval")
+    return clean
+
+
+def _real_past_date(text: str) -> bool:
+    """A calendar date ``YYYY-MM-DD`` that is today or earlier somewhere on Earth."""
+    if not _DATE.fullmatch(text):  # fromisoformat alone also takes 20261226 on 3.11+
+        return False
+    try:
+        day = _date.fromisoformat(text)
+    except ValueError:
+        return False
+    # The person's own date can be ahead of UTC, by at most 14 hours.
+    return day <= (datetime.now(timezone.utc) + timedelta(hours=14)).date()
+
+
+def _valid_round_approval(value: object) -> bool:
+    if not isinstance(value, dict) or set(value) != _ROUND_APPROVAL_KEYS:
+        return False
+    try:
+        _round_approval(**value)
+    except ApprovalError:
+        return False
+    return True
 
 
 def _matches(pattern: re.Pattern[str], value: object) -> bool:
@@ -199,7 +249,9 @@ def _row_is_valid(
     ``round`` is the round of an adoption row's file: ``None`` (or 1) for the legacy
     round-1 file, whose keys are exactly ``_ADOPTION_KEYS`` (a ``round`` key there is
     not valid), and N of 2 or more for a ``.rN`` file, which also holds an int ``round``
-    equal to N. It has no meaning for an approval row and is ignored there.
+    equal to N. It has no meaning for an approval row and is ignored there. A file of
+    a round above ``MAX_ROUNDS`` may also hold ``round_approval`` (the three checked
+    values); rows written before that key existed have none and stay valid.
     """
     if not isinstance(row, dict):
         return False
@@ -207,6 +259,10 @@ def _row_is_valid(
     later_round = kind == "adoption" and round is not None and round > 1
     if later_round:
         keys = _ADOPTION_KEYS | {"round"}
+        if round > MAX_ROUNDS and "round_approval" in row:
+            if not _valid_round_approval(row["round_approval"]):
+                return False
+            keys = keys | {"round_approval"}
     if set(row) != keys or row["kind"] != kind:
         return False
     if later_round and (type(row["round"]) is not int or row["round"] != round):
@@ -287,6 +343,9 @@ def adopt_create(
     now: str | None = None,
     *,
     round: int | None = None,
+    approval_words: str | None = None,
+    approval_date: str | None = None,
+    approval_source: str | None = None,
 ) -> dict[str, Any]:
     """Reserve a round of (issue, stage). Only the caller that gets ``created`` may start a worker.
 
@@ -308,7 +367,14 @@ def adopt_create(
     ``round-limit`` and writes nothing, so a person decides. The count is the number of
     adoption rows only, never a file time or a claim file. The explicit ``round``
     (latest + 1) is not refused by the limit: the coordinator passes it only after a
-    person said yes to that one round (WORKER-CONTRACT H6).
+    person said yes to that one round (WORKER-CONTRACT H6). A round above ``MAX_ROUNDS``
+    is created only with ``approval_words``, ``approval_date`` (``YYYY-MM-DD``) and
+    ``approval_source``: the person's quoted words, their date and their source. After
+    every refusal above, a missing or blank one refuses ``approval-missing`` and a
+    malformed one ``bad-approval``, and nothing is written; otherwise the new row stores
+    the three, ends stripped, under ``round_approval``. They are a record of what the
+    caller says, never proof. For a round of ``MAX_ROUNDS`` or lower the three are
+    ignored and not stored.
     """
     d = Path(directory)
     _adoption_path(d, issue, stage)  # issue and stage are checked before anything else
@@ -335,6 +401,11 @@ def adopt_create(
             raise ApprovalError("round-unsettled")
         else:
             n = round
+        approval = (
+            _round_approval(approval_words, approval_date, approval_source)
+            if n > MAX_ROUNDS
+            else None
+        )
         stamp = _need(_TIME, now or _now(), "bad-time")
         row: dict[str, Any] = {
             "kind": "adoption",
@@ -347,6 +418,8 @@ def adopt_create(
         }
         if n > 1:
             row["round"] = n
+        if approval is not None:
+            row["round_approval"] = approval
         _write_row(_round_path(d, issue, stage, n), row)
         return {"result": "created", "row": row, "round": n}
 

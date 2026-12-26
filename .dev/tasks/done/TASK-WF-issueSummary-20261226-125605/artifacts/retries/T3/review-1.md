@@ -1,0 +1,9 @@
+ffffed6945049d98fcfe6892e36f32ad288738fc tree=6e3b555685fd03db8ea99602afdcb71acf978689 review=r1-1
+T3.AC1 met: src/superclaude/core/WORKER-CONTRACT.md:471
+T3.AC2 met: src/superclaude/core/WORKER-CONTRACT.md:471; src/superclaude/cli/issue_pipeline/cli.py:157; src/superclaude/cli/issue_pipeline/cli.py:57; src/superclaude/cli/issue_pipeline/cli.py:66; tests/skills/test_worker_contract.py:8473
+T3.AC3 met: tests/skills/test_worker_contract.py:8388; tests/skills/test_issue_handoff_agreement.py:243; src/superclaude/core/WORKER-CONTRACT.md:471
+T3.AC4 met: tests/skills/test_worker_contract.py:8452; tests/skills/test_issue_handoff_agreement.py:285; tests/skills/test_worker_contract.py:8463; tests/skills/test_issue_handoff_agreement.py:297
+T3.AC5 unmet: F1.1
+T3.AC6 met: src/superclaude/core/WORKER-CONTRACT.md:471; tests/skills/test_issue_handoff_agreement.py:145
+T3.AC7 met: src/superclaude/core/WORKER-CONTRACT.md:471
+F1.1 sev=blocking trigger=B1 ac=T3.AC5 at=.dev/tasks/to-do/TASK-WF-issueSummary-20261226-125605/artifacts/t3-test.md:8 anchor="the failing run before the contract edit and the passing run after are summarized in `./artifacts/t3-test.md`" chk=y,n,n,n family=evidence-location fix=Add to artifacts/t3-test.md a short summary of the run before the contract edit (9 failed, 1773 passed, exit code 1) with a pointer to artifacts/t3-test-before.md, or have the plan's owner accept the two-file layout. [covers=the failing run before the contract edit and the passing run after are summarized in `./artifacts/t3-test.md`] first=A1 origin=new: The named file holds only the passing run (1782 passed). It has no summary of the failing run and no pointer to it. The failing run did happen: it is recorded in `.dev/tasks/to-do/TASK-WF-issueSummary-20261226-125605/artifacts/t3-test-before.md:63`, so what is wrong is where the record sits, not the code or the tests.

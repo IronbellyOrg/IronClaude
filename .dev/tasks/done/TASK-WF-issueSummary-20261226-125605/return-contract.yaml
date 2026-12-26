@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261226-125605
+plan_path: ./TASK-WF-issueSummary-20261226-125605.md
+source_path: ./source.md
+source_origin: .dev/issues/1678/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review verdict and scope: PASS, scoped to changed sections plus addressed blockers (blocking stays with the changed hunks of those sections); the first full review failed with 3 blocking findings, repaired in 1 fix cycle (re-review 2 of 4 PASS), then one Medium pass
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1678/.dev/reflect/re-TASK-WF-issueSummary-20261226-125605/final-review.md
+unresolved:
+  - "Medium finding F6 of the first review (a person's free text reaches adopt-create on a shell command line; unverified) was declined by the Medium pass: no plan change asked, follow-up candidate."
+  - "Final review note F1 (wording only, outside the changed lines): the row checker's docstring is not listed for update."
+  - "Notes N1 to N3 of the first review and N4 of review 2 are recorded and not repaired."
+supersedes: TASK-WF-issueSummary-20261226-124407
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 2b2c625d1fed81276c7a56c6d8a459d22fc18e3424b7c7e6e547efdd63f6c06b
