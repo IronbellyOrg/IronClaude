@@ -9,9 +9,6 @@ from pathlib import Path
 
 import click
 
-# Add parent directory to path to import superclaude
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
 from superclaude import __version__
 
 
@@ -111,7 +108,7 @@ def install(target: str, force: bool, list_only: bool):
 
         # Commands
         available = list_available_commands()
-        installed = list_installed_commands()
+        installed = list_installed_commands(Path(target).expanduser())
 
         click.echo("\n📋 Slash Commands:")
         for cmd in available:
@@ -391,46 +388,48 @@ def update(target: str):
 
     # Update core framework files
     click.echo("📦 Updating core framework files...")
-    core_success, core_message = install_core_files(force=True)
+    core_success, core_message = _run_step(install_core_files, force=True)
     click.echo(core_message)
     click.echo()
 
     # Update slash commands
     target_path = Path(target).expanduser()
     click.echo("📦 Updating slash commands...")
-    cmd_success, cmd_message = install_commands(target_path=target_path, force=True)
+    cmd_success, cmd_message = _run_step(
+        install_commands, target_path=target_path, force=True
+    )
     click.echo(cmd_message)
     click.echo()
 
     # Update agents
     click.echo("📦 Updating agents...")
-    agent_success, agent_message = install_agents(force=True)
+    agent_success, agent_message = _run_step(install_agents, force=True)
     click.echo(agent_message)
     click.echo()
 
     # Update skills
     click.echo("📦 Updating skills...")
-    skill_success, skill_message = install_all_skills(force=True)
+    skill_success, skill_message = _run_step(install_all_skills, force=True)
     click.echo(skill_message)
     click.echo()
 
-    cc_success, cc_message = wire_ccsession()
+    cc_success, cc_message = _run_step(wire_ccsession)
     click.echo(cc_message)
     click.echo()
 
     # Update global hooks and their settings registrations.
     click.echo("📦 Updating hooks...")
-    hook_success, hook_message = install_hooks(force=True)
+    hook_success, hook_message = _run_step(install_hooks, force=True)
     click.echo(hook_message)
     click.echo()
 
     click.echo("📦 Updating templates...")
-    templates_success, templates_message = install_templates(force=True)
+    templates_success, templates_message = _run_step(install_templates, force=True)
     click.echo(templates_message)
     click.echo()
 
     click.echo("📦 Updating rules, output styles, settings defaults, Orca skills...")
-    setup_success, setup_message = install_user_setup(force=True)
+    setup_success, setup_message = _run_step(install_user_setup, force=True)
     click.echo(setup_message)
 
     # Retire commands, skills and agents this release no longer ships (proven files
@@ -500,14 +499,21 @@ def install_skill(skill_name: str, target: str, force: bool):
 
     click.echo(f"📦 Installing skill '{skill_name}' to {target_path}...")
 
-    success, message = install_skill_command(
-        skill_name=skill_name, target_path=target_path, force=force
+    success, message = _run_step(
+        install_skill_command,
+        skill_name=skill_name,
+        target_path=target_path,
+        force=force,
     )
 
     if success:
         click.echo(f"✅ {message}")
     else:
-        click.echo(f"❌ {message}", err=True)
+        # _run_step already marks its own message; a failure the installer
+        # returns itself does not.
+        if not message.startswith("❌"):
+            message = f"❌ {message}"
+        click.echo(message, err=True)
         sys.exit(1)
 
 

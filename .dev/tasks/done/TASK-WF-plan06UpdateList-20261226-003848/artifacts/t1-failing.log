@@ -1,0 +1,92 @@
+$ uv run env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME=<temporary folder> pytest tests/cli/test_update_command.py tests/unit/test_cli_doctor.py -q -k test_update_reports_a_failing_step_and_runs_the_rest or test_install_skill_reports_a_failing_copy or test_list_reads_commands_from_the_target_folder or test_importing_the_command_line_leaves_the_import_path_alone or test_skill_check_names_an_unreadable_command_file or test_codegraph_check_survives_a_claude_md_that_is_not_utf8 -p no:cacheprovider
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_____________ test_update_reports_a_failing_step_and_runs_the_rest _____________
+tests/cli/test_update_command.py:565: in test_update_reports_a_failing_step_and_runs_the_rest
+    assert "failed" in result.output
+E   AssertionError: assert 'failed' in '🔄 Updating SuperClaude to version 6.5.0...\n\n📦 Updating core framework files...\n'
+E    +  where '🔄 Updating SuperClaude to version 6.5.0...\n\n📦 Updating core framework files...\n' = <Result PermissionError('read-only folder')>.output
+__________________ test_install_skill_reports_a_failing_copy ___________________
+tests/cli/test_update_command.py:603: in test_install_skill_reports_a_failing_copy
+    assert "failed" in result.output
+E   assert 'failed' in "📦 Installing skill 'confidence-check' to /tmp/pytest-of-coder/pytest-1964/test_install_skill_reports_a_f0/skills...\n"
+E    +  where "📦 Installing skill 'confidence-check' to /tmp/pytest-of-coder/pytest-1964/test_install_skill_reports_a_f0/skills...\n" = <Result PermissionError('read-only folder')>.output
+_______________ test_list_reads_commands_from_the_target_folder ________________
+tests/cli/test_update_command.py:627: in test_list_reads_commands_from_the_target_folder
+    assert commands_line(target).endswith("1 installed")
+E   AssertionError: assert False
+E    +  where False = <built-in method endswith of str object at 0x794e7605f4b0>('1 installed')
+E    +    where <built-in method endswith of str object at 0x794e7605f4b0> = 'Commands: 46 available, 0 installed'.endswith
+E    +      where 'Commands: 46 available, 0 installed' = <function test_list_reads_commands_from_the_target_folder.<locals>.commands_line at 0x794e760b8cc0>(PosixPath('/tmp/pytest-of-coder/pytest-1964/test_list_reads_commands_from_0/chosen-commands'))
+_________ test_importing_the_command_line_leaves_the_import_path_alone _________
+tests/cli/test_update_command.py:644: in test_importing_the_command_line_leaves_the_import_path_alone
+    assert result.stdout.strip() == "True"
+E   AssertionError: assert 'False' == 'True'
+E     
+E     - True
+E     + False
+_________ test_skill_check_names_an_unreadable_command_file[not-utf8] __________
+tests/unit/test_cli_doctor.py:390: in test_skill_check_names_an_unreadable_command_file
+    check()  # only the two unreadable files, no skill
+    ^^^^^^^
+tests/unit/test_cli_doctor.py:382: in check
+    result = _check_skills_installed(
+src/superclaude/cli/doctor.py:354: in _check_skills_installed
+    required_skills.update(skill_activation_targets(command_path))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_skills.py:38: in skill_activation_targets
+    return set(_SKILL_ACTIVATION_RE.findall(command_path.read_text(encoding="utf-8")))
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1059: in read_text
+    return f.read()
+           ^^^^^^^^
+<frozen codecs>:322: in decode
+    ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+________ test_skill_check_names_an_unreadable_command_file[broken-link] ________
+tests/unit/test_cli_doctor.py:390: in test_skill_check_names_an_unreadable_command_file
+    check()  # only the two unreadable files, no skill
+    ^^^^^^^
+tests/unit/test_cli_doctor.py:382: in check
+    result = _check_skills_installed(
+src/superclaude/cli/doctor.py:354: in _check_skills_installed
+    required_skills.update(skill_activation_targets(command_path))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_skills.py:38: in skill_activation_targets
+    return set(_SKILL_ACTIVATION_RE.findall(command_path.read_text(encoding="utf-8")))
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-1964/test_skill_check_names_an_unre1/commands/sc/worse.md'
+__________ test_codegraph_check_survives_a_claude_md_that_is_not_utf8 __________
+tests/unit/test_cli_doctor.py:401: in test_codegraph_check_survives_a_claude_md_that_is_not_utf8
+    result = _check_codegraph(home=cg_home.home)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/doctor.py:203: in _check_codegraph
+    if "<!-- CODEGRAPH_START -->" in (home / ".claude/CLAUDE.md").read_text(
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1059: in read_text
+    return f.read()
+           ^^^^^^^^
+<frozen codecs>:322: in decode
+    ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1766
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/test_update_command.py::test_update_reports_a_failing_step_and_runs_the_rest
+FAILED tests/cli/test_update_command.py::test_install_skill_reports_a_failing_copy
+FAILED tests/cli/test_update_command.py::test_list_reads_commands_from_the_target_folder
+FAILED tests/cli/test_update_command.py::test_importing_the_command_line_leaves_the_import_path_alone
+FAILED tests/unit/test_cli_doctor.py::test_skill_check_names_an_unreadable_command_file[not-utf8]
+FAILED tests/unit/test_cli_doctor.py::test_skill_check_names_an_unreadable_command_file[broken-link]
+FAILED tests/unit/test_cli_doctor.py::test_codegraph_check_survives_a_claude_md_that_is_not_utf8
+7 failed, 65 deselected, 1 warning in 4.17s
+rc=1

@@ -1,0 +1,38 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan06UpdateList-20261225-233416
++slug: TASK-WF-plan06UpdateList-20261226-003205
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -45,7 +45,7 @@
+ 
+ In `tests/unit/test_cli_doctor.py`:
+ 
+-- `test_skill_check_names_an_unreadable_command_file`, parametrized over two cases: a file `bad.md` in the commands folder whose bytes are not UTF-8 (`b"\xff\xfe\x00"`), and a file `bad.md` that is a symbolic link to a path that does not exist. In both cases the folder also holds a readable command made with `_write_command` (`:18-24`) that needs a skill which is not installed. `_check_skills_installed(skills_dir=..., commands_dir=...)` returns without raising; `passed` is `False`; one detail starts with `Could not read command file(s): ` and holds the path of `bad.md`; and the details also name the missing skill of the readable command, which shows that the other files are still checked.
++- `test_skill_check_names_an_unreadable_command_file`, parametrized over two cases: two files `bad.md` and `worse.md` in the commands folder whose bytes are not UTF-8 (`b"\xff\xfe\x00"`), and two files of the same names that are symbolic links to a path that does not exist. Each case calls `_check_skills_installed(skills_dir=..., commands_dir=...)` three times, adding to the same folders: first with only the two unreadable files and no skill; then after installing the skill `sc-other` with `_write_skill` (`:26-32`); then after adding the command `recommend` with `_write_command` (`:18-24`), which needs the skill `sc-recommend`, which is not installed. Every call returns without raising, has `passed` `False`, has in `details` the line `Could not read command file(s): ` followed by both full paths, sorted and joined with `, `, and has `warnings` equal to a list holding only that line; the details of the third call also hold `Missing command-required skill(s): sc-recommend`, which shows that the other files are still checked.
+ - `test_codegraph_check_survives_a_claude_md_that_is_not_utf8`: with the `cg_home` fixture (`:229-238`), `.claude/CLAUDE.md` under that home holds the bytes `b"\xff\xfe\x00"`; `_check_codegraph(home=cg_home.home)` returns a result with the name `codegraph MCP registration` and does not raise.
+ 
+ Acceptance criteria:
+@@ -66,7 +66,7 @@
+ - In `install_skill` (`:487-511`), the call at `:503-505` goes through `_run_step`, with the same arguments. `_run_step` already puts the mark `❌` in front of its message and the failure line at `:510` adds one too: the failure line prints the mark once.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/cli/test_update_command.py -q -k "update or install_skill or wire"` passes, including `test_update_reports_a_failing_step_and_runs_the_rest`, `test_install_skill_reports_a_failing_copy`, `test_update_refreshes_hooks_after_other_components`, `test_update_propagates_hook_install_failure`, `test_update_propagates_user_setup_failure` and both cases of `test_install_and_update_wire_failure_exit_nonzero`.
++- `uv run pytest tests/cli/test_update_command.py -q -k "not test_list_reads_commands_from_the_target_folder and not test_importing_the_command_line_leaves_the_import_path_alone"` passes, including `test_update_reports_a_failing_step_and_runs_the_rest`, `test_install_skill_reports_a_failing_copy`, `test_update_refreshes_hooks_after_other_components`, `test_update_propagates_hook_install_failure`, `test_update_propagates_user_setup_failure` and both cases of `test_install_and_update_wire_failure_exit_nonzero`.
+ - `grep -c "_run_step(" src/superclaude/cli/main.py` prints 18 (9 before this task): the definition line (`:18`), the eight calls of `install` (`:189-249`), eight in `update` and one in `install_skill`; `grep -n "= install_core_files(\|= install_commands(\|= install_agents(\|= install_all_skills(\|= wire_ccsession(\|= install_hooks(\|= install_templates(\|= install_user_setup(\|= install_skill_command(" src/superclaude/cli/main.py` prints nothing.
+ - An error that is not an `OSError` still leaves `update` as an exception: `_run_step` is unchanged, and `uv run pytest tests/cli/test_install_failures.py -q` passes, including `test_run_step_reports_os_errors_but_not_programming_errors` (`:155-167`).
+ - A successful `install-skill` prints the same two lines as before this task (`git diff` shows no change to `:501` and `:507-508` apart from the wrapper call between them).
+@@ -96,7 +96,7 @@
+ 
+ In `src/superclaude/cli/doctor.py`:
+ 
+-- In `_check_skills_installed` (`:331-380`), the loop at `:352-354` reads each command file on its own. A file whose read raises `OSError` (no permission, broken link) or `ValueError` (not UTF-8; `UnicodeDecodeError` is a `ValueError`) is remembered by its path and the loop goes on to the next file. When at least one file could not be read, the check returns `passed` as `False` and its details hold the line `Could not read command file(s): ` followed by the paths, sorted and joined with `, `. When command-required skills are also missing, the existing line `Missing command-required skill(s): ...` (`:366`) is in the details as well. With every file readable, the three existing results (`:362-380`) are returned as today.
++- In `_check_skills_installed` (`:331-380`), the loop at `:352-354` reads each command file on its own. A file whose read raises `OSError` (no permission, broken link) or `ValueError` (not UTF-8; `UnicodeDecodeError` is a `ValueError`) is remembered by its path and the loop goes on to the next file. When at least one file could not be read, the check returns `passed` as `False` and its details hold the line `Could not read command file(s): ` followed by the paths, sorted and joined with `, `. The same line is also returned under a `warnings` key, added only when a file could not be read, so `superclaude doctor` prints it without `--verbose` (`src/superclaude/cli/main.py:540-548`) and the other results keep their exact shape. When command-required skills are also missing, the existing line `Missing command-required skill(s): ...` (`:366`) is in the details as well. With every file readable, the three existing results (`:362-380`) are returned as today.
+ - In `_check_codegraph` (`:146-224`), the `except` at `:210` also catches `ValueError`, as the one at `:195` already does.
+ - `skill_activation_targets` in `src/superclaude/cli/install_skills.py` is not changed.
+ 

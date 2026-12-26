@@ -165,7 +165,7 @@ def _stub_listings(monkeypatch):
         "superclaude.cli.install_templates.list_available_templates",
         "superclaude.cli.install_templates.list_installed_templates",
     ):
-        monkeypatch.setattr(path, lambda: [])
+        monkeypatch.setattr(path, lambda *args, **kwargs: [])
 
 
 def test_install_list_does_not_wire(monkeypatch):
@@ -546,3 +546,99 @@ def test_a_ready_registration_does_not_count_when_the_phase_failed(monkeypatch):
     monkeypatch.setattr(_RETIRE_STEP, lambda *a, **k: retire_args.append(a) or {})
     assert CliRunner().invoke(main, ["install"]).exit_code == 1
     assert retire_args == [(False,)]
+
+
+def test_update_reports_a_failing_step_and_runs_the_rest(monkeypatch):
+    calls = _stub_installers(monkeypatch)
+
+    def install_core_files(*args, **kwargs):
+        calls.append("install_core_files")
+        raise PermissionError("read-only folder")
+
+    monkeypatch.setattr(
+        "superclaude.cli.install_core.install_core_files", install_core_files
+    )
+
+    result = CliRunner().invoke(main, ["update"])
+
+    assert result.exit_code == 1, result.output
+    assert "failed" in result.output
+    assert "install_core_files" in result.output
+    assert isinstance(result.exception, SystemExit)
+    assert not isinstance(result.exception, PermissionError)
+    assert calls == [
+        "install_core_files",
+        "install_commands",
+        "install_agents",
+        "install_all_skills",
+        "wire_ccsession",
+        "install_hooks",
+        "install_templates",
+        "install_user_setup",
+    ]
+
+
+def test_install_skill_reports_a_failing_copy(monkeypatch, tmp_path):
+    target = tmp_path / "skills"
+
+    # Guard: a failure the installer returns itself carries the mark once.
+    result = CliRunner().invoke(
+        main, ["install-skill", "no-such-skill", "--target", str(target)]
+    )
+    assert result.exit_code == 1, result.output
+    assert result.output.count("❌") == 1
+
+    def install_skill_command(**kwargs):
+        raise PermissionError("read-only folder")
+
+    monkeypatch.setattr(
+        "superclaude.cli.install_skill.install_skill_command", install_skill_command
+    )
+
+    result = CliRunner().invoke(
+        main, ["install-skill", "confidence-check", "--target", str(target)]
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "failed" in result.output
+    assert isinstance(result.exception, SystemExit)
+    failure_line = next(text for text in result.output.splitlines() if "failed" in text)
+    assert failure_line.count("❌") == 1
+
+
+def test_list_reads_commands_from_the_target_folder(monkeypatch, tmp_path):
+    calls = _stub_installers(monkeypatch)
+    empty_path = tmp_path / "empty-path"
+    empty_path.mkdir()
+    monkeypatch.setenv("PATH", str(empty_path))
+    target = tmp_path / "chosen-commands"
+    target.mkdir()
+    (target / "example.md").write_text("# example\n", encoding="utf-8")
+
+    def commands_line(folder):
+        result = CliRunner().invoke(
+            main, ["install", "--list", "--target", str(folder)]
+        )
+        assert result.exit_code == 0, result.output
+        return next(
+            text for text in result.output.splitlines() if text.startswith("Commands:")
+        )
+
+    assert commands_line(target).endswith("1 installed")
+    assert not calls
+    # Guard: a folder that does not exist lists nothing.
+    assert commands_line(tmp_path / "no-such-folder").endswith("0 installed")
+
+
+def test_importing_the_command_line_leaves_the_import_path_alone():
+    import sys
+
+    code = (
+        "import sys; before = list(sys.path); "
+        "import superclaude.cli.main; print(sys.path == before)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "True"

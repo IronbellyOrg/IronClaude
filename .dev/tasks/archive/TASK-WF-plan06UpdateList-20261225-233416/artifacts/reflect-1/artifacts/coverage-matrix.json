@@ -1,0 +1,547 @@
+{
+ "summary": {
+  "parsed_ids": [],
+  "parsed_count": 0,
+  "inferred_count": 42,
+  "total_tasks": 6,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.619,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-002",
+   "INF-004",
+   "INF-005",
+   "INF-006",
+   "INF-029",
+   "INF-030",
+   "INF-031",
+   "INF-032",
+   "INF-034",
+   "INF-035",
+   "INF-036",
+   "INF-037",
+   "INF-038",
+   "INF-039",
+   "INF-041",
+   "INF-042"
+  ],
+  "S_dev_density": 0.381,
+  "coverage_degraded": "parsed-sparse"
+ },
+ "rows": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:15",
+   "quote": "A failed step in `update` is reported and the rest still runs, `install --list --target <folder>` reads that folder for commands, and `doctor` names an unreadable file instead of crashing.",
+   "matched_task_ids": [
+    "Task 6"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 6",
+   "best_ratio": 0.74,
+   "constraints_ratio": 0.58
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:19",
+   "quote": "- C-0549: `update` runs the install steps without the wrapper that catches errors.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 2",
+   "best_ratio": 0.56,
+   "constraints_ratio": 0.33
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:20",
+   "quote": "- C-0527: the listing of installed commands ignores a custom target folder.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.67,
+   "constraints_ratio": 0.11
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:21",
+   "quote": "- C-0499: `doctor` crashes on an unreadable command file.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 4",
+   "best_ratio": 0.57,
+   "constraints_ratio": 0.57
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:22",
+   "quote": "- C-0548: a module changes Python's import path (the list of places Python looks for code) as soon as it is imported.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 5",
+   "best_ratio": 0.57,
+   "constraints_ratio": 0.36
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:26",
+   "quote": "**Rule for honest success reports:** a step returns success only when the thing it names is in place, and a failure makes the exit code 1.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 6",
+   "best_ratio": 0.56,
+   "constraints_ratio": 0.31
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:30",
+   "quote": "| `update` (`main.py:394-433`) | A read-only folder ends in a traceback | Every step goes through `_run_step` (`main.py:18`), as `install` already does |",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.83,
+   "constraints_ratio": 0.72
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:36",
+   "quote": "| `--target` names a folder that does not exist | `--list` shows no commands installed |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.38
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:40",
+   "quote": "all eight steps of `update` go through `_run_step`.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.71,
+   "constraints_ratio": 0.43
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:40",
+   "quote": "`install_skill` (`:503`) does too, because a read-only target there has the same crash.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.6,
+   "constraints_ratio": 0.3
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:41",
+   "quote": "`list_installed_commands` takes an optional folder, defaulting to today's.",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.86,
+   "constraints_ratio": 0.29
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:41",
+   "quote": "`main.py:114` passes `--target`.",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.4
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:41",
+   "quote": "Lines `:130-160` of `install_commands.py` belong to issue 1786 and are not touched.",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.67,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:42",
+   "quote": "a command file that cannot be read (no permission, not UTF-8, broken link) makes the skills check fail with `Could not read command file(s): <paths>`.",
+   "matched_task_ids": [
+    "Task 6"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 6",
+   "best_ratio": 0.87,
+   "constraints_ratio": 0.4
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:42",
+   "quote": "The other files are still checked.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.75
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:42",
+   "quote": "`doctor.py:210` also catches `ValueError`, because a `CLAUDE.md` that is not UTF-8 crashes it the same way.",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.71,
+   "constraints_ratio": 0.43
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:43",
+   "quote": "delete the change to Python's import path.",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 5",
+   "best_ratio": 0.83,
+   "constraints_ratio": 0.5
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:57",
+   "quote": "1. `uv run superclaude --version` works from a folder outside the repository when given this project (`uv run --project <repo> superclaude --version`).",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 5",
+   "best_ratio": 0.69,
+   "constraints_ratio": 0.46
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:58",
+   "quote": "2. `uv run pytest tests/cli/test_update_command.py tests/unit/test_cli_doctor.py tests/cli/test_install_failures.py -q` passes.",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 5",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.77
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:66",
+   "quote": "| `tests/cli/test_update_command.py` | `test_update_reports_a_failing_step_and_runs_the_rest` | The core step raises `PermissionError`: exit 1, \"failed\" in the output, no escaped exception, every later step called |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.89,
+   "constraints_ratio": 0.44
+  },
+  {
+   "requirement_id": "INF-021",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:67",
+   "quote": "| `tests/cli/test_update_command.py` | `test_list_reads_commands_from_the_target_folder` | One command file in a custom folder and none in the home: `--list --target` shows 1 installed |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.94,
+   "constraints_ratio": 0.65
+  },
+  {
+   "requirement_id": "INF-022",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:68",
+   "quote": "| `tests/cli/test_update_command.py` | `test_importing_the_command_line_leaves_the_import_path_alone` | A fresh Python process finds `sys.path` unchanged by `import superclaude.cli.main` |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.8,
+   "constraints_ratio": 0.53
+  },
+  {
+   "requirement_id": "INF-023",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:69",
+   "quote": "| `tests/unit/test_cli_doctor.py` | `test_skill_check_names_an_unreadable_command_file` (not UTF-8, broken link) | The check fails and names the file |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.85,
+   "constraints_ratio": 0.54
+  },
+  {
+   "requirement_id": "INF-024",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:70",
+   "quote": "| `tests/unit/test_cli_doctor.py` | `test_codegraph_check_survives_a_claude_md_that_is_not_utf8` | The check returns a result |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.62
+  },
+  {
+   "requirement_id": "INF-025",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:72",
+   "quote": "The listing stubs in `test_update_command.py:155-168` take no argument and need to accept one.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.82,
+   "constraints_ratio": 0.45
+  },
+  {
+   "requirement_id": "INF-026",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:76",
+   "quote": "Never run the installer, `install-skill`, `update` or `doctor --fix` against the real home folder or the real `~/.claude`.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.77,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-027",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:76",
+   "quote": "Every run and every test uses a temporary HOME under the test's temporary folder, and sets every other path override the code reads (`CLAUDE_CONFIG_DIR` and the like) before the code under test is imported.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.72,
+   "constraints_ratio": 0.72
+  },
+  {
+   "requirement_id": "INF-028",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:76",
+   "quote": "No test uses the network, Docker or the real `claude` program.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.86,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-029",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:76",
+   "quote": "Never run `superclaude install` on the shared development machine at all.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.38,
+   "constraints_ratio": 0.75
+  },
+  {
+   "requirement_id": "INF-030",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:77",
+   "quote": "- `superclaude install`, `update` and `doctor` are never run by hand on the shared development machine.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 6",
+   "best_ratio": 0.5,
+   "constraints_ratio": 0.9
+  },
+  {
+   "requirement_id": "INF-031",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:78",
+   "quote": "Run the new tests before the fix (failing first) and paste the failing lines into the pull request.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.55,
+   "constraints_ratio": 0.91
+  },
+  {
+   "requirement_id": "INF-032",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:79",
+   "quote": "New tests go in new files where possible.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.5,
+   "constraints_ratio": 0.33
+  },
+  {
+   "requirement_id": "INF-033",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:79",
+   "quote": "Nobody edits `tests/unit/test_cli_install.py`",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.67,
+   "constraints_ratio": 0.83
+  },
+  {
+   "requirement_id": "INF-034",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:80",
+   "quote": "- When a later deliverable edits a shared file writer or the shared function that starts programs, the safety tests of the earlier deliverables are run again and named in the pull request.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.32,
+   "constraints_ratio": 0.79
+  },
+  {
+   "requirement_id": "INF-035",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:81",
+   "quote": "Merge `origin/integration` (the development branch) before each commit",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 2",
+   "best_ratio": 0.25,
+   "constraints_ratio": 0.75
+  },
+  {
+   "requirement_id": "INF-036",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:82",
+   "quote": "- Write this work's own entry in `CHANGELOG.md` as its last commit, after taking in the newest development branch.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 6",
+   "best_ratio": 0.29,
+   "constraints_ratio": 0.57
+  },
+  {
+   "requirement_id": "INF-037",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:83",
+   "quote": "- Closing evidence: this issue closes with three things: the failing lines from before the fix, the passing run after it, and the result of the by-hand check.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 5",
+   "best_ratio": 0.5,
+   "constraints_ratio": 0.69
+  },
+  {
+   "requirement_id": "INF-038",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:87",
+   "quote": "Before starting, check issue 1170, which plans a change to `main.py`, and issue 1786, which changes `install_commands.py`.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.54,
+   "constraints_ratio": 0.69
+  },
+  {
+   "requirement_id": "INF-039",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:95",
+   "quote": "- `install_commands.py`: this deliverable goes first, and deliverable 11 (one copy loop) comes after it.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.55,
+   "constraints_ratio": 0.82
+  },
+  {
+   "requirement_id": "INF-040",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:100",
+   "quote": "- Lines `:130-160` of `install_commands.py`, which belong to issue 1786.",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.67,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-041",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:101",
+   "quote": "The removal of the plugin-copy fallback, which belongs to issue 1786.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.25,
+   "constraints_ratio": 0.88
+  },
+  {
+   "requirement_id": "INF-042",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md:102",
+   "quote": "- The merge of the file-writing helpers, which belongs to issue 1773.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.25,
+   "constraints_ratio": 1.0
+  }
+ ]
+}
