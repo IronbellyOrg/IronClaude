@@ -1,7 +1,7 @@
 ---
 name: sc-crash-recovery
 description: Post-crash work-state recovery. Fans parallel subagents across pipeline artifacts (.dev/releases, manifest.json, execution-log.jsonl, .roadmap-state.json), recent Claude Code session logs, project memory (`.superclaude/memory/`), git status, and auggie semantic sweeps to produce a structured "where was I, what's in-flight, what to resume" report with concrete resume commands. Use this skill whenever the user mentions a server crash, reboot, machine restart, lost session, dropped pipelines, "where was I", "what was I working on", "what's in flight", "resume", "pick up where I left off", "recover state", or logs back in after an outage — even when they don't explicitly say "crash recovery". Also use after `/sc:implement` or `/sc:task` runs fail or get interrupted, when investigating stalled work, or when starting a fresh session on a project that has unfinished pipeline runs. Supports a single project (default, current cwd) or fleet sweep across all workspaces with `--all`.
-allowed-tools: Read, Glob, Grep, Bash(ls *), Bash(wc *), Bash(cat *), Bash(head *), Bash(tail *), Bash(stat *), Bash(git status *), Bash(git ls-files *), Bash(~/.claude/skills/sc-crash-recovery/scripts/*), Bash(~/workspace/IronClaude/.claude/skills/sc-crash-recovery/scripts/*), Task
+allowed-tools: Read, Glob, Grep, Bash(ls *), Bash(wc *), Bash(cat *), Bash(head *), Bash(tail *), Bash(stat *), Bash(git status *), Bash(git ls-files *), Bash(~/.claude/skills/sc-crash-recovery/scripts/*), Task
 metadata:
   type: workflow
 ---
@@ -22,18 +22,20 @@ Every investigator, and the final synthesis, must enumerate every initiative it 
 
 Parse the invocation for these arguments (all optional):
 
-- `--all` — sweep every project under `~/workspace/`. Default is current cwd only.
-- `--since <duration>` — limit signals to last N hours/days (e.g. `--since 24h`). Default: last 72 hours of activity.
+- `--all <folder>` — sweep every project folder directly under `<folder>`. When `--all` comes without a folder, ask the user which folder to sweep. Default is current cwd only.
+- `--since <duration>` — limit signals to last N hours/days (e.g. `--since 24h`). Default: last 72 hours of activity. The time value is a whole number from 1 to 99999 followed by lower-case `h` or `d`; for anything else, or if the scan prints its bad-value message, stop and ask the user. End that question with a line that starts `DECISION NEEDED:`.
 - `<project-path>` — explicit project path overrides cwd.
 
 If the user is vague ("the server crashed, help me figure out where I was"), default to current cwd, 72-hour window.
+
+In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
 
 ### Input validation (STOP conditions)
 
 Before launching any investigation:
 
 - **STOP** if `<project-path>` was supplied but does not resolve to an existing directory. Tell the user the path is invalid and ask them to clarify. Do not fall back to cwd silently — a typo'd path producing a confidently-empty "no in-flight state" report is worse than no report at all.
-- **STOP** if `--all` was supplied and `~/workspace/` contains zero project directories. Report the configuration issue.
+- **STOP** if `--all <folder>` was supplied and that folder contains zero project directories. Report the configuration issue and name the folder that was used.
 - **WARN** (don't stop) if the resolved project path exists but has no `.dev/`, no `.git/`, no `.superclaude/`, and no recent session logs. Tell the user the project looks untouched; ask whether they want to continue anyway.
 
 ## How to work
@@ -49,22 +51,30 @@ Determine the target projects.
 PROJECT="$(pwd)"            # or the path the user supplied
 PROJECTS=("$PROJECT")
 
-# Fleet mode (--all)
-PROJECTS=$(find ~/workspace -maxdepth 1 -mindepth 1 -type d)
+# Fleet mode (--all <folder>): the folder the user gave, in single quotes
+mapfile -d '' -t PROJECTS < <(find '<folder>' -maxdepth 1 -mindepth 1 -type d -print0)
 ```
 
 If you got `--all`, tell the user how many projects you're sweeping and warn this will fan out a lot of subagents. Confirm before launching if there are more than 6 projects.
 
 ### Step 2: Run the bootstrap scan (sequential, fast)
 
-Before fanning out, run `scripts/bootstrap_scan.sh <project>` for each project. This is a cheap shell scan that returns:
+Before fanning out, run `~/.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh '<project>' --since <duration>` for each project, passing on the user's time window (leave `--since` out when the user gave none). When that file does not exist, run the project copy `.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh` the same way. This is a cheap shell scan that returns:
 
 - whether `.dev/`, `docs/`, `.superclaude/memory/`, `.git/` exist (`has_memory`) and how many `*.md` memory files it holds (`memory_count`)
 - file counts and most-recent mtimes for known artifact directories
 - the path of the most recent Claude Code session log for the cwd
 - recent `.roadmap-state.json` / `manifest.json` / `execution-log.jsonl` / `.sprint-exitcode` files
 
+The git counts cover the scanned folder only; the git-state investigator still looks at the whole repository.
+
 The bootstrap output tells you which investigators to actually spawn — skip ones whose signal source doesn't exist. There's no point fanning out a `project-memory` agent if `.superclaude/memory/` is empty.
+
+The scan prints what it could not read on stderr. List and route by every place that any message on stderr names, `find` and git messages included: `~/.claude` paths go to claude-sessions, `.superclaude` paths to project-memory, whatever is about git to git-state, everything else to pipeline-artifacts. Each such place is listed once under "What I could not determine", and its investigator is still started. A search's `could not fully check:` line holds only the searched folder, so that folder is listed and routed only when no other message names a place for it, as after a `find` that fails without one. A source named on stderr is `unscanned`, never "nothing there": a zero count with such a message must not trigger the skip rule.
+
+One exception to "its investigator is still started". When a `could not fully check:` line ends with `a git filter program may be set`, do not start git-state for that project and run no git command there yourself: git status and git diff would start that program. List the project's git state under "What I could not determine" as not checked, with that reason.
+
+Never repeat or propose git's `safe.directory` advice, whether it comes from the scan or an investigator; list the project under 'What I could not determine'.
 
 Show the user a one-line summary per project after bootstrap (e.g. `tracel3t: 3 .dev/releases/current, 1 stalled task package, 2 recent sessions, dirty git`). This gives them feedback while the heavy fan-out runs.
 
@@ -75,7 +85,7 @@ For each project that has signal, spawn these investigators in parallel via the 
 | Investigator | Skip if | Subagent type |
 |---|---|---|
 | pipeline-artifacts | no `.dev/releases/` and no `docs/` artifacts | general-purpose |
-| claude-sessions | no `~/.claude/projects/<encoded-cwd>/*.jsonl` | general-purpose |
+| claude-sessions | `recent_sessions` of the scan is empty (the session folder can also hold another project's logs; the scan lists only this project's) | general-purpose |
 | project-memory | no `.superclaude/memory/` (`has_memory: false` or `memory_count: 0`) | general-purpose |
 | git-state | not a git repo | general-purpose |
 | auggie-semantic | source tree is empty or trivially small | general-purpose |
@@ -139,6 +149,7 @@ When an investigator's tool layer fails, do not silently drop its signal — the
 |---|---|---|
 | `bootstrap_scan.sh` exits non-zero or returns malformed JSON | Continue with the investigators that don't depend on it (git-state, claude-sessions); mark pipeline-artifacts and project-memory as `unscanned: bootstrap_failed` in the final report | Read .dev/releases/current/* directly via Glob+Read as a degraded fallback |
 | Codebase search unreachable (neither `mcp__litellm__augment_code-augment_code_search` nor `mcp__auggie__codebase-retrieval` answers) | Skip the auggie-semantic investigator; emit `unscanned: auggie_unavailable` in the report; offer the user the option to run a Grep-based fallback for `TODO-WIP`/`status: 🟡` markers | Grep over the tree for the explicit marker strings |
+| `bootstrap_scan.sh` exits 0 with messages on stderr | List and route by every place that any message on stderr names, `find` and git messages included: `~/.claude` paths go to claude-sessions, `.superclaude` paths to project-memory, whatever is about git to git-state, everything else to pipeline-artifacts. Mark each such place `unscanned: could_not_check` and still start its investigator; a zero count beside such a message is never "nothing there". When a `could not fully check:` line ends with `a git filter program may be set`, do not start git-state for that project and run no git command there yourself: git status and git diff would start that program. | The investigator reads the place directly and reports what it could not open |
 | Task subagent times out or returns empty string | Re-spawn that one investigator once with a tighter prompt (cap output, narrower scope); if still empty, emit `unscanned: subagent_failure` and continue synthesis | None — the report is honest about the gap |
 | Wave exit criterion: any investigator that returns neither a structured fragment nor an explicit "no signal" marker | Wait briefly, then treat as `unscanned`. Never let a silent-empty investigator slip through into a synthesis that looks complete | None |
 
