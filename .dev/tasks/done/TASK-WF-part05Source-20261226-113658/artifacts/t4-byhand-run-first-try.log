@@ -1,0 +1,50 @@
+start: 2026-12-26T13:11:38Z
+throwaway home: /tmp/sc-byhand.rPc4uOc6
+=== run 1: claude on the PATH
+claude found at: /usr/local/bin/claude
+cmd: HOME=/tmp/sc-byhand.rPc4uOc6 CLAUDE_CONFIG_DIR=/tmp/sc-byhand.rPc4uOc6 uv run --no-sync superclaude mcp --list
+📋 Available MCP Servers:
+
+   ┌─────────────────────────────────────────────────────────────┐
+   │  🚀 AIRIS MCP Gateway (Recommended)                         │
+   │     Status: ⬜ not installed                          │
+   │     60+ tools, 98% token reduction, Web UI                  │
+   │     Install: superclaude mcp --servers airis-mcp-gateway    │
+   └─────────────────────────────────────────────────────────────┘
+
+   Individual Servers (legacy):
+
+   context7                  ⬜ not installed
+      Official library documentation and code examples
+
+   playwright                ⬜ not installed
+      Cross-browser E2E testing and automation
+
+   morphllm-fast-apply       ⬜ not installed
+      Fast Apply capability for context-aware code modifications (requires MORPH_API_KEY)
+
+   tavily                    ⬜ not installed
+      Web search and real-time information retrieval for deep research (requires TAVILY_API_KEY)
+
+   auggie                    ⬜ not installed
+      Augment Code semantic codebase search (codebase-retrieval, ask_question)
+
+   codegraph                 ⬜ not installed
+      Code graph: symbols, callers, impact, file outlines (pinned, installed by superclaude install)
+
+   litellm                   ⬜ not installed
+      LiteLLM MCP gateway: hosted Augment search, Tavily and Context7 behind one endpoint
+
+Total: 7 individual servers + AIRIS Gateway available
+exit: 0
+=== run 2: a PATH that holds uv and no claude
+cmd: PATH=/tmp/sc-byhand.rPc4uOc6/bin HOME=/tmp/sc-byhand.rPc4uOc6 CLAUDE_CONFIG_DIR=/tmp/sc-byhand.rPc4uOc6 uv run --no-sync superclaude mcp --list
+error: Failed to spawn: `sh`
+  Caused by: No such file or directory (os error 2)
+.dev/tasks/to-do/TASK-WF-part05Source-20261226-113658/artifacts/t4-byhand-run.sh: line 28: timeout: command not found
+exit: 127
+=== settings file of the throwaway home after both runs
+{"keep": 1}
+=== before and after: git status with untracked files (names only)
+same before and after
+end: 2026-12-26T13:11:45Z

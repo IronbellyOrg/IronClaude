@@ -1,0 +1,13 @@
+probe outside-write (grep -n -e 'worker-spec' -e '/tmp/sc-proof-run' -e 'Nothing was written'), hit locations:
+./artifacts/t1-proof.md:61
+probe run-time (grep -n -e '11:55' -e '12:03'), hit locations:
+probe result-source (grep -n -e 'taken from that log' -e 'comes from it' -e 'Without it'), hit locations:
+probe scratch-env (grep -n -e 'HOME' -e 'CLAUDE_CONFIG_DIR'), hit locations:
+./artifacts/t1-proof-run.sh:9
+./artifacts/t1-proof-run.sh:18
+./artifacts/t1-proof.md:7
+./artifacts/t1-proof.md:13
+./artifacts/t1-proof.md:14
+./artifacts/t1-proof.md:55
+./artifacts/t1-proof.md:61
+(end of list)

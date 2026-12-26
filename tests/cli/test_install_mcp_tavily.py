@@ -4,11 +4,9 @@ Covers the pinned ``tavily-mcp@0.2.22`` version, the ``default_parameters`` regi
 field, server-level ``DEFAULT_PARAMETERS`` injection into the install argv (M1), API-key
 masking in echoed commands (M1), and the absence of the deleted ``configs/tavily.json``.
 
-All assertions read the ACTUAL registry / argv — no fabricated expected values. The live
-smoke is gated behind ``TAVILY_API_KEY`` so the suite is CI-safe.
+All assertions read the ACTUAL registry / argv — no fabricated expected values.
 """
 
-import os
 from pathlib import Path
 
 import pytest
@@ -35,6 +33,7 @@ def test_tavily_registry_pins_0_2_22():
     assert entry["command"] == f"npx -y tavily-mcp@{install_mcp.TAVILY_MCP_VERSION}"
     assert entry["command"] == "npx -y tavily-mcp@0.2.22"
     assert entry["transport"] == "stdio"
+    assert entry.get("api_key_env") == "TAVILY_API_KEY"
 
 
 def test_default_parameters_field():
@@ -47,6 +46,25 @@ def test_tavily_json_absent():
     """The orphan src/ config was deleted in Phase 2 (X2)."""
     orphan = _REPO_ROOT / "src" / "superclaude" / "mcp" / "configs" / "tavily.json"
     assert not orphan.exists(), f"deleted config still present: {orphan}"
+
+
+@pytest.fixture(autouse=True)
+def _throwaway_home(tmp_path, monkeypatch):
+    """No test here reads the real home folder or the real Claude Code settings."""
+    home = tmp_path / "home"
+    config = tmp_path / "config"
+    home.mkdir()
+    config.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config))
+
+
+def _set_key_variable(monkeypatch, value):
+    """Set ``TAVILY_API_KEY`` to a made-up value, or remove it when given ``None``."""
+    if value is None:
+        monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("TAVILY_API_KEY", value)
 
 
 class _FakeCompleted:
@@ -70,7 +88,7 @@ def _patch_install_path(monkeypatch, dummy_key):
 
     monkeypatch.setattr(install_mcp, "_run_command", fake_run_command)
     monkeypatch.setattr(install_mcp, "check_mcp_server_installed", lambda name: False)
-    monkeypatch.setattr(install_mcp, "prompt_for_api_key", lambda *a, **k: dummy_key)
+    _set_key_variable(monkeypatch, dummy_key)
     return captured
 
 
@@ -101,41 +119,25 @@ def test_default_parameters_propagated(monkeypatch):
     assert argv[:3] == ["claude", "mcp", "add"]
 
 
-def test_default_parameters_without_api_key(monkeypatch):
-    """DEFAULT_PARAMETERS is injected even when the user supplies no API key (L1).
+def test_no_registration_without_the_key_variable(monkeypatch):
+    """Changed on purpose (issue 1766, part 05): no key variable, no registration.
 
-    The ``env_args.extend([...])`` for DEFAULT_PARAMETERS fires independently of the
-    api-key branch, so the token must still reach the argv when ``prompt_for_api_key``
-    returns ``None`` — and no ``TAVILY_API_KEY=`` pair should be present.
+    A keyed server registered without its key cannot work, so the install fails and
+    runs no command at all instead of registering a server that is broken from the start.
     """
-    captured = _patch_install_path(monkeypatch, None)  # user declines the key prompt
+    captured = _patch_install_path(monkeypatch, None)  # TAVILY_API_KEY is not set
 
     ok = install_mcp.install_mcp_server(
         install_mcp.MCP_SERVERS["tavily"], scope="user", dry_run=False
     )
-    assert ok is True
-
-    assert len(captured["calls"]) == 1
-    argv = captured["calls"][0]
-
-    # DEFAULT_PARAMETERS still injected, immediately after an -e flag.
-    assert _EXPECTED_DEFAULT_PARAMS_TOKEN in argv
-    idx = argv.index(_EXPECTED_DEFAULT_PARAMS_TOKEN)
-    assert argv[idx - 1] == "-e"
-
-    # No API-key env pair leaked into the argv when the key was declined.
-    assert not any(tok.startswith("TAVILY_API_KEY=") for tok in argv), (
-        f"unexpected TAVILY_API_KEY pair in argv when no key was given: {argv}"
-    )
-    # Still the pinned `claude mcp add` path.
-    assert "tavily-mcp@0.2.22" in argv
-    assert argv[:3] == ["claude", "mcp", "add"]
+    assert ok is False
+    assert captured["calls"] == []
 
 
 def test_api_key_never_in_logged_command(monkeypatch, capsys):
-    """The echoed "Running:" command masks the raw API key value (M1)."""
-    secret = "SUPERSECRETKEY-do-not-log-9999"  # pragma: allowlist secret
-    _patch_install_path(monkeypatch, secret)
+    """The echoed "Running:" command never shows the key value (M1)."""
+    secret = "made-up-value-do-not-log-9999"  # pragma: allowlist secret
+    captured = _patch_install_path(monkeypatch, secret)
 
     install_mcp.install_mcp_server(
         install_mcp.MCP_SERVERS["tavily"], scope="user", dry_run=False
@@ -143,6 +145,7 @@ def test_api_key_never_in_logged_command(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Running:" in out
     assert secret not in out, "raw API key leaked into an echoed command line"
+    assert not any(secret in token for argv in captured["calls"] for token in argv)
     # The DEFAULT_PARAMETERS token (non-secret) may still be shown in full.
     assert "TAVILY_API_KEY=***" in out
 
@@ -171,7 +174,7 @@ def _get_output(version, scope="User config (available in all your projects)"):
 def _patch_already_installed(monkeypatch, get_stdout, get_rc=0, dummy_key="k-123"):
     """Drive the *already-installed* branch of install_mcp_server deterministically.
 
-    ``check_mcp_server_installed`` -> True (the cheap substring prefilter). ``_run_command`` is
+    ``check_mcp_server_installed`` -> True (the first exact-name lookup). ``_run_command`` is
     intercepted: a ``claude mcp get`` argv returns ``get_stdout`` with exit code ``get_rc``
     (``get_rc != 0`` simulates "no exact-name registration"); every other argv (remove / add)
     returns a bare success and is captured. Returns the capture dict.
@@ -190,7 +193,7 @@ def _patch_already_installed(monkeypatch, get_stdout, get_rc=0, dummy_key="k-123
 
     monkeypatch.setattr(install_mcp, "_run_command", fake_run_command)
     monkeypatch.setattr(install_mcp, "check_mcp_server_installed", lambda name: True)
-    monkeypatch.setattr(install_mcp, "prompt_for_api_key", lambda *a, **k: dummy_key)
+    _set_key_variable(monkeypatch, dummy_key)
     return captured
 
 
@@ -295,12 +298,12 @@ def test_parse_command_returns_none_on_malformed_quoting():
 
 
 def test_substring_false_positive_installs_fresh_without_remove(monkeypatch):
-    """Substring prefilter hits but no EXACT-name registration -> fresh install, no destructive remove (r3476286564).
+    """First lookup hits but the second finds no registration -> fresh install, no destructive remove (r3476286564).
 
-    ``check_mcp_server_installed`` is an unscoped substring scan, so it can match a
-    similarly-named server. When ``claude mcp get <name>`` finds no exact registration
-    (exit != 0), the code must NOT issue a ``claude mcp remove`` (which would target the
-    wrong server / scope) — it installs fresh instead.
+    ``check_mcp_server_installed`` is the exact-name lookup ``claude mcp get``. When the
+    entry is gone by the second ``claude mcp get <name>`` (exit != 0), the code must NOT
+    issue a ``claude mcp remove`` (there is nothing of ours to remove) — it installs
+    fresh instead.
     """
     captured = _patch_already_installed(
         monkeypatch, None, get_rc=1
@@ -312,7 +315,7 @@ def test_substring_false_positive_installs_fresh_without_remove(monkeypatch):
     assert ok is True
 
     assert not any(c[:3] == ["claude", "mcp", "remove"] for c in captured["calls"]), (
-        f"must not remove on a substring-only false positive: {captured['calls']}"
+        f"must not remove when the second lookup finds nothing: {captured['calls']}"
     )
     add_calls = [c for c in captured["calls"] if c[:3] == ["claude", "mcp", "add"]]
     assert len(add_calls) == 1 and "tavily-mcp@0.2.22" in add_calls[0]
@@ -366,11 +369,3 @@ def test_parse_scope_normalizes_scope_line():
     assert install_mcp._parse_mcp_get_scope("  Scope: Project config\n") == "project"
     assert install_mcp._parse_mcp_get_scope("  Scope: Local config\n") == "local"
     assert install_mcp._parse_mcp_get_scope("  Type: stdio\n") is None
-
-
-@pytest.mark.skipif(not os.getenv("TAVILY_API_KEY"), reason="requires TAVILY_API_KEY")
-def test_live_tavily_search_smoke():
-    """Minimal live presence check — SKIPPED in CI (no key). Confirms the pinned entry resolves."""
-    entry = install_mcp.MCP_SERVERS["tavily"]
-    assert entry["command"].endswith("tavily-mcp@0.2.22")
-    assert entry.get("api_key_env") == "TAVILY_API_KEY"

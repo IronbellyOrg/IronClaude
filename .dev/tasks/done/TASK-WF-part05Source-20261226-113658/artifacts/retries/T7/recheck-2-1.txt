@@ -1,0 +1,4 @@
+probe unset-variable-overclaim (grep -n -i -e 'not set' -e 'unset' -e 'nothing is registered' -e 'exit code'), hit locations:
+docs/user-guide/mcp-installation.md:66
+docs/user-guide/mcp-installation.md:148
+(end of list)

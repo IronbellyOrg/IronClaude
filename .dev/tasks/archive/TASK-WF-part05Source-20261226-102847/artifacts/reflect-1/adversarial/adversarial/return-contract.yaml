@@ -1,0 +1,19 @@
+# Return contract written by sc:adversarial-protocol (Mode A), 2026-12-26.
+# Judge and orchestrator: the calling session (claude-fable-5-2). Advocates, fault-finder and merge executor: alias sonnet.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part05Source-20261226-102847/artifacts/reflect-1/adversarial/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0  # 13 of 13 diff points with the same grade from both advocates after Round 2; 9 of 9 probe items with the same grade after Round 3
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part05Source-20261226-102847/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"  # all diff points resolved; the two HIGH unaddressed invariants of Round 2.5 were settled in Round 3; merge done and the scoring validator passed
+  base_variant: "reviewer-1-card"  # persona analyzer; 26 of 30 against 21 of 30 on the rubric, combined 0.8521 against 0.7222, no tiebreaker
+  unresolved_conflicts: 0
+  fallback_mode: true  # a follow-up message to an advocate is refused by the launch-level guard; Rounds 2 and 3 used a fresh sonnet advocate per side
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []  # after Round 3; before it: INV-001 and INV-002 (HIGH as the fault-finder returned them), see invariant-probe.md
+  # Context for the caller (not part of the schema):
+  # merged verdict: FAIL. Blocking after the debate: B1 (both cards' F1, the search check), B2 (reviewer-1-card F2, proof files),
+  # B3 (INV-001, the proof's success rule ignores the stored text). Medium: M1 to M8. Notes: N1 to N4.
+  # Where the repair texts of the two advocates differed, the judge took the stricter or the later corrected one (scoring-matrix.md, invariant-probe.md).
+  # The caller parses merged-verdict.yaml with a YAML parser afterwards (artifacts/check_verdict.py).
+  # The copies of the cards keep their persona and model header lines: the comparison was not strictly blind.

@@ -4,6 +4,16 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the MCP installer reports the gateway and installed servers honestly, starts programs without a shell, and registers a server's key by reference (issue 1766, part 05)
+
+- The gateway step of `superclaude mcp` now fails, with exit code 1, when the AIRIS gateway is not healthy or is not registered in the user's settings with the gateway's address and transport, and it says what is missing.
+- A server shows as installed only when a server of exactly that name is registered; a server whose name merely contains it no longer counts.
+- On macOS and Linux the installer starts outside programs directly, without a shell, so a search path or an alias that only the shell's start-up files add is no longer seen. On Windows commands still go through `cmd /c`.
+- A server that needs a key (`tavily`, `morphllm-fast-apply`) is registered with a reference to its environment variable, for example `${TAVILY_API_KEY}`, and never with the key itself. The installer no longer asks for a key.
+- When the variable is not set, a server that is not already registered and up to date is not registered, an older registration of it is kept, and the command ends with exit code 1; a dry run only reports this. So "Install all" without the keys ends with exit code 1 when a server that needs a key is not already registered and up to date; the other servers are still installed.
+- Keep the variable exported wherever Claude Code starts: Claude Code reads it when it starts the server.
+- An up-to-date registration that still holds a typed key is left alone until you export the variable, run `claude mcp remove <name>` and install the server again.
+
 ### Changed: `init-lite --scaffold` refuses links into `.claude/`, the codegraph step reuses its own download, and kept agents and templates that differ are named (issue 1766, part 07)
 
 - `superclaude init-lite --scaffold` now refuses, with exit code 1 and before it writes anything, when the way to a scaffold file's folder passes through the project's `.claude/` folder (or the folder it links to) by a link, or the file finally points at `CLAUDE.md`, `.mcp.json` or a file under `.claude/`. It also refuses, with `--force` too, when a scaffold file resolves to, or inside, the place a link found under `.claude/` points at, and when a step of the way, `.claude/` or a folder under it cannot be read, or the links form a loop. A link's own target is not searched for further links. On a disk that ignores letter case, a link that spells `.claude` in other letter case was not tried and may not be refused.

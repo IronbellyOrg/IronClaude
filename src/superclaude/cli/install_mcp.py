@@ -37,6 +37,10 @@ AIRIS_GATEWAY = {
 # Docs/YAML keep the literal `tavily-mcp@0.2.22`, guarded by test_tavily_version_single_pin.
 TAVILY_MCP_VERSION = "0.2.22"
 
+# Observed with Claude Code 2.1.358 for the user, local and project scopes: a server whose
+# stored env holds `${NAME}` is started with the value of NAME (the literal text when NAME is unset).
+ENV_REFERENCE_PROVEN = True
+
 # Individual MCP Server Registry (legacy, for users who prefer individual servers)
 # Adapted from commit d4a17fc with modern transport configuration
 MCP_SERVERS = {
@@ -118,7 +122,16 @@ MCP_SERVERS = {
 
 def _run_command(cmd: List[str], **kwargs) -> subprocess.CompletedProcess:
     """
-    Run a command with proper cross-platform shell handling.
+    Run a command and return its result.
+
+    On macOS and Linux the program is started directly, with no shell between the
+    installer and the program: a program that is missing gives a result with exit code
+    127, and one that cannot be started gives 126, instead of an exception.
+
+    On Windows the command goes through ``cmd /c``, so ``cmd`` reads special characters
+    in the arguments and reports a missing program with its own exit code.
+
+    A timeout still raises on every system.
 
     Args:
         cmd: Command as list of strings
@@ -135,16 +148,17 @@ def _run_command(cmd: List[str], **kwargs) -> subprocess.CompletedProcess:
 
     if platform.system() == "Windows":
         # On Windows, wrap command in 'cmd /c' to properly handle commands like npx
-        cmd = ["cmd", "/c"] + cmd
-        return subprocess.run(cmd, **kwargs)
+        argv = ["cmd", "/c"] + cmd
     else:
-        # macOS/Linux: Use string format with proper shell to support aliases
-        cmd_str = " ".join(shlex.quote(str(arg)) for arg in cmd)
-
-        # Use the user's shell to execute the command, supporting aliases
-        user_shell = os.environ.get("SHELL", "/bin/bash")
-        return subprocess.run(
-            cmd_str, shell=True, env=os.environ, executable=user_shell, **kwargs
+        argv = [str(arg) for arg in cmd]
+    # The error texts name no argument of the command: an argument may hold a secret.
+    try:
+        return subprocess.run(argv, **kwargs)
+    except FileNotFoundError:
+        return subprocess.CompletedProcess(argv, 127, "", "program not found")
+    except OSError:
+        return subprocess.CompletedProcess(
+            argv, 126, "", "program could not be started"
         )
 
 
@@ -452,6 +466,7 @@ TAVILY_API_KEY=
     # Register with Claude Code
     # SSE transport takes the URL directly (not via npx mcp-remote)
     click.echo("   📝 Registering with Claude Code...")
+    registered = False
     try:
         cmd = [
             "claude",
@@ -465,16 +480,52 @@ TAVILY_API_KEY=
             AIRIS_GATEWAY["endpoint"],
         ]
         result = _run_command(cmd, capture_output=True, text=True, timeout=60)
-        if result.returncode != 0:
-            # May already be registered
-            if "already exists" in (result.stderr or "").lower():
+        if result.returncode == 0:
+            registered = True
+            click.echo("   ✅ Registered with Claude Code")
+        elif "already exists" in (result.stderr or "").lower():
+            # "Already exists" may be an entry with another address, or an entry
+            # outside the user's settings: only the user's own entry counts.
+            known, entry = read_user_mcp_entry(AIRIS_GATEWAY["name"])
+            if not known:
+                click.echo(
+                    "   ❌ The existing registration could not be confirmed: "
+                    "the user's Claude Code settings could not be read",
+                    err=True,
+                )
+            elif entry is None:
+                click.echo(
+                    "   ❌ The gateway is not registered in the user's settings",
+                    err=True,
+                )
+            elif (
+                entry.get("type") == AIRIS_GATEWAY["transport"]
+                and entry.get("url") == AIRIS_GATEWAY["endpoint"]
+            ):
+                registered = True
                 click.echo("   ✅ Already registered with Claude Code")
             else:
-                click.echo(f"   ⚠️  Registration warning: {result.stderr}", err=True)
+                click.echo(
+                    "   ❌ The existing registration has another address or transport "
+                    f"(expected {AIRIS_GATEWAY['transport']} {AIRIS_GATEWAY['endpoint']})",
+                    err=True,
+                )
         else:
-            click.echo("   ✅ Registered with Claude Code")
+            click.echo(
+                f"   ❌ The gateway is not registered: {result.stderr}", err=True
+            )
     except Exception as e:
-        click.echo(f"   ⚠️  Registration error: {e}", err=True)
+        click.echo(f"   ❌ The gateway is not registered: {e}", err=True)
+
+    if not (gateway_healthy and registered):
+        missing = []
+        if not gateway_healthy:
+            missing.append("not healthy (check: curl http://localhost:9400/health)")
+        if not registered:
+            missing.append("not registered with Claude Code")
+        click.echo(f"\n❌ AIRIS MCP Gateway is {' and '.join(missing)}.", err=True)
+        click.echo("   Run the same command again once it is fixed", err=True)
+        return False
 
     click.echo("\n✅ AIRIS MCP Gateway installed successfully!")
     click.echo(f"\n📁 Installed to: {install_dir}")
@@ -549,35 +600,26 @@ def check_prerequisites(
 
 
 def check_mcp_server_installed(server_name: str) -> bool:
-    """Check if an MCP server is already installed."""
-    try:
-        result = _run_command(
-            ["claude", "mcp", "list"], capture_output=True, text=True, timeout=60
-        )
+    """True only when a server named exactly ``server_name`` is registered."""
+    return _run_mcp_get(server_name) is not None
 
-        if result is None or result.returncode != 0:
-            return False
 
-        # Handle case where stdout might be None
-        output = result.stdout
-        if output is None:
-            return False
-
-        # Parse output to check if server is installed
-        return server_name.lower() in output.lower()
-
-    except (subprocess.TimeoutExpired, subprocess.SubprocessError):
-        return False
+# A server name may come from a file (the plugin eval preconditions), and on Windows the
+# command goes through `cmd /c`, which acts on `&`, `|`, `%` and the like in an argument.
+_SERVER_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
 
 def _run_mcp_get(server_name: str) -> Optional[str]:
     """Return the raw stdout of ``claude mcp get <name>``, or ``None``.
 
-    ``claude mcp get`` is an EXACT-name lookup (unlike the ``claude mcp list`` substring scan
-    behind :func:`check_mcp_server_installed`), so a non-``None`` return means a server named
+    ``claude mcp get`` is an EXACT-name lookup, so a non-``None`` return means a server named
     exactly ``server_name`` is registered. ``None`` means it is not registered (non-zero exit)
-    or the command could not be run.
+    or the command could not be run. :func:`check_mcp_server_installed` is this same lookup.
+    A name with any character outside letters, digits, ``_``, ``.`` and ``-`` is never put
+    into a command: it counts as not registered.
     """
+    if not isinstance(server_name, str) or not _SERVER_NAME.fullmatch(server_name):
+        return None
     try:
         result = _run_command(
             ["claude", "mcp", "get", server_name],
@@ -682,28 +724,58 @@ def get_registered_mcp_command(server_name: str) -> Optional[str]:
     return _parse_mcp_get_command(output)
 
 
-def prompt_for_api_key(
-    server_name: str, env_var: str, description: str
-) -> Optional[str]:
-    """Prompt user for API key if needed."""
-    click.echo(f"\n🔑 MCP server '{server_name}' requires an API key")
-    click.echo(f"   Environment variable: {env_var}")
-    click.echo(f"   Description: {description}")
+def _missing_key_text(api_key_env: str, older: bool) -> Optional[str]:
+    """Why a keyed server cannot be registered now, or ``None`` when it can.
 
-    # Check if already set in environment
-    if os.getenv(env_var):
-        click.echo(f"   ✅ {env_var} already set in environment")
-        return os.getenv(env_var)
-
-    # Prompt user
-    if click.confirm(f"   Would you like to set {env_var} now?", default=True):
-        api_key = click.prompt(f"   Enter {env_var}", hide_input=True)
-        return api_key
-    else:
-        click.echo(
-            f"   ⚠️  Proceeding without {env_var} - server may not function properly"
-        )
+    The key itself is never read into a command: the registration holds the text
+    ``NAME=${NAME}``, which only works while ``NAME`` is set where Claude Code starts.
+    """
+    if not ENV_REFERENCE_PROVEN:
+        return "cannot register this server without exposing its key"
+    if os.environ.get(api_key_env):
         return None
+    state = "kept the existing older registration" if older else "not installed"
+    if platform.system() == "Windows":  # neither Windows shell knows `export`
+        # No `<` or `>` in these lines: cmd.exe reads them as redirection.
+        hint = (
+            f"cmd.exe:    set {api_key_env}=your-api-key-here\n"
+            f'PowerShell: $env:{api_key_env} = "your-api-key-here"'
+        )
+    else:
+        hint = f'export {api_key_env}="<your key>"'
+    return f"{state}: {api_key_env} is not set\n{hint}"
+
+
+def _echo_missing_key(text: str, dry_run: bool) -> None:
+    first, _, rest = text.partition("\n")
+    prefix = "[DRY RUN] A real run would report: " if dry_run else "❌ "
+    click.echo(f"   {prefix}{first}", err=not dry_run)
+    if rest:
+        click.echo(rest, err=not dry_run)  # the hint lines start at column 0
+
+
+def _old_key_state(
+    server_name: str, api_key_env: str, registered_scope: Optional[str]
+) -> str:
+    """``typed``, ``none`` or ``unknown`` for the key of an older entry; never its value."""
+    if registered_scope != "user":
+        return "unknown"
+    known, entry = read_user_mcp_entry(server_name)
+    if not known or entry is None:
+        return "unknown"
+    if "env" not in entry:
+        return "none"
+    env = entry["env"]
+    if not isinstance(env, dict):
+        return "unknown"
+    if api_key_env not in env:
+        return "none"
+    value = env[api_key_env]
+    if not isinstance(value, str):
+        return "unknown"
+    if value in ("", f"${{{api_key_env}}}"):
+        return "none"
+    return "unknown" if value.startswith("${") else "typed"
 
 
 def read_user_mcp_servers() -> tuple[bool, dict]:
@@ -1128,6 +1200,9 @@ def install_mcp_server(
         return success
     transport = server_info["transport"]
     command = server_info.get("command")
+    api_key_env = server_info.get("api_key_env")
+    removed_old = False  # an older registration was removed and is being replaced
+    old_key = "none"  # what that older entry held for the key: typed | none | unknown
 
     click.echo(f"📦 Installing MCP server: {server_name}")
 
@@ -1142,17 +1217,15 @@ def install_mcp_server(
     # blindly skipping. A name-only short-circuit silently strands users on a stale pin when
     # the registry version is bumped (e.g. tavily-mcp 0.1.2 -> 0.2.22).
     #
-    # check_mcp_server_installed() is only a cheap *substring* scan of `claude mcp list`, so it
-    # can false-positive on a similarly-named server or a match in another scope. Before doing
-    # anything destructive we re-confirm with `claude mcp get` (an EXACT-name lookup) and
-    # reconcile ONLY the precise server it returns — removing it from the scope where it
-    # actually lives, never a different (possibly empty) scope that would fail the install.
+    # check_mcp_server_installed() is the EXACT-name lookup `claude mcp get`. The second lookup
+    # reads the entry itself, and we reconcile ONLY the precise server it returns — removing it
+    # from the scope where it actually lives, never a different (possibly empty) scope that
+    # would fail the install.
     if check_mcp_server_installed(server_name):
         registered_output = _run_mcp_get(server_name)
         if registered_output is None:
-            # Substring matched but there is no exact-name registration to reconcile (a
-            # similarly-named server, or a non-exact list hit). Nothing of ours to remove —
-            # fall through and install fresh rather than removing the wrong server.
+            # The entry went away between the two lookups (or the second one could not run).
+            # Nothing of ours to remove — fall through and install fresh.
             click.echo(
                 f"   ℹ️  No exact '{server_name}' registration to reconcile; installing fresh."
             )
@@ -1179,6 +1252,14 @@ def install_mcp_server(
                 click.echo(f"   ✅ Already installed and up to date: {server_name}")
                 return True
 
+            # A keyed server is replaced only when its variable is set: otherwise the older
+            # registration would be removed and nothing working put in its place.
+            if api_key_env:
+                missing_key = _missing_key_text(api_key_env, older=True)
+                if missing_key:
+                    _echo_missing_key(missing_key, dry_run)
+                    return dry_run  # a dry run has reported it; a real run fails
+
             # Drift (version/command change) or an unparseable registration -> re-register.
             registered_scope = _parse_mcp_get_scope(registered_output)
             old_display = registered_command or "<unparseable registration>"
@@ -1196,6 +1277,9 @@ def install_mcp_server(
             # `claude mcp get`), NOT the install-target scope — the two can differ, and a
             # remove aimed at the wrong scope would fail and abort the install. When the scope
             # is unknown, omit --scope so the CLI removes it from whichever scope it exists in.
+            if api_key_env:
+                # Read before the removal: afterwards the older entry is gone.
+                old_key = _old_key_state(server_name, api_key_env, registered_scope)
             remove_cmd = ["claude", "mcp", "remove", server_name]
             if registered_scope is not None and registered_scope != "local":
                 remove_cmd.extend(["--scope", registered_scope])
@@ -1213,29 +1297,21 @@ def install_mcp_server(
                     err=True,
                 )
                 return False
+            removed_old = True
             # Fall through to the normal install path below to re-add at the expected version.
 
-    # Handle API key requirements
+    # A keyed server is registered by reference: the command holds the text NAME=${NAME},
+    # never the key, and nothing is registered while the variable is unset.
     env_args = []
     secret_env_names = set()  # env var names whose values must be masked in echoes (M1)
-    if "api_key_env" in server_info:
-        api_key_env = server_info["api_key_env"]
+    if api_key_env:
         secret_env_names.add(api_key_env)
-        if dry_run:
-            api_key = os.getenv(api_key_env)
-            if not api_key:
-                click.echo(
-                    f"[DRY RUN] Would request {api_key_env} during installation; no prompt or key change now."
-                )
-        else:
-            api_key = prompt_for_api_key(
-                server_name,
-                api_key_env,
-                server_info.get("api_key_description", f"API key for {server_name}"),
-            )
-
-        if api_key:
-            env_args = ["-e", f"{api_key_env}={api_key}"]
+        if not removed_old:  # a fresh install; an older entry was checked above
+            missing_key = _missing_key_text(api_key_env, older=False)
+            if missing_key:
+                _echo_missing_key(missing_key, dry_run)
+                return dry_run  # a dry run has reported it; a real run fails
+        env_args = ["-e", f"{api_key_env}=${{{api_key_env}}}"]
 
     # Inject server-level DEFAULT_PARAMETERS as a repeatable -e pair (M1).
     # Compact JSON (no spaces) keeps the value a single argv token; not a secret,
@@ -1292,25 +1368,43 @@ def install_mcp_server(
         click.echo(f"   [DRY RUN] Would run: {display_cmd}")
         return True
 
+    gone = (
+        "; the old registration is gone; run the command again" if removed_old else ""
+    )
     try:
         click.echo(f"   Running: {display_cmd}")
         result = _run_command(cmd, capture_output=True, text=True, timeout=120)
 
         if result.returncode == 0:
             click.echo(f"   ✅ Successfully installed: {server_name}")
+            if api_key_env:
+                replaced = (
+                    f"the stored key was replaced by a reference to {api_key_env}"
+                )
+                if removed_old and old_key == "typed":
+                    click.echo(f"   🔑 {replaced}")
+                elif removed_old and old_key == "unknown":
+                    click.echo(
+                        f"   🔑 if the older registration held a typed key, {replaced}"
+                    )
+                click.echo(
+                    f"   🔑 keep {api_key_env} exported wherever Claude Code starts"
+                )
             if "post_install_message" in server_info:
                 click.echo(server_info["post_install_message"])
             return True
         else:
             error_msg = result.stderr.strip() if result.stderr else "Unknown error"
-            click.echo(f"   ❌ Failed to install {server_name}: {error_msg}", err=True)
+            click.echo(
+                f"   ❌ Failed to install {server_name}: {error_msg}{gone}", err=True
+            )
             return False
 
     except subprocess.TimeoutExpired:
-        click.echo(f"   ❌ Timeout installing {server_name}", err=True)
+        click.echo(f"   ❌ Timeout installing {server_name}{gone}", err=True)
         return False
     except Exception as e:
-        click.echo(f"   ❌ Error installing {server_name}: {e}", err=True)
+        click.echo(f"   ❌ Error installing {server_name}: {e}{gone}", err=True)
         return False
 
 

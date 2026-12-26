@@ -1,0 +1,47 @@
+working folder: /tmp/sc-proof.3g7dHCyJ/work
+project keys before: []
+set by hand: projects['/tmp/sc-proof.3g7dHCyJ/work'].hasTrustDialogAccepted = true
+=== server list, variable exported
+cmd: claude mcp list
+exit: 0
+--- stdout
+Checking MCP server health…
+
+proof-a: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-a - ✔ Connected
+proof-b: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-b - ✔ Connected
+proof-sse: http://localhost:9400/sse (SSE) - ✘ Failed to connect — SSE error: ECONNREFUSED: Unable to connect. Is the computer able to access the url?
+
+--- stderr
+
+proof-a wrote: made-up-proof-value
+proof-b wrote: made-up-proof-value
+=== server list, variable unset
+cmd: env -u SC_PROOF_VALUE claude mcp list
+exit: 0
+--- stdout
+Checking MCP server health…
+
+proof-a: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-a - ✔ Connected
+proof-b: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-b - ✔ Connected
+proof-sse: http://localhost:9400/sse (SSE) - ✘ Failed to connect — SSE error: ECONNREFUSED: Unable to connect. Is the computer able to access the url?
+
+MCP config diagnostics ⚠
+
+For help configuring MCP servers, see: ]8;id=c415zw;https://code.claude.com/docs/en/mcphttps://code.claude.com/docs/en/mcp]8;;
+
+[Has warnings] User config (available in all your projects)
+Location: /tmp/sc-proof.3g7dHCyJ/config/.claude.json
+ └ [Warning] [proof-a] mcpServers.proof-a: Missing environment variables: SC_PROOF_VALUE
+
+
+--- stderr
+
+proof-a wrote: ${SC_PROOF_VALUE}
+proof-b wrote: unset
+=== stored entry of proof-a after the runs
+{"args": ["/tmp/sc-proof.3g7dHCyJ/standin.py", "proof-a"], "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3", "env": {"SC_PROOF_VALUE": "${SC_PROOF_VALUE}"}, "type": "stdio"}
+=== real settings files searched for the three names
+/home/coder/.claude.json: lines that hold one of the names: 0
+/home/coder/.claude/settings.json: lines that hold one of the names: 0
+/home/coder/.claude/settings.local.json: no such file
+/home/coder/.claude/.claude.json: no such file

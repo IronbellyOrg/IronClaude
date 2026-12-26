@@ -1,0 +1,415 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 5,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.8375,
+      "variant_score": 0.8520833333333333,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "'What I checked and found right' lists the gateway step, the command runner, the installed-server checks and the key-handling block, yet the folder-wide acceptance run without an owner (source line 128), the dry-run cases and the unverified stored shape of a gateway entry were not raised; conceded in round2-variant-1 (Response to criticisms, items 4 and 5).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "F4: 'An old entry may never have held a key, because today a user can decline it (`src/superclaude/cli/install_mcp.py` lines 702-706).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "F2: 'This result decides whether Task 5 gets built (lines 46 and 49).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-1-card",
+          "evidence": "'Reviewer 1 (analyzer) card: FAIL, with 3 blocking and 2 medium findings.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'I ran no tests or commands. I did not check Claude Code's real output or how it stores entries, or `tests/cli/test_install_hooks.py`.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-1-card",
+          "evidence": "F3: 'Read after the add, it finds the new reference and always suppresses the message' holds only for the default user scope; partly conceded in round2-variant-1 (Response to criticisms, item 2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-card",
+          "evidence": "F1 'Fix: search only `src/`' and F2 'Fix: delete or rename both files before the second run' are the repairs both Round 2 advocates accepted.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in reviewer-1-card",
+          "evidence": "Within the card each word is used one way throughout. The grade of F3 that the debate lowered is a grading error, not a change of terms, and MINOR is the block's own two-step scale for a finding that does not block.",
+          "verdict": "MET",
+          "pass_1_evidence": "F3 is headed 'Blocking (Missing)' and both advocates settle it as Medium; F4 and F5 are 'Medium' in the text and 'MINOR' in the findings block.",
+          "pass_2_evidence": "'Blocking' in a heading goes with `\"blocking\":true` in the block for F1 to F3, and 'Medium' with `\"blocking\":false` for F4 and F5, without exception."
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "The header ('FAIL, with 3 blocking and 2 medium findings'), the three 'Blocking' headings and the three `\"blocking\":true` rows of the findings block agree.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Each finding names its lines: 'Line 166 requires `grep -n \"prompt_for_api_key\" src/ tests/ -r` to print nothing', '`source.md` line 68', '`src/superclaude/cli/install_mcp.py` lines 702-706'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Verdict line, findings F1 to F5 with the blocking ones first, 'What I checked and found right', limits, findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "The five findings are bold paragraphs with one level of bullets; the one H2 heading is 'Findings block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-card",
+          "evidence": "Findings, 'What I checked and found right' and the closing limits paragraph are kept apart.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-1-card",
+          "evidence": "The ids F1 to F5 in the bold headings match the ids of the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the card has no header lines for mode, tier, verdict and confidence and no 'In plain words' section; it opens with 'I tried to send this card to the team lead, but the launch-level guard hook blocked the message' (searched the whole card).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'In the second run, a leftover file makes the second server look started even if it never started.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: lines 166, 137, 42, 46, 49, 135-142 and 152 of the plan, `source.md` line 68, `src/superclaude/cli/recommend/plugin_eval.py` line 49.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Each finding's heading states the defect in one sentence, for example 'F2, Blocking (Decision): the proof can pass on leftover files.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-1-card",
+          "evidence": "Terms are explained in place: '`prompt_for_api_key` (the function that asks for a key)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-card",
+          "evidence": "F1 to F3 each end with a line that starts 'Fix:'; the table says 'Fix the three blocking findings in the plan before any code is written.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is met in reviewer-1-card",
+          "evidence": "F2: 'a leftover file makes the second server look started even if it never started'; F4: 'Line 152 would still say a stored key was replaced'; F5: 'the server gets the literal text while the installer reports success'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "No evidence found - F4 and F5 give no fix (searched both paragraphs); conceded in round2-variant-1 (Response to criticisms, item 3).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "F5: 'If Claude Code does not fill in the variable there, the server gets the literal text while the installer reports success.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "F5 rests on how Claude Code, a program outside the repository, fills in a variable; the limits say 'I did not check Claude Code's real output or how it stores entries'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "F3: 'Fix: say to read the old entry before removal, and test both success messages.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in reviewer-1-card",
+          "evidence": "F4: 'An old entry may never have held a key' (an entry with no value).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "F2: files written in the first run are read as the result of the second run: 'nothing clears the files between runs'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-card",
+          "evidence": "F3: 'Line 152 puts the lookup under \"After a successful add\" and never says to read the old entry before removing it.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "The card does work through a count that can diverge (one test or two cases against plan line 164), and its reading is the one the debate kept in the repair of that line. That it missed a second such case is counted under COMP-1.",
+          "verdict": "MET",
+          "pass_1_evidence": "'its first item (the fresh-install dry-run case already passes today) only breaks line 164 if that test is split into two cases. As one test, it fails today on the older-entry case.'",
+          "pass_2_evidence": "'The seven gateway test cases fail on today's code, as the plan says' checks one count; the dry-run cases of the key-leak test, which pass today, were missed (round2-variant-1, item 5)."
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "F5: 'The proof uses the user's own settings (lines 43-49), but Task 5 writes the reference for every `--scope`, including `local`.'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.7444444444444445,
+      "variant_score": 0.7222222222222222,
+      "invariant_met": 2,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-2-card",
+          "evidence": "'All 18 source-listed tests have corresponding task instructions', yet the proof that can pass on leftover files and both defects of the replaced-key message (source line 68) were not seen; conceded in round2-variant-2 (Response to criticisms, items 1 and 2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no edge case or failure of the planned code or of the proof is examined (searched 'Evidence and consequences' and 'Checks completed and limits').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F2: 'The plan sends that command to the coordinator, but no task requires examining its returned result or saving its passing evidence.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'verdict: FAIL'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'No commands or tests were run, and no files were changed ... Runtime behaviour remains unverified.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-2-card",
+          "evidence": "No statement of the card was shown false in the debate: F1 and F2 were kept, and for F3 the card itself says 'The plan does deliver both obligations. This is a coverage-record defect, not missing implementation work'. What its advocate conceded are omissions and one loose fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-2-card",
+          "evidence": "The fix can be carried out as written and the agreed command is one form of it; 'too loose' concerns how exact it is, not whether it works.",
+          "verdict": "MET",
+          "pass_1_evidence": "F1: 'Narrow the search to function definitions and calls in product code' was conceded as too loose in round2-variant-2 (Response to criticisms, item 4).",
+          "pass_2_evidence": "The same sentence is workable: the command both advocates agreed searches the product code only."
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "F2 and F3 are headed 'Medium' and carry `\"severity\":\"MAJOR\"` in the findings block; F3 cites the review's own `inferred-requirements.md` with the role `plan`.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "'verdict: FAIL', one heading that says 'Blocking (Decision)' and one `\"blocking\":true` row agree.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Each finding ends with an 'Evidence:' line with full paths and line numbers, for example plan ':137 and :166'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Header lines, 'In plain words', 'Evidence and consequences', 'Checks completed and limits', 'Findings block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "Four H2 sections; the three H3 write-ups all sit under 'Evidence and consequences'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-2-card",
+          "evidence": "The findings sit in 'Evidence and consequences'; what was checked and what was not sits in 'Checks completed and limits'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "The ids F1 to F3 in the H3 headings match the ids of the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Header lines (mode, tier, reviewer, persona, verdict, confidence), 'In plain words' with its three labelled lines, fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'A direct absence assertion necessarily contains the searched name.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Full paths with line numbers for the plan (':137', ':166', ':28', ':182') and the source (':128', ':38', ':137').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "One subject per H3 heading, for example 'The broader acceptance run has no task-owned result check (F2)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-2-card",
+          "evidence": "'the attribute named `prompt_for_api_key`, the old key-prompting function'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-2-card",
+          "evidence": "Each finding ends with what to do: 'Give an existing task responsibility for checking and recording it.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - two risks to the plan are given with their effect (F1 and F2); F3 concerns the review's own record (searched 'In plain words' and 'Evidence and consequences').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in reviewer-2-card",
+          "evidence": "F1: 'Narrow the search ...'; F2: 'Give an existing task responsibility ...'; F3: 'Add the omitted obligations and map them to the existing tasks.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no failure of the planned code or of the proof and no recovery from one is examined (searched 'Evidence and consequences').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - Claude Code, the outside program the plan depends on, appears only in 'Runtime behaviour remains unverified'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F2 is about the check itself: 'no task requires examining its returned result or saving its passing evidence'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no boundary input of the planned code is examined (searched 'Evidence and consequences').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - nothing on what one step leaves behind for the next (the proof files, the old entry before its removal).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F1: 'The search therefore rejects a correct regression test, even after the implementation and its old callers have been removed': a check that is wider than what it guards.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in reviewer-2-card",
+          "evidence": "The 18 and the six are coverage totals. No count that could be off by one or differ by how cases are split is examined.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "'All 18 source-listed tests have corresponding task instructions'; 'The final task-owned passing record instead covers six named files.'",
+          "pass_2_evidence": "No evidence found - the plan's count of failing and passing tests before the fix (plan line 164) is not examined."
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-card",
+          "evidence": "F1: the test required at plan ':137' combined with the search of ':166': 'A direct absence assertion necessarily contains the searched name.'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "reviewer-1-card"
+}
