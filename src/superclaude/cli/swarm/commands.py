@@ -4342,6 +4342,8 @@ def attach_cmd(job_id: str) -> None:
 #
 #     * 0 -- session terminated cleanly OR no session was present
 #       (idempotent no-op per the AC "Idempotent (kill twice no-op)").
+#     * 1 -- tmux refused the kill and the session is still running;
+#       no state or done file is written.
 #     * 2 -- usage error: tmux not installed,
 #       JOB_ID carries tmux-illegal characters, or ``--output`` points
 #       at an existing non-directory.
@@ -4466,6 +4468,8 @@ def kill_cmd(job_id: str, output_dir: Optional[Path]) -> None:
         * 0 -- session terminated cleanly OR no live session was
           present (the AC "Idempotent (kill twice no-op)" branch --
           calling kill on an already-terminated job is a clean no-op).
+        * 1 -- tmux refused the kill and the session is still running;
+          nothing is written to ``--output``.
         * 2 -- usage error: tmux is not installed, ``JOB_ID`` carries
           tmux-illegal characters, or ``--output`` points at a
           non-directory.
@@ -4499,6 +4503,10 @@ def kill_cmd(job_id: str, output_dir: Optional[Path]) -> None:
         # tmux is not installed: nothing to kill a session with.
         click.echo(f"swarm kill: {exc}", err=True)
         raise click.exceptions.Exit(EXIT_USAGE)
+    except swarm_tmux.TmuxKillFailedError as exc:
+        # The job still runs: report it and record nothing as killed.
+        click.echo(f"swarm kill: {exc}", err=True)
+        raise click.exceptions.Exit(EXIT_INVALID)
 
     if killed:
         click.echo(

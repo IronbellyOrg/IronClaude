@@ -248,8 +248,9 @@ already-terminated job is a clean no-op.
 |---|---|---|
 | `--output` | DIR | When supplied, also flips `<DIR>/.swarm-state.json` to `terminal` and writes `done.json` with `terminal_status=killed`, so polling consumers observe the termination. Omitted → only the tmux session is torn down. |
 
-**Exit:** `0` terminated cleanly OR no live session present · `2` usage error (tmux
-missing, illegal `JOB_ID`, or `--output` not a directory). Known limit: typed inside
+**Exit:** `0` terminated cleanly OR no live session present · `1` tmux refused the
+kill and the session is still running (nothing is written to `--output`) · `2` usage
+error (tmux missing, illegal `JOB_ID`, or `--output` not a directory). Known limit: typed inside
 the job's own tmux session, the command can be ended together with that session
 before it writes the final state; run it from another terminal.
 

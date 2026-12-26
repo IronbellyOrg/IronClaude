@@ -91,7 +91,7 @@ check_dep() {
     ok "$label importable (via '$python_bin')."
     return
   fi
-  bad "$label not importable. Install project deps (e.g. 'make dev' / 'uv pip install $module')."
+  bad "$label not importable. Install project deps (e.g. 'make install' / 'uv pip install $module')."
 }
 
 check_dep httpx httpx
@@ -152,7 +152,7 @@ elif [ -n "$python_bin" ] && run_contract "$python_bin"; then
 fi
 
 if [ "$contract_answered" -eq 0 ]; then
-  bad "T2 proxy environment contract could not be checked: the superclaude package could not be loaded ('uv run python' and '${python_bin:-python}' both failed). Install project deps (e.g. 'make dev')."
+  bad "T2 proxy environment contract could not be checked: the superclaude package could not be loaded ('uv run python' and '${python_bin:-python}' both failed). Install project deps (e.g. 'make install')."
 elif [ "$contract_rc" -eq 0 ]; then
   ok "T2 proxy env contract complete (T2ProxyUrl, T2ProxyKey, $contract_out usable model(s))."
 else

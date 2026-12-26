@@ -40,8 +40,10 @@ Error contract
   session. Distinct subclass of :class:`LookupError` so the M7
   subcommands (T07.07 / T07.08) can render a clean "no such job"
   message without confusing tmux-not-installed with job-not-running.
+* :class:`TmuxKillFailedError` -- :func:`kill` only: tmux answered
+  non-zero to ``kill-session`` and the session is still running.
 
-Both are raised eagerly; subprocess calls otherwise propagate their
+The first two are raised eagerly; subprocess calls otherwise propagate their
 return code so callers can map non-zero exits to operator-facing
 errors without re-wrapping the whole subprocess module.
 
@@ -72,6 +74,7 @@ __all__ = [
     "SESSION_PREFIX",
     "TmuxUnavailableError",
     "TmuxSessionMissingError",
+    "TmuxKillFailedError",
     "is_tmux_available",
     "session_name",
     "has_session",
@@ -88,6 +91,10 @@ class TmuxUnavailableError(RuntimeError):
 
 class TmuxSessionMissingError(LookupError):
     """Raised when attach/kill targets a job_id with no live tmux session."""
+
+
+class TmuxKillFailedError(RuntimeError):
+    """Raised when tmux refused ``kill-session`` and the session still runs."""
 
 
 def is_tmux_available() -> bool:
@@ -209,7 +216,10 @@ def attach(job_id: str) -> int:
 def kill(job_id: str) -> bool:
     """Terminate the tmux session for ``job_id``; idempotent.
 
-    Returns True if a session was killed, False if none existed.
+    Returns True if a session was killed, False if none existed (or it
+    ended by itself before the kill reached it). Raises
+    :class:`TmuxKillFailedError` if tmux refused the kill and the session
+    is still running.
     Raises :class:`TmuxUnavailableError` if tmux is missing -- callers
     invoking ``swarm kill`` on a host without tmux always indicates an
     operator mistake (the job could not have been launched detached).
@@ -218,11 +228,20 @@ def kill(job_id: str) -> bool:
         raise TmuxUnavailableError("tmux is not installed; cannot kill swarm session")
     if not has_session(job_id):
         return False
-    subprocess.run(
+    result = subprocess.run(
         ["tmux", "kill-session", "-t", _exact_target(job_id)],
         check=False,
     )
-    return True
+    if result.returncode == 0:
+        return True
+    # shortcut: has_session answers False for any failed lookup, so a refusal
+    # that also breaks the lookup reads as "session gone"; upgrade if seen.
+    if not has_session(job_id):
+        return False
+    raise TmuxKillFailedError(
+        f"tmux kill-session failed with exit code {result.returncode}; "
+        f"session {session_name(job_id)!r} is still running"
+    )
 
 
 def list_swarm_sessions() -> list[str]:
