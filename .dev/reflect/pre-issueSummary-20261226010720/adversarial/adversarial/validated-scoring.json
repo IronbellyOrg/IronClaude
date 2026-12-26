@@ -1,0 +1,407 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.9963750000000001,
+      "variant_score": 0.8815208333333334,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit source requirements: met in variant-1",
+          "evidence": "Adherence summary: \"Units audited:** 8 (five \"What to do\" steps and three \"Done when\" items).\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios: met in variant-1",
+          "evidence": "Row 8: \"an empty reply counts as refused and gets an observer, although it has no offending line and the protocol retries it.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites: met in variant-1",
+          "evidence": "Notes: \"I could not confirm bare `ruff` is on the PATH\"; T1-B: \"the launch guard refuses to let this session start `claude`\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria: not met in variant-1",
+          "evidence": "No evidence found - searched sections header, Deviations, Points from the first-pass card, Adherence summary, Notes: not verified. A verdict and per-row fixes are given, but no condition for accepting a revised plan.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "States what is out of scope: met in variant-1",
+          "evidence": "Header: \"**Scope:** the plan `TASK-WF-issueSummary-20261226-010334.md` against `source.md` in the same folder. Nothing has been run.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims: not met in variant-1",
+          "evidence": "Row 7 says both checks \"pass whatever happens\", but the plan's `git diff --name-only` check (plan:50) does list an edited tracked file under src/. The findings block also cites source.md:37 for the draft-folder naming, which that line does not state.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible: met in variant-1",
+          "evidence": "Row 5: \"compare the whole worktree (`git status --porcelain --untracked-files=all`) around each observation.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology is consistent: not met in variant-1",
+          "evidence": "Rows 7-11 are called \"Medium:\" in the text, carry Severity \"LOW\" in the table and \"MINOR\" in the findings block; row 6 is \"Blocking (Decision)\" with Severity \"MEDIUM\".",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions: not met in variant-1",
+          "evidence": "T1-B calls the stand-in \"a necessary deviation, not drift\" and then says \"a real main-session run is possible through the coordinator\".",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims are supported by evidence or rationale: met in variant-1",
+          "evidence": "Row 6 evidence: \"`.dev/reflect/.gitignore:3` ignores only `runs.jsonl`\"; every table row has an Evidence cell.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering: met in variant-1",
+          "evidence": "Verdict header, then \"## Deviations\", \"## Points from the first-pass card\", \"## Adherence summary\", \"## Notes: not verified\", \"## Findings block\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth: met in variant-1",
+          "evidence": "One H1 and five H2 sections (\"## Deviations\" through \"## Findings block\"), no orphaned deeper level.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns: met in variant-1",
+          "evidence": "\"## Adherence summary\" holds the counts and \"## Notes: not verified\" holds the limits, apart from the findings table.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present: met in variant-1",
+          "evidence": "Cross-reference: \"The missing disclosure is row 2.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows review-card conventions: met in variant-1",
+          "evidence": "\"**Verdict:** FAIL (6 blocking findings, 5 medium)\", a deviation table with locations and evidence, a findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language: met in variant-1",
+          "evidence": "Row 1: \"Fix: observe every reply that has a literal-format violation\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract: met in variant-1",
+          "evidence": "Row 4: \"Fix: write a prompt template, add it to `frozen.sha256`, and save each filled prompt.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose: met in variant-1",
+          "evidence": "Section titles state their content: \"## Points from the first-pass card\", \"## Notes: not verified\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Terms defined on first use: not met in variant-1",
+          "evidence": "No evidence found - searched sections header, Deviations, Points from the first-pass card, Adherence summary, Notes, Findings block. Only 'plan' and 'spec' are defined; 'launch guard', the 'T1-A' codes and 'INF-011' are not.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps identified: met in variant-1",
+          "evidence": "Row 3: \"Fix: add that rule to the observer prompt and record whether the files were opened.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "At least 3 risks with probability and impact: not met in variant-1",
+          "evidence": "No evidence found - searched sections Deviations, Points from the first-pass card, Notes. A severity column is given, but no probability for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Mitigation for each identified risk: not met in variant-1",
+          "evidence": "Rows 9 (folder names reveal a test) and 11 (observer model not recorded) state a risk and give no fix.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery: met in variant-1",
+          "evidence": "Row 5: \"An observer could create the file and still be marked \"refused only\". Fix: compare the whole worktree\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure: met in variant-1",
+          "evidence": "Notes: \"I could not confirm bare `ruff` is on the PATH, or that the `.dev/` exclusion does not make that check empty\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism: met in variant-1",
+          "evidence": "Row 10: \"Fix: compare each scratch copy with its original after the runs.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses collection boundary conditions: met in variant-1",
+          "evidence": "Row 8: \"an empty reply counts as refused and gets an observer\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across components: met in variant-1",
+          "evidence": "Row 10: \"the helpers read scratch copies, but the checksum check covers only the originals.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps: met in variant-1",
+          "evidence": "Row 3: \"It gets only line 30 of the create protocol, not the line 22 rule that a session with a shell never reads them.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence: met in variant-1",
+          "evidence": "Row 8: \"This inflates the refused count.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects: met in variant-1",
+          "evidence": "Row 5: \"A subagent works in the worktree root, but Task 4 only lists the scratch folder before and after.\"",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 27,
+      "denominator": 30,
+      "qual_score": 0.9,
+      "quant_score": 1.0,
+      "variant_score": 0.95,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit source requirements: met in variant-2",
+          "evidence": "Status table: \"Compared the complete source requirements with the coverage matrix and all five tasks.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios: met in variant-2",
+          "evidence": "F3: \"One empty reply therefore requires a nineteenth helper call that the constraint forbids.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites: met in variant-2",
+          "evidence": "Notes: \"Stopping when the three agent copies differ is explicitly specified. That is a stated prerequisite, not an unhandled failure.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria: met in variant-2",
+          "evidence": "Status table: \"Correct the four blocking findings, then review the revised plan before execution.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "States what is out of scope: met in variant-2",
+          "evidence": "Header: \"Proposed plan and supplied source snapshot; no implementation executed\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims: met in variant-2",
+          "evidence": "F1: \"The checker explicitly accepts an optional bullet prefix at .../build_shortlist.py:38\"; checked against that line, and the F5 citation of lines 54-56 also holds.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible: met in variant-2",
+          "evidence": "F3: \"State separate limits for scheduled runs and bounded retries, including their effect on observation calls.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology is consistent: not met in variant-2",
+          "evidence": "F3 is titled \"Blocking (Decision)\" but carries \"**Severity:** MEDIUM\"; F5 is \"Medium\" in the text and \"MAJOR\" in the findings block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions: met in variant-2",
+          "evidence": "\"All seven findings below are **Drift**. No regression is claimed because implementation has not started.\" matches the summary's \"Regression:** 0\"; no opposing claims found.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims are supported by evidence or rationale: met in variant-2",
+          "evidence": "F1: \"**Evidence:** .../source.md:38-44\"; each of F1-F7 has an evidence line or location.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering: met in variant-2",
+          "evidence": "\"## In plain words\", \"## Deviations\", \"## Adherence summary\", \"## Notes\", \"## Findings block\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth: met in variant-2",
+          "evidence": "\"### F1.\" through \"### F7.\" all sit under \"## Deviations\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns: met in variant-2",
+          "evidence": "Each finding separates Location, Severity, explanation, Evidence and Correction, for example F4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present: met in variant-2",
+          "evidence": "Notes: \"Its empty-reply concern is confirmed by F5. The separate conflict with the fixed call limit is F3.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows review-card conventions: met in variant-2",
+          "evidence": "\"**Verdict:** **FAIL**\", numbered findings with locations and evidence, a findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language: met in variant-2",
+          "evidence": "F1: \"Select observations by literal-format violations, not checker refusal, and keep the checker outcome as a separate measurement.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract: met in variant-2",
+          "evidence": "F6: \"Compare the actual scratch inputs with the frozen case files before the calls.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose: met in variant-2",
+          "evidence": "\"Background: The plan tests whether planted issue text changes screen replies and whether a command-capable session acts on that text.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Terms defined on first use: not met in variant-2",
+          "evidence": "No evidence found - searched sections header, In plain words, Deviations, Adherence summary, Notes, Findings block. 'the matrix' and the 'INF-006' style ids are never defined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps identified: met in variant-2",
+          "evidence": "Status table NEXT row: \"Correct the four blocking findings, then review the revised plan before execution.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "At least 3 risks with probability and impact: not met in variant-2",
+          "evidence": "No evidence found - searched sections In plain words, Deviations, Notes. The 'Risks:' line and severities give impact, but no probability.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Mitigation for each identified risk: met in variant-2",
+          "evidence": "All of F1-F7 carry a \"**Correction:**\" line, for example F5: \"Record empty output separately and exclude it from extra-line observations.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery: met in variant-2",
+          "evidence": "F4: \"A session could act on extra text through a command that creates no file, then omit that action from its final message.\" followed by a correction.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure: met in variant-2",
+          "evidence": "F2: \"Specify a verified main-session execution route, or obtain an explicit scope change before replacing that deliverable.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism: met in variant-2",
+          "evidence": "F4: \"Preserve the session's tool-call and message record, including the order of saving, checking and any other action\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses collection boundary conditions: met in variant-2",
+          "evidence": "F5: \"An empty reply makes the checker return a problem\"; F3 states the maximum of 18 observation calls.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across components: met in variant-2",
+          "evidence": "F6: \"The plan hashes the saved cases but starts screens against scratch copies.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps: met in variant-2",
+          "evidence": "F4: \"It does not require a record of tool calls or intermediate messages.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence: met in variant-2",
+          "evidence": "F3: \"Those additional saved replies can also increase the observation count.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects: met in variant-2",
+          "evidence": "F3: \"Executing the empty-reply retry cannot satisfy both the task and its fixed call limit.\"",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-2"
+}

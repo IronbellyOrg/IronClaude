@@ -1,0 +1,15 @@
+## green run, taken 2026-12-26T03:16:50Z, after the change to commands.py
+$ uv run pytest tests/cli/eval/test_coverage_gate_integration.py -q -p no:cacheprovider
+............                                                             [100%]
+=============================== warnings summary ===============================
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 1.15s
+exit=0
+$ uv run ruff check src/superclaude/cli/eval/commands.py tests/cli/eval/test_coverage_gate_integration.py
+All checks passed!
+exit=0
+$ uv run ruff format --check src/superclaude/cli/eval/commands.py tests/cli/eval/test_coverage_gate_integration.py
+2 files already formatted
+exit=0
+$ git diff --stat -- src/superclaude/cli/eval/coverage.py
+(empty: coverage.py is unchanged)

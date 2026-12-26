@@ -1,0 +1,18 @@
+command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+exit code: 1
+last lines of output:
+.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py:208: in test_record_is_refused_by_writer_and_reader
+    refused_by_writer_and_reader(tmp_path, fmt, [record], line=1)
+.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py:63: in refused_by_writer_and_reader
+    with pytest.raises(formats.FormatError):
+E   Failed: DID NOT RAISE FormatError
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py::test_bad_case_is_refused_by_writer_and_reader[wrong_result of spaces only]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py::test_header_that_carries_a_case_field_is_refused
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py::test_key_written_twice_in_one_line_is_refused_with_its_line_number[a key that is no field]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py::test_key_written_twice_in_one_line_is_refused_with_its_line_number[inside ruling]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py::test_key_written_twice_in_one_line_is_refused_with_its_line_number[top level]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[check: failed with a file name of spaces only]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: study of spaces only]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[call: requested_model of spaces only]
+8 failed, 153 passed in 0.46s

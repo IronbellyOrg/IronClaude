@@ -627,7 +627,16 @@ def _default_platform_probe() -> str:
 
 
 def _format_coverage_summary(result: CoverageResult) -> str:
-    """One-line human summary for ``doctor --check-coverage`` stdout."""
+    """One-line human summary for ``doctor --check-coverage`` stdout.
+
+    When ``result.parse_error`` is set (the settings file could not be
+    read), the line says FAILED and gives that reason.
+    """
+    if result.parse_error is not None:
+        return (
+            "coverage gate: settings file could not be read (FAILED): "
+            f"{result.parse_error}"
+        )
     if not result.matchers:
         return "coverage gate: no in-scope matchers (passed)"
     if result.passed:
@@ -644,8 +653,15 @@ def _format_coverage_summary(result: CoverageResult) -> str:
 def _format_coverage_missing_roster(result: CoverageResult, command: str) -> str:
     """Render the stderr artifact when the coverage gate fails.
 
-    The first line names the calling command (``command``).
+    The first line names the calling command (``command``). When
+    ``result.parse_error`` is set (the settings file could not be read),
+    the text is that first line and the reason, with no pattern list.
     """
+    if result.parse_error is not None:
+        return (
+            f"{command}: coverage gate FAILED — settings file could not be read:\n"
+            f"  {result.parse_error}"
+        )
     lines = [f"{command}: coverage gate FAILED — uncovered matcher patterns:"]
     for m in result.missing:
         lines.append(f"  - {m.event}: {m.pattern}")
@@ -1482,6 +1498,9 @@ def _run_one_spec(
     4. Folds ``timeout_mult`` into the runner's ``default_timeout_sec``
        so the operator's ``--timeout-mult`` scales every spec uniformly.
 
+    The runner writes its log to ``per-eval/<id>/logs.jsonl`` in the run
+    folder and names it in the row.
+
     The function deliberately raises no business exceptions — any
     :class:`HomeContainmentViolation` or constructor error bubbles up
     to :meth:`RunOrchestrator._invoke_worker`, which folds it into an
@@ -1527,6 +1546,7 @@ def _run_one_spec(
         keep_home_on_pass=keep_home,
         default_timeout_sec=default_timeout,
         cancellation_token=cancellation_token,
+        log_path=paths.logs_jsonl,
     )
 
     return runner.run(spec)
