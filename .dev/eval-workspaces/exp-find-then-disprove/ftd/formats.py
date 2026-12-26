@@ -301,6 +301,25 @@ _CHECK_FIELDS = {"study": _any, "root_hash": _any}
 _CHECK_FIELDS["moment"] = _one_of("start", "before-call", "after-last-call")
 _CHECK_FIELDS.update(passed=_bool, first_differing_file=_any)
 
+# Working files of the draw (not formats of SPEC.md section 4): a past task change that
+# qualifies as a case, a candidate rejected by a person, and one record of the seeded draw.
+
+
+def _draw_rule(draw, where):
+    unused = draw["use"] in ("spare", "rejected")
+    if (draw["id"] is None) != unused or (draw["kind"] is None) != unused:
+        _fail(where, "id and kind are null exactly when use is spare or rejected")
+    if (draw["batch"] is None) != (draw["use"] != "scored"):
+        _fail(where, "batch is a number exactly when use is scored")
+
+
+_CANDIDATE_FIELDS = {"package": _text, "task": _text, "start_snapshot": _text, "end_snapshot": _text}
+_CANDIDATE_FIELDS.update(changed_lines=_int, files=_ListOf(_text, non_empty=True))
+_DRAW_FIELDS = {"seed": _int, "id": _nullable(_text)}
+_DRAW_FIELDS["use"] = _one_of("scored", "pilot", "spare-pilot", "spare", "rejected")
+_DRAW_FIELDS["kind"] = _nullable(_one_of("planted", "clean"))
+_DRAW_FIELDS.update(batch=_nullable(_one_of(1, 2, 3)), safety=_bool, **_CANDIDATE_FIELDS, note=_nullable(_text))
+
 # The one table of known format strings, each with the fields of its records
 # (the case-list header's fields are held apart, in _HEADER).
 FORMATS = {
@@ -309,6 +328,9 @@ FORMATS = {
     "ftd-repeat-row/1": _ROW,
     "ftd-label/1": _record(_LABEL_FIELDS),
     "ftd-check/1": _record(_CHECK_FIELDS, rule=_check_rule),
+    "ftd-candidate/1": _record(_CANDIDATE_FIELDS),
+    "ftd-rejection/1": _record({"package": _text, "task": _text, "reason": _text}),
+    "ftd-draw/1": _record(_DRAW_FIELDS, rule=_draw_rule),
 }
 
 

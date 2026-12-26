@@ -28,6 +28,21 @@ def secret_value():
     return "s" + "k-" + "Ab3x" * 6
 
 
+# name: a line shape the wider scan refuses; VALUE stands where the test puts `long_value()`
+SHAPES = {
+    "quoted assignment": 'api_key = "VALUE"',
+    "json pair": '"api_key": "VALUE"',
+    "upper-case environment name": "AWS_SECRET_ACCESS_KEY=VALUE",
+    "bare assignment": "secret=VALUE",
+    "phrase": "passphrase=VALUE",
+}
+
+
+def long_value():
+    """40 letters and digits that no imported pattern matches alone, built at run time."""
+    return "Ab3x" * 10
+
+
 def folder_of(root, case):
     return Path(root) / ("scored" if case["use"] == "scored" else "pilot") / case["id"]
 
