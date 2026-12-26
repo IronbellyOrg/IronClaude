@@ -17,10 +17,13 @@ import time
 import pytest
 
 from tests.hooks.test_launch_job_identity import (
+    _P08_BYTE_CASES,
+    _P08_SAME_RESULT_CASES,
     SCRIPT,
     Harness,
     _p08_event,
     _p08_python_alone,
+    _p08_run_socket,
     _p08_uv_stand_in,
     hook_event,
 )
@@ -122,7 +125,7 @@ def test_p08_input_packed_with_session_id_costs_no_more_than_plain_input(job, tm
         times = []
         for _ in range(3):
             start = time.perf_counter()
-            result = _run(job, input=raw)
+            result = _p08_run_socket(job, raw)
             times.append(time.perf_counter() - start)
             assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
         return min(times)
@@ -250,7 +253,7 @@ def test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_al
     # bytes and reads the rest itself. Status and both outputs must be the ones
     # the Python code alone gives for the same bytes.
     raw = _NUL_HEAVY_CASES[case]()
-    assert _same(_run(job, input=raw)) == _same(_p08_python_alone(job, raw))
+    assert _same(_p08_run_socket(job, raw)) == _same(_p08_python_alone(job, raw))
 
 
 def test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input(job, tmp_path):
@@ -265,7 +268,7 @@ def test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input(job, tmp_pat
         times = []
         for _ in range(3):
             start = time.perf_counter()
-            result = _run(job, input=raw)
+            result = _p08_run_socket(job, raw)
             times.append(time.perf_counter() - start)
             assert _same(result) == (0, b"", b"")
         return min(times)
@@ -275,7 +278,7 @@ def test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input(job, tmp_pat
     assert nul_heavy < 2.2 * plain, (nul_heavy, plain)
 
 
-@pytest.mark.parametrize("source", ["pipe", "ordinary-file"])
+@pytest.mark.parametrize("source", ["local-socket", "ordinary-file"])
 def test_p08_input_passed_on_partly_unread_reaches_python_whole(job, tmp_path, source):
     # The stand-in for uv runs the lines bash puts in front of the Python text
     # (everything before its first line) and then reads as that text does: it
@@ -295,11 +298,87 @@ def test_p08_input_passed_on_partly_unread_reaches_python_whole(job, tmp_path, s
     job.env["PATH"] = f"{folder}{os.pathsep}{job.env['PATH']}"
     raw = bytes(range(256)) * 4200
     assert len(raw) > (1 << 20) + 1
-    if source == "pipe":
-        result = _run(job, input=raw)
+    if source == "local-socket":
+        result = _p08_run_socket(job, raw)
     else:
         (tmp_path / "input").write_bytes(raw)
         with (tmp_path / "input").open("rb") as handle:
             result = _run(job, stdin=handle)
     assert _same(result) == (0, b"", b"")
     assert (folder / "stdin").read_bytes() == raw[: (1 << 20) + 1]
+
+
+# The byte and same-result cases of the first part 08 tests run over a pipe,
+# which is no longer read early; here they run over the two kinds of input
+# that are.
+
+
+def _run_kind(job, tmp_path, kind, raw):
+    if kind == "local-socket":
+        return _p08_run_socket(job, raw)
+    (tmp_path / "event").write_bytes(raw)
+    with (tmp_path / "event").open("rb") as handle:
+        return _run(job, stdin=handle)
+
+
+@pytest.mark.parametrize("kind", ["local-socket", "ordinary-file"])
+@pytest.mark.parametrize("case", sorted(_P08_BYTE_CASES))
+def test_p08_bytes_read_early_reach_python_unchanged(job, tmp_path, kind, case):
+    raw = _P08_BYTE_CASES[case](job)
+    folder = _p08_uv_stand_in(job, tmp_path, "record")
+    result = _run_kind(job, tmp_path, kind, raw)
+    assert (result.returncode, result.stdout) == (7, b"stand-in out\n")
+    assert (folder / "calls").read_text() == "call\n"
+    assert (folder / "stdin").read_bytes() == raw
+
+
+@pytest.mark.parametrize("kind", ["local-socket", "ordinary-file"])
+@pytest.mark.parametrize("case", sorted(_P08_SAME_RESULT_CASES))
+def test_p08_input_read_early_gives_the_same_result_as_the_python_text_alone(
+    job, tmp_path, kind, case
+):
+    raw = _P08_SAME_RESULT_CASES[case](job)
+    before = set(job.root.rglob("*"))
+    alone = _p08_python_alone(job, raw)
+    assert _same(_run_kind(job, tmp_path, kind, raw)) == _same(alone)
+    assert set(job.root.rglob("*")) == before
+
+
+def test_p08_ordinary_file_keeps_the_early_end_for_an_ordinary_session(job, tmp_path):
+    folder = _p08_uv_stand_in(job, tmp_path, "marker")
+    result = _run_kind(job, tmp_path, "ordinary-file", _p08_event(sid="ordinary"))
+    assert _same(result) == (0, b"", b"")
+    assert not (folder / "called").exists()
+
+
+def test_p08_local_socket_with_an_urgent_byte_gives_the_python_result(job):
+    # An urgent (out-of-band) byte sent in the middle of the event is left out
+    # of the data both by a bash read and by the Python read.
+    raw = _p08_event()
+    ours, theirs = socket.socketpair()
+    try:
+        theirs.sendall(raw[:30])
+        try:
+            theirs.send(b"!", socket.MSG_OOB)
+        except OSError:
+            pytest.skip("no urgent data on local sockets with this kernel")
+        theirs.sendall(raw[30:])
+        theirs.close()
+        result = _run(job, stdin=ours.fileno())
+    finally:
+        ours.close()
+    assert _same(result) == _same(_p08_python_alone(job, raw))
+
+
+def test_p08_local_socket_shut_down_in_mid_event_gives_the_python_result(job):
+    # The writer stops sending after half an event but stays connected.
+    raw = _p08_event()[:40]
+    ours, theirs = socket.socketpair()
+    try:
+        theirs.sendall(raw)
+        theirs.shutdown(socket.SHUT_WR)
+        result = _run(job, stdin=ours.fileno())
+    finally:
+        ours.close()
+        theirs.close()
+    assert _same(result) == _same(_p08_python_alone(job, raw))

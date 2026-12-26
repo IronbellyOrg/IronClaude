@@ -17,11 +17,12 @@
 # background descendants. Always use an explicit cwd/cd in each governed call;
 # persistent Claude Bash cwd tracking and live auto-mode rewrites need Task4.
 # Missing ordinary state must not require UV or create any launch state.
-# With UV present and an input of a known kind that waits for data, hook mode
-# reads its input once (at most the 1048577 bytes the Python code reads). A
-# session with no launch record then ends before the Python start. Otherwise
-# the Python code gets exactly those bytes; input with more than 64 NUL bytes
-# is passed on partly unread. Any other input goes to it untouched.
+# With UV present and an ordinary file or local stream socket as input, hook
+# mode reads its input once (at most the 1048577 bytes the Python code reads).
+# A session with no launch record then ends before the Python start. Otherwise
+# the Python code gets exactly those bytes (after a failed read: an unreadable
+# input); input with more than 64 NUL bytes is passed on partly unread. Any
+# other input, a pipe included, goes to it untouched.
 if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
     if [[ -z ${HOME:-} || ! -e "$HOME/.claude/state/launch-level" && ! -L "$HOME/.claude/state/launch-level" ]]; then
         exit 0
@@ -104,9 +105,12 @@ if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
     # A read on input that does not wait for data fails at once and loses
     # bytes. So the input is read here only when it is of a known kind: its
     # flags can be read and show only reading (or reading and writing) that
-    # waits, and it is a pipe, an ordinary file or a local stream socket (what
-    # a program started by Node gets). Otherwise nothing is read and the
-    # Python start gets standard input untouched.
+    # waits, and it is an ordinary file or a local stream socket (what a
+    # program started by Node gets). Otherwise nothing is read and the Python
+    # start gets standard input untouched. A pipe is never read here: its
+    # writer can switch it to packet mode, which the reading end cannot see,
+    # and bash reads a pipe byte by byte, which then drops the rest of each
+    # packet.
     launch_hook_waits() {
         local TMOUT= key value flags= ino= line
         local -a sockets
@@ -118,7 +122,7 @@ if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
         done 3</proc/self/fdinfo/0
         # Allowed bits: read-write (02), large file (0100000), close-on-exec.
         [[ $flags =~ ^[0-7]+$ ]] && (( (8#$flags & ~02100002) == 0 )) || return 1
-        [[ ! -p /dev/stdin && ! -f /dev/stdin ]] || return 0
+        [[ ! -f /dev/stdin ]] || return 0
         [[ -S /dev/stdin && $ino =~ ^[0-9]+$ ]] || return 1
         # Columns of /proc/net/unix: Num RefCount Protocol Flags Type St Inode Path.
         mapfile -t sockets </proc/net/unix

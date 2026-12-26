@@ -1634,6 +1634,40 @@ def _p08_run(job, raw, *args):
     )
 
 
+def _p08_run_socket(job, raw, *args):
+    """Run the hook with a local stream socket as its input, as Node gives it.
+
+    A pipe is never read early (its writer can switch it to packet mode), so
+    the tests of the early read feed the hook this way.
+    """
+    import socket
+    import threading
+
+    ours, theirs = socket.socketpair()
+
+    def feed():
+        try:
+            theirs.sendall(raw)
+        except OSError:
+            pass  # the hook may stop reading before the end
+        finally:
+            theirs.close()
+
+    feeder = threading.Thread(target=feed)
+    feeder.start()
+    try:
+        return subprocess.run(
+            ["/bin/bash", str(SCRIPT), *args],
+            stdin=ours.fileno(),
+            env=job.env,
+            capture_output=True,
+            timeout=60,
+        )
+    finally:
+        ours.close()
+        feeder.join()
+
+
 def _p08_python_alone(job, raw):
     source = SCRIPT.read_text().split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
     return subprocess.run(
@@ -1723,10 +1757,58 @@ _P08_SAME_RESULT_CASES = dict(
 def test_p08_session_without_record_ends_before_uv_is_started(job, tmp_path, args):
     folder = _p08_uv_stand_in(job, tmp_path, "marker")
     before = set(job.root.rglob("*"))
-    result = _p08_run(job, _p08_event(sid="ordinary"), *args)
+    result = _p08_run_socket(job, _p08_event(sid="ordinary"), *args)
     assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
     assert not (folder / "called").exists()
     assert set(job.root.rglob("*")) == before
+
+
+def test_p08_session_without_record_on_a_pipe_starts_uv(job, tmp_path):
+    # A pipe is never read early, so even an ordinary session reaches the
+    # Python start, as before part 08.
+    folder = _p08_uv_stand_in(job, tmp_path, "marker")
+    result = _p08_run(job, _p08_event(sid="ordinary"))
+    assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
+    assert (folder / "called").exists()
+
+
+@pytest.mark.parametrize("size", [0, 3000, 20000], ids=["short", "3-kb", "20-kb"])
+def test_p08_pipe_in_packet_mode_still_blocks_a_bound_session(job, size):
+    # Only the writing end is switched to packet mode, which the reading end
+    # cannot see. A read of one byte then drops the rest of the packet: an
+    # early bash read handed the Python code a cut event and the call ended
+    # with status 0 (Augment review of pull request 1925).
+    import fcntl
+    import threading
+
+    raw = _p08_first_unbound_then_old(job)[:-1] + b', "pad": "' + b"x" * size + b'"}'
+    read_end, write_end = os.pipe()
+    fcntl.fcntl(write_end, fcntl.F_SETFL, os.O_DIRECT)
+
+    def feed():
+        try:
+            os.write(write_end, raw)
+        finally:
+            os.close(write_end)
+
+    feeder = threading.Thread(target=feed)
+    feeder.start()
+    try:
+        result = subprocess.run(
+            ["/bin/bash", str(SCRIPT)],
+            stdin=read_end,
+            env=job.env,
+            capture_output=True,
+            timeout=60,
+        )
+    finally:
+        os.close(read_end)
+        feeder.join()
+    assert (result.returncode, result.stdout, result.stderr) == (
+        2,
+        b"",
+        b"launch job: governed Bash call cannot be wrapped safely\n",
+    )
 
 
 def test_p08_hook_input_is_read_up_to_the_python_read_limit(job, tmp_path):
@@ -1734,7 +1816,7 @@ def test_p08_hook_input_is_read_up_to_the_python_read_limit(job, tmp_path):
     size = (1 << 20) + 5000
     raw = _p08_event(padding="x" * (size - len(_p08_event(padding=""))))
     assert len(raw) == size
-    result = _p08_run(job, raw)
+    result = _p08_run_socket(job, raw)
     assert result.returncode == 7
     assert (folder / "stdin").read_bytes() == raw[:_P08_READ_CAP]
 
