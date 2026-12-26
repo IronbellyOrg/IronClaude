@@ -1127,10 +1127,11 @@ def _state_at(record, cutoff):
     return "closed at %s" % max(ends) if ends else "open"
 
 
-def _pull_block(issue, record, text, cutoff):
+def _pull_block(issue, record, text, cutoff, events):
     """The lines of one related pull request in Block 4; none when it is after the cutoff.
 
-    ``text`` is its (title, body), or None when its read failed.
+    ``text`` is its (title, body), or None when its read failed. ``events`` is the saved
+    read of its event list, from which only the comments are shown.
     """
     number = record["pr"]
     if record["created"] is None:
@@ -1159,6 +1160,15 @@ def _pull_block(issue, record, text, cutoff):
         lines += ["Title:"] + _quoted(text[0]) + ["Text:"] + _quoted(text[1])
     if record["open_intervals"] is None:
         lines.append("Event list of pull request #%d: %s" % (number, MISSING))
+    if _ok(events):
+        said = []
+        for item in events["items"]:
+            shown = _event_fields(item)
+            # filtered here, so that a pull request with only later comments shows no sign of them
+            if shown["kind"] == "commented" and (shown["at"] is None or _until(shown["at"], cutoff)):
+                said.append(item)
+        if said:
+            lines += ["Comments:"] + _timeline_block(dict(events, items=said), False, cutoff)
     return lines + [""]
 
 
@@ -1212,7 +1222,11 @@ def reader_case(raw, case, issue_text, related, list_ok, cutoff, texts):
             "",
         ]
     shown = [
-        line for record, text in related for line in _pull_block(number, record, text, cutoff)
+        line
+        for record, text in related
+        for line in _pull_block(
+            number, record, text, cutoff, load_read(raw, "pr-%d-timeline" % record["pr"])
+        )
     ]
     lines += shown or ["No related pull request was found in the saved reads.", ""]
     lines += ["## Block 5: the branches that carry issue-%d" % number]
@@ -1632,7 +1646,10 @@ def derive(raw, out, plan=None):
             case["read_seconds"]["open_pr_list_round2"] = _seconds(second)
     for case in cases:
         own = [records[p] for p in sorted(related[case["issue"]])]
-        if not list_ok or not all(complete[r["pr"]] for r in own):
+        # a pull request created after T is no needed fact of the replay; an unknown time counts
+        t = case["t"]
+        needed = [r for r in own if _until(r["created"], t) or not _until(t, r["created"])]
+        if not list_ok or not all(complete[r["pr"]] for r in needed):
             case["read_failed"].add("pr_list")
         case["read_failed"] = [flag for flag in READ_FLAGS if flag in case["read_failed"]]
         dated = [r for r in own if r["branch"] is not None and r["created"] is not None]
@@ -2055,7 +2072,8 @@ def _reader_ok(reader):
         kind_ok = kind is None or (isinstance(kind, str) and not kind.strip())
     if key == "1":  # the delivering pull request, as a number
         text = str(pull) if type(pull) in (int, str) else ""
-        pull_ok = text.isascii() and text.isdigit()
+        # no pull request has the number 0
+        pull_ok = text.isascii() and text.isdigit() and text.strip("0") != ""
     else:
         pull_ok = pull is None or pull == "none"
     return (

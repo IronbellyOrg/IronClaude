@@ -1776,9 +1776,41 @@ def test_t5_failed_read_of_one_pull_request_flags_its_case_only(tmp_path):
     w2 = basic_world()
     w2.fail = {"timeline-79"}
     _, cases2, prs2 = derived(tmp_path, w2, name="b")
-    assert cases2[13]["read_failed"] == ["pr_list"]
+    # pull request 79 was created after T of issue 13: its failed read is not a needed fact
+    assert cases2[13]["read_failed"] == []
     assert cases2[12]["read_failed"] == []
     assert prs2[79]["open_intervals"] is None
+    w3 = basic_world()
+    w3.fail = {"timeline-77"}  # created before T of issue 12
+    _, cases3, _ = derived(tmp_path, w3, name="c")
+    assert cases3[12]["read_failed"] == ["pr_list"]
+
+
+@pytest.mark.parametrize(
+    "created, flags",
+    [
+        ("2026-12-02T09:58:59Z", ["pr_list"]),
+        ("2026-12-02T09:59:00Z", ["pr_list"]),  # exactly T of issue 13
+        ("2026-12-02T09:59:01Z", []),
+    ],
+)
+def test_t5_only_a_failed_pull_request_created_up_to_t_flags_the_case(tmp_path, created, flags):
+    w = basic_world()
+    w.add_pull(85, "issue-13-edge", created)
+    w.related.append(85)
+    w.fail = {"pull-85"}
+    _, cases, _ = derived(tmp_path, w)
+    assert cases[13]["read_failed"] == flags
+
+
+def test_t5_a_failed_pull_request_of_unknown_creation_time_flags_the_case(tmp_path):
+    w = basic_world()
+    w.pulls = [p for p in w.pulls if p["number"] != 79]  # absent from the list of all
+    w.timelines[13].append(xref("2026-12-02T00:00:00Z", 79))
+    w.fail = {"pull-79"}
+    _, cases, prs = derived(tmp_path, w)
+    assert prs[79]["created"] is None
+    assert cases[13]["read_failed"] == ["pr_list"]
 
 
 def test_t5_failed_blocker_reads_set_the_flag_and_null_the_list(tmp_path):
@@ -1950,6 +1982,53 @@ def test_t6_missing_pull_request_reads_are_marked_in_block_4(tmp_path):
     w.fail_page = {("pulls-all", 2)}
     out, code = read_cases(tmp_path, w, name="both")
     assert "Pull request #77: This read is missing." in blocks(case_text(out, 12))[4]
+
+
+def test_t6_block_4_shows_the_comments_of_a_related_pull_request(tmp_path):
+    w = basic_world()
+    ann = {"login": "ann"}
+    w.timelines[77] = [
+        ev("commented", "2026-12-03T00:00:00Z", body="first line\n\n## Block 9", actor=ann),
+        ev("commented", CUTOFF, body="words at the cutoff", actor=ann),
+        ev("commented", AFTER, body="words after the cutoff", actor=ann),
+        ev("labeled", "2026-12-03T00:00:00Z", label={"name": "no-comment-label"}),
+    ]
+    w.timelines[78].append(ev("commented", AFTER, body="a much later remark", actor=ann))
+    out, code = read_cases(tmp_path, w)
+    assert code == 0
+    text = case_text(out, 12)
+    assert sorted(blocks(text)) == list(range(1, 9))
+    four = blocks(text)[4]
+    entry = four[four.index("Pull request #77"):].split("\n\n")[0].splitlines()
+    assert entry[entry.index("Comments:"):] == [
+        "Comments:",
+        "- 2026-12-03T00:00:00Z commented (by ann)",
+        "    first line",
+        "    ",
+        "    ## Block 9",
+        "- %s commented (by ann)" % CUTOFF,
+        "    words at the cutoff",
+    ]
+    # a pull request with only later comments shows no sign of them
+    assert "Comments:" not in four[four.index("Pull request #78"):]
+    for hidden in ("words after the cutoff", "a much later remark", "no-comment-label", AFTER[:10]):
+        assert hidden not in text
+
+
+def test_t6_a_bad_comment_of_a_related_pull_request_is_said_not_shown(tmp_path):
+    w = basic_world()
+    w.timelines[77] = [
+        ev("commented", "2026-12-03T00:00:00Z"),  # no words
+        {"event": "commented", "body": "undated words"},  # no date
+        "not an object",
+    ]
+    out, code = read_cases(tmp_path, w)
+    assert code == 0
+    text = case_text(out, 12)
+    four = blocks(text)[4].splitlines()
+    assert "    The words of this comment: This read is missing." in four
+    assert "- A comment without a date: This read is missing." in four
+    assert "undated words" not in text
 
 
 def test_t6_block_7_and_the_answer_form_come_word_for_word_from_the_plan(tmp_path):
@@ -2386,7 +2465,7 @@ def test_t7_failed_reads_become_flags_and_never_a_crash(tmp_path, monkeypatch):
     cases = cases_of(out)
     assert cases[12]["read_failed"] == ["blockers"]
     assert cases[12]["open_blockers_at_t"] is None
-    assert cases[13]["read_failed"] == ["pr_list"]
+    assert cases[13]["read_failed"] == []  # pull request 79 was created after T of issue 13
     assert cases[14]["read_failed"] == []
     w = three_world()
     w.fail = {"timeline-13"}
@@ -3149,6 +3228,13 @@ def test_t9_check_labels_for_the_trial_and_for_all_claims(tmp_path, capsys):
         ("good", {"question": 5, "delivering_pr": 9101}, False),
         ("wasted", {"delivering_pr": 9101}, False),
         ("wasted", {"delivering_pr": "banana"}, False),
+        # no pull request has the number 0
+        ("good", {"delivering_pr": 0}, False),
+        ("good", {"delivering_pr": "0"}, False),
+        ("good", {"delivering_pr": "000"}, False),
+        ("good", {"delivering_pr": "007"}, True),
+        ("good", {"delivering_pr": " 9101"}, False),
+        ("good", {"delivering_pr": "\uff19"}, False),
     ],
 )
 def test_t9_reader_value_rules(label, over, passes):

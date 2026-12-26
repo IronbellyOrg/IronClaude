@@ -42,3 +42,19 @@ The frozen plan is `.dev/eval-workspaces/exp-claim-preflight/plan.md`. It is not
 - The gap: round 1 times the read once, and every case holds it as `open_pr_list` in `read_seconds`. Round 2 times it again for the scored cases. The plan leaves open which of the two values enters the time sum.
 - What the code does: `derive` keeps `open_pr_list` (round 1) on every case and adds `open_pr_list_round2` to `read_seconds` of every scored case once round 2 has made its reads. The round 2 value is only recorded. The time sum of part 04 is to use `open_pr_list`, the value every case holds.
 - What it changes: the time of a case does not depend on whether the case was drawn. Whoever writes the report of part 04 must take `open_pr_list` and not add both values.
+
+## Review of pull request 1923: a failed read of a pull request created after T
+
+- Found: 2026-12-26, by a reviewer of pull request 1923 (second review round).
+- What the plan says: section 2 (`.dev/eval-workspaces/exp-claim-preflight/plan.md:38`) says the replay answers "with only what was true at or before T". T is the claim moment of the case. Step 5 of part 2.4 (`.dev/eval-workspaces/exp-claim-preflight/plan.md:103`) says the answer is unknown when a needed fact "is lost or failed to read (for example the pull request list or the blocker list)".
+- The gap: the frozen plan never says whether a pull request created after T is a needed fact. The task file of part 02 (Task 5, line 112) sets the flag `pr_list` "when the saved read of a pull request of this case, or of its event list, is not `complete`", which includes pull requests created after T.
+- What the code does: `derive` in `collect.py` sets `pr_list` for a failed pull request read only when that pull request was not created after T. A pull request whose creation time is unknown, or equal to T, still sets the flag. This departs from the sentence of the task file and follows section 2 of the frozen plan. The tests `test_t5_only_a_failed_pull_request_created_up_to_t_flags_the_case` and `test_t5_a_failed_pull_request_of_unknown_creation_time_flags_the_case` hold this.
+- What it changes: a case no longer becomes "unknown" in the replay because of a pull request that did not exist at T. The label readers still see "This read is missing." for that pull request in Block 4. Whoever writes the result report must not take `read_failed` as the list of every failed read: a failed read of a later pull request is visible only in `prs.jsonl` and in the reader file.
+
+## Review of pull request 1923: the comments of a related pull request in Block 4
+
+- Found: 2026-12-26, by a reviewer of pull request 1923 (second review round).
+- What the plan says: part 8.4 (`.dev/eval-workspaces/exp-claim-preflight/plan.md:335`) says Block 4 holds "each related pull request with its text, times, state and branch". Question 4 of section 3 (`.dev/eval-workspaces/exp-claim-preflight/plan.md:168`) accepts "a comment, a close reason or pull request text" as the written record, and the worked histories of part 9 put a pull request comment into Block 4.
+- The gap: the layout line does not name the comments of a pull request, although the label rules rely on them.
+- What the code does: `_pull_block` in `collect.py` shows, under a `Comments:` line, the comments of the pull request dated at or before the cutoff, taken from its saved event list. A comment without a date is named as missing and its words are not shown. The test `test_t6_block_4_shows_the_comments_of_a_related_pull_request` holds this.
+- What is left out: review texts and line comments on code are other kinds of entries and are not shown. An issue's close reason is not shown either. A pull request whose creation time is unknown shows no comments.
