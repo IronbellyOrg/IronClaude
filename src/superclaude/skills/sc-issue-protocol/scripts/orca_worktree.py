@@ -1019,7 +1019,7 @@ L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: 
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 7"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 8"
 L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
 GOVERNED_TOOLS = (
     "Bash",

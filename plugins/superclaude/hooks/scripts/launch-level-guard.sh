@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 7
+# launch-level-guard-version: 8
 
 # 1. Settings
 export LC_ALL=C
@@ -591,6 +591,16 @@ if [ "$LL_BRANCH" = tool ]; then
                     w=${ws[i]}
                     b=${w##*/}
                     case $w in *.claude | *.claude/) LL_CLASSES+='TAMPER ' ;; esac
+                    # cd or pushd into a .git folder: the first later word of the segment that does not
+                    # start with "-", in lower case, with .git as a whole path part. Text only: a folder in a
+                    # variable, a wildcard, a redirection before the name or another way in is not seen.
+                    if [ "$w" = cd ] || [ "$w" = pushd ]; then
+                        for ((j = i + 1; j < ${#ws[@]}; j++)); do
+                            case ${ws[j]} in -*) continue ;; esac
+                            case ${ws[j],,} in .git | .git/* | */.git | */.git/*) LL_CLASSES+='TAMPER ' ;; esac
+                            break
+                        done
+                    fi
                     [ "$w" = install ] && [ "$LL_SC" = 1 ] && LL_CLASSES+='TAMPER '
                     case $w in -p | --print | --continue | --resume | --bare | --settings | --dangerously-skip-permissions | --fork-session | --session-id | --permission-mode) LL_CF=1 ;; esac
                     case ${b%%@*} in claude | claude-code) LL_CL=1 ;; esac
@@ -766,7 +776,8 @@ if [ "$LL_BRANCH" = tool ]; then
                         b=${w##*/}
                         if [ "$b" = gh ]; then
                             # H1: group and action, skipping -R and --repo values.
-                            LL_SGH=1 LL_GG= LL_GA= LL_HV=0
+                            [ "$LL_CP" != "$i" ] || LL_SGH=1 # only gh as the segment's program sets H5 aside: a trailing "gh" must not hide a merge address
+                            LL_GG= LL_GA= LL_HV=0
                             for ((j = i + 1; j < ${#ws[@]}; j++)); do
                                 case ${ws[j]} in
                                 -R | --repo) j=$((j + 1)) ;;

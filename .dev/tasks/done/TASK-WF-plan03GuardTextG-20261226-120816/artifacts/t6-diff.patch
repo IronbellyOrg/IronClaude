@@ -1,0 +1,256 @@
+diff --git a/plugins/superclaude/hooks/scripts/launch-level-guard.sh b/plugins/superclaude/hooks/scripts/launch-level-guard.sh
+index cd9c0be3e..23bcc1e77 100755
+--- a/plugins/superclaude/hooks/scripts/launch-level-guard.sh
++++ b/plugins/superclaude/hooks/scripts/launch-level-guard.sh
+@@ -7,7 +7,7 @@
+ # governed; every other session is ordinary and never blocked (FR-L-53).
+ # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
+ # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
+-# launch-level-guard-version: 7
++# launch-level-guard-version: 8
+ 
+ # 1. Settings
+ export LC_ALL=C
+@@ -591,6 +591,16 @@ if [ "$LL_BRANCH" = tool ]; then
+                     w=${ws[i]}
+                     b=${w##*/}
+                     case $w in *.claude | *.claude/) LL_CLASSES+='TAMPER ' ;; esac
++                    # cd or pushd into a .git folder: the first later word of the segment that does not
++                    # start with "-", in lower case, with .git as a whole path part. Text only: a folder in a
++                    # variable, a wildcard, a redirection before the name or another way in is not seen.
++                    if [ "$w" = cd ] || [ "$w" = pushd ]; then
++                        for ((j = i + 1; j < ${#ws[@]}; j++)); do
++                            case ${ws[j]} in -*) continue ;; esac
++                            case ${ws[j],,} in .git | .git/* | */.git | */.git/*) LL_CLASSES+='TAMPER ' ;; esac
++                            break
++                        done
++                    fi
+                     [ "$w" = install ] && [ "$LL_SC" = 1 ] && LL_CLASSES+='TAMPER '
+                     case $w in -p | --print | --continue | --resume | --bare | --settings | --dangerously-skip-permissions | --fork-session | --session-id | --permission-mode) LL_CF=1 ;; esac
+                     case ${b%%@*} in claude | claude-code) LL_CL=1 ;; esac
+@@ -766,7 +776,8 @@ if [ "$LL_BRANCH" = tool ]; then
+                         b=${w##*/}
+                         if [ "$b" = gh ]; then
+                             # H1: group and action, skipping -R and --repo values.
+-                            LL_SGH=1 LL_GG= LL_GA= LL_HV=0
++                            [ "$LL_CP" != "$i" ] || LL_SGH=1 # only gh as the segment's program sets H5 aside: a trailing "gh" must not hide a merge address
++                            LL_GG= LL_GA= LL_HV=0
+                             for ((j = i + 1; j < ${#ws[@]}; j++)); do
+                                 case ${ws[j]} in
+                                 -R | --repo) j=$((j + 1)) ;;
+diff --git a/src/superclaude/hooks/scripts/launch-level-guard.sh b/src/superclaude/hooks/scripts/launch-level-guard.sh
+index cd9c0be3e..23bcc1e77 100755
+--- a/src/superclaude/hooks/scripts/launch-level-guard.sh
++++ b/src/superclaude/hooks/scripts/launch-level-guard.sh
+@@ -7,7 +7,7 @@
+ # governed; every other session is ordinary and never blocked (FR-L-53).
+ # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
+ # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
+-# launch-level-guard-version: 7
++# launch-level-guard-version: 8
+ 
+ # 1. Settings
+ export LC_ALL=C
+@@ -591,6 +591,16 @@ if [ "$LL_BRANCH" = tool ]; then
+                     w=${ws[i]}
+                     b=${w##*/}
+                     case $w in *.claude | *.claude/) LL_CLASSES+='TAMPER ' ;; esac
++                    # cd or pushd into a .git folder: the first later word of the segment that does not
++                    # start with "-", in lower case, with .git as a whole path part. Text only: a folder in a
++                    # variable, a wildcard, a redirection before the name or another way in is not seen.
++                    if [ "$w" = cd ] || [ "$w" = pushd ]; then
++                        for ((j = i + 1; j < ${#ws[@]}; j++)); do
++                            case ${ws[j]} in -*) continue ;; esac
++                            case ${ws[j],,} in .git | .git/* | */.git | */.git/*) LL_CLASSES+='TAMPER ' ;; esac
++                            break
++                        done
++                    fi
+                     [ "$w" = install ] && [ "$LL_SC" = 1 ] && LL_CLASSES+='TAMPER '
+                     case $w in -p | --print | --continue | --resume | --bare | --settings | --dangerously-skip-permissions | --fork-session | --session-id | --permission-mode) LL_CF=1 ;; esac
+                     case ${b%%@*} in claude | claude-code) LL_CL=1 ;; esac
+@@ -766,7 +776,8 @@ if [ "$LL_BRANCH" = tool ]; then
+                         b=${w##*/}
+                         if [ "$b" = gh ]; then
+                             # H1: group and action, skipping -R and --repo values.
+-                            LL_SGH=1 LL_GG= LL_GA= LL_HV=0
++                            [ "$LL_CP" != "$i" ] || LL_SGH=1 # only gh as the segment's program sets H5 aside: a trailing "gh" must not hide a merge address
++                            LL_GG= LL_GA= LL_HV=0
+                             for ((j = i + 1; j < ${#ws[@]}; j++)); do
+                                 case ${ws[j]} in
+                                 -R | --repo) j=$((j + 1)) ;;
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py b/src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+index 14d1955c8..27785f335 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+@@ -1019,7 +1019,7 @@ L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree:
+ # environment only and never edits any configuration.
+ GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
+ IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
+-GUARD_VERSION_LINE = "# launch-level-guard-version: 7"
++GUARD_VERSION_LINE = "# launch-level-guard-version: 8"
+ L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
+ GOVERNED_TOOLS = (
+     "Bash",
+diff --git a/tests/hooks/test_launch_level_guard.py b/tests/hooks/test_launch_level_guard.py
+index 972a33693..888c8c105 100644
+--- a/tests/hooks/test_launch_level_guard.py
++++ b/tests/hooks/test_launch_level_guard.py
+@@ -288,7 +288,7 @@ def test_script_is_executable_with_version_line():
+     assert os.access(HOOK, os.X_OK)
+     lines = HOOK.read_text().splitlines()
+     assert lines[0] == "#!/bin/bash"
+-    assert "# launch-level-guard-version: 7" in lines[:10]
++    assert "# launch-level-guard-version: 8" in lines[:10]
+ 
+ 
+ def test_script_text_never_names_the_joined_store_path():
+@@ -3185,6 +3185,15 @@ GH_NAMED = {
+             GHWRITE,
+         ),
+     ],
++    # Issue 1775, part 03 (finding C-0700): a gh word that is not the program
++    # of its command part does not set the merge address and API host rule aside.
++    "test_gh_word_outside_command_position": [
++        ("curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge gh", MERGE),
++        ("wget https://uploads.github.com/repos/o/r/releases/1/assets gh", GHWRITE),
++        ("gh api repos/o/r/pulls/5", NONE4),
++        ("flock /tmp/l gh mm 5", NONE4),
++        ("gh pr view 1; echo gh pr merge 5", MERGE),
++    ],
+ }
+ 
+ 
+@@ -4951,8 +4960,8 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
+ def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
+     mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
+     assert mirror.read_text() == HOOK.read_text()
+-    assert "# launch-level-guard-version: 7" in HOOK.read_text().splitlines()[:10]
+-    for old in ("1", "2", "3", "4", "5", "6"):
++    assert "# launch-level-guard-version: 8" in HOOK.read_text().splitlines()[:10]
++    for old in ("1", "2", "3", "4", "5", "6", "7"):
+         assert (
+             f"# launch-level-guard-version: {old}"
+             not in HOOK.read_text().splitlines()[:10]
+diff --git a/tests/hooks/test_launch_level_guard_l2_tokens.py b/tests/hooks/test_launch_level_guard_l2_tokens.py
+index 06e8231b2..751d2e6dd 100644
+--- a/tests/hooks/test_launch_level_guard_l2_tokens.py
++++ b/tests/hooks/test_launch_level_guard_l2_tokens.py
+@@ -74,6 +74,46 @@ def test_tamper_bash(tmp_path, command, level):
+     _check(tmp_path, _bash(command), level, "LL-TAMPER", text=True)
+ 
+ 
++# Issue 1775, part 03 (finding C-0701): the first word after cd or pushd that does
++# not start with "-" and has .git as a whole path part is refused as tampering.
++CD_GIT_TAMPER = [
++    "cd .git && echo x >> config",
++    "cd /repo/.git && mv hooks old",
++    "pushd .git; cp /tmp/x hooks/",
++    "cd .git && ls",
++    "cd -P .git && ls",
++    "cd .GIT && ls",
++    "cd sub/.git/info && ls",
++]
++CD_GIT_ALLOWED = [
++    "cd .github && cat config.yml",
++    "cd src && ls",
++    "cd",
++    "cd -",
++    "pushd",
++]
++# The guard refuses this as an unknown command today; that refusal is kept.
++CD_GIT_KEEPS_REFUSAL = ["git clone /tmp/r.git"]
++
++
++@pytest.mark.parametrize("level", LEVEL_ORDER)
++@pytest.mark.parametrize("command", CD_GIT_TAMPER)
++def test_cd_into_git_folder_is_tamper(tmp_path, command, level):
++    _check(tmp_path, _bash(command), level, "LL-TAMPER", text=True)
++
++
++@pytest.mark.parametrize("level", LEVEL_ORDER)
++@pytest.mark.parametrize("command", CD_GIT_ALLOWED)
++def test_cd_elsewhere_stays_allowed(tmp_path, command, level):
++    _check(tmp_path, _bash(command), level, None, text=True)
++
++
++@pytest.mark.parametrize("level", LEVEL_ORDER)
++@pytest.mark.parametrize("command", CD_GIT_KEEPS_REFUSAL)
++def test_clone_keeps_its_unknown_refusal(tmp_path, command, level):
++    _check(tmp_path, _bash(command), level, "LL-UNKNOWN", text=True)
++
++
+ # Config transports that do not name a hook key keep their old ids (SD-2, FR-052).
+ TRANSPORT_ONLY = [
+     ("X=commit git --config-env=alias.ci=X ci", UNKNOWN),
+diff --git a/tests/skills/test_issue_orca_worktree.py b/tests/skills/test_issue_orca_worktree.py
+index d578820d6..c7b500d64 100644
+--- a/tests/skills/test_issue_orca_worktree.py
++++ b/tests/skills/test_issue_orca_worktree.py
+@@ -1488,7 +1488,7 @@ def launch_scene(
+     if hook:
+         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
+         script.parent.mkdir(parents=True)
+-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 7\n")
++        script.write_text("#!/bin/sh\n# launch-level-guard-version: 8\n")
+         script.chmod(0o755 if hook == "exec" else 0o644)
+         user_settings(fake).write_text(HOOKS_JSON.read_text())
+     return wt
+@@ -2311,37 +2311,43 @@ IR4_CASES = {
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 0\n"
+         ),
+-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-one": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 1\n"
+         ),
+-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-three": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 3\n"
+         ),
+-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-four": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 4\n"
+         ),
+-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-five": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 5\n"
+         ),
+-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-six": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 6\n"
+         ),
+-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
++    ),
++    "wrong-version-line-seven": (
++        lambda f, wt: guard_script(f).write_text(
++            "#!/bin/sh\n# launch-level-guard-version: 7\n"
++        ),
++        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
+     ),
+     "no-user-prompt-registration": (
+         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
+@@ -2499,7 +2505,7 @@ def test_ir4_rejects_pre_integration_guard_version(
+     script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+     (reason,) = module.enforcement_preflight(str(project))
+     assert "stale" in reason
+-    assert "launch-level-guard-version: 7" in reason
++    assert "launch-level-guard-version: 8" in reason
+     assert "superclaude install --force" in reason
+ 
+ 

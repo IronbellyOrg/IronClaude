@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan03GuardTextG-20261226-120201
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: b04fe417891956d2e3718202918b725ed4029a71ca2b40a3d9855d6e31ca5b2c
+status: success
+slug: TASK-WF-plan03GuardTextG-20261226-120816
+plan_path: ./TASK-WF-plan03GuardTextG-20261226-120816.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review PASS; scope: changed sections plus addressed blockers, blocking stays with the changed hunks of those sections)"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1775/.dev/reflect/final-review-plan03GuardTextG-20261226/REPORT.md
+unresolved:
+  - "Final review F1 (Medium, follow-up candidate, not repaired): the notes for the request take changed verdicts only from the comparison file, so the newly refused timeout form of the request-creating command at level FS would be missing from them."
+  - "Final review F2 (Medium, follow-up candidate, not repaired): the limit on plan line 33 about a cut or blanked character before the .git folder is worded too broadly; a path whose whole first part is blanked is refused by the new rule."
+  - "Final review F3 (Note, not repaired): the over-block sentence on plan line 153 is worded for the state before the change."
+  - "The Medium reviser returned its fix map as pipe-separated lines, not JSON; its four ids match the brief."

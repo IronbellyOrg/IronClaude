@@ -1488,7 +1488,7 @@ def launch_scene(
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 7\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 8\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -2311,37 +2311,43 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-three": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 3\n"
         ),
-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-four": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 4\n"
         ),
-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-five": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 5\n"
         ),
-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-six": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 6\n"
         ),
-        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
+    ),
+    "wrong-version-line-seven": (
+        lambda f, wt: guard_script(f).write_text(
+            "#!/bin/sh\n# launch-level-guard-version: 7\n"
+        ),
+        ["launch-level-guard-version: 8", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2499,7 +2505,7 @@ def test_ir4_rejects_pre_integration_guard_version(
     script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
     (reason,) = module.enforcement_preflight(str(project))
     assert "stale" in reason
-    assert "launch-level-guard-version: 7" in reason
+    assert "launch-level-guard-version: 8" in reason
     assert "superclaude install --force" in reason
 
 
