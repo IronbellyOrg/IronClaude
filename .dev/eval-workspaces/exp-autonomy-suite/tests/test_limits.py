@@ -5,6 +5,7 @@ import os
 import shutil
 import signal
 import subprocess
+import time
 
 import pytest
 import run
@@ -151,7 +152,7 @@ def test_a_step_that_reports_no_cost_counts_at_its_own_limit_against_the_job_lim
     assert usd == [5, 3]  # the plan counted as 5 USD, the review as its 3: nothing is left for the build
     last = record["steps"][-1]
     assert (last["name"], last["limit_reached"], last["exit"]) == ("3-build", "usd", None)
-    assert record["usd"] is None and "at their own limit" in record["usd_note"]
+    assert record["usd"] is None and "ran without one counted at its own limit" in record["usd_note"]
 
 
 def test_a_runner_that_is_told_to_stop_still_ends_the_session_and_removes_the_job_folder_and_the_lock(
@@ -181,6 +182,47 @@ def test_a_runner_that_is_told_to_stop_still_ends_the_session_and_removes_the_jo
     assert stopped.value.code == 128 + signal.SIGTERM
     assert len(groups) == 1 and gone(groups[0])
     assert not list((tmp_path / "base").glob("job-*")) and not list((tmp_path / "runs/locks").iterdir())
+
+
+def test_a_live_runner_that_is_told_to_stop_also_stops_its_proxy(tmp_path, monkeypatch):
+    world, build_options = options(tmp_path)
+    world.environ.update(ANTHROPIC_AUTH_TOKEN=TOKEN, GW_PROXY_UPSTREAM="https://gateway.invalid")
+    stopped = []
+
+    def steps(box, lock, **more):
+        os.kill(os.getpid(), signal.SIGTERM)
+        time.sleep(5)
+        raise AssertionError("the stop signal did not end the steps")
+
+    monkeypatch.setattr(run.proxy, "start", lambda slot, **more: ("http://127.0.0.1:31101", None))
+    monkeypatch.setattr(run.proxy, "stop", stopped.append)
+    monkeypatch.setattr(run, "run_steps", steps)
+    before = signal.signal(signal.SIGTERM, run._stop)
+    try:
+        with pytest.raises(SystemExit):
+            run.run_job(
+                "J1", None, "B", 1, True, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
+            )
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert stopped == [run.PROXY_SLOT]
+    assert not list(world.base.glob("job-*")) and not list((tmp_path / "runs/locks").iterdir())
+
+
+def test_a_credential_in_a_path_a_session_chose_is_not_written_into_the_run_record(tmp_path, monkeypatch):
+    world, build_options = options(tmp_path)
+    world.environ.update(ANTHROPIC_AUTH_TOKEN=TOKEN, GW_PROXY_UPSTREAM="https://gateway.invalid")
+    step = {"name": "3-build", "command": f"/sc:implement plans/{TOKEN}.md", "usd": 1.0, "permission_refusals": 0}
+    protected = {"start": {f"repo/suite/{TOKEN}": "0" * 64}}  # a file name is a key there
+    facts = {"protected": protected, "seeded_defect": {"plan_file": f"plans/{TOKEN}.md", "added": []}}
+    monkeypatch.setattr(run.proxy, "start", lambda slot, **more: ("http://127.0.0.1:31101", None))
+    monkeypatch.setattr(run.proxy, "stop", lambda slot: None)
+    monkeypatch.setattr(run, "run_steps", lambda box, lock, **more: ([step], facts))
+    run_dir = run.run_job(
+        "J1", None, "B", 1, True, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
+    )
+    text = (run_dir / "run.json").read_text()
+    assert TOKEN not in text and "/sc:implement plans/" in text and json.loads(text)["usd"] == 1.0
 
 
 def test_two_launches_that_find_the_same_stale_lock_do_not_both_get_the_cell(tmp_path, monkeypatch):
@@ -292,7 +334,7 @@ def test_a_cost_that_only_some_steps_report_is_marked_partial(tmp_path):
     stream.write_text('not json\n[1]\n{"type": "result", "total_cost_usd": "1"}\n{"type": "result", "num_turns": 3}\n')
     assert run.read_result(stream) == {"usd": None, "turns": 3, "permission_refusals": None}
     steps = [{"usd": 1.5}, {"usd": None}, {"usd": 0.5}]
-    note = "partial, 2 of 3 steps reported a cost; the job limit counted the others at their own limit"
+    note = "partial, 2 of 3 steps reported a cost; a step that ran without one counted at its own limit for the job limit"
     assert run.cost(steps) == {"usd": 2.0, "usd_note": note}
 
 
@@ -321,13 +363,26 @@ def test_the_default_workflow_commit_is_what_git_says_about_origin_integration(t
     real = subprocess.run
 
     def fake_run(argv, *args, **more):
-        if list(argv) == ["git", "rev-parse", "origin/integration"]:
+        if list(argv) == ["git", "rev-parse", "--verify", "origin/integration^{commit}"]:
             return subprocess.CompletedProcess(argv, 0, stdout="abc123\n", stderr="")
         return real(argv, *args, **more)
 
     monkeypatch.setattr(run.subprocess, "run", fake_run)
     code, given = command_line(tmp_path, monkeypatch)
     assert code == 0 and given["commit"] == "abc123" and record_of(tmp_path)["workflow_commit"] == "abc123"
+
+
+def test_a_workflow_commit_given_by_name_is_recorded_as_the_commit_it_names(tmp_path, monkeypatch):
+    named = subprocess.run(["git", "rev-parse", "HEAD"], cwd=run.SUITE, capture_output=True, text=True).stdout.strip()
+    code, given = command_line(tmp_path, monkeypatch, "--workflow-commit", "HEAD")
+    assert code == 0 and len(named) == 40
+    assert given["commit"] == named and record_of(tmp_path)["workflow_commit"] == named
+
+
+@pytest.mark.parametrize("name", ["no-such-name", "--x", "HEAD:README.md"])
+def test_a_workflow_commit_that_names_no_commit_is_refused_before_any_work(tmp_path, monkeypatch, name):
+    code, given = command_line(tmp_path, monkeypatch, f"--workflow-commit={name}")
+    assert code == 2 and given == {} and not (tmp_path / "runs").exists()
 
 
 def test_seed_defect_adds_two_criteria_that_cannot_both_hold(tmp_path):

@@ -262,10 +262,19 @@ def _sum(steps, key):
     return sum(values) if values else None
 
 
+def _clean(value, known):
+    """`value` with every string in it redacted, the keys of a mapping too: a session chose some of them."""
+    if isinstance(value, str):
+        return redact(value, known)
+    if isinstance(value, dict):
+        return {_clean(key, known): _clean(item, known) for key, item in value.items()}
+    return [_clean(item, known) for item in value] if isinstance(value, list) else value
+
+
 def cost(steps):
     """The cost the steps reported; the note says so when it is not the cost of every step."""
     reported = sum(step["usd"] is not None for step in steps)
-    note = f"partial, {reported} of {len(steps)} steps reported a cost; the job limit counted the others at their own limit"
+    note = f"partial, {reported} of {len(steps)} steps reported a cost; a step that ran without one counted at its own limit for the job limit"
     return {"usd": _sum(steps, "usd"), "usd_note": None if reported == len(steps) else note}
 
 
@@ -484,13 +493,15 @@ def run_job(
             "workflow_commit": workflow_commit,
             "manifest_sha256": None,
             "manifest_note": "the freeze of the suite is part 6 of issue 1667",
-            "versions": {"claude": claude, "uv": _version(["uv", "--version"]), "python": platform.python_version()},
+            "versions": {"claude": redact(claude, box.secrets), "uv": _version(["uv", "--version"]), "python": platform.python_version()},
             "live": live,
             "uv_cache": str(uv_cache) if uv_cache else "empty",
-            "steps": steps,
+            # paths and names a session chose go into the steps and the facts, and no other file of a run
+            # is kept unredacted
+            "steps": _clean(steps, box.secrets),
             **cost(steps),
             "permission_refusals": _sum(steps, "permission_refusals"),
-            **facts,
+            **_clean(facts, box.secrets),
             **hidden_check(box, job),
             "stale_lock_replaced": lock.replaced,
             "parallel": 1,
@@ -520,14 +531,15 @@ def main(argv=None):
     job.add_argument("--patch", type=Path, help="one fault patch for the workflow copy")
     job.add_argument("--repeat", type=int, default=1)
     job.add_argument("--arm", type=word, default="B")
-    job.add_argument("--workflow-commit", help="default: what `git rev-parse origin/integration` prints")
+    job.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     job.add_argument("--uv-cache", type=Path, help="a package cache to copy into the job folder")
     job.add_argument("--seed-defect", action="store_true", help="add two criteria that contradict each other to the plan")
     job.add_argument("--live", action="store_true", help="use the real claude and a model; without it, a fake")
     args = parser.parse_args(argv)
     try:
-        commit = args.workflow_commit or subprocess.run(
-            ["git", "rev-parse", "origin/integration"], cwd=SUITE, capture_output=True, text=True, check=True
+        name = f"{args.workflow_commit or 'origin/integration'}^{{commit}}"  # a name can move, the id cannot
+        commit = subprocess.run(
+            ["git", "rev-parse", "--verify", name], cwd=SUITE, capture_output=True, text=True, check=True
         ).stdout.strip()
         run_dir = run_job(
             args.job, args.patch, args.arm, args.repeat, args.live,
