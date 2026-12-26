@@ -1379,3 +1379,105 @@ def test_every_agent_input_is_named_in_wave2_of_skill():
     assert set(BRIEF_INPUTS) <= set(names)
     for name in names:
         assert f"`{name}`" in WAVE2, name
+
+
+# --- Deliverable 2: when codegraph rows may be used, and the fallback --------
+# Each check takes the two texts, so that it can be shown to fail on an altered copy.
+
+FLOOR_SENTENCE = (
+    "Any state other than `fresh` only means Wave 3 uses the local floor of "
+    "Grep, Glob and Read."
+)
+NO_CALLERS_SENTENCE = (
+    'An empty answer from codegraph is not proof and is never reported as "no callers".'
+)
+CODEGRAPH_TOOLS = ("codegraph_callers", "codegraph_node", "codegraph_search")
+
+
+def _one_line(text: str, needle: str) -> str:
+    lines = [ln for ln in text.splitlines() if needle in ln]
+    assert len(lines) == 1, f"{len(lines)} lines hold {needle!r}"
+    return lines[0]
+
+
+def check_codegraph_two_conditions(skill: str, agent: str) -> None:
+    """Rows are used only when the checkout is the reviewed version and the
+    index is fresh: Wave 1, Wave 3 and the agent say both (FR-2.7)."""
+    wave1 = _one_line(skill, "**`checkout_is_reviewed`** is the one value")
+    assert (
+        "This one value decides the use of the dependents list and every codegraph "
+        "use by the lead and the agent; codegraph also needs `index_state: fresh`."
+    ) in wave1
+    wave3 = _one_line(
+        section(skill, "### Wave 3: Validate & Synthesize"),
+        "`codegraph_search` / `codegraph_callers`",
+    )
+    assert "only when `index_state: fresh` and `checkout_is_reviewed` is `yes`" in wave3
+    rule = _one_line(agent, "- **Codegraph**:")
+    assert (
+        "only when the brief says `index_state: fresh` and `checkout_is_reviewed: yes`"
+        in rule
+    )
+
+
+def check_codegraph_fallback(skill: str, agent: str) -> None:
+    """One readiness check; `fresh` and every other state have a header form;
+    an empty answer is never "no callers" (FR-2.8)."""
+    step8 = _one_line(skill, "Run the codegraph readiness check once")
+    assert step8.startswith("8. ")
+    assert step8 in section(skill, "### Wave 1: Collect Inputs")
+    assert FLOOR_SENTENCE in step8
+    assert NO_CALLERS_SENTENCE in step8
+    for form in (
+        "**Codegraph**: used, index fresh at <checked_at>",
+        "**Codegraph**: not used (<token or reason>)",
+    ):
+        assert form in skill, form
+    rule = _one_line(agent, "- **Codegraph**:")
+    assert (
+        "fall back to Grep and Read when codegraph is not usable or returns nothing"
+        in rule
+    )
+
+
+def check_no_index_is_built(skill: str, agent: str) -> None:
+    """Neither text names `codegraph init`, `codegraph index` or `codegraph sync`
+    (FR-2.7). It pins these three command names only: an index build told in
+    other words is not caught here."""
+    for name, text in (("SKILL", skill), ("AGENT", agent)):
+        found = re.search(r"codegraph\s+(init|index|sync)\b", text)
+        assert not found, f"{name} holds {found.group(0)!r}"
+
+
+def check_codegraph_tool_lists(skill: str, agent: str) -> None:
+    """Three codegraph tools for the agent, the same three and the status tool
+    for the skill, nothing else: on the declared tool line and anywhere in
+    either text (FR-2.9)."""
+
+    def names(text: str) -> list[str]:
+        return sorted(set(re.findall(r"codegraph_[a-z]+", text)))
+
+    for text, start, want in (
+        (agent, "tools:", sorted(CODEGRAPH_TOOLS)),
+        (skill, "allowed-tools:", sorted((*CODEGRAPH_TOOLS, "codegraph_status"))),
+    ):
+        lines = [ln for ln in text.splitlines() if ln.startswith(start)]
+        assert len(lines) == 1, f"{len(lines)} lines start with {start!r}"
+        assert names(lines[0]) == want, start
+        assert names(text) == want, start
+
+
+def test_codegraph_two_conditions_in_skill_and_agent():
+    check_codegraph_two_conditions(SKILL, AGENT)
+
+
+def test_codegraph_fallback_covers_every_state():
+    check_codegraph_fallback(SKILL, AGENT)
+
+
+def test_skill_and_agent_build_no_index():
+    check_no_index_is_built(SKILL, AGENT)
+
+
+def test_codegraph_tool_lists_are_unchanged():
+    check_codegraph_tool_lists(SKILL, AGENT)

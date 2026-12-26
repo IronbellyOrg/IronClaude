@@ -1,0 +1,272 @@
+.............................................................FFFFFFFFFFF [ 61%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF.....                           [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+E   AssertionError: 
+    assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_require_orca_worktree_agent.py:253: AssertionError:
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1853
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[bare-create-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[bare-create-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[create-with-other-flags-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[create-with-other-flags-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[after-cd-and-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[after-cd-and-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[dollar-subst-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[dollar-subst-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[backtick-subst-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[backtick-subst-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[abs-path-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[abs-path-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[env-wrapper-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[env-wrapper-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[sudo-wrapper-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[sudo-wrapper-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[command-wrapper-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[command-wrapper-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[after-pipe-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[after-pipe-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[second-line-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[second-line-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[after-comment-line-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[after-comment-line-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[agent-first-bare-second-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[agent-first-bare-second-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[bare-first-agent-second-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[bare-first-agent-second-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[agent-in-other-command-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[agent-in-other-command-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[inner-bare-in-agent-command-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[inner-bare-in-agent-command-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[inner-bare-in-quoted-subst-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[inner-bare-in-quoted-subst-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[subshell-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[subshell-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[if-condition-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[if-condition-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[or-chain-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[or-chain-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[background-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[background-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[assignment-prefix-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[assignment-prefix-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[redirect-after-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[redirect-after-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[continuation-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[continuation-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[global-option-first-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[global-option-first-ide-path]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[shell-heredoc-ide-bare]
+FAILED tests/hooks/test_require_orca_worktree_agent.py::test_blocked_second_name[shell-heredoc-ide-path]
+52 failed, 66 passed, 1 warning in 2.20s
+rc=1

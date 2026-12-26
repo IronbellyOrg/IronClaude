@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-subIssue1864Part-20261225-211307
+plan_path: ./TASK-WF-subIssue1864Part-20261225-211307.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1674/.dev/reflect/final-subIssue1864-20261225211800/REPORT.md
+unresolved:
+  - "Final review (after the Medium pass): PASS, scope changed hunks and their dependencies; not a full review of the plan."
+  - "Medium ids of the first review report could not be read by medium-ids (REPORT.md has no findings block, 7 ids): the same findings were read from medium-findings-block.md as R2:M3 to R2:M9."
+  - "declined R2:M3: anchor text no longer in the copy (already repaired in fix cycle 1)."
+  - "declined R2:M9: Windows line endings in a quote; put off by the first review, no plan text; look again after the one real read in part 7."
+  - "Follow-up candidate F1 of the final review (Medium, not repaired): the 5-character word limit is pinned only from below."
+  - "Follow-up candidate F2 of the final review (Medium, not repaired): the refusal of main on a second run need not name the folder."
+supersedes: TASK-WF-subIssue1864Part-20261225-210849
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 15, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 69f6c54f98e9022e9aeacfcda1a56602ea8bc3fd035457c1b21d90680b22bb7c

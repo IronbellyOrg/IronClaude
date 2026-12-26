@@ -1,0 +1,806 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "reviewer-1-card",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in reviewer-1-card",
+     "evidence": "No evidence found — the card has no finding on requirements line 104 (path forms of the worktree rows); its advocate conceded the miss in Round 1 Concessions",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in reviewer-1-card",
+     "evidence": "F2: 'A slow new branch would still pass (spec line 77)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in reviewer-1-card",
+     "evidence": "F3: 'Task 6 depends only on Task 4 (line 162), but its test run (line 170) includes worktree guard tests that pass only after Task 5'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in reviewer-1-card",
+     "evidence": "F2: 'Fix: stay under the limit, for example 3,000 repeats (48,019 bytes)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in reviewer-1-card",
+     "evidence": "'Checked and sound (by reading; nothing run)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in reviewer-1-card",
+     "evidence": "Byte counts 80,019, 108,019 and 69,019 and guard lines 537-538 were recomputed and re-read by both advocates (round-1.md) and found right",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in reviewer-1-card",
+     "evidence": "F2 fix '3,000 repeats (48,019 bytes)' is under the 65,536 limit it cites",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is not met in reviewer-1-card",
+     "evidence": "No evidence found — prose calls F3 and F4 'Medium' while the Findings block labels them 'MAJOR'; searched F3, F4 and the block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in reviewer-1-card",
+     "evidence": "Step 1 contradiction scan found none inside the card (diff-analysis.md lists only the cross-card X-001)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in reviewer-1-card",
+     "evidence": "Each finding cites lines, e.g. F1 'tests/hooks/test_launch_level_guard_worker.py:93-96' and F2 'launch-level-guard.sh:537-538'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in reviewer-1-card",
+     "evidence": "Verdict line, then findings F1 to F4 by severity, then 'Checked and sound', then '## Findings block'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-1-card",
+     "evidence": "One H2 ('## Findings block'); findings are bold labels at one level, no orphaned subsection",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in reviewer-1-card",
+     "evidence": "Findings, the 'Checked and sound' list and the machine block are separate parts",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in reviewer-1-card",
+     "evidence": "Finding ids F1 to F4 are used in the prose and again in the Findings block",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in reviewer-1-card",
+     "evidence": "The findings-v2 block parsed as valid on first parse (panel/notes.md: 2 of 2) and the card ends with reviewer_model_self_report",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is not met in reviewer-1-card",
+     "evidence": "No evidence found — 'loses no refusal I could trace' and 'Fix them or record a follow-up' leave the claim and the action open; searched F4 and Checked and sound",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in reviewer-1-card",
+     "evidence": "F2: '`orca-ide status ` repeated 5,000 times, is 80,019 bytes'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in reviewer-1-card",
+     "evidence": "Each finding opens with a one-line statement, e.g. 'F1. Blocking (Decision): an acceptance line cannot be met.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in reviewer-1-card",
+     "evidence": "No evidence found — 'BIG cutoff' and 'bound worker' are used without definition; searched F1, F2 and the block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in reviewer-1-card",
+     "evidence": "Every finding ends with a fix line, e.g. F3 'Add Task 5.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-1-card",
+     "evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in reviewer-1-card",
+     "evidence": "F1 'Fix: take the timing list out', F2 'Fix: stay under the limit', F3 'Add Task 5', F4 'Fix them or record a follow-up'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in reviewer-1-card",
+     "evidence": "F2: 'A slow new branch would still pass'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is not met in reviewer-1-card",
+     "evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-1-card",
+     "evidence": "F2 is about the detection mechanism itself: 'The new timing row never times the new code'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in reviewer-1-card",
+     "evidence": "F2: 'The guard refuses commands over 65,536 bytes without checking anything else' (maximum-size boundary)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in reviewer-1-card",
+     "evidence": "F3: the Task 6 run 'includes worktree guard tests that pass only after Task 5' (state carried across tasks)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in reviewer-1-card",
+     "evidence": "F2: the size check at 'launch-level-guard.sh:537-538' pre-empts the word scan",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in reviewer-1-card",
+     "evidence": "F2: '5,000 times, is 80,019 bytes' against '3,000 repeats (48,019 bytes)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in reviewer-1-card",
+     "evidence": "F2: 'The path form skips all four' (path form combined with the size limit)",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in reviewer-1-card",
+     "evidence": "F2: 'The path form skips all four' (path form combined with the size limit)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in reviewer-1-card",
+     "evidence": "F2: '5,000 times, is 80,019 bytes' against '3,000 repeats (48,019 bytes)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in reviewer-1-card",
+     "evidence": "F2: the size check at 'launch-level-guard.sh:537-538' pre-empts the word scan",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in reviewer-1-card",
+     "evidence": "F3: the Task 6 run 'includes worktree guard tests that pass only after Task 5' (state carried across tasks)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in reviewer-1-card",
+     "evidence": "F2: 'The guard refuses commands over 65,536 bytes without checking anything else' (maximum-size boundary)",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-1-card",
+     "evidence": "F2 is about the detection mechanism itself: 'The new timing row never times the new code'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is not met in reviewer-1-card",
+     "evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is not met in reviewer-1-card",
+     "evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in reviewer-1-card",
+     "evidence": "F1 'Fix: take the timing list out', F2 'Fix: stay under the limit', F3 'Add Task 5', F4 'Fix them or record a follow-up'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-1-card",
+     "evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in reviewer-1-card",
+     "evidence": "Every finding ends with a fix line, e.g. F3 'Add Task 5.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in reviewer-1-card",
+     "evidence": "No evidence found — 'BIG cutoff' and 'bound worker' are used without definition; searched F1, F2 and the block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in reviewer-1-card",
+     "evidence": "Each finding opens with a one-line statement, e.g. 'F1. Blocking (Decision): an acceptance line cannot be met.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in reviewer-1-card",
+     "evidence": "F2: '`orca-ide status ` repeated 5,000 times, is 80,019 bytes'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in reviewer-1-card",
+     "evidence": "F1: 'Fix: take the timing list out of \"must fail today\"'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in reviewer-1-card",
+     "evidence": "The findings-v2 block parsed as valid on first parse (panel/notes.md: 2 of 2) and the card ends with reviewer_model_self_report",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in reviewer-1-card",
+     "evidence": "Finding ids F1 to F4 are used in the prose and again in the Findings block",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in reviewer-1-card",
+     "evidence": "Findings, the 'Checked and sound' list and the machine block are separate parts",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-1-card",
+     "evidence": "One H2 ('## Findings block'); findings are bold labels at one level, no orphaned subsection",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in reviewer-1-card",
+     "evidence": "Verdict line, then findings F1 to F4 by severity, then 'Checked and sound', then '## Findings block'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in reviewer-1-card",
+     "evidence": "Each finding cites lines, e.g. F1 'tests/hooks/test_launch_level_guard_worker.py:93-96' and F2 'launch-level-guard.sh:537-538'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in reviewer-1-card",
+     "evidence": "Step 1 contradiction scan found none inside the card (diff-analysis.md lists only the cross-card X-001)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is not met in reviewer-1-card",
+     "evidence": "No evidence found — prose calls F3 and F4 'Medium' while the Findings block labels them 'MAJOR'; searched F3, F4 and the block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in reviewer-1-card",
+     "evidence": "F2 fix '3,000 repeats (48,019 bytes)' is under the 65,536 limit it cites",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in reviewer-1-card",
+     "evidence": "Byte counts 80,019, 108,019 and 69,019 and guard lines 537-538 were recomputed and re-read by both advocates (round-1.md) and found right",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is not met in reviewer-1-card",
+     "evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in reviewer-1-card",
+     "evidence": "F2: 'Fix: stay under the limit, for example 3,000 repeats (48,019 bytes)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in reviewer-1-card",
+     "evidence": "F3: 'Task 6 depends only on Task 4 (line 162), but its test run (line 170) includes worktree guard tests that pass only after Task 5'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in reviewer-1-card",
+     "evidence": "F2: 'A slow new branch would still pass (spec line 77)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in reviewer-1-card",
+     "evidence": "No evidence found — the card has no finding on requirements line 104 (path forms of the worktree rows); its advocate conceded the miss in Round 1 Concessions",
+     "verdict": "NOT MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in reviewer-1-card",
+     "evidence": "'Checked and sound (by reading; nothing run)' states that running anything was outside the review; terse but explicit",
+     "verdict": "MET",
+     "pass_1_evidence": "'Checked and sound (by reading; nothing run)'",
+     "pass_2_evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is not met in reviewer-1-card",
+     "evidence": "No evidence found — the hedge 'I could trace' and the either-or fix of F4 remain; searched F4 and Checked and sound",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "No evidence found — 'loses no refusal I could trace' and 'Fix them or record a follow-up' leave the claim and the action open; searched F4 and Checked and sound",
+     "pass_2_evidence": "F1: 'Fix: take the timing list out of \"must fail today\"'"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is not met in reviewer-1-card",
+     "evidence": "No evidence found — F2 names a failure mode but no recovery procedure; searched F1 to F4",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F2: 'A slow new branch would still pass'",
+     "pass_2_evidence": "No evidence found — searched sections: verdict line, F1 to F4, Checked and sound, Findings block"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 3,
+    "Risk Coverage": 2,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 23,
+   "denominator": 30,
+   "qual_score": 0.7666666666666667,
+   "quant_score": 0.76,
+   "variant_score": 0.7633333333333334,
+   "eligible": true
+  },
+  {
+   "id": "reviewer-2-card",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in reviewer-2-card",
+     "evidence": "No evidence found — the card has no finding on the timing requirement of requirements line 77 (the size cutoff); its advocate conceded the miss in Round 1 Concessions",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in reviewer-2-card",
+     "evidence": "Finding 2: 'lines 94-95 can pass without exercising the remaining rows with paths'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in reviewer-2-card",
+     "evidence": "Finding 2: 'Require both executable forms across the eligible blocked worktree rows.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in reviewer-2-card",
+     "evidence": "'No commands or tests were run, and no files were changed. Runtime results remain unverified.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in reviewer-2-card",
+     "evidence": "Its two findings were re-read by both advocates and hold as facts (round-1.md: plan lines 82-87 and 94-96, requirements line 104, test lines 90-106); only the grade of finding 2 was disputed",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in reviewer-2-card",
+     "evidence": "Finding 1: 'Separate newly failing rows from rows that already pass.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in reviewer-2-card",
+     "evidence": "'Blocking (Decision)' and 'Blocking (Missing)' are used the same way in the prose and in the Findings block claims",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in reviewer-2-card",
+     "evidence": "Step 1 contradiction scan found none inside the card (diff-analysis.md lists only the cross-card X-001)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in reviewer-2-card",
+     "evidence": "Finding 1 cites 'tests/hooks/test_launch_level_guard_worker.py:90-106' and plan lines 44, 46-50 and 72",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in reviewer-2-card",
+     "evidence": "Status table, input paths, findings, 'Checked and found sound', then '## Findings block'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is not met in reviewer-2-card",
+     "evidence": "No evidence found — '### Findings' and '### Checked and found sound' are H3 headings with no H2 parent; searched all headings",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in reviewer-2-card",
+     "evidence": "Findings, the 'Checked and found sound' paragraph and the machine block are separate parts",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in reviewer-2-card",
+     "evidence": "The status table names the verdict and the next step; 'the second finding' cross-refers to finding 2",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in reviewer-2-card",
+     "evidence": "The findings-v2 block parsed as valid on first parse (panel/notes.md: 2 of 2) and the card ends with reviewer_model_self_report",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is not met in reviewer-2-card",
+     "evidence": "No evidence found — 'eligible blocked worktree rows' leaves 'eligible' undefined; searched finding 2 and the block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in reviewer-2-card",
+     "evidence": "Finding 2: 'Plan lines 82-87 only replace the name in existing rows and add one direct path example'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in reviewer-2-card",
+     "evidence": "Each finding opens with a bold one-sentence statement of the defect",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in reviewer-2-card",
+     "evidence": "No evidence found — 'path form', 'two-form helper' and 'Orca name' are used without definition; searched findings 1 and 2",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in reviewer-2-card",
+     "evidence": "Status table NEXT row: 'Correct the fail-first acceptance check and complete the worktree guard’s path-form test coverage.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in reviewer-2-card",
+     "evidence": "Finding 1 ends 'Separate newly failing rows from rows that already pass'; finding 2 ends 'Require both executable forms'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-2-card",
+     "evidence": "Finding 1 is about the detection evidence itself: 'Source lines 50 and 77 require saved fail-first evidence and timing coverage, not a false claim that timing rows were allowed'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in reviewer-2-card",
+     "evidence": "Finding 2: 'Task 1’s two-form helper does not cover Task 2’s separate worktree tests'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in reviewer-2-card",
+     "evidence": "Finding 1: 'The existing timing rows retain a forbidden Git push when the Orca name changes, so those assertions already pass'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in reviewer-2-card",
+     "evidence": "Finding 1: 'The existing timing rows retain a forbidden Git push when the Orca name changes, so those assertions already pass'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-2-card",
+     "evidence": "Finding 1 is about the detection evidence itself: 'Source lines 50 and 77 require saved fail-first evidence and timing coverage, not a false claim that timing rows were allowed'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in reviewer-2-card",
+     "evidence": "Finding 1 ends 'Separate newly failing rows from rows that already pass'; finding 2 ends 'Require both executable forms'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in reviewer-2-card",
+     "evidence": "Status table NEXT row: 'Correct the fail-first acceptance check and complete the worktree guard’s path-form test coverage.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in reviewer-2-card",
+     "evidence": "No evidence found — 'path form', 'two-form helper' and 'Orca name' are used without definition; searched findings 1 and 2",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in reviewer-2-card",
+     "evidence": "Each finding opens with a bold one-sentence statement of the defect",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in reviewer-2-card",
+     "evidence": "Finding 2: 'Plan lines 82-87 only replace the name in existing rows and add one direct path example'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is not met in reviewer-2-card",
+     "evidence": "No evidence found — 'eligible blocked worktree rows' leaves 'eligible' undefined; searched finding 2 and the block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in reviewer-2-card",
+     "evidence": "The findings-v2 block parsed as valid on first parse (panel/notes.md: 2 of 2) and the card ends with reviewer_model_self_report",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in reviewer-2-card",
+     "evidence": "The status table names the verdict and the next step; 'the second finding' cross-refers to finding 2",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in reviewer-2-card",
+     "evidence": "Findings, the 'Checked and found sound' paragraph and the machine block are separate parts",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is not met in reviewer-2-card",
+     "evidence": "No evidence found — '### Findings' and '### Checked and found sound' are H3 headings with no H2 parent; searched all headings",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in reviewer-2-card",
+     "evidence": "Status table, input paths, findings, 'Checked and found sound', then '## Findings block'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in reviewer-2-card",
+     "evidence": "Finding 1 cites 'tests/hooks/test_launch_level_guard_worker.py:90-106' and plan lines 44, 46-50 and 72",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in reviewer-2-card",
+     "evidence": "Step 1 contradiction scan found none inside the card (diff-analysis.md lists only the cross-card X-001)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in reviewer-2-card",
+     "evidence": "'Blocking (Decision)' and 'Blocking (Missing)' are used the same way in the prose and in the Findings block claims",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in reviewer-2-card",
+     "evidence": "Finding 1: 'Separate newly failing rows from rows that already pass.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in reviewer-2-card",
+     "evidence": "Its two findings were re-read by both advocates and hold as facts (round-1.md: plan lines 82-87 and 94-96, requirements line 104, test lines 90-106); only the grade of finding 2 was disputed",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in reviewer-2-card",
+     "evidence": "'No commands or tests were run, and no files were changed. Runtime results remain unverified.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in reviewer-2-card",
+     "evidence": "Finding 2: 'Require both executable forms across the eligible blocked worktree rows.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is not met in reviewer-2-card",
+     "evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in reviewer-2-card",
+     "evidence": "Finding 2: 'lines 94-95 can pass without exercising the remaining rows with paths'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in reviewer-2-card",
+     "evidence": "No evidence found — the card has no finding on the timing requirement of requirements line 77 (the size cutoff); its advocate conceded the miss in Round 1 Concessions",
+     "verdict": "NOT MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is not met in reviewer-2-card",
+     "evidence": "No evidence found — the helper remark is a coverage gap between tasks, not a state interaction; searched findings 1 and 2",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Finding 2: 'Task 1’s two-form helper does not cover Task 2’s separate worktree tests'",
+     "pass_2_evidence": "No evidence found — searched sections: status table, Findings 1 and 2, Checked and found sound, Findings block"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 3,
+    "Correctness": 5,
+    "Structure": 4,
+    "Clarity": 3,
+    "Risk Coverage": 2,
+    "Invariant & Edge Case Coverage": 1
+   },
+   "total_met": 18,
+   "denominator": 30,
+   "qual_score": 0.6,
+   "quant_score": 0.79,
+   "variant_score": 0.6950000000000001,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "reviewer-1-card"
+}

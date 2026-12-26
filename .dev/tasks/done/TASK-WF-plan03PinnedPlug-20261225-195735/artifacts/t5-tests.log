@@ -1,0 +1,25 @@
+$ uv run env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME="$(mktemp -d)" pytest tests/cli/test_install_user_setup.py -q -p no:cacheprovider -k "playwright" -rA
+...........                                                              [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1766
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/cli/test_install_user_setup.py::test_playwright_is_off_by_default_and_turned_off_once
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_uses_newest_complete_chromium
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_finds_other_linux_builds[chrome-linux-arm64]
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_finds_other_linux_builds[chrome-linux]
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_installs_chromium_when_none
+PASSED tests/cli/test_install_user_setup.py::test_playwright_installer_is_version_pinned
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_install_failure_is_not_fatal
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_leaves_other_setups_alone[darwin]
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_leaves_other_setups_alone[chrome]
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_leaves_other_setups_alone[user-browser]
+PASSED tests/cli/test_install_user_setup.py::test_playwright_browser_leaves_other_setups_alone[user-path]
+11 passed, 69 deselected, 1 warning in 2.02s
+rc=0
+$ grep -n '"playwright"' src/superclaude/cli/install_user_setup.py
+grep exit=1 (1 means no line)

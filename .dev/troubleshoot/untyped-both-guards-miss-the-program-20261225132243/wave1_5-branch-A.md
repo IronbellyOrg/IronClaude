@@ -1,0 +1,16 @@
+# Wave 1.5 branch A (release-doc lookup), as returned by the worker
+
+```json
+{"release_slug": "none (no release artifact under .dev/releases/ scopes these scripts; the guard's design specs under docs/designs/ and one unexecuted draft task plan are the governing documents)", "artifact_paths": ["/home/coder/workspaces/worktrees/IronClaude/issue-1853/docs/designs/issue-pipeline-guard-g2.md", "/home/coder/workspaces/worktrees/IronClaude/issue-1853/docs/designs/sc-issue-launch-level-hook.md", "/home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/tasks/to-do/TASK-FIX-launch-guard-orca-names-20261111-235205/TASK-FIX-launch-guard-orca-names-20261111-235205.md"], "summary": "The design spec for the bound-worker messaging rule says a governed session may run `orchestration send` and `orchestration ask` only with no `--to` at all, and that `--run`, `--environment`, `--pairing-code` and every other Orca word stay blocked; the live guard enforces this with a pattern that accepts only the literal program name `orca`. An unexecuted, unreviewed draft plan dated 2026-11-11 already scopes this exact defect: both hooks must treat `orca-ide` and `orca-dev` (and paths ending in those names) like `orca`, without changing behaviour for `orca` and without widening to unrelated names. The launch-level design spec says the claim preflight rejects an installed guard whose version line is not the current one, but its text names version 5 while the script and the preflight check both carry version 6.", "confidence": 0.8}
+```
+
+Quotes returned (worker Read each):
+
+- `.dev/tasks/to-do/TASK-FIX-launch-guard-orca-names-20261111-235205/TASK-FIX-launch-guard-orca-names-20261111-235205.md:10`: "Goal: A session governed by the launch-level guard gets the same ESCAPE classification and the same worktree-agent block whether the Orca CLI is typed as `orca`, `orca-ide`, `orca-dev` or by a path ending in one of those names."
+- same file `:25`: "Decide in the task whether to match an explicit list or a pattern, and record the choice with the reason; do not widen to unrelated command names."
+- `docs/designs/issue-pipeline-guard-g2.md:34`: "the allow-list admits `orchestration send` and `orchestration ask` for a bound session only when the command has no `--to` at all, so Orca uses its default, the worker's own coordinator Run. Any `--to` (`--to x`, `--to=x`, any letter case, any `run:<id>` included) is blocked as ESCAPE, as is `--run`, `--environment` and `--pairing-code`. Every other orca word stays blocked."
+- `src/superclaude/hooks/scripts/launch-level-guard.sh:645`: the `LL_RE_CALL` pattern, program name `orca` only.
+- `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1022`: `GUARD_VERSION_LINE = "# launch-level-guard-version: 6"`.
+- `docs/designs/sc-issue-launch-level-hook.md:36`: "the guard and claim preflight require `# launch-level-guard-version: 5` ... preflight rejects version 4 and every older version as stale, and every installed guard script needs `superclaude install --force` before a launch passes." (one version behind the code)
+
+Worker notes: the draft plan's line numbers are stale (it cites the `orca)` arm near 455-458; it is at 600 now). `.dev/releases/` has no scoping PRD or TDD for these scripts. Not checked by the worker: plugin copies, test files, the Augment search covers pushed `master` only.

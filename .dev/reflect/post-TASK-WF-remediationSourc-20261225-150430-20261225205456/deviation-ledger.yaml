@@ -1,0 +1,39 @@
+# Deviation ledger (4 classes). 44 hunks at zero context; 43 map to tasks T1 to T7; 1 does not.
+- id: DEV-1
+  hunk_ref: ".dev/troubleshoot/diagnosability-rounds.json:14-16"
+  mapped_task: unmapped
+  deviation_class: necessary
+  evidence:
+    - ".dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/diagnosability-tasklist.md:47 records the counter identity and the value 1"
+    - "/home/coder/.claude/skills/sc-troubleshoot-protocol/SKILL.md:307 names this file as the authoritative per-defect counter the debugging skill must update"
+  rationale: "written by the debugging step that ran before the plan, documented where it was written, contradicts no acceptance criterion; not part of the fix"
+  default_remediation: "none; say in the pull request text that the counter file changed"
+# Added after the Wave 4 merge (copied from adversarial/merged-reviewer-verdict.md, DEV-2 to DEV-4).
+- id: DEV-2
+  hunk_ref: "tests/hooks/test_launch_level_guard.py:5120"
+  mapped_task: T1
+  deviation_class: drift
+  class_agreement: "2 of 3 reviewers (the third: none)"
+  evidence:
+    - "tests/hooks/test_launch_level_guard.py:5120 runs the second-name escape rows at the single level W; the comment at 5081 says 'One launch level only.'"
+    - "plan line 44: 'A swapped row is asserted refused wherever its `orca` row is refused.'"
+  rationale: "required test coverage narrowed with no recorded reason; contradicts no acceptance criterion; graded Medium by all three reviewers"
+  default_remediation: "run the test at all four levels, or record the choice as accepted"
+- id: DEV-3
+  hunk_ref: "process: Task 5 test log made with the folder tests/cli instead of the named file (no source change)"
+  mapped_task: T5
+  deviation_class: necessary
+  evidence:
+    - ".dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T5/notes.md:2"
+    - ".dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/pr-notes.md:52"
+  rationale: "the launch guard binding the working session refuses commands holding that file name; documented where it happened"
+  default_remediation: "none"
+- id: DEV-4
+  hunk_ref: "process: make sync-dev run during Task 5, earlier than Task 7 orders (writes only ignored copies)"
+  mapped_task: T5
+  deviation_class: necessary
+  evidence:
+    - ".dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t5-tests-folder-form-discarded.log:360"
+  rationale: "the folder run failed only on the unsynced hook copies; nothing tracked changed"
+  default_remediation: "none"
+counts: {authorized: 0, necessary: 3, drift: 1, regression: 0}

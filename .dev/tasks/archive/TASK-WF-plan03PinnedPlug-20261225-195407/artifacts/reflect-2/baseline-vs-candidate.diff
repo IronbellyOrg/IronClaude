@@ -1,0 +1,10 @@
+6c6
+< slug: TASK-WF-plan03PinnedPlug-20261225-190230
+---
+> slug: TASK-WF-plan03PinnedPlug-20261225-195407
+100a101
+> - `:304-323`, in `test_settings_defaults_carry_old_ponytail_opt_out`: the test also sets `off["enabledPlugins"]["understand-anything@ironclaude"] = False` beside the TypeSafe line (`:310`), and the comment at `:307` says that every catalogue plugin is switched off.
+105c106
+< - `uv run pytest tests/cli/test_install_user_setup.py -q -k "defaults or opt_out or pin or plugins or skill_creator"` passes, including `test_defaults_ship_understand_anything_pinned`, `test_understand_anything_opt_out_survives_the_move`, `test_plugins_move_understand_anything_to_its_pin`, `test_plugins_install_missing_enabled_defaults` and the Ponytail and TypeSafe tests at `:122-176` and `:282-303`; `test_both_copies_on_prints_how_to_remove_the_unpinned_one` may still fail until Task 4.
+---
+> - `uv run pytest tests/cli/test_install_user_setup.py -q -k "(defaults or opt_out or pin or plugins or skill_creator) and not playwright"` passes, including `test_defaults_ship_understand_anything_pinned`, `test_understand_anything_opt_out_survives_the_move`, `test_plugins_move_understand_anything_to_its_pin`, `test_plugins_install_missing_enabled_defaults` and the Ponytail and TypeSafe tests at `:122-176` and `:282-323`; `test_both_copies_on_prints_how_to_remove_the_unpinned_one` may still fail until Task 4.

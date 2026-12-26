@@ -304,7 +304,10 @@ _BODY_SHA256 = {
     "handoff-qwen4-max": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
     "implement-retry-adviser": "1970b4128e255056ce1dbd23e51273f7c40dbc7736245dcd87927ff7c7b008a5",
     "issue-allowed-files": "42fc55683abbac6da8234a1ebf5a3f81996bcc3c009285b97cea5e7d83c8aa72",
-    "issue-estimator": "718e479688419a6c12ee85c9070857d6f3e4f5ffd4b6de3e378d848c667e40ab",
+    # Issue 1796: the agent writes its output file once, complete, and may read it back.
+    # Owner's yes to the new text and to refreshing this pin: "1796 - yes", chat,
+    # 2026-12-25, relayed by the coordinator.
+    "issue-estimator": "8cb6e061630edeb5b04b821942323e5ae24706b0d14262e120039fd150312169",
     "issue-judge-t2": "7c3eb062c582233d6ba46a412071c441f5faf74af81df6812126e87d1e1e781b",
     "iterplan-worker": "fb74c9e4ce54bd925d7188fcf0134d0cc06177d17f4f263958ada712a028007e",
     "issue-worker-t1": "873dad828e2c8720f3b25cd08e06db4da9e08a5fb17a1e4a51dd9499e2e925ba",

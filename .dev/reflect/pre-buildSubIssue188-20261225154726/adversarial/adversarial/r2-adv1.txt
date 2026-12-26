@@ -1,0 +1,34 @@
+## 1. Response to criticisms
+
+**"Later steps need those inputs" does not justify changing which cases are picked.** I concede the card's reason was too thin and was not checked. The conclusion holds, for better reasons (paths are relative to the worktree; "census" means the script's table of past tasks and its saved output, in the specification folder's `enrichment/`):
+
+- The script's "usable" filter requires exactly the three disputed inputs: a completion record, the second review and an acceptance-criteria block (`case-census.py:114-115`).
+- The starting list appears to have been built with them. Task 14 of `TASK-WF-designSpec-20261217-230952` has code, a completion record and a second review but no criteria block (`case-census.json:437-465`). It is not on `snapshot-list.tsv`. Task 5 of `TASK-WF-designSpecRev1-20261212-082034` is the same (lines 2390-2415).
+- The completion record adds no restriction at all. The changed-files list comes only from that record (`case-census.py:58-62`, plan line 38), so without it "source code changed" already fails.
+- A case with no criteria block cannot be replayed: the specification requires the block (line 278), and the plan raises an error without it (line 103).
+
+So the opponent's two remedies conflict: dropping the conditions can admit cases that are not on the starting list and have no protecting ref.
+
+**The archive mechanism is asserted, not shown.** Conceded. Nobody ran it.
+
+## 2. The opposing variant after its defence
+
+It now concedes that its pass on the snapshot records was too broad, so it missed the most serious defect. Its "not a newly reconstructed pool" (on the starting list) is not in the source: sub-issue line 23 requires a recount.
+
+## 3. New evidence
+
+- The design lists what `cases.py` reads: past ledgers, the protecting refs and the archives (`design-spec.md:44`). The starting list is not there.
+- Against my own finding: as I recall git's manual, `write-tree` normally checks that referenced objects exist. The card's claim is that reading one tree first caches the folder ids and skips that check. I have not verified either here. A test with an archive missing one file settles it.
+
+## 4. Final positions
+
+- **S-001, how the verdict is shown:** Variant 2.
+- **C-001, the earlier reviewer's four points:** Variant 1.
+- **C-002, shared archive files:** Variant 2.
+- **X-001, starting list never read:** Variant 1, **Medium**. No source step says to read or compare it.
+- **X-002, three extra conditions:** Variant 1, **Medium**, with a changed reason. The plan governs a live recount, so "today's data is unaffected" cannot lower the grade. It is Medium because the source's usable pool already carries these conditions; what is left is that dropped cases go unreported.
+- **X-003, completeness proof:** Variant 1, **Blocking**, open until tested. I now accept **Safety** alongside Decision.
+- **A-001, listed snapshots are still protected:** QUALIFY. It holds while the refs exist; the save step already names a missing snapshot (plan line 89).
+- **A-002, blocking grades from reading alone:** QUALIFY. A claim about tool behaviour stays marked unverified until reproduced.
+
+Not checked: I ran nothing and did not recount the 42 listed cases against the script's filter, so the origin of the list is my inference. The specification never defines "usable".

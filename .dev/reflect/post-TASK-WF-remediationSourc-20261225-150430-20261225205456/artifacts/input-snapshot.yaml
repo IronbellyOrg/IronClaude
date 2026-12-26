@@ -1,0 +1,151 @@
+input_tree_sha256: 661681485236818de390a209fd4294fcc344efed413472a267fe609bc43187b1
+file_list:
+  - path: .dev/issues/1853/task1-1816-tests.patch
+    sha256: 45d8f737c945c7a24d1e454f5986414873d926fcacb72e39c96d3143a2f49caa
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/TASK-WF-remediationSourc-20261225-150430.md
+    sha256: 7d987c7bf6a05374abc81426e5d458cb9c28b2bdfce17edf688184c6ddcfd842
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/codegraph.md
+    sha256: 1a7ff0abf21c18fe01f2e027e5c6799b3a748ad0a4d878c62503b9f388da14a7
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/old-plan.md
+    sha256: 92f01cce863070992e5202b72f7fb672b84ace6761b5547a6e63eff9bdf5c54d
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/plan.diff
+    sha256: 4fd60325212ff6fc3b3b07f78582dda92ee3e38c23faf1bc91392cc2ac9e6be5
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/pr-notes.md
+    sha256: 3a29bff25747f02b128ca8ccf226cfc754379cb0ade50051b029018db240cbbd
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/prior-findings.md
+    sha256: e218a3ab8d9ef7eac5cd8f06cb7f8ea76452476f4fe11e2fc58ae12fedbf6c79
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T1/notes.md
+    sha256: fe6dc03f231bd16168f24be5b9f944496429939424fd8f7ecd6029bc620c2d88
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T1/prompt-1-1.md
+    sha256: 9d6bd9b204083e6437e06131d9b053cd3f83e7ad0e93c0aeefd718e6ba4e6176
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T1/q0-head
+    sha256: 3350a9d144d5b1d63845658fc664c5e9c1eb4a78e0d96f8a78edbefaa3fafa55
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T2/prompt-1-1.md
+    sha256: 5b2119611352cf58dd904c1cfc1349a877831c96b25e692c3096955dc3d8fc2e
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T2/q0-head
+    sha256: 3350a9d144d5b1d63845658fc664c5e9c1eb4a78e0d96f8a78edbefaa3fafa55
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T3/prompt-1-1.md
+    sha256: 4a7bf9a49d8459b07145114738f6c37e78ae776350ea856594fd41ea5fd20307
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T3/q0-head
+    sha256: 3350a9d144d5b1d63845658fc664c5e9c1eb4a78e0d96f8a78edbefaa3fafa55
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T4/prompt-1-1.md
+    sha256: 9d3732d6179290c8d4901512002fbbc9f4957497ab4e9ead8d5cf283ec070c7b
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T4/q0-head
+    sha256: 3350a9d144d5b1d63845658fc664c5e9c1eb4a78e0d96f8a78edbefaa3fafa55
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T5/notes.md
+    sha256: c8112c3e190bf0bf7aa0b02645f03ffa7050ccdaa8d0aa409989deb9bf8afda6
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T5/prompt-1-1.md
+    sha256: 9763ef1868314a8009d976d45da45abdfbd35d08fc53b5406cc0db1c8bd4b791
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T5/q0-head
+    sha256: 3350a9d144d5b1d63845658fc664c5e9c1eb4a78e0d96f8a78edbefaa3fafa55
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T6/prompt-1-1.md
+    sha256: be94b6c590012d2622e08304049727b3f220333c41a60c04f03c01fefbbf8211
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T6/q0-head
+    sha256: 3350a9d144d5b1d63845658fc664c5e9c1eb4a78e0d96f8a78edbefaa3fafa55
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T7/notes.md
+    sha256: 5f6f6b1a9a424c254276326bdfaf9f0584367ef48dc16534e0c9f85389c52279
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T7/probe-1-1.md
+    sha256: ec3e9b6abdbcdeb6c1f7e7db4a4cccdf78a310c53f178a03118bf287696236bc
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T7/prompt-1-1.md
+    sha256: 1cc19a6505c307fa77af65948a6eeeb0d794ec1fa0a0a022ca27039e23a92a9a
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T7/prompt-2-1.md
+    sha256: a4811c2a93b430e3e32a8c883527fe5eb1db97a36b5c386cf33185842c41f79a
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T7/q0-head
+    sha256: 3350a9d144d5b1d63845658fc664c5e9c1eb4a78e0d96f8a78edbefaa3fafa55
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/retries/T7/review-1.md
+    sha256: 8ace40599e71ea06d53dc911828546d2546a9cac87131712b62b8a24bfcd5e98
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/revision-log.md
+    sha256: bd3fef8e28481bc33448d8ccc0b5c20d0fe2e278a221819e66d0e705b77dceba
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t1-fail-first.log
+    sha256: ba4bc6da70ce17e4c4c4fcaf6a0e9bd1c3559cb7e80f218d36412d9628042721
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t2-fail-first.log
+    sha256: 49ebd20c610d4dfe9ebb42345aaec5186ba53e9f452309742aed9c2dc8a2c811
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t3-fail-first.log
+    sha256: ba9e0f87db77ac2f7dd2bee45da5cc896625daa5bf0c00eefd446b6d08a4c81b
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t4-tests.log
+    sha256: 2c10b6c2e50ea1862dea48be1c99eee3714e81fade4571120cc13c0b884cb0cc
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t5-compare.log
+    sha256: 78b9f0d5866718ab2a08c4227d2a6ea2247a5d420f93defce92f497d560deb38
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t5-compare.py
+    sha256: 791387ac031a5b6fd7eaa5915416f01a2734a64dae624d8263cd5a1fec4dba3f
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t5-tests-coordinator.log
+    sha256: 808b63dda049fd084741016829aea1827f3b285db99c2cdf21353a5916ef715c
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t5-tests-folder-form-discarded.log
+    sha256: 92d6262abf71e1ffd979c466d33093162c76b2f0cecff1a818e945576ab67ff6
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t5-tests.log
+    sha256: 3b10295516d25cd31ba84d1bc354f8dd684852ee1c93c989eeba0b0f65bb2312
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t6-four-files.log
+    sha256: 03b27e5a6a4d99d36807661dfa0dfb367f57930eca0038e398f832bd57f3ea54
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-alone-base.log
+    sha256: 951817d33e906d1891720b1f21a66aaa09770a21caf78dcb69e46e7dfafd7da7
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-alone-changed.log
+    sha256: fe99f3a8281a40660ff4568efe09a754f951f4b6e76e35ff3069d490cd1873ce
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-hooks-folder.log
+    sha256: db23695f0917930b4b7112ce8897fed960b2c8c6848c438ae015365bccdce4b5
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-lint.log
+    sha256: 498ef3dadd77d51cdb8329da636f33a748bd954f0a6e5a96e0ca134f5ec7e54c
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-repro-base.log
+    sha256: 2bcae08ede86ccdd2cbf4168eebd04f0195ce39c8af14ce1d906bdeea45a8bcf
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-repro-changed.log
+    sha256: ae4347b6b62dcc5c1a7290043f87ab2c71e48245853570afde40decd810d251b
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-speed-base.log
+    sha256: 3fd9b2cc9e66622f0cdfb902f256fc3955f4af7242a2e9f7fac414a906553784
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-speed-changed.log
+    sha256: f915564ea00d65d29e6b908815f1e20beec87def6006501f2dbe02e014caad12
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-test.log
+    sha256: d5834a7967e93798ed744e8af35a25ce71555c00c250cd47921370c13c3ff01b
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-verify-sync.log
+    sha256: fb571465e66cfbbb87ce21e7d9afa5b8a19eec8c174f9a82223cef2183874841
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-version-hits.md
+    sha256: 2ede9131914bb4b5f6a97c8caf454c7288c4d64441b76681e09f4138836a42a9
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-watcher-plugin.py
+    sha256: 625641db7479d1803f3b85c42753b1502a28eed9c7905f58c591c64e54c87aa9
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-watcher-skills.log
+    sha256: 53cb4c22ac1d4e1b5c8293fa6a47dcb24cb447496a62db12aa938bd0963cfbad
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/artifacts/t7-watcher-skills.tsv
+    sha256: 779106ec09df38a61455b7cce3520e3c1ae7ba8b5d2d97e2c83d40bbc06b9524
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/progress.md
+    sha256: fcc5b21441d4ff74cef8a394e37d38a3c9a915ba7a826100ec2f6aa537997d2a
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/return-contract.yaml
+    sha256: 5f46374ebb02502293276bf5b772f7d2a54ca0ef0a9719a6d21816f525907e9a
+  - path: .dev/tasks/done/TASK-WF-remediationSourc-20261225-150430/source.md
+    sha256: c0df0404c93b313bde4f6c78b5e594d064144986928f1dfa751a22d8fe6785cd
+  - path: .dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/REPORT.md
+    sha256: 989967b6b04dba1520b93fe8c1d2fc26d1c0b048495101312d33b2bdfffe4019
+  - path: .dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/probe3.py
+    sha256: 007a81557cb4dae68004b6a1e8c4ead39280b8f30eda92a9fd3e09ee3d7d4598
+  - path: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+    sha256: 58ca2058bcbd8253ea138e76dc11e15ace8ab8abdc18701a0e756534a00f5048
+  - path: docs/designs/peer-coordinator-hook-feasibility-check.md
+    sha256: 0fcd8479f995d559872ae888de8d32d5dfd529e4e798513a36c06f9ec0bea1d7
+  - path: docs/designs/sc-issue-launch-level-hook.md
+    sha256: 085ed9439dd7f2fbb28514ff4ad34ba810261b3a23ec2326b1028c573e0ca19d
+  - path: docs/developer-guide/branch-protection.md
+    sha256: 9b45ed9c5b43017ba60d902ba3baefe368c3b704003bcc80438919945fc7b3b0
+  - path: docs/developer-guide/release-pipeline.md
+    sha256: 7a90f81228f3ec1c53f1109c9135795ccab38568774da75f52183602d7be19d7
+  - path: docs/user-guide/freshness-hooks.md
+    sha256: 258a4466d208a32a37497a63d9c40c1d99119daaab4856570dace299eb002404
+  - path: plugins/superclaude/hooks/scripts/launch-level-guard.sh
+    sha256: 5e7c4393a76133eb1b9ed0c024b389a05ebfc9657009d658ff66f01ddfdf26c5
+  - path: plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+    sha256: c8119f2209ab12ff6a63a167099b41566957221289cdd5016fd9d962da0f6012
+  - path: src/superclaude/hooks/scripts/launch-level-guard.sh
+    sha256: 5e7c4393a76133eb1b9ed0c024b389a05ebfc9657009d658ff66f01ddfdf26c5
+  - path: src/superclaude/hooks/scripts/launch-level-pre-push.sh
+    sha256: b7660113716ab322111639d8c44a44e1bbb80fe50c5d3b6c01c5df1679600985
+  - path: src/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+    sha256: c8119f2209ab12ff6a63a167099b41566957221289cdd5016fd9d962da0f6012
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: 45513269c2391e3d21a4c23f9d350f67b5f8262131931c996c03208e9c63f8d4
+  - path: tests/ci_support/trials/S-04.txt
+    sha256: a9b5046883d9e3461dd9045cc808b8fbdb28e957c77ab5d01e06cbc5bda1eaf5
+  - path: tests/hooks/test_launch_level_guard.py
+    sha256: f67a22d8d856996f413cbf4d02ab8bfc1e83e438d410bf2e18801a3a47d12990
+  - path: tests/hooks/test_launch_level_guard_worker.py
+    sha256: 97ff50fdaf239f72926683cb960b3d65aedfc72070bb765f883906e5a2c981b9
+  - path: tests/hooks/test_require_orca_worktree_agent.py
+    sha256: b63cfc97a3fa14f7206bd60867cf7d7d0ce0c1b8f5167ccf476da2453160d56b
+  - path: tests/skills/test_issue_orca_worktree.py
+    sha256: 3789cb94cc3bb19dbc2e8efea6d360315fc34ea75a71c32073b40fdc78361110
+file_count: 74

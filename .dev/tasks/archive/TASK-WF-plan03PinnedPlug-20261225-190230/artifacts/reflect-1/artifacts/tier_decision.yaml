@@ -1,0 +1,24 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 2
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "The source has no labelled requirement ids (0 parsed, 42 inferred), so the parsed-sparse pre-filter forbids any Tier 1 stop; the plan also touches three domains (code, tests, docs), so rule 4 fires, and S_dev_density 0.2857 is above 0.20, so rule 5 fires too."
+confidence_calibrated: 0.65   # blind calibration of the T1 card (citation 0.90, coverage 0.72, grading clarity 0.35, risk 0.60, actionability 0.70); launch alias opus, the calibrator reports claude-gw-tier1a[1m]; below 0.85, so rule 6 would also escalate
+calibrator_missed:   # three items the calibrator says the T1 card should have found; passed to the debate as extra points
+  - "Task 3 breaks test_settings_defaults_carry_old_ponytail_opt_out (tests/cli/test_install_user_setup.py:304-323): it switches off Ponytail and TypeSafe only and asserts that no catalogue folder exists; the new pinned plugin stays on, so the folder is written (src/superclaude/cli/install_user_setup.py:474-478). The plan lists only :693, :697 and :157 for update. Graded blocking by the calibrator; confirmed by the orchestrator by reading both files."
+  - "source.md:87 says the earlier deliverables' safety tests are run again and named in the pull request; the plan has them run again (tasklist:31) but the pull request contents (tasklist:34) do not name them."
+  - "source.md:83 requires every run and test to set the other path overrides such as CLAUDE_CONFIG_DIR before the code is imported; the plan requires only a temporary home (tasklist:23, 63). Low consequence: install_plugins removes that variable itself (install_user_setup.py:533)."
+calibrator_note: "The first recommendation of the T1 card fails if 'and not playwright' is appended without parentheses: in a pytest -k expression 'and' binds tighter than 'or'."
+S_scope: 9
+S_domains: 3
+S_dev_density: 0.2857
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

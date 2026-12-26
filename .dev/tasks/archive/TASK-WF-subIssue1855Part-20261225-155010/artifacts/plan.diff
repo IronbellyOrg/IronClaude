@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-subIssue1855Part-20261225-154400
++slug: TASK-WF-subIssue1855Part-20261225-155010
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -33,7 +33,7 @@
+ Create the folder `.dev/eval-workspaces/exp-claim-preflight/` and the file `plan.md` in it. Write these parts:
+ 
+ - A title line and `## In plain words` with the three labelled lines `Background:`, `What each answer does:` and `Risks:`, taken in substance from the "In plain words" section of the requirements file and brought up to date: four points carry Decide's answer and may be overruled by the owner before the first hash, point 5 is answered by the coordinator, point 4 is open.
+-- `## Status of this plan`: says that the first fingerprint is the single line of `artifacts/plan.sha256` in the task package `TASK-WF-subIssue1855Part-20261225-145401` under `.dev/tasks/`, cited by the last task record of that package's `progress.md`; says why it is not a raw line of `progress.md` (the ledger accepts only its own record kinds); and holds an empty list headed `Plan changes` with one line saying that every change after the first fingerprint is added there with its date and reason.
++- `## Status of this plan`: says that the first fingerprint is the single line of `artifacts/plan.sha256` in the task package under `.dev/tasks/` that this task plan is run from (name it by its id, the value of the `slug` line of this task plan), cited by the last task record of that package's `progress.md`; says why it is not a raw line of `progress.md` (the ledger accepts only its own record kinds); and holds an empty list headed `Plan changes` with one line saying that every change after the first fingerprint is added there with its date and reason.
+ - `## 0. What this is, and the one thing to know first` and `## 1. Words used`: sections 0 and 1 of the requirements file, copied word for word.
+ - `## 9. Answers to the open points`: for each of the six points of section 9 of the requirements file, the question and its possible answers copied word for word, then one line `Answer:`. For points 1, 2, 3 and 6 the answer line quotes Decide's words from `.dev/issues/1673/part1-report.md` lines 77 to 80 with the date 2026-12-25 and the coordinator message id `msg_838b539a20ab`, and ends with the sentence "Decide's answer, not an owner decision; the owner may overrule before the first hash." For point 5 it quotes the coordinator's words from line 71 of that file ("the coordinator session runs the two collections against GitHub (read-only calls) when sub-issues 3 and 7 reach them.") with the date 2026-12-25 and the message id `msg_b39098671485`, marked as the coordinator's answer. For point 4 the answer line reads exactly `Answer: OPEN (waits for the owner)`.
+ - The headings of sections 2, 3, 4, 5, 6, 7, 8 and 10, each followed by the one line `(written by a later task)`: `## 2. Decisions on the open questions`, `## 3. Wasted start and good start`, `## 4. Cases, seed, dates and reader models`, `## 5. Freeze`, `## 6. Pass rule`, `## 7. Early stop rule`, `## 8. Saved records and formats`, `## 10. Made-up examples`.

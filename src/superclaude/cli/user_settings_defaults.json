@@ -38,7 +38,7 @@
     "dropbox@claude-plugins-official": true,
     "google-cloud-storage@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true,
-    "understand-anything@understand-anything": true,
+    "understand-anything@ironclaude": true,
     "ponytail@ironclaude": true,
     "typesafe@ironclaude": true
   },
@@ -47,12 +47,6 @@
       "source": {
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
-      }
-    },
-    "understand-anything": {
-      "source": {
-        "source": "github",
-        "repo": "Lum1104/Understand-Anything"
       }
     }
   },
@@ -81,6 +75,17 @@
           "repo": "typesafe-ai/skills",
           "ref": "v0.6.2",
           "sha": "302eea662c54bca6730873fe245bec1d69ebc23d"
+        }
+      },
+      {
+        "name": "understand-anything",
+        "description": "Understand-Anything v2.10.6, pinned by IronClaude",
+        "source": {
+          "source": "git-subdir",
+          "url": "https://github.com/Lum1104/Understand-Anything.git",
+          "path": "understand-anything-plugin",
+          "ref": "v2.10.6",
+          "sha": "526d0b2a29bb4d63855e4f11e1bb2d9f6d219370"
         }
       }
     ]

@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-plan07SmallScrip-20261225-200801
++slug: TASK-WF-plan07SmallScrip-20261225-201234
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -17,7 +17,7 @@
+ ## Constraints
+ 
+ - No change may make a guard refuse less. If one seems needed, stop and ask the coordinator.
+-- Why the ask check change refuses nothing less: for a Bash command the Python check can only report something when the command holds `--question` after shell parsing, or when the command cannot be parsed (`src/superclaude/cli/sweep/ask_format.py:423-445` and `:495-500`). A command with no quote and no backslash always parses and holds `--question` only if those letters are in the text. So for every command the new condition skips, today's result is already "valid, nothing found, nothing printed, nothing logged". Changed verdicts, all stricter (review finding M1): commands that hold `orchestration` and a quote, a backslash or `--question`, with no `ask` in the command but `ask` elsewhere in the hook input, end early today and will now be checked. One that cannot be split gets the `unparsed` note; one with `--question` gets the question check, which can refuse it in the owner's blocking mode.
++- Why the ask check change refuses nothing less: for a Bash command the Python check can only report something when the command holds `--question` after shell parsing, or when the command cannot be parsed (`src/superclaude/cli/sweep/ask_format.py:423-445` and `:495-500`). A command with no quote and no backslash always parses and holds `--question` only if those letters are in the text. So for every command the new condition skips, today's result is already "valid, nothing found, nothing printed, nothing logged". Changed verdicts, all stricter (review finding M1): commands that hold `orchestration` and a quote, a backslash or `--question`, with no `ask` in the command, in a hook input that passes the quick test at `ask-format-check.sh:122-137` (through `ask`, `DECISION NEEDED:`, `AskUserQuestion` or `"Edit"`; review finding N1), end early today and will now be checked. One that cannot be split gets the `unparsed` note; one with `--question` gets the question check, which can refuse it in the owner's blocking mode.
+ - Change only these files: `src/superclaude/hooks/scripts/sc-recommend-phase0.sh`, `src/superclaude/scripts/ic`, `src/superclaude/hooks/scripts/ask-format-check.sh`, `tests/skills/test_sc_recommend_routing_contract.py`, `tests/hooks/test_ask_format_check.py` and one new file `tests/hooks/test_ic_launcher_args.py`. A further file needs the coordinator's yes first, written into the sub-issue text under "Extra files"; stop and ask, naming the file.
+ - None of the three scripts has a plugin copy; no file under `plugins/` changes. `src/superclaude/hooks/hooks.json` and `src/superclaude/cli/ic.py` do not change.
+ - In `ask-format-check.sh` the raw test at lines 130-135 (the `*ask*` test at line 132) stays byte-identical.
+@@ -25,7 +25,7 @@
+ - All new tests are written in Task 1, before any script changes, and their failing run is saved there. Tasks 2 to 4 add no new test expectation; if a Task 1 test turns out to be wrong, stop and ask.
+ - Tests start the scripts only with a temporary home folder and made-up input. Never edit, disable, move or reinstall an installed hook, never change a real settings file, and never run `superclaude install` on this machine.
+ - Every exit status of the two hooks stays 0, as today.
+-- Written limits, to be repeated in the pull request text: the `ic` fault shows only on bash older than 4.4, so it was not run on old bash and is checked by a text test plus runs on current bash; a command with `--question` in a hook input without the letters `ask` (review finding M1) is stopped by the unchanged raw test at line 132 today and stays so; whether Claude Code shows the reminder to the model was not seen in a live session, the output uses the same JSON form the ask check already prints at `ask-format-check.sh:393`.
++- Written limits, to be repeated in the pull request text: the `ic` fault shows only on bash older than 4.4, so it was not run on old bash and is checked by a text test plus runs on current bash; a command with `--question` in a hook input that holds none of `ask`, `DECISION NEEDED:`, `AskUserQuestion` or `"Edit"` (review findings M1, N1) is stopped by the unchanged raw test at line 132 today and stays so; whether Claude Code shows the reminder to the model was not seen in a live session, the output uses the same JSON form the ask check already prints at `ask-format-check.sh:393`.
+ - While building, run only the test files a task names. After Task 4 and before the commit the worker runs the full suite once with `make test` and saves the output to `./artifacts/full-run.log` (a log over 1000 lines is kept out of git and listed with its sha256 in `./artifacts/raw-records.md`). Failures in `tests/unit/test_ccsession_tag.py` and `tests/unit/test_ccsession_tiers.py` are rerun alone with the session's own environment variables unset before they count.
+ - The worker never merges and never rebases. After the commit and before the push the worker reports to the coordinator, who brings `origin/integration` in; then the worker runs `make sync-dev`, `make verify-sync` and `make test` again. A failed repeated run means no push.
+ - Only the coordinator writes to an issue. The source says "Tell issue 1697 first, because it also names the reminder script": the worker asks the coordinator to do that in the plan approval ask and does not write there.

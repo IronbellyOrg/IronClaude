@@ -1,0 +1,43 @@
+$ uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q   (new tests, before the code)
+.........FFFFFF......................................................... [ 97%]
+..                                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_write_snapshot_writes_the_three_kinds_of_file ______________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:78: in test_write_snapshot_writes_the_three_kinds_of_file
+    assert issues.write_snapshot(rows, out) == 3
+           ^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'write_snapshot'
+__________________ test_index_line_is_one_line_with_two_tabs ___________________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:92: in test_index_line_is_one_line_with_two_tabs
+    line = issues.index_line(issue(9, "a\tb\nc   d"))
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'index_line'
+_________ test_a_second_write_snapshot_is_refused_and_changes_nothing __________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:98: in test_a_second_write_snapshot_is_refused_and_changes_nothing
+    issues.write_snapshot(issues.fetch(runner(THREE)), out)
+    ^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'write_snapshot'
+_____________ test_a_write_that_stops_half_way_leaves_no_snapshot ______________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:110: in test_a_write_that_stops_half_way_leaves_no_snapshot
+    issues.write_snapshot([row], out)
+    ^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'write_snapshot'
+____________ test_main_writes_once_and_refuses_before_a_second_read ____________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:117: in test_main_writes_once_and_refuses_before_a_second_read
+    issues.main(bad, runner(THREE, returncode=1))
+    ^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'main'
+_____________ test_the_default_folder_of_main_is_beside_issues_py ______________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:129: in test_the_default_folder_of_main_is_beside_issues_py
+    assert issues.OUT_DIR == pathlib.Path(issues.__file__).resolve().parent / "local" / "issues"
+           ^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'OUT_DIR'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_write_snapshot_writes_the_three_kinds_of_file
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_index_line_is_one_line_with_two_tabs
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_a_second_write_snapshot_is_refused_and_changes_nothing
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_a_write_that_stops_half_way_leaves_no_snapshot
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_main_writes_once_and_refuses_before_a_second_read
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_the_default_folder_of_main_is_beside_issues_py
+6 failed, 68 passed in 9.24s
+rc=1

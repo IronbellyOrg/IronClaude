@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-subIssue1855Part-20261225-155530
+plan_path: ./TASK-WF-subIssue1855Part-20261225-155530.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # first review: FAIL, 3 blocking; final review after the Medium pass: PASS, scope changed lines plus prior blockers
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/REPORT.md
+unresolved:
+  - "Medium findings D-M4, D-M5 and D-M6 of the first review (.dev/reflect/pre-subIssue1855Part-20261225145915/REPORT.md) were not repaired: that report has no findings block, so the Medium pass could not read them."
+  - "Medium finding F1 of the final review (.dev/reflect/final-review-TASK-WF-subIssue1855Part-20261225-155530/review-final.md) is listed only: the reader case file's warning names Blocks 2 to 6 but the plan does not require each block to carry its Block N line."
+supersedes: TASK-WF-subIssue1855Part-20261225-155010
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 50f58e88b1b94f41afe7cb96b6983b18d5a016daed9d44661ea44115949488e3

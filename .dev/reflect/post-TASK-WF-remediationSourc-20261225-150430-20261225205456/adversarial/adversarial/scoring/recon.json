@@ -1,0 +1,43 @@
+{
+  "variant-1": {
+    "CORR-5": {
+      "claim": "Not every claim in variant-1 is supported: pass 1 was right, because four of the seven task verdicts say 'success' while the card itself says those tasks were not audited, and pass 2 looked only at the well-cited lines and the two tagged inferences.",
+      "evidence": "Card lines 14-16 and 20 give 'status: success' with 'outside my slice, diff read only, fail-first log not opened' (T1), 'outside my slice' (T2, T3) and 'outside my slice; documentation changes seen in diff.patch only' (T7, with no file or line); these four are not among the '[INFERRED]' items at lines 85-86, and rounds/round2-variant-1.md:4 concedes '\"success\" plus \"outside my slice\" claimed more than I checked'.",
+      "verdict": "NOT MET"
+    },
+    "RISK-2": {
+      "claim": "Variant-1 does not give a response for each risk it names: pass 2 was right, because pass 1 counted only the four findings and left out the two risks the card raises outside its findings list, and the criterion says each identified risk.",
+      "evidence": "Card lines 68-71 name the risk 'A hook that runs too long would let the command through' and line 86 admits 'I saw no run with about 7,200 orca-ide words (3,000 were tested)' with no test or follow-up proposed; line 82 says 'The installed guard copies under the home folder were not exercised' with no response. Only F1 to F4 (lines 41-60) carry a 'change' line.",
+      "verdict": "NOT MET"
+    }
+  },
+  "variant-2": {
+    "RISK-3": {
+      "claim": "Variant-2 does not address failure modes and recovery: pass 1 was right, because the one sentence pass 2 quotes only reports what a test asserts inside a task verdict, and the card itself names no way the work or its rollout can fail and no step to recover.",
+      "evidence": "Card lines 45-47 ('The stale-version cases include version 6 and require the stale explanation and reinstall hint') sit in the T3 explanation as a description of test content; the only finding, F1 (lines 88-107), is a coverage gap that says at lines 102-103 'This finding does not claim that the guard currently returns a wrong result', and verification_review (117-133) and grounding_gaps (135-142) name no failure and no recovery step.",
+      "verdict": "NOT MET"
+    }
+  },
+  "variant-3": {
+    "COMP-4": {
+      "claim": "Variant-3 does not define success or completion criteria: pass 2 was right, because the card has no overall result and never states the bar its seven 'success' verdicts were judged against, and the single phrase pass 1 quotes refers to acceptance criteria without stating any.",
+      "evidence": "The header (lines 6-9) has no result or verdict field, unlike the 'result:' line of variant-1 and 'verdict: FAIL' of variant-2; per_task_verdicts (11-40) give 'status: success' with locations only; the sole mention is line 40, 'none breaks an acceptance criterion', and the 'what_changes_if_corrected' fields describe the effect of a fix, not a pass bar.",
+      "verdict": "NOT MET"
+    },
+    "COMP-5": {
+      "claim": "Variant-3 does state what it left out: pass 2 was right, because the criterion asks for an explicit statement of what is outside the work and the card has one; pass 1's point that tasks 1 to 6 were passed without a real audit is true but is a fault of unsupported claims, not of a missing out-of-scope statement.",
+      "evidence": "grounding_gaps, lines 162-165: 'I ran nothing. Test, lint and comparison results are taken from the saved logs.', 'I read only the record in artifacts/t7-test.log.', 'I did not compare the plugin copies byte for byte', 'I did not read line 892.'",
+      "verdict": "MET"
+    },
+    "CLR-1": {
+      "claim": "Variant-3's language is unambiguous: pass 1 was right, because F9 states the duplication, the plan's reason for it and the exact effect of removing it in definite words, and pass 2's objection is that F9 asks for no change, which is a position (a Note with nothing required), not vague wording of the kind the criterion names.",
+      "evidence": "F9, lines 147-150: 'This test repeats two rows already asserted with the same helpers: the refused form at line 750 and the allowed form at 775. The plan asks for a test that states the pair, so keeping it is defensible.' and 'Two duplicate script runs would go; coverage stays the same.'; elsewhere the card is equally definite (line 83 'The document now contradicts itself.') and sets its two uncertain statements apart under '[INFERRED]' (lines 168-169).",
+      "verdict": "MET"
+    },
+    "RISK-3": {
+      "claim": "Variant-3 addresses failure modes and recovery, though thinly: pass 2 was right, because the card names in its own findings two ways the change or its rollout can fail and checks the recovery command, while pass 1 is correct that no step is given for a repeat of the speed-test miss, which makes the coverage partial but not absent.",
+      "evidence": "Failure modes: F7 lines 128-130, 'the worktree guard has no version line, so reading 7 on line 10 does not prove the installed worktree guard is new', and F1 lines 58-62, the time-limit test of the edited launch guard failed once ('3.792 s against a 3.5 s limit') and 'passed in full run 2 and in two later saved runs'. Recovery: line 155 checks that in the pull request notes 'the reinstall command is exact' (pr-notes.md:16, 'superclaude install --force').",
+      "verdict": "MET"
+    }
+  }
+}

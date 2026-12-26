@@ -1,0 +1,81 @@
+Task 7: record of `make test` (which runs `uv run pytest`), 2026-12-25
+
+This file is a short record, not the raw output. The two raw logs are over 1000 lines
+and are kept outside git, in the worktree folder `.dev/issues/1853/`:
+
+  t7-make-test-run1.log  2078 lines  sha256 01d4c2db54ad1742430857f771192f2f7ed3af3afed407c115eabe3dfdfdfa41
+  t7-make-test-run2.log  2070 lines  sha256 51a68f256b469d62e41daf6e84eaca6b0153eaf19c72df1b3be3aa2e9b2b2351
+
+RESULT: `make test` does NOT exit 0. Nine tests fail in every full run. They fail the
+same way on the base commit 81a417daaff0919dfb62222eb0f9f1cbacde0e54 (evidence below),
+and none of them reads a file this change touched. Full run 2 is the later run and the
+one this record rests on: in it these nine are the only failures.
+
+Full run 1 (changed tree): 10 failed, 54035 passed, 93 skipped, 10 xfailed in 5185.43s, make exit 2
+Full run 2 (changed tree):  9 failed, 54036 passed, 93 skipped, 10 xfailed in 4554.10s, make exit 2
+
+The nine tests that fail in both full runs:
+  tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+      AssertionError: assert ['claude-opus-5-6'] == ['claude-opus...1.0[1m]', ...]
+  tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+  tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+  tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+  tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+  tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+  tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+      KeyError: 'modelPicker' (six times)
+  tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+      AssertionError: assert 'foo-bar' == 'foo/bar'
+  tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+      AssertionError: assert ('claude-gw-foo-bar' in set())
+
+The tenth failure of run 1 only:
+  tests/hooks/test_launch_level_guard_speed.py::test_speed_large_commands[backslash-lines-64KB]
+      AssertionError: T-SPD-5 backslash-lines-64KB: slowest run 3.792 s, limit 3.5 s
+  It is a time limit of the launch guard script, which this change edits, missed once by
+  0.292 s. It is NOT shown to fail on the base commit: no run of it on the base copy failed.
+  What the saved output shows instead:
+    full run 2 (changed tree): the test passed (it is not among the 9 FAILED lines).
+    all four speed cases alone, changed tree: 4 passed, rc=0 -> ./artifacts/t7-speed-changed.log (18 lines)
+    all four speed cases alone, base copy:    4 passed, rc=0 -> ./artifacts/t7-speed-base.log (18 lines)
+    all of tests/hooks plus one shim test, changed tree, run with the watcher plugin:
+        6506 passed, 8 skipped, 1 xfailed -> ./artifacts/t7-hooks-folder.log (98 lines)
+  So the one miss was not repeated in three later runs of the same test on the changed tree.
+
+Why the nine fail (order dependence that exists on the base commit):
+  Tests in tests/skills/test_issue_research_runner.py leave a copy of the model data module
+  (the entry `models` of sys.modules) that was loaded from a pytest temporary folder. The
+  nine tests start the model shim in the same process; the shim then imports that leftover
+  copy, finds no bundled model list beside it, and falls back to its built-in minimum
+  (one model, `claude-opus-5-6`). A watcher plugin (./artifacts/t7-watcher-plugin.py) run
+  over tests/skills wrote one line each time that entry changed
+  (./artifacts/t7-watcher-skills.tsv, 28 lines): up to line 13 the entry is the file in
+  this repository; from line 14, a test of tests/skills/test_issue_research_runner.py, to
+  the last line it is a copy under a pytest temporary folder. The shim test run after
+  tests/skills in that same run failed (./artifacts/t7-watcher-skills.log, last line:
+  1 failed, 11007 passed). The nine tests pass when that file does not run before them
+  (see "Without the first file" below).
+
+Evidence, same command in both trees (three test files, the first is the one that leaves
+the module behind):
+
+  uv run pytest -p no:cacheprovider -q --tb=line tests/skills/test_issue_research_runner.py tests/unit/test_ccsession_tag.py tests/unit/test_ccsession_tiers.py
+
+  base commit copy (the 13 changed tracked files restored from 81a417daa):
+      9 failed, 989 passed, 1 warning in 585.23s   -> ./artifacts/t7-repro-base.log (59 lines)
+  changed tree:
+      9 failed, 989 passed, 1 warning in 629.61s   -> ./artifacts/t7-repro-changed.log (59 lines)
+  The nine FAILED lines are the same nine names in both files, and the same nine as above.
+
+  Without the first file (only tests/unit/test_ccsession_tag.py and
+  tests/unit/test_ccsession_tiers.py, same options):
+      base commit copy: 892 passed, rc=0 -> ./artifacts/t7-alone-base.log (21 lines)
+      changed tree:     892 passed, rc=0 -> ./artifacts/t7-alone-changed.log (21 lines)
+
+What this change touches: two guard scripts and their plugin copies, one claim script,
+four test files under tests/hooks and tests/skills (not test_issue_research_runner.py),
+and four documents. No file of the nine failing tests, of the model shim, or of
+tests/skills/test_issue_research_runner.py is changed.
+
+Not done here: the order dependence itself is not repaired (out of scope for issue 1853);
+it is listed as a follow-up in ./artifacts/pr-notes.md.

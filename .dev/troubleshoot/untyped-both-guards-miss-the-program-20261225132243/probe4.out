@@ -1,0 +1,11 @@
+launch[full] compared=115 changed=28 refused-today-now-allowed=0
+launch[no-record] compared=115 changed=0 refused-today-now-allowed=0
+worktree old=0 new=0 | 'orca-ide worktree create() orca status'
+worktree old=0 new=0 | 'orca status() orca-ide worktree create --name x'
+worktree old=0 new=0 | 'orca status () orca-ide worktree create --name x'
+worktree old=0 new=0 | 'orca-ide status() orca-ide worktree create --name x'
+worktree old=2 new=2 | 'orca worktree create() orca-ide status'
+worktree old=0 new=2 | 'orca-ide worktree create --name x'
+worktree old=0 new=0 | 'orca-idex worktree create --name x'
+worktree old=0 new=0 | 'ORCA-IDE worktree create --name x'
+TOTAL compared=238 changed=29 refused-today-now-allowed=0

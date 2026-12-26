@@ -1,0 +1,36 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261225-141708
++slug: TASK-WF-remediationSourc-20261225-145836
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -41,13 +41,13 @@
+ 
+ Change only `tests/hooks/test_launch_level_guard.py` and `tests/hooks/test_launch_level_guard_worker.py`. Do not change any script. The script under test is `src/superclaude/hooks/scripts/launch-level-guard.sh`, run through the existing helpers `_run`, `_bash`, `_bind` (first file) and `_bind_worker`, `_allowed`, `_assert_decision` (second file).
+ 
+-Add a small helper that swaps the program word of a command from `orca` to another name (bare `orca-ide`, and the path form `/opt/Orca/resources/bin/orca-ide`), and use it to re-run the existing refuse lists under the second name instead of copying rows by hand. The lists to re-run are the parametrised commands of `test_every_other_orca_word_stays_blocked_for_a_bound_worker`, `test_a_bound_worker_cannot_address_another_worker_or_a_group` and `test_a_command_with_very_many_orca_words_is_blocked_inside_the_time_limit` in `tests/hooks/test_launch_level_guard_worker.py`, and the rows of `tests/hooks/test_launch_level_guard.py` whose command starts a call of `orca` and whose expected result is a refusal. A swapped row is asserted refused wherever its `orca` row is refused. The draft `.dev/issues/1853/task1-1816-tests.patch` may be read for its helpers `ORCA_NAMES`, `_orca_as` and `_second_name_rows`; it is an input to reuse in part, never to apply as a patch. Its test `test_a_send_whose_quoted_text_holds_the_first_names_send_words` expects the wrong result and is turned around as described below.
++Add a small helper that swaps the program word of a command from `orca` to another name (bare `orca-ide`, and the path form `/opt/Orca/resources/bin/orca-ide`), and use it to re-run the existing refuse lists under the second name instead of copying rows by hand. The lists to re-run are the parametrised commands of `test_every_other_orca_word_stays_blocked_for_a_bound_worker` and `test_a_bound_worker_cannot_address_another_worker_or_a_group` (M1: the timing rows are not swapped) in `tests/hooks/test_launch_level_guard_worker.py`, and the rows of `tests/hooks/test_launch_level_guard.py` whose command starts a call of `orca` and whose expected result is a refusal. A swapped row is asserted refused wherever its `orca` row is refused. The draft `.dev/issues/1853/task1-1816-tests.patch` may be read for its helpers `ORCA_NAMES`, `_orca_as` and `_second_name_rows`; it is an input to reuse in part, never to apply as a patch. Its test `test_a_send_whose_quoted_text_holds_the_first_names_send_words` expects the wrong result and is turned around as described below.
+ 
+ Rows that must fail today and pass after Task 4 (exit code 2 expected, exit code 0 today), each for a bound worker:
+ 
+ - `orca-ide agent launch`, `/opt/Orca/resources/bin/orca-ide agent launch`, `orca-ide terminal send --text hi`, `orca-ide orchestration worker-start --spec x`.
+ - `orca-ide orchestration send --from term_1 --type heartbeat --subject alive --to dispatch:x`.
+-- The swapped rows of the lists named above.
++- The swapped rows of the lists named above that exit 0 today (M1: one already refused passes before and after).
+ 
+ Rows that are refused today and must stay refused (they pass before and after the script change and protect the owner's limit):
+ 
+@@ -65,7 +65,7 @@
+ - `orca-ide status`.
+ - Lookalikes: `orca-idex agent launch`, `cat notes/orca-ide.md`.
+ 
+-Timing: one more row in the timing test of `tests/hooks/test_launch_level_guard_worker.py`, `"git push origin x; " + "orca-ide status " * 5000`, under the same limit as the existing rows.
++Timing: one more row in the timing test of `tests/hooks/test_launch_level_guard_worker.py`, `"git push origin x; " + "orca-ide status " * 3000`, under the same limit as the existing rows. (M2: the row stays under the guard's 65,536-byte cutoff.)
+ 
+ Acceptance criteria:
+ - Both test files contain the rows above; no existing test is removed or renamed; no row from the "not pinned" list of the Constraints is asserted.

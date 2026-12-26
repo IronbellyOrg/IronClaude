@@ -1,0 +1,74 @@
+schema_version: 1
+command: impact
+status: partial
+caller: sc-reflect-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/artifacts/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/artifacts/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/artifacts/impact/return-contract.yaml
+input:
+  mode: diff
+  symbols: []
+  diff_base: 81a417daaff0919dfb62222eb0f9f1cbacde0e54
+  changed_files:
+    - .dev/troubleshoot/diagnosability-rounds.json
+    - docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+    - docs/developer-guide/branch-protection.md
+    - docs/developer-guide/release-pipeline.md
+    - docs/user-guide/freshness-hooks.md
+    - plugins/superclaude/hooks/scripts/launch-level-guard.sh
+    - plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+    - src/superclaude/hooks/scripts/launch-level-guard.sh
+    - src/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+    - src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    - tests/hooks/test_launch_level_guard.py
+    - tests/hooks/test_launch_level_guard_worker.py
+    - tests/hooks/test_require_orca_worktree_agent.py
+    - tests/skills/test_issue_orca_worktree.py
+  depth: 1
+  limit: 100
+  tests: false
+  test_depth: null
+readiness:
+  access: mcp
+  index_state: fresh
+  checked_at: 2026-12-25T20:59:56Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1853
+  project_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853
+  worktree_relation: own
+advisory: false
+degraded: [graph:unresolved]
+symbols:
+  - {name: GUARD_VERSION_LINE, file: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py, start_line: 1022, end_line: 1022, mapped_by: hunk, prod: {shown: 0, total: 1}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+  - {name: ORCA_IDE_NAMES, file: tests/hooks/test_launch_level_guard.py, start_line: 163, end_line: 163, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 3, total: 3}, unknown: {shown: 0, total: 0}, transitive: {count: 3, depth: 1}, truncated: false}
+  - {name: _ORCA_WORD, file: tests/hooks/test_launch_level_guard.py, start_line: 164, end_line: 164, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 1, total: 1}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+  - {name: _orca_as, file: tests/hooks/test_launch_level_guard.py, start_line: 167, end_line: 178, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 2, total: 2}, unknown: {shown: 0, total: 0}, transitive: {count: 2, depth: 1}, truncated: false}
+  - {name: swap, file: tests/hooks/test_launch_level_guard.py, start_line: 175, end_line: 176, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 1, total: 1}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+  - {name: _second_name_rows, file: tests/hooks/test_launch_level_guard.py, start_line: 181, end_line: 184, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 3, total: 3}, unknown: {shown: 0, total: 0}, transitive: {count: 3, depth: 1}, truncated: false}
+  - {name: _rows_of, file: tests/hooks/test_launch_level_guard_worker.py, start_line: 710, end_line: 713, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 1, total: 1}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+  - {name: IDE_PATH, file: tests/hooks/test_require_orca_worktree_agent.py, start_line: 210, end_line: 210, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 2, total: 2}, unknown: {shown: 0, total: 0}, transitive: {count: 2, depth: 1}, truncated: false}
+  - {name: _ORCA_WORD, file: tests/hooks/test_require_orca_worktree_agent.py, start_line: 211, end_line: 211, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 1, total: 1}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+  - {name: _as_ide, file: tests/hooks/test_require_orca_worktree_agent.py, start_line: 214, end_line: 218, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 1, total: 1}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+  - {name: BLOCKED_IDE, file: tests/hooks/test_require_orca_worktree_agent.py, start_line: 221, end_line: 226, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 1, total: 1}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+  - {name: launch_scene, file: tests/skills/test_issue_orca_worktree.py, start_line: 1468, end_line: 1494, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 67, total: 67}, unknown: {shown: 0, total: 0}, transitive: {count: 67, depth: 1}, truncated: false}
+  - {name: IR4_CASES, file: tests/skills/test_issue_orca_worktree.py, start_line: 2297, end_line: 2421, mapped_by: hunk, prod: {shown: 0, total: 0}, test: {shown: 1, total: 1}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 1}, truncated: false}
+ambiguous: []
+unmapped_files:
+  - {file: .dev/troubleshoot/diagnosability-rounds.json, reason: not_indexed}
+  - {file: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md, reason: not_indexed}
+  - {file: docs/developer-guide/branch-protection.md, reason: not_indexed}
+  - {file: docs/developer-guide/release-pipeline.md, reason: not_indexed}
+  - {file: docs/user-guide/freshness-hooks.md, reason: not_indexed}
+  - {file: plugins/superclaude/hooks/scripts/launch-level-guard.sh, reason: not_indexed}
+  - {file: plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh, reason: not_indexed}
+  - {file: src/superclaude/hooks/scripts/launch-level-guard.sh, reason: not_indexed}
+  - {file: src/superclaude/hooks/scripts/require-orca-worktree-agent.sh, reason: not_indexed}
+dependents:
+dependents_omitted: 84
+call_sites: {verified: 0, unresolved: 84, dropped: 1, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors:
+  - "6 KB cap: the 20 changed symbols with no dependent row in the index are listed only in impact.md"

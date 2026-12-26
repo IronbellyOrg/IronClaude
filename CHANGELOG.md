@@ -4,6 +4,14 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: Understand-Anything and the browser download are pinned, and odd Orca output is no longer a crash (issue 1766, part 03)
+
+- The default Understand-Anything plugin is now `understand-anything@ironclaude`, installed at tag v2.10.6 (commit `526d0b2a29bb4d63855e4f11e1bb2d9f6d219370`) through the pinned `ironclaude` marketplace. The settings defaults no longer add the `understand-anything` marketplace.
+- If you switched the old id `understand-anything@understand-anything` off, you stay switched off: the new key is added as `false`.
+- If the old, unpinned copy is on, the pinned one is added beside it, and while both are on and the pinned copy is installed at its pinned commit, every run that finds the `claude` program prints a line that names `claude plugin marketplace remove understand-anything` and says that the command also uninstalls the unpinned copy and, where it can, deletes the options and data Claude Code saved for it. The installer never removes the old copy itself.
+- The browser download runs `playwright@1.66.1` instead of whatever version the registry serves that day.
+- A program named `orca` or `orca-ide` whose answer to the installer's check has an odd `topics` value (not a list, or a list with entries that are not objects) or is nested too deeply to read no longer ends the Orca step in a traceback. Unless that list also holds an `orca-cli` entry, the program is treated as not being Orca. The issue watcher's own copy of this check now follows the same rule: an entry that is not an object is skipped instead of making it reject the whole list.
+
 ### Changed: `settings.json` is rewritten and backed up safely, and a linked hook script is saved first (sub-issue 1800 of issue 1766)
 
 - A rewritten `~/.claude/settings.json` keeps its permission bits, whatever the system's default is; a `settings.json` the installer creates is private (mode 600).
@@ -30,6 +38,12 @@ All notable changes to IronClaude are documented in this file.
 ### Anthropic's skill-creator plugin installed by default (issue 1739)
 
 - `skill-creator@claude-plugins-official` is now on in the settings defaults, so the next `superclaude install` or `superclaude update` installs it. Set `"skill-creator@claude-plugins-official": false` under `enabledPlugins` in `~/.claude/settings.json` to keep it off; a `false` you already set is kept.
+
+### Fixed: both guards also see the program name `orca-ide` (issue 1853)
+
+- The launch-level guard (`launch-level-guard.sh`) is bumped from version 6 to version 7. It and the worktree gate (`require-orca-worktree-agent.sh`) now treat the command word `orca-ide`, bare or at the end of a path, like `orca`: a command either script refuses under `orca` is refused under `orca-ide` too.
+- Still not seen by either script: `orca-dev`, `orca.cmd` and a differently named link.
+- Rollout step: a host whose guard still carries version 6 fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
 
 ### Changed: the launch-level pre-push hook, changes for six open review findings of PR 1610 (issue 1622, refs only)
 
@@ -447,7 +461,7 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 
 - A session launched by `/sc:issue --claim` can no longer run `gh issue create|edit|comment|close`, `gh label ...` or `gh project item-edit` at any level, Full Submit included (new class `ISSUE`, message `LL-ISSUE`). Only the coordinator writes to an issue, a label or a Project; a launched session reports through `.dev/issues/<N>/result.md`. The reads `gh issue view|list|status`, `gh project item-list` and `gh project field-list` stay allowed, and `gh pr comment` still passes at Full Submit.
 - A governed session also cannot run `issue-pipeline complete` (the verb, the module or `complete.py` by name; best effort, the grant row is the control) or touch `~/.config/superclaude` (any command whose text names that path is refused, reads included).
-- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143, then 6 for issue 1268, which added `staging` to the protected branches), and it reads 6 at tag `v6.4.0`. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
+- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143, then 6 for issue 1268, which added `staging` to the protected branches, then 7 for issue 1853, which made both guards see the program name `orca-ide`). It reads 6 at tag `v6.4.0` and 7 since issue 1853. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
 - Issue 1268 also protects the `staging` branch in the two launch-level hooks. The guard (stamp 6) classes `staging` as a protected branch next to `master`, `main` and `integration`, and the pre-push hook (`launch-level-pre-push-version: 4`, up from 3) refuses a push to `refs/heads/staging` from a governed session. `/sc:git` lists `staging` among its protected branches (`vcs preflight` refuses it as `protected-branch`). The branch roles are named once in `.github/branch-roles.conf` (development `integration`, staging `staging`, release `master`), the CI workflows `test.yml`, `boundary-guard.yml` and `contract3-generator-constraint-lint.yml` list `staging` beside `master` and `integration`, and `.github/rulesets/protect-staging.json` is the ruleset an admin applies when the `staging` branch is created.
 
 ## [6.1.0] - 2026-11-18

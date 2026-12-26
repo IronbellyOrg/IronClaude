@@ -1,0 +1,16 @@
+
+==================================== ERRORS ====================================
+_ ERROR collecting .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py _
+ImportError while importing test module '/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:9: in <module>
+    import run
+E   ModuleNotFoundError: No module named 'run'
+=========================== short test summary info ============================
+ERROR .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 2.34s

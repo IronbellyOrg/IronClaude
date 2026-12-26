@@ -1,0 +1,14 @@
+{
+ "variant-1": {
+  "COMP-2": {"claim": "Addresses edge cases and failure scenarios is not met in Variant 1", "evidence": "Both passes cite the same row. Risks names 'orca worktree create() orca-ide status' as going 'from refused to allowed' but Proposed change keeps the edit and Test plan has no row for it: named, not addressed.", "verdict": "NOT MET"},
+  "CORR-1": {"claim": "No factual errors or hallucinated claims is met in Variant 1", "evidence": "Its factual statements hold: 'The name LL_SI is already used in the launch guard (:814, read at :329, :844, :849)' and the Run 2 reset. The clash pass 2 cites is an internal contradiction, scored under CORR-4.", "verdict": "MET"},
+  "CORR-5": {"claim": "Claims supported by evidence or rationale within the document is met in Variant 1", "evidence": "Every claim it makes cites a run or a line: Evidence 'Captured exit codes of the real scripts (tier1-observation.md Run 1)' and 'Captured (Run 2)'. It does not claim its edits are safe, so no claim is left bare.", "verdict": "MET"},
+  "CLR-5": {"claim": "Actionable next steps or decision points clearly identified is not met in Variant 1", "evidence": "Proposed change lists the edit '|| b == orca-ide' and Risks says 'That breaks the owner's limit.' with no stated decision between them, so the steps as written cannot be followed safely.", "verdict": "NOT MET"},
+  "INV-2": {"claim": "Handles state variable interactions across component boundaries is not met in Variant 1", "evidence": "Risks names both interactions ('applies the line-145 reset' and 'The flag name carries two meanings in one security script') but Proposed change handles neither; naming is not handling.", "verdict": "NOT MET"}
+ },
+ "variant-3": {
+  "CLR-2": {"claim": "Concrete rather than abstract is not met in Variant 3", "evidence": "The worktree clause is exact, but the edit that sets this variant apart is abstract: 'a new flag for orca-ide' has no name and the second check is 'a loop over the flagged names, or a copy'.", "verdict": "NOT MET"},
+  "CLR-5": {"claim": "Actionable next steps or decision points clearly identified is met in Variant 3", "evidence": "Test plan: 'The timing tests must be re-run, because the raw check may run twice.' and the flipped row 'orca ... --body use orca-ide orchestration send is expected refused'.", "verdict": "MET"},
+  "INV-1": {"claim": "Addresses boundary conditions for collections is met in Variant 3", "evidence": "Worktree guard: the clause 'b == orca-ide && !isorca[o]' treats the nothing-pending case apart from the pending one; Test plan re-runs the timing tests against the quoted limit '8192 bytes and 64 arguments at most'.", "verdict": "MET"}
+ }
+}

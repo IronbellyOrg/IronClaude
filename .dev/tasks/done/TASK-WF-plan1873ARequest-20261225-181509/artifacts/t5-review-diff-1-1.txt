@@ -1,0 +1,151 @@
+start tree: 54f72c2ba7676049c15eec225e73bf5a0a6a6053
+reviewed tree: 40b1a0eaa2d065684064f74bbd831e2d4afdb887
+
+ .../exp-find-then-disprove/README.md               | 12 +++++
+ .../artifacts/t5-all-tests.txt                     |  6 +++
+ .../artifacts/t5-no-model-name.txt                 |  0
+ .../artifacts/t5-no-network.txt                    |  0
+ .../artifacts/t5-repo-checks.txt                   | 59 ++++++++++++++++++++++
+ .../artifacts/t5-scope.txt                         |  8 +++
+ .../artifacts/t5-size.txt                          | 18 +++++++
+ 7 files changed, 103 insertions(+)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/README.md b/.dev/eval-workspaces/exp-find-then-disprove/README.md
+new file mode 100644
+index 000000000..091c73339
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/README.md
+@@ -0,0 +1,12 @@
++# Find, then disprove: a review experiment
++
++This folder holds the experiment of issue 1671 and its sub-issue 1873. It compares today's
++one-step code review of a finished task with a two-step review that first finds defects and
++then tries to disprove them.
++
++- `SPEC.md` is the specification and `DESIGN.md` the design. SPEC.md wins over DESIGN.md.
++- Run the tests with `uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q`.
++- This first change request adds `ftd/formats.py`, the reader and writer of the five record
++  formats (case list, finding, repeat row, label, check record).
++- The diff reader, the case checker and the case draw come in later change requests.
++- `private/` is never tracked.
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-all-tests.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-all-tests.txt
+new file mode 100644
+index 000000000..49d570277
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-all-tests.txt
+@@ -0,0 +1,6 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 0
++last lines of output:
++........................................................................ [ 58%]
++....................................................                     [100%]
++124 passed in 0.21s
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-no-model-name.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-no-model-name.txt
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-no-network.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-no-network.txt
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-repo-checks.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-repo-checks.txt
+new file mode 100644
+index 000000000..48b9cb374
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-repo-checks.txt
+@@ -0,0 +1,59 @@
++command: make test
++exit code: 2
++last lines of output:
++FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
++FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
++FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
++FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
++FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
++FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
++FAILED tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
++FAILED tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
++= 9 failed, 53750 passed, 93 skipped, 10 xfailed, 45 warnings in 4531.66s (1:15:31) =
++make: *** [Makefile:16: test] Error 1
++
++command: make lint
++exit code: 0
++last lines of output:
++  ℹ️  Check 5 (inline protocol detection) — pending design
++  ℹ️  Check 7 (activation references correct skill) — pending design
++
++=== Summary ===
++  Errors:   0
++  Warnings: 5
++  ✅ PASS — architecture policy compliant (5 warning(s))
++Running linter...
++scripts/ruff.sh check .
++All checks passed!
++
++command: make verify-sync
++exit code: 0
++last lines of output:
++  ✅ pragmatic-helper.md
++  ✅ pragmatic.md
++
++=== Installer Registration ===
++  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
++
++=== Hooks Cross-Consistency ===
++  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
++
++✅ All components in sync.
++
++RESULT: make test is NOT passing (exit code 2). The check is not recorded as passing; Task 5 is not complete.
++Failing tests of that run (9), none in a file this change touched (this change touches only .dev/eval-workspaces/exp-find-then-disprove/ and .dev/tasks/):
++tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
++tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
++tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
++tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
++tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
++tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
++tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
++tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
++tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
++Failure reasons in that run: KeyError modelPicker (6 picker tests), and three assertion failures on model id lists and names (tests/unit/test_ccsession_tag.py, tests/unit/test_ccsession_tiers.py).
++Follow-up runs of the same tests alone, same checkout, 2026-12-25 20:03Z to 20:09Z:
++command: uv run pytest tests/unit/test_ccsession_tiers.py -q -x -> exit code 0, 332 passed in 245.93s
++command: uv run pytest tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases -q -> exit code 0, 1 passed in 1.80s
++The executor stopped here and reported to the coordinator.
++2026-12-25 20:07Z, coordinator decision (new worker record task_2801693bfb9b, the coordinator's own message, not the owner's): make test: 9 failed, 53,750 passed; the 9 are the known session-settings failures; accepted by the coordinator's decision of 2026-12-25 for this change request; reruns alone pass. make lint and make verify-sync: exit code 0. The full run is not repeated.
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-scope.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-scope.txt
+new file mode 100644
+index 000000000..aa44d79ea
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-scope.txt
+@@ -0,0 +1,8 @@
++1. paths that differ between the starting commit 74166bceb2780e625b227a91e27f94e844af838e and HEAD (git diff --name-only 74166bceb2780e625b227a91e27f94e844af838e HEAD):
++2. staged paths (git diff --name-only --cached):
++3. changed tracked paths (git diff --name-only):
++paths of the three listings outside .dev/eval-workspaces/exp-find-then-disprove/ and .dev/tasks/:
++(end of list)
++4. untracked-file remainder now, taken and filtered as in Task 1:
++(end of remainder)
++result: PASS (no path outside the two allowed places; the remainder equals the one saved in t1-start.txt)
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-size.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-size.txt
+new file mode 100644
+index 000000000..2c0bdd67c
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t5-size.txt
+@@ -0,0 +1,18 @@
++Every file of .dev/eval-workspaces/exp-find-then-disprove, listed once by: git ls-files --cached --others --exclude-standard -- .dev/eval-workspaces/exp-find-then-disprove
++(committed, staged, changed and untracked files; ignored files such as __pycache__ are left out)
++
++   167  .dev/eval-workspaces/exp-find-then-disprove/DESIGN.md
++    12  .dev/eval-workspaces/exp-find-then-disprove/README.md
++   481  .dev/eval-workspaces/exp-find-then-disprove/SPEC.md
++     0  .dev/eval-workspaces/exp-find-then-disprove/ftd/__init__.py
++   355  .dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
++     6  .dev/eval-workspaces/exp-find-then-disprove/tests/conftest.py
++   154  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
++    64  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
++   206  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
++    23  .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py
++
++total counted lines: 1468 (limit: under 1,500)
++subtotal of code and tests (the .py files): 808 (the plan's estimate was about 690)
++
++The count is taken again from the commit with git diff --numstat origin/integration...HEAD without .dev/tasks when the change is submitted, and the pull request text gives the counted lines and the task-record lines apart.

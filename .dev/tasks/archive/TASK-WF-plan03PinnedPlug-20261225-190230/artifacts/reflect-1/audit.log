@@ -1,0 +1,19 @@
+{wave: 0, step: 1, timestamp: 2026-12-25T19:05Z, outcome: ok, evidence_ref: null}   # flags parsed; mode pre by --mode; output root pinned inside the package (artifacts/reflect-1), no overlap with an input
+{wave: 0, step: 2, timestamp: 2026-12-25T19:05Z, outcome: ok, evidence_ref: null}   # spec and tasklist read
+{wave: 0, step: 3, timestamp: 2026-12-25T19:05Z, outcome: ok, evidence_ref: null}   # sc-adversarial-protocol installed (listed among the session's skills)
+{wave: 0, step: 4, timestamp: 2026-12-25T19:10Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree hash e1117dc0..., 20 files
+{wave: 0, step: 5, timestamp: 2026-12-25T19:12Z, outcome: ok, evidence_ref: panel/resolution.json}   # three distinct aliases (haiku claude-gw-tier2[1m], opus claude-gw-tier1a[1m], sonnet claude-gw-tier1b[1m]); panel @wonsol resolved 2 reviewers: sonnet, haiku
+{wave: 0, step: 6, timestamp: 2026-12-25T19:12Z, outcome: warn, evidence_ref: null}   # single vendor label; executor class not resolved by flag or env (the plan author session runs claude-fable-5-2)
+{wave: 0, step: 7, timestamp: 2026-12-25T19:12Z, outcome: skip, evidence_ref: null}   # memory hydrate: no last-pass file for this slug (memory miss)
+{wave: 0, step: 8, timestamp: 2026-12-25T19:12Z, outcome: ok, evidence_ref: audit.log}
+{wave: 1, step: 1B, timestamp: 2026-12-25T19:10Z, outcome: warn, evidence_ref: artifacts/coverage-matrix.json}   # 0 parsed, 42 inferred, 30 matched; coverage_degraded parsed-sparse
+{wave: 1, step: 1C, timestamp: 2026-12-25T19:14Z, outcome: ok, evidence_ref: reflection-card.yaml}   # T1 card: 1 blocking, 1 medium, 2 notes
+{wave: 2, step: 1, timestamp: 2026-12-25T19:14Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}   # parsed-sparse pre-filter forbids a T1 stop -> tier 2; engine panel
+{wave: 1, step: 1D, timestamp: 2026-12-25T19:27Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}   # blind calibration of the T1 card C = 0.65; calibrator launch alias opus, self-report claude-gw-tier1a[1m]; it named one more blocking defect
+{wave: 3, step: 3B, timestamp: 2026-12-25T19:16Z, outcome: ok, evidence_ref: reviewer-briefs/}   # 2 briefs (964 and 433 lines)
+{wave: 3, step: 3B, timestamp: 2026-12-25T19:24Z, outcome: warn, evidence_ref: reviewer-cards/}   # 2 cards collected (read from the session records). Observed models: reviewer 1 claude-sonnet-5-6 (matches the pin), reviewer 2 gpt-6.1-sol (pin claude-haiku-5-5: identity mismatch)
+{wave: 3, step: 3C, timestamp: 2026-12-25T19:28Z, outcome: ok, evidence_ref: panel/cards/}   # blind calibration of both reviewer cards (10 of 10 findings): 0.80 and 0.74
+{wave: 4, step: 1, timestamp: 2026-12-25T19:50Z, outcome: ok, evidence_ref: adversarial/adversarial/return-contract.yaml}   # debate: convergence 1.0 on 8 diff points, status success (no HIGH invariant item), fallback_mode true (guard refused follow-up messages; fresh Round 2 advocates). Merged verdict FAIL: 2 blocking
+{wave: 5, step: 0, timestamp: 2026-12-25T19:50Z, outcome: ok, evidence_ref: adversarial/merged-verdict.yaml}   # sc-adversarial available; merged-verdict.yaml present with merge_method adversarial and 2 cards
+{wave: 5, step: 1, timestamp: 2026-12-25T19:55Z, outcome: warn, evidence_ref: REPORT.md}   # evidence validator: 98 checked, 0 dropped (zero-drop noted as unusual), 0 corrected; 9 statements outside the citations corrected in the report; 2 citations added and re-read by the orchestrator; input re-hashed, no drift. Final counts: 2 blocking, 6 medium, 5 notes
+{wave: 5, step: 2, timestamp: 2026-12-25T19:55Z, outcome: skip, evidence_ref: null}   # tracked memory file not written (out of scope for this change); last-pass not written

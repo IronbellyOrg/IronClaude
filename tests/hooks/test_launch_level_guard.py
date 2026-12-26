@@ -159,6 +159,30 @@ def _bind(tmp_path: Path, word: str = "full", ok: bool = False) -> Path:
 NONCE = "0123456789abcdef0123456789abcdef"
 NONCE2 = "fedcba9876543210fedcba9876543210"
 
+# The second fixed name of the Orca program, bare and at the end of a path (issue 1853).
+ORCA_IDE_NAMES = ("orca-ide", "/opt/Orca/resources/bin/orca-ide")
+_ORCA_WORD = re.compile(r"(?<![\w.-])(/[\w./-]*/)?orca(?![\w.-])")
+
+
+def _orca_as(command: str, name: str) -> str:
+    """The command with every program word ``orca`` written as ``name``.
+
+    ``orca`` and ``/usr/local/bin/orca`` are program words; ``orca.md``, ``orcax``
+    and ``ccsession-orca`` are not. A bare ``name`` keeps the path in front of the
+    word; a ``name`` that holds a path replaces it.
+    """
+
+    def swap(match: re.Match) -> str:
+        return name if "/" in name else (match.group(1) or "") + name
+
+    return _ORCA_WORD.sub(swap, command)
+
+
+def _second_name_rows(rows) -> list[str]:
+    """Each row that calls ``orca``, once per form of the second name."""
+    swapped = [_orca_as(c, name) for c in rows for name in ORCA_IDE_NAMES]
+    return [s for s in dict.fromkeys(swapped) if s not in rows]
+
 
 def _marker(nonce: str = NONCE) -> str:
     return f"[sc-launch:v1:{nonce}]"
@@ -264,7 +288,7 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 6" in lines[:10]
+    assert "# launch-level-guard-version: 7" in lines[:10]
 
 
 def test_script_text_never_names_the_joined_store_path():
@@ -4927,8 +4951,8 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
 def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
     mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
     assert mirror.read_text() == HOOK.read_text()
-    assert "# launch-level-guard-version: 6" in HOOK.read_text().splitlines()[:10]
-    for old in ("1", "2", "3", "4", "5"):
+    assert "# launch-level-guard-version: 7" in HOOK.read_text().splitlines()[:10]
+    for old in ("1", "2", "3", "4", "5", "6"):
         assert (
             f"# launch-level-guard-version: {old}"
             not in HOOK.read_text().splitlines()[:10]
@@ -5049,3 +5073,49 @@ def test_a_lower_level_record_never_gets_off_branch_pushes_allowed(tmp_path, wor
     _assert_decision(
         result, tmp_path, "LL-PUSH", "F" if word == "full" else "W", text=True
     )
+
+
+# --- the second program name orca-ide (issue 1853) ------------------------------
+# Every refused row above whose command calls ``orca`` is run again with the
+# program word written as ``orca-ide``, bare and at the end of a path. The guard
+# must refuse it the same way. Every launch level.
+
+
+def test_the_name_helper_rewrites_only_the_program_word():
+    bare, path = ORCA_IDE_NAMES
+    assert _orca_as("/usr/local/bin/orca status", bare) == (
+        "/usr/local/bin/orca-ide status"
+    )
+    assert _orca_as("/usr/local/bin/orca status", path) == path + " status"
+    assert _orca_as("ls; orca agent launch", bare) == "ls; orca-ide agent launch"
+    assert _orca_as("X=1 orca status", path) == f"X=1 {path} status"
+    for kept in ("cat orca.md", "orcax status", "orca-ide status", "ccsession-orca x"):
+        assert _orca_as(kept, bare) == kept
+    assert _second_name_rows(["ls", "orca status"]) == [
+        "orca-ide status",
+        path + " status",
+    ]
+
+
+_REFUSED_ORCA_ROWS = list(
+    dict.fromkeys(
+        ESCAPE_BASH
+        + [
+            p["tool_input"]["command"]
+            for p, cls in TASK9_ACCEPTANCE
+            if cls == "ESCAPE" and p["tool_name"] == "Bash"
+        ]
+        + [
+            p["tool_input"]["command"]
+            for _name, p, msg_id in TRN_ROUTES
+            if msg_id == "LL-ESCAPE" and p["tool_name"] == "Bash"
+        ]
+        + [command for _row_id, command, ids in CORPUS17 if ids == ESCAPE]
+    )
+)
+
+
+@pytest.mark.parametrize("level", LEVEL_ORDER)
+@pytest.mark.parametrize("command", _second_name_rows(_REFUSED_ORCA_ROWS))
+def test_second_name_escape_rows_are_refused(tmp_path, command, level):
+    _git_case(tmp_path, command, level, TAMPER_ESCAPE_ORACLE["ESCAPE"][level])

@@ -1,0 +1,153 @@
+start tree: a06ce8d5f03a1d0b3492c98882b4c7409fa7227d
+reviewed tree: a1fcdc73cb97205fb9c4b66b5b891ef9de33e2b4
+
+ .../exp-find-then-disprove/ftd/formats.py          | 25 ++++++++-
+ .../tests/test_formats_labels_checks.py            | 64 ++++++++++++++++++++++
+ .../artifacts/t4-green.txt                         |  6 ++
+ .../artifacts/t4-red.txt                           | 18 ++++++
+ 4 files changed, 112 insertions(+), 1 deletion(-)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+index 9966b5ead..cafc2b6c1 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+@@ -275,9 +275,32 @@ _ROW = _record(
+     rule=_row_rule,
+ )
+ 
++# Label: the named reader's answer to one frozen question about one finding.
++# Check record: one frozen-file check; it names the first differing file when it failed.
++
++
++def _check_rule(check, where):
++    file_check = _null if check["passed"] else _text
++    file_check(check["first_differing_file"], f"{where}.first_differing_file")
++
++
++_LABEL_FIELDS = {"study": _text, "root_hash": _text, "case": _text, "arm": _ARM, "repeat": _REPEAT}
++_LABEL_FIELDS["finding"] = _text
++_LABEL_FIELDS["question"] = _one_of("catch", "clean-block", "dismissed-security")
++_LABEL_FIELDS.update(answer=_one_of("yes", "no", "unsure"), reader=_any, date=_any)
++_CHECK_FIELDS = {"study": _any, "root_hash": _any}
++_CHECK_FIELDS["moment"] = _one_of("start", "before-call", "after-last-call")
++_CHECK_FIELDS.update(passed=_bool, first_differing_file=_any)
++
+ # The one table of known format strings, each with the fields of its records
+ # (the case-list header's fields are held apart, in _HEADER).
+-FORMATS = {CASE_LIST: _CASE, "ftd-finding/1": _FINDING, "ftd-repeat-row/1": _ROW}
++FORMATS = {
++    CASE_LIST: _CASE,
++    "ftd-finding/1": _FINDING,
++    "ftd-repeat-row/1": _ROW,
++    "ftd-label/1": _record(_LABEL_FIELDS),
++    "ftd-check/1": _record(_CHECK_FIELDS, rule=_check_rule),
++}
+ 
+ 
+ def _known(format):
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
+new file mode 100644
+index 000000000..675d3b05d
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
+@@ -0,0 +1,64 @@
++"""The label format `ftd-label/1`, the check record `ftd-check/1` and the finished table."""
++
++import pytest
++from ftd import formats
++from test_formats_case_list import DROP, edit, refused_by_writer_and_reader
++
++LABEL, CHECK = "ftd-label/1", "ftd-check/1"
++
++
++def label():
++    record = {"format": LABEL, "study": "s1", "root_hash": "f" * 64, "case": "c01", "arm": "B"}
++    record.update(repeat=2, finding="F1", question="catch", answer="unsure")
++    return {**record, "reader": "r1", "date": "2026-12-25"}
++
++
++def check(passed=True):
++    file = None if passed else "cases/case-list.jsonl"
++    record = {"format": CHECK, "study": "s1", "root_hash": "f" * 64, "moment": "before-call"}
++    return {**record, "passed": passed, "first_differing_file": file}
++
++
++def failed_check():
++    return check(passed=False)
++
++
++# name: (builder, path of the one value to change, new value)
++REFUSED = {
++    "label: unknown version string": (label, ("format",), "ftd-label/2"),
++    "label: answer outside its values": (label, ("answer",), "maybe"),
++    "label: question outside its values": (label, ("question",), "other"),
++    "label: arm outside its values": (label, ("arm",), "C"),
++    "label: repeat outside its values": (label, ("repeat",), 4),
++    "label: true in repeat": (label, ("repeat",), True),
++    "label: empty finding text": (label, ("finding",), ""),
++    "label: no reader key": (label, ("reader",), DROP),
++    "check: unknown version string": (check, ("format",), "ftd-check/2"),
++    "check: moment outside its values": (check, ("moment",), "later"),
++    "check: failed with no file": (failed_check, ("first_differing_file",), None),
++    "check: failed without the file key": (failed_check, ("first_differing_file",), DROP),
++    "check: passed with a file named": (check, ("first_differing_file",), "SPEC.md"),
++    "check: passed as a string": (check, ("passed",), "true"),
++}
++
++
++@pytest.mark.parametrize("name", sorted(REFUSED))
++def test_record_is_refused_by_writer_and_reader(tmp_path, name):
++    builder, path, value = REFUSED[name]
++    bad = edit(builder(), path, value)
++    refused_by_writer_and_reader(tmp_path, builder()["format"], [bad], line=1)
++
++
++@pytest.mark.parametrize("records", [[label()], [check(), failed_check()]], ids=["label", "check"])
++def test_write_read_write_is_byte_identical(tmp_path, records):
++    first, second, fmt = tmp_path / "1.jsonl", tmp_path / "2.jsonl", records[0]["format"]
++    formats.write_records(first, fmt, records)
++    read_back = formats.read_records(first, fmt)
++    assert read_back == records
++    formats.write_records(second, fmt, read_back)
++    assert first.read_bytes() == second.read_bytes()
++
++
++def test_the_table_holds_exactly_the_five_formats():
++    five = {"ftd-case-list/1", "ftd-finding/1", "ftd-repeat-row/1", "ftd-label/1", "ftd-check/1"}
++    assert set(formats.FORMATS) == five
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t4-green.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t4-green.txt
+new file mode 100644
+index 000000000..d05a54b29
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t4-green.txt
+@@ -0,0 +1,6 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 0
++last lines of output:
++........................................................................ [ 58%]
++....................................................                     [100%]
++124 passed in 0.23s
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t4-red.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t4-red.txt
+new file mode 100644
+index 000000000..2f97767de
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t4-red.txt
+@@ -0,0 +1,18 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 1
++last lines of output:
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[check: passed as a string]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[check: passed with a file named]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[check: unknown version string]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: answer outside its values]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: arm outside its values]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: empty finding text]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: no reader key]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: question outside its values]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: repeat outside its values]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: true in repeat]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: unknown version string]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_write_read_write_is_byte_identical[label]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_write_read_write_is_byte_identical[check]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_the_table_holds_exactly_the_five_formats
++17 failed, 107 passed in 0.43s

@@ -1,0 +1,12 @@
+$ uv run pytest tests/skills/test_issue_estimate_agent.py tests/agents/test_agent_frontmatter_policy.py -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+320 passed, 2 skipped, 1 warning in 0.66s
+rc=0
+$ uv run pytest tests/skills/test_issue_estimate_claim_wiring.py tests/skills/test_issue_estimate_constants.py tests/skills/test_issue_estimate_preflight.py tests/skills/test_model_alias_policy.py tests/hooks/test_estimate_agent_guard.py -q
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_estimate_preflight.py::test_the_real_checkout_mirror_is_identical_to_the_shipped_agent
+1 failed, 515 passed, 1 warning in 126.78s (0:02:06)
+$ (after make sync-dev) uv run pytest tests/skills/test_issue_estimate_preflight.py -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+45 passed, 1 warning in 4.52s

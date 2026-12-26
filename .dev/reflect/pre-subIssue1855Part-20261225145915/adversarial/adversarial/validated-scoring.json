@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 1.0,
+      "variant_score": 0.9166666666666667,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in variant-1",
+          "evidence": "variant-1-original.md:40: 'Files read: all of PLAN, SRC, SUB, REQ and DESIGN, plus REPORT1:67-83.' The findings cite each of the four sources the task names: SRC:1 (line 27), SUB:23 (line 12), REQ:117 and REQ:162-164 (lines 18-19), DESIGN:123-125 (line 13).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1",
+          "evidence": "variant-1-original.md:21: 'The readers' trial therefore uses input that real cases never get.' and variant-1-original.md:34: 'REQ:292 gives the early-stop number twice, but PLAN:116 describes one replacement. The check at PLAN:121 would catch a miss.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1",
+          "evidence": "variant-1-original.md:30: 'Only Task 4 checks for that (PLAN:104), and it has no edit for that section. The general rule at PLAN:22 already binds Task 1' and variant-1-original.md:36: 'The progress ledger rejects an unknown last line' (the ledger rule the plan's hash location depends on).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-1",
+          "evidence": "variant-1-original.md:15: 'Fix: copy part 4.6 too and name it in that check.' and variant-1-original.md:23: 'Fix: add T and the claimer's name to a block, and declare that as an addition.' Together with the verdict line 5 ('2 blocking') these say what must change for the plan to pass.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1",
+          "evidence": "variant-1-original.md:46: 'Not done: I ran nothing and did not use the code index, since no code symbols are at issue.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-1",
+          "evidence": "variant-1-original.md:28: 'Neither the requirements nor the design has this rule.' This is false in part: merged-requirements.md:159 says 'Readers judge from the history up to the collection date' and design-spec.md:134 gives the collector a '--collection-date' argument. The card's own advocate conceded it (debate/round1-advocate-1.md:34 'is wrong in part'; debate/round2-advocate-1.md:7 'Conceded; I drop the item').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1",
+          "evidence": "variant-1-original.md:15 and :23: the two proposed fixes are one copied design part (design-spec.md:123-125 is a single paragraph) named in the existing check, and one added field in a block declared as an addition; both fit the plan's copy rule and were accepted by both advocates (debate/round2-advocate-2.md:19-21).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1",
+          "evidence": "variant-1-original.md:7: 'File short names (PLAN, SRC, SUB, REQ, DESIGN, REPORT1) are the ones in the brief.' The same short names and the same split 'Blocking' / 'Not blocking' are used in every item (lines 9-34), and the findings block carries the same split (blocking true for F1-F2, false for F3-F10, lines 51-60).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1",
+          "evidence": "variant-1-original.md:5: '2 blocking and 8 non-blocking findings' agrees with the body (items 1-2 under '## Blocking', items 3-10 under '## Not blocking') and with the findings block lines 51-60 (two rows blocking true, eight rows blocking false). No pair of opposing statements found in lines 5-46.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1",
+          "evidence": "variant-1-original.md:12-14: each step of finding 1 carries a line reference ('SUB:23, also DESIGN:195', 'DESIGN:123-125', 'PLAN:131-135', 'PLAN:138'); the same pattern holds for items 2-10 (lines 18-34) and the citations arrays in lines 51-60.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1",
+          "evidence": "variant-1-original.md:5-48: verdict line, then '## Blocking' (line 9), '## Not blocking' (line 25), '## What I checked' (line 38), '## Findings block' (line 48): the verdict comes first, the findings that decide it next, the supporting record last.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1",
+          "evidence": "variant-1-original.md:9, 25, 38, 48: four second-level headings and no deeper heading; findings are numbered 1 to 10 in one run across the two finding sections, so no sub-section is left without a parent.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1",
+          "evidence": "variant-1-original.md:9 '## Blocking' holds only the two blocking findings, :25 '## Not blocking' holds the eight others and the one item ruled not a defect (line 36), :38 '## What I checked' holds only the record of checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1",
+          "evidence": "variant-1-original.md:7 names the short names used for every cross-reference; prose items 1-10 match block ids F1-F10 (lines 51-60); items cross-refer, for example line 31 '(also the earlier reader's)' and line 30 'The earlier reader's pass-number finding is right.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1",
+          "evidence": "variant-1-original.md:1-3 header lines (persona, model_class, model), :5 a binary verdict 'Verdict: FAIL.', :38-46 a statement of what was checked, :50-61 a findings-v2 block, :63 reviewer_model_self_report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1",
+          "evidence": "variant-1-original.md:14: 'Task 6 copies parts 4.1 to 4.5 and 5.2 only (PLAN:131-135). Its check at PLAN:138 would pass without 4.6.' Findings are stated as facts; none of the phrases 'should consider', 'might' or 'as appropriate' occurs in lines 5-46.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1",
+          "evidence": "variant-1-original.md:32: 'The Task 7 title says ten made-up case sets (PLAN:145), but PLAN:162-166 lists fifteen.' and :15 'Fix: copy part 4.6 too and name it in that check.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-1",
+          "evidence": "variant-1-original.md:9, 25, 38, 48: the four headings ('Blocking', 'Not blocking', 'What I checked', 'Findings block') each name their one purpose, and every finding opens with a bold one-sentence summary (for example line 11 'The result file layout is missing').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-1",
+          "evidence": "variant-1-original.md:7: 'File short names (PLAN, SRC, SUB, REQ, DESIGN, REPORT1) are the ones in the brief.' The six short names are never expanded inside the card, so a reader without the brief cannot resolve them; conceded by the card's advocate (debate/round1-advocate-1.md:38 'it uses short names defined only in its brief').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1",
+          "evidence": "variant-1-original.md:15 and :23 give a 'Fix:' line for each blocking finding, and :36 names a decision point for the approver: 'The approver should know that progress.md will hold only a pointer to the hash, not the hash itself.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1",
+          "evidence": "No evidence found of a probability assessment, searched sections Blocking, Not blocking, What I checked and the findings block. Ten risks are listed with an impact grade (blocking or not, MAJOR or MINOR), but none states how likely it is.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-1",
+          "evidence": "No evidence found for items 3 to 10, searched section Not blocking (lines 27-34): only items 1 and 2 carry a 'Fix:' line (lines 15 and 23). Item 3 ends 'No listed edit fixes the sentence' and item 5 ends 'The check at PLAN:138 does not allow the correction', with no fix proposed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1",
+          "evidence": "variant-1-original.md:31: failure mode 'A stale line gets frozen ... stays in the fingerprinted file, because the last task changes only the answer line (PLAN:184)'; :21-23: failure mode 'The readers' trial therefore uses input that real cases never get' with the recovery 'Fix: add T and the claimer's name to a block, and declare that as an addition.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1",
+          "evidence": "variant-1-original.md:36: 'The progress ledger rejects an unknown last line (/home/coder/.claude/skills/sc-implement-protocol/refs/ledger.md:127).' and :45 'Reader models: both gateway names appear in src/superclaude/agents/.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1",
+          "evidence": "variant-1-original.md:15: 'Fix: copy part 4.6 too and name it in that check.' (extends the acceptance check so the gap is detected) and :34 'The check at PLAN:121 would catch a miss.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant-1",
+          "evidence": "No evidence found, searched sections Blocking, Not blocking, What I checked and the findings block: no statement about an empty, single-element or maximum-size list or set.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1",
+          "evidence": "variant-1-original.md:31: 'Point 4 is open (PLAN:35) stays in the fingerprinted file, because the last task changes only the answer line (PLAN:184)' (a status written by Task 1 and left stale by Task 8) and :29 'In the plan file those parts are 8.1 and 8.2' (references that break when text moves from the design file into the plan file).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-1",
+          "evidence": "variant-1-original.md:14: 'Its check at PLAN:138 would pass without 4.6.' and :29 'The check at PLAN:138 does not allow the correction.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-1",
+          "evidence": "variant-1-original.md:32: 'The Task 7 title says ten made-up case sets (PLAN:145), but PLAN:162-166 lists fifteen.' and :34 'REQ:292 gives the early-stop number twice, but PLAN:116 describes one replacement.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1",
+          "evidence": "variant-1-original.md:20-21: 'The eight blocks fixed at PLAN:132 include neither T nor the rule for working it out. The made-up practice histories do give T (PLAN:151).' (the practice set and the real case layout combine into a trial that does not test the real input) and :30 (Task 1's copied text against Task 4's search).",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.9,
+      "variant_score": 0.8333333333333334,
+      "invariant_met": 3,
+      "final": [
+        {
+          "claim": "Covers all explicit requirements from source input is not met in variant-2",
+          "evidence": "variant-2-original.md:49 says it compared all seven acceptance checks and that 'The remaining acceptance areas have corresponding tasks', but it gives no line evidence for that clearance and has no finding on the reader case file, the layout acceptance check 4 names; its own advocate conceded the miss (debate/round1-advocate-2.md:25). A stated comparison without evidence does not show coverage, so pass 2 stands.",
+          "verdict": "NOT MET",
+          "id": "COMP-1",
+          "pass_1_evidence": "variant-2-original.md:49: 'I compared all eight tasks and their acceptance criteria with the source, all seven sub-issue acceptance checks, the requirements, and the design.' The findings cite the plan, the sub-issue, the design and source.md (lines 23-25, 34-35, 44-45).",
+          "pass_2_evidence": "variant-2-original.md:49: 'The remaining acceptance areas have corresponding tasks' is the card's whole account of the layouts beyond part 4.6. The card has no finding on the reader case file lacking the claim moment (REQ:117, REQ:162-164, PLAN:132), a gap in the saved-record layouts that SUB:23 asks for. debate/round2-advocate-2.md:19 concedes 'which Variant 2 missed'. Searched sections: Findings (F1-F3), What I checked, Findings block."
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2",
+          "evidence": "variant-2-original.md:20: 'all tasks could pass without fixing the machine-readable result structure or requiring the readable result to open with ## In plain words and end with one word, PASS or FAIL.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2",
+          "evidence": "variant-2-original.md:49: 'I checked the answer quotations against their recorded source, the final-task dependency, the changed-copy hash-check sequence' and :11 'The two blocking defects need correction before execution.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-2",
+          "evidence": "variant-2-original.md:54: 'NEXT | Correct F1 and F2 before execution, and complete the coverage entries noted in F3.' and :11 'The two blocking defects need correction before execution.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2",
+          "evidence": "variant-2-original.md:56: 'No commands or tests were run. This is a pre-execution document review, not verification of an implemented experiment.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-2",
+          "evidence": "variant-2-original.md:31: 'That output passes Task 4's acceptance check while violating the source's single-statement requirement.' The plan defines 'stated once' as 'given as rules only in section 6' (plan line 22) and the repeated sentence sits in section 6; the card's own advocate withdrew the claim (debate/round2-advocate-2.md:3 and :11 'I cannot name a changed decision, required behaviour, acceptance outcome or quoted numerical value'). Also variant-2-original.md:49 'The remaining acceptance areas have corresponding tasks' was conceded as too broad (debate/round1-advocate-2.md:25), because the reader case layout of plan line 132 has no claim moment.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in variant-2",
+          "evidence": "variant-2-original.md:31: 'State each threshold in its pass line and use references elsewhere, apart from the explicitly permitted answer quotations and examples.' This fix conflicts with text the plan must copy word for word (merged-requirements.md:233 and :235 repeat the quarter; plan lines 94 and 102); conceded in debate/round2-advocate-2.md:7 'My proposed strict single-mention check would therefore need broader exceptions or changes to required copied content'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "claim": "Terminology used consistently and accurately throughout is met in variant-2",
+          "evidence": "variant-2-original.md:37 'F3. Medium, non-blocking' and :63 severity MAJOR with blocking false and a claim that starts 'Medium:'. In the findings block format a MAJOR finding that is not blocking is how a Medium finding is written, so the two lines say the same thing; the other grade words and task names match between headings and block (:16, :27, :61-62). Pass 2 stands.",
+          "verdict": "MET",
+          "id": "CORR-3",
+          "pass_1_evidence": "variant-2-original.md:37 heads the third finding 'F3. Medium, non-blocking', while the findings block at :63 gives the same finding 'severity':'MAJOR' with a claim that starts 'Medium:'. One finding carries two different severity words.",
+          "pass_2_evidence": "variant-2-original.md:16, :27, :37: the grade labels 'Blocking (Missing)', 'Blocking (Decision)' and 'Medium, non-blocking' in the headings are repeated word for word in the findings block claims at lines 61-63; 'Task 6', 'Task 4' and 'section 4.6' are used the same way in prose and block."
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-2",
+          "evidence": "variant-2-original.md:6: 'Two blocking plan defects and one non-blocking coverage weakness.' agrees with the three finding headings (lines 16, 27, 37) and with the blocking flags in the findings block (lines 61-63: true, true, false). No pair of opposing statements about the plan found in lines 6-56.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2",
+          "evidence": "variant-2-original.md:22-25, 33-35 and 43-45: each of the three findings ends with an 'Evidence:' list of full file paths with line numbers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2",
+          "evidence": "variant-2-original.md:6-58: verdict line, '## In plain words' (line 8), '## Findings' with blocking findings before the non-blocking one (lines 14-45), '## What I checked' (line 47), '## Findings block' (line 58).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2",
+          "evidence": "variant-2-original.md:14-37: the three findings are third-level headings (### F1, ### F2, ### F3) under the one second-level heading '## Findings'; no other section has sub-headings and none is orphaned.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2",
+          "evidence": "variant-2-original.md:8 '## In plain words' holds background, answers and risks only; :14 '## Findings' holds the three findings only; :47 '## What I checked' holds the record of checks and the status table.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-2",
+          "evidence": "variant-2-original.md:39: 'the omitted layout requirement contains the concrete omission reported in F1' (a cross-reference by finding id); heading ids F1-F3 (lines 16, 27, 37) match the block ids (lines 61-63); evidence lists give full paths with lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2",
+          "evidence": "variant-2-original.md:1-4 header lines (persona, model_class, model, model_observed), :6 a binary verdict 'FAIL.', :8-12 '## In plain words' with Background, What each answer does and Risks, :47-49 a statement of what was checked, :60-64 a findings-v2 block, :66 reviewer_model_self_report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-2",
+          "evidence": "variant-2-original.md:18: 'Task 6 copies design sections 4.1-4.5 and 5.2 but omits section 4.6. Its acceptance criteria likewise omit that section.' None of the phrases 'should consider', 'might' or 'as appropriate' occurs in lines 6-56.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2",
+          "evidence": "variant-2-original.md:29: 'Within section 6, its instructions require the quarter threshold in the pass line and repeat it in the operative sentence Decide's answer: one quarter stands.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-2",
+          "evidence": "variant-2-original.md:10: 'Background: This review checks whether the proposed tasks would produce the analysis plan required by the source.' Each finding heading states its point in one line (lines 16, 27, 37).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-2",
+          "evidence": "variant-2-original.md:23-25: files are named by full path, not by a short name that needs the brief, and :10-12 explains the review in plain words before any detail. No undefined acronym found in lines 6-56.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2",
+          "evidence": "variant-2-original.md:54: 'NEXT | Correct F1 and F2 before execution, and complete the coverage entries noted in F3.' and :11 'What each answer does: No answer needed.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-2",
+          "evidence": "No evidence found of a probability assessment, searched sections In plain words, Findings, What I checked and the findings block. Three risks are listed with an impact grade (two blocking, one medium), but none states how likely it is.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in variant-2",
+          "evidence": "variant-2-original.md:31: 'State each threshold in its pass line and use references elsewhere' (F2); :41 'Add coverage entries for these source spans.' (F3); :54 'Correct F1 and F2 before execution, and complete the coverage entries noted in F3.' (covers F1, whose correction is to add the omitted section 4.6 named at :18).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-2",
+          "evidence": "variant-2-original.md:20: failure mode 'all tasks could pass without fixing the machine-readable result structure'; :12 'The current checks can accept missing result-file layouts and repeated pass thresholds.'; recovery at :54 'Correct F1 and F2 before execution'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in variant-2",
+          "evidence": "No evidence found, searched sections In plain words, Findings, What I checked and the findings block: the card names no dependency outside the plan and its four source files (no ledger rule, tool, model or service) and no way such a dependency could fail.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2",
+          "evidence": "variant-2-original.md:29: 'Task 4 instead checks only for repetitions outside sections 6, 9 and 10.' and :18 'Its acceptance criteria likewise omit that section.' Both findings examine whether the plan's acceptance checks detect the defect, and :12 states the result: 'The current checks can accept missing result-file layouts and repeated pass thresholds.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant-2",
+          "evidence": "No evidence found, searched sections In plain words, Findings, What I checked and the findings block: no statement about an empty, single-element or maximum-size list or set.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is not met in variant-2",
+          "evidence": "No evidence found, searched sections Findings and What I checked: F1 and F2 each stay inside one task (Task 6, Task 4) and F3 concerns the review's coverage table. Line 49 lists 'the final-task dependency' as checked but reports nothing about a value written by one task and changed or left stale by another.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2",
+          "evidence": "variant-2-original.md:29: 'Task 4 instead checks only for repetitions outside sections 6, 9 and 10.' and :18 'Its acceptance criteria likewise omit that section.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-2",
+          "evidence": "variant-2-original.md:29: 'The sub-issue requires the pass numbers to be stated once ... its instructions require the quarter threshold in the pass line and repeat it' (one statement required, two produced).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-2",
+          "evidence": "variant-2-original.md:29-31: the pass-line edit and the 'Decide's answer' sentence edit combine with the search's excluded sections: 'That output passes Task 4's acceptance check'; :39 links the coverage-table gap to F1: 'the omitted layout requirement contains the concrete omission reported in F1'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1"
+}

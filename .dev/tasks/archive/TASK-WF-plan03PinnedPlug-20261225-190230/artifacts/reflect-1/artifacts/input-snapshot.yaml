@@ -1,0 +1,43 @@
+input_tree_sha256: e1117dc0fbddbcc0e57ed594243e2787d706d49f5a9413b070a56aa28588ce44
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md
+    sha256: 044fde0f81e23b732c6cc4e75a53628f911f6d2ba9cb76cf7def0888ee0dd4e2
+  - path: .dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/codegraph-grounding.md
+    sha256: d655b78b5fef83a5b199c25168d12a5902b3c8dcab6b30a710027aa546b955c9
+  - path: .dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md
+    sha256: 7461d5ea4cd13440fc4bce2f1ca14dc9db35b5719d668ad6e3d31ce1612551a4
+  - path: CHANGELOG.md
+    sha256: 347f279ece4aaf5b3921d83b2984283ed3d64339c9685b14877611b376329c19
+  - path: docs/getting-started/installation.md
+    sha256: 03d839b56c03989d0b349ef6b4ce4e3cf6cef36c9ddcef7236ce4fb37acaf74c
+  - path: scripts/staging_parity.py
+    sha256: 9ac25dcdecb783e662d7a02fa8848383af99fc7e017870c1062e4b73326c6224
+  - path: src/superclaude/cli/install_mcp.py
+    sha256: f0fea2567bd84725b823182b1564c26f1a9d93c9277a1923e06a72e7c8278990
+  - path: src/superclaude/cli/install_user_setup.py
+    sha256: 3efeaa9ede285701cec65ad26c39c4cbf1c03da5237f48d0f6cd13a03c396494
+  - path: src/superclaude/cli/issue_watch/launch.py
+    sha256: 77ff9226b83a1307345725c0c6843d076428136eedd3edd30ac6e7772f1db268
+  - path: src/superclaude/cli/main.py
+    sha256: 8e55459bd4706b1169bb675a483ce2ee475498d96fd86b0fa774eaac525a47fd
+  - path: src/superclaude/cli/observe/adapter.py
+    sha256: bf6e46c1b09d4a0b85e2850f02020c8ca4fdf13b2792b969c7192702b8d9098e
+  - path: src/superclaude/cli/user_settings_defaults.json
+    sha256: e3589a20526eb5c678266693bdd8bf84da12e8d2e03463c410aa31005ac42016
+  - path: src/superclaude/skills/ccsession-tag/install.sh
+    sha256: 5e399ab2083b26d78aa822241a25ea279ea60eb09d1e5fb2a15141eb6fc4c400
+  - path: src/superclaude/skills/ccsession-tag/retention.py
+    sha256: 7af66cd078d2b6ac04f693cf8a258f4c75d5f816496a22fd529bba1f978c8492
+  - path: tests/cli/test_install_skill_safety.py
+    sha256: 31a41434d14aeecf8788d3c363e738403db807267d32c59182f51b77909e97f7
+  - path: tests/cli/test_install_user_setup.py
+    sha256: 39438db6b3ea37e635bd7aa1c92cb7014c226708253d4c90e75c3e43c52698cf
+  - path: tests/cli/test_settings_write_safety.py
+    sha256: 8ad30893e6ee1fab227ae6fda859dd58de48f654d0d693100c9e5a7c57e3268f
+  - path: tests/issue_watch/test_find_orca_parity.py
+    sha256: 7317c2fd42ffedcf8ba64377f059aa8b83ea3721a4bf29e29e5ab57521a22503
+  - path: tests/unit/test_cli_install.py
+    sha256: 4fa2c2acd0e449ba2a38a194fb7299a812e42036663e3510b9cc12838a339df7
+  - path: tests/unit/test_install_ccsession.py
+    sha256: ec9194ef1c9c3871abdc14b888554ae175122f0b526c5babafcdd61728ed0213
+file_count: 20
