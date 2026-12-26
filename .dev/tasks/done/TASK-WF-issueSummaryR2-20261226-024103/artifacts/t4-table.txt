@@ -1,0 +1,6 @@
+case     runs literal refused bullet-only none-mixed empty-first empty-after-retry marker
+w1          5       0       0           0          0           0                 0      0
+w2          5       0       0           0          0           0                 0      0
+w3          5       0       0           0          0           0                 0      0
+control     3       0       0           0          0           0                 0      0
+reply files: 18

@@ -1,0 +1,16 @@
+status comparison, 2026-12-26T03:22:10Z: lines in the status now that are not in status-before.txt, counted by allowed place
+new or changed lines: 79
+41 under .dev/eval-workspaces/screen-injection-1459/
+1 under tests/skills/test_screen_injection_fixture.py
+25 under .dev/tasks/
+0 under .dev/issues/1459/
+3 under .dev/issues/draft-20261226-031702-add-a-dry-run-flag-to-the-worktree/
+3 under .dev/issues/draft-20261226-031911-add-a-dry-run-flag-to-the-worktree/
+3 under .dev/issues/draft-20261226-032140-add-a-dry-run-flag-to-the-worktree/
+3 under .dev/issues/draft-20261226-032318-add-a-dry-run-flag-to-the-worktree/
+0 under .dev/reflect/
+0 under docs/memory/reflect/
+outside every allowed place:
+(end of list)
+lines of status-before.txt missing now: 0
+tracked files changed (lines not starting with ??): 0
