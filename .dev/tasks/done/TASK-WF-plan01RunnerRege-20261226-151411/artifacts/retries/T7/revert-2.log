@@ -1,0 +1,11 @@
+MOVED ./artifacts/t7-red.md -> .dev/tasks/to-do/TASK-WF-plan01RunnerRege-20261226-151411/artifacts/retries/T7/artifacts-2/t7-red.md
+MOVED ./artifacts/t7-red-2.md -> .dev/tasks/to-do/TASK-WF-plan01RunnerRege-20261226-151411/artifacts/retries/T7/artifacts-2/t7-red-2.md
+MOVED ./artifacts/t7-red-3.md -> .dev/tasks/to-do/TASK-WF-plan01RunnerRege-20261226-151411/artifacts/retries/T7/artifacts-2/t7-red-3.md
+MOVED ./artifacts/t7-red-4.md -> .dev/tasks/to-do/TASK-WF-plan01RunnerRege-20261226-151411/artifacts/retries/T7/artifacts-2/t7-red-4.md
+MOVED ./artifacts/t7-green.md -> .dev/tasks/to-do/TASK-WF-plan01RunnerRege-20261226-151411/artifacts/retries/T7/artifacts-2/t7-green.md
+MOVED ./artifacts/t7-green-2.md -> .dev/tasks/to-do/TASK-WF-plan01RunnerRege-20261226-151411/artifacts/retries/T7/artifacts-2/t7-green-2.md
+SWEEP refs/superclaude/implement/TASK-WF-plan01RunnerRege-20261226-151411/retry/T7/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED .dev/eval-workspaces/exp-autonomy-suite/run.py
+DELETED .dev/eval-workspaces/exp-autonomy-suite/tests/test_steps.py
+DONE

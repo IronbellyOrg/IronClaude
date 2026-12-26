@@ -1,0 +1,2 @@
+7e6bb2b880986785f25f165d9c4cc5d6fb5ba43f
+A1 r1-1 F1.1 minor .dev/eval-workspaces/exp-autonomy-suite/jobs/J1/ISSUE.md:54 ac=scope chk=n,n,n,n The text says the plain `list` prints the same "with or without `--today`" but does not say whether a bad `--today` value is an error when `--overdue` is absent, so a later check of that one case would rest on a guess. No acceptance criterion requires this case.
