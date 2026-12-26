@@ -1,0 +1,91 @@
+# Written by the reflect orchestrator from the debate's merged output and return contract.
+# Every value is copied from adversarial/adversarial/return-contract.yaml, adversarial/merged-card.md,
+# adversarial/adversarial/debate-transcript.md or adversarial/adversarial/invariant-probe.md.
+merge_method: adversarial
+verdict: "the plan should not be built as written"   # merged-card.md line 8
+verdict_counts: {blocking: 5, medium: 1, minor: 2}     # merged-card.md line 8
+convergence_score: 1.0
+convergence_status: CONVERGED
+base_variant: "variant-1-original (reviewer-1, session model:analyzer advocate)"
+unresolved_conflicts: 0
+unaddressed_invariants: []        # HIGH-severity only; 4 MEDIUM warnings are listed below
+medium_invariant_warnings: [INV-001, INV-002, INV-003, INV-004]
+source_cards:
+  - .dev/reflect/pre-issueSummary-20261226003905/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-issueSummary-20261226003905/reviewer-cards/reviewer-2-card.yaml
+merged_output_path: .dev/reflect/pre-issueSummary-20261226003905/adversarial/merged-card.md
+artifacts_dir: .dev/reflect/pre-issueSummary-20261226003905/adversarial/adversarial
+debate_skipped_similar: false
+merged_findings:
+  - id: F1
+    sources: ["reviewer-1:F1"]
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    claim: "Task 7 edits launch-prompt.md, which test_issue_protocol.py pins whole by sha256, yet requires that test to pass with no assertion changed; the check cannot pass."
+    refs: [REQ-1418004]
+    correction: "Task 7 refreshes the pinned digest at tests/skills/test_issue_protocol.py:2840 with a comment naming the previous digest (precedent at lines 2821-2839), adds that test file to its edits, and plan lines 22 and 161 state this one exception."
+    condition: "the new sentence stays outside the stage.md clause of the template (INV-004)"
+  - id: F2
+    sources: ["reviewer-1:F2"]
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    claim: "Task 3 edits CLAUDE.md line 155, inside a section pinned by sha256 in test_project_claude_md_absolute_rules.py (change needs the issue 769 owner's yes); the plan never mentions or runs that test."
+    refs: [REQ-1418002]
+    correction: "Line 155 already points to the guide, so the edit can simply be dropped."
+    condition: "once the line 155 edit is dropped, CLAUDE.md:155 still says 'Two exceptions, as in the guide' while the guide draft (plan line 65) adds a list headed 'Exceptions:'; either the guide draft avoids calling the new items exceptions, or line 155 needs the owner approval (INV-002)"
+  - id: F3
+    sources: ["reviewer-1:F3"]
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    claim: "CLAUDE.md is 61 bytes under its tested 18846-byte ceiling; Task 3's added text at lines 128 and 155 exceeds it, failing test_claude_md_does_not_grow."
+    refs: [REQ-1418002]
+    correction: "no pointer on line 128"
+    condition: "a byte budget (net growth of lines 128 plus 132 at most 61) and tests/core/test_project_claude_md_absolute_rules.py added to Task 3's check (INV-003)"
+  - id: F4
+    sources: ["reviewer-1:F4", "reviewer-2:F1"]
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    claim: "Task 2's acceptance excuses agreement errors only for files of Tasks 3 to 8, but two listed pointer files (worker contract, start-worker) are changed only by Task 9."
+    refs: [REQ-1418007]
+    correction: "change the permitted range at plan line 71 to Tasks 3 to 9"
+    condition: null
+  - id: F5
+    sources: ["reviewer-1:F5", "reviewer-2:F2"]
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    claim: "Task 2's trim removes the stop cases 'several worktrees' and 'worktree missing from orca worktree list', which no listed check covers, despite requiring that no rule be dropped."
+    refs: [REQ-1418001]
+    correction: "keep both stop cases and trim explanatory wording elsewhere in the section"
+    condition: "measured with wc -w, the section is 499 words, the plan as written lands at 497, keeping both cases gives 506, so 6 more words must be trimmed to stay at or under the tested 500 (INV-001)"
+  - id: F6
+    sources: ["reviewer-1:F6"]
+    severity: MINOR
+    blocking: false
+    category: contradiction
+    claim: "The new git and pr-submit examples use login-less issue-289-wtrule, which the guide allows only for digit-run logins, so the new warning would flag them."
+    refs: [REQ-1418002]
+    correction: null
+    condition: null
+  - id: F7
+    sources: ["reviewer-1:F7"]
+    severity: MINOR
+    blocking: false
+    category: missing-requirement
+    claim: "A login with a 2 to 4 digit run has no valid name for work with no issue: <login>/<words> and the login-less words form are both rejected."
+    refs: [REQ-1418001]
+    correction: null
+    condition: null
+  - id: F8
+    sources: ["reviewer-2:F3"]
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    claim: "Medium: The coverage matrix omits source.md:34's final verification work. Full tests are explicitly deferred outside the plan, but lint, formatting and final bounded-diff review have no corresponding task or explicit handoff."
+    refs: []
+    correction: null
+    condition: "CI runs lint and formatting (.github/workflows/test.yml:235-241); the final whole-diff review stays uncarried"

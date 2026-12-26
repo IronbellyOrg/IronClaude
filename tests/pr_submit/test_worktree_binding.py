@@ -45,6 +45,20 @@ def test_worktree_option_parses():
     assert parse_args(["--worktree", "/x"]).worktree == "/x"
 
 
+def test_head_binding_bullet_keeps_its_halt_and_holds_no_naming_note():
+    """Issue 1418: the naming warning is its own bullet; the binding is unchanged."""
+    skill = (
+        Path(__file__).resolve().parents[2]
+        / "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
+    ).read_text(encoding="utf-8")
+    bullet = next(
+        ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 head binding")
+    )
+    assert "pr_head_mismatch" in bullet and "pr_head_ok" in bullet
+    assert "Worktrees and branches" not in bullet
+    assert "branch-name note" not in bullet
+
+
 def _common_dir(repos: Repos, folder: Path) -> str:
     return repos.git(
         folder, "rev-parse", "--path-format=absolute", "--git-common-dir"

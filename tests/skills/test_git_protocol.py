@@ -309,6 +309,25 @@ def test_the_skill_files_name_the_bulky_evidence_refusal(path):
     assert "`bulky-evidence`" in _text(path)
 
 
+# --- the naming note of branch create (issue 1418) -----------------------------------------
+
+
+def test_branch_create_warns_on_a_naming_mismatch_and_never_refuses():
+    text = _text(REFS_DIR / "branch.md")
+    create = text.split("\n## create\n", 1)[1].split("\n## switch\n", 1)[0]
+    note = next(ln for ln in create.splitlines() if "Naming note" in ln)
+    assert "never a refusal" in note
+    assert "~/.claude/HOW-WE-WORK.md" in note and "Worktrees and branches" in note
+    assert "then continue with the create" in note
+    # after the existing-name refusal, before the create itself
+    assert create.index("the branch name already exists") < create.index(note)
+    assert create.index(note) < create.index("Run `git switch -c '<name>'`")
+    # the refusals and the name check keep their wording
+    assert "Refuse `protected-branch` when the name equals a name in" in create
+    assert 'Refuse in words, "the branch name already exists"' in create
+    assert "must pass `git check-ref-format --branch '<name>'` (exit 0)" in text
+
+
 # --- plugin mirror (FR-014) ------------------------------------------------------------
 
 

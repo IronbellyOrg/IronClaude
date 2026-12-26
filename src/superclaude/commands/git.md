@@ -80,8 +80,8 @@ The full behavioral specification is in `~/.claude/skills/sc-git-protocol/SKILL.
 /sc:git add src/app.py tests/test_app.py
 /sc:git commit src/app.py --message "fix: handle empty input"
 /sc:git commit --smart-commit
-/sc:git branch create feature/login
-/sc:git branch switch feature/login
+/sc:git branch create clayphi/issue-289-wtrule
+/sc:git branch switch clayphi/issue-289-wtrule
 /sc:git submodule status
 /sc:git submodule update libs/core --url libs/core=https://example.com/libs/core.git
 /sc:git submodule commit-pointer libs/core --smart-commit

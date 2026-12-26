@@ -59,6 +59,8 @@ Only when the owner says so in chat; there is no flag. If fixes were merged into
 3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq '.[] | select(.state == "open") | .number'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.
 4. Close the parent: `gh issue close <P> --repo <R> --reason "not planned"`.
 
+The bookmark `promote-<sha7>` is a temporary name and an exception to the work-branch form, listed under "Also allowed as named" in `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches".
+
 The next `check` decides what can run. After `tree_differs` the promotion pull request is already merged and these commands do not undo it: stop and tell the owner; the way out is a revert pull request into staging, which a person decides. After a release merge that was decided not to be tagged, command 1 is a no-op and the flow-back is the merge-back `release` already made.
 
 ## Flow-back

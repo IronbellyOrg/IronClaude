@@ -2323,6 +2323,22 @@ def test_no_file_names_the_set_run_command_and_the_wait_keeps_its_timeout():
     assert wait in _contract()
 
 
+def test_child_worktree_section_points_to_the_naming_rule():
+    # Issue 1418: a child keeps its generated name; a worker still creates no worktree.
+    text = _contract()
+    section = text.split("### Feature worktree and child worktrees", 1)[1]
+    section = section.split("\n## ", 1)[0].split("\n### ", 1)[0]
+    for needle in (
+        "~/.claude/HOW-WE-WORK.md",
+        "Worktrees and branches",
+        "Also allowed as named",
+        "a worker still creates no worktree (WC-13)",
+    ):
+        assert needle in section, needle
+    wc13 = next(line for line in text.splitlines() if "**WC-13." in line)
+    assert "never calls `worker-start`" in wc13 and "`worktree create --agent`" in wc13
+
+
 def test_the_change_watcher_is_named_in_both_files_by_its_wake_line():
     for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
         assert "`[SWEEP-CHANGE]`" in text

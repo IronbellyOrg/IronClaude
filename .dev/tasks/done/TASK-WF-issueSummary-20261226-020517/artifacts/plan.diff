@@ -1,0 +1,45 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261226-020029
++slug: TASK-WF-issueSummary-20261226-020517
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -62,7 +62,7 @@
+ 
+ Edit `src/superclaude/core/HOW-WE-WORK.md`, section "Worktrees and branches" (lines 410-418) only, then copy the whole file byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`.
+ 
+-Make exactly these six edits. The resulting section, measured at 498 words with the test's own count and with every old and new key phrase exactly once, is in `./artifacts/guide-section-draft.md`; use it as the text to reach.
++Make exactly these six edits. The resulting section, measured at 498 words with the test's own count and with every old and new key phrase exactly once, is in `.dev/tasks/archive/TASK-WF-issueSummary-20261226-012023/artifacts/guide-section-draft.md` (review finding N1); use it as the text to reach.
+ 
+ - Line 412: remove the sentence "A worktree is a second checkout on its own branch." (a definition, not a rule).
+ - Line 415: remove the last sentence "A removed worktree means a new one." ("while it still exists" and the first bullet already say it). The sentence before it stays whole, with all five named states: "Any other state (PR closed unmerged, no PR, several worktrees, a worktree missing from `orca worktree list`, anything unknown): stop and ask."
+@@ -122,7 +122,7 @@
+ 
+ Edit `src/superclaude/skills/sc-git-protocol/refs/branch.md`, `src/superclaude/commands/git.md` and `tests/skills/test_git_protocol.py`, then copy the two source files byte for byte to `plugins/superclaude/skills/sc-git-protocol/refs/branch.md` and `plugins/superclaude/commands/git.md`.
+ 
+-- `refs/branch.md`, section "## create": add one step after the existing-name refusal and before `git switch -c` (renumber the later steps): a naming note that is a warning and never a refusal. When the host project states its own branch naming rule (its `CLAUDE.md` or contributing guide), compare the name with that rule; when it states none, compare it with `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches" (plugin installs: `refs/HOW-WE-WORK.md` of the sc-recommend skill). On a mismatch print one line that says which rule the name breaks, then continue with the create: do not refuse, rename or ask because of the name. The three shared checks (lines 7-9) and the two refusals of the create section (protected name, existing name) keep their wording.
++- `refs/branch.md`, section "## create": add one step after the existing-name refusal and before `git switch -c` (renumber the later steps): a naming note that is a warning and never a refusal. When the host project states its own branch naming rule (its `CLAUDE.md` or contributing guide), compare the name with that rule; when it states none, compare it with `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches" (plugin installs: `refs/HOW-WE-WORK.md` of the sc-recommend skill). On a mismatch print one line that says which rule the name breaks, then continue with the create: do not refuse, rename or ask because of the name. A branch that the host project's `.github/branch-roles.conf` names for a role (development, staging, release) gets no note; with no roles file, no name is skipped (review finding F2). The three shared checks (lines 7-9) and the two refusals of the create section (protected name, existing name) keep their wording.
+ - `commands/git.md` lines 83-84: the two examples use a name of the rule's full form, `clayphi/issue-289-wtrule` (the guide's own example, which the checker accepts), in place of `feature/login`.
+ - `tests/skills/test_git_protocol.py`: add one test that reads `refs/branch.md` and asserts that the create section holds the warning step with the words `never a refusal` and the pointer, that the step comes after the existing-name refusal and before the `git switch -c` step, and that the sentences of the protected-name refusal, the existing-name refusal and the `git check-ref-format` name check are still present.
+ 
+@@ -141,13 +141,13 @@
+ 
+ Edit `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, `src/superclaude/commands/pr-submit.md` and two test files under `tests/pr_submit/`.
+ 
+-- `SKILL.md`: add one bullet to the Wave 0 list, placed right after the "Wave 0 (all ordinals)" bullet (line 346) and before the plan gate bullet, named "Wave 0 branch-name note (every ordinal, before the PR is opened or attached)". It must not sit in the head binding bullet (line 350), because that bullet is skipped at `--monitor 0`. The name it reads is the `--head` value, or with `--pr <N>` the PR's head branch, or with neither the branch of the checkout (`git branch --show-current`, read in `$WT` under `--worktree`). The text of the note is the same as in Task 5: the host project's own rule first, else `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches" (plugin installs: `refs/HOW-WE-WORK.md` of the sc-recommend skill); on a mismatch print one line and continue; never a refusal, never a rename, never a question, and no change to the head binding, the plan gate or any HALT.
++- `SKILL.md`: add one bullet to the Wave 0 list, placed right after the "Wave 0 (all ordinals)" bullet (line 346) and before the plan gate bullet, named "Wave 0 branch-name note (every ordinal, before the PR is opened or attached)". It must not sit in the head binding bullet (line 350), because that bullet is skipped at `--monitor 0`. The name it reads is the `--head` value, or else, also with `--pr <N>`, the branch of the checkout (`$WT` under `--worktree`); the new skill text holds no `gh pr`, `gh api` or git write command text, because `tests/skills/test_worker_contract.py` fails on such a line that has no row in its table (review finding F1). The text of the note is the same as in Task 5: the host project's own rule first, else `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches" (plugin installs: `refs/HOW-WE-WORK.md` of the sc-recommend skill); on a mismatch print one line and continue; never a refusal, never a rename, never a question, and no change to the head binding, the plan gate or any HALT.
+ - `commands/pr-submit.md` lines 35-38: the four examples use `--head clayphi/issue-289-wtrule` in place of `--head feature/x`, keeping the trailing comments aligned with each other and with line 39.
+ - Tests: add one test to `tests/pr_submit/test_pre_pr_checks.py` that reads the skill file and asserts that the note exists once, carries `every ordinal`, `never a refusal` and the pointer, and stands before the head binding bullet; and one assertion in `tests/pr_submit/test_worktree_binding.py` that the head binding bullet still holds `pr_head_mismatch` and `pr_head_ok` and does not hold the naming note.
+ 
+ Acceptance criteria:
+ - `/sc:pr-submit` instructions warn on a naming mismatch at `--monitor 0` as well as at levels 1 to 3, and say in words that the run continues; the head binding bullet, its HALT reason `pr_head_mismatch` and every other STOP or HALT of the skill are unchanged.
+-- `uv run pytest tests/pr_submit/test_pre_pr_checks.py tests/pr_submit/test_worktree_binding.py tests/pr_submit/test_static_grep.py -q` passes, including the new checks.
++- `uv run pytest tests/pr_submit/test_pre_pr_checks.py tests/pr_submit/test_worktree_binding.py tests/pr_submit/test_static_grep.py tests/skills/test_worker_contract.py -q` passes (the last file per review finding F1), including the new checks.
+ - `src/superclaude/commands/pr-submit.md` holds no `feature/x`; `SKILL.md` holds no `src/superclaude` path that this task added.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:346
+ 

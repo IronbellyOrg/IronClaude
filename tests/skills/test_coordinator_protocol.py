@@ -799,6 +799,20 @@ def test_a_worker_start_row_run_by_a_worker_fails_the_deny_list(copy: Path) -> N
         check_orca_commands(copy)
 
 
+def test_start_worker_ref_points_to_the_naming_rule_and_stays_scaffolding() -> None:
+    # Issue 1418: the ref names the rule and repeats none of it.
+    lines = (SKILL_DIR / "refs" / "start-worker.md").read_text("utf-8").splitlines()
+    body = [line for line in lines[1:] if line.strip()]
+    assert body[0].startswith("Scaffolding: this file is a placeholder.")
+    text = "\n".join(lines)
+    for needle in (
+        "~/.claude/HOW-WE-WORK.md",
+        "Worktrees and branches",
+        "Also allowed as named",
+    ):
+        assert needle in text, needle
+
+
 def test_the_coordinators_own_worker_start_passes_the_deny_list() -> None:
     check_orca_deny(SKILL_DIR)
     found = {(rel, words) for rel, words, _line in _orca_commands(SKILL_DIR)}

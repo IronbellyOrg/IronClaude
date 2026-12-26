@@ -1,0 +1,13 @@
+# Blind calibration of t1-card.md by the confidence-calibrator agent (model observed: claude-sonnet-5-6; card was its only input).
+citation_grounding: 0.90
+coverage_completeness: 0.90
+deviation_classification_clarity: 0.50
+risk_surface_coverage: 0.85
+recommendation_actionability: 0.70
+C: 0.77
+reasons:
+  - "Citation grounding: nearly every claim names a file and line (not checked against the files by the calibrator), but a few, such as the 498-word count and the two identical RULES.md files, give no line."
+  - "Coverage completeness: all 8 stated requirements and all 9 tasks are accounted for, but the 11 inferred requirements appear mostly as ID numbers without their content."
+  - "Deviation clarity: the five findings are distinct, but apart from 'form only' on the first they carry no severity grade, and there is no overall pass or fail."
+  - "Risk surface coverage: it raises concrete risks and lists what it did not check, but does not plainly say whether any test was run."
+  - "Recommendation actionability: three findings get a file, change and check, but the unclear test result (third finding) gets none, and the checks for the second and fourth findings could pass even if the change were missed."
