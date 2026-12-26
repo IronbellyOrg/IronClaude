@@ -1,0 +1,8 @@
+2026-12-25T04:35:30Z
+$ gh pr view 1761 --repo IronbellyOrg/IronClaude --json number,state,mergedAt,closedAt,headRefName
+{"closedAt":"2026-12-25T04:29:43Z","headRefName":"ironbelly/issue-1685","mergedAt":null,"number":1761,"state":"CLOSED"}
+$ gh pr list --repo IronbellyOrg/IronClaude --head ironbelly/issue-1685 --state all --json number,state,mergedAt,title
+[{"mergedAt":null,"number":1761,"state":"CLOSED","title":"feat(asks): let Decide answer the questions of this coordinator's workers"}]
+$ gh pr list --repo IronbellyOrg/IronClaude --search 1685 --state all --json number,state,mergedAt,headRefName --limit 10
+[{"headRefName":"ironbelly/issue-1685-b","mergedAt":null,"number":1794,"state":"OPEN"},{"headRefName":"ironbelly/issue-1700","mergedAt":"2026-12-24T23:44:58Z","number":1753,"state":"MERGED"},{"headRefName":"ironbelly/issue-1685","mergedAt":null,"number":1761,"state":"CLOSED"}]
+Result: pull request 1761 is closed and not merged; its replacement 1794 is open and not merged. Reported ready to the coordinator with question msg_1095f27441da at 2026-12-25T04:36Z; no merge of origin/integration, no commit; the executor waits for the answer.

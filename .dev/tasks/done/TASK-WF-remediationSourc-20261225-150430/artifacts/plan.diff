@@ -1,0 +1,65 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261225-145836
++slug: TASK-WF-remediationSourc-20261225-150430
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -79,7 +79,7 @@
+ 
+ Change only `tests/hooks/test_require_orca_worktree_agent.py`. The script under test is `src/superclaude/hooks/scripts/require-orca-worktree-agent.sh`; do not change it here. The file holds the dictionaries `BLOCKED` and `ALLOWED`, the constant `BLOCK_MESSAGE`, and the tests `test_blocked` and `test_allowed`.
+ 
+-Add a second pair of dictionaries for the name `orca-ide` and parametrised tests over them, built by swapping the program word of the existing `BLOCKED` rows (every row whose command word is the literal `orca`, bare or at the end of a path; the rows whose command word is a `$` substitution or variable are not swapped). The draft `.dev/issues/1853/task1-1816-tests.patch` may be read for its `BLOCKED_IDE` and `ALLOWED_IDE` lists; its rewrite of `BLOCK_MESSAGE` is dropped.
++Add a second pair of dictionaries for the name `orca-ide` and parametrised tests over them, built by swapping the program word of the existing `BLOCKED` rows (every row whose command word is the literal `orca`, bare or at the end of a path; the rows whose command word is a `$` substitution or variable are not swapped). (M3) Each swapped row is run in both forms, bare `orca-ide` and `/opt/Orca/resources/bin/orca-ide`, under distinct dictionary keys. The draft `.dev/issues/1853/task1-1816-tests.patch` may be read for its `BLOCKED_IDE` and `ALLOWED_IDE` lists; its rewrite of `BLOCK_MESSAGE` is dropped.
+ 
+ Rows that must fail today and pass after Task 5 (exit code 2 and the unchanged `BLOCK_MESSAGE` expected):
+ 
+@@ -91,7 +91,7 @@
+ Rows that are allowed today and must stay allowed: `orca-ide worktree create --name x --agent claude --prompt t`, `orca-ide status`, `orca-idex worktree create --name x`, `cat notes/orca-ide.md`.
+ 
+ Acceptance criteria:
+-- `BLOCK_MESSAGE` and every existing row and test of the file are unchanged; the new blocked rows assert exit code 2, empty output and exactly `BLOCK_MESSAGE` on the error stream.
++- `BLOCK_MESSAGE` and every existing row and test of the file are unchanged; the new blocked rows assert exit code 2, empty output and exactly `BLOCK_MESSAGE` on the error stream. Every swapped `BLOCKED` row is present in both the bare and the path form (M3).
+ - `uv run pytest tests/hooks/test_require_orca_worktree_agent.py` was run against the unchanged script and its output is saved as `./artifacts/t2-fail-first.log`. In that run the "must fail today" rows fail and all other rows pass.
+ - No row from the "not pinned" list of the Constraints is asserted.
+ - `git diff --name-only` for this task lists only this test file and files under `./artifacts/`.
+@@ -159,7 +159,7 @@
+ 
+ ## Task 6: Move the claim-time version check to 7
+ 
+-Depends on: Task 4
++Depends on: Task 4, Task 5
+ 
+ Covers: REQ-1853005, REQ-1853009
+ 
+@@ -167,7 +167,7 @@
+ 
+ Acceptance criteria:
+ - `git diff` of `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py` shows one changed line.
+-- `uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py` passes; output saved as `./artifacts/t6-four-files.log`. This is the four-file run the issue asks for; the before-fix failures are the three fail-first logs of Tasks 1 to 3.
++- `uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py` passes; output saved as `./artifacts/t6-four-files.log`. This is the four-file run the issue asks for; the before-fix failures are the three fail-first logs of Tasks 1 to 3. The worktree guard tests in this run need Task 5 (M4).
+ - In that run the claim check accepts an installed guard at version 7 and refuses one at version 6 as stale with the hint `superclaude install --force` (the case Task 3 added).
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1170
+ 
+@@ -181,7 +181,7 @@
+ 
+ Documents. In each file below, the sentence or table row that states the launch guard version is updated to version 7 and says what version 7 adds (both guards see the program name `orca-ide`). Sentences about the pre-push hook version stay.
+ 
+-- `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` line 230. In the same file the two rows that record the defect (near lines 1696 and 2044) are updated to say that `orca-ide` is now seen by both guards (issue 1853) and that `orca-dev` and `orca.cmd` are still not seen. Dated probe tables and the older row at line 208 are history and stay.
++- `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` line 230. In the same file the two rows that record the defect (near lines 1696 and 2044), and the current-state statements near lines 84, 1494 (heading and statement), 1698, 2021 and 2033 (M5), are updated to say that `orca-ide` is now seen by both guards (issue 1853) and that `orca-dev` and `orca.cmd` are still not seen. Dated probe tables and results and the older row at line 208 are history and stay.
+ - `docs/developer-guide/branch-protection.md` line 133.
+ - `docs/developer-guide/release-pipeline.md` line 56.
+ - `docs/user-guide/freshness-hooks.md` line 62.
+@@ -193,7 +193,7 @@
+ Whole-repository checks, run after the document edits: `make sync-dev`, then `make verify-sync`, `make lint` and `make test`, each output saved under `./artifacts/` (`t7-verify-sync.log`, `t7-lint.log`, `t7-test.log`).
+ 
+ Acceptance criteria:
+-- The four documents state version 7 and what it adds; the two defect rows name `orca-ide` as seen and `orca-dev` and `orca.cmd` as still unseen; no sentence about the pre-push hook changed.
++- The four documents state version 7 and what it adds; the two defect rows and the statements listed with them (M5) name `orca-ide` as seen and `orca-dev` and `orca.cmd` as still unseen; no sentence about the pre-push hook changed.
+ - `./artifacts/t7-version-hits.md` accounts for every hit of the search, and no file outside the Files list of `./source.md` changed without an entry there.
+ - `./artifacts/pr-notes.md` holds the reinstall notice with the exact command `superclaude install --force`, the owner's sentence copied character for character from `./source.md`, the coordinator's reading labelled as the coordinator's, the pointer to the diagnosis report, and the hardening verdict.
+ - `make verify-sync` and `make lint` pass and `make test` passes; a test that fails for a reason unrelated to this change is recorded in `./artifacts/t7-test.log` with evidence that it fails the same way on the base commit. No new lint or type error is introduced.

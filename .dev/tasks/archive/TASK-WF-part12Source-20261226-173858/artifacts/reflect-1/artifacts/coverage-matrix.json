@@ -1,0 +1,389 @@
+{
+ "summary": {
+  "parsed_ids": [],
+  "parsed_count": 0,
+  "inferred_count": 29,
+  "total_tasks": 3,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.8276,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-005",
+   "INF-024",
+   "INF-027",
+   "INF-028",
+   "INF-029"
+  ],
+  "S_dev_density": 0.1724,
+  "coverage_degraded": "parsed-sparse"
+ },
+ "rows": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:16",
+   "quote": "In `src/superclaude/cli/install_mcp.py`, the \"Re-registering\" line and the \"[DRY RUN] Would re-register\" line print the older registration through one small masking helper, so that no value that could be a key from the older registration's command, arguments or headers is printed.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.77,
+   "constraints_ratio": 0.46
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:18",
+   "quote": "- The program name and the package with its version (for example `npx -y tavily-mcp@0.2.22`) MUST stay readable.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.14
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:19",
+   "quote": "- A value after a key-like name MUST be masked: `NAME=value` where NAME contains KEY, TOKEN, SECRET, PASSWORD, PASSWD, AUTH or BEARER in any letter case; the argument that follows a flag with such a name (for example `--api-key value`); a header value (the `name:` stays, the value is masked); and the user part and the query values of an address.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.93,
+   "constraints_ratio": 0.27
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:20",
+   "quote": "- A reference of the form `${NAME}` is not a key and MUST stay readable.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.17
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:21",
+   "quote": "- The new registration text (`expected_command`) comes from the installer's own table and is printed as today.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.55,
+   "constraints_ratio": 0.18
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:22",
+   "quote": "- The comparison that decides \"up to date\" keeps using the unmasked text; only the printed text is masked.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.91,
+   "constraints_ratio": 0.27
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:25",
+   "quote": "- A new test in `tests/cli/test_mcp_honest_results.py` registers an older stdio entry whose arguments hold a made-up 40-character value after a key-like name; neither a real run nor a dry run prints that value, and both still print the program name and the package with its version. The test MUST fail before the change.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.89,
+   "constraints_ratio": 0.42
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:26",
+   "quote": "- The same holds for an older http entry whose header holds a made-up 40-character value: the value is not printed, the address and the header name are.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.33
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:27",
+   "quote": "- A `${NAME}` reference in an older entry is printed unchanged.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.0
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:28",
+   "quote": "- Made-up values only; no real key in any test, command line or record.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.64,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:32",
+   "quote": "`check_binary_available` MUST return False, and start no program, for a name that is not a string or has any character outside letters, digits, `_`, `.` and `-`, in the same way as the server name check of commit 3409b7b73 (reuse that pattern; do not write a second one).",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.67,
+   "constraints_ratio": 0.12
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:35",
+   "quote": "- A new test calls `check_binary_available` with `a&b`, `a|b`, `%X%`, a name with a space, a name with a quote and the empty name; each returns False and the stand-in runner is never called. The test MUST fail before the change.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.95,
+   "constraints_ratio": 0.4
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:36",
+   "quote": "- A test shows that every program name the installer itself passes still gets through: `npx`, `npm`, and the `binary` of every `requires_global_binary` entry of `MCP_SERVERS` (today `auggie`).",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.79,
+   "constraints_ratio": 0.21
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:37",
+   "quote": "- `grep -n \"shell=True\" src/superclaude/cli/install_mcp.py` still prints nothing.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.92,
+   "constraints_ratio": 0.67
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:41",
+   "quote": "In `CHANGELOG.md`, in the unreleased entry of part 05 (heading \"### Changed: the MCP installer reports the gateway and installed servers honestly, ... (issue 1766, part 05)\"), add the lines that entry lacks:",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.95,
+   "constraints_ratio": 0.25
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:43",
+   "quote": "- on Windows the hint for a missing variable names the `cmd.exe` and PowerShell forms, not `export`;",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.1
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:44",
+   "quote": "- a server name with any character outside letters, digits, `_`, `.` and `-` is never put into a command and counts as not registered;",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.31
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:45",
+   "quote": "- a dry run with the variable unset reports only what a real run would do;",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.88,
+   "constraints_ratio": 0.38
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:46",
+   "quote": "- (part 12) the re-register line no longer prints a value that could be a key from the older registration;",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.82,
+   "constraints_ratio": 0.45
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:47",
+   "quote": "- (part 12) a program name with any character outside letters, digits, `_`, `.` and `-` is not run and counts as not available.",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.38
+  },
+  {
+   "requirement_id": "INF-021",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:49",
+   "quote": "AC: the five lines are in that entry; no other entry changes.",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.83,
+   "constraints_ratio": 0.0
+  },
+  {
+   "requirement_id": "INF-022",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:53",
+   "quote": "AC: `uv run pytest tests/cli -k \"mcp or gateway or codegraph\" -q` passes, run with a temporary HOME; `make lint` and `make verify-sync` pass.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.95,
+   "constraints_ratio": 0.37
+  },
+  {
+   "requirement_id": "INF-023",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:57",
+   "quote": "- Tests fail first: each new test is written and seen failing before the code change.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.92,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-024",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:58",
+   "quote": "- Every test fakes every outside program (the stand-in `_run_command`); nothing is installed on this machine; `superclaude install`, `update`, `install --list`, `doctor` and `superclaude mcp` are never run by hand; never the real home folder.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.55,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-025",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:59",
+   "quote": "- No key or token value in any command line, log line, test fixture or record; made-up values only.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.64,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-026",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:60",
+   "quote": "- No `shell=True`.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 1.0,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-027",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:61",
+   "quote": "- The full test run is not part of this plan: it is run only after the coordinator says so.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.44,
+   "constraints_ratio": 0.78
+  },
+  {
+   "requirement_id": "INF-028",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:65",
+   "quote": "The hint that says where to get a key; the two old test documents under `docs/testing/`; the repeated gateway health address; rewriting an up-to-date registration that holds an old typed key; a change to `_run_command`; a change to `src/superclaude/cli/recommend/plugin_eval.py` (it is covered by the check inside `check_binary_available`).",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.45,
+   "constraints_ratio": 0.88
+  },
+  {
+   "requirement_id": "INF-029",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/source.md:69",
+   "quote": "No new option, no new file under `src/`, no GitHub issue, no merge.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.43,
+   "constraints_ratio": 1.0
+  }
+ ]
+}

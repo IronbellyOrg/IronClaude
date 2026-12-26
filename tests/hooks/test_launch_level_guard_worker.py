@@ -17,6 +17,7 @@ from superclaude.cli.issue_pipeline import approval_record, brief, release
 from tests.hooks.test_launch_level_guard import (
     LEVEL_FILES,
     NONCE,
+    ORCA_IDE_NAMES,
     SID,
     _assert_bound,
     _assert_decision,
@@ -26,6 +27,7 @@ from tests.hooks.test_launch_level_guard import (
     _pending,
     _prompt,
     _run,
+    _second_name_rows,
     _skill,
     _store,
 )
@@ -94,6 +96,8 @@ def test_the_address_check_ends_well_inside_the_hook_time_limit(tmp_path):
         "git push origin x; " + "orca -x " * 4000,
         "git push origin x; " + "orca status " * 5000,
         "git push origin x; " + "orca worktree list " * 3000,
+        # issue 1853: the second program name, under the guard's 65,536-byte cutoff
+        "git push origin x; " + "orca-ide status " * 3000,
     ],
 )
 def test_a_command_with_very_many_orca_words_is_blocked_inside_the_time_limit(
@@ -691,3 +695,114 @@ def test_a_bound_worker_may_still_run_the_read_only_plan_gate(tmp_path):
         "remediate.py gate --root . --issue 9"
     )
     assert _allowed(_run(_bash(gate), tmp_path))
+
+
+# --- the second program name orca-ide (issue 1853) ------------------------------
+# The guard refuses under ``orca-ide`` (bare or at the end of a path) what it
+# refuses under ``orca``. A send or ask under ``orca-ide`` whose quoted message
+# holds the words of a send or ask under ``orca`` stays refused.
+
+IDE_PATH = ORCA_IDE_NAMES[1]
+IDE_SEND = "orca-ide orchestration send --from term_1 --type heartbeat --subject alive"
+ORCA_SEND = "orca orchestration send --from term_1 --type heartbeat --subject alive"
+
+
+def _rows_of(test) -> list[str]:
+    """The parametrised commands of an existing test, read from its marks."""
+    marks = [m for m in test.pytestmark if m.name == "parametrize"]
+    return [row for mark in marks for row in mark.args[1]]
+
+
+@pytest.mark.parametrize(
+    "command",
+    _second_name_rows(
+        _rows_of(test_every_other_orca_word_stays_blocked_for_a_bound_worker)
+        + _rows_of(test_a_bound_worker_cannot_address_another_worker_or_a_group)
+    ),
+)
+def test_second_name_rows_of_the_refuse_lists_are_refused(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
+    )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "orca-ide agent launch",
+        IDE_PATH + " agent launch",
+        "orca-ide terminal send --text hi",
+        "orca-ide orchestration worker-start --spec x",
+        IDE_SEND + " --to dispatch:x",
+    ],
+)
+def test_second_name_launch_and_address_forms_are_refused(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
+    )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'orca-ide orchestration send --body "orca orchestration send"',
+        "orca-ide orchestration send --body 'orca orchestration ask'",
+        'orca-ide orchestration ask --question "orca orchestration ask"',
+        'orca-ide orchestration send --body "orca orchestration send"'
+        ' --subject "orca-ide orchestration send"',
+        ORCA_SEND + "; " + IDE_SEND,
+        IDE_SEND + "; " + ORCA_SEND,
+    ],
+)
+def test_second_name_forms_refused_before_the_name_was_seen_stay_refused(
+    tmp_path, command
+):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
+    )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        IDE_SEND,
+        "orca-ide orchestration ask --from term_1 --question plan-ready",
+        ORCA_SEND + ' --body "use orca-ide orchestration send"',
+        IDE_SEND + ' --body "use orca-ide orchestration send"',
+        'orca orchestration send --body "orca orchestration send"',
+        "orca-ide status",
+        # not the Orca program
+        "orca-idex agent launch",
+        "cat notes/orca-ide.md",
+    ],
+)
+def test_second_name_allowed_forms_and_lookalikes_stay_allowed(tmp_path, command):
+    _bind_worker(tmp_path)
+    assert _allowed(_run(_bash(command), tmp_path))
+
+
+def test_a_send_whose_quoted_text_holds_the_first_names_send_words(tmp_path):
+    """Under ``orca`` the send is allowed; under ``orca-ide`` it is refused.
+
+    Both commands are written out, because the name helper would also rewrite the
+    quoted text.
+    """
+    _bind_worker(tmp_path)
+    assert _allowed(
+        _run(
+            _bash('orca orchestration send --body "orca orchestration send"'), tmp_path
+        )
+    )
+    _assert_decision(
+        _run(
+            _bash('orca-ide orchestration send --body "orca orchestration send"'),
+            tmp_path,
+        ),
+        tmp_path,
+        "LL-ESCAPE",
+        "W",
+        text=True,
+    )

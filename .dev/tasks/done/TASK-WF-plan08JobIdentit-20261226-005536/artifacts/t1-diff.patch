@@ -1,0 +1,239 @@
+diff --git a/tests/hooks/test_launch_job_identity.py b/tests/hooks/test_launch_job_identity.py
+index e29015872..1ecae52d5 100644
+--- a/tests/hooks/test_launch_job_identity.py
++++ b/tests/hooks/test_launch_job_identity.py
+@@ -1590,3 +1590,234 @@ def test_live_probe_redaction_keeps_only_selector_identity(tmp_path):
+     probe.append(log, {"selector_results": filtered})
+     assert canary not in log.read_text()
+     assert log.stat().st_mode & 0o777 == 0o600
++
++
++# Issue 1775, part 08: the hook front reads its input once, and a session with
++# no launch record ends before uv is started. Every stand-in for uv is a file in
++# the test's temporary folder; no test here touches the real home folder.
++
++_P08_READ_CAP = (1 << 20) + 1  # the number of bytes the Python code reads
++
++
++def _p08_uv_stand_in(job, tmp_path, kind):
++    """Put a stand-in for uv first on the program search path of job.env."""
++    folder = tmp_path / f"uv-{kind}"
++    folder.mkdir()
++    if kind == "marker":
++        body = f"from pathlib import Path\nPath({str(folder / 'called')!r}).touch()\n"
++    else:
++        body = (
++            "import sys\n"
++            "from pathlib import Path\n"
++            f"folder = Path({str(folder)!r})\n"
++            "(folder / 'stdin').write_bytes(sys.stdin.buffer.read())\n"
++            "(folder / 'args').write_text('\\0'.join(sys.argv[1:]))\n"
++            "with (folder / 'calls').open('a') as calls:\n"
++            "    calls.write('call\\n')\n"
++            "sys.stdout.write('stand-in out\\n')\n"
++            "sys.exit(7)\n"
++        )
++    stand_in = folder / "uv"
++    stand_in.write_text(f"#!{sys.executable}\n{body}")
++    stand_in.chmod(0o755)
++    job.env["PATH"] = f"{folder}{os.pathsep}{job.env['PATH']}"
++    return folder
++
++
++def _p08_run(job, raw, *args):
++    return subprocess.run(
++        ["/bin/bash", str(SCRIPT), *args],
++        input=raw,
++        env=job.env,
++        capture_output=True,
++        timeout=60,
++    )
++
++
++def _p08_python_alone(job, raw):
++    source = SCRIPT.read_text().split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
++    return subprocess.run(
++        ["uv", "run", "--no-project", "python", "-I", "-c", source, str(SCRIPT)],
++        input=raw,
++        env=job.env,
++        capture_output=True,
++        timeout=60,
++    )
++
++
++def _p08_event(*args, **fields):
++    return json.dumps(hook_event(*args, **fields)).encode()
++
++
++def _p08_dangling(job):
++    (job.root / "sessions/dangling").symlink_to(job.home / "nowhere")
++    return _p08_event(sid="dangling")
++
++
++def _p08_first_unbound_then_old(job):
++    return b'{"session_id": "unbound", ' + _p08_event()[1:]
++
++
++def _p08_first_old_then_unbound(job):
++    return _p08_event()[:-1] + b', "session_id": "unbound"}'
++
++
++def _p08_record_as(change):
++    def build(job):
++        record = job.root / "sessions/old"
++        if change == "folder":
++            record.unlink()
++            record.mkdir()
++        elif change == "empty":
++            record.write_text("")
++        else:
++            record.chmod(0)
++        return _p08_event()
++
++    return build
++
++
++_P08_BYTE_CASES = {
++    "no-line-break": lambda job: _p08_event(),
++    "one-line-break": lambda job: _p08_event() + b"\n",
++    "two-line-breaks": lambda job: _p08_event() + b"\n\n",
++    "dangling-link-record": _p08_dangling,
++    "dot-dot-id": lambda job: _p08_event(sid="../old"),
++    "open-brace": lambda job: b"{",
++    "nul-then-more-text": lambda job: _p08_event() + b"\0more",
++    "nul-and-line-break-in-command": lambda job: _p08_event("aMARKb").replace(
++        b"MARK", b"\0\n"
++    ),
++    "not-utf-8": lambda job: b'{"session_id":"old","x":"\xff\xfe"}',
++    "two-documents": lambda job: _p08_event() + b" " + _p08_event(),
++    "session-id-unbound-then-old": _p08_first_unbound_then_old,
++    "session-id-old-then-unbound": _p08_first_old_then_unbound,
++    "escaped-key-after-plain-key": lambda job: (
++        _p08_event(sid="unbound")[:-1] + b', "session\\u005fid": "old"}'
++    ),
++    "unbound-with-escape-in-command": lambda job: _p08_event(
++        "echo MARK", sid="unbound"
++    ).replace(b"MARK", b"\\u0041"),
++    "bound-over-64-kib": lambda job: _p08_event(padding="x" * 66000),
++}
++
++_P08_SAME_RESULT_CASES = dict(
++    _P08_BYTE_CASES,
++    **{
++        "utf-8-byte-order-mark": lambda job: b"\xef\xbb\xbf" + _p08_event(),
++        "utf-16": lambda job: json.dumps(hook_event()).encode("utf-16"),
++        "unbound-ordinary": lambda job: _p08_event(sid="ordinary"),
++        "escaped-value": lambda job: _p08_event(sid="MARK").replace(
++            b'"MARK"', b'"\\u006fld"'
++        ),
++        "tool-monitor": lambda job: _p08_event(tool_name="Monitor"),
++        "one-mib-plus-one-space": lambda job: b" " * _P08_READ_CAP,
++        "record-is-a-folder": _p08_record_as("folder"),
++        "record-is-empty": _p08_record_as("empty"),
++        "record-mode-000": _p08_record_as("mode-000"),
++    },
++)
++
++
++@pytest.mark.parametrize("args", [(), ("hook",)], ids=["no-argument", "hook"])
++def test_p08_session_without_record_ends_before_uv_is_started(job, tmp_path, args):
++    folder = _p08_uv_stand_in(job, tmp_path, "marker")
++    before = set(job.root.rglob("*"))
++    result = _p08_run(job, _p08_event(sid="ordinary"), *args)
++    assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
++    assert not (folder / "called").exists()
++    assert set(job.root.rglob("*")) == before
++
++
++def test_p08_hook_input_is_read_up_to_the_python_read_limit(job, tmp_path):
++    folder = _p08_uv_stand_in(job, tmp_path, "record")
++    size = (1 << 20) + 5000
++    raw = _p08_event(padding="x" * (size - len(_p08_event(padding=""))))
++    assert len(raw) == size
++    result = _p08_run(job, raw)
++    assert result.returncode == 7
++    assert (folder / "stdin").read_bytes() == raw[:_P08_READ_CAP]
++
++
++@pytest.mark.parametrize("case", sorted(_P08_BYTE_CASES))
++def test_p08_hook_bytes_reach_python_unchanged(job, tmp_path, case):
++    raw = _P08_BYTE_CASES[case](job)
++    folder = _p08_uv_stand_in(job, tmp_path, "record")
++    result = _p08_run(job, raw)
++    assert (result.returncode, result.stdout) == (7, b"stand-in out\n")
++    assert (folder / "calls").read_text() == "call\n"
++    assert (folder / "stdin").read_bytes() == raw
++
++
++def test_p08_without_jq_an_unbound_event_still_reaches_python(job, tmp_path):
++    folder = _p08_uv_stand_in(job, tmp_path, "record")
++    job.env["PATH"] = str(folder)
++    raw = _p08_event(sid="ordinary")
++    result = _p08_run(job, raw)
++    assert (result.returncode, result.stdout) == (7, b"stand-in out\n")
++    assert (folder / "stdin").read_bytes() == raw
++
++
++@pytest.mark.parametrize("record", ["bound", "dangling-link"])
++def test_p08_a_record_or_a_broken_link_still_starts_uv(job, tmp_path, record):
++    raw = _p08_event() if record == "bound" else _p08_dangling(job)
++    folder = _p08_uv_stand_in(job, tmp_path, "marker")
++    result = _p08_run(job, raw)
++    assert result.returncode == 0
++    assert (folder / "called").exists()
++
++
++@pytest.mark.parametrize("case", sorted(_P08_SAME_RESULT_CASES))
++def test_p08_hook_gives_the_same_result_as_the_python_text_alone(job, case):
++    raw = _P08_SAME_RESULT_CASES[case](job)
++    before = set(job.root.rglob("*"))
++    alone = _p08_python_alone(job, raw)
++    result = _p08_run(job, raw)
++    assert (result.returncode, result.stdout, result.stderr) == (
++        alone.returncode,
++        alone.stdout,
++        alone.stderr,
++    )
++    assert set(job.root.rglob("*")) == before
++
++
++def test_p08_session_id_written_twice_keeps_its_fixed_results(job):
++    result = _p08_run(job, _p08_first_unbound_then_old(job))
++    assert (result.returncode, result.stdout, result.stderr) == (
++        2,
++        b"",
++        b"launch job: governed Bash call cannot be wrapped safely\n",
++    )
++    result = _p08_run(job, _p08_first_old_then_unbound(job))
++    assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
++
++
++def test_p08_a_direct_mode_reads_nothing_early(job, tmp_path):
++    folder = _p08_uv_stand_in(job, tmp_path, "record")
++    result = _p08_run(job, b"keep", "identify")
++    assert result.returncode == 7
++    assert (folder / "stdin").read_bytes() == b"keep"
++    assert (folder / "args").read_text().split("\0")[-1] == "identify"
++
++
++def test_p08_missing_uv_with_a_nul_byte_stays_silent(job, tmp_path):
++    jq_only_path(job, tmp_path)
++    result = _p08_run(job, _p08_event() + b"\0more")
++    assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
++    assert not (job.root / "requests").exists()
++
++
++def test_p08_missing_uv_over_the_read_limit_still_blocks(job, tmp_path):
++    jq_only_path(job, tmp_path)
++    length = (1 << 20) + 5000
++    raw = _p08_event("x" * length)
++    start = raw.index(b'"command": "') + len(b'"command": "')
++    assert len(raw) > _P08_READ_CAP
++    assert start < _P08_READ_CAP <= start + length  # byte 1048577 is in the command
++    result = _p08_run(job, raw)
++    assert (result.returncode, result.stdout, result.stderr) == (
++        2,
++        b"",
++        b"launch job: UV is required for this invocation\n",
++    )
++    assert not (job.root / "requests").exists()

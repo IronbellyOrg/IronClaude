@@ -1,0 +1,2 @@
+e456b8df01a67fe8b3051e2a0b89d94b590d5262
+A1 r1-1 F1.1 minor ./artifacts/t2-green.log:9 ac=T2.AC3 chk=n,n,n,n The evidence log replaces the full hook installer test file with its one guard-reading test (tests/cli/test_install_hooks.py:970, selected with -k) because the launch guard of the session refuses a command that names the file. That one dependent passes, so the AC outcome holds; the rest of the file runs in the full test run before the commit.

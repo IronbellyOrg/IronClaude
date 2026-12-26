@@ -1,0 +1,2 @@
+170c969aabaa288ac4783fc4d837144cfdaf071c
+A1 r1-1 F1.1 note tests/unit/test_crash_recovery_bootstrap.py:699 ac=scope n,n,n,n the new helper `_run_parser` passes no environment, so the parser inherits the real one, including the real home folder variable. Not counted as a breach by the reviewer: the task brief says how the parser is run, the parser reads no home folder (only the path it is given), and `-I` stops Python from loading user-site code. Fix: none needed; optionally pass the shared short environment.

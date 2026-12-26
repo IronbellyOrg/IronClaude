@@ -14,6 +14,8 @@ body:
 
         Please write your issue in English.
 
+        For people who approve issues: after an issue is approved, an edit to its title or body cancels the approval. So does a new comment, or a later edit to a comment, when the comment was written by an account other than the one the automation runs as. Comments written by that account do not cancel it, whoever edits them later. To approve again, clear the `Approved` field, wait a few seconds and set it to `Yes`.
+
   - type: textarea
     id: problem
     attributes:

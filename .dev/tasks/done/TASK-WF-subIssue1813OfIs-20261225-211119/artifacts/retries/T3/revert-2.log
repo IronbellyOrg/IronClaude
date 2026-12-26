@@ -1,0 +1,11 @@
+MOVED ./artifacts/t3-move-swarm.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T3/artifacts-2/t3-move-swarm.log
+MOVED ./artifacts/t3-pass.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T3/artifacts-2/t3-pass.log
+MOVED ./artifacts/t3-fail.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T3/artifacts-2/t3-fail.log
+MOVED ./artifacts/t3-swarm.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T3/artifacts-2/t3-swarm.log
+SWEEP refs/superclaude/implement/TASK-WF-subIssue1813OfIs-20261225-211119/retry/T3/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/swarm/commands.py
+RESTORED src/superclaude/cli/swarm/preflight.py
+RESTORED tests/swarm/test_preflight.py
+RESTORED tests/swarm/test_swarm_run_inputs.py
+DONE

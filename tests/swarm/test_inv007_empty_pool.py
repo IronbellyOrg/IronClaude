@@ -266,6 +266,20 @@ def test_emit_env_missing_contract_returns_none_when_output_dir_empty(
     assert list(tmp_path.iterdir()) == []
 
 
+def test_emit_env_missing_contract_keeps_spaces_of_the_folder_name(
+    tmp_path: Path,
+) -> None:
+    # Issue 1765, part 04: the name is tested for blank, never trimmed.
+    spaced = tmp_path / " spaced "
+    contract_path = emit_env_missing_contract(
+        _build_jobspec(str(spaced)), failures=check_empty_pool([])
+    )
+    assert contract_path is not None
+    assert Path(contract_path).parent == spaced.resolve()
+    assert not (tmp_path / "spaced").exists()
+    assert emit_env_missing_contract(_build_jobspec("   ")) is None
+
+
 def test_emit_env_missing_contract_returns_none_when_mkdir_fails(
     tmp_path: Path,
 ) -> None:
@@ -442,3 +456,154 @@ def test_preflight_error_accepts_explicit_contract_path(
     contract_path = str(tmp_path / "return-contract.yaml")
     err = PreflightError([failure], env_missing_contract_path=contract_path)
     assert err.env_missing_contract_path == contract_path
+
+
+# ---------------------------------------------------------------------------
+# ``swarm run`` -- an empty model list alone ends the run (issue 1765, part
+# 04): a failed result, the final state and the completion file. Together
+# with any other failed rule it stays a plain refusal.
+# ---------------------------------------------------------------------------
+
+_MARKER = "older-job-marker"
+
+
+def _empty_list_job(tmp_path: Path, monkeypatch, *, done: bool = True):
+    """A practice job with no model, its output folder and the dispatch log."""
+    from superclaude.cli.swarm.commands import _build_spec_from_lens
+
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    spec = _build_spec_from_lens("bare-review")
+    spec["job_id"] = "empty-list"
+    target = tmp_path / "target.txt"
+    target.write_text("Review this practice target for an empty model list.\n" * 10)
+    spec["target"]["path"] = str(target)
+    out = tmp_path / "out"
+    spec["output"]["dir"] = str(out)
+    spec["transport"]["kind"] = "stub"
+    spec["workers"]["models"] = []
+    spec["runtime"]["on_completion"]["write_done_sentinel"] = done
+    called: list = []
+
+    def forbidden(*args, **kwargs):
+        called.append(True)
+        return []
+
+    monkeypatch.setattr("superclaude.cli.swarm.dispatch.dispatch_wave1", forbidden)
+    return spec, out, called
+
+
+def _swarm_run(tmp_path: Path, spec: dict[str, Any]):
+    import json
+
+    from click.testing import CliRunner
+
+    from superclaude.cli.swarm import swarm_group
+
+    path = tmp_path / "job.json"
+    path.write_text(json.dumps(spec))
+    result = CliRunner().invoke(swarm_group, ["run", str(path)])
+    if result.exception and not isinstance(result.exception, SystemExit):
+        raise result.exception
+    return result
+
+
+def _run_result(out: Path) -> dict[str, Any]:
+    return yaml.safe_load((out / ENV_MISSING_CONTRACT_FILENAME).read_text())
+
+
+def test_run_with_an_empty_model_list_ends_with_a_failed_result(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import json
+
+    spec, out, called = _empty_list_job(tmp_path, monkeypatch)
+    count = spec["workers"]["count"]
+    result = _swarm_run(tmp_path, spec)
+
+    assert result.exit_code == 1, result.output
+    assert RULE_EMPTY_POOL in result.output
+    assert called == []
+    payload = _run_result(out)
+    assert payload["status"] == "failed"
+    assert payload["workers_requested"] == count
+    assert payload["workers_failed"] == count
+    assert payload["workers_succeeded"] == 0
+    records = payload["output_files"]
+    assert [record["index"] for record in records] == list(range(count))
+    assert {record["status"] for record in records} == {"proxy_error"}
+    assert {record["attempts"] for record in records} == {0}
+    assert payload["reason"] == ENV_MISSING_REASON
+    assert [f["rule"] for f in payload["preflight_failures"]] == [RULE_EMPTY_POOL]
+    assert json.loads((out / ".swarm-state.json").read_text())["state"] == "terminal"
+    marker = json.loads((out / "done.json").read_text())
+    assert marker["terminal_status"] == "failed"
+    assert (
+        Path(marker["contract_path"]) == (out / ENV_MISSING_CONTRACT_FILENAME).resolve()
+    )
+
+
+@pytest.mark.parametrize("done", [True, False])
+def test_run_with_an_empty_model_list_retires_an_older_completion_file(
+    tmp_path: Path, monkeypatch, done: bool
+) -> None:
+    spec, out, called = _empty_list_job(tmp_path, monkeypatch, done=done)
+    out.mkdir()
+    (out / "done.json").write_text(_MARKER)
+    result = _swarm_run(tmp_path, spec)
+
+    assert result.exit_code == 1, result.output
+    assert called == []
+    assert (out / "done.json").exists() is done
+    if done:
+        text = (out / "done.json").read_text()
+        assert _MARKER not in text
+        assert '"failed"' in text
+
+
+def test_run_with_an_empty_model_list_names_no_file_of_an_older_job(
+    tmp_path: Path, monkeypatch
+) -> None:
+    spec, out, called = _empty_list_job(tmp_path, monkeypatch)
+    out.mkdir()
+    for name in ("manifest.json", "execution-log.jsonl"):
+        (out / name).write_text(_MARKER)
+    result = _swarm_run(tmp_path, spec)
+
+    assert result.exit_code == 1, result.output
+    assert called == []
+    text = (out / ENV_MISSING_CONTRACT_FILENAME).read_text()
+    assert "manifest.json" not in text
+    assert "execution-log" not in text
+    assert _run_result(out)["artifacts"]["state_path"] == str(
+        (out / ".swarm-state.json").resolve()
+    )
+
+
+@pytest.mark.parametrize("older", [False, True])
+def test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal(
+    tmp_path: Path, monkeypatch, older: bool
+) -> None:
+    from superclaude.cli.swarm.preflight import RULE_RECIPE
+
+    spec, out, called = _empty_list_job(tmp_path, monkeypatch)
+    spec["normalization"]["recipe"] = "no-such-recipe"
+    if older:
+        out.mkdir()
+        (out / "done.json").write_text(_MARKER)
+    result = _swarm_run(tmp_path, spec)
+
+    assert result.exit_code == 1, result.output
+    assert RULE_EMPTY_POOL in result.output
+    assert RULE_RECIPE in result.output
+    assert called == []
+    payload = _run_result(out)
+    # The file written by hand, as before: no worker is counted as failed.
+    assert payload["status"] == "failed"
+    assert payload["workers_failed"] == 0
+    assert payload["output_files"] == []
+    assert not (out / ".swarm-state.json").exists()
+    assert (out / "done.json").exists() is older
+    if older:
+        assert (out / "done.json").read_bytes() == _MARKER.encode()

@@ -1,0 +1,3 @@
+c0b10cda32d4a65adf3548e5fa61fa4e5b98e182
+superseded A1 r1-1 F1.2 note tests/swarm/test_resume_crash_recovery.py:1363 ac=scope chk=n,n,n,n the resume test marks one worker's saved record as timed out instead of removing its files, where the task text says the files are removed; the resume still has to build the transport and the test asserts the refusal text, so no checked outcome changes
+superseded A2 r2-1 F2.2 note tests/swarm/test_resume_crash_recovery.py:1363 ac=scope chk=n,n,n,n the same remark seen again by the second review: the resume test marks one worker's saved record as timed out instead of removing its files; the resume still has to build the transport, so the result is the same

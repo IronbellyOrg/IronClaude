@@ -281,8 +281,8 @@ def render_junit_xml(summary: RunSummary) -> str:
         attrib={
             "name": summary.suite,
             "tests": str(summary.counts.expanded_n_prime),
-            "failures": str(totals.failed + totals.timeout),
-            "errors": str(totals.errored + totals.interrupted),
+            "failures": str(totals.failed),
+            "errors": str(totals.errored + totals.interrupted + totals.timeout),
             "skipped": str(totals.skipped),
             "time": f"{summary.duration_sec:.3f}",
             "timestamp": summary.started_at,

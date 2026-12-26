@@ -1,0 +1,288 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C3",
+    "C5"
+  ],
+  "blocking_clusters": 3,
+  "calibration_coverage": {
+    "calibrated_findings": 7,
+    "clustered_findings": 7
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 18,
+    "unresolved": 1
+  },
+  "cluster_agreement": 0.5641025641025641,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "grep -rn _backup_path src/ tests/ must print nothing, but stale .pyc files under src/superclaude/cli/__pycache__ hold the name, so the check can fail on a correct change.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "e5d5d2435e1c1f0f1e747c679f605392a7133c2b8f808fe06d126a6cfa64cff5",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 88,
+            "line_start": 88,
+            "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4120879120879121,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Plan says test_case_6_permission_denied now fails at the backup; it fails earlier at hooks_dir.mkdir (install_hooks.py:195-198) and never reaches the changed code.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.96
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.96,
+          "fp": "e5d5d2435e1c1f0f1e747c679f605392a7133c2b8f808fe06d126a6cfa64cff5",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 84,
+            "line_start": 84,
+            "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5274725274725275,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The plan's list of unedited places saying hook scripts get no copy omits docs/getting-started/installation.md:746 and docs/developer-guide/technical-architecture.md:114.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.95,
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "e5d5d2435e1c1f0f1e747c679f605392a7133c2b8f808fe06d126a6cfa64cff5",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 30,
+            "line_start": 30,
+            "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "e5d5d2435e1c1f0f1e747c679f605392a7133c2b8f808fe06d126a6cfa64cff5",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 30,
+            "line_start": 17,
+            "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.8516483516483516,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "No test or acceptance check covers the rule that a linked hook script whose file cannot be saved first is not written and is reported as failed.",
+      "cluster_id": "C4",
+      "disputed": false,
+      "member_scores": [
+        0.92,
+        0.86
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "e5d5d2435e1c1f0f1e747c679f605392a7133c2b8f808fe06d126a6cfa64cff5",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 158,
+            "line_start": 158,
+            "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.86,
+          "fp": null,
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 6,
+            "line_end": 68,
+            "line_start": 1,
+            "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/artifacts/inferred-requirements.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9780219780219781,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): linked-hook acceptance tests never exercise a failed backup of a live link, so acceptance can pass code that overwrites or changes permissions on the target after its backup fails.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.78
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.78,
+          "fp": "2f6f845e6fa7b573995d03720e019a83abfaff26f04c08b614ea983723b22a3a",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 63,
+            "line_start": 62,
+            "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-027"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4285714285714286,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

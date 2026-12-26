@@ -1,0 +1,13 @@
+1. paths that differ between the starting commit 1569133c924bed185b6728aa566bed51e33875de and HEAD (git diff --name-only 1569133c924bed185b6728aa566bed51e33875de HEAD):
+2. staged paths (git diff --name-only --cached):
+3. changed tracked paths (git diff --name-only):
+.dev/eval-workspaces/exp-find-then-disprove/README.md
+.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
+.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
+.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+paths of the three listings outside .dev/eval-workspaces/exp-find-then-disprove/ and .dev/tasks/:
+(end of list)
+4. untracked-file remainder now, taken and filtered as in Task 1:
+(end of remainder)
+result: PASS (no path outside the two allowed places; the remainder equals the one saved in t1-start.txt)

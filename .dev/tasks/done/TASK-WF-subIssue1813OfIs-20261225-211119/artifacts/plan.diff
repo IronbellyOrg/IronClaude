@@ -1,0 +1,77 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1813OfIs-20261225-210640
++slug: TASK-WF-subIssue1813OfIs-20261225-211119
+ version: "1"
+ priority: High
+ created_date: "2026-12-25"
+@@ -57,7 +57,7 @@
+ In `run_cmd` (`src/superclaude/cli/swarm/commands.py`, definition at line 1675). Source: section D4, design decision items 1, 2 and 9; sub-issue items 1 and 2; finding C-0388.
+ 
+ - The folder is worked out once: the `--output` value, else `output.dir` of the job (today lines 1938 to 1941, the value `claim_output`). Move this above the background branch (line 1913). The job is already read at that point (`_resolve_input_mode`, line 1802) and the `--output` value is already copied into it (lines 1832 to 1833). A lens run (`--lens`) starts with an empty `output.dir` (line 977), so without `--output` it is refused too.
+-- One check, after the last option block (the `--label` block, lines 1900 to 1904) and before the background branch: when the folder is missing, not a string, or all blank, print one message that names both `--output` and `output.dir` and exit with `EXIT_USAGE` (2). The value is trimmed only for this test; a valid name keeps its spaces.
++- One check, after the last option block (the `--label` block, lines 1900 to 1904) and before the background branch: when `output.dir` of the job, into which the `--output` value has already been copied (lines 1832 to 1833, Review 2 finding F10), is missing, not a string, or all blank, print one message that names both `--output` and `output.dir` and exit with `EXIT_USAGE` (2). The value is trimmed only for this test; a valid name keeps its spaces.
+ - Pass the worked-out folder to `run_preflight` as `output_dir` (line 1946 passes the flag alone today), so a job file with `output.dir` and no `--output` gets its job record, logs, state, result files and completion file.
+ - Finding M9: `--output` cannot name an existing file (the option refuses it, lines 1546 to 1549), but `output.dir` of a job file can, and the job record writer then fails while creating the folder (`src/superclaude/cli/swarm/preflight.py` line 1529). `run_cmd` catches `OSError` around the `run_preflight` call (lines 1943 to 1948), prints one message that names the folder and the error, and exits with `EXIT_INVALID` (1). No Python error trace reaches the user.
+ - In `src/superclaude/cli/swarm/preflight.py`, `emit_env_missing_contract` (line 1075): replace the strip of `job.output.dir` by a blank test, so the folder name is used unchanged.
+@@ -90,7 +90,7 @@
+ 
+ - the helper raises (no `index` field; a field other than the three; a name outside the folder);
+ - two workers get the same name;
+-- a worker's name fits another worker's pattern, or fits the pattern of the standard template `{lens}-{index:02d}-{model_slug}.md` under another worker number. For this test each worker's name is rendered with the sample model name `slot` and also with one sample model name per other worker that starts with that worker's two-digit number and a hyphen (for example `01-x`), because resume is ambiguous exactly for such model names (`commands.py` lines 2547 to 2548). Finding M10.
++- a worker's name fits another worker's pattern, or fits the pattern of the standard template `{lens}-{index:02d}-{model_slug}.md` under another worker number. For this test each worker's name is rendered with the sample model name `slot` and also with one sample model name per other worker that starts with that worker's two-digit number and a hyphen (for example `01-x`); a name rendered with the sample for worker N is tested only against worker N's two patterns (Review 2 finding F8). Resume is ambiguous for such model names (`commands.py` lines 2547 to 2548). Finding M10.
+ 
+ Two rules for the call, both from the review:
+ 
+@@ -195,11 +195,11 @@
+ Existing pins that change (rule R4), each named in `./artifacts/pr-notes.md`:
+ - The `transport` case of `test_completion_not_fabricated_without_terminal_reduction` (`tests/swarm/test_commands_run.py` line 1039) now expects exit 1 and a `done.json` that says `failed` and points to an existing result file.
+ - Finding M2: `tests/swarm/test_tmux_detached.py` lines 789 to 808 run a background child with no proxy settings and assert at line 808 that no `done.json` exists. The child now ends through the helper, so the assertion becomes: `done.json` exists, says `failed` and points to an existing result file.
+-- `tests/swarm/test_e2e_user_guide.py` (the refusal that leaves nothing, near line 694 in the source's reading) is checked and changed the same way if it pins the old behaviour.
++- `tests/swarm/test_e2e_user_guide.py` line 694 (a proxy run with the proxy variables unset) asserts that no result file exists: it now asserts that the result file exists and says `failed` (Review 2 finding F3).
+ 
+ Acceptance criteria:
+ - `./artifacts/t6-fail.log` and `./artifacts/t6-pass.log` hold the new tests before and after the change; the resume test's output is in `./artifacts/t6-resume-today.log`.
+-- `tests/swarm/test_done_sentinel.py`, `tests/swarm/test_commands_run.py`, `tests/swarm/test_tmux_detached.py` and `tests/swarm/test_resume_crash_recovery.py` pass, and `uv run pytest tests/cli/reflect` passes (the transport builder's callers).
++- `tests/swarm/test_done_sentinel.py`, `tests/swarm/test_commands_run.py`, `tests/swarm/test_tmux_detached.py`, `tests/swarm/test_resume_crash_recovery.py` and `tests/swarm/test_e2e_user_guide.py` (Review 2 finding F3) pass, and `uv run pytest tests/cli/reflect` passes (the transport builder's callers).
+ - No key value and no proxy address appears in the result file, the state file or `done.json` (one assertion with a marker value in the environment for the `ModelPoolTooSmallError` case).
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/swarm/commands.py:1675
+ 
+@@ -216,7 +216,7 @@
+ Two more rules for this ending, from the review:
+ 
+ - Finding M5: the first checks raise this refusal (`preflight.py` lines 1945 to 1958) before the job record is written (lines 2012 to 2014), and no log file is written. The file list given to the helper therefore names the state file only, which `_finish_run` writes directly after; it names no job record and no log file, so an older job's files in a reused folder are not named.
+-- Finding M4: this ending is an accepted ending in the sense of Task 8. Before it writes the result file, the `except` block removes an older `done.json` in the folder (a missing file is fine).
++- Finding M4: this ending is an accepted ending in the sense of Task 8. Before it writes the result file, the `except` block removes an older `done.json` in the folder (a missing file is fine); on any other `OSError` it prints one message that names the file and the error and exits 1 without writing a state or completion file (Review 2 finding F5).
+ 
+ `emit_env_missing_contract` itself is not changed apart from Task 2's blank test, so a call of `run_preflight` outside `run_cmd` (the background parent's check with an empty folder, direct test calls) behaves as today; in `run_cmd` the helper's file replaces the hand-written one.
+ 
+@@ -227,7 +227,7 @@
+ - Finding M5, in a folder that holds an older job's `manifest.json` and `execution-log.jsonl` with a marker text: the new result file names neither. Its `artifacts.state_path` names this run's state file (Review 2 finding F1). That assertion fails first, because the path is empty today; the two older files are not named today either, and the fail log says so.
+ - Finding M8, an empty model list together with an unregistered recipe, in two cases (Review 2 finding F2). Both: exit 1, both rule names in the error, the hand-written result file as today, no state file. In an unused folder there is no `done.json`; in a folder that holds an older `done.json` with a marker text, that file is unchanged byte for byte. The state-file and `done.json` checks pass today; the test as a whole depends on Task 4 and is named so in the fail log.
+ 
+-An existing assertion on `workers_failed == 0` for this file, if one exists, is an old pin and is named in `./artifacts/pr-notes.md` (rule R4).
++The assertion `workers_failed == 0` at line 244 of this file tests the unchanged `emit_env_missing_contract` and is not edited; only an assertion on the file written by `run_cmd` would be an old pin, named in `./artifacts/pr-notes.md` (rule R4, Review 2 finding F9).
+ 
+ Acceptance criteria:
+ - `./artifacts/t7-fail.log` and `./artifacts/t7-pass.log` hold the new tests before and after the change.
+@@ -281,11 +281,11 @@
+ 
+ - What changed, in plain words.
+ - The behaviours that now refuse a run that used to start (no folder on any transport; empty recipe; recipe `custom`; a `custom-py` style recipe name, which goes through the ordinary lookup, finding N2; the refused file-name templates; an `output.dir` that names a file), each with its message.
+-- Every existing test that was changed and why (rule R4), among them the three cases of `test_completion_not_fabricated_without_terminal_reduction`, the two fixtures of `tests/swarm/test_custom_prompt_dir.py`, the constant in `tests/swarm/test_force_relens.py`, `tests/swarm/test_tmux_detached.py` line 808 and the `fresh` mode in `tests/swarm/test_resume_crash_recovery.py`.
+-- Where this work is narrower than the sub-issue text (finding B4): on resume the recipe is checked only when a worker remains to be sent and the rebuilt recipe is not empty, so that older job records still resume (rule R5); and the empty-model-list ending applies only when that is the only first-check failure (finding M8).
++- Every existing test that was changed and why (rule R4), among them the three cases of `test_completion_not_fabricated_without_terminal_reduction`, the two fixtures of `tests/swarm/test_custom_prompt_dir.py`, the constant in `tests/swarm/test_force_relens.py`, `tests/swarm/test_tmux_detached.py` line 808, `tests/swarm/test_e2e_user_guide.py` line 694 (Review 2 finding F3) and the `fresh` mode in `tests/swarm/test_resume_crash_recovery.py`.
++- Where this work is narrower than the sub-issue text (finding B4): on resume the recipe is checked only when a worker remains to be sent and the rebuilt recipe is not empty, so that older job records still resume (rule R5) (the same skip happens with `--force-relens` on a `custom` lens, whose live recipe is empty: the workers are called and the formatting step is skipped, as today; Review 2 finding F7); and the empty-model-list ending applies only when that is the only first-check failure (finding M8). The failed ending for missing proxy settings covers only the default variable names: a proxy job that names its own variables and leaves one unset is still refused by the first checks, with no result, state or completion file (Review 2 finding F6).
+ - The document passages corrected, the listed ones left alone, and, as follow-ups for the coordinator, each unlisted passage the change makes wrong and what is wrong in it (finding B2): `docs/swarm/README.md` lines 132 to 136, `docs/swarm/user-guide.md` lines 350 to 353, `docs/swarm/observability-procedure.md` lines 163 to 182, `docs/swarm/oq-resolutions.md` lines 121 to 123, and any other one found while building.
+-- The limits of a reused output folder (finding M6), as notes with no behaviour change: a failed start replaces the older job's result file, because the folder claim blocks only simultaneous use and is released at exit (`commands.py` lines 116 to 120); a later resume there can count the older job's worker files as finished when that job used the same lens name and file-name layout (`commands.py` lines 2525 to 2597); a background run returns before its child removes the older `done.json`, so a caller that waits for `done.json` the way `docs/swarm/monitoring-patterns.md` lines 68 to 70 and 80 to 82 describe sees the older file at once. `docs/swarm/README.md` line 129 advises a fresh folder per job.
+-- The limits left on purpose (the `dispatching` state after a crash or Ctrl-C, a refused resume keeps earlier files, no completion file when the result file cannot be written).
++- The limits of a reused output folder (finding M6), as notes with no behaviour change: a failed start replaces the older job's result file, because the folder claim blocks only simultaneous use and is released at exit (`commands.py` lines 116 to 120); a later resume there can count the older job's worker files as finished when that job used the same lens name and file-name layout (`commands.py` lines 2525 to 2597); a background run returns before its child removes the older `done.json`, so a caller that waits for `done.json` the way `docs/swarm/monitoring-patterns.md` lines 68 to 70 and 80 to 82 describe sees the older file at once. `docs/swarm/README.md` line 129 advises a fresh folder per job. A plain refusal by the first checks for an empty model list together with another failed rule also replaces the older job's result file while the older state file and `done.json` stay, so `swarm status` then shows the older job as failed; this happens today (Review 2 finding F4).
++- The limits left on purpose (the `dispatching` state after a crash or Ctrl-C, a refused resume keeps earlier files, no completion file when the result file cannot be written; a template with a digit directly before `{model_slug}` can pass the file-name check although it has a clash, which needs more than 100 workers and is still refused at resume by the ambiguity error; Review 2 finding F8).
+ - Read, not run (finding N2): an empty `--output` value may arrive as `.` (`commands.py` lines 1548 and 1833). A possible difference between the lens name a first run and a resume use for an older record is a follow-up note only.
+ - Any other behaviour the sub-issue text does not name, in its own section.
+ 

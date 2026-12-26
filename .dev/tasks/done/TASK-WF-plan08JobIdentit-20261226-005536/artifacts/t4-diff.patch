@@ -1,0 +1,148 @@
+diff --git a/plugins/superclaude/hooks/scripts/launch-job-identity.sh b/plugins/superclaude/hooks/scripts/launch-job-identity.sh
+index 752930a31..bf5bef730 100755
+--- a/plugins/superclaude/hooks/scripts/launch-job-identity.sh
++++ b/plugins/superclaude/hooks/scripts/launch-job-identity.sh
+@@ -17,6 +17,11 @@
+ # background descendants. Always use an explicit cwd/cd in each governed call;
+ # persistent Claude Bash cwd tracking and live auto-mode rewrites need Task4.
+ # Missing ordinary state must not require UV or create any launch state.
++# With UV present and an input of a known kind that waits for data, hook mode
++# reads its input once (at most the 1048577 bytes the Python code reads). A
++# session with no launch record then ends before the Python start. Otherwise
++# the Python code gets exactly those bytes; input with more than 64 NUL bytes
++# is passed on partly unread. Any other input goes to it untouched.
+ if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
+     if [[ -z ${HOME:-} || ! -e "$HOME/.claude/state/launch-level" && ! -L "$HOME/.claude/state/launch-level" ]]; then
+         exit 0
+@@ -52,6 +57,120 @@ if ! command -v uv >/dev/null 2>&1; then
+     printf '%s\n' 'launch job: UV is required for this invocation' >&2
+     exit 2
+ fi
++if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
++    # Bash variables cannot hold a NUL byte, so the input is kept as the pieces
++    # between NUL bytes plus the piece after the last one. LC_ALL=C makes read
++    # count bytes; it is local, so the Python start keeps the caller's locale.
++    # The empty local TMOUT keeps an inherited read time limit from cutting
++    # the input short.
++    # The read ends in one of three ways, kept in launch_hook_end: empty when
++    # the end of the input or the byte cap was reached; "failed" when a read
++    # failed (bash then leaves the variable unset; at the end it sets it);
++    # "more" when it stopped early.
++    # shortcut: after 64 NUL bytes the rest is left unread for the Python code,
++    # because bash needs one read per NUL byte; raise it only with a timing test.
++    launch_hook_read() {
++        local LC_ALL=C TMOUT= piece left=1048577
++        launch_hook_pieces=()
++        launch_hook_last=''
++        launch_hook_end=
++        while (( left > 0 )); do
++            if (( ${#launch_hook_pieces[@]} == 64 )); then
++                launch_hook_end=more
++                return
++            fi
++            unset piece
++            if IFS= read -r -d '' -n "$left" piece; then
++                if (( ${#piece} == left )); then
++                    launch_hook_last=$piece
++                    left=0
++                else
++                    launch_hook_pieces+=("$piece")
++                    (( left -= ${#piece} + 1 ))
++                fi
++            elif [[ -n ${piece+set} ]]; then
++                launch_hook_last=$piece
++                break
++            else
++                launch_hook_end=failed
++                return
++            fi
++        done
++    } 2>/dev/null
++    launch_hook_write() {
++        (( ${#launch_hook_pieces[@]} == 0 )) || printf '%s\0' "${launch_hook_pieces[@]}"
++        printf '%s' "$launch_hook_last"
++    }
++    # A read on input that does not wait for data fails at once and loses
++    # bytes. So the input is read here only when it is of a known kind: its
++    # flags can be read and show only reading (or reading and writing) that
++    # waits, and it is a pipe, an ordinary file or a local stream socket (what
++    # a program started by Node gets). Otherwise nothing is read and the
++    # Python start gets standard input untouched.
++    launch_hook_waits() {
++        local TMOUT= key value flags= ino= line
++        local -a sockets
++        while read -r -u 3 key value; do
++            case $key in
++                flags:) flags=$value ;;
++                ino:) ino=$value ;;
++            esac
++        done 3</proc/self/fdinfo/0
++        # Allowed bits: read-write (02), large file (0100000), close-on-exec.
++        [[ $flags =~ ^[0-7]+$ ]] && (( (8#$flags & ~02100002) == 0 )) || return 1
++        [[ ! -p /dev/stdin && ! -f /dev/stdin ]] || return 0
++        [[ -S /dev/stdin && $ino =~ ^[0-9]+$ ]] || return 1
++        # Columns of /proc/net/unix: Num RefCount Protocol Flags Type St Inode Path.
++        mapfile -t sockets </proc/net/unix
++        for line in "${sockets[@]}"; do
++            [[ $line =~ ^[^\ ]+\ [^\ ]+\ [^\ ]+\ [^\ ]+\ 0001\ [^\ ]+\ +$ino(\ |$) ]] && return 0
++        done
++        return 1
++    } 2>/dev/null
++    # Used only for input that was passed on partly unread: the Python code
++    # then reads the kept bytes from descriptor 3 and the rest from standard
++    # input itself, so a later read error still reaches it.
++    launch_hook_join='import sys, types
++def _whole(n, rest=sys.stdin.buffer.read):
++    with open(3, "rb") as kept:
++        head = kept.read()
++    return head + rest(n - len(head))
++sys.stdin = types.SimpleNamespace(buffer=types.SimpleNamespace(read=_whole))
++'
++    # No change may make a guard refuse less: the call ends here only for a
++    # session id that the Python code would also find valid and without a
++    # launch record; every doubtful input still goes to the Python code.
++    launch_hook_ordinary() {
++        local LC_ALL=C sid
++        (( ${#launch_hook_pieces[@]} == 0 )) || return 1
++        command -v jq >/dev/null 2>&1 || return 1
++        [[ $launch_hook_last == *session_id* && $launch_hook_last != *session_id*session_id* &&
++            $launch_hook_last != *\\u* ]] || return 1
++        sid=$({ printf '%s' "$launch_hook_last" | jq -ers '
++            select(length == 1) | .[0] | select(type == "object") |
++            .session_id | select(type == "string") |
++            select(test("\\A[A-Za-z0-9][A-Za-z0-9_-]{0,127}\\z"))
++        '; } 2>/dev/null) || return 1
++        [[ ${HOME:-} == /* ]] || return 1
++        [[ ! -e $HOME/.claude/state/launch-level/sessions/$sid && ! -L $HOME/.claude/state/launch-level/sessions/$sid ]]
++    }
++    # An inherited allexport setting would put the kept input into the
++    # environment of the Python start, which fails for a large input.
++    set +a
++    launch_hook_kept=
++    if launch_hook_waits; then
++        launch_hook_read
++        if [[ $launch_hook_end == failed ]]; then
++            # The Python code refuses an input it cannot read; it gets one.
++            exec 0>/dev/null
++        else
++            launch_hook_kept=1
++            if [[ -z $launch_hook_end ]] && launch_hook_ordinary; then
++                exit 0
++            fi
++        fi
++    fi
++fi
+ IFS= read -r -d '' launch_identity_code <<'PY'
+ import ctypes
+ try:
+@@ -587,4 +706,10 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr
+     print('launch job: invalid invocation or unavailable private state', file=sys.stderr)
+     sys.exit(2)
+ PY
++if [[ ( $# == 0 || ( $# == 1 && $1 == hook ) ) && -n $launch_hook_kept ]]; then
++    if [[ $launch_hook_end == more ]]; then
++        exec uv run --no-project python -I -c "$launch_hook_join$launch_identity_code" "$0" "$@" 3< <(launch_hook_write)
++    fi
++    exec uv run --no-project python -I -c "$launch_identity_code" "$0" "$@" < <(launch_hook_write)
++fi
+ exec uv run --no-project python -I -c "$launch_identity_code" "$0" "$@"

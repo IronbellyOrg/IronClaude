@@ -1,0 +1,8 @@
+src/superclaude/skills/ccsession-tag/ccsession-orca	226	P-69
+src/superclaude/skills/ccsession-tag/README.md	565	P-69
+src/superclaude/skills/ccsession-tag/retention.py	150	P-70
+src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md	9	P-71
+src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md	57	P-72
+src/superclaude/skills/ccsession-tag/README.md	1104	ruled out: an example, a line of a sample prompt the reader may paste to an agent (quoted text)
+src/superclaude/skills/sc-implement-protocol/refs/qa.md	284	ruled out: the line shows one instruction (run the same command again after a tool failure), with no question and no set of options or decisions
+src/superclaude/skills/sc-crash-recovery/SKILL.md	132	ruled out: the line shows one piece of advice in the report (confirm before resuming), with no question and fewer than two options; the report's choices are entry P-65

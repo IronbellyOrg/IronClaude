@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/adversarial/merged-output.md"
+  convergence_score: 1.0          # 10 of 10 diff points agreed after round 2
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-1"       # card of reviewer 1 (analyzer, sonnet)
+  unresolved_conflicts: 0         # diff points; 8 of 13 probe entries were ruled by the orchestrator after a split, see invariant-probe.md
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

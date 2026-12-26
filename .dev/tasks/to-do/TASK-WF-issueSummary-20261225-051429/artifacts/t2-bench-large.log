@@ -1,0 +1,8 @@
+source archive: .dev/tasks/done-archive/2026-W45.tgz (3547 files)
+member read: .dev/tasks/done/TASK-WF-writeTheP2Static-20261107-011441/source.md (6024 bytes); search string: b'Acceptance criteria'
+zip (deflate)  size=  31591976 bytes  read_one=0.0200s  list_names=0.0112s (3547 names)  search=0.3312s (508 hits)  VERIFIED: python zipfile, ZIP_DEFLATED
+tgz            size=  28921817 bytes  read_one=0.6970s  list_names=0.4603s (3547 names)  search=0.5412s (508 hits)  VERIFIED: python tarfile, w:gz
+7z non-solid   not run: py7zr not importable
+7z solid       not run: py7zr not importable
+tools: on PATH: zip=no, unzip=no, 7z=no, 7zz=no, 7za=no, 7zr=no; python imports: zipfile=yes, py7zr=no
+The archive workflow can rely on the standard library alone: zipfile writes, lists, reads one member and searches a .zip with no extra program or package.

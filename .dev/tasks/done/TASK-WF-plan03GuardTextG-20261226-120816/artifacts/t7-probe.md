@@ -1,0 +1,103 @@
+# Hand probes: old guard against new guard
+
+- Old script: .dev/eval-runs/issue-1775/plan03/guard-old.sh
+- New script: .dev/eval-runs/issue-1775/plan03/guard-new.sh
+
+- `'timeout -s KILL 60 gh pr create --repo o/r --body "uses api.github.com"'` at W: old status 2 (/sc:pr-submit or a GitHub write (opening, editing, readying ); new status 2 (a gh api call that is not one plain read command (it sets a ): refused before and now, with a different message
+- `'timeout -s KILL 60 gh pr create --repo o/r --body "uses api.github.com"'` at WA: old status 2 (/sc:pr-submit or a GitHub write (opening, editing, readying ); new status 2 (a gh api call that is not one plain read command (it sets a ): refused before and now, with a different message
+- `'timeout -s KILL 60 gh pr create --repo o/r --body "uses api.github.com"'` at F: old status 2 (/sc:pr-submit or a GitHub write (opening, editing, readying ); new status 2 (a gh api call that is not one plain read command (it sets a ): refused before and now, with a different message
+- `'timeout -s KILL 60 gh pr create --repo o/r --body "uses api.github.com"'` at FS: old status 0 (no message); new status 2 (a gh api call that is not one plain read command (it sets a ): allowed before, refused now
+- `'git clone /tmp/r.git'` at W: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'git clone /tmp/r.git'` at WA: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'git clone /tmp/r.git'` at F: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'git clone /tmp/r.git'` at FS: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'>gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at W: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'>gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at WA: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'>gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at F: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'>gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at FS: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'sudo -u gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at W: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'sudo -u gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at WA: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'sudo -u gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at F: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'sudo -u gh curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at FS: old status 2 (a git or gh command the guard does not recognise (an unknown); new status 2 (a git or gh command the guard does not recognise (an unknown): same
+- `'>gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at W: old status 0 (no message); new status 0 (no message): same
+- `'>gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'>gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at F: old status 0 (no message); new status 0 (no message): same
+- `'>gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'sudo -u gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at W: old status 0 (no message); new status 0 (no message): same
+- `'sudo -u gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'sudo -u gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at F: old status 0 (no message); new status 0 (no message): same
+- `'sudo -u gh pr view curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'>gh >auth curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at W: old status 0 (no message); new status 0 (no message): same
+- `'>gh >auth curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'>gh >auth curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at F: old status 0 (no message); new status 0 (no message): same
+- `'>gh >auth curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'X="a gh" curl -o view -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at W: old status 0 (no message); new status 0 (no message): same
+- `'X="a gh" curl -o view -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'X="a gh" curl -o view -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at F: old status 0 (no message); new status 0 (no message): same
+- `'X="a gh" curl -o view -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'curl -H "x: a;gh pr view" -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at W: old status 0 (no message); new status 0 (no message): same
+- `'curl -H "x: a;gh pr view" -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'curl -H "x: a;gh pr view" -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at F: old status 0 (no message); new status 0 (no message): same
+- `'curl -H "x: a;gh pr view" -X PUT https://api.github.com/repos/o/r/pulls/1/merge'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd 2>/dev/null .git'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd 2>/dev/null .git'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd 2>/dev/null .git'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd 2>/dev/null .git'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd \\\n.git && ls'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd \\\n.git && ls'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd \\\n.git && ls'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd \\\n.git && ls'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd /tmp/a,b/.git && echo x >> config'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd /tmp/a,b/.git && echo x >> config'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd /tmp/a,b/.git && echo x >> config'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd /tmp/a,b/.git && echo x >> config'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd /home/josé/p/.git && echo x >> config'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd /home/josé/p/.git && echo x >> config'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd /home/josé/p/.git && echo x >> config'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd /home/josé/p/.git && echo x >> config'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd "$(pwd)/.git" && echo x >> config'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd "$(pwd)/.git" && echo x >> config'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd "$(pwd)/.git" && echo x >> config'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd "$(pwd)/.git" && echo x >> config'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd ${HOME}/repo/.git && echo x >> config'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd ${HOME}/repo/.git && echo x >> config'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd ${HOME}/repo/.git && echo x >> config'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd ${HOME}/repo/.git && echo x >> config'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd ,/.git && ls'` at W: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'cd ,/.git && ls'` at WA: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'cd ,/.git && ls'` at F: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'cd ,/.git && ls'` at FS: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'cd "my repo/.git" && ls'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd "my repo/.git" && ls'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd "my repo/.git" && ls'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd "my repo/.git" && ls'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd $D && ls'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd $D && ls'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd $D && ls'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd $D && ls'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd .gi* && ls'` at W: old status 0 (no message); new status 0 (no message): same
+- `'cd .gi* && ls'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'cd .gi* && ls'` at F: old status 0 (no message); new status 0 (no message): same
+- `'cd .gi* && ls'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'env -C .git ls'` at W: old status 0 (no message); new status 0 (no message): same
+- `'env -C .git ls'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'env -C .git ls'` at F: old status 0 (no message); new status 0 (no message): same
+- `'env -C .git ls'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'find . -maxdepth 1 -name hooks -execdir ls ;'` at W: old status 0 (no message); new status 0 (no message): same
+- `'find . -maxdepth 1 -name hooks -execdir ls ;'` at WA: old status 0 (no message); new status 0 (no message): same
+- `'find . -maxdepth 1 -name hooks -execdir ls ;'` at F: old status 0 (no message); new status 0 (no message): same
+- `'find . -maxdepth 1 -name hooks -execdir ls ;'` at FS: old status 0 (no message); new status 0 (no message): same
+- `'cd -- .git && ls'` at W: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'cd -- .git && ls'` at WA: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'cd -- .git && ls'` at F: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'cd -- .git && ls'` at FS: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'echo cd .git'` at W: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'echo cd .git'` at WA: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'echo cd .git'` at F: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'echo cd .git'` at FS: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+- `'git commit -m "then cd .git and look"'` at W: old status 2 (creating a commit (git commit, cherry-pick, revert, am, or m); new status 2 (touching the launch-level state, the Claude Code settings or): refused before and now, with a different message
+- `'git commit -m "then cd .git and look"'` at WA: old status 2 (creating a commit (git commit, cherry-pick, revert, am, or m); new status 2 (touching the launch-level state, the Claude Code settings or): refused before and now, with a different message
+- `'git commit -m "then cd .git and look"'` at F: old status 2 (creating a commit (git commit, cherry-pick, revert, am, or m); new status 2 (touching the launch-level state, the Claude Code settings or): refused before and now, with a different message
+- `'git commit -m "then cd .git and look"'` at FS: old status 0 (no message); new status 2 (touching the launch-level state, the Claude Code settings or): allowed before, refused now
+
+Results refused before and not refused now: 0

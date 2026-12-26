@@ -1,0 +1,13 @@
+# Blind calibration of t1-card.md by the confidence-calibrator agent (its own model; card was its only input).
+citation_grounding: 0.85
+coverage_completeness: 0.85
+deviation_classification_clarity: 0.80
+risk_surface_coverage: 0.70
+recommendation_actionability: 0.60
+C: 0.76
+reasons:
+  - "Citation grounding: most claims carry a file and line, but the 499-of-500 word count, the coordinator's decision '2A' and the 'feature/x is only test sample data' claim have no anchor, and 'guide line 415' never gives the guide's path."
+  - "Coverage completeness: all 8 requirements and all 9 tasks are named and the 5 inferred requirements are counted, but each task's acceptance checks are not gone through one by one."
+  - "Deviation clarity: the findings on the Task 2 check, the five dropped states and the digit-run login are each a single clear defect, but the word-count finding says the result passes either way, so it is not a defect."
+  - "Risk surface coverage: real risks are raised, but size caps or pinned-line tests in the other edited files and the assumed always-rendered part of the launch prompt are left unchecked and never turned into findings."
+  - "Recommendation actionability: the first tells plan line 46 to say 'Tasks 3 to 9' although that line now reads 'Tasks 2 to 8' (it should be 'Tasks 2 to 9'), and the second and third give no way to check the result."

@@ -1,0 +1,99 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm
+.....................................................s.................. [  2%]
+........................................................................ [  4%]
+..................................................s..................... [  6%]
+..........................................F............................. [  8%]
+........................................................................ [ 10%]
+..........................F.F..FF.................................ssssss [ 12%]
+ssssssss................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+...........................................................s............ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+.........................................ss..ss......................... [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+...................................ss................................... [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+..............................................                           [100%]
+=================================== FAILURES ===================================
+_____ test_completion_not_fabricated_without_terminal_reduction[no-recipe] _____
+tests/swarm/test_commands_run.py:1065: in test_completion_not_fabricated_without_terminal_reduction
+    assert result.exit_code == (
+E   AssertionError: swarm run: preflight FAILED (1 rule(s))
+E       - normalization.recipe @ normalization.recipe: normalization.recipe is empty. Registered recipe names: bare-review-v1, custom, findings_table_v1, hypothesis_table_v1, passthrough, verdict_only_v1.
+E     
+E   assert 1 == 0
+E    +  where 1 = <Result SystemExit(1)>.exit_code
+___________ test_custom_prompt_dir_contents_round_trip_into_manifest ___________
+tests/swarm/test_custom_prompt_dir.py:449: in test_custom_prompt_dir_contents_round_trip_into_manifest
+    result = run_preflight(
+src/superclaude/cli/swarm/preflight.py:2202: in run_preflight
+    raise PreflightError(
+E   superclaude.cli.swarm.preflight.PreflightError: Preflight failed 1 rule(s): normalization.recipe
+_________ test_run_preflight_reads_custom_prompt_dir_and_passes_guard __________
+tests/swarm/test_custom_prompt_dir.py:541: in test_run_preflight_reads_custom_prompt_dir_and_passes_guard
+    result = run_preflight(spec, target_loader=lambda _p: _target_payload())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/swarm/preflight.py:2202: in run_preflight
+    raise PreflightError(
+E   superclaude.cli.swarm.preflight.PreflightError: Preflight failed 1 rule(s): normalization.recipe
+_______________ test_run_preflight_custom_dir_auto_inject_guard ________________
+tests/swarm/test_custom_prompt_dir.py:605: in test_run_preflight_custom_dir_auto_inject_guard
+    result = run_preflight(
+src/superclaude/cli/swarm/preflight.py:2202: in run_preflight
+    raise PreflightError(
+E   superclaude.cli.swarm.preflight.PreflightError: Preflight failed 1 rule(s): normalization.recipe
+___________ test_run_preflight_custom_dir_populates_prompt_variables ___________
+tests/swarm/test_custom_prompt_dir.py:637: in test_run_preflight_custom_dir_populates_prompt_variables
+    result = run_preflight(spec, target_loader=lambda _p: _target_payload())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/swarm/preflight.py:2202: in run_preflight
+    raise PreflightError(
+E   superclaude.cli.swarm.preflight.PreflightError: Preflight failed 1 rule(s): normalization.recipe
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_commands_run.py::test_completion_not_fabricated_without_terminal_reduction[no-recipe]
+FAILED tests/swarm/test_custom_prompt_dir.py::test_custom_prompt_dir_contents_round_trip_into_manifest
+FAILED tests/swarm/test_custom_prompt_dir.py::test_run_preflight_reads_custom_prompt_dir_and_passes_guard
+FAILED tests/swarm/test_custom_prompt_dir.py::test_run_preflight_custom_dir_auto_inject_guard
+FAILED tests/swarm/test_custom_prompt_dir.py::test_run_preflight_custom_dir_populates_prompt_variables
+5 failed, 3474 passed, 23 skipped, 1 warning in 92.99s (0:01:32)
+rc=1

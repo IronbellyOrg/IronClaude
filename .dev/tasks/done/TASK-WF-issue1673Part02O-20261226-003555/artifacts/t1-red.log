@@ -1,0 +1,442 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFF                                               [100%]
+=================================== FAILURES ===================================
+_ test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/SomeoneElse/IronClaude/issues] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:87: in test_t1_rest_path_outside_the_repository_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_ test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/Other/issues] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:87: in test_t1_rest_path_outside_the_repository_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+____ test_t1_rest_path_outside_the_repository_raises_before_any_call[user] _____
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:87: in test_t1_rest_path_outside_the_repository_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_ test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/IronClaude] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:87: in test_t1_rest_path_outside_the_repository_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_ test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/IronClaude/../../other/repo/issues] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:87: in test_t1_rest_path_outside_the_repository_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_ test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/IronClaude/issues?state=all] _
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:87: in test_t1_rest_path_outside_the_repository_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+______________ test_t1_write_method_raises_before_any_call[POST] _______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:97: in test_t1_write_method_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+______________ test_t1_write_method_raises_before_any_call[PATCH] ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:97: in test_t1_write_method_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_______________ test_t1_write_method_raises_before_any_call[PUT] _______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:97: in test_t1_write_method_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_____________ test_t1_write_method_raises_before_any_call[DELETE] ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:97: in test_t1_write_method_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+______________ test_t1_write_method_raises_before_any_call[post] _______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:97: in test_t1_write_method_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+________ test_t1_graphql_text_outside_the_table_raises_before_any_call _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:107: in test_t1_graphql_text_outside_the_table_raises_before_any_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+________________ test_t1_unknown_request_kind_and_bad_key_raise ________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:132: in test_t1_unknown_request_kind_and_bad_key_raise
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+______ test_t1_a_table_query_is_sent_as_a_read_that_names_the_repository _______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:142: in test_t1_a_table_query_is_sent_as_a_read_that_names_the_repository
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_________ test_t1_page_is_on_disk_with_its_seconds_before_it_is_parsed _________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:158: in test_t1_page_is_on_disk_with_its_seconds_before_it_is_parsed
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+______________ test_t1_three_page_list_is_complete_with_all_items ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:181: in test_t1_three_page_list_is_complete_with_all_items
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+____________ test_t1_list_cut_off_at_the_page_limit_is_not_complete ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:198: in test_t1_list_cut_off_at_the_page_limit_is_not_complete
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_____________ test_t1_list_whose_second_page_fails_is_not_complete _____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:211: in test_t1_list_whose_second_page_fails_is_not_complete
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_______ test_t1_graphql_list_ends_only_when_the_reply_says_no_next_page ________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:229: in test_t1_graphql_list_ends_only_when_the_reply_says_no_next_page
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+__________ test_t1_second_run_of_a_key_replaces_the_whole_saved_list ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:260: in test_t1_second_run_of_a_key_replaces_the_whole_saved_list
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+______ test_t1_helper_reads_back_what_the_read_returned_and_makes_no_call ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:276: in test_t1_helper_reads_back_what_the_read_returned_and_makes_no_call
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+____________ test_t1_folder_without_end_record_counts_as_incomplete ____________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:290: in test_t1_folder_without_end_record_counts_as_incomplete
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_____ test_t1_failed_runner_call_gives_a_failed_result_without_error_text ______
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:299: in test_t1_failed_runner_call_gives_a_failed_result_without_error_text
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+__________ test_t1_reply_that_lacks_the_list_counts_as_a_failed_read ___________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:320: in test_t1_reply_that_lacks_the_list_counts_as_a_failed_read
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+___________________ test_t1_fixed_values_are_named_constants ___________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:328: in test_t1_fixed_values_are_named_constants
+    c = C()
+        ^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:32: in C
+    _LOADED["m"] = load_collector()
+                   ^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:26: in load_collector
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1130: in get_data
+    ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+_____________ test_t1_collector_imports_only_the_standard_library ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:339: in test_t1_collector_imports_only_the_standard_library
+    tree = ast.parse((HERE / "collect.py").read_text())
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/eval-workspaces/exp-claim-preflight/collect.py'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/SomeoneElse/IronClaude/issues]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/Other/issues]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_rest_path_outside_the_repository_raises_before_any_call[user]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/IronClaude]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/IronClaude/../../other/repo/issues]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_rest_path_outside_the_repository_raises_before_any_call[repos/IronbellyOrg/IronClaude/issues?state=all]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_write_method_raises_before_any_call[POST]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_write_method_raises_before_any_call[PATCH]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_write_method_raises_before_any_call[PUT]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_write_method_raises_before_any_call[DELETE]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_write_method_raises_before_any_call[post]
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_graphql_text_outside_the_table_raises_before_any_call
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_unknown_request_kind_and_bad_key_raise
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_a_table_query_is_sent_as_a_read_that_names_the_repository
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_page_is_on_disk_with_its_seconds_before_it_is_parsed
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_three_page_list_is_complete_with_all_items
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_list_cut_off_at_the_page_limit_is_not_complete
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_list_whose_second_page_fails_is_not_complete
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_graphql_list_ends_only_when_the_reply_says_no_next_page
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_second_run_of_a_key_replaces_the_whole_saved_list
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_helper_reads_back_what_the_read_returned_and_makes_no_call
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_folder_without_end_record_counts_as_incomplete
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_failed_runner_call_gives_a_failed_result_without_error_text
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_reply_that_lacks_the_list_counts_as_a_failed_read
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_fixed_values_are_named_constants
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t1_collector_imports_only_the_standard_library
+26 failed in 0.38s
+rc=1

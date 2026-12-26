@@ -1,0 +1,5 @@
+6312313440d81af44c22254c74f6d3d20f3a5fcf
+A4 r4-1 F5.1 minor docs/designs/decide-call-sites.md:449 ac=scope chk=n,n,n,n The entry for confirming a research plan leaves out that the default strategy can also ask optional clarifying questions. Nothing the entry says is false.
+A4 r4-1 F5.2 note .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t2-read-b03.md:3 ac=T2.AC1 chk=n,n,n,n Four helper records report one line more than the file has (troubleshoot, validate-tests, workflow and worktrees command files). Every real line is still covered, but the helpers self-reported ranges are not exact.
+superseded A3 r3-1 F3.2 minor docs/designs/decide-call-sites.md:249 ac=scope chk=n,n,n,n The entry about the waits of an iteration planning run (P-14) still includes the approval wait that P-13 already lists.
+superseded A3 r3-1 F3.3 note .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/places-ledger.md:249 ac=scope chk=n,n,n,n Rows 249-254 record "review of Task 2" as the source, which is not one of the listed values.

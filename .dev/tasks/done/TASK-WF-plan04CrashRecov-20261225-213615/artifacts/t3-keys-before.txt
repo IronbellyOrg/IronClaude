@@ -1,0 +1,18 @@
+project: str
+path: str
+since_hours: int
+session_log_dir: str
+session_log_dir_exists: bool
+recent_sessions: list of str (1)
+has_dev: bool
+has_docs: bool
+has_memory: bool
+memory_count: int
+git: object {is_repo, dirty_files, untracked, unstaged, last_commit}
+sprints: list of objects {name, exit_code, manifest, last_log_event}
+tasks: object {todo_count, done_count, recent_modified}
+recent_roadmap_states: list of empty (0)
+recent_manifests: list of str (1)
+recent_execution_logs: list of str (1)
+recent_exit_codes: list of str (1)
+most_recent_mtimes: object {dev_releases_current, dev_tasks_to_do, dev_research, docs, claudedocs}

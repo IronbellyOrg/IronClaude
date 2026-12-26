@@ -1,0 +1,35 @@
+start tree: 80d102c2dec32ea3faef1d2550e8ebcee6fadebb
+reviewed tree: 86e357ff0abbee6c4367e1fc078d8274232599b7
+
+ .dev/eval-workspaces/exp-find-then-disprove/README.md | 17 ++++++++++++-----
+ 1 file changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/README.md b/.dev/eval-workspaces/exp-find-then-disprove/README.md
+index 091c73339..d08a664a0 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/README.md
++++ b/.dev/eval-workspaces/exp-find-then-disprove/README.md
+@@ -1,12 +1,19 @@
+ # Find, then disprove: a review experiment
+ 
+-This folder holds the experiment of issue 1671 and its sub-issue 1873. It compares today's
++This folder holds the experiment of issue 1671; these files are issue 1671, part 01. It compares today's
+ one-step code review of a finished task with a two-step review that first finds defects and
+ then tries to disprove them.
+ 
+-- `SPEC.md` is the specification and `DESIGN.md` the design. SPEC.md wins over DESIGN.md.
++- `SPEC.md` is the specification and `DESIGN.md` the design. SPEC.md is the text DESIGN.md calls
++  `merged-requirements.md`, and SPEC.md wins over DESIGN.md.
+ - Run the tests with `uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q`.
+-- This first change request adds `ftd/formats.py`, the reader and writer of the five record
+-  formats (case list, finding, repeat row, label, check record).
+-- The diff reader, the case checker and the case draw come in later change requests.
++- `ftd/formats.py` reads and writes the five record formats (case list, finding, repeat row,
++  label, check record).
++- `ftd/difflines.py` reads the added and shown lines of a saved diff. It is a new file, not the
++  design's `ftd/numbered_diff.py`, which issue 1671, part 02 builds.
++- `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
++  `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
++  Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that
++  cannot be read.
++- The candidate list, the seeded draw and the trimming rule come in a later change request.
+ - `private/` is never tracked.

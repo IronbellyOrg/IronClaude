@@ -1,0 +1,2 @@
+85151c908c1ad38783cb31671b4700c7f4789091
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-plan08JobIdentit-20261226-005536/artifacts/t4-status.txt:1 ac=T4.AC5 n,n,n,n The saved status lists only paths outside `.dev` and says so in its heading. The full `git status` also shows untracked process folders under `.dev` (brainstorms, decisions, issues/1775, reflect, tasks/archive) that are not this package. None is a product file, and none was written by this task's diff, so the AC outcome is not contradicted.

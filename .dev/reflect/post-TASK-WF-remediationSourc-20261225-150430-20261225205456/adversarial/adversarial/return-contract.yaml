@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/adversarial/merged-reviewer-verdict.md
+  convergence_score: 0.96
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/adversarial/adversarial
+  status: success
+  base_variant: variant-3 (reviewer 3, refactorer)
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []

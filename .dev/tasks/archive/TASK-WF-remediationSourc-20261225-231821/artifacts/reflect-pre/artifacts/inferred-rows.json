@@ -1,0 +1,23 @@
+[
+{"id":"INF-001","quote":"Goal: Apply the fix described in /home/coder/workspaces/worktrees/IronClaude/issue-1903/.dev/troubleshoot/test-nine-tests-in-tests-unit-20261225220829/REPORT.md","line_start":3,"line_end":3},
+{"id":"INF-002","quote":"Exactly one file changes: tests/skills/test_issue_research_runner.py. Two edits.","line_start":28,"line_end":28},
+{"id":"INF-003","quote":"First edit: the always-on fixture at lines 35-38 becomes the following (the first four lines are unchanged, the rest is added).","line_start":30,"line_end":30},
+{"id":"INF-004","quote":"Second edit: one new test appended at the very end of the same file, after test_finishing_counts_what_the_arms_wrote.","line_start":46,"line_end":46},
+{"id":"INF-005","quote":"The fixture keeps its name because tests/skills/test_issue_research_jev.py line 24 imports it by name.","line_start":59,"line_end":59},
+{"id":"INF-006","quote":"tests/skills/test_issue_research_runner.py","line_start":63,"line_end":63},
+{"id":"INF-007","quote":"Do not edit .dev/issues/1104/research/run.py or any other file under .dev/issues/1104/research/ (frozen by hash; RUNBOOK.md line 91).","line_start":67,"line_end":67},
+{"id":"INF-008","quote":"Do not edit src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py, src/superclaude/skills/ccsession-tag/models.py, tests/unit/test_ccsession_tag.py or tests/unit/test_ccsession_tiers.py.","line_start":68,"line_end":68},
+{"id":"INF-009","quote":"No test is deleted, skipped or marked expected-to-fail.","line_start":69,"line_end":69},
+{"id":"INF-010","quote":"No time limit is raised.","line_start":69,"line_end":69},
+{"id":"INF-011","quote":"Use uv for every Python command.","line_start":70,"line_end":70},
+{"id":"INF-012","quote":"Do not run the full test suite inside the plan: it takes about 75 minutes and the worker runs it once, after the plan, as the regression gate, after telling the coordinator.","line_start":71,"line_end":71},
+{"id":"INF-013","quote":"Do not commit or push inside the plan; the worker's submit steps do that.","line_start":72,"line_end":72},
+{"id":"INF-014","quote":"The short selection gives 3 passed: uv run pytest -p no:cacheprovider -q --tb=line \"tests/skills/test_issue_research_runner.py::test_the_panel_judges_the_union_and_combines_the_kinds\" tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases \"tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids\" (before the change it gives 2 failed, 1 passed).","line_start":76,"line_end":76},
+{"id":"INF-015","quote":"The three-file selection exits 0 with 0 failed, including the new guard test and all nine session tool tests in the same process as the runner tests (about 10 minutes): uv run pytest -p no:cacheprovider -q tests/skills/test_issue_research_runner.py tests/unit/test_ccsession_tag.py tests/unit/test_ccsession_tiers.py","line_start":77,"line_end":77},
+{"id":"INF-016","quote":"The second file that imports the fixture still passes: uv run pytest -p no:cacheprovider -q tests/skills/test_issue_research_jev.py exits 0 with 0 failed.","line_start":78,"line_end":78},
+{"id":"INF-017","quote":"After the plan, outside it, the worker runs the full suite once (make test) as the regression gate; the plan itself does not run it.","line_start":79,"line_end":79},
+{"id":"INF-018","quote":"The guard is shown to detect the leak: with the added restore lines of the fixture temporarily removed, uv run pytest -p no:cacheprovider -q tests/skills/test_issue_research_runner.py fails on test_no_runner_test_leaves_a_copy_of_models_behind; the output of that run is saved as /home/coder/workspaces/worktrees/IronClaude/issue-1903/.dev/troubleshoot/test-nine-tests-in-tests-unit-20261225220829/guard-fails-without-restore.log, and the restore lines are put back before any later step.","line_start":80,"line_end":80},
+{"id":"INF-019","quote":"uv run ruff check tests/skills/test_issue_research_runner.py reports no error.","line_start":81,"line_end":81},
+{"id":"INF-020","quote":"The change is limited to the files listed under Files (git status shows no other tracked file changed).","line_start":82,"line_end":82},
+{"id":"INF-021","quote":"No new lint error is introduced (the ruff check above is the check; the repository runs no type checker on test files in make lint).","line_start":83,"line_end":83}
+]

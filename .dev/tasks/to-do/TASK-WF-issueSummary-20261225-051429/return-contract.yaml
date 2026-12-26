@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261225-051429
+plan_path: ./TASK-WF-issueSummary-20261225-051429.md
+source_path: ./source.md
+source_origin: .dev/issues/1442/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 4 of 4, verdict PASS; scope: changed lines plus prior blockers, not a full review of the plan
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-051429/rereview.md
+unresolved:
+  - "Medium, not repaired (not listed by medium-ids): M17 and M18 of .dev/reflect/pre-TASK-WF-issueSummary-20261225-041602/REPORT.md (no re-read of the .dev state before removal; no rule for one item over 100 MB)."
+  - "Medium, follow-up only (found by the final review, after the one Medium pass): F2 and F3 of .dev/reflect/pre-TASK-WF-issueSummary-20261225-050709/final-review.md (Task 15 halt rule does not excuse copied branch changes or added template files; the staging-rule question does not say the installed wording must be conditional)."
+  - "Note: the plan's (M1) to (M8) tags reuse labels that source.md uses for first-review findings."
+  - "No git, hook or Orca behaviour was run by any reviewer; the launch guard refused a throwaway git check."
+supersedes: TASK-WF-issueSummary-20261225-050709
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 3b7d933ddbd539d11d42f608ed5a6a381dbf75775e4078a21c88795022270f51

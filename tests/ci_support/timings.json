@@ -641,10 +641,6 @@
    "items": 22,
    "seconds": 0.376
   },
-  "tests/cli/eval/test_panel_slots.py": {
-   "items": 31,
-   "seconds": 0.176
-  },
   "tests/cli/eval/test_parallel_15.py": {
    "items": 7,
    "seconds": 2.126
@@ -852,6 +848,10 @@
   "tests/cli/reflect/test_panel_engine.py": {
    "items": 19,
    "seconds": 0.722
+  },
+  "tests/cli/reflect/test_panel_slots.py": {
+   "items": 31,
+   "seconds": 0.176
   },
   "tests/cli/reflect/test_preflight_phase_complete.py": {
    "items": 8,

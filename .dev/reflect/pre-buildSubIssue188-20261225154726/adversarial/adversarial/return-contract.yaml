@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-buildSubIssue188-20261225154726/adversarial/merged-output.md"
+  convergence_score: 0.875         # 7 of 8 diff points agreed after Round 2
+  artifacts_dir: ".dev/reflect/pre-buildSubIssue188-20261225154726/adversarial/adversarial/"
+  status: "success"                # above the 0.75 threshold; invariant gate passed (no HIGH UNADDRESSED item)
+  base_variant: "variant-1-original"   # Mode A: reviewer 1 card (sonnet:analyzer), selected by the debate tiebreaker
+  unresolved_conflicts: 1          # X-002: grade of the extra eligibility conditions; the merged card keeps Blocking (Decision)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []       # no HIGH-severity UNADDRESSED item in invariant-probe.md

@@ -1,0 +1,125 @@
+stage: post
+candidates_scanned: 6
+neighbours_found: 7
+max_overlap: 1.0
+degraded: []
+sampled: false
+notes:
+  - "Augment search ran on branch integration (3 queries) and cannot see the uncommitted change. Where the neighbour is new in this change, C_aug is 0.0 and S_reuse is renormalized over C_cap and C_shape."
+  - "Shell files are not in codegraph; they were checked with Grep and Read."
+  - "All paths are relative to /home/coder/workspaces/worktrees/IronClaude/issue-1853."
+findings:
+  - candidate: _orca_as
+    location: tests/hooks/test_launch_level_guard.py:167
+    capability_tag: rewrite the program word orca in a command string to another name or path
+    neighbours:
+      - ref: tests/hooks/test_require_orca_worktree_agent.py:214
+        snippet: 'def _as_ide(command: str, name: str) -> str:'
+      - ref: tests/hooks/test_require_orca_worktree_agent.py:211
+        snippet: '_ORCA_WORD = re.compile(r"(?<![\w.-])(/[\w./-]*/)?orca(?![\w.-])")'
+    C_cap: 1.0
+    C_shape: 1.0
+    C_aug: 0.0
+    S_reuse: 1.0
+    confidence: 0.98
+    tier: confident-duplicate
+    verdict: reuse-by-import   # this is the copy the other file could import; it has its own test at line 5084
+    shape_divergence: false
+    consolidation: {N: 2, recommend_centralize: true, centralize_target: tests/hooks/test_launch_level_guard.py}
+    evidence_grounded: true
+
+  - candidate: _second_name_rows
+    location: tests/hooks/test_launch_level_guard.py:181
+    capability_tag: expand a list of orca commands into bare and full-path orca-ide forms
+    neighbours:
+      - ref: tests/hooks/test_require_orca_worktree_agent.py:221
+        snippet: 'BLOCKED_IDE = {'
+    C_cap: 0.85
+    C_shape: 0.60
+    C_aug: 0.0
+    S_reuse: 0.74
+    confidence: 0.7
+    tier: maybe-related
+    verdict: mirror-shape
+    shape_divergence: false
+    consolidation: {N: 1, recommend_centralize: false, centralize_target: null}
+    evidence_grounded: true
+    note: "Same expansion, different output. The neighbour keeps named ids in a dict and skips the variable and substitution command-word rows; the candidate returns a de-duplicated list. Only the word swap underneath is shareable. I found no earlier helper that does this."
+
+  - candidate: _as_ide (with its own _ORCA_WORD)
+    location: tests/hooks/test_require_orca_worktree_agent.py:214
+    capability_tag: rewrite the program word orca in a command string to another name or path
+    neighbours:
+      - ref: tests/hooks/test_launch_level_guard.py:167
+        snippet: 'def _orca_as(command: str, name: str) -> str:'
+      - ref: tests/hooks/test_launch_level_guard.py:164
+        snippet: '_ORCA_WORD = re.compile(r"(?<![\w.-])(/[\w./-]*/)?orca(?![\w.-])")'
+    C_cap: 1.0
+    C_shape: 1.0
+    C_aug: 0.0
+    S_reuse: 1.0
+    confidence: 0.98
+    tier: confident-duplicate
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: {N: 2, recommend_centralize: true, centralize_target: tests/hooks/test_launch_level_guard.py}
+    evidence_grounded: true
+    note: "IDE_PATH (line 210) also repeats the string in ORCA_IDE_NAMES[1] (test_launch_level_guard.py:163). tests/hooks/test_launch_level_guard_worker.py:705 derives it instead: IDE_PATH = ORCA_IDE_NAMES[1]."
+
+  - candidate: _rows_of
+    location: tests/hooks/test_launch_level_guard_worker.py:710
+    capability_tag: read another test's parametrised rows back from its pytest marks
+    neighbours:
+      - ref: tests/run_ledger/conftest.py:15
+        snippet: 'marks = getattr(request.function, "pytestmark", [])  # own decorator marks only'
+      - ref: tests/sweep/conftest.py:30
+        snippet: 'marks = getattr(request.function, "pytestmark", [])  # own decorator marks only'
+    C_cap: 0.20
+    C_shape: 0.40
+    C_aug: 0.0
+    S_reuse: 0.29
+    confidence: 0.15
+    tier: none
+    verdict: distinct
+    shape_divergence: false
+    consolidation: {N: 1, recommend_centralize: false, centralize_target: null}
+    evidence_grounded: true
+    note: "The neighbours read marks only to check for the integration marker. I found no existing helper that reads parametrize rows. The other route was to lift the two inline lists (tests defined at lines 193 and 312 of the worker file) into named constants, as the main test file does for its row sets (ESCAPE_BASH, used at test_launch_level_guard.py:5102); that means editing two existing tests."
+
+  - candidate: LL_PN
+    location: src/superclaude/hooks/scripts/launch-level-guard.sh:584 (also 628, 645)
+    capability_tag: pick the one program name the single send/ask call must start with
+    neighbours:
+      - ref: src/superclaude/hooks/scripts/run-ledger-record.sh:37
+        snippet: "orca_names='orca|orca-ide'"
+    C_cap: 0.40
+    C_shape: 0.20
+    C_aug: 0.30
+    S_reuse: 0.31
+    confidence: 0.2
+    tier: none
+    verdict: distinct
+    shape_divergence: false
+    consolidation: {N: 1, recommend_centralize: false, centralize_target: null}
+    evidence_grounded: true
+    note: "Not a second name list. It demands orca as soon as any send or ask segment is under orca, else orca-ide. An orca|orca-ide alternation would not do the same: an orca-ide call whose quoted message holds an orca send would then pass the pattern. No cheaper reuse path."
+
+  - candidate: 'awk test b == "orca-ide"'
+    location: src/superclaude/hooks/scripts/require-orca-worktree-agent.sh:145
+    capability_tag: recognise a command's program word as Orca inside a shell hook
+    neighbours:
+      - ref: src/superclaude/hooks/scripts/launch-level-guard.sh:600
+        snippet: 'orca | orca-ide)'
+      - ref: src/superclaude/hooks/scripts/run-ledger-record.sh:37
+        snippet: "orca_names='orca|orca-ide'"
+    C_cap: 0.80
+    C_shape: 0.40
+    C_aug: 0.60
+    S_reuse: 0.62
+    confidence: 0.6
+    tier: maybe-related
+    verdict: mirror-shape
+    shape_divergence: false
+    consolidation: {N: 1, recommend_centralize: false, centralize_target: null}
+    evidence_grounded: true
+    note: "No reuse path: Grep found no file under src/superclaude/hooks that sources a shared shell file, and this script's header (lines 23-25) says installed hooks are standalone files. The name list is written separately in several places with different contents: run-ledger-record.sh:38-40 also accepts the name in ORCA_CLI_COMMAND, this guard does not. Python copies (src/superclaude/cli/install_user_setup.py:42 _ORCA_CLIS; src/superclaude/cli/engine/orca.py:107) cannot be imported from awk or bash."

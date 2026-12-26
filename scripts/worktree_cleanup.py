@@ -59,7 +59,7 @@ import tarfile
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -81,6 +81,11 @@ ARCHIVE_PART_BYTES = 85 * 1024 * 1024
 # files travel inside the archive. A module constant so a test can lower it.
 SAVE_MAX_FILES = 200
 SPOOL_PREFIX = ".dev/evidence/"
+
+# Whether a --skip path may be deleted at retire although a committed record names it by
+# SHA-256 (issue 1740). False: a skipped file is protected like any other left-out file.
+# A code setting only, not a command option.
+SKIP_OVERRIDES_RECORD_CHECK = False
 
 # Names under .dev/issues/<digits>/ that are never saved (gate output, deleted at retire).
 NOT_SAVED_NAME_GLOBS = ("gate-*.log", "gate-*.txt")
@@ -397,6 +402,18 @@ _WORKTREE_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
         ("fetch", ("--prune", "origin")),
     }
 )
+# The one search of the committed records (issue 1740): these options, then HEAD, at most
+# one branch of origin, then the records folder. ``-a`` reads every record as text and the
+# three ``--no-`` options keep a user's git settings out of the output. The checksums come on
+# standard input as one line (``RECORD_GREP_MAX_VALUES`` at most).
+_RECORD_GREP_HEAD = (
+    "-a", "-z", "-o", "-E", "--no-line-number", "--no-column", "--no-color", "-f", "-",
+    "HEAD",
+)  # fmt: skip
+RECORDS_DIR = ".dev/tasks"
+_RECORD_GREP_END = ("--", RECORDS_DIR)
+RECORD_GREP_MAX_VALUES = 2000
+_RECORD_VALUE_RE = re.compile(r"(?:[0-9a-f]{64}|[0-9A-F]{64})")
 # The same, but each reads standard input: object ids for cat-file, a patch or a bundle
 # for the others.
 _CAT_FILE_TAIL = ("--batch",)
@@ -713,7 +730,42 @@ class Runner:
                     f"git restore refused for a path not in the saved list: {outside[0]}"
                 )
             return True
+        if verb == "grep":
+            head = len(_RECORD_GREP_HEAD)
+            refs = tail[head:-2]
+            if not (
+                len(tail) >= head + 2
+                and tuple(tail[:head]) == _RECORD_GREP_HEAD
+                and tuple(tail[-2:]) == _RECORD_GREP_END
+                and len(refs) <= 1
+                and all(_ORIGIN_REF_RE.fullmatch(r) for r in refs)
+            ):
+                raise RefusedCommand(
+                    "git grep is allowed only as the search of the committed records: "
+                    f"grep {' '.join(_RECORD_GREP_HEAD)} [refs/remotes/origin/<branch>] "
+                    f"-- {RECORDS_DIR}"
+                )
+            need_worktree()
+            self._check_record_values(need_input())
+            return True
         return False
+
+    @staticmethod
+    def _check_record_values(data: bytes) -> None:
+        """One line of SHA-256 values joined by ``|``: nothing else can be a pattern."""
+        try:
+            text = data.decode("ascii")
+        except UnicodeDecodeError:
+            text = ""
+        values = text[:-1].split("|") if text.endswith("\n") else []
+        if not (
+            0 < len(values) <= RECORD_GREP_MAX_VALUES
+            and all(_RECORD_VALUE_RE.fullmatch(v) for v in values)
+        ):
+            raise RefusedCommand(
+                "git grep input must be one line of SHA-256 values joined by |, each all "
+                f"lower case or all upper case, at most {RECORD_GREP_MAX_VALUES}"
+            )
 
     @staticmethod
     def _check_object_ids(data: bytes) -> None:
@@ -2802,7 +2854,9 @@ class ArchiveResult:
     tip: str = ""
     objects_digest: str = ""
     # worktree-relative files left out of the save (over the limit, skipped or not saved),
-    # each a regular file or a symlink that passed dropped_path_ok; never read or scanned
+    # each a regular file or a symlink that passed dropped_path_ok. The save never reads or
+    # scans them; check_left_out_records reads them afterwards, to see whether a committed
+    # record names one by SHA-256
     dropped: frozenset[str] = frozenset()
     # files left out of the save that failed dropped_path_ok: never cleared, so the removal
     # keeps the worktree and names them
@@ -3161,6 +3215,157 @@ def dropped_path_ok(worktree: str, rel: str) -> bool:
             os.path.realpath(os.path.dirname(full)), top
         ) and _inside_top(os.path.realpath(full), top)
     return stat.S_ISREG(mode) and os.path.realpath(full).startswith(top + os.sep)
+
+
+# Checksums per search of the committed records (each goes in lower and in upper case).
+RECORD_GREP_BATCH = RECORD_GREP_MAX_VALUES // 2
+
+
+@dataclass(frozen=True)
+class RecordCheck:
+    """What ``check_left_out_records`` found.
+
+    ``named``: (left-out path, ``<ref>:<record path>``) for each file a committed record
+    names, one record per file. ``unread``: left-out paths that could not be read or that
+    changed while they were read. ``problem``: why the records could not be searched, or "".
+    ``seen``: (size, modification time in ns, inode) of each left-out path when it was
+    checked, for the comparison the removal makes before it clears anything.
+    """
+
+    named: tuple[tuple[str, str], ...] = ()
+    unread: tuple[str, ...] = ()
+    problem: str = ""
+    seen: Mapping[str, tuple[int, int, int]] = field(default_factory=dict)
+
+    @property
+    def clear(self) -> bool:
+        """True when nothing stands in the way of deleting the left-out files."""
+        return not (self.named or self.unread or self.problem)
+
+
+def _lstat_signature(path: str) -> tuple[int, tuple[int, int, int]]:
+    """(mode, (size, modification time in ns, inode)) of ``path`` itself, never of a target."""
+    st = os.lstat(path)
+    return st.st_mode, (st.st_size, st.st_mtime_ns, st.st_ino)
+
+
+def _record_digests(path: str) -> tuple[str, str]:
+    """(plain SHA-256 of the bytes, the ``digest_of`` value) of a regular file, in one read.
+
+    The file is opened without following a link and must still be a regular file."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"not a regular file: {path}")
+        plain, typed = hashlib.sha256(), hashlib.sha256(b"file\0")
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            plain.update(block)
+            typed.update(block)
+    return plain.hexdigest(), typed.hexdigest()
+
+
+def check_left_out_records(
+    runner: Runner,
+    worktree: str,
+    left_out: Iterable[str],
+    saved_digests: Mapping[str, str],
+) -> RecordCheck:
+    """Find the left-out files that a committed record under ``.dev/tasks`` names by SHA-256.
+
+    A record is a tracked file under ``.dev/tasks`` in the worktree's ``HEAD`` and, when
+    ``.github/branch-roles.conf`` names a development role, in that branch of origin as it
+    was last fetched (no fetch is made here). A file is named when its plain SHA-256, in
+    lower or in upper case, is written in a record. Never a match: an empty file, a symlink
+    (its target is a file of its own), and a file whose bytes equal a file the save kept
+    (``saved_digests`` holds the ``digest_of`` values of the kept files).
+
+    Fail closed: a file that cannot be read, or that changes while it is read, is in
+    ``unread``; a role file that cannot be read, a missing branch, a failed or refused
+    search and an answer that cannot be parsed give a ``problem``.
+
+    Cost: each non-empty regular left-out file is read once, and one ``git grep`` runs per
+    ``RECORD_GREP_BATCH`` (1000) checksums. Measured in the IronClaude checkout (637 MB of
+    records, two branches): 4.6 s for 150 checksums and 6.1 s for 1000. With no such file
+    left out nothing is read and no process starts.
+    """
+    seen: dict[str, tuple[int, int, int]] = {}
+    unread: list[str] = []
+    sums: dict[str, list[str]] = {}  # plain checksum -> the left-out paths that have it
+    kept = set(saved_digests.values())
+    for rel in sorted(left_out):
+        full = os.path.join(worktree, rel)
+        try:
+            mode, before = _lstat_signature(full)
+        except OSError:
+            unread.append(rel)
+            continue
+        seen[rel] = before
+        if not stat.S_ISREG(mode) or before[0] == 0:
+            continue
+        try:
+            plain, typed = _record_digests(full)
+            after = _lstat_signature(full)[1]
+        except OSError:
+            unread.append(rel)
+            continue
+        if after != before:
+            unread.append(rel)
+        elif typed not in kept:
+            sums.setdefault(plain, []).append(rel)
+    if unread or not sums:
+        return RecordCheck(unread=tuple(unread), seen=seen)
+
+    def stop(why: str) -> RecordCheck:
+        return RecordCheck(problem=why, seen=seen)
+
+    development = _development_branch(worktree)
+    if development is None:
+        return stop(
+            "the development role in .github/branch-roles.conf could not be read"
+        )
+    refs = ["HEAD"] + ([f"refs/remotes/origin/{development}"] if development else [])
+    argv = ["git", "grep", *_RECORD_GREP_HEAD, *refs[1:], *_RECORD_GREP_END]
+    runner.register_worktree(worktree)
+    wanted = sorted(sums)
+    found: dict[str, str] = {}
+    for at in range(0, len(wanted), RECORD_GREP_BATCH):
+        batch = wanted[at : at + RECORD_GREP_BATCH]
+        line = "|".join(v for s in batch for v in (s, s.upper())) + "\n"
+        try:
+            res = runner.run(
+                argv, cwd=worktree, stdin=line.encode("ascii"), binary=True
+            )
+        except RefusedCommand as exc:
+            return stop(
+                f"the search of the committed records was refused ({type(exc).__name__})"
+            )
+        out = res.stdout_bytes or b""
+        if res.returncode == 1 and not out and not res.stderr.strip():
+            continue  # no record names a file of this batch
+        if res.returncode != 0 or res.stderr.strip():
+            return stop(
+                "the search of the committed records failed: "
+                + _refusal_text(res.stderr)
+            )
+        # each match: <ref>:<record path> NUL <checksum> newline
+        asked = set(batch)
+        for row in out.removesuffix(b"\n").split(b"\n"):
+            name, sep, value = row.rpartition(b"\0")
+            record = os.fsdecode(name)
+            checksum = value.decode("ascii", "replace").lower()
+            if (
+                not sep
+                or not out.endswith(b"\n")
+                or checksum not in asked
+                or not any(record.startswith(f"{r}:{RECORDS_DIR}/") for r in refs)
+            ):
+                return stop(
+                    "the search of the committed records gave an answer that could "
+                    "not be read"
+                )
+            found.setdefault(checksum, record)
+    named = sorted((rel, found[s]) for s in found for rel in sums[s])
+    return RecordCheck(named=tuple(named), seen=seen)
 
 
 def _display(folder: str, worktree: str | None) -> str:
@@ -4881,6 +5086,94 @@ def _put_edits_back(
     return None
 
 
+def _shown(path: str) -> str:
+    return path if path.isprintable() else repr(path)
+
+
+def _record_stop(
+    check: RecordCheck, say: Callable[[str], None], skips: Sequence[str] = ()
+) -> tuple[str, str] | None:
+    """(status, reason) when a record check stops a removal, None when it is clear.
+
+    Files that could not be checked are a failure; a named file keeps the worktree, and
+    every (file, record) pair goes to the log. ``skips`` is the run's normalized --skip
+    list: only with ``SKIP_OVERRIDES_RECORD_CHECK`` does a named file under it stop
+    counting (it is still logged)."""
+    if check.problem or check.unread:
+        why = check.problem or (
+            f"{len(check.unread)} could not be read: "
+            + ", ".join(_shown(p) for p in check.unread[:3])
+        )
+        return (
+            "failed",
+            "the files left out of the save could not be checked against the committed "
+            f"records: {why}",
+        )
+    named = check.named
+    if SKIP_OVERRIDES_RECORD_CHECK and skips:
+        for path, record in named:
+            if skip_matches(path, skips):
+                say(
+                    "left out by --skip, so the committed record that names it does "
+                    f"not keep the worktree: {_shown(path)} (record {_shown(record)})"
+                )
+        named = tuple(pair for pair in named if not skip_matches(pair[0], skips))
+    if not named:
+        return None
+    for path, record in named:
+        say(
+            f"left out of the save and named by a committed record: {_shown(path)} "
+            f"(record {_shown(record)})"
+        )
+    path, record = named[0]
+    more = len(named) - 1
+    return (
+        "kept",
+        f"{_shown(path)} is left out of the save and the committed record "
+        f"{_shown(record)} holds its SHA-256"
+        + (f" ({more} more such file{'s' if more != 1 else ''})" if more else "")
+        + f"; copy it into {SPOOL_PREFIX} (always saved) or delete it, then run again",
+    )
+
+
+def _archive_record_lines(
+    runner: Runner, worktree: str, saved: ArchiveResult
+) -> list[str]:
+    """What the save-only archive action prints about left-out files a committed record
+    names. It deletes nothing, so these lines only tell what ``retire`` will do."""
+    try:
+        check = check_left_out_records(runner, worktree, saved.dropped, saved.digests)
+    except OSError as exc:
+        check = RecordCheck(problem=type(exc).__name__)
+    if check.problem or check.unread:
+        return [
+            "note: the files left out of the save could not be checked against the "
+            "committed records; retire checks them again and keeps this worktree if it "
+            "cannot"
+        ]
+    if not check.named:
+        return []
+    return [
+        f"left out of the save and named by a committed record: {_shown(path)} "
+        f"(record {_shown(record)})"
+        for path, record in check.named
+    ] + [
+        "retire will keep this worktree until each of these files is copied into "
+        f"{SPOOL_PREFIX} or deleted"
+    ]
+
+
+def _left_out_changed(
+    worktree: str, rel: str, seen: Mapping[str, tuple[int, int, int]]
+) -> bool:
+    """True when ``rel`` is not the file the record check saw (size, time, inode) or cannot
+    be read now. Known limit: a rewrite that restores all three is not seen."""
+    try:
+        return _lstat_signature(os.path.join(worktree, rel))[1] != seen.get(rel)
+    except OSError:
+        return True
+
+
 def _count_local(runner: Runner, path: str) -> int | None:
     """Commits on no remote ref, read from the refs as they are now (no fetch)."""
     res = runner.run(
@@ -4922,6 +5215,13 @@ def remove_worktree(
 
     ``skip`` is a person's --skip list (``retire`` only; ``prune`` never passes one), handed
     to the save. With no save to run, any skip matches nothing and refuses before any step.
+
+    A file the save left out is deleted with the saved files, unless a committed record under
+    ``.dev/tasks`` holds its SHA-256 (issue 1740): right after the save, before any terminal
+    is closed, ``check_left_out_records`` reads the left-out files, and a named file keeps the
+    worktree (the reason and the log name the file and the record). Files that cannot be
+    checked stop the removal as failed. A left-out file that changed while the terminals
+    closed is checked again in the re-check.
     """
     say = log or (lambda _m: None)
     steps: list[str] = []
@@ -4944,7 +5244,11 @@ def remove_worktree(
 
     # 1. save
     verified, digests = "", {}
-    dropped: frozenset[str] = frozenset()  # cleared with the saved files, never hashed
+    # cleared with the saved files, once no committed record names one of them
+    dropped: frozenset[str] = frozenset()
+    seen: Mapping[
+        str, tuple[int, int, int]
+    ] = {}  # each left-out path when it was checked
     saved: ArchiveResult | None = None
     local_before: int | None = None
     if reason is not None or _has_dev_files(facts.state):
@@ -4958,6 +5262,13 @@ def remove_worktree(
         )  # fmt: skip
         if not saved.ok:
             return RemovalResult("failed", saved.reason, tuple(steps))
+        # a left-out file that a committed record names is never deleted (issue 1740)
+        records = check_left_out_records(runner, wt.path, saved.dropped, saved.digests)
+        skips = normalize_skips(skip)
+        stopped = _record_stop(records, say, skips)
+        if stopped is not None:
+            return RemovalResult(*stopped, tuple(steps), verified=saved.verified)
+        seen = records.seen
         runner.register_saved(wt.path, sorted(saved.saved_paths))
         runner.register_dropped(wt.path, sorted(saved.dropped))
         verified, digests, dropped = saved.verified, saved.digests, saved.dropped
@@ -5031,6 +5342,20 @@ def remove_worktree(
             for p in digests
         )
     )
+    # a left-out file that is no longer what was checked is checked again: it is a change
+    # only when a committed record names its new contents or it cannot be checked
+    rewritten = [p for p in sorted(dropped) if _left_out_changed(wt.path, p, seen)]
+    if rewritten:
+        assert saved is not None
+        if (
+            _record_stop(
+                check_left_out_records(runner, wt.path, rewritten, saved.digests),
+                say,
+                normalize_skips(skip),
+            )
+            is not None
+        ):
+            changed = True
     if reason is not None:
         # a new or moved commit, or a path changed since the save, is a change
         assert saved is not None
@@ -5403,8 +5728,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
             default=None,
             metavar="PATH",
             help="for a person only: leave this worktree-relative file or folder out of "
-            "the save (it is deleted at retire); repeat for more; a path that matches no "
-            "file to save refuses",
+            "the save (it is deleted at retire unless a committed file under .dev/tasks/ "
+            "holds its SHA-256: then the worktree is kept and the run names the file and "
+            "the record; an empty file and a file whose contents are also in the saved "
+            "copy do not count; copy it into .dev/evidence/ or delete it, then run "
+            "again); repeat for more; a path that matches no file to save refuses",
         )
     sub.add_parser(
         "prune",
@@ -6044,6 +6372,8 @@ def _one_worktree(
         if not saved.ok:
             print(f"error: {saved.reason}", file=sys.stderr)
             return EXIT_FAILED
+        for line in _archive_record_lines(runner, wt.path, saved):
+            print(line)
         print(saved.verified)
         return EXIT_OK
     # retire

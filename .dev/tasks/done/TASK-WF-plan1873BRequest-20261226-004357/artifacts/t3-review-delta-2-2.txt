@@ -1,0 +1,64 @@
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+index 8b56116a7..e72fad149 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+@@ -105,6 +105,10 @@ def has_criterion(task):
+     return False
+ 
+ 
++def criterion_rule(task):
++    return [] if has_criterion(task) else [("no-criterion", "task.md holds no acceptance criterion")]
++
++
+ def ruling_rule(ruling):
+     keys = ("reader", "made_by", "date", "verdict")
+     found = [("ruling-missing", f"the ruling has no {key}") for key in keys if not _is_text(ruling[key])]
+@@ -145,16 +149,26 @@ def secret_lines(text):
+     return [number for number, line in lines if any(is_secret(form) for form in line_forms(line))]
+ 
+ 
+-def check_case(folder, record, line):
+-    """Every refusal of one case; `record` and `line` are one pair of `formats.read_records_raw`."""
+-    names, data = load_case(folder)
+-    found, texts = file_rule(names, data), {}
+-    for name in FILES:
++def secret_rule(name, text):
++    return [("secret", f"{name} line {number} matches a secret pattern") for number in secret_lines(text)]
++
++
++def text_rule(data):
++    """A refusal for each file that is not valid UTF-8, and the text of each file that is."""
++    found, texts = [], {}
++    for name in data:
+         try:
+-            if name in data:
+-                texts[name] = data[name].decode("utf-8")
++            texts[name] = data[name].decode("utf-8")
+         except UnicodeDecodeError:
+             found.append(("not-utf8", f"{name} is not valid UTF-8"))
++    return found, texts
++
++
++def check_case(folder, record, line):
++    """Every refusal of one case; `record` and `line` are one pair of `formats.read_records_raw`."""
++    names, data = load_case(folder)
++    refusals, texts = text_rule(data)
++    found = file_rule(names, data) + refusals
+     # From here on a rule runs only when the files it needs are there and readable.
+     found += hash_rule(record, {name: data[name] for name in texts})
+     if len(texts) == len(FILES):
+@@ -164,11 +178,11 @@ def check_case(folder, record, line):
+         refusals, files = diff_rule(texts["change.diff"])
+         found += refusals
+     found += snapshot_rule(record)
+-    if "task.md" in texts and not has_criterion(texts["task.md"]):
+-        found.append(("no-criterion", "task.md holds no acceptance criterion"))
++    if "task.md" in texts:
++        found += criterion_rule(texts["task.md"])
+     found += ruling_rule(record["ruling"])
+     if files is not None and "defect" in record:
+         found += place_rule(record["defect"]["places"], files)
+     for name in texts:
+-        found += [("secret", f"{name} line {number} matches a secret pattern") for number in secret_lines(texts[name])]
++        found += secret_rule(name, texts[name])
+     return [Refusal(code, record["id"], sentence) for code, sentence in found]

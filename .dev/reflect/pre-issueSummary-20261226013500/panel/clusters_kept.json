@@ -1,0 +1,313 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C6"
+  ],
+  "blocking_clusters": 2,
+  "calibration_coverage": {
+    "calibrated_findings": 7,
+    "clustered_findings": 7
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 17,
+    "unresolved": 4
+  },
+  "cluster_agreement": 0.47000000000000003,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 6's new skill line must read the PR head; a 'gh pr view' there fails the line-keyed write-verb audit that Tasks 7-9 run. No task adds the table row and Task 6 does not run that test.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.76,
+        0.74
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.76,
+          "fp": "c82efdc47fd9fa3b796d8a68cd78efb57885827a9f1236a38e22b87492b85229",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 150,
+            "line_start": 144,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261226-012023/TASK-WF-issueSummary-20261226-012023.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1418003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "ebc4b77298e1d165b9f571f236736a297aa614bd8229b4b8bbd35c1b19e37657",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 72,
+            "line_start": 72,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261226-012023/TASK-WF-issueSummary-20261226-012023.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1418003",
+            "REQ-1418005"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5066666666666667,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The launch prompt paragraph says the branch keeps its created name but only forbids renaming a pushed branch, while the guide allows a rename before push.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.57
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.57,
+          "fp": "5295c75f04d4616f67b60ef2e0ba5cad4a3dd28d953c9134ae068f0cc3b28442",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 163,
+            "line_start": 163,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261226-012023/TASK-WF-issueSummary-20261226-012023.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1418004"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.37999999999999995,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 9 gives the worker contract section as lines 311-316; it runs from 311 to 321.",
+      "cluster_id": "C3",
+      "disputed": false,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "c4b2a42e5e35a223a853fc2fe8c4c6b76422fc228310b1139b5f159e743019a5",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 207,
+            "line_start": 207,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261226-012023/TASK-WF-issueSummary-20261226-012023.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5666666666666667,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 8 puts a sentence 'at' release-procedure line 255, which is inside a command block; the plan does not say the sentence goes outside it.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "f4be1ce0077995fb9a4b8ac2b97d0c7add9e9851e5f0d4860d021bbdec681b6b",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 185,
+            "line_start": 185,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261226-012023/TASK-WF-issueSummary-20261226-012023.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1418005"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4666666666666666,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The plan goal says every other instruction file drops the old prefixes, but the README template still prescribes feature/your-feature; the issue does not list it.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "c4b2a42e5e35a223a853fc2fe8c4c6b76422fc228310b1139b5f159e743019a5",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 15,
+            "line_start": 15,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261226-012023/TASK-WF-issueSummary-20261226-012023.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.39999999999999997,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): The submitting session is not assigned two required PR statements: no repository tool creates auto/upstream/... branches, and the documentation-index edit is outside the issue's file list. The coverage table omits these binding requirements.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.65
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "c4b2a42e5e35a223a853fc2fe8c4c6b76422fc228310b1139b5f159e743019a5",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 30,
+            "line_start": 29,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261226-012023/TASK-WF-issueSummary-20261226-012023.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.43333333333333335,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

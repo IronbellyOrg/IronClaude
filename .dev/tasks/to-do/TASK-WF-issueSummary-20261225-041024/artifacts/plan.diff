@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261225-040206
++slug: TASK-WF-issueSummary-20261225-041024
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -46,7 +46,7 @@
+ - `./artifacts/t1-owner-decisions.md` exists and holds, for each of the four questions, the ask message id, the quoted answer or the word "none", its standing, its author, its date and its channel. No answer is marked assumed.
+ - The record states which parts are taken, in which order, whether the own-login exemption stays, and who is told where, each with its standing.
+ - The `Owner confirmation:` line names every question not answered by the owner himself. While it names any, the record says in one sentence that the owner's recording of the choices is still open, and the pull request text must say the same.
+-- When Q1 names the issue comment with standing Owner, the record quotes the owner's own words agreeing to the write. It also holds the id of the message those words answer and quotes that message's sentence stating the first-batch effect (review finding M5).
++- When Q1 names the issue comment with standing Owner, the record quotes the owner's own words agreeing to the write. It also holds the id of the message those words answer and, when that message states the first-batch effect, quotes the sentence stating it; otherwise it says that the message does not state it and that Q1 does not count yet (review finding M5) (re-review finding N1).
+ - `git status --short` shows no entry outside this package that was not already there when this task started (review finding M1).
+ 
+ ## Phase 2: Plain wording of the rule

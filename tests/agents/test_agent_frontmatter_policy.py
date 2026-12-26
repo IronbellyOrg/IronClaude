@@ -248,7 +248,11 @@ _BODY_SHA256 = {
     "audit-consolidator": "a6ea78d5b5ede90a642cfcd8ea6c7871f3677ae1cda13e7253f8c750b3c310c2",
     "audit-scanner": "a5cc7a0ae15128d78b4b56082b6a04c4dbdef4eea68f6c3445e1891ee319d0b9",
     "audit-validator": "5b0f1a7d6fac8c54dceae5cc74dda770fff6551e360d30fcf6f0d7b0d35ea07c",
-    "auggie-reviewer": "7c8640e4f2213dddde74817f08dd281da0d089db4866eed593eb0d4094304e64",
+    # Issue 1793: the agent is now the blind second reviewer of /sc:auggie-review, with no
+    # shell and no write tool. Owner's yes to the new text and to refreshing this pin:
+    # "1793 - yes.", chat, 2026-12-25, relayed by the coordinator. Refreshed once more for
+    # the rule that lets the agent ask for a copy of a file outside the diff.
+    "auggie-reviewer": "6bf9b512ef1bb99b30780b060db3e8c3f97f60d0837dda5b4147fbe022849171",
     "backend-architect": "b3ea59305ca332d9d8d2d0326e09ce997de885167051e2bf52fae8e52496d961",
     "confidence-calibrator": "6ae391699c53c6ab9fa3d4db6d663b62f7f10056628256df974a7e975514abfc",
     # Issue 1689: the "Model Preference" text now says the session's model. Owner's yes to
@@ -286,9 +290,24 @@ _BODY_SHA256 = {
     "eval-suite-author": "e2d33832f8d257bb6a869c3c687c0ca83177cfe8c8286035c6c9a547250f6ff5",
     "evidence-validator": "474b3471081c4d5170b990b4ca9bb380239e4abeb3528cde8b531b2eb49bc69b",
     "finding-grader": "33baca0c1d0163e4285326ca6a9d84e88af8f6dd7b7a4ad77f322da56dc66166",
+    # The eight handoff agents are new with issue 1402: owner 2026-12-23, relayed by the
+    # coordinator in chat, "yes worker updates all four and 3 tests should pass".
+    "handoff-claude-haiku": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-gpt-6-1-sol": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-gpt-6-1-terra": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-gpt-6-luna": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-grok-4-7": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-muse-ember-1-1": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-muse-spark-1-3": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-muse-wonder-1-0": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    # the ninth, for the route proof the coordinator ordered on 2026-12-24
+    "handoff-qwen4-max": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
     "implement-retry-adviser": "1970b4128e255056ce1dbd23e51273f7c40dbc7736245dcd87927ff7c7b008a5",
     "issue-allowed-files": "42fc55683abbac6da8234a1ebf5a3f81996bcc3c009285b97cea5e7d83c8aa72",
-    "issue-estimator": "718e479688419a6c12ee85c9070857d6f3e4f5ffd4b6de3e378d848c667e40ab",
+    # Issue 1796: the agent writes its output file once, complete, and may read it back.
+    # Owner's yes to the new text and to refreshing this pin: "1796 - yes", chat,
+    # 2026-12-25, relayed by the coordinator.
+    "issue-estimator": "8cb6e061630edeb5b04b821942323e5ae24706b0d14262e120039fd150312169",
     "issue-judge-t2": "7c3eb062c582233d6ba46a412071c441f5faf74af81df6812126e87d1e1e781b",
     "iterplan-worker": "fb74c9e4ce54bd925d7188fcf0134d0cc06177d17f4f263958ada712a028007e",
     "issue-worker-t1": "873dad828e2c8720f3b25cd08e06db4da9e08a5fb17a1e4a51dd9499e2e925ba",

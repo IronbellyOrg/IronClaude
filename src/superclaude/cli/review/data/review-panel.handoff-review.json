@@ -1,0 +1,12 @@
+{
+  "schema": "review-panel/1",
+  "template_id": "handoff-review",
+  "version": "1.0.0",
+  "description": "Three reviewers of a handoff draft: one fixed anchor on tier2 and two random seats on tier4.",
+  "distinct_across_slots": true,
+  "apply_to": ["first", "re-review"],
+  "slots": [
+    {"slot_id": "ra", "tier": "tier2", "count": 1, "strategy": "fixed"},
+    {"slot_id": "rb", "tier": "tier4", "count": 2, "strategy": "random"}
+  ]
+}

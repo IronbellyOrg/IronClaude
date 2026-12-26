@@ -1,0 +1,4 @@
+47bb70e57cab2866a171ebff26bd5d2936ee66ee
+A1 r1-1 F15.2 minor src/superclaude/cli/review/handoff/engine.py:297 ac=scope n,n,n,n the secret scan of a reviewer reply runs on the raw text before the JSON is decoded, so an escaped value can be missed and reach ledger.json and the merged report; reviewers are given only a redacted log
+A1 r1-1 F15.3 minor src/superclaude/cli/review/handoff/engine.py:227 ac=scope n,n,n,n resolution.json marks a round open and is written before the manifest; a crash between the two leaves a round that cannot be reopened or closed
+A2 r2-1 F15.4 note src/superclaude/cli/review/handoff/engine.py:51 ac=T15.AC3 n,n,n,n only spaces, , ; : & or "and" may sit between frozen.jsonl and a range, so "Read: frozen.jsonl lines L1-5" or "(L1-5)" is recorded invalid (errs safe); the reviewer brief of Task 28 must give the exact line to copy

@@ -4,9 +4,74 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the MCP installer reports the gateway and installed servers honestly, starts programs without a shell, and registers a server's key by reference (issue 1766, part 05)
+
+- The gateway step of `superclaude mcp` now fails, with exit code 1, when the AIRIS gateway is not healthy or is not registered in the user's settings with the gateway's address and transport, and it says what is missing.
+- A server shows as installed only when a server of exactly that name is registered; a server whose name merely contains it no longer counts.
+- On macOS and Linux the installer starts outside programs directly, without a shell, so a search path or an alias that only the shell's start-up files add is no longer seen. On Windows commands still go through `cmd /c`.
+- A server that needs a key (`tavily`, `morphllm-fast-apply`) is registered with a reference to its environment variable, for example `${TAVILY_API_KEY}`, and never with the key itself. The installer no longer asks for a key.
+- When the variable is not set, a server that is not already registered and up to date is not registered, an older registration of it is kept, and the command ends with exit code 1; a dry run only reports this. So "Install all" without the keys ends with exit code 1 when a server that needs a key is not already registered and up to date; the other servers are still installed.
+- Keep the variable exported wherever Claude Code starts: Claude Code reads it when it starts the server.
+- An up-to-date registration that still holds a typed key is left alone until you export the variable, run `claude mcp remove <name>` and install the server again.
+- On Windows the hint for a variable that is not set names the `cmd.exe` form (`set NAME=...`) and the PowerShell form (`$env:NAME = "..."`), not `export`.
+- A server name with any character outside letters, digits, `_`, `.` and `-`, or one that does not start with a letter or digit, is never put into a command and counts as not registered.
+- A dry run with the variable not set reports only what a real run would do; it no longer also says that it would re-register or run anything.
+- (part 12) When an older registration is replaced, the line that names it ("Re-registering ...", and "Would re-register ..." in a dry run) now shows only the parts of that registration that the installer recognises. Anything the installer does not recognise in the older registration is shown as three stars (`***`). What stays readable: the program, when it is the installer's own or a short plain name (at most 20 characters, only letters, digits, `_`, `.` and `-`); a word that the installer's own registration also holds; the installer's own package (the part before the version of a word of its registration; the program and words that start with `-` are not packages), alone, with `latest`, or with a short plain version (at most 20 characters, starting with a digit, only letters, digits, `.`, `+` and `-`); a `${NAME}` reference (NAME made only of letters, digits and `_`), alone or after `name=` (name made only of letters, digits, `_` and `-`); and, for an http server, the address when it is the installer's own (otherwise only its scheme, host and port, and only for `http` or `https` with a host that is a plain name of at most 64 characters, only letters, digits, `.` and `-`, or an IPv6 address; the rest of that address is left out), a header name that is the installer's own or a short plain name (at most 20 characters, only letters, digits and `-`), and a header value that is the installer's own or such a `${NAME}` reference, alone or after the word `Bearer`. A package under another name is therefore shown as `***`. Known limit: the place and the form of a part decide, not its meaning. So a typed key that stands in one of these places and has the form described there is still shown, for example in place of the program name, of the version of the installer's own package, of the host of another address or of a header name.
+- (part 12) A program name with any character outside letters, digits, `_`, `.` and `-`, or one that does not start with a letter or digit, is not run and counts as not available.
+
+### Changed: `init-lite --scaffold` refuses links into `.claude/`, the codegraph step reuses its own download, and kept agents and templates that differ are named (issue 1766, part 07)
+
+- `superclaude init-lite --scaffold` now refuses, with exit code 1 and before it writes anything, when the way to a scaffold file's folder passes through the project's `.claude/` folder (or the folder it links to) by a link, or the file finally points at `CLAUDE.md`, `.mcp.json` or a file under `.claude/`. It also refuses, with `--force` too, when a scaffold file resolves to, or inside, the place a link found under `.claude/` points at, and when a step of the way, `.claude/` or a folder under it cannot be read, or the links form a loop. A link's own target is not searched for further links. On a disk that ignores letter case, a link that spells `.claude` in other letter case was not tried and may not be refused.
+- The codegraph step of the installer reuses the version folder it installed earlier when the program in it prints the pinned version, instead of downloading it again; a copy that prints another version is still downloaded again.
+- A plain `superclaude install` now names the kept agents and templates that differ from the shipped files, as it already did for core files and commands.
+
+### Fixed: `update`, `install --list` and `doctor` no longer crash or read the wrong folder (issue 1766, part 06)
+
+- A step of `superclaude update` that fails on a file-system error (for example a read-only folder) is now reported as failed; the other steps still run and the command ends with exit code 1 instead of a traceback. `superclaude install-skill` reports such a failure the same way.
+- `superclaude install --list --target <folder>` now counts the commands in that folder; a folder that does not exist shows none installed.
+- `superclaude doctor` no longer crashes on a command file it cannot read (no permission, not UTF-8, broken link): the skills check fails and names the file. A `~/.claude/CLAUDE.md` that is not UTF-8 no longer crashes the codegraph check.
+- Loading the command line no longer adds a folder to Python's import path.
+
+### Changed: Understand-Anything and the browser download are pinned, and odd Orca output is no longer a crash (issue 1766, part 03)
+
+- The default Understand-Anything plugin is now `understand-anything@ironclaude`, installed at tag v2.10.6 (commit `526d0b2a29bb4d63855e4f11e1bb2d9f6d219370`) through the pinned `ironclaude` marketplace. The settings defaults no longer add the `understand-anything` marketplace.
+- If you switched the old id `understand-anything@understand-anything` off, you stay switched off: the new key is added as `false`.
+- If the old, unpinned copy is on, the pinned one is added beside it, and while both are on and the pinned copy is installed at its pinned commit, every run that finds the `claude` program prints a line that names `claude plugin marketplace remove understand-anything` and says that the command also uninstalls the unpinned copy and, where it can, deletes the options and data Claude Code saved for it. The installer never removes the old copy itself.
+- The browser download runs `playwright@1.66.1` instead of whatever version the registry serves that day.
+- A program named `orca` or `orca-ide` whose answer to the installer's check has an odd `topics` value (not a list, or a list with entries that are not objects) or is nested too deeply to read no longer ends the Orca step in a traceback. Unless that list also holds an `orca-cli` entry, the program is treated as not being Orca. The issue watcher's own copy of this check now follows the same rule: an entry that is not an object is skipped instead of making it reject the whole list.
+
+### Changed: `settings.json` is rewritten and backed up safely, and a linked hook script is saved first (sub-issue 1800 of issue 1766)
+
+- A rewritten `~/.claude/settings.json` keeps its permission bits, whatever the system's default is; a `settings.json` the installer creates is private (mode 600).
+- A `settings.json` that is a symbolic link stays a link and the file it points to is rewritten. A link that points to a read-only place now makes the step fail with a message instead of being replaced by a plain file.
+- Settings backups (`settings.json.bak.<time>`) are private while they are written. A second backup in the same second gets `-2`, `-3` added to its name instead of replacing the first. A backup that cannot be made stops the write and is reported.
+- A `settings.json` that is not valid UTF-8 is reported (`refusing to write`, `left untouched`) instead of ending in a traceback.
+- The rules step prints the path of the settings backup it made.
+- A hook script in `~/.claude/hooks/` that is a symbolic link has its differing file saved next to the link before `superclaude update` or `superclaude install --force` updates it. A dangling link is reported as failed and nothing is written through it.
+- A copy saved before an overwrite (`<name>.bak.<time>`, for a command, rule, output-style, core, agent or template file and for a linked hook script) is created only when its name is free. When another installer run took the name in the same instant, the file is left as it is and reported as failed (for a linked hook script, with the file name and the error) instead of that run's copy being replaced. A saved copy is created private (mode 600) and ends with the mode of the file it was copied from.
+- Earlier installs may have left `settings.json` and its backups readable by other users of the machine. The installer does not repair this; `chmod 600 ~/.claude/settings.json ~/.claude/settings.json.bak.*` does.
+- Running the installer with `sudo` in the user's home is unsupported.
+- The same backup change in the retention script of the ccsession skill reaches an existing installation with `superclaude update` or `superclaude install --force`, not with a plain `superclaude install`.
+- Accepted limits: settings backups are never deleted, and two installers started in the same instant can pick the same backup name, in which case the second fails and can be run again.
+
+### Changed: reinstalling a skill no longer deletes first (sub-issue 1799 of issue 1766)
+
+- `superclaude install-skill` accepts only the name of a skill the package ships. A name such as `..`, `.`, an empty name, a name with a slash or a full path is answered with `Skill '<name>' not found` and nothing is changed.
+- An installed skill that is a link or a plain file is refused with a message when `--force` is given, and a dangling link is always refused. The link, the file and the folder a link points to are left as they are; remove the entry yourself to install the shipped copy.
+- A reinstall with `--force` copies the shipped skill next to the installed one and then swaps the two by rename, so a reinstall that fails leaves the old skill in place. If the old skill cannot be put back, the message names the folder that holds it.
+- An older installed copy of a skill whose job a `/sc:` command has taken over is no longer deleted. The run names the copy and prints the command that removes it (`rm -r <path>`).
+- A run in which every skill failed to install, or in which the package holds no skills, now ends as a failure instead of reporting success.
+- Accepted limit: a process that is killed between the two renames leaves the old copy in a folder named `.install-*` inside the skills folder.
+
 ### Anthropic's skill-creator plugin installed by default (issue 1739)
 
 - `skill-creator@claude-plugins-official` is now on in the settings defaults, so the next `superclaude install` or `superclaude update` installs it. Set `"skill-creator@claude-plugins-official": false` under `enabledPlugins` in `~/.claude/settings.json` to keep it off; a `false` you already set is kept.
+
+### Fixed: both guards also see the program name `orca-ide` (issue 1853)
+
+- The launch-level guard (`launch-level-guard.sh`) is bumped from version 6 to version 7. It and the worktree gate (`require-orca-worktree-agent.sh`) now treat the command word `orca-ide`, bare or at the end of a path, like `orca`: a command either script refuses under `orca` is refused under `orca-ide` too.
+- Still not seen by either script: `orca-dev`, `orca.cmd` and a differently named link.
+- Rollout step: a host whose guard still carries version 6 fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
 
 ### Changed: the launch-level pre-push hook, changes for six open review findings of PR 1610 (issue 1622, refs only)
 
@@ -424,7 +489,7 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 
 - A session launched by `/sc:issue --claim` can no longer run `gh issue create|edit|comment|close`, `gh label ...` or `gh project item-edit` at any level, Full Submit included (new class `ISSUE`, message `LL-ISSUE`). Only the coordinator writes to an issue, a label or a Project; a launched session reports through `.dev/issues/<N>/result.md`. The reads `gh issue view|list|status`, `gh project item-list` and `gh project field-list` stay allowed, and `gh pr comment` still passes at Full Submit.
 - A governed session also cannot run `issue-pipeline complete` (the verb, the module or `complete.py` by name; best effort, the grant row is the control) or touch `~/.config/superclaude` (any command whose text names that path is refused, reads included).
-- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143, then 6 for issue 1268, which added `staging` to the protected branches), and it reads 6 at tag `v6.4.0`. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
+- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143, then 6 for issue 1268, which added `staging` to the protected branches, then 7 for issue 1853, which made both guards see the program name `orca-ide`). It reads 6 at tag `v6.4.0` and 7 since issue 1853. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
 - Issue 1268 also protects the `staging` branch in the two launch-level hooks. The guard (stamp 6) classes `staging` as a protected branch next to `master`, `main` and `integration`, and the pre-push hook (`launch-level-pre-push-version: 4`, up from 3) refuses a push to `refs/heads/staging` from a governed session. `/sc:git` lists `staging` among its protected branches (`vcs preflight` refuses it as `protected-branch`). The branch roles are named once in `.github/branch-roles.conf` (development `integration`, staging `staging`, release `master`), the CI workflows `test.yml`, `boundary-guard.yml` and `contract3-generator-constraint-lint.yml` list `staging` beside `master` and `integration`, and `.github/rulesets/protect-staging.json` is the ruleset an admin applies when the `staging` branch is created.
 
 ## [6.1.0] - 2026-11-18

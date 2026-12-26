@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan1873ARequest-20261225-172134
++slug: TASK-WF-plan1873ARequest-20261225-180620
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -105,13 +105,13 @@
+ 
+ Each entry of `calls`: `step` (`review`, `find` or `disprove`); `ask` (the integer 1 or 2); `attempt` (an integer from 1); `timed_out` (a real true or false); `requested_model` (a non-empty string); `served_model` (a non-empty string or null); `tokens` (an object with `input`, `cache_read`, `cache_write`, `output`, each an integer or null, where null means unknown and is never written as 0); `seconds` (a number or null); `reply_id` (a non-empty string or null). For `served_model` and `reply_id`, null means that no value was found; it says nothing about proof, and an empty text is refused so that it is never used in place of null. A null `reply_id` never counts as a repeated identifier; this sentence is written as a comment beside the field in `formats.py`, for the later code that compares identifiers. The format never compares a model field with any name.
+ 
+-Each entry of `findings` (the short form, without the finding's text): `id`; `claim_sha256`; `file`; `line`; `grade` (`blocking`, `minor` or `note`); `protected`, `find_tag` and `cites_added_line` (each a real true or false); `outcome`.
++Each entry of `findings` (the short form, without the finding's text): `id`; `claim_sha256`; `file`; `line`; `grade` (`blocking`, `minor` or `note`); `protected`, `find_tag` and `cites_added_line` (each a real true or false); `outcome` (the finding's disprove result: `kept`, `disproved`, `unproven`, or null when the finding was protected or the review has no disprove step; a format decision of this plan, finding M4).
+ 
+ Acceptance criteria:
+ - Tests in `tests/test_formats_rows.py` cover, for the finding: an unknown version string is refused; three answers or an unknown answer key is refused; `line` null is accepted and reads back as null; `line` as a two-integer list is accepted; `line` as a list whose first number is above its second is refused; `line` as a string is refused; a missing `line` key is refused; `file` null is accepted and reads back as null, and an empty `file` text is refused.
+-- Tests cover, for the call entry: one without `step`, `ask`, `attempt` or `timed_out` is refused; `timed_out` as the string `"false"` is refused; a null token counter reads back as null, not 0; `served_model` null and `reply_id` null are each accepted and read back as null; an empty text in `served_model` or in `reply_id` is refused; `seconds` null is accepted; a row whose `calls` is an empty list is accepted; a row with two calls whose `reply_id` are both null is accepted.
+-- Tests cover, for the repeat row: an unknown version string is refused; an arm `A` row with `b_today` is refused and an arm `B` row without it is refused; a `failed` status without `class` is refused; a failed row with `outcome`, `blocked`, `place_match` and both `b_today` values null is accepted; a failed row whose `blocked` is `true` is refused; a valid row whose `blocked` is null is refused and a valid row whose `outcome` is null is refused; an outcome `does-not-block` (with hyphens) is refused and `does not block` is accepted.
+-- Tests cover, for the short finding: one that carries a `text` field is refused; `line` as a string is refused; `protected` as the string `"true"` is refused.
++- Tests cover, for the call entry: one without `step`, `ask`, `attempt` or `timed_out` is refused; `timed_out` as the string `"false"` is refused; a null token counter reads back as null, not 0; `served_model` null and `reply_id` null are each accepted and read back as null; an empty text in `served_model` or in `reply_id` is refused; an empty text, a null and a missing key in `requested_model` are each refused (finding M1); `seconds` null is accepted; a row whose `calls` is an empty list is accepted; a row with two calls whose `reply_id` are both null is accepted.
++- Tests cover, for the repeat row: an unknown version string is refused; an arm `A` row with `b_today` is refused and an arm `B` row without it is refused; a `failed` status without `class` is refused; a failed row with `outcome`, `blocked`, `place_match` and both `b_today` values null is accepted; a failed row whose `blocked` is `true` is refused; a row that differs from that accepted failed row only in holding a string in `outcome` is refused (finding M2); a valid row whose `blocked` is null is refused and a valid row whose `outcome` is null is refused; an outcome `does-not-block` (with hyphens) is refused and `does not block` is accepted.
++- Tests cover, for the short finding: one that carries a `text` field is refused; `line` as a string is refused; `protected` as the string `"true"` is refused; an `outcome` outside its listed values is refused (finding M4).
+ - One table-driven test refuses one value outside the listed set for each of `arm`, `repeat`, `state`, `class`, `step`, `ask`, `grade`, `signals` and `disprove_outcome`, and refuses `true` in place of the integer in `repeat` and in `ask`.
+ - A test puts an unknown key inside a call entry and shows it is still present after write, read, write; write, read, write again gives byte-identical files for both formats.
+ - The failing run is saved as `./artifacts/t3-red.txt` and the passing run as `./artifacts/t3-green.txt`.
+@@ -124,12 +124,12 @@
+ 
+ Extend `.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py` and create `.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py`. Rules come from SPEC.md, section 4 (the "Label" and "Check record" rows) and FR-24. The general rules of Task 2 apply.
+ 
+-Label, format `ftd-label/1`: `study`; `root_hash`; `case`; `arm`; `repeat`; `finding`; `question` (`catch`, `clean-block` or `dismissed-security`); `answer` (`yes`, `no` or `unsure`); `reader`; `date`.
++Label, format `ftd-label/1`: `study`; `root_hash`; `case`; `arm` (`A` or `B`); `repeat` (the integer 1, 2 or 3; finding M3); `finding`; `question` (`catch`, `clean-block` or `dismissed-security`); `answer` (`yes`, `no` or `unsure`); `reader`; `date`.
+ 
+ Check record, format `ftd-check/1`: `study`; `root_hash`; `moment` (`start`, `before-call` or `after-last-call`); `passed` (a real true or false); `first_differing_file` (a path, or null when `passed` is true).
+ 
+ Acceptance criteria:
+-- Tests in `tests/test_formats_labels_checks.py` cover: an unknown version string is refused for both formats; an `answer`, a `question` and a `moment` outside their listed values are each refused; a failed check record with no `first_differing_file` is refused and a passed one with a file named is refused; a check record whose `passed` is the string `"true"` is refused; write, read, write again gives byte-identical files.
++- Tests in `tests/test_formats_labels_checks.py` cover: an unknown version string is refused for both formats; an `answer`, a `question` and a `moment` outside their listed values are each refused; an `arm` and a `repeat` outside their listed values and `true` in `repeat` are each refused (finding M3); a failed check record with no `first_differing_file` is refused and a passed one with a file named is refused; a check record whose `passed` is the string `"true"` is refused; write, read, write again gives byte-identical files.
+ - A test asserts that the table of known formats in `formats.py` holds exactly these five format strings: `ftd-case-list/1`, `ftd-finding/1`, `ftd-repeat-row/1`, `ftd-label/1`, `ftd-check/1`.
+ - The failing run is saved as `./artifacts/t4-red.txt` and the passing run as `./artifacts/t4-green.txt`.
+ 

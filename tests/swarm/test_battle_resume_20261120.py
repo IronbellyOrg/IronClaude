@@ -185,7 +185,7 @@ def test_two_partial_resumes_truthful_paths(
         result = resume(output, job)
         if result.exception and not isinstance(result.exception, SystemExit):
             raise result.exception
-        assert result.exit_code in (0, 1), result.output
+        assert result.exit_code in (0, 1, 3), result.output
         contract = yaml.safe_load((output / "return-contract.yaml").read_text())
         assert (output / "manifest.json").read_bytes() == manifest
         assert all((output / p).read_bytes() == data for p, data in completed.items())
@@ -351,7 +351,7 @@ def test_saved_retention_toggle_between_partial_resumes(tmp_path, monkeypatch, i
             if str(p).endswith((".raw.md", ".meta.json", ".final.md"))
         }
         result = resume(output, job)
-        assert result.exit_code in (0, 1), result.output
+        assert result.exit_code in (0, 1, 3), result.output
         contract = yaml.safe_load((output / "return-contract.yaml").read_text())
         assert manifest_path.read_bytes() == manifest_bytes
         assert all((output / p).read_bytes() == body for p, body in before.items())

@@ -1,0 +1,316 @@
+{
+  "by_flag": {
+    "missing-file": 2,
+    "out-of-range": 0,
+    "quote-not-found": 0
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "checked": 23,
+  "citations": [
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 69,
+      "line_start": 69,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 44,
+      "line_start": 43,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 15,
+      "line_start": 15,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 99,
+      "line_start": 99,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 140,
+      "line_start": 140,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 15,
+      "line_start": 15,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 48,
+      "line_start": 48,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 104,
+      "line_start": 104,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 42,
+      "line_start": 42,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 126,
+      "line_start": 126,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F5",
+      "flag": null,
+      "line_end": 66,
+      "line_start": 66,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F6",
+      "flag": null,
+      "line_end": 41,
+      "line_start": 41,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 69,
+      "line_start": 69,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 44,
+      "line_start": 43,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 82,
+      "line_start": 79,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 115,
+      "line_start": 113,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 5,
+      "finding_id": "F1",
+      "flag": "missing-file",
+      "line_end": 4,
+      "line_start": 1,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/artifacts/checks.out",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 48,
+      "line_start": 48,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 104,
+      "line_start": 99,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 42,
+      "line_start": 42,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 69,
+      "line_start": 69,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 101,
+      "line_start": 101,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F3",
+      "flag": "missing-file",
+      "line_end": 44,
+      "line_start": 43,
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/artifacts/inferred-requirements.md",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    }
+  ],
+  "flagged": 2,
+  "reread_set": [
+    {
+      "citation": 5,
+      "finding_id": "F1",
+      "flag": "missing-file",
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/artifacts/checks.out",
+      "reviewer_id": "reviewer-2"
+    },
+    {
+      "citation": 2,
+      "finding_id": "F3",
+      "flag": "missing-file",
+      "path": ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/artifacts/inferred-requirements.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "schema": "review-precheck/1"
+}

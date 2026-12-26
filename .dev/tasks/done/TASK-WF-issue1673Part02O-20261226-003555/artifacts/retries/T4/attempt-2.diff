@@ -1,0 +1,322 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index f77b9a83a..9ce3b2ad2 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -333,6 +333,8 @@ _USED_KINDS = (
+     "blocked_by_added",
+     "blocked_by_removed",
+     "renamed",
++    "merged",
++    "cross-referenced",
+ )
+ 
+ 
+@@ -350,6 +352,12 @@ def _event(raw):
+     elif kind in ("blocked_by_added", "blocked_by_removed"):
+         event["number"] = _field(raw, "blocking_issue", "number")
+         event["repo"] = _field(raw, "blocking_issue", "repository", "full_name")
++    elif kind == "cross-referenced":
++        source = _field(raw, "source", "issue")
++        event["number"] = _field(source, "number")
++        event["is_pull"] = "pull_request" in source
++        # a mention that names no repository makes the timeline a failed read
++        event["repo"] = _field(source, "repository", "full_name")
+     return event
+ 
+ 
+@@ -752,3 +760,95 @@ def text_edited_after_t(last_change, t):
+     if last_change is None:
+         return None
+     return parse_time(last_change) > parse_time(t)
++
++
++# Pull request records: open intervals, mentions, branch rule and files at a moment.
++def open_intervals(created, timeline_items):
++    """The ``[from, to]`` pairs during which a pull request was open."""
++    intervals = [[created, None]]
++    for event in _events(timeline_items):
++        at = fmt_time(event["at"])
++        if event["kind"] in ("closed", "merged"):
++            if intervals[-1][1] is None:
++                intervals[-1][1] = at
++        elif event["kind"] == "reopened" and intervals[-1][1] is not None:
++            intervals.append([at, None])
++    return intervals
++
++
++def open_at(intervals, t):
++    """Open at T by the intervals only: opened exactly at T is open, closed at T is not."""
++    moment = parse_time(t)
++    return any(
++        parse_time(start) <= moment and (end is None or parse_time(end) > moment)
++        for start, end in intervals
++    )
++
++
++def open_at_candidates(pull_items, t):
++    """Numbers of the listed pull requests that may have been open at T.
++
++    Wider than the truth: one closed before T, reopened and closed again after T
++    is listed here, and its event list then says it was not open at T.
++    """
++    moment = parse_time(t)
++    numbers = []
++    for raw in pull_items:
++        ends = [_field(raw, "closed_at"), _field(raw, "merged_at")]
++        ends = [parse_time(end) for end in ends if end is not None]
++        if parse_time(_field(raw, "created_at")) <= moment and all(e > moment for e in ends):
++            numbers.append(_field(raw, "number"))
++    return sorted(numbers)
++
++
++def branch_carries(branch, issue):
++    """Whether a branch name carries ``issue-<N>`` followed by its end or a hyphen."""
++    return re.search(r"issue-%d(?:-|$)" % issue, branch or "") is not None
++
++
++def cross_references(timeline_items, issue):
++    """``{pr, issue, at}`` for each mention this issue's timeline recorded from a pull request."""
++    return [
++        {"pr": event["number"], "issue": issue, "at": fmt_time(event["at"])}
++        for event in _events(timeline_items)
++        if event["kind"] == "cross-referenced" and event["is_pull"] and event["repo"] == REPO
++    ]
++
++
++def presumed_good(issue, t, cutoff, prs):
++    """A pull request on the claim's own branch, created after T, merged by the cutoff."""
++    moment, last = parse_time(t), parse_time(cutoff)
++    return any(
++        branch_carries(pr["branch"], issue)
++        and parse_time(pr["created"]) > moment
++        and pr["merged"] is not None
++        and parse_time(pr["merged"]) <= last
++        for pr in prs
++    )
++
++
++def files_state(list_state, commits_read, commits_reported, file_states):
++    """``ok``, ``lost`` or ``unreadable`` for the round 2 read of one pull request."""
++    if list_state != "complete" or any(state != "complete" for state in file_states):
++        return "unreadable"
++    if commits_reported is None or commits_read != commits_reported:
++        return "unreadable"
++    return "ok" if commits_read else "lost"
++
++
++def files_for_case(record, t):
++    """(file paths of the commits to use, state) of a pull request record for one T."""
++    state, commits = record.get("files_state"), record.get("commits")
++    if state == "lost":
++        return [], "lost"
++    if state != "ok" or commits is None:
++        return [], "unreadable"
++    moment = parse_time(t)
++    used = [
++        c
++        for c in commits
++        if len(c["parents"]) <= 1 and parse_time(c["author_date"]) <= moment
++    ]
++    if not used:
++        return [], "lost"
++    return sorted({path for c in used for path in c["files"]}), "ok"
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index ed2140c0e..45afefe95 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -1030,3 +1030,195 @@ def test_t3_every_mark_around_a_plain_number_gives_a_mention():
+ )
+ def test_t3_neighbours_of_the_closing_and_number_forms(text, expected):
+     assert C().closing_and_mentions("", text) == expected
++
++
++# --------------------------------------------------------------------------
++# Task 4: a pull request's open intervals and its files at a claim moment
++# --------------------------------------------------------------------------
++
++PR_T = "2026-12-01T10:00:00Z"
++
++
++def test_t4_opened_closed_reopened_and_merged_gives_two_intervals():
++    c = C()
++    events = [
++        ev("closed", "2026-11-22T00:00:00Z"),
++        ev("reopened", "2026-11-25T00:00:00Z"),
++        ev("merged", "2026-12-03T00:00:00Z"),
++        ev("closed", "2026-12-03T00:00:00Z"),
++        ev("labeled", "2026-12-04T00:00:00Z"),
++    ]
++    assert c.open_intervals("2026-11-20T00:00:00Z", events) == [
++        ["2026-11-20T00:00:00Z", "2026-11-22T00:00:00Z"],
++        ["2026-11-25T00:00:00Z", "2026-12-03T00:00:00Z"],
++    ]
++    still = c.open_intervals("2026-11-20T00:00:00Z", events[:2])
++    assert still[-1] == ["2026-11-25T00:00:00Z", None]
++    assert c.open_intervals("2026-11-20T00:00:00Z", []) == [["2026-11-20T00:00:00Z", None]]
++
++
++def test_t4_opened_exactly_at_t_is_open_and_closed_exactly_at_t_is_not():
++    c = C()
++    assert c.open_at([[PR_T, None]], PR_T) is True
++    assert c.open_at([["2026-11-20T00:00:00Z", PR_T]], PR_T) is False
++    assert c.open_at([["2026-11-20T00:00:00Z", "2026-12-01T10:00:01Z"]], PR_T) is True
++    assert c.open_at([["2026-12-01T10:00:01Z", None]], PR_T) is False
++    assert c.open_at([], PR_T) is False
++
++
++def pull(number, created, closed=None, merged=None, branch="b"):
++    return {
++        "number": number,
++        "created_at": created,
++        "closed_at": closed,
++        "merged_at": merged,
++        "head": {"ref": branch},
++    }
++
++
++def test_t4_candidates_by_the_list_are_narrowed_by_the_intervals():
++    c = C()
++    listed = [
++        pull(1, "2026-11-20T00:00:00Z", closed="2026-12-05T00:00:00Z"),
++        pull(2, "2026-11-20T00:00:00Z", closed="2026-11-25T00:00:00Z"),
++        pull(3, "2026-11-20T00:00:00Z"),
++        pull(4, "2026-12-02T00:00:00Z"),
++        pull(5, PR_T, closed=PR_T, merged=PR_T),
++        pull(6, "2026-11-20T00:00:00Z", closed="2026-12-05T00:00:00Z",
++             merged="2026-12-05T00:00:00Z"),
++    ]
++    assert c.open_at_candidates(listed, PR_T) == [1, 3, 6]
++    events = [
++        ev("closed", "2026-11-25T00:00:00Z"),
++        ev("reopened", "2026-12-03T00:00:00Z"),
++        ev("closed", "2026-12-05T00:00:00Z"),
++    ]
++    intervals = c.open_intervals("2026-11-20T00:00:00Z", events)
++    assert c.open_at(intervals, PR_T) is False
++
++
++def test_t4_branch_rule():
++    c = C()
++    assert c.branch_carries("ironbelly/issue-1456", 1456) is True
++    assert c.branch_carries("issue-1456-fix", 1456) is True
++    assert c.branch_carries("issue-14560", 1456) is False
++    assert c.branch_carries("issue-145", 1456) is False
++    assert c.branch_carries("feature/other", 1456) is False
++
++
++def xref(at, number, repo="IronbellyOrg/IronClaude", is_pull=True, named=True):
++    source = {"number": number}
++    if is_pull:
++        source["pull_request"] = {"url": "made-up"}
++    if named:
++        source["repository"] = {"full_name": repo}
++    return ev("cross-referenced", at, source={"type": "issue", "issue": source})
++
++
++def test_t4_cross_references_keep_only_pull_requests_of_this_repository():
++    c = C()
++    timeline = [
++        xref("2026-11-21T00:00:00Z", 77),
++        xref("2026-11-22T00:00:00Z", 77, repo="SomeoneElse/Other"),
++        xref("2026-11-23T00:00:00Z", 78, is_pull=False),
++        ev("closed", "2026-11-24T00:00:00Z"),
++    ]
++    assert c.cross_references(timeline, 12) == [
++        {"pr": 77, "issue": 12, "at": "2026-11-21T00:00:00Z"}
++    ]
++    with pytest.raises(c.ReplyFieldMissing):
++        c.cross_references([xref("2026-11-21T00:00:00Z", 77, named=False)], 12)
++
++
++def commit(sha, date, files, parents=1):
++    return {
++        "sha": sha,
++        "author_date": date,
++        "parents": ["p%d" % i for i in range(parents)],
++        "files": list(files),
++    }
++
++
++def record(commits, files_state="ok"):
++    return {"pr": 5, "commits": commits, "files_state": files_state}
++
++
++def test_t4_commit_after_t_is_left_out_and_one_exactly_at_t_is_used():
++    c = C()
++    commits = [
++        commit("a", "2026-11-30T00:00:00Z", ["src/a.py", "src/b.py"]),
++        commit("b", PR_T, ["src/c.py"]),
++        commit("c", "2026-12-01T10:00:01Z", ["src/late.py"]),
++    ]
++    assert c.files_for_case(record(commits), PR_T) == (
++        ["src/a.py", "src/b.py", "src/c.py"],
++        "ok",
++    )
++
++
++def test_t4_commit_with_two_parents_is_skipped():
++    c = C()
++    commits = [
++        commit("a", "2026-11-30T00:00:00Z", ["src/a.py"]),
++        commit("m", "2026-11-30T01:00:00Z", ["src/merged.py"], parents=2),
++    ]
++    assert c.files_for_case(record(commits), PR_T) == (["src/a.py"], "ok")
++
++
++def test_t4_pull_request_with_only_later_commits_is_lost_for_that_case():
++    c = C()
++    commits = [commit("c", "2026-12-02T00:00:00Z", ["src/late.py"])]
++    assert c.files_for_case(record(commits), PR_T) == ([], "lost")
++    assert c.files_for_case(record(commits), "2026-12-03T00:00:00Z") == (
++        ["src/late.py"],
++        "ok",
++    )
++    assert c.files_for_case(record([], "lost"), PR_T) == ([], "lost")
++    assert c.files_for_case(record(None, "unreadable"), PR_T) == ([], "unreadable")
++    assert c.files_for_case(record(None, None), PR_T) == ([], "unreadable")
++
++
++def test_t4_only_a_merge_commit_before_t_is_lost_for_that_case():
++    c = C()
++    commits = [
++        commit("m", "2026-11-30T00:00:00Z", ["src/merged.py"], parents=2),
++        commit("c", "2026-12-02T00:00:00Z", ["src/late.py"]),
++    ]
++    assert c.files_for_case(record(commits), PR_T) == ([], "lost")
++    assert c.files_for_case(record(commits[:1]), PR_T) == ([], "lost")
++
++
++def test_t4_files_state_of_a_round_2_read():
++    c = C()
++    ok = "complete"
++    assert c.files_state(ok, 2, 2, [ok, ok]) == "ok"
++    assert c.files_state(ok, 0, 0, []) == "lost"
++    assert c.files_state("incomplete", 2, 2, [ok, ok]) == "unreadable"
++    assert c.files_state("failed", 0, 0, []) == "unreadable"
++    assert c.files_state(ok, 2, 2, [ok, "incomplete"]) == "unreadable"
++    assert c.files_state(ok, 2, 2, [ok, "failed"]) == "unreadable"
++    assert c.files_state(ok, 250, 300, [ok] * 250) == "unreadable"
++    assert c.files_state(ok, 0, 3, []) == "unreadable"
++    assert c.files_state(ok, 2, None, [ok, ok]) == "unreadable"
++
++
++def own(created, merged, branch="ironbelly/issue-12"):
++    return {"branch": branch, "created": created, "merged": merged}
++
++
++def test_t4_presumed_good():
++    c = C()
++    cutoff = "2026-12-25T23:59:59Z"
++
++    def good(*prs):
++        return c.presumed_good(12, PR_T, cutoff, list(prs))
++
++    assert good(own("2026-12-02T00:00:00Z", "2026-12-04T00:00:00Z")) is True
++    assert good(own("2026-12-02T00:00:00Z", cutoff)) is True
++    assert good(own(PR_T, "2026-12-04T00:00:00Z")) is False
++    assert good(own("2026-11-30T00:00:00Z", "2026-12-04T00:00:00Z")) is False
++    assert good(own("2026-12-02T00:00:00Z", None)) is False
++    assert good(own("2026-12-02T00:00:00Z", "2026-12-26T00:00:00Z")) is False
++    other_branch = own("2026-12-02T00:00:00Z", "2026-12-04T00:00:00Z", "issue-120")
++    assert good(other_branch) is False
++    assert good() is False

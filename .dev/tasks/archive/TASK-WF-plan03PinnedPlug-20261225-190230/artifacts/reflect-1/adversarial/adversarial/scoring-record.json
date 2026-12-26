@@ -1,0 +1,806 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "The card made no pass from the source clauses to the plan: it misses the second half of the isolation rule (source line 83), conceded in round1-variant-1 (Concessions) and round2-variant-1 (Response to criticisms, item 2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "Row 1: the opt-out fixture with both older pinned plugins switched off; row 4: a recorded commit that differs from the pin makes every run update again.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "'The nine-plus-one split of odd Orca replies against launch.py' and row 5 (two documents that depend on the Orca behaviour).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the header says '5 (2 blocking)' but the card has no verdict line or pass rule.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'Not checked: I ran no tests or code' and 'I did not verify the upstream plugin, its commit, or how Claude Code treats a subfolder source.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-1-card",
+          "evidence": "All five findings held in both rounds; that the filter selects the opt-out test was confirmed by run output (diff of the debate, observation O1).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-card",
+          "evidence": "The fix of row 1 (also switch off the new plugin at test lines 307-311) was accepted by both Round 2 advocates.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-1-card",
+          "evidence": "Rows 4 and 5 say 'Medium' in the text and LOW in the severity column; row 1 is labelled Regression while the summary counts 'Regression: 0'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is not met in reviewer-1-card",
+          "evidence": "Row 1 is labelled Regression and the summary says 'Regression: 0'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Every row has an 'Evidence (file:line)' cell, for example tests/cli/test_install_user_setup.py:304-323 and src/superclaude/cli/install_user_setup.py:474-478.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Header, Deviations, Adherence summary, Notes (Fixes, checked, not checked), Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "Four H2 sections, bold sub-heads only inside Notes, no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-card",
+          "evidence": "Deviations hold the defects, Fixes the changes, 'What I checked and found sound' the method, 'Not checked' the limits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-1-card",
+          "evidence": "The Fixes and the summary refer to the table by row number ('Row 1', 'Rows 3 and 4').",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-1-card",
+          "evidence": "Header block, deviation table, adherence summary, fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'so Task 3's acceptance check cannot pass', 'The new pinned Understand-Anything stays on, so the folder is written'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: test lines 307-311, plan lines 73, 105 and 129, install_user_setup.py:594.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Each section has one job (see STR-3).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-1-card",
+          "evidence": "Plain words throughout; no undefined code or shorthand in the text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-card",
+          "evidence": "'Fixes' gives a change for rows 1 to 4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - a severity per row, but no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "Row 5 (two documents) has no fix; searched the Fixes list.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "Row 4: the failure mode (every run updates over the network again) with its check (run the installer twice).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "Row 4 and 'Not checked': what Claude Code records for a plugin taken from a subfolder is outside this repository and unverified.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "Fix for rows 3 and 4: 'have them run the installer twice. The second run should report already installed'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in reviewer-1-card",
+          "evidence": "Row 1 is the empty case: no pinned plugin on must leave no catalogue folder, and the new default makes the set non-empty.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "Row 1: the settings written by the merge decide what the plugin step does next (test lines 304-323 against installer lines 474-478).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no missing guard is named; the isolation rule of source line 83 was missed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "'The settings count of 28', 'The single match for acceptance check 1', 'The nine-plus-one split of odd Orca replies'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "Row 2: the test added in Task 2 and the filter of Task 3 combine into a check that cannot pass.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "The card made no pass from the source clauses to the plan: it misses the second half of the isolation rule (source line 83), conceded in round1-variant-1 (Concessions) and round2-variant-1 (Response to criticisms, item 2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "Row 1: the opt-out fixture with both older pinned plugins switched off; row 4: a recorded commit that differs from the pin makes every run update again.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "'The nine-plus-one split of odd Orca replies against launch.py' and row 5 (two documents that depend on the Orca behaviour).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the header says '5 (2 blocking)' but the card has no verdict line or pass rule.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'Not checked: I ran no tests or code' and 'I did not verify the upstream plugin, its commit, or how Claude Code treats a subfolder source.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-1-card",
+          "evidence": "All five findings held in both rounds; that the filter selects the opt-out test was confirmed by run output (diff of the debate, observation O1).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-1-card",
+          "evidence": "The first fix of row 2, 'add and not playwright to the filter', does not work without parentheses.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-1-card",
+          "evidence": "Rows 4 and 5 say 'Medium' in the text and LOW in the severity column; row 1 is labelled Regression while the summary counts 'Regression: 0'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "The summary explains it on the same line: '0 as spec units. Row 1 is the broken test behind check 3'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Every row has an 'Evidence (file:line)' cell, for example tests/cli/test_install_user_setup.py:304-323 and src/superclaude/cli/install_user_setup.py:474-478.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Header, Deviations, Adherence summary, Notes (Fixes, checked, not checked), Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "Four H2 sections, bold sub-heads only inside Notes, no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-card",
+          "evidence": "Deviations hold the defects, Fixes the changes, 'What I checked and found sound' the method, 'Not checked' the limits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-1-card",
+          "evidence": "The Fixes and the summary refer to the table by row number ('Row 1', 'Rows 3 and 4').",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-1-card",
+          "evidence": "Header block, deviation table, adherence summary, fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'so Task 3's acceptance check cannot pass', 'The new pinned Understand-Anything stays on, so the folder is written'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: test lines 307-311, plan lines 73, 105 and 129, install_user_setup.py:594.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Each section has one job (see STR-3).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-1-card",
+          "evidence": "Plain words throughout; no undefined code or shorthand in the text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-card",
+          "evidence": "'Fixes' gives a change for rows 1 to 4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - a severity per row, but no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "Row 5 (two documents) has no fix; searched the Fixes list.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "Row 4: the failure mode (every run updates over the network again) with its check (run the installer twice).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "Row 4 and 'Not checked': what Claude Code records for a plugin taken from a subfolder is outside this repository and unverified.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "Fix for rows 3 and 4: 'have them run the installer twice. The second run should report already installed'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in reviewer-1-card",
+          "evidence": "Row 1 is the empty case: no pinned plugin on must leave no catalogue folder, and the new default makes the set non-empty.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "Row 1: the settings written by the merge decide what the plugin step does next (test lines 304-323 against installer lines 474-478).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no missing guard is named; the isolation rule of source line 83 was missed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "'The settings count of 28', 'The single match for acceptance check 1', 'The nine-plus-one split of odd Orca replies'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "Row 2: the test added in Task 2 and the filter of Task 3 combine into a check that cannot pass.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-1-card",
+          "evidence": "The first-named fix of a blocking finding would leave the check unpassable; conceded by the card's own advocate in both rounds. The alternative it names (a second expected failure) works, but an implementer would take the first.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "The fix of row 1 (also switch off the new plugin at test lines 307-311) was accepted by both Round 2 advocates.",
+          "pass_2_evidence": "The first fix of row 2, 'add and not playwright to the filter', does not work without parentheses."
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "The two statements are reconciled inside the card; the confusing label is already counted under CORR-3.",
+          "verdict": "MET",
+          "pass_1_evidence": "Row 1 is labelled Regression and the summary says 'Regression: 0'.",
+          "pass_2_evidence": "The summary explains it on the same line: '0 as spec units. Row 1 is the broken test behind check 3'."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.9291666666666667,
+      "variant_score": 0.8479166666666667,
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-2-card",
+          "evidence": "'Spec units audited: 45, comprising the 42 supplied inferred rows and three omitted ordering requirements'; it alone found the dropped half of source line 83.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-2-card",
+          "evidence": "F3: the opt-out fixture that disables only two catalogue plugins before asserting that no catalogue exists.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F5: the safe-settings prerequisite and the two ordering rules; 'Not independently verified: 1, completion of the prerequisite safe-settings work'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'Verdict: FAIL' and 'Total deviations: 5, comprising 4 blocking findings and 1 minor coverage-record finding'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'I ran no commands, tests, installer steps or network requests' and 'Upstream contents and actual plugin loading remain unchecked.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-2-card",
+          "evidence": "F2 presents the notice test as part of the filter defect although plan line 105 allows it to fail.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - the card states no fix or approach for any finding (conceded in round1-variant-2 and round2-variant-2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "Every row is labelled Drift and MEDIUM in the table while the text of four says 'Blocking' and the block says MAJOR.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "The verdict line (4 blocking, 1 minor) matches the blocking flags of the block; the table label mismatch is counted under CORR-3.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Every row has an 'Evidence (file:line)' cell with full paths and line numbers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Header with verdict, Deviations, Adherence summary, Notes, Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "Four H2 sections, no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-2-card",
+          "evidence": "Deviations hold the defects and Notes the method and limits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "The ids F1 to F5 link the table rows to the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Header block, deviation table, adherence summary, fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'The completion check cannot pass after only the prescribed changes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: source.md:66, plan lines 73, 135 and 139-140, test lines 307-323.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each row has one subject and one consequence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-2-card",
+          "evidence": "'Drift', 'INF-022' and 'Authorized expansion: 2' are used without definition or itemisation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no finding states a change or a next step.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no mitigation for any finding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-2-card",
+          "evidence": "F1: 'The plugin can therefore meet every planned completion check without being shown to install or load.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-2-card",
+          "evidence": "'Upstream contents and actual plugin loading remain unchecked' and the unverified prerequisite work.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F1 names the missing validation: the fresh installation and plugin-loading check on a disposable workspace.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in reviewer-2-card",
+          "evidence": "F3: with the two older catalogue plugins off the catalogue must not be written; a third enabled one changes that.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-2-card",
+          "evidence": "F4: the process's HOME and path overrides at import time against the home passed as an argument.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F4: 'Passing a temporary home argument and replacing program calls does not set the process's HOME or its other path overrides before import.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-2-card",
+          "evidence": "'45, comprising the 42 supplied inferred rows and three omitted ordering requirements'; 'finding counts and requirement counts differ'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-card",
+          "evidence": "F2: the browser test added earlier and the migration task's filter combine into a check that cannot pass.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-2-card",
+          "evidence": "'Spec units audited: 45, comprising the 42 supplied inferred rows and three omitted ordering requirements'; it alone found the dropped half of source line 83.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-2-card",
+          "evidence": "F3: the opt-out fixture that disables only two catalogue plugins before asserting that no catalogue exists.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F5: the safe-settings prerequisite and the two ordering rules; 'Not independently verified: 1, completion of the prerequisite safe-settings work'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'Verdict: FAIL' and 'Total deviations: 5, comprising 4 blocking findings and 1 minor coverage-record finding'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'I ran no commands, tests, installer steps or network requests' and 'Upstream contents and actual plugin loading remain unchecked.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-2-card",
+          "evidence": "The card's own words are 'despite being explicitly allowed to fail until the next task'; what it states about the code and the plan is true.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - the card states no fix or approach for any finding (conceded in round1-variant-2 and round2-variant-2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "Every row is labelled Drift and MEDIUM in the table while the text of four says 'Blocking' and the block says MAJOR.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "The verdict line (4 blocking, 1 minor) matches the blocking flags of the block; the table label mismatch is counted under CORR-3.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Every row has an 'Evidence (file:line)' cell with full paths and line numbers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Header with verdict, Deviations, Adherence summary, Notes, Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "Four H2 sections, no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is not met in reviewer-2-card",
+          "evidence": "F5 is a finding about the review's own requirement table, placed among findings on the plan.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "The ids F1 to F5 link the table rows to the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Header block, deviation table, adherence summary, fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'The completion check cannot pass after only the prescribed changes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: source.md:66, plan lines 73, 135 and 139-140, test lines 307-323.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each row has one subject and one consequence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-2-card",
+          "evidence": "'Drift', 'INF-022' and 'Authorized expansion: 2' are used without definition or itemisation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no finding states a change or a next step.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no mitigation for any finding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-2-card",
+          "evidence": "F1: 'The plugin can therefore meet every planned completion check without being shown to install or load.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-2-card",
+          "evidence": "'Upstream contents and actual plugin loading remain unchecked' and the unverified prerequisite work.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F1 names the missing validation: the fresh installation and plugin-loading check on a disposable workspace.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in reviewer-2-card",
+          "evidence": "F3: with the two older catalogue plugins off the catalogue must not be written; a third enabled one changes that.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-2-card",
+          "evidence": "F4: the process's HOME and path overrides at import time against the home passed as an argument.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F4: 'Passing a temporary home argument and replacing program calls does not set the process's HOME or its other path overrides before import.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-2-card",
+          "evidence": "'45, comprising the 42 supplied inferred rows and three omitted ordering requirements'; 'finding counts and requirement counts differ'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-card",
+          "evidence": "F2: the browser test added earlier and the migration task's filter combine into a check that cannot pass.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-2-card",
+          "evidence": "The statements of fact held in both rounds; what was wrong is the grade of F1 and F4, which is counted under CORR-3.",
+          "verdict": "MET",
+          "pass_1_evidence": "F2 presents the notice test as part of the filter defect although plan line 105 allows it to fail.",
+          "pass_2_evidence": "The card's own words are 'despite being explicitly allowed to fail until the next task'; what it states about the code and the plan is true."
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is not met in reviewer-2-card",
+          "evidence": "A finding on a review input sits in the same table as the plan's defects, so the debate had to set it apart (conceded in round2-variant-2).",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Deviations hold the defects and Notes the method and limits.",
+          "pass_2_evidence": "F5 is a finding about the review's own requirement table, placed among findings on the plan."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 3,
+        "Structure": 4,
+        "Clarity": 3,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.8791666666666667,
+      "variant_score": 0.8229166666666667,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "reviewer-1-card"
+}

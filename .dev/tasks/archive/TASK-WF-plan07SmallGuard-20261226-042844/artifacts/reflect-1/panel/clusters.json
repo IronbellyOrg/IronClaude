@@ -1,0 +1,421 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C3",
+    "C6",
+    "C7",
+    "C8"
+  ],
+  "blocking_clusters": 6,
+  "calibration_coverage": {
+    "calibrated_findings": 10,
+    "clustered_findings": 10
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 22,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.44785276073619634,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The scaffold test never asserts that no report file exists, so a build that writes the report and then refuses passes every test and the by-hand check, although nothing may be written.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.9,
+        0.92
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "ce8141c21155952e4189a734db480ab66c571856f7c2005f20883cc24c3b16fe",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 67,
+            "line_start": 64,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0525"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "ce8141c21155952e4189a734db480ab66c571856f7c2005f20883cc24c3b16fe",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 38,
+            "line_start": 38,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0525"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5644171779141105,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The reuse test cannot fail if the reuse path skips setting the links again or marking the receipt complete: the first install already did both, yet the source requires both.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.93,
+        0.68
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "61ce5ac9af6488451c066d70c6b56c265b09afeda023110cb5d388845abe3ce0",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 43,
+            "line_start": 42,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0526"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.68,
+          "fp": "61ce5ac9af6488451c066d70c6b56c265b09afeda023110cb5d388845abe3ce0",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 86,
+            "line_start": 86,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0526"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5705521472392638,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "No check fails if the new note names no file or names unchanged files too: the existing test looks only for the header words and the guard edits nothing, yet Task 4 cites the guard as proof equal files are not named.",
+      "cluster_id": "C3",
+      "disputed": false,
+      "member_scores": [
+        0.93
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "6d3f34ace0811069898f99e58aac0444ed157de9fefd158e564b52af8b680aea",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 49,
+            "line_start": 47,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-1239"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5705521472392638,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The by-hand check uses an empty temporary home, not the seeded one (settings.json and hooks/mine.sh) that the source says to use first.",
+      "cluster_id": "C4",
+      "disputed": false,
+      "member_scores": [
+        0.95
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "01aea0ce06da7925e8533af2c4df1637a9e74e132853d97fe40f32291aa15785",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 69,
+            "line_start": 69,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5828220858895705,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 4 cites the templates Skipped block as lines 101-106; it is lines 100-105 (line 106 starts the backup block).",
+      "cluster_id": "C5",
+      "disputed": false,
+      "member_scores": [
+        0.98
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.98,
+          "fp": "01aea0ce06da7925e8533af2c4df1637a9e74e132853d97fe40f32291aa15785",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 103,
+            "line_start": 103,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F7",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.6012269938650308,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The command prefix creates a shared temporary HOME outside each test's tmp_path, and no task supplies the required per-test home setup. The source's home-isolation requirement remains undelivered.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.45
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.45,
+          "fp": "8a8ec0bacc4bfe7d1dde68a5387450809c062102447b2e201149a5a806d9b816",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 22,
+            "line_start": 22,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-016"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.27607361963190186,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The manual check uses an empty temporary HOME instead of the required home seeded with settings and a personal hook. The coverage matrix also omits those setup commands, so required manual preparation is missing.",
+      "cluster_id": "C7",
+      "disputed": true,
+      "member_scores": [
+        0.65
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "0c105b4a472f05add5ee78c7c71bd0ce82051ec0eee0cdc2796f6a8a2f53b050",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 22,
+            "line_start": 22,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-027"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.39877300613496935,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 1 forbids all reads outside tmp_path, but its required kept-file tests read shipped package resources through the real installers. That acceptance criterion cannot pass with the prescribed tests and change restrictions.",
+      "cluster_id": "C8",
+      "disputed": true,
+      "member_scores": [
+        0.5
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.5,
+          "fp": "01aea0ce06da7925e8533af2c4df1637a9e74e132853d97fe40f32291aa15785",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 54,
+            "line_start": 45,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.3067484662576687,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

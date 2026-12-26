@@ -1,0 +1,19 @@
+calibration:
+  citation_grounding: 0.88
+  coverage_completeness: 0.65
+  deviation_classification_clarity: 0.7
+  risk_surface_coverage: 0.55
+  recommendation_actionability: 0.85
+  C: 0.73
+  calibrator: confidence-calibrator (agent pin claude-gw-tier1b)
+  per_finding:
+    F1: 0.7
+    F2: 0.7
+    F3: 0.75
+    F4: 0.8
+    F5: 0.75
+    F6: 0.65
+    F7: 0.4
+    F8: 0.7
+    F9: 0.6
+    F10: 0.55

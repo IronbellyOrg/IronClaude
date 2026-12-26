@@ -1,0 +1,177 @@
+---
+schema: workflow-plan/1.2
+source: ./source.md
+strategy: systematic
+depth: standard
+slug: TASK-WF-issueSummaryRege-20261226-110426
+version: "1"
+priority: Medium
+created_date: "2026-12-26"
+---
+
+# Close the six secret forms the handoff text cleaner misses (issue 1930)
+
+Source: ./source.md
+Goal: `redact_text` in `src/superclaude/cli/review/handoff/safety.py` removes the value in the six reported assignment forms and their variations, keeps every placeholder and every removal it has today, and every caller is shown to behave correctly with the wider matching.
+
+## Constraints
+
+- The cleaner must refuse at least everything it refuses today: no existing pattern is removed, narrowed or reordered. Every test that passes in the full run on unchanged code (Task 1) passes in the full run after the change (Task 4).
+- The fix is one added pattern, named `secret_assignment`, inside `src/superclaude/cli/review/handoff/safety.py`, appended last to `_PATTERNS` with the placeholder check switched on (third tuple value `True`); `EXTRA_PATTERNS` keeps its six entries. The shared list `_SECRET_PATTERNS` in `src/superclaude/cli/audit/credential_scanner.py` is not edited, because the audit command and the closeout shell copy (`src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh`) read it with a different placeholder rule; neither file, nor its plugin copy, changes in this plan.
+- The pattern text of Task 2 is not a draft: it was run once in memory on 2026-12-26 with random values, and the results (the six forms, 432 variations, 23 texts that must stay, the short-value rule, timing on lines of 200,000 characters, the guard test's files, and the related test folders) are in `./artifacts/codegraph-grounding.md`, section "Trial run". A task that finds the pattern must differ from that text records the difference and the reason in its evidence file.
+- Decision, prefixed names: the pattern has no word-start rule. A keyword counts wherever a name ends in it, so `DB_PASSWORD`, `GITHUB_TOKEN`, `accessToken` and `clientSecret` are all prefixed names and lose their values.
+- Decision, names end at the keyword: the name must end in `password`, `passwd`, `passphrase`, `pwd`, `secret`, `secret_key`, `secret_access_key`, `token`, `api_key` or `apikey` (a `-` may stand in place of each `_`). No other word may follow the keyword, so `token_count = 12345678`, `max_tokens=4096` and `the tokenizer = fast` are not matched.
+- Decision, the short-value rule: a quoted value counts from 8 characters after either separator. An unquoted value after `=` counts from 8 characters. An unquoted value after `:` counts only when it has 8 or more characters out of letters, digits and `_ - . / + =` and either holds a digit or is 20 or more characters long, because `name: word` is ordinary prose (`the token: authentication is checked first` stays). The known limit: an unquoted secret of 8 to 19 letters with no digit after a colon stays, for the names other than `password`, `passwd` and `pwd` (today's password rule already removes any 8 characters there). Tests pin both sides of this rule.
+- Decision, the marker: a quoted value that starts with `[REDACTED` is never a match, and the unquoted shapes cannot match it because they allow no bracket. A reply that keeps a marker after one of these names is not refused by the new pattern.
+- Decision, raw JSON text: in the pattern a backslash may stand before each quote, so a quoted name or value inside a JSON string is matched in the raw text. This one rule covers the reply check (`src/superclaude/cli/review/handoff_cmd.py:1349-1350`) and the other raw-text sites (`src/superclaude/cli/review/handoff_cmd.py:577-580`, `src/superclaude/cli/review/handoff/intake.py:378-381`, and files other than `.jsonl` in `src/superclaude/cli/review/handoff/eval/runner.py:299-301`) without a change to any caller. Decoding the strings of a reply before the scan is not added: it would repair only one site, and the escapes it would add (such as `\u0022`) hide a value from every existing pattern as well, which this issue does not report; the final publish check reads the decoded text.
+- Decision, JSON records: the key word list `KEY_DENY_WORDS` gains `passphrase`, `passwd`, `pwd`, `apikey` and `api-key`, so `scan_json_line` removes the value under such a key. Its only caller is `src/superclaude/cli/review/handoff/intake.py:393`, which shows text and decides nothing. The test is a substring test, so a key `PWD` of an environment listing loses its value too; the module accepts over-removal (`src/superclaude/cli/review/handoff/safety.py:39-40`).
+- Decision, the evaluation runner's stream scan (`src/superclaude/cli/review/handoff/eval/runner.py:284-308`) stays as it is: it reads each key and each string of a `.jsonl` file apart and does not use the key word list. Using the list there would quarantine every stream file, because usage fields such as `input_tokens` hold the word `token`. A value under a JSON key in a stream file is therefore found only when the value matches a pattern by itself, as today; Task 3 records this.
+- Accepted over-removal: an unquoted word of 8 or more characters after `=` is removed even when it is an identifier (`token=auth_token,`), as today's rule already does for `password=`. The briefs are updated in Task 4 so that a model does not write such text.
+- Frozen evaluation files: `safety.py` and the three briefs are in the frozen file list (`src/superclaude/cli/review/handoff/eval/freeze.py:38-57`). After this plan their hashes differ from the tracked record `.dev/handoff-eval/studies/handoff-1402-20261224e/freeze.json`, so any further run of that study needs a new freeze, and the policy hash (`src/superclaude/cli/review/handoff/policy.py:66-70`) changes, which ends reuse of runs made with the old cleaner. This plan runs no study and does not edit the record.
+- No saved handoff is read or rescanned, and no dependency or outside secret scanner is added.
+- Test files never hold a complete secret literal, and no line of a `tests/review/test_review_handoff_*` file may match a cleaner pattern in its raw text, because `tests/review/test_review_handoff_no_secret_files.py` reads those files. New tests therefore build each text at test time: a form is written as a template with the 3-character placeholder `{v}` (for example `'api_key = "{v}"'`) and filled with `.format(v=...)`, and every value comes from the file's `rand` helper. A string that ends in a name and a separator and is joined to a value with `+` (such as `"password=" + rand(12)`) is not used when another quote follows on the same source line: the trial run showed the quoted shape matches such a line, while the template form `"password={v}"` does not.
+- No `src/superclaude/...` path is written into a skill, brief or command file.
+- `.dev/tasks/` is always staged; evidence summaries go under `./artifacts/` and are written with `superclaude evidence capture`.
+
+## Phase 1: Tests that show the gap
+
+## Task 1: Record the starting state and add failing tests for the six forms, their variations and both sides of each rule
+
+Covers: REQ-1930002, REQ-1930003
+
+Before any edit, run `make test` and `make lint` on the unchanged checkout and save the two summaries; they are the starting state the end of the plan is compared with.
+
+Then edit `tests/review/test_review_handoff_safety.py` and one fixture line of `tests/review/test_review_handoff_intake.py`. Product code is not changed in this task, so the new removal tests are expected to fail when the task ends; Task 2 makes them pass.
+
+Fixture line (outside the allowed-files guide of the source; reason: the guard test reads this file and the new quoted shape would match the line): in `test_key_deny_list_runs_on_records_before_projection` (`tests/review/test_review_handoff_intake.py:389`), build the 19-character value in a variable on its own line and use the variable in the record and in the assertion, so that no line holds the name `token`, a colon and a quoted value of 8 or more characters.
+
+Add these tests to `tests/review/test_review_handoff_safety.py`:
+
+- The six reported forms, one parametrized case each, as templates filled with `rand(40)`: `api_key = "{v}"`, `"api_key": "{v}"`, `AWS_SECRET_ACCESS_KEY={v}`, `secret={v}`, `passphrase={v}`, `token: "{v}"`. Each asserts the value is absent from `redact_text(...).text`, `REDACTION_MARKER` is present and `hits == {"secret_assignment": 1}`.
+- Variations, generated in loops: the names `password`, `passwd`, `pwd`, `token`, `api-key`, `apikey`; a prefix (none, `DB_`, `GITHUB_`, with the name in upper case when prefixed); the name bare and in double quotes; the separator `=` and `:`; no space and one space on each side of it; the value bare, in double quotes and in single quotes. The value is `rand(11)` plus one digit; for a bare value after `:` a second case uses 20 letters with no digit. Each case asserts the value is absent from the result text.
+- Joined prefixes: `accessToken='{v}'`, `clientSecret: "{v}"` and `apiKey={v}` with `rand(40)`; the value is absent.
+- The short-value rule after a colon, for each of `token`, `api-key`, `apikey`, `api_key`, `secret` and `passphrase`: 12 letters with no digit come back unchanged with no hits; 11 letters plus one digit are removed; 20 letters are removed.
+- A `CASES` entry `"secret_assignment"` built from `secret=` plus `rand(40)`, so `test_cases_cover_every_pattern` and `test_every_pattern_redacts_and_reports_no_matched_text` cover the new name. `len(EXTRA_PATTERNS) == 6` stays as it is.
+- Placeholder cases appended to the parameter list of `test_proven_placeholder_values_are_exempt`: `secret=${APP_SECRET}`, `passphrase=changeme`, `api_key = "${API_KEY}"`, `token: "<YOUR_TOKEN>"`. Each must come back unchanged with no hits.
+- One parametrized test of texts that must come back unchanged with no hits: `the token: authentication is checked first`, `secret: nobody knows it`, `max_tokens=4096`, `"input_tokens": 12345678`, `the tokenizer = fast`, `token = get_token()`, `password policy: rotate every quarter`, `a passphrase is a longer password`, `token_count = 12345678`, `token == expected_value_1`, `- api token: (observed) [L5]`, `token: [REDACTED]`, `secret=[REDACTED]`, `token: "[REDACTED]"`, `{"api_key":"[REDACTED]"}`.
+- Texts matched today keep today's result, each written as a template: `password={v}` and `DB_PASSWORD={v}` filled with `rand(12)` give `hits == {"generic_password": 1}`; `api_key={v}` filled with `rand(24)` gives `{"generic_api_key": 1}`; `token={v}` filled with `rand(24)` gives `{"generic_token": 1}`; each result text holds exactly one `REDACTION_MARKER`.
+- Raw JSON text: `json.dumps({"note": ...})` of the filled template `api_key = "{v}"` is cleaned as plain text by `redact_text` and the value is absent; the same with `token: "[REDACTED]"` as the note comes back unchanged with no hits.
+- Key words: the parameter list of `test_json_key_deny_list_replaces_the_whole_value` (`tests/review/test_review_handoff_safety.py:238`) gains `passphrase`, `passwd`, `PWD`, `apikey` and `api-key`.
+- Long lines: one test takes the compiled `secret_assignment` pattern out of `safety._PATTERNS` and runs `finditer` to the end on lines of 200,000 characters (`a.` repeated; `token: ` followed by letters and a closing `!`; `token: "` followed by backslash-letter pairs); each finishes in under 5 seconds (the trial run measured 0.05 seconds or less).
+
+Acceptance criteria:
+- `./artifacts/t1-baseline-test.md` holds the summary of `make test` and `./artifacts/t1-baseline-lint.md` the summary of `make lint`, both run before the first edit of this plan and written with `superclaude evidence capture`; each names every failure it shows, or states there is none.
+- `uv run pytest tests/review/test_review_handoff_safety.py` run on the unchanged `safety.py` fails, and each of the six reported-form cases is among the failures; the summary is saved as `./artifacts/t1-red.md` with `superclaude evidence capture --kind pytest`.
+- In that run every test that existed in the file before this task still passes, except `test_cases_cover_every_pattern`, the `secret_assignment` case of `test_every_pattern_redacts_and_reports_no_matched_text` and the five new key parameters, which fail only because the pattern and the key words do not exist yet. The long-line test fails for the same reason.
+- In that run the unchanged-text cases, the placeholder cases and the "keeps today's result" cases pass already, which shows they pin present behaviour.
+- `uv run pytest tests/review/test_review_handoff_intake.py tests/review/test_review_handoff_no_secret_files.py` passes.
+- `git diff --stat` shows only the two test files changed.
+
+## Phase 2: The cleaner fix
+
+## Task 2: Add the `secret_assignment` pattern, the value-group read, the skip rule and the key words
+
+Depends on: Task 1
+
+Covers: REQ-1930001, REQ-1930003, REQ-1930005
+
+Edit only `src/superclaude/cli/review/handoff/safety.py`.
+
+Append `("secret_assignment", <pattern>, True)` to `_PATTERNS` after the existing entries. The pattern is compiled with `re.IGNORECASE` from this text (three capture groups, one per value shape):
+
+```text
+(?:pass(?:word|wd|phrase)|pwd|secret(?:(?:[_-]access)?[_-]key)?|token|api[_-]?key)(?:\\?["'])?[ \t]*(?:[=:][ \t]*\\?["'](?!\[REDACTED)((?:[^"'\n\\]|\\[^"'\n]){8,})(?=\\?["'])|=[ \t]*(?![=>~])([^\s"',;()\[\]{}<>\\]{8,})(?=[\s"',;\\]|$)|:[ \t]*(?![=>~])(?=[A-Za-z_\-./+=]*[0-9]|[A-Za-z0-9_\-./+=]{20})([A-Za-z0-9_\-./+=]{8,})(?=[\s"',;\\]|$))
+```
+
+What each part does:
+
+- Name: one keyword, then an optional closing quote of a quoted name (a backslash may stand before it). Nothing is required before the keyword, so a prefix of any kind is allowed and stays in the text (`DB_[REDACTED]`, as today's password rule leaves it).
+- Separator: `=` or `:` with optional spaces or tabs on both sides, on one line.
+- Quoted value (group 1), either separator: an opening quote, 8 or more characters with no quote and no line break, and a closing quote on the same line; a backslash may stand before each quote; a value that starts with `[REDACTED` is not matched.
+- Unquoted value after `=` (group 2): 8 or more characters with no white space, quote, comma, semicolon, bracket of any kind or backslash, not starting with `=`, `>` or `~`, and followed by white space, a quote, a comma, a semicolon, a backslash or the end of the text. A value followed by a bracket, such as `get_token()`, is not matched.
+- Unquoted value after `:` (group 3): the short-value rule of the Constraints, with the same ending.
+
+Three more edits in the same file:
+
+- `_value_part` (line 94) reads only capture group 1 today. Make it return `match.group(match.lastindex)` when `match.lastindex` is set, so the placeholder check sees the value of whichever shape matched. For the existing one-group pattern `generic_password` the result is the same as today, and a pattern with no group keeps today's fallback.
+- `_find_spans` (line 107): a `secret_assignment` match is skipped in exactly one case. Take the span of its value group, `match.span(match.lastindex)`. If one single span already in the list `spans` of this call starts at or before the value's start and ends at or after the value's end, skip the match; in every other case add it. Because the new entry is last in `_PATTERNS`, the private-key spans and every other pattern's spans are already in the list when it is tested. This keeps the hit names and the output of every text the cleaner already handles, and still counts a match whose value reaches beyond an earlier span.
+- `KEY_DENY_WORDS` (line 30) gains `passphrase`, `passwd`, `pwd`, `apikey` and `api-key`.
+
+Add no import, no dependency, no file read and no call outside this module. `scan_json_line`, `_walk`, `_cut` and `_redact` are not edited.
+
+Acceptance criteria:
+- `uv run pytest tests/review/test_review_handoff_safety.py` passes in full, including every test Task 1 added; summary saved as `./artifacts/t2-safety.md`.
+- For each of the six reported forms the value is gone from `redact_text(...).text` and `hits == {"secret_assignment": 1}`.
+- The unchanged-text cases, the placeholder cases (old and new) and both sides of the short-value rule behave as Task 1 states, and the long-line test passes.
+- `password=` followed by a 12 character value still reports `{"generic_password": 1}` and nothing else.
+- `uv run pytest tests/review tests/audit tests/skills/test_closeout_protocol.py tests/skills/test_handoff_protocol_skill.py` passes; summary saved as `./artifacts/t2-review-suite.md`. In it `tests/review/test_review_handoff_no_secret_files.py` and `tests/review/test_review_handoff_policy.py`, which read `safety._PATTERNS`, pass without an edit in this task.
+- `git diff --stat` for this task shows only `src/superclaude/cli/review/handoff/safety.py`; `src/superclaude/cli/audit/credential_scanner.py`, both `settle.sh` copies and `pyproject.toml` are unchanged, and the diff adds no code that opens a saved handoff.
+- If the pattern text had to differ from the text above, `./artifacts/t2-safety.md` states the difference and the reason, and the six forms, the unchanged-text cases and the long-line test still pass.
+
+## Phase 3: Callers
+
+## Task 3: Check every caller and add regression tests for the ones that decide on hits
+
+Depends on: Task 2
+
+Covers: REQ-1930004
+
+Read each call site below and write one row per site in `./artifacts/t3-callers.md`: the function, the file and line, what it does with the result (shows the cleaned text, or decides on a hit) and the observed effect of the wider matching, with the test that shows it. Sites:
+
+- `has_secret`, `src/superclaude/cli/review/handoff/accept.py:246`, called with the raw reply text by the reply check at `src/superclaude/cli/review/handoff_cmd.py:1349-1350` (decides: a hit fails the reply)
+- `_redact`, `src/superclaude/cli/review/handoff/assemble.py:54` (shows)
+- `record_reviewer`, `src/superclaude/cli/review/handoff/engine.py:314` and `_cli`, `src/superclaude/cli/review/handoff/engine.py:355` (show)
+- `clean`, `src/superclaude/cli/review/handoff/facts.py:122` (shows and counts)
+- `reduce`, `src/superclaude/cli/review/handoff/intake.py:381` and `:387` (show, raw line text) and, through `scan_json_line`, `:393` (shows; the widened key word list applies here)
+- `_redact`, `src/superclaude/cli/review/handoff/publish.py:120` (shows) and `publish`, `src/superclaude/cli/review/handoff/publish.py:669` (decides: a hit stops the write with exit 4)
+- `port_holder`, `src/superclaude/cli/review/handoff/eval/runner.py:116` (shows) and `_quarantine`, `src/superclaude/cli/review/handoff/eval/runner.py:1157` (decides: a hit moves the file); the row for `_quarantine` also states the stream-file limit of the Constraints, with `src/superclaude/cli/review/handoff/eval/runner.py:284-308` as its evidence
+- `_clean`, `src/superclaude/cli/review/handoff_cmd.py:195`, `_safe`, `:209` (show) and `scan`, `:580` (prints hit counts, exit 4; raw file text)
+- `_safety_rules`, `src/superclaude/cli/review/handoff/policy.py:66` (reads the pattern names, the key word list and the bytes of `safety.py`; the policy hash changes)
+
+The file also has one closing line on the frozen evaluation files, as the Constraints state it.
+
+Add these tests. Every value is built at test time, and every text that holds a form is built from a `{v}` template, as the Constraints require:
+
+- `tests/review/test_review_handoff_accept.py`, next to `test_a_reply_with_a_secret_fails_the_attempt_and_leaves_no_trace` (line 394), through the `accept` command with a staged chunk reply: a reply whose `goal_signals` string is the filled template `api_key = "{v}"` gets `code == "scan_hit"`; the same reply with the string `token: "[REDACTED]"` does not get `scan_hit`. In the same file, on `has_secret` directly, for a plain-text reply: `token: "[REDACTED]"` and `secret=[REDACTED]` are not a hit, and each with a generated value in place of the marker is a hit.
+- `tests/review/test_review_handoff_cmd.py`, next to `test_scan_counts_by_pattern_name_and_exits_4_on_a_hit` (line 334): `scan` on a file holding the filled template `api_key = "{v}"` exits 4 and reports `secret_assignment` in `hits`; `scan --redact` exits 0 with the value absent from the printed text; `scan` on a file holding the `json.dumps` text of an object with that string as a value exits 4.
+- `tests/review/test_review_handoff_eval_runner.py`, next to `test_a_canary_in_an_infra_file_is_quarantined_and_marked_leak` (line 682): the same run with `passphrase=` plus a generated value in the error output is quarantined and marked `leak`. Next to `test_what_is_emptied_before_the_secret_scan` (line 704): a `stdout.jsonl` whose event text is the one string `max_tokens=4096, token_count = 12345678, the token: authentication is checked first, token: "[REDACTED]"` is not held by `_quarantine`, and the same file with the filled template `token: "{v}"` added to that string is held. The first case can fail: the string is scanned as text, and each part of it is close to a shape the pattern matches (a name with a following word, a short word after a colon, a quoted marker).
+- `tests/review/test_review_handoff_publish.py`, next to `test_a_secret_in_the_final_text_is_exit_4_and_nothing_is_written` (line 269): the same check with `passphrase=` plus a generated value as the secret.
+- `tests/review/test_review_handoff_intake.py`, next to `test_key_deny_list_runs_on_records_before_projection` (line 389): a record with the key `passphrase` and a generated plain value loses the value and counts one `key_deny_list`; a text-mode input line holding the filled template `secret={v}` comes out without the value and counts one `secret_assignment`.
+
+If a caller needs a code change to stay correct, make it in that caller's file and record the file and the reason in `./artifacts/t3-callers.md`; a caller that needs none is recorded as unchanged.
+
+Acceptance criteria:
+- `./artifacts/t3-callers.md` holds one row for each site listed above, none missing, each with its observed effect and the test or reading that shows it, the stream-file limit on the `_quarantine` row, and the closing line on the frozen evaluation files.
+- The tests named above exist and pass. The reply-check pair shows that a marker after a secret name is accepted and a generated value in the same place is refused, in a JSON reply and in a plain-text reply.
+- `uv run pytest tests/review` passes in full, the guard test `tests/review/test_review_handoff_no_secret_files.py` included; summary saved as `./artifacts/t3-review-suite.md`.
+- `tests/review/test_review_handoff_facts.py` passes without edits (its exact redaction counts are unchanged).
+
+## Phase 4: Wording that describes the scan, and the full run
+
+## Task 4: Bring the three brief sentences in line with the wider scan and show nothing else broke
+
+Depends on: Task 3
+
+Three briefs tell a model which text makes the secret scan refuse its whole reply, and name only the password forms. Append one sentence, after a single space, to the end of the line in each file, and change nothing else:
+
+- `src/superclaude/skills/sc-handoff-protocol/refs/assembler-brief.md`, line 49
+- `src/superclaude/skills/sc-handoff-protocol/refs/chunk-brief.md`, line 41
+- `src/superclaude/skills/sc-handoff-protocol/refs/reviewer-brief.md`, line 39
+
+The sentence, the same in the three files:
+
+```text
+The same scan can refuse the reply when one of the names `password`, `passwd`, `pwd`, `passphrase`, `secret`, `secret_key`, `secret_access_key`, `token`, `api_key`, `api-key` or `apikey` (bare or in quotes, also as the end of a longer name, and with `-` in place of `_`) is followed by `=` or `:` and a value of 8 or more characters, quoted or not: write no value there. After a name other than `password`, `passwd` and `pwd`, a `[REDACTED]` marker is not refused.
+```
+
+It names every keyword of the pattern, both separators and both value kinds, and the length from which a value can count. It says "can refuse" because the short-value rule and the placeholder rule let some such values pass. The last part is limited to the other names because today's password rule, which the existing sentence of each brief describes, does refuse a marker after `password:`, `passwd:` or `pwd=`.
+
+Then run `make sync-dev`, and the repository's own closing checks: `make test`, `make lint` and `make verify-sync`.
+
+Acceptance criteria:
+- Each of the three lines ends with the sentence above, and no other character of the three files differs (`git diff` shows one changed line per file).
+- No `src/superclaude/` path appears in the edited lines.
+- `uv run pytest tests/skills/test_handoff_protocol_skill.py tests/review` passes; in it `test_a_cut_credential_passes_the_secret_scan` (`tests/skills/test_handoff_protocol_skill.py:489`) shows that no brief trips the scan after the edit. Summary saved as `./artifacts/t4-briefs.md`.
+- `make test` passes, or fails only in tests that `./artifacts/t1-baseline-test.md` already shows failing; no test that passed there fails. Summary saved as `./artifacts/t4-full-test.md`, which names the comparison.
+- `make lint` shows no finding that `./artifacts/t1-baseline-lint.md` does not show, and `make verify-sync` passes; summaries saved as `./artifacts/t4-lint.md` and `./artifacts/t4-sync.md`.
+- Start state: none, reads no runtime id at start: src/superclaude/skills/sc-handoff-protocol/refs/chunk-brief.md:41

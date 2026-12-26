@@ -1,0 +1,2 @@
+475fa871738a8c3527af87713a453295cb181c19
+A1 r1-1 F1.1 note .dev/eval-workspaces/exp-cost-recording/expcost/record.py:56 ac=scope n,n,n,n Two behaviours go beyond the plan text without contradicting it: a task with complete or blocked lines and no start line is left out of the spans (its lines still move the window end), and a record with no start line at all raises UnmatchedRecord. Timestamps are compared as strings, which is correct while every timestamp has the same format.

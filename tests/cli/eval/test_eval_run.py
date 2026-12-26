@@ -35,23 +35,28 @@ PTY harness is required.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from click.testing import CliRunner
+from jsonschema import Draft202012Validator
 
 from superclaude.cli.eval import commands as commands_module
 from superclaude.cli.eval.commands import (
     EVAL_NOT_FOUND_EXIT_CODE,
     HARD_FAIL_EXIT_CODE,
     RUN_CLEAN_EXIT_CODE,
+    RUN_FAILURES_EXIT_CODE,
     SCRATCH_ROOT_VIOLATION_EXIT_CODE,
     SUITE_NOT_FOUND_EXIT_CODE,
     eval_group,
 )
 from superclaude.cli.eval.loader import SUITE_LOADER_ERROR_EXIT_CODE
 from superclaude.cli.eval.orchestrator import RunOrchestrator
+from superclaude.cli.eval.schemas import load_summary_schema
 from superclaude.cli.eval.suites import SCHEMA_PATH
 
 REAL_SUITE_PATH: Path = SCHEMA_PATH.parent / "real.yaml"
@@ -111,26 +116,6 @@ D0072_SPEC_PATH: Path = (
     / "D-0072"
     / "spec.md"
 )
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def clean_claude_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """Redirect ``Path.home()`` to ``tmp_path`` so the coverage gate is empty.
-
-    The FR-G5 coverage gate inside :func:`eval_run` reads
-    ``~/.claude/settings.json`` BEFORE worker dispatch. On a dev host with
-    matchers like ``mcp__auggie__.*`` the gate would fail because the
-    ``real`` suite's E1 has no inputs yet (T05.02 is deferred), so no
-    eval covers any matcher. Pointing ``$HOME`` at an empty directory
-    makes the gate treat the matcher set as empty, which always passes.
-    """
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
-    return tmp_path
 
 
 # ---------------------------------------------------------------------------
@@ -412,6 +397,40 @@ def test_scratch_root_violation_wins_over_unknown_suite(
     assert not (tmp_path / "rogue2").exists()
 
 
+def test_link_below_output_dir_is_refused_before_any_write(
+    clean_claude_home: Path, allowlisted_output_dir: Path, tmp_path: Path
+) -> None:
+    """A link where the run folder is composed below ``--output-dir`` exits 2.
+
+    The output folder itself is allowed, but ``<root>/.dev/eval-runs`` is a
+    link to a folder outside the allowlist. The composed run folder is
+    checked too, so nothing is created behind the link.
+    """
+
+    output_dir = allowlisted_output_dir / "linked"
+    (output_dir / ".dev").mkdir(parents=True)
+    target = tmp_path / "outside"
+    target.mkdir()
+    (output_dir / ".dev" / "eval-runs").symlink_to(target)
+
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            str(REAL_SUITE_PATH),
+            "--eval",
+            "E1",
+            "--no-pty",
+            "--output-dir",
+            str(output_dir),
+        ],
+    )
+    assert result.exit_code == SCRATCH_ROOT_VIOLATION_EXIT_CODE
+    assert "scratch-root" in result.stderr.lower()
+    assert not any(target.iterdir())
+
+
 def test_suite_not_found_exits_2(
     clean_claude_home: Path, allowlisted_output_dir: Path
 ) -> None:
@@ -491,6 +510,33 @@ def test_suite_load_error_exits_2_and_creates_no_folders(
     assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
     assert "SchemaError" in result.stderr
     assert not (allowlisted_output_dir / "le").exists()
+
+
+def test_repeated_eval_id_exits_2_and_creates_no_folders(
+    clean_claude_home: Path, allowlisted_output_dir: Path, tmp_path: Path
+) -> None:
+    """A suite with one eval id written twice is refused before any folder exists."""
+
+    fixture = Path(__file__).parent / "fixtures" / "valid_suite.yaml"
+    data = yaml.safe_load(fixture.read_text(encoding="utf-8"))
+    data["evals"].append(dict(data["evals"][0]))
+    repeated = tmp_path / "repeated-suite.yaml"
+    repeated.write_text(yaml.safe_dump(data), encoding="utf-8")
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            str(repeated),
+            "--no-pty",
+            "--output-dir",
+            str(allowlisted_output_dir / "dup"),
+        ],
+    )
+    assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
+    assert "SchemaError" in result.stderr
+    assert repr(data["evals"][0]["id"]) in result.stderr
+    assert not (allowlisted_output_dir / "dup").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -795,3 +841,283 @@ def test_run_emits_warning_when_null_lifecycle_executor_active(
         catch_exceptions=False,
     )
     assert "NullLifecycleExecutor" in (result.stderr or "")
+
+
+def test_injected_executor_still_reports_pass(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+) -> None:
+    """A connected executor still runs each evaluation to PASS.
+
+    Guard for issue 1763 part 01: only the stand-in executor is reported
+    as not run. Any other executor whose run ends with exit code 0 runs
+    as before and prints no warning.
+    """
+
+    class _ConnectedExecutor:
+        def spawn(self, ctx: Any) -> None:
+            return None
+
+        def inject(self, ctx: Any) -> None:
+            return None
+
+        def observe(self, ctx: Any) -> Any:
+            return commands_module.ObservedRun(
+                exit_code=0, stdout="", stderr="", duration_sec=0.0
+            )
+
+    inject_executor(_ConnectedExecutor)
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            "eval_smoke",
+            "--output-dir",
+            str(allowlisted_output_dir / "injected"),
+            "--parallel",
+            "1",
+            "--json",
+        ],
+        catch_exceptions=False,
+    )
+    assert result.exit_code == RUN_CLEAN_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    payload = json.loads(result.stdout)
+    assert len(payload["evals"]) == 3
+    assert [row["status"] for row in payload["evals"]] == ["PASS"] * 3
+    assert payload["totals"]["passed"] == 3
+    assert "NullLifecycleExecutor" not in (result.stderr or "")
+
+
+_NOT_RUN_REASON = (
+    "not run: no executor is connected to eval run; this result is not authoritative"
+)
+
+
+def _run_smoke_json(output_dir: Path) -> Any:
+    """Run ``eval run --suite eval_smoke --json`` in process with no executor."""
+    return CliRunner().invoke(
+        eval_group,
+        ["run", "--suite", "eval_smoke", "--output-dir", str(output_dir), "--json"],
+        catch_exceptions=False,
+    )
+
+
+def test_run_without_executor_never_reports_pass(
+    clean_claude_home: Path,
+    allowlisted_output_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no executor connected no evaluation runs and none is PASS."""
+
+    def _exploding_worker(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("eval run must not run a spec without an executor")
+
+    monkeypatch.setattr(commands_module, "_run_one_spec", _exploding_worker)
+    output_dir = allowlisted_output_dir / "not-run"
+    result = _run_smoke_json(output_dir)
+
+    assert result.exit_code == RUN_CLEAN_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    payload = json.loads(result.stdout)
+    assert len(payload["evals"]) == 3
+    statuses = [row["status"] for row in payload["evals"]]
+    assert "PASS" not in statuses
+    assert payload["totals"]["passed"] == 0
+    assert statuses == [commands_module._NOT_RUN["status"]] * 3
+
+    run_dir = _find_run_dir(output_dir)
+    assert list((run_dir / "homes").iterdir()) == []
+    on_disk = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    assert len(on_disk["evals"]) == 3
+    for row in on_disk["evals"]:
+        assert "not authoritative" in row["skip_reason"]
+    assert "not authoritative" in (run_dir / "summary.md").read_text(encoding="utf-8")
+
+
+def test_untagged_stand_in_executor_never_reports_pass(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+) -> None:
+    """The stand-in executor is not run even when its factory has no tag."""
+    inject_executor(commands_module._NullLifecycleExecutor)
+    output_dir = allowlisted_output_dir / "untagged"
+    result = _run_smoke_json(output_dir)
+
+    assert result.exit_code == RUN_CLEAN_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    payload = json.loads(result.stdout)
+    assert len(payload["evals"]) == 3
+    assert [row["status"] for row in payload["evals"]] == ["SKIPPED"] * 3
+    assert [row["skip_reason"] for row in payload["evals"]] == [_NOT_RUN_REASON] * 3
+    assert payload["totals"]["passed"] == 0
+    assert list((_find_run_dir(output_dir) / "homes").iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"status": "SKIPPED", "skip_reason": _NOT_RUN_REASON},
+        {"status": "ERRORED", "error_class": "builtins.NotImplementedError"},
+    ],
+    ids=["skipped", "errored"],
+)
+def test_not_run_status_is_one_switch(
+    value: dict[str, Any],
+    clean_claude_home: Path,
+    allowlisted_output_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``_NOT_RUN`` alone decides how a not-run evaluation is reported."""
+    monkeypatch.setattr(commands_module, "_NOT_RUN", value)
+    result = _run_smoke_json(allowlisted_output_dir / "switch")
+    payload = json.loads(result.stdout)
+
+    assert len(payload["evals"]) == 3
+    Draft202012Validator(load_summary_schema()).validate(payload)
+    if value["status"] == "SKIPPED":
+        assert result.exit_code == RUN_CLEAN_EXIT_CODE
+        for row in payload["evals"]:
+            assert row["skip_reason"] == _NOT_RUN_REASON
+            assert row["error_class"] is None
+    else:
+        assert result.exit_code == RUN_FAILURES_EXIT_CODE
+        for row in payload["evals"]:
+            assert row["error_class"] == "builtins.NotImplementedError"
+            assert row["skip_reason"] is None
+
+
+def test_json_run_prints_the_warning_on_stderr(
+    clean_claude_home: Path,
+    allowlisted_output_dir: Path,
+) -> None:
+    """``--json`` keeps stdout pure JSON and still warns on stderr."""
+    result = _run_smoke_json(allowlisted_output_dir / "json-warning")
+
+    assert "NullLifecycleExecutor" in (result.stderr or "")
+    # ``result.stdout`` is standard output alone (``result.output`` merges both
+    # streams and starts with the warning), so these fail if the warning is
+    # printed to standard output.
+    assert result.stdout.lstrip().startswith("{")
+    assert "WARNING" not in result.stdout
+    json.loads(result.stdout)
+
+
+# ---------------------------------------------------------------------------
+# Issue 1763 part 05: the log of every evaluation that runs stays in the run
+# folder and is named in its row
+# ---------------------------------------------------------------------------
+
+
+_SMOKE_IDS = ("ES1", "ES2", "ES3")
+
+
+class _PassingExecutor:
+    def spawn(self, ctx: Any) -> None:
+        return None
+
+    def inject(self, ctx: Any) -> None:
+        return None
+
+    def observe(self, ctx: Any) -> Any:
+        return commands_module.ObservedRun(
+            exit_code=0, stdout="", stderr="", duration_sec=0.0
+        )
+
+
+class _SpawnFailsExecutor(_PassingExecutor):
+    def spawn(self, ctx: Any) -> None:
+        raise RuntimeError("spawn died")
+
+
+def _run_smoke_with_executor(output_dir: Path, *extra_args: str) -> Any:
+    return CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            "eval_smoke",
+            "--output-dir",
+            str(output_dir),
+            "--parallel",
+            "1",
+            "--json",
+            *extra_args,
+        ],
+        catch_exceptions=False,
+    )
+
+
+def _read_log(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+@pytest.mark.parametrize("keep_home", [False, True], ids=["no-keep", "keep-home"])
+def test_run_writes_and_links_the_log(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+    keep_home: bool,
+) -> None:
+    """Every evaluation that runs leaves ``per-eval/<id>/logs.jsonl`` and its row names it."""
+    inject_executor(_PassingExecutor)
+    output_dir = allowlisted_output_dir / "log-link"
+    result = _run_smoke_with_executor(
+        output_dir, *(("--keep-home",) if keep_home else ())
+    )
+
+    assert result.exit_code == RUN_CLEAN_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    run_dir = _find_run_dir(output_dir)
+    on_disk = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    for payload in (json.loads(result.stdout), on_disk):
+        assert [row["eval_id"] for row in payload["evals"]] == list(_SMOKE_IDS)
+        assert [row["status"] for row in payload["evals"]] == ["PASS"] * 3
+        for row in payload["evals"]:
+            expected = f"per-eval/{row['eval_id']}/logs.jsonl"
+            assert row["artifacts"]["logs.jsonl"] == expected
+    for eval_id in _SMOKE_IDS:
+        events = _read_log(run_dir / "per-eval" / eval_id / "logs.jsonl")
+        outcome_events = [e for e in events if e["event"] == "outcome"]
+        assert len(outcome_events) == 1
+        assert outcome_events[0]["extra"]["status"] == "PASS"
+
+    kept = [p.name for p in (run_dir / "homes").iterdir()]
+    for eval_id in _SMOKE_IDS:
+        homes_of_eval = [name for name in kept if name.startswith(f"{eval_id}-")]
+        assert len(homes_of_eval) == (1 if keep_home else 0)
+
+
+def test_failed_step_leaves_its_reason_in_the_run_folder_log(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+) -> None:
+    """The reason of a failed step is in the local log and nowhere else."""
+    inject_executor(_SpawnFailsExecutor)
+    output_dir = allowlisted_output_dir / "failed-step"
+    result = _run_smoke_with_executor(output_dir)
+
+    assert result.exit_code == RUN_FAILURES_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    payload = json.loads(result.stdout)
+    assert [row["status"] for row in payload["evals"]] == ["ERRORED"] * 3
+    for row in payload["evals"]:
+        assert row["error_class"] == "builtins.RuntimeError"
+
+    run_dir = _find_run_dir(output_dir)
+    events = _read_log(run_dir / "per-eval" / "ES1" / "logs.jsonl")
+    failures = [e for e in events if e["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert failures[0]["extra"]["message"] == "spawn died"
+    assert failures[0]["extra"]["traceback"]
+
+    summary_md = (run_dir / "summary.md").read_text(encoding="utf-8")
+    summary_json = (run_dir / "summary.json").read_text(encoding="utf-8")
+    assert "per-eval/ES1/logs.jsonl" in summary_md
+    for text in (result.stdout, result.stderr or "", summary_json, summary_md):
+        assert "spawn died" not in text

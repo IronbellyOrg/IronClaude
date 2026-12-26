@@ -1,0 +1,60 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-plan03InstallerS-20261225-162108
++slug: TASK-WF-plan03InstallerS-20261225-163140
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -40,19 +40,24 @@
+ - `test_two_backups_in_one_second_are_both_kept`: `write_settings` is called twice on one settings file with the clock of the loaded module fixed (monkeypatch `time.gmtime` or `time.strftime` of that module so both calls get the same stamp). Afterwards there are two files matching `settings.json.bak.*`, the first equals the original bytes and the second equals the content after the first call.
+ - `test_install_sh_stops_when_the_backup_cannot_be_written`: the settings path in the temporary home is a link to a real settings file whose name is about 250 characters long in another temporary folder, so a stamped backup name beside it is too long for the file system. The run of `install.sh` exits non-zero, the target file has its original bytes, the output holds one line saying the settings were not changed, and the output does not hold "Install complete".
+ 
++One more test, not in the Source list (F5), which fails on the unchanged code:
++
++- `test_install_sh_stops_when_the_writer_cannot_be_loaded`: `install.sh` runs from a copy of the skill without `retention.py`, over a settings file without hooks. It exits non-zero, the settings bytes are unchanged, and the output holds the one line saying the settings were not changed and does not hold "Install complete".
++
+ Guard tests for behaviour that must stay (add each one that the file does not already have):
+ 
+ - `test_write_settings_keeps_a_linked_settings_file_a_link`: the settings path is a link; after `write_settings` it is still a link and its target holds the new content.
+ - `test_write_settings_keeps_the_file_mode`: a settings file with mode 0640 has mode 0640 afterwards.
+ - `test_write_settings_leaves_the_original_when_the_replace_fails`: with `os.replace` of the loaded module made to raise `OSError`, the call raises, the settings file has its original bytes and no file starting with `.settings-` is left in the folder.
++- `test_install_sh_second_run_changes_nothing` (F2): after one run of `install.sh`, a second run leaves the settings bytes the same, adds no file matching `settings.json.bak.*` and prints "Already registered".
+ 
+ Save the output of the first run of the new tests on the unchanged code to `./artifacts/t1-failing-run.log`.
+ 
+ Acceptance criteria:
+-- The seven tests exist in `tests/unit/test_ccsession_tag.py` under the names above, and each uses only a temporary home folder.
++- The tests above (F2) exist in `tests/unit/test_ccsession_tag.py` under the names above, and each uses only a temporary home folder.
+ - On the unchanged code, `./artifacts/t1-failing-run.log` shows `test_install_sh_keeps_the_original_settings_in_a_backup` failing because `settings.json.bak` was overwritten or no stamped backup holds the original, `test_install_sh_replaces_settings_in_one_step` failing because the second link changed, and `test_two_backups_in_one_second_are_both_kept` failing because only one backup exists. These three are the failing-first proof.
+ - The same log shows `test_install_sh_stops_when_the_backup_cannot_be_written` failing; the log or the task notes say that this failure has another cause than the finding (the unchanged hook step uses a short fixed backup name and does not stop) and does not count as proof.
+-- The three guard tests pass on the unchanged code.
++- The guard tests (F2) pass on the unchanged code.
+ - No existing test of the file is changed.
+ 
+ ## Phase 2: The fix
+@@ -65,7 +70,7 @@
+ 
+ Acceptance criteria:
+ - `test_two_backups_in_one_second_are_both_kept` passes: two calls in one second leave two backups and the first equals the original bytes.
+-- The three guard tests of Task 1 and the existing tests `test_retention_ensure_raises_a_low_value_and_keeps_a_high_one` (one backup equal to the original after one `ensure`) and `test_retention_ensure_leaves_a_file_it_cannot_judge_untouched` still pass.
++- The guard tests (F2) of Task 1 and the existing tests `test_retention_ensure_raises_a_low_value_and_keeps_a_high_one` (one backup equal to the original after one `ensure`) and `test_retention_ensure_leaves_a_file_it_cannot_judge_untouched` still pass.
+ - `retention.py` imports nothing from the `superclaude` package.
+ - Output of the test run saved to `./artifacts/t2-test.log`.
+ - Start state: none, launch path unchanged: src/superclaude/skills/ccsession-tag/retention.py:241
+@@ -84,9 +89,9 @@
+ - The retention step (lines 176-180) is not changed.
+ 
+ Acceptance criteria:
+-- `test_install_sh_keeps_the_original_settings_in_a_backup`, `test_install_sh_replaces_settings_in_one_step` and `test_install_sh_stops_when_the_backup_cannot_be_written` pass.
+-- After a run of `install.sh` in a temporary home, the installed skill folder `<home>/.claude/skills/ccsession-tag/` holds no `__pycache__` folder made by the hook step (asserted in one of the install tests).
+-- A second run of `install.sh` over the result changes nothing and prints "Already registered": the existing test `test_install_sh_sets_retention_only_when_absent_or_lower` still passes, and so do the other tests of the file that run `install.sh` (near lines 351, 1270, 1295 and 5552).
++- `test_install_sh_keeps_the_original_settings_in_a_backup`, `test_install_sh_replaces_settings_in_one_step`, `test_install_sh_stops_when_the_backup_cannot_be_written` and `test_install_sh_stops_when_the_writer_cannot_be_loaded` (F5) pass.
++- After a run of `install.sh` in a temporary home, started from a copy of the skill made without `__pycache__` (as at test file line 7347; F1), the installed skill folder `<home>/.claude/skills/ccsession-tag/` holds no `__pycache__` folder (asserted in one of the new install tests).
++- A second run of `install.sh` over the result changes nothing and prints "Already registered": `test_install_sh_second_run_changes_nothing` (F2) passes, and so do the other tests of the file that run `install.sh` (near lines 351, 1270, 1295 and 5552).
+ - The whole file `tests/unit/test_ccsession_tag.py` passes (a failure counts only after a re-run with the CCSESSION, ANTHROPIC and CLAUDE environment variables unset); then `make lint` passes; then `make sync-dev` followed by `make verify-sync` reports the components in sync. Output saved to `./artifacts/t3-test.log`.
+ - `install.sh` contains no `open(settings_path, "w")` and no copy to a fixed `settings.json.bak`.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/ccsession-tag/install.sh:96

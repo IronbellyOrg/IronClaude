@@ -1,0 +1,17 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q -rs tests/swarm/test_openai_compat.py tests/swarm/test_model_pool_guard.py tests/swarm/test_resume_context.py tests/swarm/test_t2_env_contract.py tests/swarm/test_battle_resume_20261120.py tests/swarm/test_tmux_detached.py
+..............................s......................................... [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 87%]
+ss.............................                                          [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/swarm/test_openai_compat.py:634: T2 proxy env vars not set; skipping live transport probe.
+SKIPPED [1] tests/swarm/test_tmux_detached.py:117: this branch only fires when tmux is absent
+SKIPPED [1] tests/swarm/test_tmux_detached.py:130: patched-tmux path covers monkeypatched absence
+244 passed, 3 skipped, 1 warning in 17.98s
+rc=0

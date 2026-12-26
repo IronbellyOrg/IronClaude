@@ -1,0 +1,3 @@
+59acb3b7e3efd033f752ed42c30ef921b308b187
+A1 r1-1 F1.1 note tests/cli/eval/test_hard_guard_real_home.py:367 ac=scope n,n,n,n Text the task did not have to touch (lines 232, 346-348, 360, 367-368, 398, 469) still calls the attacked folder the host's real ~/.claude/; line 367-368 says "instead of a synthetic stand-in", which the new fixture contradicts. Origin inherited (text present in the start tree).
+A1 r1-1 F1.2 minor tests/cli/eval/test_hard_guard_real_home.py:44 ac=scope n,n,n,n The heading "No per-eval HOME on refusal" reads wider than its own sentence: it holds for the allowlist refusal (before mkdtemp), not for the home_path_escape refusal, which runs after mkdtemp. The sentence itself names the allowlist pre-check.

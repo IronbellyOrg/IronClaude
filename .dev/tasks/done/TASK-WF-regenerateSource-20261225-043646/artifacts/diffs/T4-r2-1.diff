@@ -1,0 +1,644 @@
+diff --git a/src/superclaude/cli/coord_standing/branch.py b/src/superclaude/cli/coord_standing/branch.py
+index 0c9280139..430bf47fe 100644
+--- a/src/superclaude/cli/coord_standing/branch.py
++++ b/src/superclaude/cli/coord_standing/branch.py
+@@ -2,18 +2,26 @@
+ 
+ ``branch_state`` answers that question and changes nothing in the checkout: the only thing written is
+ what one ``git fetch`` of the target writes. Every git call of this module goes through ``_git``,
+-which refuses any git command outside ``ALLOWED_GIT_COMMANDS``, so the module cannot reset, rebase,
+-stash, clean, commit, push or check out another branch.
++which refuses any git command outside ``ALLOWED_GIT_COMMANDS``, so the module cannot run git reset,
++rebase, stash, clean, commit, push or checkout.
++
++``fast_forward`` moves the Coordinator branch forward to the target when git can do so without a merge
++commit, and reports every other outcome. Nothing calls it except the command built on it, and nothing
++calls that command yet: two owner questions are open.
+ """
+ 
+ from __future__ import annotations
+ 
++import contextlib
+ import os
+ import re
+ import subprocess
+ from pathlib import Path
+ 
+ from superclaude.cli.asks.decision_store import COORDINATOR_BRANCH
++from superclaude.cli.engine.schedule import TickBusy, tick_lock
++from superclaude.cli.engine.state import LockTimeout, root_key
++from superclaude.cli.sweep.ledger import ledger_path, locked
+ 
+ SCHEMA = "coordinator-branch/1"
+ STATES = (
+@@ -151,3 +159,200 @@ def branch_state(
+     else:
+         answer["state"] = "diverged"
+     return answer
++
++
++# --- The forward-only update -------------------------------------------------------------------
++
++REASONS = (
++    "updated",
++    "already-contains-target",
++    "diverged",
++    "wrong-branch",
++    "fetch-failed",
++    "not-a-checkout",
++    "engine-busy",
++    "ledger-busy",
++    "git-refused",
++    "start-check-unavailable",
++    "merge-interrupted",
++    "local-deletion",
++)
++START_CHECK_TIMEOUT_SECONDS = 60
++# Where the interpreter finds the package, without importing the command line.
++_FIND_PACKAGE = (
++    "import importlib.util as u\n"
++    "s = u.find_spec('superclaude')\n"
++    "print((s.origin or list(s.submodule_search_locations)[0]) if s else '')\n"
++)
++_START_CHECK = (
++    "import superclaude.cli.main\n"
++    "import superclaude.cli.engine.registry as registry\n"
++    "registry.modules()\n"
++)
++
++
++def _head(worktree_path: str | os.PathLike) -> str | None:
++    proc = _git(worktree_path, "rev-parse", "--verify", "--quiet", "HEAD")
++    return proc.stdout.strip() if proc.returncode == 0 else None
++
++
++def _run_check(argv: list[str], checkout: Path) -> subprocess.CompletedProcess | None:
++    """Run ``argv`` in a new process with the checkout as working folder; None when it cannot run or runs too long."""
++    try:
++        return subprocess.run(
++            argv,
++            cwd=checkout,
++            capture_output=True,
++            text=True,
++            timeout=START_CHECK_TIMEOUT_SECONDS,
++            check=False,
++        )
++    except (OSError, subprocess.TimeoutExpired):
++        return None
++
++
++def _finds_the_checkouts_package(python: Path, checkout: Path) -> bool:
++    """True when ``python`` exists and the ``superclaude`` it finds lies inside ``checkout``."""
++    if not python.is_file():
++        return False
++    proc = _run_check([str(python), "-c", _FIND_PACKAGE], checkout)
++    if proc is None or proc.returncode != 0 or not proc.stdout.strip():
++        return False
++    return Path(proc.stdout.strip()).resolve().is_relative_to(checkout)
++
++
++def _start_argv(python: Path) -> list[str]:
++    """The default start check: load the command line and all three engine modules."""
++    return [str(python), "-c", _START_CHECK]
++
++
++def _move_forward(worktree_path: str | os.PathLike, target: str, answer: dict) -> bool:
++    """The update itself, run while both locks are held; True when the branch moved and git finished."""
++    current = _current_branch(worktree_path)
++    start = _head(worktree_path)
++    answer["from"] = answer["to"] = start
++    if current != COORDINATOR_BRANCH:
++        answer.update(
++            branch=current,
++            state="wrong-branch",
++            reason="wrong-branch",
++            detail=f"the checkout left the {COORDINATOR_BRANCH} branch before the update",
++        )
++        return False
++    # git writes a deleted tracked file back without refusing, so this one case is checked here
++    deleted = [line[3:] for line in _status_lines(worktree_path) if line[1:2] == "D"]
++    if deleted:
++        answer.update(
++            reason="local-deletion",
++            detail="tracked files deleted in the working folder: "
++            + ", ".join(deleted[:5]),
++        )
++        return False
++    try:
++        merged = _git(
++            worktree_path,
++            "merge",
++            "--ff-only",
++            "--no-overwrite-ignore",
++            "--no-autostash",
++            f"origin/{target}",
++        )
++    except subprocess.TimeoutExpired:
++        try:
++            now = _head(worktree_path)
++        except subprocess.TimeoutExpired:
++            now = None
++        answer.update(
++            reason="merge-interrupted",
++            updated=now is not None and now != start,
++            to=now,
++            detail="the update ran past its time limit: files may be a mix of old and new "
++            "and a git lock file may remain",
++        )
++        return False
++    if merged.returncode != 0:
++        message = (merged.stderr or merged.stdout).strip().splitlines()[:5]
++        answer.update(reason="git-refused", detail="\n".join(message)[:500])
++        return False
++    answer.update(updated=True, reason="updated", to=_head(worktree_path))
++    return True
++
++
++def fast_forward(
++    worktree_path: str | os.PathLike,
++    target: str,
++    engine_root: str | os.PathLike,
++    fetch: bool = True,
++    state_home: str | os.PathLike | None = None,
++    ledger: str | os.PathLike | None = None,
++    start_check: list[str] | None = None,
++    lock_timeout: float = 10.0,
++    python: str | os.PathLike | None = None,
++) -> dict:
++    """Move the Coordinator branch forward to ``origin/<target>`` when git can do so without a merge commit.
++
++    Returns the ``branch_state`` answer plus ``updated``, ``reason`` (one of ``REASONS``), ``from``,
++    ``to``, ``starts`` and ``engine_root``. Only state ``fast-forward-possible`` goes further than a
++    report. Then, in this order: the interpreter check (before any lock), the engine tick lock of
++    ``engine_root`` (the folder the scheduled engine job scans, not the checkout), the run-ledger
++    lock, a second look at the branch, the deleted-file check, and one ``git merge --ff-only``. The
++    run-ledger lock is released before the start check, which runs in a new process while the
++    engine lock is still held. git decides which files an update may overwrite; this function builds
++    no list of its own. ``start_check`` is an argument list for tests only: it replaces both the
++    interpreter check and the default start check.
++    """
++    root = Path(engine_root).resolve()
++    answer = branch_state(worktree_path, target, fetch=fetch)
++    head = None if answer["state"] == "not-a-checkout" else _head(worktree_path)
++    reason = (
++        "already-contains-target"
++        if answer["state"] == "contains-target"
++        else answer["state"]
++    )
++    answer.update(
++        {
++            "updated": False,
++            "reason": reason,
++            "from": head,
++            "to": head,
++            "starts": None,
++            "engine_root": str(root),
++        }
++    )
++    if answer["state"] != "fast-forward-possible":
++        return answer
++    checkout = Path(worktree_path).resolve()
++    interpreter = (
++        Path(python) if python else Path(worktree_path) / ".venv" / "bin" / "python"
++    )
++    if start_check is None and not _finds_the_checkouts_package(interpreter, checkout):
++        answer.update(
++            reason="start-check-unavailable",
++            detail=f"{interpreter} is missing, or the superclaude it finds is not the checkout's",
++        )
++        return answer
++    with contextlib.ExitStack() as engine_lock:
++        try:
++            engine_lock.enter_context(tick_lock(root_key(root), state_home))
++        except TickBusy:
++            answer["reason"] = "engine-busy"
++            return answer
++        with contextlib.ExitStack() as ledger_lock:
++            try:
++                ledger_lock.enter_context(
++                    locked(
++                        Path(ledger) if ledger else ledger_path(), timeout=lock_timeout
++                    )
++                )
++            except LockTimeout:
++                answer["reason"] = "ledger-busy"
++                return answer
++            if not _move_forward(worktree_path, target, answer):
++                return answer
++        # the run-ledger lock is released; the engine lock is still held for the start check
++        argv = (
++            list(start_check) if start_check is not None else _start_argv(interpreter)
++        )
++        proc = _run_check(argv, checkout)
++        answer["starts"] = proc is not None and proc.returncode == 0
++    return answer
+diff --git a/tests/cli/test_coordinator_standing_branch.py b/tests/cli/test_coordinator_standing_branch.py
+index 53276bd20..becdd53a6 100644
+--- a/tests/cli/test_coordinator_standing_branch.py
++++ b/tests/cli/test_coordinator_standing_branch.py
+@@ -6,10 +6,12 @@ local path, so no test needs the network or touches a repository outside ``tmp_p
+ 
+ from __future__ import annotations
+ 
++import contextlib
+ import json
+ import os
+ import shutil
+ import subprocess
++import sys
+ from pathlib import Path
+ from types import SimpleNamespace
+ 
+@@ -17,6 +19,9 @@ import pytest
+ from click.testing import CliRunner
+ 
+ from superclaude.cli.coord_standing import branch, commands
++from superclaude.cli.engine.schedule import TickBusy, tick_lock
++from superclaude.cli.engine.state import LockTimeout, engine_dir, root_key
++from superclaude.cli.sweep import ledger as ledger_mod
+ 
+ 
+ @pytest.fixture(autouse=True)
+@@ -283,3 +288,382 @@ def test_branch_status_prints_no_answer_after_an_internal_error(repos, monkeypat
+         "branch-status", "--worktree-path", str(repos.clone), "--target", "master"
+     )
+     assert result.exit_code == 3 and "coordinator-branch/1" not in result.output
++
++
++# --- fast_forward ------------------------------------------------------------------------------
++
++EXITS_ZERO = [sys.executable, "-c", "pass"]
++STAND_IN = {
++    "superclaude/__init__.py": "",
++    "superclaude/cli/__init__.py": "",
++    "superclaude/cli/main.py": "",
++    "superclaude/cli/mod.py": "VALUE = 1\n",
++    "superclaude/cli/engine/__init__.py": "",
++    "superclaude/cli/engine/registry.py": (
++        "def modules():\n    from superclaude.cli import mod\n\n    return (mod,)\n"
++    ),
++}
++
++
++@pytest.fixture
++def setup(repos, tmp_path, monkeypatch):
++    """Lock locations and an engine root under ``tmp_path``, and a record of every git call of the module."""
++    engine_root = tmp_path / "engine-root"
++    engine_root.mkdir()
++    state_home = tmp_path / "state"
++    ledger = tmp_path / "ledger" / "run-ledger.json"
++    calls: list[tuple[str, ...]] = []
++    real = branch._git
++
++    def recorded(worktree_path, *args):
++        calls.append(args)
++        return real(worktree_path, *args)
++
++    monkeypatch.setattr(branch, "_git", recorded)
++
++    def update(path: Path | None = None, **kwargs) -> dict:
++        kwargs.setdefault("start_check", EXITS_ZERO)
++        answer = branch.fast_forward(
++            path or repos.clone,
++            "master",
++            engine_root,
++            state_home=state_home,
++            ledger=ledger,
++            **kwargs,
++        )
++        assert answer["reason"] in branch.REASONS
++        assert answer["engine_root"] == str(engine_root.resolve())
++        if answer["updated"]:
++            # every updated case: the head commit is the target commit, so no merge commit was made
++            target_commit = git(repos.clone, "rev-parse", "origin/master")
++            assert (
++                git(repos.clone, "rev-parse", "HEAD") == answer["to"] == target_commit
++            )
++            assert (
++                git(repos.clone, "rev-parse", "--abbrev-ref", "HEAD") == "Coordinator"
++            )
++        return answer
++
++    def lock_files() -> list[Path]:
++        return [
++            engine_dir(root_key(engine_root), state_home) / "tick.lock",
++            ledger.parent / ledger_mod.LOCK_NAME,
++        ]
++
++    yield SimpleNamespace(
++        engine_root=engine_root,
++        state_home=state_home,
++        ledger=ledger,
++        calls=calls,
++        update=update,
++        lock_files=lock_files,
++    )
++    # across every case: only allowed git commands, and every update call is forward-only
++    assert {args[0] for args in calls} <= branch.ALLOWED_GIT_COMMANDS
++    for args in calls:
++        if args[0] == "merge":
++            assert {"--ff-only", "--no-overwrite-ignore", "--no-autostash"} <= set(args)
++
++
++def test_update_moves_a_branch_that_is_only_behind(repos, setup):
++    before = git(repos.clone, "rev-parse", "HEAD")
++    target = repos.advance({"c.txt": "new\n"})
++    answer = setup.update()
++    assert (answer["updated"], answer["reason"], answer["starts"]) == (
++        True,
++        "updated",
++        True,
++    )
++    assert (answer["from"], answer["to"]) == (before, target)
++    assert git(repos.clone, "rev-parse", "HEAD") == target  # no merge commit
++    assert git(repos.clone, "rev-parse", "--abbrev-ref", "HEAD") == "Coordinator"
++    assert (repos.clone / "c.txt").read_text(encoding="utf-8") == "new\n"
++
++
++def test_update_keeps_a_modified_file_it_does_not_touch(repos, setup):
++    (repos.clone / "a.txt").write_text("edited here\n", encoding="utf-8")
++    target = repos.advance({"c.txt": "new\n"})
++    answer = setup.update()
++    assert answer["updated"] is True and answer["dirty"] is True
++    assert git(repos.clone, "rev-parse", "HEAD") == target
++    assert (repos.clone / "a.txt").read_bytes() == b"edited here\n"
++
++
++def refused(repos, setup, reason: str = "git-refused") -> dict:
++    """Run the update and check that it was refused with nothing changed."""
++    before = snapshot(repos.clone)
++    answer = setup.update()
++    assert (answer["updated"], answer["reason"]) == (False, reason)
++    assert answer["from"] == answer["to"] == before[0] and answer["starts"] is None
++    assert snapshot(repos.clone)[:3] == before[:3]
++    assert answer["detail"]
++    return answer
++
++
++def test_update_is_refused_when_it_would_change_a_modified_file(repos, setup):
++    (repos.clone / "a.txt").write_text("edited here\n", encoding="utf-8")
++    repos.advance({"a.txt": "two\n"})
++    refused(repos, setup)
++    assert (repos.clone / "a.txt").read_bytes() == b"edited here\n"
++
++
++def test_update_stops_on_a_tracked_file_deleted_and_not_staged(repos, setup):
++    (repos.clone / "a.txt").unlink()
++    repos.advance({"a.txt": "two\n"})
++    answer = refused(repos, setup, "local-deletion")
++    assert "a.txt" in answer["detail"]
++    assert not (repos.clone / "a.txt").exists()
++    assert not [args for args in setup.calls if args[0] == "merge"]
++
++
++def test_update_is_refused_when_it_would_overwrite_an_untracked_file(repos, setup):
++    (repos.clone / "c.txt").write_text("mine\n", encoding="utf-8")
++    repos.advance({"c.txt": "new\n"})
++    refused(repos, setup)
++    assert (repos.clone / "c.txt").read_bytes() == b"mine\n"
++
++
++def test_update_is_refused_when_it_would_overwrite_an_ignored_file(repos, setup):
++    exclude = Path(
++        git(
++            repos.clone,
++            "rev-parse",
++            "--path-format=absolute",
++            "--git-path",
++            "info/exclude",
++        )
++    )
++    exclude.parent.mkdir(parents=True, exist_ok=True)
++    exclude.write_text("c.txt\n", encoding="utf-8")
++    (repos.clone / "c.txt").write_text("mine\n", encoding="utf-8")
++    assert git(repos.clone, "status", "--porcelain") == ""  # the file is ignored
++    repos.advance({"c.txt": "new\n"})
++    refused(repos, setup)
++    assert (repos.clone / "c.txt").read_bytes() == b"mine\n"
++
++
++def test_update_never_stashes_even_when_the_clone_asks_for_it(repos, setup):
++    git(repos.clone, "config", "merge.autoStash", "true")
++    (repos.clone / "a.txt").write_text("edited here\n", encoding="utf-8")
++    repos.advance({"a.txt": "two\n"})
++    refused(repos, setup)
++    assert (repos.clone / "a.txt").read_bytes() == b"edited here\n"
++    assert git(repos.clone, "stash", "list") == ""
++
++
++def not_attempted(repos, setup, reason: str) -> None:
++    before = snapshot(repos.clone)
++    answer = setup.update()
++    assert (answer["updated"], answer["reason"]) == (False, reason)
++    assert answer["starts"] is None and answer["from"] == answer["to"] == before[0]
++    assert snapshot(repos.clone) == before
++    assert not any(path.exists() for path in setup.lock_files())
++
++
++def test_update_does_nothing_on_a_diverged_branch(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    commit(repos.clone, {"local.txt": "mine\n"})
++    not_attempted(repos, setup, "diverged")
++
++
++def test_update_does_nothing_on_another_branch(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    git(repos.clone, "checkout", "-q", "-b", "other")
++    not_attempted(repos, setup, "wrong-branch")
++
++
++def test_update_does_nothing_when_the_fetch_fails(repos, setup):
++    shutil.rmtree(repos.origin)
++    not_attempted(repos, setup, "fetch-failed")
++
++
++def test_update_does_nothing_when_the_branch_already_contains_the_target(repos, setup):
++    not_attempted(repos, setup, "already-contains-target")
++
++
++def test_update_does_nothing_outside_a_checkout(tmp_path, repos, setup):
++    plain = tmp_path / "plain"
++    plain.mkdir()
++    answer = setup.update(plain)
++    assert (answer["updated"], answer["reason"]) == (False, "not-a-checkout")
++    assert answer["from"] is None and answer["to"] is None and answer["starts"] is None
++    assert list(plain.iterdir()) == []
++    assert not any(path.exists() for path in setup.lock_files())
++
++
++def test_update_reports_engine_busy_for_the_lock_of_the_engine_root(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    assert setup.engine_root.resolve() != repos.clone.resolve()
++    before = snapshot(repos.clone)
++    with tick_lock(root_key(setup.engine_root), setup.state_home):
++        answer = setup.update()
++    assert (answer["updated"], answer["reason"]) == (False, "engine-busy")
++    assert snapshot(repos.clone)[:3] == before[:3]
++
++
++def test_the_lock_keyed_on_the_checkout_does_not_block_the_update(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    with tick_lock(root_key(repos.clone), setup.state_home):
++        answer = setup.update()
++    assert (answer["updated"], answer["reason"]) == (True, "updated")
++
++
++def test_update_reports_ledger_busy(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    before = snapshot(repos.clone)
++    with ledger_mod.locked(setup.ledger, timeout=1):
++        answer = setup.update(lock_timeout=0.1)
++    assert (answer["updated"], answer["reason"]) == (False, "ledger-busy")
++    assert snapshot(repos.clone)[:3] == before[:3]
++
++
++def test_update_checks_the_branch_again_once_the_locks_are_held(
++    repos, setup, monkeypatch
++):
++    repos.advance({"c.txt": "new\n"})
++    before = snapshot(repos.clone)
++    real = branch.locked
++
++    @contextlib.contextmanager
++    def switch_branch_inside(path, **kwargs):
++        with real(path, **kwargs):
++            git(repos.clone, "checkout", "-q", "-b", "other")
++            yield
++
++    monkeypatch.setattr(branch, "locked", switch_branch_inside)
++    answer = setup.update()
++    assert (answer["updated"], answer["reason"], answer["state"]) == (
++        False,
++        "wrong-branch",
++        "wrong-branch",
++    )
++    assert answer["branch"] == "other"
++    # head commit and file bytes unchanged; the checkout is on the branch the wrapper switched to
++    after = snapshot(repos.clone)
++    assert (after[0], after[1], after[2]) == (before[0], "other", before[2])
++    assert git(repos.clone, "rev-parse", "other") == before[0]
++    assert git(repos.clone, "rev-parse", "Coordinator") == before[0]
++    assert not [args for args in setup.calls if args[0] == "merge"]
++
++
++def test_both_locks_are_held_while_the_update_runs(repos, setup, monkeypatch):
++    repos.advance({"c.txt": "new\n"})
++    real = branch._git
++    seen = []
++
++    def check_locks(worktree_path, *args):
++        if args[0] == "merge":
++            with pytest.raises(TickBusy):
++                with tick_lock(root_key(setup.engine_root), setup.state_home):
++                    pass
++            with pytest.raises(LockTimeout):
++                with ledger_mod.locked(setup.ledger, timeout=0.05):
++                    pass
++            seen.append(args)
++        return real(worktree_path, *args)
++
++    monkeypatch.setattr(branch, "_git", check_locks)
++    answer = setup.update()
++    assert seen and answer["updated"] is True
++
++
++def test_the_ledger_lock_is_free_again_during_the_start_check(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    takes_the_lock = (
++        "from pathlib import Path\n"
++        "from superclaude.cli.sweep.ledger import locked\n"
++        f"with locked(Path({str(setup.ledger)!r}), timeout=0.2):\n"
++        "    pass\n"
++    )
++    answer = setup.update(start_check=[sys.executable, "-c", takes_the_lock])
++    assert (answer["updated"], answer["starts"]) == (True, True)
++
++
++def test_a_failed_start_check_is_reported_and_the_update_stays(repos, setup):
++    before = git(repos.clone, "rev-parse", "HEAD")
++    target = repos.advance({"c.txt": "new\n"})
++    answer = setup.update(start_check=[sys.executable, "-c", "raise SystemExit(1)"])
++    assert (answer["updated"], answer["starts"]) == (True, False)
++    assert (answer["from"], answer["to"]) == (before, target)
++    assert git(repos.clone, "rev-parse", "HEAD") == target
++
++
++def test_update_needs_an_interpreter_at_the_default_path(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    before = snapshot(repos.clone)
++    answer = setup.update(start_check=None)
++    assert (answer["updated"], answer["reason"]) == (False, "start-check-unavailable")
++    assert snapshot(repos.clone)[:3] == before[:3]
++    assert not any(path.exists() for path in setup.lock_files())
++
++
++def test_update_needs_an_interpreter_that_finds_the_checkouts_package(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    before = snapshot(repos.clone)
++    answer = setup.update(start_check=None, python=sys.executable)
++    assert (answer["updated"], answer["reason"]) == (False, "start-check-unavailable")
++    assert snapshot(repos.clone)[:3] == before[:3]
++    assert not any(path.exists() for path in setup.lock_files())
++
++
++def install_stand_in(repos) -> None:
++    """Give the clone a small ``superclaude`` package of its own, already merged."""
++    repos.advance(STAND_IN)
++    git(repos.clone, "fetch", "-q", "origin")
++    git(repos.clone, "merge", "-q", "--ff-only", "origin/master")
++
++
++def test_the_default_start_check_fails_when_an_engine_module_no_longer_imports(
++    repos, setup
++):
++    install_stand_in(repos)
++    target = repos.advance({"superclaude/cli/mod.py": "raise RuntimeError('broken')\n"})
++    answer = setup.update(start_check=None, python=sys.executable)
++    assert (answer["updated"], answer["starts"]) == (True, False)
++    assert git(repos.clone, "rev-parse", "HEAD") == target
++
++
++def test_the_default_start_check_passes_after_a_harmless_update(repos, setup):
++    install_stand_in(repos)
++    repos.advance({"superclaude/cli/mod.py": "VALUE = 2\n"})
++    answer = setup.update(start_check=None, python=sys.executable)
++    assert (answer["updated"], answer["reason"], answer["starts"]) == (
++        True,
++        "updated",
++        True,
++    )
++
++
++def test_an_update_that_runs_past_its_time_limit_is_reported(repos, setup, monkeypatch):
++    repos.advance({"c.txt": "new\n"})
++    before = git(repos.clone, "rev-parse", "HEAD")
++    real = branch._git
++
++    def slow_update(worktree_path, *args):
++        if args[0] == "merge":
++            raise subprocess.TimeoutExpired(["git", "merge"], 300)
++        return real(worktree_path, *args)
++
++    monkeypatch.setattr(branch, "_git", slow_update)
++    answer = setup.update()
++    assert answer["reason"] == "merge-interrupted" and answer["from"] == before
++    assert (answer["updated"], answer["to"], answer["starts"]) == (False, before, None)
++    assert "mix of old and new" in answer["detail"]
++
++
++def test_every_git_call_is_allowed_and_every_update_call_is_forward_only(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    setup.update()
++    updates = [args for args in setup.calls if args[0] == "merge"]
++    assert len(updates) == 1
++    assert updates[0][1:] == (
++        "--ff-only",
++        "--no-overwrite-ignore",
++        "--no-autostash",
++        "origin/master",
++    )
++    assert {args[0] for args in setup.calls} <= branch.ALLOWED_GIT_COMMANDS
++
++
++def test_the_reasons_are_exactly_twelve():
++    assert len(branch.REASONS) == len(set(branch.REASONS)) == 12

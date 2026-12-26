@@ -1,0 +1,45 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 28 items
+
+tests/skills/test_sc_recommend_routing_contract.py::test_step_0_comes_before_the_hot_path PASSED [  3%]
+tests/skills/test_sc_recommend_routing_contract.py::test_guide_locations_are_listed_in_order PASSED [  7%]
+tests/skills/test_sc_recommend_routing_contract.py::test_guide_not_found_line_is_shared_with_help PASSED [ 10%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hard_limit_overrides_native_first PASSED [ 14%]
+tests/skills/test_sc_recommend_routing_contract.py::test_mandatory_flags_rule_is_present PASSED [ 17%]
+tests/skills/test_sc_recommend_routing_contract.py::test_builtins_allowed_in_r2_and_r4 PASSED [ 21%]
+tests/skills/test_sc_recommend_routing_contract.py::test_uv_cache_step_is_gated PASSED [ 25%]
+tests/skills/test_sc_recommend_routing_contract.py::test_match_uses_the_whole_objective_and_preserves_explicit_selection PASSED [ 28%]
+tests/skills/test_sc_recommend_routing_contract.py::test_ordered_output_resolves_branches_before_emitting_steps PASSED [ 32%]
+tests/skills/test_sc_recommend_routing_contract.py::test_interface_evidence_accepts_declarations_not_conflicting_examples PASSED [ 35%]
+tests/skills/test_sc_recommend_routing_contract.py::test_verification_follows_actual_activation_and_relevant_dependencies PASSED [ 39%]
+tests/skills/test_sc_recommend_routing_contract.py::test_retirement_checks_provenance_without_excluding_custom_commands PASSED [ 42%]
+tests/skills/test_sc_recommend_routing_contract.py::test_missing_requested_targets_stay_visible_while_irrelevant_ghosts_drop PASSED [ 46%]
+tests/skills/test_sc_recommend_routing_contract.py::test_live_and_no_guide_fallbacks_keep_workflow_first_policy PASSED [ 50%]
+tests/skills/test_sc_recommend_routing_contract.py::test_cache_hit_is_a_reverified_request_specific_hint PASSED [ 53%]
+tests/skills/test_sc_recommend_routing_contract.py::test_cold_worker_preserves_verification_and_implementation_boundaries PASSED [ 57%]
+tests/skills/test_sc_recommend_routing_contract.py::test_classifier_keys_do_not_force_ordinary_planning_into_mdtm PASSED [ 60%]
+tests/skills/test_sc_recommend_routing_contract.py::test_optional_cache_insertion_never_bypasses_parent_validation PASSED [ 64%]
+tests/skills/test_sc_recommend_routing_contract.py::test_recommend_command_summary_is_accurate_and_flags_unchanged PASSED [ 67%]
+tests/skills/test_sc_recommend_routing_contract.py::test_skill_states_the_unattended_clarification_and_envelope_rule PASSED [ 71%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_reminder_matches_branches_and_stays_advisory PASSED [ 75%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload0-True] PASSED [ 78%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload1-True] PASSED [ 82%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload2-True] PASSED [ 85%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload3-False] PASSED [ 89%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload4-False] PASSED [ 92%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[not json sc-recommend-False] PASSED [ 96%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_prints_the_reminder_as_json_the_model_receives PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 28 passed, 1 warning in 2.72s =========================

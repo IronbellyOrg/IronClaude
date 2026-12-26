@@ -1,0 +1,2 @@
+eb61611310cbc98102fb4128610c0236155ee3eb
+A1 r1-1 F7.1 minor src/superclaude/cli/review/handoff/intake.py:83 ac=scope n,n,n,n the fallback cut ladder of intake.py (_CUTS and _PROMPT_CUTS) decides what frozen.jsonl holds when a line goes over line_cap but policy.py does not hash it, so editing the ladder leaves the policy hash unchanged and an unchanged-rerun reuse could return output built under the old rule; the module docstring states the limit

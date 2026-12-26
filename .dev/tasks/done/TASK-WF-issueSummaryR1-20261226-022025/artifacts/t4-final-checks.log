@@ -1,0 +1,103 @@
+# Task 4 final checks, run on the final file on 2026-12-26 (run again after the fix of review finding F1.1)
+$ grep -ci serena docs/designs/worktree-write-boundary.md
+0
+$ bash /tmp/impl322/hookcheck.sh exist   (every name ending in .sh or .js in the file, against the known hook files)
+# every name ending in .sh or .js in docs/designs/worktree-write-boundary.md, and the existence check of its source path
+ask-format-check.sh known-hook-file=yes source=src/superclaude/hooks/scripts/ask-format-check.sh exists=yes
+auggie-flag-clear.sh known-hook-file=yes source=src/superclaude/hooks/scripts/auggie-flag-clear.sh exists=yes
+block-bare-python.sh known-hook-file=yes source=src/superclaude/hooks/scripts/block-bare-python.sh exists=yes
+block-detached-background.sh known-hook-file=yes source=src/superclaude/hooks/scripts/block-detached-background.sh exists=yes
+codegraph-session-start.sh known-hook-file=yes source=src/superclaude/hooks/scripts/codegraph-session-start.sh exists=yes
+estimate-agent-guard.sh known-hook-file=yes source=src/superclaude/hooks/scripts/estimate-agent-guard.sh exists=yes
+freshness-file-changed.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-file-changed.sh exists=yes
+freshness-post-read.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-post-read.sh exists=yes
+freshness-pre-edit.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-pre-edit.sh exists=yes
+freshness-session-start.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-session-start.sh exists=yes
+freshness-subagent-start.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-subagent-start.sh exists=yes
+freshness-subagent-stop.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-subagent-stop.sh exists=yes
+freshness-user-prompt.sh known-hook-file=yes source=src/superclaude/hooks/scripts/freshness-user-prompt.sh exists=yes
+launch-job-identity.sh known-hook-file=yes source=src/superclaude/hooks/scripts/launch-job-identity.sh exists=yes
+launch-level-guard.sh known-hook-file=yes source=src/superclaude/hooks/scripts/launch-level-guard.sh exists=yes
+launch-level-pre-push.sh known-hook-file=yes source=src/superclaude/hooks/scripts/launch-level-pre-push.sh exists=yes
+pragmatic-subagent.js known-hook-file=yes source=src/superclaude/hooks/scripts/pragmatic-subagent.js exists=yes
+reject-workspace-writes.sh known-hook-file=yes source=src/superclaude/hooks/scripts/reject-workspace-writes.sh exists=yes
+require-orca-worktree-agent.sh known-hook-file=yes source=src/superclaude/hooks/scripts/require-orca-worktree-agent.sh exists=yes
+run-ledger-record.sh known-hook-file=yes source=src/superclaude/hooks/scripts/run-ledger-record.sh exists=yes
+sc-recommend-phase0.sh known-hook-file=yes source=src/superclaude/hooks/scripts/sc-recommend-phase0.sh exists=yes
+session-init.sh known-hook-file=yes source=src/superclaude/scripts/session-init.sh exists=yes
+session-name.sh known-hook-file=yes source=src/superclaude/skills/ccsession-tag/hooks/session-name.sh exists=yes
+session-start.sh known-hook-file=yes source=src/superclaude/skills/ccsession-tag/hooks/session-start.sh exists=yes
+worker-stop-guard.sh known-hook-file=yes source=src/superclaude/hooks/scripts/worker-stop-guard.sh exists=yes
+names-that-are-not-known-hook-files=0
+$ grep -n '^## ' docs/designs/worktree-write-boundary.md
+12:## In plain words
+20:## References
+79:## Executive Summary
+87:## System Context
+116:## Component Architecture
+204:## Proposed allowlist of folders outside the checkout
+238:## Directory / File Structure
+262:## Data Flow
+276:## Technology Decisions
+293:## Implementation Considerations
+355:## Recommended first build
+368:## Suggested Phases
+378:## Risks & Technical Debt
+397:## Alternatives Considered
+427:## Questions a person must answer before any build
+$ grep -n '^### ' docs/designs/worktree-write-boundary.md | tail -n 8   (the questions of the last section)
+431:### Is the write boundary to be built at all from this design?
+436:### Which level is built first: the limited guard, full confinement, or both together?
+442:### Is the proposed allowlist accepted, changed or rejected?
+448:### While only the limited guard exists, are shell and interpreter commands blocked or left running?
+453:### May agents keep writing their memory folder under `$HOME/.claude/projects/<key>/memory`, or does it move behind a framework service?
+458:### How are Git writes handled at first?
+463:### How does strict mode treat `launch-job-identity.sh`, which rewrites Bash arguments today?
+468:### Which operating-system or runtime backend can cover all local tool servers, and which platforms and client versions must be supported before the confinement level may be offered?
+$ grep -n 'Review questions' docs/designs/worktree-write-boundary.md
+321:### Review questions for this issue
+322-
+323-The questions for a reviewer, each with what every answer would do, are in the closing section "Questions a person must answer before any build".
+$ grep -n -i -w 'built\|tested\|enforced\|approved' docs/designs/worktree-write-boundary.md   (each hit read: none says the boundary is built, tested, enforced or approved)
+7:**Status:** Proposed; refreshed on 2026-12-26 against the current repository; not implemented and not approved for a build
+14:Background: This is a design for a rule that keeps an agent's file changes inside the one checkout its session was started in. It is a proposal for a person to accept or reject. Nothing in it is built.
+72:- [Sandboxing](https://code.claude.com/docs/en/sandboxing): shell commands and descendants are covered, but built-in file tools, MCP servers, and hooks are outside the shell sandbox; default extra writable paths and Git common-
+122:**Proposed record:** schema version, session identity, parent identity if any, canonical root, root device/inode where supported, worktree Git-directory identity, policy digest, explicitly excluded nested checkouts, private sc
+139:- Strict mode initially runs with mods disabled and a frozen, verified inventory of other hooks. Managed placement can strengthen precedence, but is not a substitute for checking the effective runtime. If mods cannot be exclud
+158:| Other MCP tools and future tools | Unknown schemas, generic HTTP, execution, export, plugin callbacks | Deny pending a tested adapter or trusted read-only classification. A write-looking-name matcher is insufficient. |
+166:1. Parse the actual tool schema. Reject missing, ambiguous, NUL-containing or unsupported path forms. On Windows, drive-relative paths, UNC/device paths, junctions and alternate data streams need tested equivalents; strict mod
+183:Built-in file adapters must deny framework-only destinations even though the trusted parent can write them. Trusted framework writes occur through fixed-purpose interfaces that do not accept agent-selected destinations or exec
+187:The built-in shell sandbox is useful defense in depth but is NOT sufficient: official docs say file tools, MCP servers and hooks run outside it; it can grant additional directories and shared Git metadata. If used, require it 
+189:In a hook-only deployment, arbitrary Bash, interpreters, build tools, generic browser execution and opaque MCP mutators are blocked. Initially expose reads through known non-executing tools and edits through tested path adapte
+206:The owner asked for this list on issue 322 on 2026-11-06 with the words "Whitelist required for some dirs (like /tmp)". Every row below is a proposal that a person accepts, changes or rejects; nothing in this list is approved.
+284:| Hook result | No objection for approved paths; explicit deny otherwise | Avoid skipping unrelated permission rules with broad allow responses. |
+287:| Scope expansion | Human-controlled new session initially | No auto-approved exception, prompt-parsed override or agent-writable allowlist. |
+333:- A human may disable the guard outside the agent environment, but that session then loses the enforced designation. Never claim this protects against an administrator who controls the host or against an independently running 
+345:7. Git: allow approved staging/commit through the broker only for A's assigned branch; deny B via `-C`/environment overrides, direct common-directory writes, config/hooks/filter changes, arbitrary refs, shared stash and worktr
+353:**Completion condition:** all tests for a claimed enforcement level pass independently, every discovered tool is classified, and the release documentation states which mechanisms are enforced versus blocked/unavailable. A limi
+370:These are design delivery slices, not an approved implementation plan or an instruction to invoke task builders.
+373:2. **Implement fixed scope and direct-tool guard.** Add the shared path policy, adapters, protected controls and fail-closed registration through the existing installer. Output: tested limited guard with unconfined execution d
+375:4. **Enable narrow Git mutations if approved.** Add and test the broker or retain human-run Git as an explicit limitation. Never widen the common-directory mount to bypass failures.
+391:| Administrator/human disables control | Cannot guarantee against host owner | Explicit trust assumption and loss of enforced status. |
+395:**Not built:** every proposed component. **Not verified:** exact deployed client support for failure-blocking hooks, a chosen whole-process backend, MCP/browser/helper compatibility, hard-link handling, and the Git broker. The
+411:### Built-in shell sandbox alone
+413:Reuse it as defense in depth where supported. Reject as the entire boundary because official documentation excludes built-in file tools, MCP servers and hooks, and documents extra writable directories and shared Git metadata.
+431:### Is the write boundary to be built at all from this design?
+436:### Which level is built first: the limited guard, full confinement, or both together?
+456:- It moves behind a framework service: its row becomes kind B, agents save memories through that service, and the service must be built before the guard covers the folder.
+461:- Through the narrow broker of component 5, built before release: sessions can stage and commit on their own branch, and the first release waits for the broker and its tests.
+466:- No strict mode for governed sessions until a final-input check exists: sessions that use this hook run without the strict designation until the check on the final, rewritten call is built.
+$ git status --short
+?? .dev/decisions/
+?? .dev/issues/322/
+?? .dev/reflect/final-issueSummaryR1-20261226022025/
+?? .dev/reflect/pre-issueSummary-20261226005527/
+?? .dev/reflect/pre-issueSummaryR1-20261226013235/
+?? .dev/reflect/rereview-issueSummaryR1-20261226021328-r3/
+?? .dev/tasks/archive/TASK-WF-issueSummary-20261226-005136/
+?? .dev/tasks/archive/TASK-WF-issueSummaryR1-20261226-012726/
+?? .dev/tasks/archive/TASK-WF-issueSummaryR1-20261226-021328/
+?? .dev/tasks/to-do/TASK-WF-issueSummaryR1-20261226-022025/
+?? docs/designs/worktree-write-boundary.md
+?? docs/memory/reflect/deviation-patterns-issue-322.md
+# the script of the second check is saved beside this log as ./artifacts/t4-hookcheck.sh

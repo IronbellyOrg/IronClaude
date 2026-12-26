@@ -1,0 +1,3 @@
+4790ad21350625813f81a5f97c0de50d6d6ec010
+A1 r1-1 F1.1 note .dev/issues/1247/regression-gate.log:2003 ac=T4.AC6 chk=n,n,n,n The raw full test run exited 2 with 9 failed and 52394 passed; all 9 are in tests/unit/test_ccsession_tag.py and tests/unit/test_ccsession_tiers.py, which this change does not touch. Under the coordinator's quoted direction they were rerun with the CCSESSION, ANTHROPIC and CLAUDE variables unset and all passed (.dev/issues/1247/regression-gate-rerun.log, 892 passed). The pull request text says so.
+A1 r1-1 F1.2 note docs/testing/v5.0.0/user/D07-pr-submit.md:291 ac=scope chk=n,n,n,n The source citation SKILL.md:273,279-291 left on line 291 is stale; the plan told the implementer to replace only the command list on that line.

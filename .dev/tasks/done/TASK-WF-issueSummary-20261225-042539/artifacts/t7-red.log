@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 128 items / 126 deselected / 2 selected
+
+tests/skills/test_issue_jev_trial.py::test_the_stored_list_is_cut_at_the_saved_limit FAILED [ 50%]
+tests/skills/test_issue_jev_trial.py::test_the_report_uses_the_saved_score_limit FAILED [100%]
+
+=================================== FAILURES ===================================
+________________ test_the_stored_list_is_cut_at_the_saved_limit ________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/skills/test_issue_jev_trial.py:463: in test_the_stored_list_is_cut_at_the_saved_limit
+    assert other.read()["list"] == [2]
+E   assert [1, 2] == [2]
+E     
+E     At index 0 diff: 1 != 2
+E     Left contains one more item: 2
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E     +     1,
+E           2,
+E       ]
+__________________ test_the_report_uses_the_saved_score_limit __________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/skills/test_issue_jev_trial.py:846: in test_the_report_uses_the_saved_score_limit
+    assert "- Total: 2 of 2" in low and "- Total: 1 of 2" in high
+E   assert ('- Total: 2 of 2' in "# Jev beside the duplicate check (issue 1728)\n\n## In plain words\n\nBackground: for 20 filings an outside scoring model, Jev, was to score every issue sent to it beside today's duplicate check; how many filings it ran on is given below. Nothing it said was used.\nWhat each answer does: yes, no, or change and retest. The owner alone decides; this report switches nothing over.\nRisks: few usable filings make any reading weak; see the limits at the end.\n\n## Filings and settings\n\n- Dates: 2026-12-25 04:59 UTC to 2026-12-25 04:59 UTC\n- Settings: model unavailable, score limit 0.23, unavailable filings\n- Usable filings (Jev ran): 1 of 1\n- Not run, by reason: none\n\n## Proposed readings (stored at the switch-on; none is marked as met)\n\n- unavailable\n\n## Coverage\n\nRules: coverage counts only filings where Jev ran, and of those every Duplicate and Overlap ruling whose issue was sent. Ruled issues held back as secret-like are listed apart and left out.\n\n- Duplicate rulings on Jev's list: 1 of 1\n- Overlap rulings on Jev's list: 1 of 1\n- Total: 2 of 2\n\nRuled but held back from Jev:\n- none\n\nEvery miss:\n- none\n\n## Every filing\n\n| Filing | Status | Jev list | Toda...nput tokens, all filings: 1000 (known for 1 of 1)\n- Jev output tokens, all filings: 100 (known for 1 of 1)\n- Jev cost USD (list price), all filings: 0.0000 (known for 1 of 1)\n- Today's tokens and cost: unavailable\n\n## Other score limits (looked at afterwards, not a test)\n\n| Limit | Duplicate | Overlap | Total | Jev list length |\n|---|---|---|---|---|\n| 0.1 | 1 of 1 | 1 of 1 | 2 of 2 | median 2, smallest 2, largest 2 |\n| 0.15 | 1 of 1 | 1 of 1 | 2 of 2 | median 2, smallest 2, largest 2 |\n| 0.23 | 1 of 1 | 1 of 1 | 2 of 2 | median 2, smallest 2, largest 2 |\n| 0.35 | 1 of 1 | 0 of 1 | 1 of 2 | median 1, smallest 1, largest 1 |\n\n## Limits of this report\n\n- Judges only ruled what today's screen picked, so this report cannot say whether Jev found anything that screen missed.\n- Today's tokens and cost are unavailable.\n- Jev's time is for one-at-a-time sending.\n- The request form was tested only on issue pairs already seen, not on new filings.\n- A session that skips the step leaves no trace, so this counts recorded filings only.\n- A check that stopped before its rulings were joined is not counted.\n\nStored scores let another score limit be tried with no new calls.\n" and '- Total: 1 of 2' in "# Jev beside the duplicate check (issue 1728)\n\n## In plain words\n\nBackground: for 20 filings an outside scoring model, Jev, was to score every issue sent to it beside today's duplicate check; how many filings it ran on is given below. Nothing it said was used.\nWhat each answer does: yes, no, or change and retest. The owner alone decides; this report switches nothing over.\nRisks: few usable filings make any reading weak; see the limits at the end.\n\n## Filings and settings\n\n- Dates: 2026-12-25 04:59 UTC to 2026-12-25 04:59 UTC\n- Settings: model unavailable, score limit 0.5, unavailable filings\n- Usable filings (Jev ran): 1 of 1\n- Not run, by reason: none\n\n## Proposed readings (stored at the switch-on; none is marked as met)\n\n- unavailable\n\n## Coverage\n\nRules: coverage counts only filings where Jev ran, and of those every Duplicate and Overlap ruling whose issue was sent. Ruled issues held back as secret-like are listed apart and left out.\n\n- Duplicate rulings on Jev's list: 1 of 1\n- Overlap rulings on Jev's list: 1 of 1\n- Total: 2 of 2\n\nRuled but held back from Jev:\n- none\n\nEvery miss:\n- none\n\n## Every filing\n\n| Filing | Status | Jev list | Today...nput tokens, all filings: 1000 (known for 1 of 1)\n- Jev output tokens, all filings: 100 (known for 1 of 1)\n- Jev cost USD (list price), all filings: 0.0000 (known for 1 of 1)\n- Today's tokens and cost: unavailable\n\n## Other score limits (looked at afterwards, not a test)\n\n| Limit | Duplicate | Overlap | Total | Jev list length |\n|---|---|---|---|---|\n| 0.1 | 1 of 1 | 1 of 1 | 2 of 2 | median 2, smallest 2, largest 2 |\n| 0.15 | 1 of 1 | 1 of 1 | 2 of 2 | median 2, smallest 2, largest 2 |\n| 0.23 | 1 of 1 | 1 of 1 | 2 of 2 | median 2, smallest 2, largest 2 |\n| 0.35 | 1 of 1 | 0 of 1 | 1 of 2 | median 1, smallest 1, largest 1 |\n\n## Limits of this report\n\n- Judges only ruled what today's screen picked, so this report cannot say whether Jev found anything that screen missed.\n- Today's tokens and cost are unavailable.\n- Jev's time is for one-at-a-time sending.\n- The request form was tested only on issue pairs already seen, not on new filings.\n- A session that skips the step leaves no trace, so this counts recorded filings only.\n- A check that stopped before its rulings were joined is not counted.\n\nStored scores let another score limit be tried with no new calls.\n")
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_jev_trial.py::test_the_stored_list_is_cut_at_the_saved_limit
+FAILED tests/skills/test_issue_jev_trial.py::test_the_report_uses_the_saved_score_limit
+================= 2 failed, 126 deselected, 1 warning in 0.44s =================
+rc=1

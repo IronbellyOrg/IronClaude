@@ -1,0 +1,25 @@
+d7a2678fe0d9a162d420bd1c5bd863aabac91c52 03425e77fb6dc6a11ae73b175c6705d5948ea95b
+(Written late, during the saved-prompt recovery after the first FINAL: the reviewer's reply of review r1-1 follows word for word, then its finding lines again with the four parent keys.)
+Task 6 review: six of seven acceptance criteria are met. T6.AC6 is unmet only because the pull request notes file does not exist. (I also tried to send this to the team lead as a message, but the session's launch-level guard blocked it, so this final message is the only copy.)
+
+Earlier blocking findings: none given.
+
+T6.AC1 met: T6.AC1@.dev/tasks/to-do/TASK-WF-subIssue1812OfIs-20261225-141900/artifacts/t6-fail.log:81 (9 tests failed for the stated reasons; the 3 marked "passes today" show as passed)
+T6.AC2 met: T6.AC2@.dev/tasks/to-do/TASK-WF-subIssue1812OfIs-20261225-141900/artifacts/t6-pass.log:14 (246 passed, 1 declared skip; the log was written after the last code edit)
+T6.AC3 met: src/superclaude/cli/swarm/config.py:69 (the only other hits are src/superclaude/cli/swarm/commands.py:1820, a comment, and :4324, help text)
+T6.AC4 met: src/superclaude/cli/swarm/commands.py:686
+T6.AC5 met: src/superclaude/cli/swarm/transports/openai_compat.py:245 (with no model names given, the numbered environment slots are read as before; the two other callers are not edited)
+T6.AC6 unmet: T6.AC6@.dev/tasks/to-do/TASK-WF-subIssue1812OfIs-20261225-141900/TASK-WF-subIssue1812OfIs-20261225-141900.md:205 (F1.1)
+T6.AC7 met: src/superclaude/cli/swarm/commands.py:644 (the function that builds the model list reads no runtime id at start)
+
+F1.1 ac=T6.AC6 at=.dev/tasks/to-do/TASK-WF-subIssue1812OfIs-20261225-141900/TASK-WF-subIssue1812OfIs-20261225-141900.md:205 anchor="the list may be empty and then says so" chk=y,n,n,n family=pr-notes-missing fix=Create ./artifacts/pr-notes.md with the line "Existing tests changed under Task 6: none"; Task 8 adds the rest of the file and keeps that line. covers="listed in ./artifacts/pr-notes.md with that reason (rule R4)": the file does not exist, so nothing records that the list is empty. The diff itself changes no existing test.
+
+F1.2 ac=scope at=src/superclaude/cli/swarm/transports/openai_compat.py:168 anchor=src/superclaude/cli/swarm/transports/openai_compat.py:253 chk=n,n,n,n family=stale-slot-advice fix=Optionally give a different hint when the missing item is workers.models, or add this case to the stated limits in Task 8: when every name the job gives is a GLM name, the error correctly says workers.models is missing but still advises setting a T2Model0N environment slot, which is not read in that case. I answered no to "false claim" because the sentence is unchanged, the task asked only for the missing item to be renamed, and the plan already accepts the same stale advice in the pool-too-small error.
+
+F1.3 ac=scope at=src/superclaude/cli/swarm/lenses/reflect_review.py:14 anchor=src/superclaude/cli/swarm/commands.py:757 chk=n,n,n,n family=stale-comment fix=Follow-up only: this untouched comment says models come from the environment slots and not from the job's model list, which is no longer true for a hand-written job file that names real models.
+
+Not checked: I ran no tests (read-only review). The Task 6 logs hold no full swarm or reflect test run; that run is the executor's gate before the commit.
+
+F1.1 sev=blocking trigger=B1 first=A1 origin=new ac=T6.AC6 at=.dev/tasks/to-do/TASK-WF-subIssue1812OfIs-20261225-141900/TASK-WF-subIssue1812OfIs-20261225-141900.md:205 anchor="the list may be empty and then says so" chk=y,n,n,n family=pr-notes-missing fix=Create ./artifacts/pr-notes.md with the line "Existing tests changed under Task 6: none"; Task 8 adds the rest of the file and keeps that line. covers="listed in ./artifacts/pr-notes.md with that reason (rule R4)": the file does not exist, so nothing records that the list is empty. The diff itself changes no existing test.
+F1.2 sev=note trigger=none first=A1 origin=new ac=scope at=src/superclaude/cli/swarm/transports/openai_compat.py:168 anchor=src/superclaude/cli/swarm/transports/openai_compat.py:253 chk=n,n,n,n family=stale-slot-advice fix=Optionally give a different hint when the missing item is workers.models, or add this case to the stated limits in Task 8: when every name the job gives is a GLM name, the error correctly says workers.models is missing but still advises setting a T2Model0N environment slot, which is not read in that case. I answered no to "false claim" because the sentence is unchanged, the task asked only for the missing item to be renamed, and the plan already accepts the same stale advice in the pool-too-small error.
+F1.3 sev=note trigger=none first=A1 origin=new ac=scope at=src/superclaude/cli/swarm/lenses/reflect_review.py:14 anchor=src/superclaude/cli/swarm/commands.py:757 chk=n,n,n,n family=stale-comment fix=Follow-up only: this untouched comment says models come from the environment slots and not from the job's model list, which is no longer true for a hand-written job file that names real models.

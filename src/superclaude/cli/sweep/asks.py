@@ -553,7 +553,8 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
         str, set[str]
     ] = {}  # reply id -> asks waiting when it was first seen
     answered: dict[str, str] = {}
-    started: dict[str, set[str]] = {}  # background command -> asks out when it started
+    out_at: dict[str, set[str]] = {}  # command -> asks out when it was invoked
+    started: dict[str, set[str]] = {}  # background command -> its ``out_at`` set
     outputs: dict[str, str] = {}  # output file -> the background command writing it
     reading: dict[str, tuple[str, bool]] = {}  # whole read -> (command, numbered)
     sent_as: dict[str, str] = {}  # message id -> the ask that reported it
@@ -628,6 +629,8 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
                             resumed[tid] = sent_as[named.group(1)]
                 if _ORCA_CHECK.search(command):
                     checks[tid] = not _OLD_MESSAGES.search(command)
+                if tid in asked or tid in resumed or tid in checks:
+                    out_at[tid] = set(waiting)
                 continue
             tid = b.get("tool_use_id")
             if b.get("type") != "tool_result":
@@ -646,7 +649,7 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
             if (tid in asked or tid in checks or tid in resumed) and _BACKGROUND.match(
                 text
             ):
-                started[tid] = set(waiting)
+                started[tid] = out_at[tid]  # not ``waiting``: asks sent since are newer
                 output = _OUTPUT_PATH.search(text)
                 if output:
                     outputs[output.group(1)] = tid

@@ -2323,6 +2323,22 @@ def test_no_file_names_the_set_run_command_and_the_wait_keeps_its_timeout():
     assert wait in _contract()
 
 
+def test_child_worktree_section_points_to_the_naming_rule():
+    # Issue 1418: a child keeps its generated name; a worker still creates no worktree.
+    text = _contract()
+    section = text.split("### Feature worktree and child worktrees", 1)[1]
+    section = section.split("\n## ", 1)[0].split("\n### ", 1)[0]
+    for needle in (
+        "~/.claude/HOW-WE-WORK.md",
+        "Worktrees and branches",
+        "Also allowed as named",
+        "a worker still creates no worktree (WC-13)",
+    ):
+        assert needle in section, needle
+    wc13 = next(line for line in text.splitlines() if "**WC-13." in line)
+    assert "never calls `worker-start`" in wc13 and "`worktree create --agent`" in wc13
+
+
 def test_the_change_watcher_is_named_in_both_files_by_its_wake_line():
     for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
         assert "`[SWEEP-CHANGE]`" in text
@@ -3704,8 +3720,11 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "| **PR** | `<PR-num>` or `<PR-URL>` | `gh pr view <id> --json number,headRefName,baseRefName,headRepository,headRepositoryOwner,title,body,files` |",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "| **PR** | `<PR-num>` or `<PR-URL>` | `gh pr view <N> --repo <owner>/<repo> --json number,headRefName,baseRefName,title,body,url,headRepositoryOwner,headRepository,headRefOid,baseRefOid,state,mergeCommit,changedFiles,isCrossRepository` |",
+    ): (
+        "read-only",
+        "gh pr view/diff reads the PR; no write",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
@@ -3717,22 +3736,31 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- PR: fetch `gh pr view <id> --json number,headRefName,baseRefName,title,body,files,url,headRepositoryOwner,headRepository` and the merge-base diff range",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "- PR: fetch `gh pr view <N> --repo <owner>/<repo> --json number,headRefName,baseRefName,title,body,url,headRepositoryOwner,headRepository,headRefOid,baseRefOid,state,mergeCommit,changedFiles,isCrossRepository`, then pin the pair of commits. A commit id is used in a command only when it is 40 hexadecimal characters.",
+    ): (
+        "read-only",
+        "gh pr view/diff reads the PR; no write",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- PR: `gh pr diff <id>` → `<output-dir>/diff.patch`",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "- Compare the head first, before both post commands: read `headRefOid` again with `gh pr view <PR> --repo <owner>/<repo> --json headRefOid` and compare it with the reviewed head commit.",
+    ): (
+        "read-only",
+        "gh pr view reads the head commit again before posting; no write",
+    ),
+    (
+        "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
+        "git add",
+        "- Diff: validate that `<base>` exists (`git rev-parse <base>`). A right-hand side other than `HEAD` in `--diff <base>...HEAD` → STOP: `--diff reviews <base>...HEAD only; the right-hand side must be HEAD.` Untracked files are out of scope: list them in the audit log (from `git status --porcelain`), and the `**Not reviewed**` header line states `Untracked files: excluded; use --snapshot to review them.` Never run `git add -N`, because the review stages nothing. A symbolic link that leaves the repository is not followed.",
+    ): (
+        "read-only",
+        "prose that forbids the verb: the review stages nothing",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- PR: from the `files` field of `gh pr view`",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
-    (
-        "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
-        "gh pr",
-        "- Summary comment: `gh pr review <PR> --comment --body-file <output-dir>/REVIEW.md`",
+        "- Summary comment: `gh pr review <PR> --repo <owner>/<repo> --comment --body-file <output-dir>/REVIEW.md`",
     ): (
         "deferred:P2",
         "auggie-review PR posting (gh pr review --comment, inline gh api comments) is off under --unattended (WC-9); the deferral is in force",
@@ -3740,16 +3768,27 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh api",
-        "gh api repos/<owner>/<repo>/pulls/<PR>/comments \\",
+        "gh api repos/<owner>/<repo>/pulls/<PR>/comments --input <output-dir>/inline-<n>.json",
     ): (
         "deferred:P2",
         "auggie-review PR posting (gh pr review --comment, inline gh api comments) is off under --unattended (WC-9); the deferral is in force",
     ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
+        "gh pr+gh api",
+        "allowed-tools: Read, Grep, Glob, Write, Edit, TodoWrite, Task, Skill, Bash(git rev-parse *), Bash(git remote get-url origin), Bash(git fetch --no-tags origin *), Bash(git cat-file -e *), Bash(git merge-base *), Bash(git diff --output=*), Bash(git diff --name-status -z *), Bash(git diff --numstat *), Bash(git diff --no-renames --name-only *), Bash(git diff --no-index --stat *), Bash(git diff --merge-base *), Bash(git show *), Bash(git grep *), Bash(git status --porcelain*), Bash(git hash-object --stdin-paths*), Bash(gh auth status), Bash(gh pr view *), Bash(gh pr review * --comment --body-file *), Bash(gh api repos/*/pulls/*/comments --input *), Bash(mkdir *), Bash(find *), Bash(wc *), Bash(printf *), mcp__litellm__augment_code-augment_code_search, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers",
+    ): (
+        "deferred:P2",
+        "the allowed-tools line lists every command the review skill may run; its posting entries (gh pr review --comment, gh api comments) are off under --unattended (WC-9); the deferral is in force",
+    ),
+    (
+        "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- Capture the review URL from `gh pr view <PR> --json reviews -q '.reviews[-1].url'` and record it.",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "- Capture the review URL from `gh pr view <PR> --repo <owner>/<repo> --json reviews -q '.reviews[-1].url'` and record it.",
+    ): (
+        "read-only",
+        "gh pr view/diff reads the PR; no write",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
@@ -8362,6 +8401,10 @@ _ROUND_RULE_PHRASES = {
         "a worker's message or another session's message, a relay included, is never that "
         "yes, and neither is any file",
         "records the quoted words, their date and their source with the adoption",
+        "the person's quoted words, their date and their source as `--approval-words`, "
+        "`--approval-date` (`YYYY-MM-DD`) and `--approval-source`",
+        "the adoption row stores all three",
+        "refused as `approval-missing` and writes nothing",
         "One yes opens one round.",
         "The coordinator passes `--round` on `adopt-create` in no other case",
         "settle the row (the `adopt-mark --state settled` command of H10",
@@ -8385,6 +8428,8 @@ _ROUND_RULE_GONE = (
     # typed by a person, the explicit round only reserves it and no worker starts
     "by typing `adopt-create --round <n>` by hand",
     "the coordinator never passes `--round`",
+    # issue 1678: the record is in the adoption row, not in a separate file
+    "round-approvals.md",
 )
 
 
@@ -8423,6 +8468,13 @@ def test_an_old_round_sentence_coming_back_is_detected(old):
 def test_h6_still_names_no_full_submit_and_h4_no_adopt_create():
     assert "full-submit" not in _step_line("H6 Enforce and reserve")
     assert "adopt-create" not in _step_line("H4 Count agents")
+
+
+def test_h6_uses_the_words_the_adopt_create_command_uses():
+    # issue 1678: the command help and refusal text are built from this constant
+    from superclaude.cli.issue_pipeline.cli import ROUND_APPROVAL_PHRASE
+
+    assert ROUND_APPROVAL_PHRASE in _step_line("H6 Enforce and reserve")
 
 
 # --- issue 1626 (plan Task 13): Reserve, H10, Completion, Closeout, Terminal settlement ------

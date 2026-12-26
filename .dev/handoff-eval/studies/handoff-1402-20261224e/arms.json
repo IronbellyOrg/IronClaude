@@ -1,0 +1,397 @@
+{
+  "schema": "handoff-arms/1",
+  "tiers_sha256": "debe9a48bfadbe9440bc4906930fa1508590d3017583faf466f015293fc9a2a0",
+  "universe": [
+    "claude-haiku-5-5",
+    "glm-5.4",
+    "gpt-6-luna",
+    "gpt-6.1-sol",
+    "gpt-6.1-terra",
+    "grok-4.7",
+    "muse-ember-1.1",
+    "muse-spark-1.3",
+    "muse-wonder-1.0",
+    "qwen4-max"
+  ],
+  "arms": [
+    {
+      "arm_id": "P02",
+      "kind": "panel",
+      "models": [
+        "claude-haiku-5-5",
+        "grok-4.7"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 38,
+        "row": "c2-haiku-grok"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P03",
+      "kind": "panel",
+      "models": [
+        "gpt-6-luna",
+        "grok-4.7"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 120,
+        "row": "c3-luna-grok-src"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P07",
+      "kind": "panel",
+      "models": [
+        "muse-wonder-1.0",
+        "claude-haiku-5-5",
+        "grok-4.7"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 19,
+        "row": "n2-muse-haiku-grok"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P08",
+      "kind": "panel",
+      "models": [
+        "muse-wonder-1.0",
+        "gpt-6-luna",
+        "grok-4.7"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 127,
+        "row": "n3-muse-luna-grok-src"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P11",
+      "kind": "panel",
+      "models": [
+        "gpt-6.1-terra",
+        "muse-wonder-1.0",
+        "claude-haiku-5-5"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 118,
+        "row": "b4-terra-muse-haiku"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "P12",
+      "kind": "panel",
+      "models": [
+        "gpt-6.1-terra",
+        "gpt-6-luna",
+        "muse-wonder-1.0"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 119,
+        "row": "b4-terra-luna-muse"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "P13",
+      "kind": "panel",
+      "models": [
+        "grok-4.7",
+        "muse-ember-1.1",
+        "gpt-6-luna"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 181,
+        "row": "e1-grok-ember-luna"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P14",
+      "kind": "panel",
+      "models": [
+        "claude-haiku-5-5",
+        "muse-ember-1.1",
+        "gpt-6-luna"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 184,
+        "row": "e5-haiku-ember-luna"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P15",
+      "kind": "panel",
+      "models": [
+        "claude-haiku-5-5",
+        "muse-ember-1.1",
+        "gpt-6.1-terra"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 216,
+        "row": "haiku + ember + terra"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "P16",
+      "kind": "panel",
+      "models": [
+        "muse-ember-1.1",
+        "gpt-6-luna"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 209,
+        "row": "ember + luna (1x baseline)"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P17",
+      "kind": "panel",
+      "models": [
+        "muse-ember-1.1",
+        "gpt-6.1-terra"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 213,
+        "row": "ember + terra"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "P18",
+      "kind": "panel",
+      "models": [
+        "gpt-6.1-terra",
+        "gpt-6-luna",
+        "muse-ember-1.1"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 158,
+        "row": "terra-luna-muse-ember"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "P19",
+      "kind": "panel",
+      "models": [
+        "muse-wonder-1.0",
+        "gpt-6-luna"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 126,
+        "row": "n5-muse-luna-src"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "P20",
+      "kind": "panel",
+      "models": [
+        "muse-wonder-1.0",
+        "claude-haiku-5-5",
+        "grok-4.7",
+        "gpt-6.1-terra"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 28,
+        "row": "n2-terra (B3)"
+      },
+      "stage_p": false,
+      "note": "derived, composition only: run without the source document; terra results there are degraded (report line 431) and the row is listed as a stale merge (line 292)"
+    },
+    {
+      "arm_id": "P21",
+      "kind": "panel",
+      "models": [
+        "muse-wonder-1.0",
+        "claude-haiku-5-5",
+        "grok-4.7",
+        "gpt-6.1-sol"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 29,
+        "row": "n2-sol (B3)"
+      },
+      "stage_p": true,
+      "note": "derived, composition only: run without the source document; sol results there are degraded (report line 431)"
+    },
+    {
+      "arm_id": "X1",
+      "kind": "repeat",
+      "models": [
+        "claude-haiku-5-5",
+        "gpt-6-luna",
+        "gpt-6-luna"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 125,
+        "row": "r1-haiku-luna2-src"
+      },
+      "stage_p": true,
+      "same_model_by_design": true
+    },
+    {
+      "arm_id": "X2",
+      "kind": "repeat",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-haiku-5-5",
+        "grok-4.7"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 17,
+        "row": "r2-haiku2-grok"
+      },
+      "stage_p": true,
+      "same_model_by_design": true
+    },
+    {
+      "arm_id": "X3",
+      "kind": "repeat",
+      "models": [
+        "gpt-6-luna",
+        "gpt-6-luna",
+        "grok-4.7"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 121,
+        "row": "r3-luna2-grok-src"
+      },
+      "stage_p": true,
+      "same_model_by_design": true
+    },
+    {
+      "arm_id": "X4",
+      "kind": "repeat",
+      "models": [
+        "claude-haiku-5-5",
+        "gpt-6-luna",
+        "gpt-6-luna",
+        "grok-4.7"
+      ],
+      "provenance": {
+        "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+        "line": 43,
+        "row": "r4-haiku-luna2-grok"
+      },
+      "stage_p": true,
+      "note": "composition only: luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel",
+      "same_model_by_design": true
+    },
+    {
+      "arm_id": "Q1",
+      "kind": "added",
+      "models": [
+        "muse-wonder-1.0",
+        "qwen4-max",
+        "claude-haiku-5-5"
+      ],
+      "provenance": {
+        "row": "Qwen in the place of Grok, which was too slow on a pasted log and holds only 500,000 tokens"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "Q2",
+      "kind": "added",
+      "models": [
+        "muse-ember-1.1",
+        "qwen4-max",
+        "gpt-6-luna"
+      ],
+      "provenance": {
+        "row": "Qwen beside two small models, of a different family from each"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "Q3",
+      "kind": "added",
+      "models": [
+        "claude-haiku-5-5",
+        "qwen4-max",
+        "muse-ember-1.1"
+      ],
+      "provenance": {
+        "row": "Qwen in the place of Luna, which pointed at lines and named no fact"
+      },
+      "stage_p": false
+    },
+    {
+      "arm_id": "C0",
+      "kind": "control",
+      "models": [],
+      "panel": null,
+      "provenance": {
+        "row": "control: no review, draft-1 as written"
+      },
+      "stage_p": true
+    },
+    {
+      "arm_id": "C1",
+      "kind": "control",
+      "models": [],
+      "panel": "handoff-review",
+      "provenance": {
+        "row": "control: production panel"
+      },
+      "stage_p": true
+    }
+  ],
+  "dropped": [
+    {
+      "arm_id": "P05",
+      "reason": "glm-5.4 is not tested, by the owner's order of 2026-12-23: \"remove glm 5.4 from all testing\""
+    },
+    {
+      "arm_id": "P09",
+      "reason": "glm-5.4 is not tested, by the owner's order of 2026-12-23: \"remove glm 5.4 from all testing\""
+    },
+    {
+      "arm_id": "P01",
+      "reason": "luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"
+    },
+    {
+      "arm_id": "P04",
+      "reason": "luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"
+    },
+    {
+      "arm_id": "P06",
+      "reason": "luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"
+    },
+    {
+      "arm_id": "P10",
+      "reason": "glm-5.4 is not tested, by the owner's order of 2026-12-23: \"remove glm 5.4 from all testing\""
+    },
+    {
+      "arm_id": "X5",
+      "reason": "glm-5.4 is not tested, by the owner's order of 2026-12-23: \"remove glm 5.4 from all testing\""
+    }
+  ]
+}

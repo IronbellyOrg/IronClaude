@@ -1,0 +1,24 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261225-141602-exp-subtract-first/adversarial/adversarial/merged-output.md"
+  convergence_score: 0.95          # 20 of 21 diff points agreed after Round 2
+  artifacts_dir: ".dev/brainstorms/20261225-141602-exp-subtract-first/adversarial/adversarial/"
+  status: "partial"                # agreement above the 0.75 threshold, but convergence was BLOCKED_BY_INVARIANTS; every probe fix is in the merge, two need the owner
+  base_variant: "opus:architect"
+  unresolved_conflicts: 2          # D-MODELS (C-007 model seats), D-PASS (pass rule, INV-001 and INV-002)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    # HIGH items of invariant-probe.md whose fix needs an owner decision; the other five HIGH items are fixed by rule in the merge
+    - id: INV-001
+      category: sufficiency_challenge
+      assumption: "The acceptance line holds when B is no worse than A"
+      severity: HIGH
+    - id: INV-002
+      category: count_divergence
+      assumption: "17 of 24 and a share of both-accepted pairs are the same threshold; the owner must see the change"
+      severity: HIGH
+    - id: INV-007
+      category: interaction_effects
+      assumption: "No large model holds two seats; the recommended seat table awaits the owner and the probe calls"
+      severity: HIGH

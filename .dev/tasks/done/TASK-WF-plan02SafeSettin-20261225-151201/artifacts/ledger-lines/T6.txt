@@ -1,0 +1,1 @@
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3,T6.AC4 evidence=T6.AC1@./artifacts/t6-passing.log:11,T6.AC2@./artifacts/t6-name-search.log:2,T6.AC3@./artifacts/t6-by-hand.log:20,T6.AC4@src/superclaude/cli/main.py:230 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/install_hooks.py,src/superclaude/cli/install_keep.py

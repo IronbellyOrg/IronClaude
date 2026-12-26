@@ -1,0 +1,86 @@
+contract_version: "1.9.0"
+status: success                    # the first-tier review finished and the evidence validator ran; the verdict on the plan is FAIL (one blocking finding)
+mode: pre
+tier_reached: 1
+report_path: .dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/artifacts/reflect-1/REPORT.md
+audit_log_path: .dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.71
+escalation_rule_matched: null      # tier pinned to 1 by --depth quick; without the pin the parsed-sparse pre-filter, rule 4 and the 0.85 confidence floor would escalate
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.8276
+coverage_undefined: true
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-005, INF-024, INF-027, INF-028, INF-029]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+input_sha256:
+  tasklist: 0672d5c366fdbef81d57021335ef42ab479e4a4cadbc917bfca8cb4a82c7a4be
+  spec: e63872ee3512cafce1bddb554b99a7569e6458acc3463fa262986f29edd7b7e9
+input_tree_sha256: a6b1ae21456f3e063253f3101319d82c26bb59c50223bce7fbb51f2dea48128d
+input_tree_file_count: 8
+input_tree_snapshot_path: .dev/tasks/to-do/TASK-WF-part12Source-20261226-173858/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false        # each of the 8 files re-hashed against the snapshot before publishing
+input_drift_diff: null
+
+citations_total: 41
+citations_revalidated: 41          # all by the evidence validator: 12 citations of the findings block and 29 inferred rows (it re-read 27 more in the prose)
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards: []
+adversarial_artifacts_dir: null
+adversarial_convergence_score: null
+adversarial_unavailable: false
+merge_method: null
+t2_model_class_diversity: null
+t2_vendor_diversity: null
+t2_effective_diversity: null
+calibrator_diversity: degraded     # the opus alias was not used (owner's word of 2026-12-25 on Opus 5.6); the calibrator ran on the sonnet alias
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 0, medium: 0, note: 3}   # blocking B1; notes N1 to N3
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: 1
+
+promotion_action: not-applicable
+
+telemetry:
+  t2_engine_requested: null
+  t2_engine_effective: null
+  panel_fallback_reason: null
+  judge_identity: claude-fable-5-2
+  executor_class_resolved: false
+  executor_class_source: unknown
+  degraded_components: [executor-class-unresolved, calibrator-not-on-opus, tier-pinned-by-depth-quick, b1-grade-set-after-calibration, b1-repair-text-rewritten-after-validation, audit-log-written-at-wave-5]
+  memory_persist_failed: false
+  memory_persist_skipped: "tracked docs/memory file not written: out of scope for this plan's change"

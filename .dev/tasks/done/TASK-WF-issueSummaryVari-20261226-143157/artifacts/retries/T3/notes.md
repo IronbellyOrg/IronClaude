@@ -1,0 +1,2 @@
+66f12ff1daaeb8593f2ebddf12d5a8e347c9341c
+A1 r1-1 F1.3 minor tests/review/test_review_handoff_eval_runner.py:695 ac=T3.AC2 n,n,n,n Two new tests are described as "the same run" and "the same check" as their neighbours but assert less: the runner test checks the H2 mark and the leak outcome, not the moved file (H2 is set only when the quarantine step returned true), and the publish test at tests/review/test_review_handoff_publish.py:280 leaves out the stored-state and degraded-file checks.

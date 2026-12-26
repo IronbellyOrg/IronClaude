@@ -1,0 +1,240 @@
+# Provenance: This document was produced by /sc:adversarial
+# Base: reviewer-1-card (persona analyzer)
+# Merge date: 2026-12-26
+merge_method: "adversarial"
+verdict: "FAIL"
+convergence_score: 1.0
+base_variant: "reviewer-1-card"
+source_cards:
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+merged_findings:
+  # Source: reviewer-1-card F1 (base) and reviewer-2-card F1, merged per Change 1
+  - id: "B1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F1", "reviewer-2-card F1", "first-pass card F1", "invariant-probe INV-006", "invariant-probe INV-007"]
+    severity: "blocking"
+    blocking: true
+    claim: "Task 2's test filter word 'update' matches the file name test_update_command.py, so all 32 tests run, including two that fail until Tasks 3 and 5. The first acceptance check of Task 2 cannot pass at the end of Task 2."
+    citations:
+      # reviewer-1-card F1
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 69, line_end: 69}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 43, line_end: 44}
+      # reviewer-2-card F1
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 69, line_end: 69}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 43, line_end: 44}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 79, line_end: 82}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 113, line_end: 115}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/artifacts/checks.out", line_start: 1, line_end: 4}
+    disposition:
+      status: "kept"
+      reason: "reviewer-2-card F1 and the first-pass card F1 are the same defect; counted once. Both cards and all advocate statements agree (C-001, 95%). The collect-only output shows 32 of 32 tests selected. INV-006 and INV-007 show that excluding the two tests by name is enough and that no later task's filter selects a test that is still failing."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: "reviewer-2-card F1"
+      recommended_fix: "In the first acceptance criterion of Task 2 (plan line 69) replace `-k \"update or install_skill or wire\"` with `-k \"not test_list_reads_commands_from_the_target_folder and not test_importing_the_command_line_leaves_the_import_path_alone\"`."
+  # Source: reviewer-1-card F2 (base) and extra point E-1, per Change 2
+  - id: "B2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F2", "extra point E-1 (blind re-grading of the first-pass card)", "invariant-probe INV-008"]
+    severity: "blocking"
+    blocking: true
+    claim: "Task 4 puts the unreadable file paths only in the check's details, which `superclaude doctor` prints only with `--verbose`. A plain run names no file, against the plan's Goal (line 15), its changelog text (line 140) and source line 15."
+    citations:
+      # reviewer-1-card F2
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 15, line_end: 15}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 99, line_end: 99}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 140, line_end: 140}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md", line_start: 15, line_end: 15}
+    disposition:
+      status: "kept"
+      reason: "Extra point E-1 is the same defect; counted once. reviewer-2-card did not raise it. Conceded by the Variant 2 advocate in both rounds (C-003, X-001, 97%). INV-008: a `warnings` key added only when a file could not be read keeps the exact-result assertions of the existing tests and prints once."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: null
+      recommended_fix: "In Task 4 (plan line 99), after \"sorted and joined with `, `.\" insert: \"The same line is also returned under a `warnings` key, added only when a file could not be read, so `superclaude doctor` prints it without `--verbose` (`src/superclaude/cli/main.py:540-548`) and the other results keep their exact shape.\""
+  # Source: reviewer-1-card F3 (base) and reviewer-2-card F2, merged per Change 3
+  - id: "B3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F3", "reviewer-2-card F2", "invariant-probe INV-001", "invariant-probe INV-002", "invariant-probe INV-003", "invariant-probe INV-005"]
+    severity: "blocking"
+    blocking: true
+    claim: "The planned unreadable-file test always has a missing skill too, so it and the criterion of plan line 104 accept a build that fails only on a missing skill. An unreadable file alone could leave the check passing, against plan line 99 and source line 42."
+    citations:
+      # reviewer-1-card F3
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 48, line_end: 48}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 104, line_end: 104}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md", line_start: 42, line_end: 42}
+      # reviewer-2-card F2
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 48, line_end: 48}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 99, line_end: 104}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md", line_start: 42, line_end: 42}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md", line_start: 69, line_end: 69}
+    disposition:
+      status: "kept"
+      reason: "reviewer-2-card F2 is the same defect; counted once. The clause is Decision, not the base card's Missing: nothing is absent, a check is too weak (C-002, 92%; X-002, 95%). Round 3: one extra call with `bad.md` alone was not enough; a test that never installs a skill misses the middle return (INV-001), one that asserts `warnings` in one call only lets a build hide the name (INV-002), and a second unreadable file catches a build that stops at the first or keeps one path (INV-003, INV-005)."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: "reviewer-2-card F2"
+      recommended_fix: "Replace the whole bullet of plan line 48 with: \"- `test_skill_check_names_an_unreadable_command_file`, parametrized over two cases: two files `bad.md` and `worse.md` in the commands folder whose bytes are not UTF-8 (`b\"\\xff\\xfe\\x00\"`), and two files of the same names that are symbolic links to a path that does not exist. Each case calls `_check_skills_installed(skills_dir=..., commands_dir=...)` three times, adding to the same folders: first with only the two unreadable files and no skill; then after installing the skill `sc-other` with `_write_skill` (`:26-32`); then after adding the command `recommend` with `_write_command` (`:18-24`), which needs the skill `sc-recommend`, which is not installed. Every call returns without raising, has `passed` `False`, has in `details` the line `Could not read command file(s): ` followed by both full paths, sorted and joined with `, `, and has `warnings` equal to a list holding only that line; the details of the third call also hold `Missing command-required skill(s): sc-recommend`, which shows that the other files are still checked.\""
+  # Source: reviewer-1-card F5 (base), per Change 4
+  - id: "M1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F5", "invariant-probe INV-004"]
+    severity: "medium"
+    blocking: false
+    claim: "No check covers the failures `install_skill_command` returns itself, so a build that drops the cross mark at main line 510 passes every check."
+    citations:
+      # reviewer-1-card F5
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 66, line_end: 66}
+    disposition:
+      status: "kept"
+      reason: "A real gap in the checks with nothing named resting on it (C-005, 90%). INV-004 is folded into the fix."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: "In Task 2 (plan line 66) replace \"the failure line prints the mark once.\" with \"the failure line prints the mark once: it adds `❌` only when the message does not already start with it, so the failures `install_skill_command` returns itself keep the mark.\" In Task 1 (plan line 42) add at the end of the bullet: \"Before the replacement, a first call that installs `no-such-skill` with the same `--target` gives exit code 1 and its output holds `❌` exactly once (this call passes today and is a guard).\""
+  # Source: reviewer-1-card F6 (base) and first-pass card F2, per Change 5
+  - id: "M2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F6", "first-pass card F2"]
+    severity: "medium"
+    blocking: false
+    claim: "The plan does not require the stand-in for `install_core_files` to have that name. `_run_step` prints the name of the function it was given (main line 24), so with another name the update test stays red at Task 2."
+    citations:
+      # reviewer-1-card F6
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 41, line_end: 41}
+    disposition:
+      status: "kept"
+      reason: "The first-pass card F2 is the same defect; counted once (C-006, 90%)."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: "In Task 1 (plan line 41) replace \"`superclaude.cli.install_core.install_core_files` is replaced by a function that records its call\" with \"`superclaude.cli.install_core.install_core_files` is replaced by a function named `install_core_files` that records its call\"."
+  # Source: extra point E-3, per Change 6
+  - id: "M3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["extra point E-3 (blind re-grading of the first-pass card)", "invariant-probe INV-010"]
+    severity: "medium"
+    blocking: false
+    claim: "Source lines 81-82 ask for a take-in of origin/integration before each commit and for the changelog entry as the last commit; plan lines 27 and 29 speak of one commit."
+    citations: []
+    disposition:
+      status: "kept"
+      reason: "Both Round 2 advocates grade it Medium; Round 3 settles the wording. INV-010 is folded into the fix."
+      blocking_flag_correct: null
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: "Replace plan line 29 with \"- For whoever commits this work: take in `origin/integration` before each commit and never while a task is open. The Task 6 changelog entry is committed on its own, as the last commit, after taking in the newest `origin/integration`; code taken in at that point is not retested by this plan.\" In plan line 27 replace \"The full test run happens once, before the commit,\" with \"The full test run happens once, before the first commit,\". In plan line 22 replace \"The executor's full run before the commit is not changed by this.\" with \"The executor's full run before the first commit is not changed by this.\""
+  # Source: extra point E-5a (first-pass card F4), per Change 7
+  - id: "M4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["extra point E-5a", "first-pass card F4", "invariant-probe INV-009"]
+    severity: "medium"
+    blocking: false
+    claim: "The list test would run `--version` on a real `codegraph` found on PATH (`src/superclaude/cli/install_codegraph.py:104-115`), against 'no real program' at plan line 36."
+    citations: []
+    disposition:
+      status: "kept"
+      reason: "A note on the first-pass card, raised to Medium by both Round 2 advocates. INV-009: the empty PATH breaks neither that test nor the new-process import test."
+      blocking_flag_correct: null
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: "In Task 1 (plan line 43) replace \"and the listings are not stubbed.\" with \"the listings are not stubbed, and `PATH` is set to an empty folder under `tmp_path` (as `test_install_list_prints_codegraph_block_read_only` does at `:494-496`) so that no real `codegraph` runs.\""
+  # Source: reviewer-1-card F4 (base), lowered per Change 8
+  - id: "N1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F4"]
+    severity: "note"
+    blocking: false
+    claim: "Plan line 126 is true but leaves out that the coordinator branch start-check tests use a stand-in package. The same test file loads the real command line in a new process."
+    citations:
+      # reviewer-1-card F4
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md", line_start: 126, line_end: 126}
+    disposition:
+      status: "downgraded"
+      reason: "The blocking flag is withdrawn (C-004, 90%): the claim that the criterion cannot fail because of this change is false, because `tests/cli/test_coordinator_standing_branch.py:621-665` loads the real command line in a new process through `src/superclaude/cli/__init__.py`."
+      blocking_flag_correct: false
+      blocking_after_debate: false
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: "none. Optional wording for plan line 126: \"that file tests the start check of `src/superclaude/cli/coord_standing/branch.py:196-200` with a stand-in package, and its script at `tests/cli/test_coordinator_standing_branch.py:621` loads the real command line in a new process.\""
+  # Source: reviewer-2-card F3, per Change 9
+  - id: "N2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+    sources: ["reviewer-2-card F3"]
+    severity: "note"
+    blocking: false
+    claim: "The review's own coverage record omits the source's condition that two audit statements stay open on issue 1766 until issue 1786 names them. No plan text rests on it."
+    citations:
+      # reviewer-2-card F3
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md", line_start: 101, line_end: 101}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/artifacts/inferred-requirements.md", line_start: 43, line_end: 44}
+    disposition:
+      status: "downgraded"
+      reason: "The card's own label was Medium (MAJOR, not blocking). The omission is in a review input (C-007, 90%)."
+      blocking_flag_correct: true
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: "none"
+  # Source: extra point E-2, per Change 10
+  - id: "N3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["extra point E-2 (blind re-grading of the first-pass card)"]
+    severity: "note"
+    blocking: false
+    claim: "The full test run keeps the normal environment, a departure from source line 76 that follows the approver's written order. Whether the repository's whole test suite writes into the real home was checked by nobody."
+    citations: []
+    disposition:
+      status: "kept"
+      reason: "Both Round 2 advocates: not a plan defect; plan line 22 follows the written order of the person who approves the plan."
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: "none. Optional sentence for plan line 22 that names the departure from source line 76."
+  # Source: extra point E-4 (first-pass card F3), per Change 11
+  - id: "N4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["extra point E-4", "first-pass card F3"]
+    severity: "note"
+    blocking: false
+    claim: "The by-hand command is written in two pieces."
+    citations: []
+    disposition:
+      status: "kept"
+      reason: "Both Round 2 advocates: plan lines 22 and 120 are enough to compose the command."
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: "none"
+  # Source: both Round 3 advocates, per Change 12
+  - id: "N5"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["Variant 1 advocate, Round 3", "Variant 2 advocate, Round 3"]
+    severity: "note"
+    blocking: false
+    claim: "After the repair of B3, three builds that do not fully meet plan line 99 can still pass: one that catches only some kinds of `OSError`, one that does not sort the paths on a file system that lists them in name order, and one that adds a `warnings` key when every file is readable."
+    citations: []
+    disposition:
+      status: "kept"
+      reason: "Narrow remaining gaps. Plan line 30 already says the 'no permission' case has no test of its own; only the no-commands result is compared in full (`tests/unit/test_cli_doctor.py:66-70`)."
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: "none"
+probe_followups: []
+rejected_changes:
+  - change: "reviewer-1-card F4 as blocking (C-004)"
+    reason: "Rejected; its reason is false (see Change 8)."
+  - change: "reviewer-1-card F3's clause \"Missing\" (X-002)"
+    reason: "Rejected; the grade is Blocking (Decision)."
+  - change: "reviewer-2-card F3 as Medium (C-007)"
+    reason: "Rejected; a Note."
+  - change: "The fault-finder's own fix for INV-001 (install a skill before the first call)"
+    reason: "Rejected by both Round 3 advocates as not enough alone; it only moves the gap to the no-skill return. Three calls are used."
+  - change: "`sorted(commands_dir.glob(\"*.md\"))` in plan line 99 (the fault-finder's fix for INV-003)"
+    reason: "Rejected by both Round 3 advocates; the test cannot prove that the code sorts its loop. Two unreadable files are used."
+  - change: "A folder named `worse.md` as the second unreadable entry (second Round 3 advocate)"
+    reason: "Rejected by the judge; the source names kinds of files only (no permission, not UTF-8, broken link), and plan line 30 already says the \"no permission\" case has no test of its own. A second file of the same kind is used (first Round 3 advocate)."
+  - change: "Extra point E-5b (new tests in existing files)"
+    reason: "No finding; source lines 64-70 name those files."

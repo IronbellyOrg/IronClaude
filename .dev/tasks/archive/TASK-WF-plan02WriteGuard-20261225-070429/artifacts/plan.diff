@@ -1,0 +1,45 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan02WriteGuard-20261225-062736
++slug: TASK-WF-plan02WriteGuard-20261225-070429
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -19,7 +19,7 @@
+ - Only these files change: `src/superclaude/cli/eval/config.py`, `src/superclaude/cli/eval/artifact_layout.py`, `tests/cli/eval/test_hard_guard_real_home.py`, `tests/cli/eval/test_scratch_root_allowlist.py`, `tests/cli/eval/test_symlink_attacks.py`, `tests/cli/eval/test_artifact_layout.py`, `docs/eval/scratch-roots.md`. Evidence goes under `./artifacts/`.
+ - `src/superclaude/cli/eval/isolation.py`, `src/superclaude/cli/eval/commands.py` and `src/superclaude/cli/eval/coverage.py` are not edited. The two checks in `isolation.py` change only through the shared helper.
+ - The tasks run in the order given (audit findings C-1047, then C-0423, then C-0511), so that no test points at the real home folder while the guard is being changed.
+-- No real evaluation run and no model call. No test may read or write the real `~/.claude`.
++- No real evaluation run and no model call. No test in `tests/cli/eval/test_hard_guard_real_home.py` may read or write the real `~/.claude` (F2).
+ - The machine is busy: while building, run only the test files a task names (`uv run pytest <file> -q`). The full `uv run pytest tests/cli/eval -q` and `make lint` run once, before the commit.
+ - Not part of this plan: a link deeper inside a folder given with `--output-dir` is still followed; a folder replaced by a link after the check; the path-safety pattern still uses `match` with `$`.
+ - Use `uv` for every Python command.
+@@ -30,7 +30,7 @@
+ 
+ Audit finding C-1047. Today the fixture `real_claude_dir` in `tests/cli/eval/test_hard_guard_real_home.py` returns `Path.home() / ".claude"` and skips the test when that folder is missing, the fixture `cleanup_leaked_eval_homes` deletes folders inside it, and two tests accept new entries there when their name starts with the test prefix.
+ 
+-First add the test `test_stand_in_claude_dir_is_temporary(real_claude_dir, tmp_path)`: it asserts that `real_claude_dir` is inside `tmp_path` and holds at least one entry. Run the file and save the failing output. Then change the file:
++First add the test `test_stand_in_claude_dir_is_temporary(real_claude_dir, tmp_path)`: it asserts that `real_claude_dir` is inside `tmp_path`, then that it holds at least one entry. Before the first run (F1), make a folder with `mktemp -d` (outside the repository and pytest's temporary tree) that holds `.claude` with one file, and type the literal path it prints (no shell variable) as `<stand-in>` in the commands below. Run only the new test with `HOME` set to that folder and save the failing output. Then change the file, and run the whole file with the same `env HOME=<stand-in>` form until the new test passes; only then run it with the plain command, and delete the folder. The changes:
+ 
+ - The fixture `real_claude_dir` takes `tmp_path` and `monkeypatch`, creates a home folder inside `tmp_path`, sets the environment variable `HOME` to it, creates `.claude` inside it with one file and one subfolder, and returns `Path.home() / ".claude"`. Both `pytest.skip` calls are removed.
+ - The fixture `cleanup_leaked_eval_homes` is removed, with its parameter in every test that names it and the `shutil` and `Iterator` imports when nothing else uses them.
+@@ -38,8 +38,8 @@
+ - The module text at the top and the docstrings of the changed tests are corrected: they no longer say that a folder is created before the refusal, that the tests are skipped without `~/.claude`, or that leaked folders are cleaned up. They say the folder is a stand-in.
+ 
+ Acceptance criteria:
+-- `./artifacts/t1-red.log` holds the output of `uv run pytest tests/cli/eval/test_hard_guard_real_home.py -q` taken after adding the new test and before changing the fixture, and it shows `test_stand_in_claude_dir_is_temporary` failing.
+-- `./artifacts/t1-green.log` holds the output of the same command after the change, with every test in the file passing and none skipped.
++- `./artifacts/t1-red.log` holds the output of `uv run env HOME=<stand-in> pytest tests/cli/eval/test_hard_guard_real_home.py -q -k test_stand_in_claude_dir_is_temporary` (F1) taken after adding the new test and before changing the fixture, and it shows `test_stand_in_claude_dir_is_temporary` failing.
++- `./artifacts/t1-green.log` holds the output of `uv run pytest tests/cli/eval/test_hard_guard_real_home.py -q` (F1) after the change, with every test in the file passing and none skipped.
+ - The file contains no `pytest.skip`, no `cleanup_leaked_eval_homes` and no assertion that accepts a new entry under the stand-in folder.
+ - Every test in the file still asserts the same refusal as before (`HomeContainmentViolation` with the same `check` value), and `test_hard_guard_contract_pin` still passes.
+ 
+@@ -98,3 +98,4 @@
+ - `docs/eval/scratch-roots.md` no longer contains the words "resolved symlink-free via"; the corrected sentence names the three roots as before and says a root that is a link is refused.
+ - `./artifacts/t4-docs.log` holds the output of `uv run pytest tests/cli/eval/test_scratch_root_policy.py -q` after the edit, with every test passing (that file compares the document with the policy text in `src/superclaude/cli/eval/config.py`).
+ - `./artifacts/pr-notes.md` exists and holds the three finding lines, the two `Refs` lines, the line about linked allowed folders and the line about what is not done.
++- (F2) Before the commit, `uv run pytest tests/cli/eval -q` and `make lint` pass, and `git status --porcelain --untracked-files=all` lists, outside `.dev/` and `./artifacts/`, only the seven files under Constraints. If the full run or `make lint` fails only in files outside those seven, edit nothing, record the failure in `./artifacts/pr-notes.md` and stop for the coordinator.

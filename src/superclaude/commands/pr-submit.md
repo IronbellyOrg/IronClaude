@@ -32,12 +32,12 @@ Explicit only — two activation paths:
 ## Usage
 
 ```text
-/sc:pr-submit --monitor 0 --head feature/x --title "..." --body "..."     # open PR only (zero regression)
-/sc:pr-submit --monitor 1 --head feature/x                                 # arm + poll + propose (no edits)
-/sc:pr-submit --monitor 2 --head feature/x                                 # + fix locally, HALT before push
-/sc:pr-submit --monitor 3 --max-rounds 3 --head feature/x                  # full loop: fix→push→reply→resolve
-/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>    # review only: the PR head never changes
-/sc:pr-submit --monitor 3 --pr <N> --worktree <path>                       # coordinator: the PR branch is checked out in another worktree
+/sc:pr-submit --monitor 0 --head clayphi/issue-289-wtrule --title "..." --body "..."    # open PR only (zero regression)
+/sc:pr-submit --monitor 1 --head clayphi/issue-289-wtrule                               # arm + poll + propose (no edits)
+/sc:pr-submit --monitor 2 --head clayphi/issue-289-wtrule                               # + fix locally, HALT before push
+/sc:pr-submit --monitor 3 --max-rounds 3 --head clayphi/issue-289-wtrule                # full loop: fix→push→reply→resolve
+/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>                 # review only: the PR head never changes
+/sc:pr-submit --monitor 3 --pr <N> --worktree <path>                                    # coordinator: the PR branch is checked out in another worktree
 /sc:pr-submit --resume <repo-root>/.dev/pr-monitor/pr-42-.../monitor-run-42.jsonl
 ```
 
@@ -99,7 +99,7 @@ gh pr ready <N> --repo "$REPO"
 
 ## Behavioral Flow
 
-This command does ONLY parse + environment-validate + handoff. It parses the flags, verifies the PR target is the resolved origin repo (origin's `owner/repo`, never an upstream parent the host's CLI might default to), and hands off to the protocol skill via the Activation section below. The full behavioral specification — the FSM, the detection contract, severity routing, verify-before-remediate, troubleshoot dispatch, validation gates, the push triad, reply/resolve, and the loop guard — lives in the skill.
+This command does ONLY parse + environment-validate + handoff. It parses the flags, verifies the PR target is the resolved origin repo (origin's `owner/repo`, never an upstream parent the host's CLI might default to), and hands off to the protocol skill via the Activation section below. The full behavioral specification — the FSM, the detection contract, severity routing, verify-before-remediate, troubleshoot dispatch, validation gates, the push triad, reply/resolve, and the loop guard — lives in the skill. Validation before a push runs the checks the repository declares in `.github/pr-submit-checks.conf` on the base branch, or the Python gate list when a Python repository declares none; the protocol skill holds the rules.
 
 ## Arming
 

@@ -1,0 +1,239 @@
+........................................................................ [ 26%]
+........................................................................ [ 53%]
+........................................................................ [ 80%]
+............................................FFFFFFF                      [100%]
+=================================== FAILURES ===================================
+_______ test_t9_check_counts_prints_the_six_counts_and_checks_the_totals _______
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1907: in parse_known_args
+    namespace, args = self._parse_known_args(args, namespace)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2110: in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2087: in consume_positionals
+    take_action(action, args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1967: in take_action
+    argument_values = self._get_values(action, argument_strings)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2516: in _get_values
+    self._check_value(action, value[0])
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2563: in _check_value
+    raise ArgumentError(action, msg % args)
+E   argparse.ArgumentError: argument command: invalid choice: 'check-counts' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+
+During handling of the above exception, another exception occurred:
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2950: in test_t9_check_counts_prints_the_six_counts_and_checks_the_totals
+    assert command("check-counts", out) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2564: in command
+    return (module or C()).main([str(a) for a in args])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/collect.py:1932: in main
+    args = parser.parse_args(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1874: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1909: in parse_known_args
+    self.error(str(err))
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2627: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: collect.py [-h] {derive,round1,round2,trial-unmerged} ...
+collect.py: error: argument command: invalid choice: 'check-counts' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+____________ test_t9_check_labels_for_the_trial_and_for_all_claims _____________
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1907: in parse_known_args
+    namespace, args = self._parse_known_args(args, namespace)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2110: in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2087: in consume_positionals
+    take_action(action, args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1967: in take_action
+    argument_values = self._get_values(action, argument_strings)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2516: in _get_values
+    self._check_value(action, value[0])
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2563: in _check_value
+    raise ArgumentError(action, msg % args)
+E   argparse.ArgumentError: argument command: invalid choice: 'check-labels' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+
+During handling of the above exception, another exception occurred:
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2977: in test_t9_check_labels_for_the_trial_and_for_all_claims
+    assert command("check-labels", out, extra=["--trial"]) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2564: in command
+    return (module or C()).main([str(a) for a in args])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/collect.py:1932: in main
+    args = parser.parse_args(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1874: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1909: in parse_known_args
+    self.error(str(err))
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2627: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: collect.py [-h] {derive,round1,round2,trial-unmerged} ...
+collect.py: error: argument command: invalid choice: 'check-labels' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+_________________ test_t9_the_seed_fixes_the_set_and_the_order _________________
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1907: in parse_known_args
+    namespace, args = self._parse_known_args(args, namespace)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2110: in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2087: in consume_positionals
+    take_action(action, args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1967: in take_action
+    argument_values = self._get_values(action, argument_strings)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2516: in _get_values
+    self._check_value(action, value[0])
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2563: in _check_value
+    raise ArgumentError(action, msg % args)
+E   argparse.ArgumentError: argument command: invalid choice: 'draw' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+
+During handling of the above exception, another exception occurred:
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3008: in test_t9_the_seed_fixes_the_set_and_the_order
+    assert draw(out) == 0
+           ^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2919: in draw
+    return command("draw", out, extra=["--seed", seed])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2564: in command
+    return (module or C()).main([str(a) for a in args])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/collect.py:1932: in main
+    args = parser.parse_args(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1874: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1909: in parse_known_args
+    self.error(str(err))
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2627: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: collect.py [-h] {derive,round1,round2,trial-unmerged} ...
+collect.py: error: argument command: invalid choice: 'draw' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+______________ test_t9_at_most_30_wasted_and_good_starts_up_to_60 ______________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3038: in test_t9_at_most_30_wasted_and_good_starts_up_to_60
+    order = c.seeded_order(cases, 1673)
+            ^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'seeded_order'
+_________________ test_t9_each_stop_of_the_draw_marks_nothing __________________
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3074: in test_t9_each_stop_of_the_draw_marks_nothing
+    order = c.seeded_order(cases, 1673)
+            ^^^^^^^^^^^^^^
+E   AttributeError: module 'collect_under_test' has no attribute 'seeded_order'
+_________ test_t9_a_draw_that_stops_leaves_no_mark_of_an_earlier_draw __________
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1907: in parse_known_args
+    namespace, args = self._parse_known_args(args, namespace)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2110: in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2087: in consume_positionals
+    take_action(action, args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1967: in take_action
+    argument_values = self._get_values(action, argument_strings)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2516: in _get_values
+    self._check_value(action, value[0])
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2563: in _check_value
+    raise ArgumentError(action, msg % args)
+E   argparse.ArgumentError: argument command: invalid choice: 'draw' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+
+During handling of the above exception, another exception occurred:
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3123: in test_t9_a_draw_that_stops_leaves_no_mark_of_an_earlier_draw
+    assert draw(out) == 0
+           ^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2919: in draw
+    return command("draw", out, extra=["--seed", seed])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2564: in command
+    return (module or C()).main([str(a) for a in args])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/collect.py:1932: in main
+    args = parser.parse_args(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1874: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1909: in parse_known_args
+    self.error(str(err))
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2627: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: collect.py [-h] {derive,round1,round2,trial-unmerged} ...
+collect.py: error: argument command: invalid choice: 'draw' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+________ test_t9_some_cases_are_never_drawn_and_a_shortfall_is_printed _________
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1907: in parse_known_args
+    namespace, args = self._parse_known_args(args, namespace)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2110: in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2087: in consume_positionals
+    take_action(action, args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1967: in take_action
+    argument_values = self._get_values(action, argument_strings)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2516: in _get_values
+    self._check_value(action, value[0])
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2563: in _check_value
+    raise ArgumentError(action, msg % args)
+E   argparse.ArgumentError: argument command: invalid choice: 'draw' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+
+During handling of the above exception, another exception occurred:
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:3143: in test_t9_some_cases_are_never_drawn_and_a_shortfall_is_printed
+    assert draw(out) == 0
+           ^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2919: in draw
+    return command("draw", out, extra=["--seed", seed])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/test_collect.py:2564: in command
+    return (module or C()).main([str(a) for a in args])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.dev/eval-workspaces/exp-claim-preflight/collect.py:1932: in main
+    args = parser.parse_args(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1874: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:1909: in parse_known_args
+    self.error(str(err))
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/argparse.py:2627: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: collect.py [-h] {derive,round1,round2,trial-unmerged} ...
+collect.py: error: argument command: invalid choice: 'draw' (choose from 'derive', 'round1', 'round2', 'trial-unmerged')
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_check_counts_prints_the_six_counts_and_checks_the_totals
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_check_labels_for_the_trial_and_for_all_claims
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_the_seed_fixes_the_set_and_the_order
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_at_most_30_wasted_and_good_starts_up_to_60
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_each_stop_of_the_draw_marks_nothing
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_a_draw_that_stops_leaves_no_mark_of_an_earlier_draw
+FAILED .dev/eval-workspaces/exp-claim-preflight/test_collect.py::test_t9_some_cases_are_never_drawn_and_a_shortfall_is_printed
+7 failed, 260 passed in 11.51s
+rc=1

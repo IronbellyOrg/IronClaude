@@ -154,7 +154,9 @@ def test_defaults_ship_typesafe_pinned() -> None:
     catalog = defaults[setup._CATALOG_KEY]
     assert defaults["enabledPlugins"]["typesafe@ironclaude"] is True
     entry = next(e for e in catalog["plugins"] if e["name"] == "typesafe")
-    # Key order matters: the upstream monitor's regex reads repo, ref, sha in turn.
+    # Key order matters: the upstream monitor of the Coder project reads repo, ref,
+    # sha in turn for the github entries. The git-subdir entry of
+    # Understand-Anything has url and path instead of repo.
     assert list(entry["source"].items()) == [
         ("source", "github"),
         ("repo", "typesafe-ai/skills"),
@@ -166,6 +168,33 @@ def test_defaults_ship_typesafe_pinned() -> None:
     assert "typesafe@ironclaude" not in setup._RENAMED_PLUGINS
     outside = {k: v for k, v in defaults.items() if k != setup._CATALOG_KEY}
     assert "typesafe-ai" not in json.dumps(outside)
+
+
+UNDERSTAND_ANYTHING_SHA = (
+    "526d0b2a29bb4d63855e4f11e1bb2d9f6d219370"  # upstream tag v2.10.6
+)
+
+
+def test_defaults_ship_understand_anything_pinned() -> None:
+    defaults = _defaults()
+    catalog = defaults[setup._CATALOG_KEY]
+    assert defaults["enabledPlugins"].get("understand-anything@ironclaude") is True
+    assert "understand-anything@understand-anything" not in defaults["enabledPlugins"]
+    assert "understand-anything" not in defaults["extraKnownMarketplaces"]
+    entries = [e for e in catalog["plugins"] if e["name"] == "understand-anything"]
+    assert len(entries) == 1
+    # The plugin sits in a subfolder of its repository: url and path stand where
+    # the github entries have repo.
+    assert list(entries[0]["source"].items()) == [
+        ("source", "git-subdir"),
+        ("url", "https://github.com/Lum1104/Understand-Anything.git"),
+        ("path", "understand-anything-plugin"),
+        ("ref", "v2.10.6"),
+        ("sha", UNDERSTAND_ANYTHING_SHA),
+    ]
+    assert entries[0]["description"].endswith(" v2.10.6, pinned by IronClaude")
+    outside = {k: v for k, v in defaults.items() if k != setup._CATALOG_KEY}
+    assert "Lum1104" not in json.dumps(outside)
 
 
 def test_defaults_hold_no_unpinned_ponytail() -> None:
@@ -304,10 +333,12 @@ def test_settings_defaults_carry_old_ponytail_opt_out(
     # install_plugins then leaves the opted-out plugin alone.
     calls = []
     opted_out = tmp_path / "0"
-    # The catalog is written only while some catalog plugin is on, so opt out of both.
+    # The catalog is written only while some catalog plugin is on, so every
+    # catalog plugin is switched off.
     settings_file = opted_out / ".claude" / "settings.json"
     off = json.loads(settings_file.read_text())
     off["enabledPlugins"]["typesafe@ironclaude"] = False
+    off["enabledPlugins"]["understand-anything@ironclaude"] = False
     settings_file.write_text(json.dumps(off))
     monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
     monkeypatch.setattr(
@@ -321,6 +352,36 @@ def test_settings_defaults_carry_old_ponytail_opt_out(
     assert calls  # the other default plugins are still installed
     assert not any("ponytail@ironclaude" in c for c in calls)
     assert not (opted_out / setup._CATALOG_DIR).exists()
+
+
+def test_understand_anything_opt_out_survives_the_move(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A choice made under the unpinned id carries over to the pinned id."""
+    old = "understand-anything@understand-anything"
+    new = "understand-anything@ironclaude"
+    cases = [
+        ({old: False}, {old: False, new: False}),
+        ({}, {new: True}),
+        ({old: True}, {old: True, new: True}),
+        ({old: True, new: False}, {old: True, new: False}),
+        ({old: False, new: True}, {old: False, new: True}),
+    ]
+    for index, (before, after) in enumerate(cases):
+        home = _plugin_home(tmp_path / str(index), dict(before))
+        assert setup.apply_settings_defaults(home=home)[0]
+        plugins = _settings(home)["enabledPlugins"]
+        assert {k: plugins[k] for k in (old, new) if k in plugins} == after, before
+        assert setup.apply_settings_defaults(home=home)[1] == (
+            "✅ Settings defaults: already present"
+        )
+    # install_plugins then leaves the opted-out plugin alone.
+    calls = []
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
+    monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    assert setup.install_plugins(home=tmp_path / "0")[0]
+    assert calls  # the other default plugins are still installed
+    assert not any(new in c for c in calls)
 
 
 def test_settings_defaults_refuse_malformed_file(tmp_path: Path) -> None:
@@ -449,6 +510,26 @@ def test_orca_skills_ignore_a_non_orca_program(tmp_path: Path, monkeypatch) -> N
     monkeypatch.setattr(setup.shutil, "which", lambda name: str(fake))
     ok, message = setup.install_orca_skills(home=tmp_path)
     assert ok and "not found" in message
+
+
+@pytest.mark.parametrize("topics", [None, 7, ["orca-cli"]])
+def test_odd_orca_output_is_not_a_crash(tmp_path: Path, monkeypatch, topics) -> None:
+    """A program that answers the probe with an odd `topics` value is not Orca."""
+    calls = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(
+            command, 0, json.dumps({"topics": topics}), ""
+        )
+
+    monkeypatch.setattr(setup.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(setup.subprocess, "run", fake_run)
+    assert setup.install_orca_skills(home=tmp_path) == (
+        True,
+        "⏭️  Orca skills: Orca CLI not found; skipped",
+    )
+    assert calls and not any(c[1:3] == ["skills", "install"] for c in calls)
 
 
 def test_orca_skills_request_the_three_skills(tmp_path: Path, monkeypatch) -> None:
@@ -690,11 +771,11 @@ def test_plugins_install_missing_enabled_defaults(tmp_path: Path, monkeypatch) -
         "add",
         "anthropics/claude-plugins-official",
     ] in calls
-    assert ["plugin", "marketplace", "add", "Lum1104/Understand-Anything"] in calls
+    assert not any("Lum1104" in " ".join(c) for c in calls)
     installs = [c[2] for c in calls if c[:2] == ["plugin", "install"]]
     assert "notion@claude-plugins-official" not in installs
     assert "frontend-design@claude-plugins-official" in installs
-    assert "understand-anything@understand-anything" in installs
+    assert "understand-anything@ironclaude" in installs
     # Ponytail comes only from the pinned IronClaude catalog, added before install.
     catalog_dir = home / ".claude" / "ironclaude-marketplace"
     written = json.loads(
@@ -709,6 +790,16 @@ def test_plugins_install_missing_enabled_defaults(tmp_path: Path, monkeypatch) -
     install_ts = ["plugin", "install", "typesafe@ironclaude", "--scope", "user", "-y"]
     assert calls.index(add) < calls.index(install_ts)
     assert not any("typesafe-ai" in " ".join(c) for c in calls)
+    # Understand-Anything comes from the same catalog and installs after it is added.
+    install_ua = [
+        "plugin",
+        "install",
+        "understand-anything@ironclaude",
+        "--scope",
+        "user",
+        "-y",
+    ]
+    assert calls.index(add) < calls.index(install_ua)
     assert calls.count(add) == 1
 
 
@@ -774,6 +865,104 @@ def test_plugins_move_typesafe_to_its_pin(tmp_path: Path, monkeypatch) -> None:
     calls.clear()
     assert setup.install_plugins(home=home) == (True, "✅ Plugins: already installed")
     assert calls == []
+
+
+def test_plugins_move_understand_anything_to_its_pin(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """The sha of the git-subdir entry is read like the other pins."""
+    plugin = "understand-anything@ironclaude"
+    home = _plugin_home(tmp_path, {plugin: True})
+    plugins = home / ".claude" / "plugins"
+    plugins.mkdir()
+    ours = {"source": "directory", "path": str(home / setup._CATALOG_DIR)}
+    (plugins / "known_marketplaces.json").write_text(
+        json.dumps({"ironclaude": {"source": ours}})
+    )
+    record = {"scope": "user", "gitCommitSha": "0" * 40}
+    (plugins / "installed_plugins.json").write_text(
+        json.dumps({"plugins": {plugin: [record]}})
+    )
+    calls = []
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
+    monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    ok, message = setup.install_plugins(home=home)
+    assert ok and message.startswith("✅ Plugins"), message
+    assert calls == [
+        ["plugin", "marketplace", "update", "ironclaude"],
+        ["plugin", "update", plugin, "--scope", "user"],
+    ]
+    # Installed at the pin, it is left alone.
+    record["gitCommitSha"] = UNDERSTAND_ANYTHING_SHA
+    (plugins / "installed_plugins.json").write_text(
+        json.dumps({"plugins": {plugin: [record]}})
+    )
+    calls.clear()
+    assert setup.install_plugins(home=home) == (True, "✅ Plugins: already installed")
+    assert calls == []
+
+
+def test_both_copies_on_prints_how_to_remove_the_unpinned_one(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Both copies on and the pinned one installed at its pin: every run says so."""
+    old = "understand-anything@understand-anything"
+    new = "understand-anything@ironclaude"
+    sentence = (
+        "understand-anything@understand-anything (not pinned) is still on beside "
+        "the pinned copy. To keep only the pinned one: claude plugin marketplace "
+        "remove understand-anything (this also uninstalls the unpinned copy and, "
+        "where it can, deletes the options and data Claude Code saved for it)"
+    )
+    home = _plugin_home(tmp_path / "both", {old: True, new: True})
+    calls = []
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
+    monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    # The pinned copy is not installed yet: removing the old one now would
+    # leave no copy, so the advice is not given on this run.
+    ok, message = setup.install_plugins(home=home)
+    assert ok and "remove understand-anything" not in message, message
+    # The installer never acts on the unpinned copy or its marketplace.
+    for text in (old, "Lum1104", "marketplace remove"):
+        assert not any(text in " ".join(c) for c in calls), text
+    plugins = home / ".claude" / "plugins"
+    plugins.mkdir()
+    ours = {"source": "directory", "path": str(home / setup._CATALOG_DIR)}
+    (plugins / "known_marketplaces.json").write_text(
+        json.dumps({"ironclaude": {"source": ours}})
+    )
+
+    def record_at(sha: str) -> None:
+        record = {"scope": "user", "gitCommitSha": sha}
+        (plugins / "installed_plugins.json").write_text(
+            json.dumps({"plugins": {new: [record]}})
+        )
+
+    # Installed at another commit: still no advice, whether the update works...
+    record_at("0" * 40)
+    ok, message = setup.install_plugins(home=home)
+    assert ok and "remove understand-anything" not in message, message
+
+    # ...or fails.
+    def failing_run(argv, **_kwargs):
+        return subprocess.CompletedProcess(argv, 1, stdout="", stderr="")
+
+    monkeypatch.setattr(setup.subprocess, "run", failing_run)
+    ok, message = setup.install_plugins(home=home)
+    assert ok and "not installed" in message, message
+    assert "remove understand-anything" not in message, message
+    monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    # Installed at the pin: nothing runs, and the line is printed on every run.
+    record_at(UNDERSTAND_ANYTHING_SHA)
+    for _ in range(2):
+        calls.clear()
+        ok, message = setup.install_plugins(home=home)
+        assert ok and calls == [], calls
+        assert "already installed" in message and sentence in message, message
+    # Only one copy on: no line.
+    for name, enabled in (("old-only", {old: True, new: False}), ("new", {new: True})):
+        other = _plugin_home(tmp_path / name, enabled)
+        assert sentence not in setup.install_plugins(home=other)[1], name
 
 
 def _pinned_home(tmp_path: Path, installed_sha: str, catalog_sha: str) -> Path:
@@ -1212,11 +1401,39 @@ def test_playwright_browser_installs_chromium_when_none(
     assert ok and "chromium-1255" in message, message
     assert calls == [
         (
-            ["/bin/npx", "-y", "playwright", "install", "chromium", "--no-shell"],
+            [
+                "/bin/npx",
+                "-y",
+                f"playwright@{setup._PLAYWRIGHT_VERSION}",
+                "install",
+                "chromium",
+                "--no-shell",
+            ],
             str(home),
         )
     ]
     assert _settings(home)["env"]["PLAYWRIGHT_MCP_BROWSER"] == "chromium"
+
+
+def test_playwright_installer_is_version_pinned(
+    linux_without_chrome: Path, monkeypatch
+) -> None:
+    """The browser download names one fixed Playwright version, never the newest."""
+    home = linux_without_chrome
+    calls = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(command)
+        _chromium(home / ".cache" / "ms-playwright", "chromium-1255")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(setup.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(setup.subprocess, "run", fake_run)
+    assert setup.configure_playwright_browser(home=home)[0]
+    assert len(calls) == 1, calls
+    npx, yes, package, *rest = calls[0]
+    assert [npx, yes, *rest] == ["/bin/npx", "-y", "install", "chromium", "--no-shell"]
+    assert re.fullmatch(r"playwright@\d+\.\d+\.\d+", package), package
 
 
 def test_playwright_browser_install_failure_is_not_fatal(

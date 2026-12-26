@@ -1,0 +1,1 @@
+Q2b dependents not in the diff: none. The diff changes one Markdown page and no symbol; the page is read by tests/cli/test_coordinator_standing_interface_doc.py (Grep of the page name over src/, tests/ and docs/).

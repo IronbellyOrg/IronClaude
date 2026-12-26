@@ -265,11 +265,14 @@ case $ASK_EVENT in
 pre-tool)
     case $ASK_TOOL in
     Bash)
-        # Only an Orca ask is checked (FR-021): any other Bash call ends here.
+        # Only an Orca ask is checked (FR-021). A command with "orchestration" ends here, before
+        # any Python, only when it cannot hold a question: no quote, no backslash, no --question
+        # and no "ask" except right after the letter t (task-list, task-create). Every other
+        # Bash call without "orchestration" ends here too.
         case $ASK_TEXT in
         *orchestration*)
             case $ASK_TEXT in
-            *ask*) ;;
+            *\'* | *\"* | *\\* | *--question* | ask* | *[!t]ask*) ;;
             *) exit 0 ;;
             esac
             ;;

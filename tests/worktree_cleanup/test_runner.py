@@ -782,6 +782,90 @@ def test_restore_only_for_registered_saved_paths_in_a_worktree(wc, folders):
             r.check_allowed(argv, cwd=str(cwd) if cwd else None)
 
 
+# --- the search of the committed records (issue 1740) ---------------------------------
+
+GREP_HEAD = [
+    "grep", "-a", "-z", "-o", "-E", "--no-line-number", "--no-column", "--no-color",
+    "-f", "-", "HEAD",
+]  # fmt: skip
+GREP_END = ["--", ".dev/tasks"]
+DEV_REF = "refs/remotes/origin/integration"
+SUMS = b"|".join([b"a" * 64, b"A" * 64, b"0" * 63 + b"f"]) + b"\n"
+
+
+def test_the_record_search_is_accepted_in_a_registered_worktree_with_valid_input(
+    wc, folders
+):
+    r, wt, nested, other = folders
+    for refs in ([], [DEV_REF]):
+        argv = ["git", *GREP_HEAD, *refs, *GREP_END]
+        r.check_allowed(argv, cwd=str(wt), stdin=SUMS)
+        for bad in (str(other), str(nested), None):
+            with pytest.raises(wc.RefusedCommand):
+                r.check_allowed(argv, cwd=bad, stdin=SUMS)
+    most = b"|".join([b"a" * 64] * wc.RECORD_GREP_MAX_VALUES) + b"\n"
+    r.check_allowed(["git", *GREP_HEAD, *GREP_END], cwd=str(wt), stdin=most)
+
+
+def test_the_record_search_refuses_any_other_input(wc, folders):
+    r, wt, _n, _o = folders
+    argv = ["git", *GREP_HEAD, *GREP_END]
+    one = b"a" * 64
+    for text in (
+        None,
+        b"",
+        one,  # no final newline
+        b"\n",
+        one + b" \n",
+        one + b"|\n",
+        b"aA" * 32 + b"\n",  # mixed case
+        b"a" * 63 + b"\n",
+        b"a" * 65 + b"\n",
+        b"g" * 64 + b"\n",
+        one + b"\n" + one + b"\n",  # a second line
+        one + b"\n\n",
+        one + b"\r\n",
+        b"a" * 62 + b".*\n",
+        b"(" + one + b")\n",
+        b"\xff" * 64 + b"\n",
+        b"|".join([one] * (wc.RECORD_GREP_MAX_VALUES + 1)) + b"\n",
+    ):
+        with pytest.raises(wc.RefusedCommand):
+            r.check_allowed(argv, cwd=str(wt), stdin=text)
+
+
+def test_the_record_search_refuses_any_other_tail(wc, folders):
+    r, wt, _n, _o = folders
+    bad = [
+        ["grep", "-e", "x"],
+        ["grep", "-f", "-", "HEAD", *GREP_END],
+        [*GREP_HEAD, "-i", *GREP_END],
+        [*GREP_HEAD[:1], "-i", *GREP_HEAD[1:], *GREP_END],
+        [*GREP_HEAD[:1], "--textconv", *GREP_HEAD[1:], *GREP_END],
+        [*GREP_HEAD[:1], "-O", *GREP_HEAD[1:], *GREP_END],
+        [*GREP_HEAD[:1], *GREP_HEAD[2:], *GREP_END],  # without -a
+        [*GREP_HEAD[:1], *reversed(GREP_HEAD[1:4]), *GREP_HEAD[4:], *GREP_END],
+        [*GREP_HEAD[:-3], "-f", "patterns.txt", "HEAD", *GREP_END],
+        [*GREP_HEAD[:-1], *GREP_END],  # no HEAD: the working files
+        [*GREP_HEAD[:-1], "main", *GREP_END],
+        [*GREP_HEAD, "main", *GREP_END],
+        [*GREP_HEAD, "refs/remotes/upstream/main", *GREP_END],
+        [*GREP_HEAD, "refs/heads/main", *GREP_END],
+        [*GREP_HEAD, DEV_REF, DEV_REF, *GREP_END],  # a second remote ref
+        [*GREP_HEAD, DEV_REF, "refs/remotes/origin/main", *GREP_END],
+        [*GREP_HEAD, DEV_REF],
+        [*GREP_HEAD],
+        [*GREP_HEAD, "--", "."],
+        [*GREP_HEAD, "--", ".dev"],
+        [*GREP_HEAD, "--", ".dev/tasks", "src"],
+        [*GREP_HEAD, ".dev/tasks"],
+        [*GREP_HEAD, "--cached", *GREP_END],
+    ]
+    for tail in bad:
+        with pytest.raises(wc.RefusedCommand):
+            r.check_allowed(["git", *tail], cwd=str(wt), stdin=SUMS)
+
+
 def test_registering_a_nested_folder_does_not_let_clean_touch_it(wc, folders):
     r, _wt, nested, _o = folders
     argv = ["xargs", "-0", "git", "clean", "-f", "-x", "--"]

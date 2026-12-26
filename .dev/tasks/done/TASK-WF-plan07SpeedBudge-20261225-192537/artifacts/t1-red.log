@@ -1,0 +1,23 @@
+.F..                                                                     [100%]
+=================================== FAILURES ===================================
+______________________ test_exceeded_budget_is_a_failure _______________________
+tests/cli/eval/test_perf_home_setup.py:285: in test_exceeded_budget_is_a_failure
+    test_home_setup_p50_p95_under_15_parallel(tmp_path)
+tests/cli/eval/test_perf_home_setup.py:259: in test_home_setup_p50_p95_under_15_parallel
+    pytest.xfail(
+E   _pytest.outcomes.XFailed: NFR-PERF1 budget exceeded on this host: p50=0.007s > -1.000s (p95=0.009s, n=15). Report at /tmp/pytest-of-coder/pytest-1509/test_exceeded_budget_is_a_fail0/perf.json.
+
+During handling of the above exception, another exception occurred:
+tests/cli/eval/test_perf_home_setup.py:289: in test_exceeded_budget_is_a_failure
+    pytest.fail(f"an exceeded budget was reported as an expected failure: {exc}")
+E   Failed: an exceeded budget was reported as an expected failure: NFR-PERF1 budget exceeded on this host: p50=0.007s > -1.000s (p95=0.009s, n=15). Report at /tmp/pytest-of-coder/pytest-1509/test_exceeded_budget_is_a_fail0/perf.json.
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1763
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_perf_home_setup.py::test_exceeded_budget_is_a_failure
+1 failed, 3 passed, 1 warning in 2.65s
+rc=1

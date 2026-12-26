@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chunk-summary/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "range",
+    "goal_signals",
+    "decisions",
+    "ruled_out",
+    "state_changes",
+    "open_items",
+    "standing_instructions",
+    "errors",
+    "uncovered"
+  ],
+  "properties": {
+    "schema": {"const": "chunk-summary/1"},
+    "source": {"enum": ["model", "facts"]},
+    "range": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "integer", "minimum": 1}
+    },
+    "goal_signals": {"type": "array", "items": {"type": "string"}},
+    "decisions": {"type": "array", "items": {"$ref": "#/$defs/why_item"}},
+    "ruled_out": {"type": "array", "items": {"$ref": "#/$defs/why_item"}},
+    "state_changes": {"type": "array", "items": {"$ref": "#/$defs/change_item"}},
+    "open_items": {"type": "array", "items": {"$ref": "#/$defs/open_item"}},
+    "standing_instructions": {"type": "array", "items": {"$ref": "#/$defs/text_item"}},
+    "errors": {"type": "array", "items": {"$ref": "#/$defs/text_item"}},
+    "uncovered": {"type": "array", "items": {"type": "string"}},
+    "quote": {"type": "string", "minLength": 12, "maxLength": 200}
+  },
+  "$defs": {
+    "ln": {"type": "integer", "minimum": 1},
+    "text_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "ln"],
+      "properties": {
+        "text": {"type": "string"},
+        "ln": {"$ref": "#/$defs/ln"}
+      }
+    },
+    "why_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "why", "ln"],
+      "properties": {
+        "text": {"type": "string"},
+        "why": {"type": "string"},
+        "ln": {"$ref": "#/$defs/ln"}
+      }
+    },
+    "change_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text", "ln"],
+      "properties": {
+        "kind": {"enum": ["file", "branch", "command", "test", "pr"]},
+        "text": {"type": "string"},
+        "ln": {"$ref": "#/$defs/ln"}
+      }
+    },
+    "open_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "ln", "unresolved_at_chunk_end"],
+      "properties": {
+        "text": {"type": "string"},
+        "ln": {"$ref": "#/$defs/ln"},
+        "unresolved_at_chunk_end": {"type": "boolean"}
+      }
+    }
+  }
+}

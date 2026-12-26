@@ -1,0 +1,33 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan01RunnerRege-20261226-151043
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 63205bd05d6ffee1b91a082f31f360603cf59f2b67a567e7747aeff88d7c2683
+status: success
+slug: TASK-WF-plan01RunnerRege-20261226-151411
+plan_path: ./TASK-WF-plan01RunnerRege-20261226-151411.md
+source_path: ./source.md
+source_origin: .dev/issues/1667/parts/01-runner-regen.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1667/.dev/reflect/rereview-plan01RunnerRege-20261226154000/REPORT.md
+unresolved:
+  - "reflect_status is the verdict of the last re-review (review 4 of 4, PASS), whose scope is changed sections plus addressed blockers (blocking stays with the changed hunks of those sections); it is not a full review of the plan"
+  - "Medium M8 of .dev/reflect/pre-plan01RunnerRege-20261226141749/REPORT.md not repaired (unreadable by medium-ids): the contract stop states are untested"
+  - "Medium M9 of the same report not repaired: max_turns is not named, the limits are untested, money is undefined on a null cost, only the time limit is recorded"
+  - "Medium M10 of the same report not repaired: run_job has no parameters for the runs folder, the base, the cache or the seed"
+  - "Medium M11 of the same report not repaired: only tracked files are hashed"
+  - "Medium M12 of the same report not repaired: the sentence that two program options are used nowhere else in the repository is false"
+  - "Medium M13 of the same report not repaired: only the lock is released in the finally block"
+  - "Medium M14 of the same report not repaired: the estimate sits exactly at the 8-hour bound and the repairs added work"
+  - "Medium M15 of the same report not repaired: the gateway address precondition is unverified"
+  - "Medium M16 of the same report not repaired: a partial cost sum is reported as the total"
+  - "Medium M17 of the same report not repaired: the live path is untested; proxy start order and log location are unstated"
+  - "Medium F2 of .dev/reflect/rereview-plan01RunnerRege-20261226151500/REPORT.md not repaired: the Constraints text files test evidence under the old package id ending 141143"
+  - "Narrowed check accepted only by the coordinator: of the four facts of the source's acceptance check 4, two are sure, the service-error record only if an error occurs, the Bash time limit variable stays open"

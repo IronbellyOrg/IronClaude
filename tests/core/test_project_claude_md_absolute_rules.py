@@ -39,7 +39,10 @@ _SECTION_SHA256 = {
     _CLAUDE_DIR_RULE: "67a2a2ea35222243b953e567858abec800b231f29501d134f93959c7473750a4",
     _DEV_TASKS_RULE: "bc9ce6b9c6a46c16827c158245a37eb5728b597c42c47fdcfa10a33b1fa0ba60",
     _PR_RULE: "981aa71fde78a6a0a364672719bdf060f617a93af1f763b3a9d54e36d472b3a7",
-    _HARDCODE_RULE: "ae94efc703eb9c6f707824bb03a757b07bbbe12b1d7a3bb2360c5094a7cc7caa",
+    # Issue 1228: one sentence added to the dual-surface paragraph (name a core doc by its
+    # home path, with no `.claude/` copy). Owner's words: "1228 - run sc:decide and decide
+    # yourself", chat, 2026-12-26 03:31 UTC; the coordinator decided yes under them.
+    _HARDCODE_RULE: "dae93112a6dac65138ee46d29bc8a656c7a92eaf3c56a5b3901a232a384ecc45",
     _WORKTREE: "b88ef1e6ef32b76a6d10b070d7d9ae23f8d20a8d90392da423745681ce3f55ee",
 }
 

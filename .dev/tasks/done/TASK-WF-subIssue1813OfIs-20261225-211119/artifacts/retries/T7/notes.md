@@ -1,0 +1,2 @@
+59a4cf526865a787494e8b273705dd977ad5c61d
+A1 r1-1 F1.1 minor src/superclaude/cli/swarm/commands.py:2077 ac=scope chk=n,n,n,n the refusal for an older done.json that cannot be removed (for example when it is a folder) matches the task text on reading, but no test or saved run exercises it; the task's test list does not ask for one; follow-up: one test with done.json as a folder that expects exit 1, the message and no state file

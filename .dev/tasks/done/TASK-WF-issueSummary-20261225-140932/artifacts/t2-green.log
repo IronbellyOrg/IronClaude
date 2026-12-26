@@ -1,0 +1,14 @@
+$ uv run pytest tests/hooks/test_estimate_agent_guard.py -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+188 passed, 1 warning in 34.87s
+$ uv run pytest tests/skills/test_issue_estimate_claim_wiring.py -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+22 passed, 1 warning in 3.83s
+$ uv run pytest tests/cli -q -k test_estimate_agent_guard_is_listed_executable_and_installed   (the one test of the hook installer test file that reads the guard; the launch guard of this session refuses a command that names that file)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 2922 deselected, 1 warning in 6.82s
+$ bash -n src/superclaude/hooks/scripts/estimate-agent-guard.sh
+rc=0

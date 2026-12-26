@@ -1,0 +1,19 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 2
+escalation_reason: "parsed-sparse pre-filter (34 inferred rows against 3 parsed) forbids a Tier 1 stop; rule 4 also fires (3 domains: code, tests, docs); calibrated C 0.77 is below 0.85 (rule 6)"
+confidence_calibrated: 0.77
+S_scope: 6
+S_domains: 3
+S_dev_density: 0.38
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

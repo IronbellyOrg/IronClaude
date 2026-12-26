@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issueSummaryRege-20261226-124603
+plan_path: ./TASK-WF-issueSummaryRege-20261226-124603.md
+source_path: ./source.md
+source_origin: .dev/issues/1930/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1930/.dev/reflect/rereview-issueSummaryRege-20261226125201/REPORT.md
+unresolved:
+  - "Extra review (5 of 4, by coordinator decision of 2026-12-26 12:42Z) FAIL, scope: changed sections plus addressed blockers. G1 resolved. Open blocker H1: for a contrived text the new pattern removes the word password in the first scan, so a made-up value that today's second scan removes stays in the cleaned text (confirmed by the worker in memory); the plan's statement that nothing removed today is kept is false for it. A fourth fix cycle ran by that decision; fix_cycles shows the tool's maximum of 3. /sc:implement refuses this package until the owner decides."
+  - "Not repaired (Medium): H2 the newline-escape example on the placeholder decision line is too broad; F3 the list of known limits is incomplete and one comparison with today's password rule is wrong; F4 a closing quote read as an opening quote removes ordinary text. Notes: F5, G2, M7."
+  - "SUPERSEDED by TASK-WF-issueSummaryVari-20261226-143157: do not run /sc:implement on this package."
+supersedes: TASK-WF-issueSummaryRege-20261226-123544
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 1}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["H1"]
+fix_cycles: 3
+reviewed_plan_sha256: 3c411d01affbd0ac8113bf5853736d4aaf6d89ee3150fc7f080180cd27e620c8
+superseded_by: TASK-WF-issueSummaryVari-20261226-143157

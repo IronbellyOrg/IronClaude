@@ -1,0 +1,18 @@
+6c6
+< slug: TASK-WF-part05Source-20261226-102847
+---
+> slug: TASK-WF-part05Source-20261226-112955
+43c43
+< - Register it twice in the user's settings with the real program: once as `proof-a` with the environment pair `SC_PROOF_VALUE=${SC_PROOF_VALUE}` given as literal text (the same form as `claude mcp add --scope user <name> -e NAME=${NAME} -- <command>`, which Task 5 would send), and once as `proof-b` with no environment pair.
+---
+> - With `SC_PROOF_VALUE=made-up-proof-value` exported (the installer also adds with the variable set), register it twice in the user's settings with the real program, passing `${SC_PROOF_VALUE}` in single quotes so that the shell does not fill it in: once as `proof-a` with the environment pair `SC_PROOF_VALUE=${SC_PROOF_VALUE}` given as literal text (the same form as `claude mcp add --scope user <name> -e NAME=${NAME} -- <command>`, which Task 5 would send), and once as `proof-b` with no environment pair.
+44a45
+> - Start each stand-in with its own name as the first argument. Before each of the two runs, delete the files `proof-a` and `proof-b` in the scratch folder. A file that does not exist after a run means that server was not started in that run.
+49c50
+< The proof succeeded only when `proof-a` wrote `made-up-proof-value` in the run with the variable set and `proof-b` was started in the run with the variable unset.
+---
+> The proof succeeded only when the stored value of `proof-a` in `config/.claude.json`, read right after that add, is exactly the text `${SC_PROOF_VALUE}`, `proof-a` wrote `made-up-proof-value` in the run with the variable set and `proof-b` was started in the run with the variable unset.
+166c167
+< - With `proof: succeeded`: `grep -n "prompt_for_api_key" src/ tests/ -r` prints nothing, and no line of `src/superclaude/cli/install_mcp.py` puts the value of a key variable into a command or an echoed line.
+---
+> - With `proof: succeeded`: `grep -rn --include='*.py' "prompt_for_api_key" src/` prints nothing (the tests may name the removed function), and no line of `src/superclaude/cli/install_mcp.py` puts the value of a key variable into a command or an echoed line.

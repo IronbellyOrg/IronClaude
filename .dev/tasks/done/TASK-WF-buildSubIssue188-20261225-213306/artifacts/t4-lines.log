@@ -1,0 +1,15 @@
+code files:
+  215 .dev/eval-workspaces/exp-subtract-first/cases.py
+  184 .dev/eval-workspaces/exp-subtract-first/run.py
+   93 .dev/eval-workspaces/exp-subtract-first/size.py
+   95 .dev/eval-workspaces/exp-subtract-first/counter.py
+    6 .dev/eval-workspaces/exp-subtract-first/conftest.py
+  593 total
+test files:
+  357 .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py
+  135 .dev/eval-workspaces/exp-subtract-first/tests/test_size.py
+  245 .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py
+  737 total
+code total: 593 lines; limit 1,300 (design line 184); 593 is below 1,300, so the stop rule of this task does not apply.
+whole folder total (code files plus test files; the folder holds no prompt or hidden-check file yet): 593 + 737 = 1330 lines.
+The whole-folder total is above 1,300: by the coordinator decision on point 6 of the plan approval (message msg_31b9b3551f7b) this number goes to the coordinator before any further part is built.

@@ -1,0 +1,23 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 2
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "The source has no labelled requirement ids (0 parsed, 66 inferred), so the parsed-sparse pre-filter forbids any Tier 1 stop; the plan also touches three domains (code, tests, docs), so rule 4 fires."
+confidence_calibrated: 0.82   # blind calibration of the T1 card (citation 0.93, coverage 0.80, grading clarity 0.80, risk 0.75, actionability 0.80); launch alias opus, the calibrator reports claude-gw-tier1a and Claude Fable 5.2; below 0.85, so rule 6 would also escalate
+calibrator_missed:   # three items the calibrator says the T1 card should have found; passed to the debate as extra points
+  - "No test or acceptance criterion covers the new warning result of configure_playwright_browser when the settings backup or write fails (tasklist:79, 86-90; src/superclaude/cli/install_user_setup.py:634)."
+  - "The source row 'a live link whose file cannot be saved first: nothing is written, reported as failed' has no test in the plan (source.md:94; tasklist:62-63, 158, 168)."
+  - "The Task 1 fixture sets only HOME and CLAUDE_CONFIG_DIR, not every path override the code reads (source.md:174; tasklist:40); low consequence."
+S_scope: 8
+S_domains: 3
+S_dev_density: 0.1667
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

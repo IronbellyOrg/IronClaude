@@ -1,0 +1,58 @@
+sha256 of the test file and of the two code files at the time of this run:
+0b90d2f0fa84a914f1d1fa5c0dd850d85cd4599b28f844de5142d66cf537234e  tests/swarm/test_inv007_empty_pool.py
+e3bc853226bcd005329eaae0e1ef89ce40d524def068669785c0210fe357761c  src/superclaude/cli/swarm/commands.py
+fa583f4e5376b77b9806a1bfdb21e10abff9306983573480f4611ca1c0c53aff  src/superclaude/cli/swarm/preflight.py
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -v -k test_run_with_an_empty_model_list tests/swarm/test_inv007_empty_pool.py
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 21 items / 15 deselected / 6 selected
+
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_ends_with_a_failed_result FAILED [ 16%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[True] FAILED [ 33%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[False] FAILED [ 50%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_names_no_file_of_an_older_job FAILED [ 66%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal[False] PASSED [ 83%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal[True] PASSED [100%]
+
+=================================== FAILURES ===================================
+_________ test_run_with_an_empty_model_list_ends_with_a_failed_result __________
+tests/swarm/test_inv007_empty_pool.py:531: in test_run_with_an_empty_model_list_ends_with_a_failed_result
+    assert payload["workers_failed"] == count
+E   assert 0 == 3
+___ test_run_with_an_empty_model_list_retires_an_older_completion_file[True] ___
+tests/swarm/test_inv007_empty_pool.py:561: in test_run_with_an_empty_model_list_retires_an_older_completion_file
+    assert _MARKER not in text
+E   AssertionError: assert 'older-job-marker' not in 'older-job-marker'
+E     
+E     'older-job-marker' is contained here:
+E       older-job-marker
+__ test_run_with_an_empty_model_list_retires_an_older_completion_file[False] ___
+tests/swarm/test_inv007_empty_pool.py:558: in test_run_with_an_empty_model_list_retires_an_older_completion_file
+    assert (out / "done.json").exists() is done
+E   AssertionError: assert True is False
+E    +  where True = exists()
+E    +    where exists = (PosixPath('/tmp/pytest-of-coder/pytest-1877/test_run_with_an_empty_model_l2/out') / 'done.json').exists
+_______ test_run_with_an_empty_model_list_names_no_file_of_an_older_job ________
+tests/swarm/test_inv007_empty_pool.py:579: in test_run_with_an_empty_model_list_names_no_file_of_an_older_job
+    assert _run_result(out)["artifacts"]["state_path"] == str(
+E   AssertionError: assert '' == '/tmp/pytest-...rm-state.json'
+E     
+E     - /tmp/pytest-of-coder/pytest-1877/test_run_with_an_empty_model_l3/out/.swarm-state.json
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_ends_with_a_failed_result
+FAILED tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[True]
+FAILED tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[False]
+FAILED tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_names_no_file_of_an_older_job
+============ 4 failed, 2 passed, 15 deselected, 1 warning in 2.08s =============
+rc=1
+note: run before the Task 7 code change. Four new tests fail: the result file written by hand counts 0 failed workers, an older done.json stays, and artifacts.state_path is empty. In the reused-folder test the two older files (manifest.json, execution-log.jsonl) are not named today either; that test fails first on the empty state_path. The two cases of test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal pass today (they pin the unchanged plain refusal and depend on the recipe check of Task 4).

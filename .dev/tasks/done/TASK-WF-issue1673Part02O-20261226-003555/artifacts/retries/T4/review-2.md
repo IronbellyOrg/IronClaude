@@ -1,0 +1,10 @@
+start=bd1d11e29e92308515ceeb21314b601354d91963 tree=37f23b781d07bf07642f02cef3e5ddddc72e8856 review=r2-1
+F1.1 resolved
+T4.AC1 met: .dev/eval-workspaces/exp-claim-preflight/collect.py:766-785, .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1042-1066
+T4.AC2 met: .dev/eval-workspaces/exp-claim-preflight/collect.py:788-801, .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1079
+T4.AC3 met: .dev/eval-workspaces/exp-claim-preflight/collect.py:804-806, .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1100
+T4.AC4 met: .dev/eval-workspaces/exp-claim-preflight/collect.py:355-360, .dev/eval-workspaces/exp-claim-preflight/collect.py:809-815, .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1118
+T4.AC5 unmet (F2.1): .dev/eval-workspaces/exp-claim-preflight/collect.py:830-854, .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1146-1206
+T4.AC6 met: .dev/eval-workspaces/exp-claim-preflight/collect.py:818-827, .dev/eval-workspaces/exp-claim-preflight/test_collect.py:1209
+T4.AC7 met: T4.AC7@./artifacts/t4-red.log:59-68, T4.AC7@./artifacts/t4-green.log:4
+F2.1 sev=blocking trigger=B4 ac=scope at=.dev/eval-workspaces/exp-claim-preflight/collect.py:850 anchor="A fault found in it is written into `./artifacts/plan-faults.md` and reported; it is not repaired." chk=n,n,n,y family=lost-after-merge-skip fix=Create `artifacts/plan-faults.md` in the task package. Record that plan.md:317 (part 8.2) says "lost" when no commit in `commits` is dated at or before T, although `commits` also holds merge commits. Record that the code instead follows the merge-commit skip (plan.md:109 and the Task 4 text). Report it, and leave plan.md unchanged. covers="A fault found in it is written into `./artifacts/plan-faults.md` and reported" first=A2 origin=fix-induced: The code now correctly returns "lost" when the only commit dated at or before T is a merge commit. The literal wording of part 8.2 of the frozen plan (plan.md:317) would call that list not lost. The earlier finding's fix asked for this to be recorded, but plan-faults.md does not exist in the package's artifacts/ folder.

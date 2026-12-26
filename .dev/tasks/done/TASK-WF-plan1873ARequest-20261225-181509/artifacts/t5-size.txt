@@ -1,0 +1,18 @@
+Every file of .dev/eval-workspaces/exp-find-then-disprove, listed once by: git ls-files --cached --others --exclude-standard -- .dev/eval-workspaces/exp-find-then-disprove
+(committed, staged, changed and untracked files; ignored files such as __pycache__ are left out)
+
+   167  .dev/eval-workspaces/exp-find-then-disprove/DESIGN.md
+    12  .dev/eval-workspaces/exp-find-then-disprove/README.md
+   481  .dev/eval-workspaces/exp-find-then-disprove/SPEC.md
+     0  .dev/eval-workspaces/exp-find-then-disprove/ftd/__init__.py
+   355  .dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+     6  .dev/eval-workspaces/exp-find-then-disprove/tests/conftest.py
+   154  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
+    64  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
+   206  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+    23  .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py
+
+total counted lines: 1468 (limit: under 1,500)
+subtotal of code and tests (the .py files): 808 (the plan's estimate was about 690)
+
+The count is taken again from the commit with git diff --numstat origin/integration...HEAD without .dev/tasks when the change is submitted, and the pull request text gives the counted lines and the task-record lines apart.

@@ -1,0 +1,2 @@
+ffffed6945049d98fcfe6892e36f32ad288738fc
+A2 r2-1 F2.1 minor src/superclaude/core/WORKER-CONTRACT.md:471 ac=scope chk=n,n,n,n first=A2 origin=new The command can refuse the approved extra round with a second new word, bad-approval (a date not written as YYYY-MM-DD, or words or a source with no visible character), which step H6 never names. The new H6 text is still true, and "only a created result allows a start" already stops a start, so nothing runs wrongly. The plan fixed the replacement sentence word for word, so the sentence was not added.

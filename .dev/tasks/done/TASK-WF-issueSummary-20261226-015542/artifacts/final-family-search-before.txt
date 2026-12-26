@@ -1,0 +1,188 @@
+src/superclaude/commands/auggie-review.md:8: [offer] uick|standard|deep] [--force] [--post-pr|--no-post-pr] [--remediation-offer|--no-remediation-offer] [--revagent opus|sonnet|haiku|fable]"
+src/superclaude/commands/auggie-review.md:55: [offer] | `--no-remediation-offer` | — | Suppress the remediation chain offer |
+src/superclaude/commands/auggie-review.md:58: [offer] alone argument token. It implies `--no-post-pr` and `--no-remediation-offer`. Behaviour is in `## Unattended mode`; without it nothing changes |
+src/superclaude/commands/auggie-review.md:126: [offer] # After report posts, user accepts the remediation offer:
+src/superclaude/commands/auggie-review.md:141: [offer] - **Person-mode flags.** `--post-pr` and `--remediation-offer` are refused before any work (contract `worker_status: failed`, the flag in `reason`).
+src/superclaude/commands/auggie-review.md:142: [offer] *Gates.** `--unattended` implies `--no-post-pr` and `--no-remediation-offer`: nothing is posted to the PR, and the coordinator posts the summary from `REVIEW.md`; the remediation chain
+src/superclaude/commands/closeout.md:79: [by hand] - Write a report file by hand.
+src/superclaude/commands/closeout.md:81: [Ask the person] - Ask the person a question.
+src/superclaude/commands/coordinator.md:14: [waits for the person] work, starts one worker per Task and reads each worker's report, then waits for the person where the plan says so. It is for a person, or for a coordinator session that a script started on the person'
+src/superclaude/commands/decide.md:57: [Ask the person] - Ask the person questions, or write a pick that is not one of the request's option ids
+src/superclaude/commands/handoff.md:25: [yourself] Do not open or read the session log yourself: follow the Activation section, which hands the log to the handoff skill and its helper program, and relay on
+src/superclaude/commands/issue.md:100: [person decides] he next round (at most 3 rounds of one issue and stage; beyond that a person decides); the claim itself runs no `adopt-create`.
+src/superclaude/commands/iteration-plan.md:4: [person approves] issue, a fresh reviewer checks the plan against live GitHub, and the person approves one brief. Nothing is written to GitHub until the approver's exact line is recorded"
+src/superclaude/commands/post-release.md:110: [plan gate] - Write source/docs/scripts before the consolidated-plan gate (the two stub output files are the one named exception), or let a read-only scanner mutate the repo.
+src/superclaude/commands/pr-submit.md:59: [plan gate] pository. The whole run (every git step, the validation commands, the plan gate and the script starts) acts on that folder. The head binding compares that folder's branch and commit with th
+src/superclaude/commands/pr-submit.md:89: [plan gate] a PR it attaches to with `--pr <N>` is made a draft first, before the plan gate. It stays a draft through every review, fix, push, reply and the CI wait, so nobody merges it by mistake. A P
+src/superclaude/commands/pr-submit.md:91: [by hand] held` with the reason and the clear command, which marks the PR ready by hand once you have checked it:
+src/superclaude/commands/reflect.md:60: [Offer] # Offer the Tier 3 remediation chain after audit (plan route: sc:workflow -> /sc:implement .dev/tasks/to-do/<slug>/<s
+src/superclaude/commands/reflect.md:107: [offer] | `--remediate` | `false` | After the audit ships, offer the Tier 3 remediation chain. Default (plan route): `sc:workflow` builds the tasklist package `.dev/tasks/to-
+src/superclaude/commands/reflect.md:137: [offer] omotion verdict (UC-2), and (if `--remediate`) the Tier 3 remediation offer (plan route).
+src/superclaude/commands/reflect.md:202: [Offer] ### Offer the remediation chain (plan route, the default)
+src/superclaude/commands/reflect.md:207: [offer] # - After REPORT.md, the Tier 3 remediation offer is surfaced (Route: plan):
+src/superclaude/commands/reflect.md:222: [offer] # - After REPORT.md, the Tier 3 remediation offer is surfaced (plan route):
+src/superclaude/commands/release-prep.md:69: [ask the owner] - Post to GitHub except through pr-submit, or ask the owner a question.
+src/superclaude/commands/release-testing.md:23: [stop for the owner] ate, so running the command again resumes an interrupted run. The one stop for the owner is the escalation after two failed fix rounds. `/sc:release-testing` is for a person or the orchestrator, nev
+src/superclaude/commands/release-testing.md:65: [ask the owner] - File every issue unassigned, and ask the owner nothing before filing.
+src/superclaude/commands/release-testing.md:74: [by hand] - Merge anything by hand, approve a pull request, bypass a rule, or push anywhere but `origin`.
+src/superclaude/commands/research.md:151: [human decision] - Recommendations (for human decision)
+src/superclaude/commands/research.md:154: [user decides] **Next Step**: After research completes, user decides next action. Use `/sc:design` for architecture or `/sc:implement` for coding.
+src/superclaude/commands/spec-panel-stoprule.md:267: [stop and say] eadable or empty, or the prior report has no `review: N of 4` header, stop and say which, and never fall back to a first review.
+src/superclaude/commands/spec-panel-stoprule.md:274: [yourself] (`stoprule.py` computes every verdict); never write a `verdict:` line yourself; run `check` last.
+src/superclaude/commands/spec-panel.md:258: [stop and say] eadable or empty, or the prior report has no `review: N of 4` header, stop and say which, and never fall back to a first review; the report header also records the SHA-256 of the candidate and
+src/superclaude/commands/swarm-wizard.md:3: [offers] he run components, proves the pipeline with a safe stub dry-run, then offers to launch the real swarm, monitor it live, and summarize the outcome in plain English. Use whenever someone w
+src/superclaude/commands/troubleshoot.md:42: [offer] uild broken" --type build --fix                          # diagnose + offer Tier 3 remediation
+src/superclaude/commands/troubleshoot.md:132: [offer] ### Default remediation offer (plan route)
+src/superclaude/commands/troubleshoot.md:136: [offer] # - Diagnosis as usual; after a success REPORT.md the Tier 3 offer names the plan route
+src/superclaude/commands/troubleshoot.md:141: [offer] ### Force deep pass + remediation offer
+src/superclaude/commands/troubleshoot.md:147: [offers] # - --fix offers the plan route: sc:workflow builds the tasklist package; /sc:reflect --mode pre runs inside it
+src/superclaude/skills/ccsession-tag/README.md:341: [yourself] nothing (exit 1). This guards the case where a session you named yourself with an
+src/superclaude/skills/ccsession-tag/README.md:572: [by hand] `ccsession --name-holder <name>` runs the same check by hand: it prints the
+src/superclaude/skills/ccsession-tag/README.md:637: [by hand] by hand in the same terminal is asked. A session whose conversation was
+src/superclaude/skills/ccsession-tag/README.md:775: [offered] the tier each person starts on, the tiers they are offered, and whether the
+src/superclaude/skills/ccsession-tag/README.md:811: [shows the owner] applies without a restart. `ccsession --models-status` shows the owner's
+src/superclaude/skills/ccsession-tag/README.md:821: [offers] The limit is advisory. It sets what ccsession offers by default, and the
+src/superclaude/skills/ccsession-tag/README.md:842: [offered] | Per Coder username, Coder role, or everyone else: start tier, tiers offered, and `+models` (see Per-user tiers above) |
+src/superclaude/skills/ccsession-tag/README.md:966: [offered] **Per model.** A model listed in `picker.one_million_context` is offered to Claude Code
+src/superclaude/skills/ccsession-tag/ccsession:1549: [offer] # A named model may be hidden from the picker; offer it there too.
+src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:1159: [by hand] # (issue #341). Run by hand with output on a terminal, it stays there so
+src/superclaude/skills/ccsession-tag/models.py:20: [offered] per Coder username or role, the start tier and the tiers that user is offered
+src/superclaude/skills/ccsession-tag/models.py:910: [offers] "CODER_WORKSPACE_OWNER_NAME",  # which tiers the shim offers
+src/superclaude/skills/ccsession-tag/retention.py:230: [yourself] 'WARNING: %s is not valid JSON; %s left unset. Add "%s": %d yourself.'
+src/superclaude/skills/ccsession-tag/session_keep.py:988: [waits for the person] printed as the preview of a deletion that waits for the person's confirmation."""
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:3: [offers] files, checks every finding against real lines, posts to the PR, and offers a remediation handoff chain"
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:44: [rerun with] Wave 1 size step): `Diff too large (<N> lines). Narrow the target, or rerun with --force.`
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:64: [offered] | `remediation_offered` | boolean | Whether the remediation chain was offered |
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:65: [offered] | `remediation_accepted` | boolean | If offered, whether the user accepted |
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:172: [rerun with] he stop message is `Diff too large (<N> lines). Narrow the target, or rerun with --force.`
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:196: [by hand] ines only and run the same block again, unchanged; no number is typed by hand.
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:446: [offer] * for the exact phrasing and command sequence used in the remediation offer.
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:468: [Offer] 3. **Offer the remediation chain** (only if `--remediation-offer` AND `findings_count.critical + findings_count.high > 0
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:471: [offer] (shared rules: `~/.claude/WORKER-CONTRACT.md`) this step is off: the offer is not made and `remediation_offered` is `false`.
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:481: [offered] **Exit criteria**: Report posted (if applicable), remediation chain offered (if applicable), output contract returned.
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:523: [offer] | User declines remediation offer | Return success; report still posted | None |
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:524: [rerun with] TOP at Wave 1 with `Diff too large (<N> lines). Narrow the target, or rerun with --force.` | None |
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:3: [offers] After the review report is posted, the skill offers the user a deterministic remediation chain. This file pins the exact phrasing, ordering, and command shapes u
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:15: [offer] ## When the offer fires
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:17: [offer] The remediation offer is presented only if **all** the following hold:
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:20: [offer] 2. `--remediation-offer` is true (the default).
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:21: [offering] 3. `findings_count.critical + findings_count.high >= 1` — no point offering remediation for a nit-only review.
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:22: [offer] 4. The user has not already declined a remediation offer in this session (avoid badgering).
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:26: [offer] Under `--unattended` the offer never fires: `--unattended` implies `--no-remediation-offer`, so condition 2 is false and `remediation_offere
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:28: [offer] ## The offer prompt (exact text)
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:100: [user chooses] - If the user chooses to refactor: record the concerns and re-run Phase B as described above, then re-run Phase C. Cap at 2 refacto
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:157: [tell the user] f an older state has no `plan_path` and was recorded at Phase D or E, tell the user before resuming that anything already executed from its retired task file is not tracked by this chain.
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/pass2-structural-audit.md:49: [human decision] | FLAG | Needs code changes or human decision | Issue described + action specified + impact estimated |
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:129: [by hand] Run `uv run superclaude eval list --json` (NEVER scrape the directory by hand — go through the loader
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:148: [offer] matcher against the suite. If it would fail, offer the empty-HOME workaround from the digest
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:154: [offer] would fail, `run` resolves as blocked with the empty-HOME workaround offer in `blocked_question`, and the workaround is not applied.
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:214: [Offer] | FR-G5 coverage gate (exit 2, run) | Offer empty-HOME workaround from digest | Re-run under `TMPHOME`/`HOME` |
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:216: [Offer] SKIPPED (e.g. `--no-pty`) | Report as skipped, NOT pass; state why | Offer the real-run (no `--no-pty`) invocation |
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:219: [offer] question in `blocked_question` (for FR-G5, the empty-HOME workaround offer).
+src/superclaude/skills/sc-cli-eval-protocol/refs/run-pipeline.md:21: [Offer] lation.home_strategy`, `timeout_sec`, and any `no_pty: skip` markers. Offer
+src/superclaude/skills/sc-cli-eval-protocol/refs/run-pipeline.md:34: [Offer] with exit 2. Offer the empty-HOME workaround from the digest:
+src/superclaude/skills/sc-cli-eval-protocol/refs/run-pipeline.md:78: [offered] real-run invocation is offered. Exit 2 is interpreted as usage/harness/FR-G5, not an eval failure.
+src/superclaude/skills/sc-closeout-protocol/LICENSE:77: [offer] use, offer to sell, sell, import, and otherwise transfer the Work,
+src/superclaude/skills/sc-closeout-protocol/LICENSE:166: [offer] the Work or Derivative Works thereof, You may choose to offer,
+src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md:14: [by hand] d automatically later | never; a drift review compares the pins below by hand |
+src/superclaude/skills/sc-closeout-protocol/SKILL.md:63: [by hand] Orca when the pull request has not merged, also when the step is run by hand; the order inside a step has exceptions, listed in full in `refs/settle.md` section 2, among them `evidence`,
+src/superclaude/skills/sc-closeout-protocol/SKILL.md:66: [yourself] -dispatch` was given: set such an item to `escalated why=not_reached` yourself (sentence in `refs/settle.md`).
+src/superclaude/skills/sc-closeout-protocol/SKILL.md:69: [by hand] t. The script calls `orca` itself; this skill never runs an Orca verb by hand.
+src/superclaude/skills/sc-closeout-protocol/SKILL.md:129: [by hand] - Write a report file by hand.
+src/superclaude/skills/sc-closeout-protocol/SKILL.md:131: [Ask the person] - Ask the person a question.
+src/superclaude/skills/sc-closeout-protocol/refs/result.md:44: [yourself] item has no note; the same holds for an item you set to `not_reached` yourself in wave 2). An item is never silent. The check reads only the `ISSUE` and `TASK` lines and ignores a `TERMINA
+src/superclaude/skills/sc-closeout-protocol/refs/result.md:77: [waits for the person] nator's run note and found no open hand-back round, no stop line that waits for the person, no order to keep the terminal or the issue and no open terminal ask; without it the terminal is kept. Then r
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:31: [offers] and closed; and the worker's row is the only row of that Dispatch and offers the release. It calls Orca's release operation once, never retries it and never parses its answer: the read-b
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:57: [person decides] e issue after the closeout's note. Closeout did not close it again. A person decides. |
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:59: [by hand] out again (it closes the issue and posts no second note), or close it by hand: `gh issue close <N> --repo <owner>/<repo> --reason completed`. |
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:62: [by hand] rchestration task-list` in the coordinator's session and set the task by hand. |
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:63: [by hand] | task | `write_failed` | Setting the task failed. Set it by hand with `orca orchestration task-update --status completed`. |
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:95: [offer] | terminal | `not_releasable` | Orca does not offer the release of this terminal now, so the terminal was kept; the `state=` value on the line says what Orca sho
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:138: [by hand] one note of what remains. The orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:146: [by hand] othing and edited nothing; the orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md:158: [owner decides] - What will count as a recorded check, for a later change the owner decides: a record that names what was checked (a health check or an installed version), where it runs, the result and
+src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md:30: [person answers] sc:closeout` result (section 3.3 of `docs/designs/sc-closeout.md`). A person answers in chat, by a dashboard response or through the coordinator relay.
+src/superclaude/skills/sc-coordinator-protocol/refs/watch.md:30: [tell the person] e asks decide delivered <ask id> --run-dir <folder> --read-back`, and tell the person in one line. Never type the line yourself.
+src/superclaude/skills/sc-coordinator-protocol/refs/watch.md:36: [person answers] patch question is sent with `--kind owner`; for a screen question the person answers the worker.
+src/superclaude/skills/sc-coordinator-protocol/refs/watch.md:50: [tell the person] o pick and no rationale, even on `escalate`. Once a run has a result, tell the person in one line that a Decide draft exists and is held back until they answer.
+src/superclaude/skills/sc-crash-recovery/SKILL.md:69: [Show the user] Show the user a one-line summary per project after bootstrap (e.g. `tracel3t: 3 .dev/releases/current, 1 stalled task packa
+src/superclaude/skills/sc-decide-protocol/SKILL.md:32: [yourself] prompt file, append the request JSON after `REQUEST:`, and answer it yourself in this session as one JSON object `{"decisions":[...]}`. Write that reply, unchanged, to a temporary file ou
+src/superclaude/skills/sc-decide-protocol/SKILL.md:39: [yourself] odel, is `unknown` and fails the check. Never read or count log lines yourself, and never write a served model into the file.
+src/superclaude/skills/sc-decide-protocol/refs/roles/judge.md:11: [ask the owner] - When you write a card: an option's `kind` is `do nothing`, `ask the owner` or `other`. A card for an open question has an option of kind `do nothing` and an option of kind `ask the ow
+src/superclaude/skills/sc-decide-protocol/refs/roles/judge.md:14: [Ask the owner] ite `an answer` or `a decision` instead. Only as the complete value: `Ask the owner` for an option's name, `The owner` for `affected` and `flips.resolver`. The fixed values are not card text an
+src/superclaude/skills/sc-decide-protocol/refs/roles/verifier.md:9: [shows the owner] the owner said or decided something is supported only when a snapshot shows the owner's own words, or a record row with evidence that the owner wrote them. An agent saying so is not enough.
+src/superclaude/skills/sc-decide-protocol/refs/stages.md:44: [yourself] yourself. Without `--agent-id` the row says `unknown`, which makes the call invalid.
+src/superclaude/skills/sc-git-protocol/SKILL.md:65: [or drop] mmand with your own Bash call, exactly as planned. Never edit, add to or drop a flag from it, and never retry a refused commit in the same run.
+src/superclaude/skills/sc-git-protocol/refs/commit.md:36: [by hand] run and may hold a commit boundary that is not settled; committing it by hand settles nothing. Name its path. Do not edit it and do not try to settle it here. The warning does not block t
+src/superclaude/skills/sc-git-protocol/refs/commit.md:65: [as advice] r kept, and any `skipped` path with its reason. After a commit print, as advice that is never run:
+src/superclaude/skills/sc-git-protocol/refs/safety.md:39: [as advice] and the local fix `git remote set-head origin <branch>`, as advice the person may run.
+src/superclaude/skills/sc-git-protocol/refs/safety.md:93: [yourself] idence. Never restore, reset, stash or delete a lock or a saved patch yourself. The pin stays until the person says to release it.
+src/superclaude/skills/sc-git-protocol/refs/status.md:25: [by hand] | unmerged paths | resolve them by hand; this command does not resolve conflicts |
+src/superclaude/skills/sc-git-protocol/refs/status.md:26: [or abort] | `operation_in_progress` | finish or abort it with git yourself; this command writes nothing while it runs |
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:5: [yourself] s `null`. Never show a null as clean, and never decide an eligibility yourself when the object says no. When the helper cannot be run, or its output is not JSON with `vcs_contract` equal t
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:30: [for the person to run] new-commits` says `git -C <path> switch -c <name>` keeps the commits (for the person to run); `submodule-diverged` says to decide by hand.
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:42: [tell the person] | `reason` | What to tell the person |
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:44: [as advice] .gitmodules` (`fetch_mismatch`). Print `git submodule sync -- <path>` as advice for the person to run. Remotes are never substituted. |
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:45: [as advice] ` checks out the index commit. Print `git restore --staged -- <path>` as advice for the person to run, or to commit the pointer first. |
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:50: [by hand] | `submodule-diverged` | the two commits have diverged; decide by hand |
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:52: [by hand] ommit-pointer`). Refuse it; the person renames the module or runs git by hand |
+src/superclaude/skills/sc-git-protocol/refs/submodule.md:98: [yourself] etch: `<time or never>`). Push it first, or run `git -C <path> fetch` yourself if it is already pushed. `/sc:git` never pushes and never fetches on its own; only `submodule update` may clo
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py:95: [owner answers] [--package <d>]`` (FR-120 to FR-126, FR-116) says which owner answers may be recorded for
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py:100: [offers] ``attempt``, ``quiescent`` and ``quiescence``. ``status`` ``ok`` offers at least ``abandon``;
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py:101: [offered] when ``adopt`` is not offered ``reason`` is ``adopt-not-descendant`` or ``adopt-unverifiable``
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py:102: [offers] (``detail`` says why). ``status`` ``refused`` offers nothing: ``unknown-boundary``,
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py:585: [owner answers] """Say which owner answers hold for the boundary ``key`` selects (``vcs_plan.resolve_check``).
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py:733: [owner answers] "resolve-check", help="which owner answers hold for an unsettled boundary"
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:71: [owner answers] prefix and says which owner answers may be recorded: ``abandon`` always, ``adopt`` only when
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2313: [owner decides] history or incomplete proof: the owner decides, FR-120), ``interrupted`` (a status above
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2502: [tells the person] y hook process (see ``_live_git_processes``); the protocol text still tells the person
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2904: [owner answers] # The owner answers ``abandon`` or ``adopt`` for a boundary that cannot be settled by the
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2905: [offer] This reads what the history shows so the executor can disclose it and offer
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:3025: [offered] tus`` ``ok``: the key names one unsettled boundary and ``abandon`` is offered; when
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:3029: [offers] needs none of that, so it is never withdrawn. ``status`` ``refused`` offers nothing:
+src/superclaude/skills/sc-graph-protocol/SKILL.md:77: [offered] ed, `refused_reason: already_initialized` (rebuilding an index is not offered) |
+src/superclaude/skills/sc-handoff-protocol/SKILL.md:25: [yourself] print the shell error as it came and stop. Never write a result line yourself.
+src/superclaude/skills/sc-handoff-protocol/SKILL.md:89: [offered] When every seat, and every offered retry, has had its `accept` call:
+src/superclaude/skills/sc-implement-protocol/refs/commit-step.md:11: [by hand] IT-REFUSED reason=sidecar-corrupt`: never repaired, a person fixes it by hand (like `E-LEDGER-CORRUPT`). Never append after an unterminated tail. Six line forms, one regex each (the same
+src/superclaude/skills/sc-implement-protocol/refs/commit-step.md:93: [offered] typed after that STOP in the same conversation, and it must state an offered choice, `abandon` or `adopt`.
+src/superclaude/skills/sc-implement-protocol/refs/retry.md:232: [by hand] itlink sha; the remedy is to check out that sha inside the submodule, by hand, after the revert.
+src/superclaude/skills/sc-implement-protocol/refs/unattended.md:135: [offer] protocol says. Record the result in `--followups-json`. Make no issue offer.
+src/superclaude/skills/sc-implement-protocol/refs/unattended.md:160: [offer] - Every question, offer and wait that the protocol prints for a person, as sections 5 and 6 say.
+src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:399: [owner decides] f"'{ESCALATION_HEADING}' of {report}; the owner decides, run no fifth review."
+src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:470: [offers] # Halts that no Ruling can accept (refs/retry.md): the question offers fix or resume only.
+src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:702: [offers] halt a Ruling cannot accept; every other blocked question offers the Ruling."""
+src/superclaude/skills/sc-init-lite-protocol/SKILL.md:32: [by hand] surfaces so an operator can see what loads into context and decide — by hand — what to slim down. The skill never rewrites existing context inputs; its only writes are a generated report
+src/superclaude/skills/sc-issue-protocol/SKILL.md:41: [plan gate] d` as `REQ-<issue><ddd>` bullets; claim Wave 5 feature chains and the plan gate carry and cite them (bug plans do not yet) |
+src/superclaude/skills/sc-issue-protocol/SKILL.md:172: [person decides] he next round (at most 3 rounds of one issue and stage; beyond that a person decides); the claim itself runs no `adopt-create`.
+src/superclaude/skills/sc-issue-protocol/SKILL.md:208: [by hand] from `refs/claim.md` (`W-FIRST-TAB-LEFT`: close the plain tab in Orca by hand) |
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:27: [yourself] Spawn `issue-worker-t3` before doing any lookup yourself, with the job "claim lookup", `<R>`, `<N>`, `<B>` and `<D>`. The worker:
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:107: [to decide] forbid interacting with (this text names no project and makes no call to decide it), for `<R>` itself, for an owner or repo named `.` or `..`, and for a name that fails the character check.
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:131: [by hand] only this model-run check), a typed `--stage`, a launch prompt edited by hand to hold a `Stage:` line (the check treats that line as proof that `--stage` was typed), a summary edited by h
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:139: [by hand] --to settled` (ids from `handoff-show`), then re-runs the same claim by hand; for every Status except Implement the watcher does not re-dispatch a claimed issue, because only an approver
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:160: [person decides] he next round (at most 3 rounds of one issue and stage; beyond that a person decides); the claim itself runs no `adopt-create`.
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:180: [by hand] | `W-WORKTREE-COPY-FAILED` | copy the named files by hand |
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:181: [by hand] -WORKER-SETTINGS-FAILED` | fix or remove the file named in the detail by hand, then restart that worker |
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:182: [by hand] | `W-FIRST-TAB-LEFT` | close the plain tab in Orca by hand |
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:202: [by hand] red manual path. The claim does not run it; a person may still run it by hand, and it writes `<D>/launch-result.json` (the legacy file, with the JSON of a `launched` or a `failed` result)
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:206: [by hand] l launch; the hand command is printed for reference (an agent started by hand is not governed by the hook) |
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:222: [by hand] l start this agent; run the `launch` subcommand of `orca_worktree.py` by hand (`launch --number <N> --source <D> --level <L>`, only for level `worktree` or `full`; never pass `--submit` b
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:225: [by hand] agent may start, and the output carries no instruction to launch one by hand.
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:226: [by hand] ids from `handoff-show`), and say that the same claim is then re-run by hand.
+src/superclaude/skills/sc-issue-protocol/refs/labels.md:84: [by hand] A maintainer may run these by hand, once, to add the two mode labels to a repo. The skill never runs them. Replace `<owner/repo>` with the targe
+src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1722: [re-run with] # a late re-run with other inputs cannot change the summary while the record stays
+src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:68: [owner confirms] # --- the owner confirms these before the switch-on --------------------------------
+src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:95: [owner confirms] # --- end of what the owner confirms ----------------------------------------------
+src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:251: [by hand] "W-FIRST-TAB-LEFT",  # cosmetic: an empty tab to close by hand, so it ranks last
+src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2265: [by hand] "  # an agent started by hand is not governed by the launch-level hook; "
+src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2294: [by hand] f"to {source / RECORD_NAME} by hand"
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:16: [by hand] kill tool in this session. Never read a command file and carry it out by hand, and never run a step inside a subagent. The one shell step you may run is the criteria `append` of a design
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:32: [yourself] inator reads `stage.md` to move the Project Status; you never move it yourself.
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:35: [human approves] (the number after `after step` is the last step you may run before a human approves). If the line reads `Plan boundary: before step 1`, there is nothing to run yet. Do not run `/sc:implement`,
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:39: [yourself] Implement rule. For the stage `implement`, you run no implement step yourself (the launch guard would refuse it); the `implement` block below says what to do instead.
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:42: [yourself] es not apply. Leave all changes in the working tree and stage nothing yourself; the commands you run may stage `.dev/tasks/`. Make no commit, push no branch and open no pull request, by an
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:73: [yourself] Stage: implement. You run no implement step yourself at this level. Run the tasklist locator of `next-steps.md`. When it finds none or several tasklists, write `.
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:82: [by hand] . It leaves a remediation tasklist package; never apply a code change by hand.
+src/superclaude/skills/sc-issue-protocol/templates/precedent.md:1: [by hand] <!-- stub: written by scripts/precedent_lookup.py find, never by hand; every key stays, none is added; a value holds only numbers, closed words and safe repository paths, never a
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md:3: [for the user to run] lug>/<slug>.md`, a managed `TASK-WF-*` package) through `sc:workflow` for the user to run with `/sc:implement`. There is one route: the older MDTM route for `--depth deep` was removed in 6.1.0.
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md:62: [for the owner to run] ission to commit, push or open a pull request, and nothing is printed for the owner to run in its place. Read back only `status` and `report_path` from its result block. `success` or `partial` means i
+files 442 hits 285 without ledger row 187

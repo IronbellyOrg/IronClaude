@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan02WriteGuard-20261225-070429
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 2dcc883f0c5d2c98da22b8fc6270e8794cbf56cbb96b907075b9a782e426de88
+status: success
+slug: TASK-WF-plan02WriteGuard-20261225-070922
+plan_path: ./TASK-WF-plan02WriteGuard-20261225-070922.md
+source_path: ./source.md
+source_origin: .dev/issues/1763/sub-issues/02-write-guard.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review PASS; scope: changed lines plus prior blockers, not a full review of the plan
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/reflect/finalreview-plan02WriteGuard-20261225/REPORT.md
+unresolved: []

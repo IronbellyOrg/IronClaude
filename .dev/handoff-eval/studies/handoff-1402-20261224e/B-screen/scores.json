@@ -1,0 +1,224 @@
+{
+  "schema": "handoff-scores/1",
+  "freeze_root": "e24a2847d64a7f673acad1f6a9cd7a69f73a79cb5a0bb9affe28e92ee0ac900a",
+  "case_ids": [
+    "s01",
+    "s02"
+  ],
+  "noise_range": null,
+  "served_as": [
+    [
+      "grok-4.7",
+      "grok-4.7-build"
+    ]
+  ],
+  "unservable_models": [],
+  "arms": {
+    "B-claude-haiku-5-5": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 2,
+      "invalid_calls": 0,
+      "kfr_mean": 0.9803921568627451,
+      "kfr_ci": [
+        0.9803921568627451,
+        0.9803921568627451
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.34238022395464934,
+        1.0
+      ],
+      "p90_seconds": {
+        "chair": 43.99
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-gpt-6-1-sol": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 2,
+      "invalid_calls": 0,
+      "kfr_mean": 1.0,
+      "kfr_ci": [
+        1.0,
+        1.0
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.34238022395464934,
+        1.0
+      ],
+      "p90_seconds": {
+        "chair": 52.562
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-gpt-6-luna": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 2,
+      "invalid_calls": 0,
+      "kfr_mean": 0.892156862745098,
+      "kfr_ci": [
+        0.8823529411764706,
+        0.9019607843137255
+      ],
+      "gate_failures": {
+        "G4": 1
+      },
+      "gate_free_ci": [
+        0.09453120463920084,
+        0.9054687953607992
+      ],
+      "p90_seconds": {
+        "chair": 32.543
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-grok-4-7": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 4,
+      "invalid_calls": 0,
+      "kfr_mean": 0.0,
+      "kfr_ci": [
+        0.0,
+        0.0
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.34238022395464934,
+        1.0
+      ],
+      "p90_seconds": {
+        "chair": 366.239
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-muse-ember-1-1": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 2,
+      "invalid_calls": 0,
+      "kfr_mean": 1.0,
+      "kfr_ci": [
+        1.0,
+        1.0
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.34238022395464934,
+        1.0
+      ],
+      "p90_seconds": {
+        "chair": 18.667
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-muse-spark-1-3": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 3,
+      "invalid_calls": 0,
+      "kfr_mean": 1.0,
+      "kfr_ci": [
+        1.0,
+        1.0
+      ],
+      "gate_failures": {
+        "G4": 1
+      },
+      "gate_free_ci": [
+        0.09453120463920084,
+        0.9054687953607992
+      ],
+      "p90_seconds": {
+        "chair": 154.941
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-muse-wonder-1-0": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 2,
+      "invalid_calls": 0,
+      "kfr_mean": 1.0,
+      "kfr_ci": [
+        1.0,
+        1.0
+      ],
+      "gate_failures": {
+        "G4": 2
+      },
+      "gate_free_ci": [
+        0.0,
+        0.6576197760453506
+      ],
+      "p90_seconds": {
+        "chair": 15.212
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-qwen4-max": {
+      "label": "screen",
+      "failed": [],
+      "runs": 2,
+      "invalid_runs": 0,
+      "calls": 2,
+      "invalid_calls": 0,
+      "kfr_mean": 1.0,
+      "kfr_ci": [
+        1.0,
+        1.0
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.34238022395464934,
+        1.0
+      ],
+      "p90_seconds": {
+        "chair": 63.85
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    }
+  }
+}

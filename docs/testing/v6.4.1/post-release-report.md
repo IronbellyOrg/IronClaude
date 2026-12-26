@@ -43,7 +43,7 @@ Delta capabilities since `v6.4.0`. The full 113-row matrix, with every earlier r
 | Capability | User doc (A) | Tech doc (B) | Install (C) |
 |---|---|---|---|
 | `superclaude coordinator-standing` (new, 21st group) | ✅ created: `cli-groups.md` section and row, `README.md` | ✅ `coordinator-standing-interface.md` (in the delta); index entries added | ✅ listed by `--help`, answers `--help` |
-| `/sc:handoff` (new, temporary v0) | ✅ created: `commands.md` row and section | n-a (prompt command) | ✅ 0 before the upgrade from 6.4.0, 1 after |
+| `/sc:handoff` (new, first version) | ✅ created: `commands.md` row and section | n-a (prompt command) | ✅ 0 before the upgrade from 6.4.0, 1 after |
 | `superclaude asks` (`install-net` removed, `retire-net`) | ⚠️→✅ updated: `cli-groups.md`, `upgrading.md` | ✅ `orchestration-cli-internals.md`, `sweep-engine.md` (in the delta) | ✅ |
 | `/sc:release-prep` (nine legs, stop codes) | ⚠️→✅ `commands.md` | ✅ `release-pipeline.md` (in the delta) | n-a |
 | `/sc:release`, `/sc:release-testing` (status words, `DECISION NEEDED:`) | ⚠️→✅ `commands.md` | ✅ `release-pipeline.md` | n-a |

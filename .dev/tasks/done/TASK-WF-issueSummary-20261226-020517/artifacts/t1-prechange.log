@@ -1,0 +1,381 @@
+........................................................................ [ 52%]
+.........FFFFFFF.FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..F....         [100%]
+=================================== FAILURES ===================================
+__________ test_section_states_each_rule[release-prep-<date>-<time>] ___________
+tests/core/test_how_we_work_worktree_policy.py:264: in test_section_states_each_rule
+    assert phrase not in _missing_phrases(section)
+E   assert 'release-prep-<date>-<time>' not in ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...]
+E    +  where ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...] = _missing_phrases("## Worktrees and branches\n\nA worktree is a second checkout on its own branch. Orca creates every worktree, with an ... `--apply` (the coordinator may, after the person's yes), and checks that comment first, because cleanup reads none.\n")
+______________ test_section_states_each_rule[post-release-vX.Y.Z] ______________
+tests/core/test_how_we_work_worktree_policy.py:264: in test_section_states_each_rule
+    assert phrase not in _missing_phrases(section)
+E   assert 'post-release-vX.Y.Z' not in ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...]
+E    +  where ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...] = _missing_phrases("## Worktrees and branches\n\nA worktree is a second checkout on its own branch. Orca creates every worktree, with an ... `--apply` (the coordinator may, after the person's yes), and checks that comment first, because cleanup reads none.\n")
+________________ test_section_states_each_rule[promote-<sha7>] _________________
+tests/core/test_how_we_work_worktree_policy.py:264: in test_section_states_each_rule
+    assert phrase not in _missing_phrases(section)
+E   assert 'promote-<sha7>' not in ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...]
+E    +  where ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...] = _missing_phrases("## Worktrees and branches\n\nA worktree is a second checkout on its own branch. Orca creates every worktree, with an ... `--apply` (the coordinator may, after the person's yes), and checks that comment first, because cleanup reads none.\n")
+________________ test_section_states_each_rule[auto/upstream/] _________________
+tests/core/test_how_we_work_worktree_policy.py:264: in test_section_states_each_rule
+    assert phrase not in _missing_phrases(section)
+E   assert 'auto/upstream/' not in ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...]
+E    +  where ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...] = _missing_phrases("## Worktrees and branches\n\nA worktree is a second checkout on its own branch. Orca creates every worktree, with an ... `--apply` (the coordinator may, after the person's yes), and checks that comment first, because cleanup reads none.\n")
+________________ test_section_states_each_rule[<login>/<words>] ________________
+tests/core/test_how_we_work_worktree_policy.py:264: in test_section_states_each_rule
+    assert phrase not in _missing_phrases(section)
+E   assert '<login>/<words>' not in ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...]
+E    +  where ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...] = _missing_phrases("## Worktrees and branches\n\nA worktree is a second checkout on its own branch. Orca creates every worktree, with an ... `--apply` (the coordinator may, after the person's yes), and checks that comment first, because cleanup reads none.\n")
+_____________ test_section_states_each_rule[own rule comes first] ______________
+tests/core/test_how_we_work_worktree_policy.py:264: in test_section_states_each_rule
+    assert phrase not in _missing_phrases(section)
+E   assert 'own rule comes first' not in ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...]
+E    +  where ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...] = _missing_phrases("## Worktrees and branches\n\nA worktree is a second checkout on its own branch. Orca creates every worktree, with an ... `--apply` (the coordinator may, after the person's yes), and checks that comment first, because cleanup reads none.\n")
+_________________ test_section_states_each_rule[never refused] _________________
+tests/core/test_how_we_work_worktree_policy.py:264: in test_section_states_each_rule
+    assert phrase not in _missing_phrases(section)
+E   assert 'never refused' not in ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...]
+E    +  where ['release-prep-<date>-<time>', 'post-release-vX.Y.Z', 'promote-<sha7>', 'auto/upstream/', '<login>/<words>', 'own rule comes first', ...] = _missing_phrases("## Worktrees and branches\n\nA worktree is a second checkout on its own branch. Orca creates every worktree, with an ... `--apply` (the coordinator may, after the person's yes), and checks that comment first, because cleanup reads none.\n")
+______________ test_deletion_is_detected[new worktree and branch] ______________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+______________ test_deletion_is_detected[One writer per worktree] ______________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+______ test_deletion_is_detected[original worktree while it still exists] ______
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_____________________ test_deletion_is_detected[--ff-only] _____________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+___________________ test_deletion_is_detected[stop and ask] ____________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_________________ test_deletion_is_detected[/sc:issue --claim] _________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_______________ test_deletion_is_detected[at most 24 characters] _______________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_____________________ test_deletion_is_detected[no spaces] _____________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+______________ test_deletion_is_detected[no run of 2 to 4 digits] ______________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+__________________ test_deletion_is_detected[Lessons comment] __________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_________________ test_deletion_is_detected[pins the worktree] _________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_____________ test_deletion_is_detected[checks that comment first] _____________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_____________________ test_deletion_is_detected[is exempt] _____________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+____________ test_deletion_is_detected[handoff of unfinished work] _____________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+______________ test_deletion_is_detected[at its default location] ______________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_____________ test_deletion_is_detected[Supervised workers follow] _____________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_________ test_deletion_is_detected[same repository, issue and branch] _________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+________________ test_deletion_is_detected[no other live agent] ________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+______________ test_deletion_is_detected[no uncommitted changes] _______________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+________________ test_deletion_is_detected[the PR that counts] _________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+___________ test_deletion_is_detected[the watcher claims by itself] ____________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+________ test_deletion_is_detected[after the first session has stopped] ________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_ test_deletion_is_detected[Neither refuses an issue that already has a worktree] _
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+____ test_deletion_is_detected[iteration start check asks the owner first] _____
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_______ test_deletion_is_detected[skips only the already-claimed check] ________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_______ test_deletion_is_detected[match on repository, issue and branch] _______
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+________________ test_deletion_is_detected[drop them and keep] _________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_________________ test_deletion_is_detected[never stop on it] __________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_________________ test_deletion_is_detected[is left out: use] __________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_______________ test_deletion_is_detected[keeps the launcher's] ________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_________________ test_deletion_is_detected[own `.dev/` notes] _________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_____________________ test_deletion_is_detected[issue 881] _____________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+____ test_deletion_is_detected[the coordinator may, after the person's yes] ____
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+____________ test_deletion_is_detected[release-prep-<date>-<time>] _____________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+________________ test_deletion_is_detected[post-release-vX.Y.Z] ________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+__________________ test_deletion_is_detected[promote-<sha7>] ___________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+__________________ test_deletion_is_detected[auto/upstream/] ___________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+__________________ test_deletion_is_detected[<login>/<words>] __________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_______________ test_deletion_is_detected[own rule comes first] ________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+___________________ test_deletion_is_detected[never refused] ___________________
+tests/core/test_how_we_work_worktree_policy.py:278: in test_deletion_is_detected
+    assert _missing_phrases(section) == []
+E   AssertionError: assert ['release-pre...s first', ...] == []
+E     
+E     Left contains 7 more items, first extra item: 'release-prep-<date>-<time>'
+E     Use -v to get more diff
+_________________ test_instruction_files_agree_with_the_guide __________________
+tests/core/test_how_we_work_worktree_policy.py:387: in test_instruction_files_agree_with_the_guide
+    assert agreement_errors(_read_repo) == []
+E   assert ["docs/develo...ORK.md'", ...] == []
+E     
+E     Left contains 34 more items, first extra item: "docs/developer-guide/contributing-code.md: does not name 'Worktrees and branches'"
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1418/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1418/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1418
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_section_states_each_rule[release-prep-<date>-<time>]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_section_states_each_rule[post-release-vX.Y.Z]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_section_states_each_rule[promote-<sha7>]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_section_states_each_rule[auto/upstream/]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_section_states_each_rule[<login>/<words>]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_section_states_each_rule[own rule comes first]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_section_states_each_rule[never refused]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[new worktree and branch]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[One writer per worktree]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[original worktree while it still exists]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[--ff-only]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[stop and ask]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[/sc:issue --claim]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[at most 24 characters]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[no spaces]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[no run of 2 to 4 digits]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[Lessons comment]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[pins the worktree]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[checks that comment first]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[is exempt]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[handoff of unfinished work]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[at its default location]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[Supervised workers follow]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[same repository, issue and branch]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[no other live agent]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[no uncommitted changes]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[the PR that counts]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[the watcher claims by itself]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[after the first session has stopped]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[Neither refuses an issue that already has a worktree]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[iteration start check asks the owner first]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[skips only the already-claimed check]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[match on repository, issue and branch]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[drop them and keep]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[never stop on it]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[is left out: use]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[keeps the launcher's]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[own `.dev/` notes]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[issue 881]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[the coordinator may, after the person's yes]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[release-prep-<date>-<time>]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[post-release-vX.Y.Z]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[promote-<sha7>]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[auto/upstream/]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[<login>/<words>]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[own rule comes first]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_deletion_is_detected[never refused]
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_instruction_files_agree_with_the_guide
+48 failed, 88 passed, 1 warning in 1.01s

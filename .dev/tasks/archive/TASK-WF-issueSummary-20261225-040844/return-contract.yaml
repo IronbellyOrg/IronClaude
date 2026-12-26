@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261225-040844
+plan_path: ./TASK-WF-issueSummary-20261225-040844.md
+source_path: ./source.md
+source_origin: .dev/issues/1264/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1264/.dev/reflect/rereview-issue1264-final/review-final.md
+unresolved:
+  - "Final review PASS with 2 Medium follow-up candidates (Q-01, Q-02) and 3 Notes, not repaired: the one Medium pass is used."
+  - "Three owner decisions (Escape, person-started sessions, who sends) are unanswered; Tasks 5 to 9 are gated on them."
+  - "SUPERSEDED by TASK-WF-planInput2-20261225-063203: do not run /sc:implement on this package."
+supersedes: TASK-WF-issueSummary-20261225-040253
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 8, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 976f6bfd5e179081de424f2e854f3335512fd75f91762fdbad2f8ce6cd7e60d1
+superseded_by: TASK-WF-planInput2-20261225-063203

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan07SpeedBudge-20261225-191239
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 0}
+medium_pass: used
+fix_cycles: 0
+reviewed_plan_sha256: 3a4157174c09defb00d7ce6f8de44727f4e8ae6784b931f0fcef4020de16b13a
+status: success
+slug: TASK-WF-plan07SpeedBudge-20261225-192537
+plan_path: ./TASK-WF-plan07SpeedBudge-20261225-192537.md
+source_path: ./source.md
+source_origin: .dev/issues/1763/sub-issues/07-speed-budget-and-test-move.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # first review PASS with 1 Medium and 0 Notes (Tier 1, --depth quick); status partial because 2 of 117 reviewer citations were dropped, neither carries a finding; Medium repaired in one pass; final review PASS, no findings (.dev/reflect/final-plan07SpeedBudge-20261225/final-review.md)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/reflect/pre-plan07SpeedBudge-20261225191616/REPORT.md
+unresolved: []

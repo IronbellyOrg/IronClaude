@@ -3,7 +3,8 @@
 #
 # Declared in the frontmatter of the agent file, so Claude Code runs it only while
 # that subagent runs. It keeps the agent to its two input files, the code of the
-# repository it runs in, and one output file (requirements FR-42, FR-43).
+# repository it runs in, and one output file (requirements FR-42, FR-43), which it
+# may write and, with the Read tool only, read back (issue 1796).
 #
 # Decision contract (same as block-bare-python.sh):
 #   allow -> exit 0; block -> one line on stderr naming the rule + exit 2; never exit 1.
@@ -22,6 +23,10 @@
 # Allowlist (no wildcard; every path is resolved with `realpath -m`, so a symlink
 # that points out of the allowlist is refused):
 #   - the run's `input` file and the `definitions` file, exactly;
+#   - the run's `output` file, exactly, for the Read tool only (not Grep, not Glob):
+#     the read-before-overwrite check (freshness-pre-edit.sh) refuses a second Write of
+#     a file the session has not Read, so an agent that wrote a placeholder first must
+#     be able to Read that one file to replace it (issue 1796);
 #   - every path under the pointer's `root`, except `<root>/.dev/`, `<root>/.claude/`
 #     and `<root>/.git/`. The root folder itself is refused for Read, Grep and Glob:
 #     a search over it would walk `.dev/` and `.claude/`; name a folder under it.
@@ -411,6 +416,21 @@ esac
 check_path "$RAW"
 # RESOLVED has every link of the path followed. The allowlist decision is made on it only.
 if [ "$RESOLVED" = "$R_INPUT" ] || [ "$RESOLVED" = "$R_DEFS" ]; then
+    allow
+fi
+# The run's own output file, for the Read tool only (issue 1796): the agent needs that
+# Read to pass the read-before-overwrite check. Grep and Glob on it stay refused below.
+# Only while the pointer's output path with no link followed (`realpath -ms`) equals the
+# link-followed one, the file lies in the folder of the input file, and the file has one
+# name only (hard-link count 1, GNU `stat -c %h`): otherwise the Read would open a
+# link's target or a second name of .claude/settings.json. A linked output path, a
+# missing file and a failing stat are judged by the allowlist below.
+L_OUTPUT="$P_OUTPUT"
+case "$L_OUTPUT" in /*) ;; *) L_OUTPUT="$CWD/$L_OUTPUT" ;; esac
+L_OUTPUT="$(realpath -ms -- "$L_OUTPUT" 2>/dev/null)"
+if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ] && [ "$L_OUTPUT" = "$R_OUTPUT" ] &&
+    [ "$(dirname -- "$RESOLVED")" = "$(dirname -- "$R_INPUT")" ] &&
+    [ "$(stat -c %h -- "$RESOLVED" 2>/dev/null)" = 1 ]; then
     allow
 fi
 if [ "$RESOLVED" = "$R_ROOT" ]; then

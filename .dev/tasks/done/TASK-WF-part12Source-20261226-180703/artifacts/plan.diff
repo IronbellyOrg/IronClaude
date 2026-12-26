@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part12Source-20261226-180016
++slug: TASK-WF-part12Source-20261226-180703
+ version: "1"
+ priority: High
+ created_date: "2026-12-26"
+@@ -34,7 +34,7 @@
+ 
+ - the first word of a stdio command (the program) stays when it equals the first word of the new registration, or when it is made only of letters, digits, `_`, `.` and `-` and is at most 20 characters long;
+ - any other word stays when the new registration holds the same word;
+-- a word stays when it differs from a word of the new registration only in the version after the last `@`, and that version starts with a digit, is made only of letters, digits, `.`, `+` and `-` and is at most 20 characters long (so `npx -y tavily-mcp@0.2.19` stays readable when the new registration holds `tavily-mcp@0.2.22`);
++- a word stays when its package name equals the package name of a word of the new registration, and it has no version, or its version is `latest`, or its version starts with a digit, is made only of letters, digits, `.`, `+` and `-` and is at most 20 characters long; the version is the text after the last `@` that is not the first character of the word, and the package name is the word without that `@` and version (so `tavily-mcp`, `tavily-mcp@latest` and `tavily-mcp@0.2.19` stay readable when the new registration holds `tavily-mcp@0.2.22`, and `@upstash/context7-mcp@latest` stays readable when it holds `@upstash/context7-mcp`);
+ - a word that is exactly a reference `${NAME}`, alone or after `=` (for example `--api-key=${NAME}`), stays when NAME is made only of letters, digits and `_` and any text before the `=` only of letters, digits, `_` and `-`;
+ - for an http registration the address stays when it equals the address of the new registration, otherwise only its scheme, host and port stay; every header keeps its name, and its value stays only when it equals the value in the new registration or is a `${NAME}` reference, alone or after `Bearer `;
+ - known limit, which the helper's docstring states: a key of at most 20 characters typed in place of the program name, or in place of the version of a package the installer knows, is still shown.
+@@ -45,6 +45,7 @@
+ 
+ Acceptance criteria:
+ - A new test gives an older stdio entry of a keyed server (variable set to a made-up value) whose arguments hold a made-up 40-character value after a key-like name, in both the `NAME=value` form and the flag-then-value form, and a second made-up 40-character value as a plain argument with no name in front of it; the older entry holds the package of the installer's table with another version. The output of a real run and of a dry run contains neither made-up value, and both contain the program name and the package with its version of the older entry. The test fails on the code before the change.
++- A new test gives an older `tavily` entry `-y tavily-mcp@latest` followed by a made-up 40-character plain argument, and another with `-y tavily-mcp` followed by the same value; the older command is printed as `npx -y tavily-mcp@latest ***` and `npx -y tavily-mcp ***`. The test fails on the code before the change.
+ - A new test gives an older http entry (the `litellm` server) whose header holds a made-up 40-character value; the output of a real run and of a dry run does not contain the value and does contain the address and the header name. The test fails on the code before the change.
+ - A test shows that an older entry holding a `${NAME}` reference has that reference printed unchanged.
+ - The existing tests of `tests/cli/test_mcp_honest_results.py`, `tests/cli/test_install_mcp_cli.py` and `tests/cli/test_install_mcp_registry.py` pass, which shows that an up-to-date registration is still reported as up to date and a changed one is still replaced.

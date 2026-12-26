@@ -1,0 +1,5 @@
+59fe237dcfac9fe04896733ab99b8137f0917570
+A1 r1-1 F1.2 minor .dev/eval-workspaces/exp-cost-recording/tests/test_totals_calls.py:225 ac=T4.AC10 n,n,n,n The marker test puts the marker in the folder name of the write target and blanks record_path before the check, so that one returned value is not checked; the code is right, because a folder name is not message text.
+A1 r1-1 F1.3 note .dev/eval-workspaces/exp-cost-recording/expcost/sessions.py:226 ac=scope n,n,n,n One shell command that writes to two task records gives every record line to the first target; this follows the plan rule (every match in the command text).
+A1 r1-1 F1.4 note .dev/eval-workspaces/exp-cost-recording/expcost/sessions.py:175 ac=T4.AC9 n,n,n,n A client started by its full path is not detected, and a search command that names claude with a -p option is marked; both follow the plan wording.
+A2 r2-1 F2.1 minor .dev/eval-workspaces/exp-cost-recording/tests/test_totals_calls.py:225 ac=T4.AC10 n,n,n,n Same observation as F1.2: the marker test leaves record_path unchecked.

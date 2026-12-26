@@ -1,0 +1,4 @@
+ccba5a81e2fc932fa40c9007f8ddf827f978a0a9
+reviewed=none ref=none
+F2.3 sev=blocking trigger=B4 ac=scope at=src/superclaude/hooks/scripts/launch-job-identity.sh:86 anchor="No change may make a guard refuse less." chk=n,n,n,y family=inherited-env fix=add `set +a` inside the hook branch before `launch_hook_read` (line 86) covers="No change may make a guard refuse less" first=A1 origin=unknown: if the hook inherits `SHELLOPTS=allexport` (a shell setting that passes every variable on to child programs), `launch_hook_last` (lines 70 and 77) holds the input and gets passed on too. Starting the program at line 624 then fails with "Argument list too long" (exit 126) once the input is over about 128 KiB. Claude Code lets the command run after that exit code. The old script reached Python, which refuses an oversized event for a recorded session with exit 2 (lines 503-504).
+applied tree=none

@@ -1,0 +1,51 @@
+diff --git a/docs/user-guide/cli-groups.md b/docs/user-guide/cli-groups.md
+index 3366ee23e..ba39b9cb3 100644
+--- a/docs/user-guide/cli-groups.md
++++ b/docs/user-guide/cli-groups.md
+@@ -26,7 +26,7 @@ The Audience column has two values. **User** means you type it in an ordinary se
+ | `issue-pipeline` | Operator only | Approval core for a coordinator-started plan-writing worker. | [below](#superclaude-issue-pipeline-and-superclaude-review) |
+ | `review` | Operator only (called by review skills) | Deterministic helpers for document review loops. | [below](#superclaude-issue-pipeline-and-superclaude-review), [review panel](../reference/review-panel-live7.md) |
+ | `estimate` (new since 6.1.0) | Operator only | Build and read the evidence behind the claim estimate. | [below](#superclaude-estimate) |
+-| `coordinator-standing` (new in 6.4.1) | Operator only | Decide which coordinator session is the standing one after a restart (`decide`, `begin-create`, `record`, `clear`, `owned`). | [below](#superclaude-coordinator-standing), [interface page](../developer-guide/coordinator-standing-interface.md) |
++| `coordinator-standing` (new in 6.4.1) | Operator only | Decide which coordinator session is the standing one after a restart (`decide`, `begin-create`, `record`, `clear`, `owned`), and report or move forward the Coordinator checkout's branch (`branch-status`, `branch-update`). | [below](#superclaude-coordinator-standing), [interface page](../developer-guide/coordinator-standing-interface.md) |
+ 
+ The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `sprint` were removed in 6.0.0. `superclaude <group>` now answers "No such command"; see the [6.0.0 release notes](../releases/v6.0.0.md#command-line-groups-and-their-flags) for the replacements.
+ 
+@@ -116,7 +116,7 @@ Both have their own subcommands; `superclaude <group> <subcommand> --help` shows
+ 
+ ## `superclaude coordinator-standing`
+ 
+-New in 6.4.1. Operator only, interface version 1. After a workspace restart it answers one question for one project: which Claude session is the standing coordinator, and may a script create one? It reads files and writes only its own small state files (by default in `~/.aidev/coordinator-ensure`, option `--state-dir`). It never launches a session, never resumes a session by id and never closes a tab. The calling script and the exact output are in the [interface page](../developer-guide/coordinator-standing-interface.md).
++New in 6.4.1. Operator only, interface version 1. After a workspace restart it answers for one project: which Claude session is the standing coordinator, and may a script create one? The five commands for that question read files and write only their own small state files (by default in `~/.aidev/coordinator-ensure`, option `--state-dir`). Two more commands, `branch-status` and `branch-update`, look at the branch of a Coordinator checkout; they run git in that checkout and are described in their rows below. No command of the group launches a session, resumes a session by id or closes a tab. The calling script and the exact output are in the [interface page](../developer-guide/coordinator-standing-interface.md).
+ 
+ | Subcommand | What it does | Main options |
+ |---|---|---|
+@@ -125,8 +125,10 @@ New in 6.4.1. Operator only, interface version 1. After a workspace restart it a
+ | `record` | Names the standing coordinator session; a person runs it, for example before a restart. It refuses (exit `2`) a session id with no saved conversation for the Coordinator folder unless `--force` is given. | `--repo`, `--session` (both required), `--force`, `--worktree-path`, `--state-dir`, `--projects-dir` |
+ | `clear` | Removes the record (`--record`), the marker (`--marker`), or both when both are named; with neither it is a usage error. After you have looked at a spent marker, `clear --marker` allows one more automatic creation. | `--repo` (required), `--record`, `--marker`, `--state-dir` |
+ | `owned` | Read-only report of which worktrees of the project have a worker under the Run (`under_run` and `not_under_run`). It never gates `decide`; a failed Orca read exits `3` with a message. | `--repo` (required) |
++| `branch-status` | Prints one JSON object (schema `coordinator-branch/1`) that reports whether a Coordinator checkout holds every commit of a named target branch of `origin`: its `state` is `contains-target`, `fast-forward-possible`, `diverged`, `wrong-branch`, `not-a-checkout` or `fetch-failed`, with the `behind` and `ahead` counts. Unless `--no-fetch` is given it fetches the target from `origin`; it changes no branch and no file of the checkout. Nothing calls it yet, because two owner questions are open. | `--worktree-path`, `--target` (both required), `--no-fetch` |
++| `branch-update` | Moves the `Coordinator` branch of the checkout forward to the target and prints the same object with `updated`, `reason`, `from`, `to`, `starts` and `engine_root` added. It only moves the branch forward and never makes a merge commit: a diverged branch, a wrong branch, a busy engine lock or local work that git would overwrite ends with `"updated": false` and a reason, and the checkout stays as it was. After a move it checks that the engine still starts from `--engine-root`. Exit `6` means the checkout was moved or interrupted and needs a person. Nothing calls it yet, because two owner questions are open (what "follow master" means, and whether an update may change code that scheduled jobs run). | `--worktree-path`, `--target`, `--engine-root` (all three required), `--no-fetch`, `--python`, `--state-home`, `--ledger` |
+ 
+-Exit codes of the group, from the module text: `0` an answer was printed, `2` usage error or refused argument, `3` internal error or state folder not writable, `4` `begin-create` found the marker already spent, `5` a person-run command found the script's lock busy (`record` and `clear` take the same lock as the cron script). The behaviour against a live Orca and a real Coder script was not run for this page: UNVERIFIED.
++Exit codes of the group, from the module text: `0` an answer was printed, `2` usage error or refused argument, `3` internal error or state folder not writable, `4` `begin-create` found the marker already spent, `5` a person-run command found the script's lock busy (`record` and `clear` take the same lock as the cron script), `6` `branch-update` moved the branch but the engine start check failed, or the update was interrupted. The behaviour against a live Orca and a real Coder script was not run for this page: UNVERIFIED.
+ 
+ ## `superclaude asks`
+ 
+diff --git a/tests/cli/test_coordinator_standing_interface_doc.py b/tests/cli/test_coordinator_standing_interface_doc.py
+index fdd034433..ddd86d686 100644
+--- a/tests/cli/test_coordinator_standing_interface_doc.py
++++ b/tests/cli/test_coordinator_standing_interface_doc.py
+@@ -52,6 +52,12 @@ def test_every_command_and_option_of_the_verb_is_quoted(doc):
+                     )
+ 
+ 
++def test_the_user_guide_quotes_every_command_of_the_verb():
++    guide = (DOC.parents[1] / "user-guide/cli-groups.md").read_text(encoding="utf-8")
++    for name in commands.coordinator_standing_group.commands:
++        assert f"`{name}`" in guide, name
++
++
+ def test_every_answer_and_reason_code_is_quoted(doc):
+     for answer in decide.ANSWERS:
+         assert f"`{answer}`" in doc, answer

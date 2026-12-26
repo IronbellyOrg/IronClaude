@@ -1,0 +1,407 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 5,
+        "Structure": 4,
+        "Clarity": 5,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.7733333333333333,
+      "variant_score": 0.8033333333333333,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Finding F1, The repair itself works, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1",
+          "evidence": "Section 'The repair itself works': 'Guard detects the leak: with the restore lines removed, the last existing test in the runner file runs the panel step on a temporary folder'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1",
+          "evidence": "Finding F1 names the CI format step (.github/workflows/test.yml:239-241), the commit-time check (.pre-commit-config.yaml:129-134) and the ruff settings (pyproject.toml:170, 196)",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-1",
+          "evidence": "Finding F1, Fix: 'add scripts/ruff.sh format --check tests/skills/test_issue_research_runner.py to Task 3's acceptance criteria'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1",
+          "evidence": "What I checked: 'Not checked: I ran nothing, so the formatting result below comes from the line length and how the formatter wraps lines'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-1",
+          "evidence": "Finding F1: 'it is 91 characters long' and 'The limit is 88 (pyproject.toml:170)'; both confirmed on disk and by two formatter runs recorded in the debate transcript",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1",
+          "evidence": "Finding F1, Fix: the wrapped four-line assertion; the debate's formatter runs produce exactly this form",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1",
+          "evidence": "What I checked: 'ruff is the lint and format tool' and 'CI (the automatic checks on a pull request)' are defined once and used the same way afterwards",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1",
+          "evidence": "Finding F1 (one defect) and 'The repair itself works (no finding)' address different subjects; no claim negates another",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1",
+          "evidence": "Every claim of Finding F1 carries a file and line reference, for example '.github/workflows/test.yml:239-241'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1",
+          "evidence": "Order: What I checked, then Finding F1 with its fix, then the mechanism check, then the findings block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1",
+          "evidence": "One H2 and H3 subsections throughout; no orphaned level",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1",
+          "evidence": "The finding and the 'repair itself works (no finding)' section are kept apart",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Finding F1, The repair itself works, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1",
+          "evidence": "Ends with the '## Findings block' heading and one findings-v2 block, as the reviewer brief requires",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1",
+          "evidence": "Finding F1: 'So every task can pass and the pull request still fails CI.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1",
+          "evidence": "Finding F1 gives the exact replacement code and the exact check command",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-1",
+          "evidence": "Each section heading states its conclusion, for example 'Finding F1 (blocking): the required code would fail the CI formatting check'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-1",
+          "evidence": "What I checked: 'CI (the automatic checks on a pull request)' and 'ruff is the lint and format tool'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1",
+          "evidence": "Finding F1: 'Fix: write the assertion this way in the required code' plus the acceptance line to add",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Finding F1, The repair itself works, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in variant-1",
+          "evidence": "Both risks it raises carry a mitigation: the Fix under Finding F1, and 'run it in the background to avoid a 10-minute command limit'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Finding F1, The repair itself works, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1",
+          "evidence": "Finding F1 covers the CI format step and the commit-time check that 'would also rewrite the file'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1",
+          "evidence": "Finding F1 asks for a 'ruff.sh format --check' acceptance line so the defect is detected inside the plan",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Finding F1, The repair itself works, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1",
+          "evidence": "The repair itself works: 'before each test the saved entry is either nothing or the real module loaded when pytest collected the files'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-1",
+          "evidence": "Finding F1: 'The plan's only lint check is ruff check (plan line 67), which ignores line length (pyproject.toml:196)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-1",
+          "evidence": "Finding F1: a 91-character line against the limit of 88, and What I checked: '2 failed and 1 passed for the short run, 9 failed and 999 passed for the three files'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1",
+          "evidence": "The repair itself works: 'No later test replaces it' and What I checked covers 'the second test file that reuses the setup code'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 3,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 16,
+      "denominator": 30,
+      "qual_score": 0.5333333333333333,
+      "quant_score": 0.85,
+      "variant_score": 0.6916666666666667,
+      "invariant_met": 1,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in variant-2",
+          "evidence": "What I checked: 'Compared every source acceptance statement with the plan's checks' and 'Compared the 21 inferred requirements and coverage matrix against the complete source body'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2",
+          "evidence": "What I checked: 'Checked that removing the restoration for the deliberate failure test leaves a valid fixture'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2",
+          "evidence": "Limits and recommendation: 'I ran no commands and changed no files; the repaired test results remain unverified until execution'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-2",
+          "evidence": "Findings: 'Adding its coverage mapping would correct the review record without changing implementation or acceptance behavior'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-2",
+          "evidence": "The terms 'coverage inventory' and 'coverage matrix' are used the same way in Findings and in the findings block",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-2",
+          "evidence": "Verdict PASS, the single minor note and 'Proceed with the plan' agree with each other",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2",
+          "evidence": "Order: verdict, What I checked, Findings, Limits and recommendation, findings block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2",
+          "evidence": "One H1 with H2 sections throughout; no orphaned level",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2",
+          "evidence": "Findings and 'Limits and recommendation' are separate sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2",
+          "evidence": "Ends with the '## Findings block' heading and one findings-v2 block, as the reviewer brief requires",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-2",
+          "evidence": "Verdict line: 'PASS, with one minor coverage-record note.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2",
+          "evidence": "Findings cites source.md line 103 and plan line 90 with the quoted sentence",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-2",
+          "evidence": "Each section is short and single-purpose, for example 'Limits and recommendation'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2",
+          "evidence": "Limits and recommendation: 'Proceed with the plan.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2",
+          "evidence": "What I checked: 'the plan requires matching file hashes after restoration'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections [What I checked, Findings, Limits and recommendation, Findings block]",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-2",
+          "evidence": "What I checked: 'Checked that removing the restoration for the deliberate failure test leaves a valid fixture, and that the plan requires matching file hashes after restoration'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1"
+}

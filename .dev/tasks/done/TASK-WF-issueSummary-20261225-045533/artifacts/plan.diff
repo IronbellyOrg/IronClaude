@@ -1,0 +1,64 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261225-044251
++slug: TASK-WF-issueSummary-20261225-045533
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -24,7 +24,7 @@
+   - Empty files: a left-out file of 0 bytes is never hashed and never a match (22 committed files hold the checksum of an empty file). A symlink is never hashed either: its target is a file of its own.
+   - Already saved: a left-out file whose bytes equal a file the same save kept (its `digest_of` value is among the values of `ArchiveResult.digests`) is not a match. This is what makes the workaround "copy it into `.dev/evidence/`" end the keep.
+   - Which records count: tracked files under `.dev/tasks` in the worktree's `HEAD`, and in `refs/remotes/origin/<development>` when `.github/branch-roles.conf` names a development role (`_development_branch`, `:2548-2565`). No fetch is made. An unreadable role file, a missing branch or a failed search keeps the worktree (fail closed).
+-  - Speed: one `git grep` per 1000 checksums with all of them joined into one pattern on standard input. Measured in this checkout (637 MB of records, two branches): 2.4 s for 150 checksums and 4.0 s for 2000, against 7.3 s per branch for listing every 64-character value and more than 300 s for one fixed pattern per checksum (times taken before `-a -i` were added to the command, M4). A save that leaves no non-empty regular file out reads nothing and starts no search.
++  - Speed: one `git grep` per 1000 checksums with all of them joined into one pattern on standard input, each in lower case and in upper case (F1). Measured in this checkout (637 MB of records, two branches) with `-a` and no `-i`: 4.6 s for 150 checksums, 4.7 s for 1000, and 6.1 s for 1000 in both cases. `-i` is not used: with it, 150 checksums took 84.8 s (F1). A save that leaves no non-empty regular file out reads nothing and starts no search.
+   - Change after the check: the check records size, modification time (ns) and inode of every left-out path; the removal compares them again before it clears anything, and a path that differs is hashed and searched again (M1): the worktree is kept only when its new contents are named by a record, it cannot be read, the search fails or it changes again during hashing. Known limit: a rewrite that restores all three is not seen.
+   - `--skip`: a file a person left out with `--skip` is checked like every other left-out file and keeps the worktree (the issue's wording; Decide recommended it on 2026-12-25). Owner's confirmation pending: the choice is one module constant, and changing its shipped value needs the owner's answer, never an executor's own choice.
+   - The saved copy's MANIFEST keeps listing the left-out files as it does today; it is not changed.
+@@ -33,13 +33,13 @@
+ 
+ ## Task 1: Add the one permitted `git grep` shape to the Runner
+ 
+-In `scripts/worktree_cleanup.py`, extend `Runner._check_git_save` (`:638` onward) so that exactly this command is accepted, and nothing else with the verb `grep` (`-a` searches every record as text and `-i` also finds upper-case checksums, M4): `git grep -a -i -z -o -E --no-line-number --no-column --no-color -f - HEAD [refs/remotes/origin/<branch>] -- .dev/tasks` (the three `--no-` flags keep a user's git settings out of the output, M2). The optional ref must match `_ORIGIN_REF_RE` (`:428`). The folder must be a registered worktree (`need_worktree`), and standard input must be one line of 64-character lowercase hex checksums joined by `|` and ended by a newline, at most 1000 of them. Add a module constant for the fixed head of the tail next to `_WORKTREE_READ_TAILS` (`:385-399`).
++In `scripts/worktree_cleanup.py`, extend `Runner._check_git_save` (`:638` onward) so that exactly this command is accepted, and nothing else with the verb `grep` (`-a` searches every record as text, M4; no `-i`, which is far too slow, F1): `git grep -a -z -o -E --no-line-number --no-column --no-color -f - HEAD [refs/remotes/origin/<branch>] -- .dev/tasks` (the three `--no-` flags keep a user's git settings out of the output, M2). The optional ref must match `_ORIGIN_REF_RE` (`:428`). The folder must be a registered worktree (`need_worktree`), and standard input must be one line of 64-character hex values joined by `|` and ended by a newline, each entirely lower case or entirely upper case, at most 2000 of them (1000 checksums in both forms, F1). Add a module constant for the fixed head of the tail next to `_WORKTREE_READ_TAILS` (`:385-399`).
+ 
+ Add tests to `tests/worktree_cleanup/test_runner.py`, following the refusal tests already there.
+ 
+ Acceptance criteria:
+ - `Runner.check_allowed` accepts the command with `HEAD` alone and with `HEAD` plus one `refs/remotes/origin/...` ref, in a registered worktree, with valid input.
+-- It raises `RefusedCommand` for: an unregistered folder; no input; input holding any character outside the checksum line shape (a space, an upper-case letter, a 63-character value, a second line, a regular-expression character); more than 1000 checksums; any other option, ref, path or order of the tail; a second remote ref.
++- It raises `RefusedCommand` for: an unregistered folder; no input; input holding any character outside the checksum line shape (a space, a value that mixes upper and lower case, a 63-character value, a second line, a regular-expression character); more than 2000 values (F1); any other option, ref, path or order of the tail; a second remote ref.
+ - `uv run pytest tests/worktree_cleanup/test_runner.py -q` passes.
+ 
+ ## Phase 2: Build the check
+@@ -54,7 +54,7 @@
+ 
+ - For each path of `left_out`: `lstat` it and record (size, modification time in ns, inode) in `seen`. Skip a symlink and a 0-byte file. Hash a regular file with the plain SHA-256, opened without following a link, and `lstat` it again afterwards; an `OSError`, or a signature that differs before and after, puts the path in `unread`.
+ - With no checksum, return without starting any process.
+-- Read the development role with `_development_branch(worktree)`; `None` gives a `problem` text. Register the worktree (`runner.register_worktree`) and run the Task 1 command once per 1000 checksums. Exit code 1 means no match; 0 means matches, parsed from the `<ref>:<path>` NUL `<checksum>` lines, each checksum lower-cased before it is looked up (M4); anything else, an `OutputTooLarge` or a `RefusedCommand` gives a `problem` text.
++- Read the development role with `_development_branch(worktree)`; `None` gives a `problem` text. Register the worktree (`runner.register_worktree`) and run the Task 1 command once per 1000 checksums, each written in lower case and in upper case on the input line (F1). Exit code 1 means no match; 0 means matches, parsed from the `<ref>:<path>` NUL `<checksum>` lines, each checksum lower-cased before it is looked up (M4); anything else, an `OutputTooLarge` or a `RefusedCommand` gives a `problem` text. So does exit code 0 with a line that does not parse or with a checksum that was not asked for (M7).
+ - Drop a match whose file has the `digest_of` value of a kept file (`saved_digests.values()`); a file that cannot be read for this goes to `unread`.
+ - Return `named` (sorted pairs of left-out path and `<ref>:<record path>`, one record per file is enough), `unread` (sorted paths), `problem` (text or "") and `seen`.
+ 
+@@ -112,7 +112,8 @@
+ 
+ Acceptance criteria:
+ - `archive --apply` on a worktree with a named left-out file exits 0, prints the file and the record, and leaves every file of the worktree in place.
+-- `archive --apply` on a worktree with no named file prints exactly what it prints today.
++- `archive --apply` on a worktree where the check names no file and returns no `problem` and no `unread` prints exactly what it prints today (M3).
++- `archive --apply` on a worktree where the check returns a `problem` (monkeypatched) exits 0 and prints the line saying the left-out files could not be checked (M3).
+ - `uv run pytest tests/worktree_cleanup/test_verbs.py tests/worktree_cleanup/test_archive.py -q` passes.
+ - Start state: none, reads no runtime id at start: scripts/worktree_cleanup.py:6036
+ 
+@@ -139,7 +140,7 @@
+ 
+ Covers: REQ-1740004
+ 
+-Edit `src/superclaude/commands/worktrees.md` line 17 (the sentence ending "what does not fit is not saved, is listed in the saved copy's manifest and is deleted at retire") and line 44 (the `--skip` row, "deleted at retire"); `docs/user-guide/commands.md` lines 951, 956 and 963 (the same three statements); and the `--skip` help text in `scripts/worktree_cleanup.py` (near `:5406`, "it is deleted at retire"). Each place says: a left-out file is deleted at retire unless a committed file under `.dev/tasks/` holds its SHA-256, in which case the worktree is kept and the run names the file and the record; an empty file and a file whose contents are also in the saved copy do not count; copy the file into `.dev/evidence/` or delete it, then run again; this holds for a `--skip` path too (owner's confirmation pending is said in the pull request, not in the docs). The user guide also gives the cost in one or two sentences: each non-empty left-out file is read once and the records are searched once per 1000 checksums (a few seconds in this repository), and nothing is read when no file is left out.
++Edit `src/superclaude/commands/worktrees.md` line 17 (the sentence ending "what does not fit is not saved, is listed in the saved copy's manifest and is deleted at retire") and line 44 (the `--skip` row, "deleted at retire"); `docs/user-guide/commands.md` lines 951, 956 and 963 (the same three statements); and the `--skip` help text in `scripts/worktree_cleanup.py` (near `:5406`, "it is deleted at retire"). Each place says: a left-out file is deleted at retire unless a committed file under `.dev/tasks/` holds its SHA-256, in which case the worktree is kept and the run names the file and the record; an empty file and a file whose contents are also in the saved copy do not count; copy the file into `.dev/evidence/` or delete it, then run again; this holds for a `--skip` path too (owner's confirmation pending is said in the pull request, not in the docs). The user guide also gives the cost in one or two sentences: each non-empty left-out file is read once and the records are searched once per 1000 checksums (a few seconds in this repository), and nothing is read when no file is left out. It also says that a checksum a record writes in mixed upper and lower case is not matched (F1).
+ 
+ Then run `make sync-dev` and `make verify-sync`.
+ 

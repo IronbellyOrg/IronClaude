@@ -1,0 +1,2 @@
+3b8eed4ae6b0d234cdc5ae242b45d5644baea87e
+A1 r1-1 F1.1 note .dev/eval-workspaces/exp-claim-preflight/plan.md:261 ac=scope n,n,n,n The closing sentence of the early stop rule says "the literal wording of that criterion", but the sentence that named the criterion was removed as the task instructed, so inside section 7 the words point at nothing. A reader can still follow it through "(section 9, point 3)". The text is exactly what the task prescribed.

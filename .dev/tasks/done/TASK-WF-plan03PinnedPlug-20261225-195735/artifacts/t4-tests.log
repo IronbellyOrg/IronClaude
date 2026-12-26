@@ -1,0 +1,32 @@
+$ uv run env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME="$(mktemp -d)" pytest tests/cli/test_install_user_setup.py -q -p no:cacheprovider -k "both_copies or plugins" -rA
+.................                                                        [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1766
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/cli/test_install_user_setup.py::test_user_setup_passes_force_to_orca_without_skipping_plugins[False]
+PASSED tests/cli/test_install_user_setup.py::test_user_setup_passes_force_to_orca_without_skipping_plugins[True]
+PASSED tests/cli/test_install_user_setup.py::test_plugins_install_missing_enabled_defaults
+PASSED tests/cli/test_install_user_setup.py::test_plugins_move_typesafe_to_its_pin
+PASSED tests/cli/test_install_user_setup.py::test_plugins_move_understand_anything_to_its_pin
+PASSED tests/cli/test_install_user_setup.py::test_both_copies_on_prints_how_to_remove_the_unpinned_one
+PASSED tests/cli/test_install_user_setup.py::test_plugins_move_ponytail_to_a_new_pin
+PASSED tests/cli/test_install_user_setup.py::test_plugins_run_claude_against_the_validated_home
+PASSED tests/cli/test_install_user_setup.py::test_plugins_keep_ponytail_at_its_pin
+PASSED tests/cli/test_install_user_setup.py::test_plugins_judge_the_pin_by_the_user_scope_record
+PASSED tests/cli/test_install_user_setup.py::test_plugins_refuse_a_foreign_ironclaude_marketplace
+PASSED tests/cli/test_install_user_setup.py::test_plugins_refuse_an_unresolvable_ironclaude_registration
+PASSED tests/cli/test_install_user_setup.py::test_plugins_accept_ours_through_a_symlinked_home
+PASSED tests/cli/test_install_user_setup.py::test_plugins_skip_dependents_of_a_failed_marketplace
+PASSED tests/cli/test_install_user_setup.py::test_plugins_catalog_write_failure_is_not_fatal
+PASSED tests/cli/test_install_user_setup.py::test_plugins_skip_already_installed
+PASSED tests/cli/test_install_user_setup.py::test_plugins_skip_when_claude_cli_is_absent
+17 passed, 63 deselected, 1 warning in 2.45s
+rc=0
+$ git diff ce8b2c588e1be36f15ea0076f3d319b73511540c --stat -- src tests
+ src/superclaude/cli/install_user_setup.py | 17 ++++++++++++++---
+ 1 file changed, 14 insertions(+), 3 deletions(-)

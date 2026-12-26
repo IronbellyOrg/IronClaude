@@ -37,6 +37,7 @@ from superclaude.cli.eval.commands import eval_group
 from superclaude.cli.eval.coverage import (
     COVERAGE_GATE_FAILED_EXIT_CODE,
     COVERAGE_MISSING_ARTIFACT_PREFIX,
+    coverage_gate,
     sanitize_pattern_for_filename,
 )
 
@@ -330,3 +331,72 @@ def test_run_writes_coverage_missing_artifact_under_output_dir(
         if p.name.startswith(COVERAGE_MISSING_ARTIFACT_PREFIX)
     ]
     assert covered_artifact_names == [expected_filename]
+
+
+# ---------------------------------------------------------------------------
+# A settings file that cannot be read: FAILED with the reason
+# ---------------------------------------------------------------------------
+
+
+CORRUPT_SETTINGS_FORMS: dict[str, bytes] = {
+    "not-text": b"\xff\xfe\x00",
+    "not-json": b"{not json",
+    "top-level-list": b"[]",
+}
+
+
+def _stage_corrupt_settings(claude_home: Path, form: str) -> str:
+    """Write one corrupt settings file and return the reason the gate gives.
+
+    The reason is read from ``coverage_gate`` itself, so no error text is
+    copied into the tests.
+    """
+    settings_path = claude_home / "settings.json"
+    settings_path.write_bytes(CORRUPT_SETTINGS_FORMS[form])
+    reason = coverage_gate(settings_path=settings_path, suite=()).parse_error
+    assert reason
+    return reason
+
+
+@pytest.mark.parametrize("form", sorted(CORRUPT_SETTINGS_FORMS))
+def test_doctor_explains_corrupt_settings(clean_host: dict, form: str) -> None:
+    """``doctor --check-coverage`` says FAILED and why, never ``passed``."""
+    reason = _stage_corrupt_settings(clean_host["claude_home"], form)
+    result = CliRunner().invoke(
+        eval_group,
+        ["doctor", "--check-coverage", "--suite", str(SUITE_FIXTURE)],
+    )
+    assert result.exit_code == COVERAGE_GATE_FAILED_EXIT_CODE, result.output
+    summary_lines = [
+        line for line in result.stdout.splitlines() if line.startswith("coverage gate:")
+    ]
+    assert len(summary_lines) == 1
+    assert "FAILED" in summary_lines[0]
+    assert "passed" not in summary_lines[0]
+    assert result.stderr.startswith("eval doctor: coverage gate FAILED")
+    assert reason in result.stderr
+    assert "uncovered matcher patterns" not in result.stderr
+
+
+@pytest.mark.parametrize("form", sorted(CORRUPT_SETTINGS_FORMS))
+def test_run_explains_corrupt_settings(
+    clean_host: dict, allowlisted_output_dir: Path, form: str
+) -> None:
+    """``eval run`` stops at the gate with FAILED and the reason."""
+    reason = _stage_corrupt_settings(clean_host["claude_home"], form)
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            str(SUITE_FIXTURE),
+            "--output-dir",
+            str(allowlisted_output_dir / "run-out"),
+            "--parallel",
+            "1",
+        ],
+    )
+    assert result.exit_code == COVERAGE_GATE_FAILED_EXIT_CODE, result.output
+    assert result.stderr.startswith("eval run: coverage gate FAILED")
+    assert reason in result.stderr
+    assert "passed" not in result.stderr

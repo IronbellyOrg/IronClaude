@@ -1,0 +1,26 @@
+All checks passed!
+ruff-check=0
+1 file already formatted
+ruff-format=0
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 5 items
+
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_that_does_not_wait_is_left_to_python_which_blocks PASSED [ 20%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_writing_only_is_left_to_python_which_blocks PASSED [ 40%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_neither_reading_nor_writing_is_left_to_python PASSED [ 60%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_packed_with_session_id_costs_no_more_than_plain_input PASSED [ 80%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_whose_flags_cannot_be_read_is_not_read_by_bash PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================= 5 passed, 1 warning in 9.14s =========================
+pytest=0

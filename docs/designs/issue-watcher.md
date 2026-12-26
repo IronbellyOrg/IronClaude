@@ -637,7 +637,7 @@ Probe (`launch.find_orca(runner, which) -> str | None`):
 | Candidates | `install_user_setup._ORCA_CLIS` (`orca-ide`, then `orca`), resolved with the injected `which` |
 | argv | `[<path>, "skills", "list", "--json"]`, timeout min(10, remaining) |
 | Accept | exit 0, stdout is a JSON object, `topics` is a list, and some element is a `dict` whose `name == "orca-cli"` |
-| Reject | anything else, including a non-dict element (C19: the original raises there) |
+| Reject | anything else; a non-dict element is skipped, as in the original (changed with issue 1766, part 03: until then such a list was rejected) |
 | Cache | per cycle, in the `OrcaLauncher` instance |
 
 `orca skills list --help` (Orca 1.4.245) confirms the probe "reads bundled guide metadata locally without contacting the Orca runtime" and prints "a topics array", so the probe is safe before any GitHub call.

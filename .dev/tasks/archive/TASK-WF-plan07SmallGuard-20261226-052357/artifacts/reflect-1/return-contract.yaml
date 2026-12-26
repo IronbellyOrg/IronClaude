@@ -1,0 +1,102 @@
+contract_version: "1.9.0"
+status: success                    # the debate converged (13 of 13 points; the one HIGH invariant item was settled in a third round) and the evidence validator ran; the verdict on the plan is FAIL
+mode: pre
+tier_reached: 2
+report_path: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/REPORT.md
+audit_log_path: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.85
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.6875
+coverage_undefined: true
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-002, INF-003, INF-004, INF-008, INF-018, INF-020, INF-021, INF-023, INF-024, INF-025, INF-026, INF-028, INF-029, INF-030, INF-048]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+input_sha256:
+  tasklist: 2dc2f88ecc8a616dd7c50a09c9c2444be7d9971eefc0dd37e2e95bb5c62d38b5
+  spec: 0d3c746cf7c6027d2f0b79acd807e40d9756659bdab4a0bcec628a05782a9da8
+input_tree_sha256: 3c192d9e4fc3d69d8974fe977f30084da007e699983f4717030ec72716535f25
+input_tree_file_count: 18
+input_tree_snapshot_path: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false        # each of the 18 files re-hashed against the snapshot before publishing
+input_drift_diff: null
+
+citations_total: 76
+citations_revalidated: 76          # all by the evidence validator
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+  - .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/adversarial/adversarial
+adversarial_convergence_score: 0.92
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded     # the opus alias was not used (owner's word of 2026-12-25 on Opus 5.6); the calibrator of reviewer 1's card (haiku alias) reported itself as Claude Fable 5.2
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 2, medium: 3, note: 1}   # label_high: the two Deviations-table labels HIGH (reviewer 1 F1 = B1, reviewer 2 F1 = B3); no findings-v2 severity is CRITICAL
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+
+promotion_action: not-applicable
+
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: observed
+  identity_mismatch_suspected: true        # reviewer 2: pinned claude-haiku-5-5, session record gpt-6.1-sol; calibrator of reviewer 1's card: pinned haiku, self-report Claude Fable 5.2
+  judge_identity: claude-fable-5-2
+  judge_class_collision: false
+  debate_skipped_similar: false
+  cluster_agreement: 0.5777
+  calibration_coverage: "7/7"
+  anchor_replaced: false
+  manifest_path: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/panel/manifest.json
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0
+  executor_class_resolved: false
+  executor_class_source: unknown
+  degraded_components: [executor-class-unresolved, adversarial-fresh-advocates-rounds-2-and-3, adversarial-not-strictly-blind, reviewer-2-identity-mismatch, calibrator-r1-identity-mismatch, calibrator-not-on-opus, audit-log-written-at-wave-5]
+  memory_persist_failed: false
+  memory_persist_skipped: "tracked docs/memory file not written: out of scope for this plan's change"

@@ -14,9 +14,13 @@ import pytest
 
 from superclaude.pr_submit.fsm import (
     RunConfig,
+    declared_validation_status,
     is_cross_cutting,
+    parse_declared_checks,
     run_skill,
     run_validation_gates,
+    select_declared_checks,
+    validation_mode,
 )
 from superclaude.pr_submit.models import Finding, MonitorState
 
@@ -111,3 +115,86 @@ def test_t522_partial_green_never_validated():
 def test_ordered_gate_aggregation(results, expected):
     """The ordered §10 aggregation: every gate that ran must be green; mandatory trio required."""
     assert run_validation_gates(results) == expected
+
+
+# --------------------------------------------------------------------------- #
+# Repository-declared checks (issue 1247)
+# --------------------------------------------------------------------------- #
+
+# Made-up check list. The four rules mirror examples reported for another
+# repository; they are reported, not verified, and are tested only on made-up paths.
+CONTRACT = "bash .github/contract-tests/run-all.sh"
+SHELLCHECK = "shellcheck scripts/*.sh"
+MARKDOWNLINT = "markdownlint ."
+GUARD = "bash scripts/test-85"
+DECLARED = f"""\
+# checks for review fixes
+
+.github/contract-tests/* => {CONTRACT}
+*.sh => {SHELLCHECK}
+*.md => {MARKDOWNLINT}
+  scripts/guard/* =>   {GUARD}
+"""
+
+
+def test_declared_checks_parse_in_file_order():
+    assert parse_declared_checks(DECLARED) == [
+        (".github/contract-tests/*", CONTRACT),
+        ("*.sh", SHELLCHECK),
+        ("*.md", MARKDOWNLINT),
+        ("scripts/guard/*", GUARD),
+    ]
+    assert parse_declared_checks("") == []
+    assert parse_declared_checks("# only a comment\n\n") == []
+
+
+def test_declared_checks_select_applicable_commands():
+    rules = parse_declared_checks(DECLARED)
+    # `*` also crosses `/`, so `*.sh` matches at any depth.
+    assert select_declared_checks(rules, ["scripts/install.sh"]) == [SHELLCHECK]
+    # Two rules match one path: each command once, in file order.
+    assert select_declared_checks(rules, [".github/contract-tests/test-01.sh"]) == [
+        CONTRACT,
+        SHELLCHECK,
+    ]
+    assert select_declared_checks(rules, ["a.sh", "b/c.sh"]) == [SHELLCHECK]
+
+
+def test_declared_checks_no_command_applies_is_validated_not_tests_passed():
+    rules = parse_declared_checks(DECLARED)
+    assert select_declared_checks(rules, ["LICENSE"]) == []
+    assert declared_validation_status([], {}) == "validated"
+    # The status string alone must never be read as "tests ran".
+    assert "never means tests ran" in declared_validation_status.__doc__
+
+
+def test_declared_checks_failure_or_missing_result_blocks():
+    selected = [CONTRACT, SHELLCHECK]
+    assert declared_validation_status(selected, {CONTRACT: True, SHELLCHECK: True}) == (
+        "validated"
+    )
+    assert declared_validation_status(
+        selected, {CONTRACT: True, SHELLCHECK: False}
+    ) == ("failed")
+    # Missing evidence: a selected command with no result at all.
+    assert declared_validation_status(selected, {CONTRACT: True}) == "failed"
+
+
+@pytest.mark.parametrize(
+    "text,lineno",
+    [
+        ("*.sh shellcheck", 1),  # no ` => `
+        ("# ok\n => shellcheck", 2),  # empty glob
+        ("*.md => markdownlint .\n\n*.sh => ", 3),  # empty command
+    ],
+)
+def test_declared_checks_malformed_line_names_its_number(text, lineno):
+    with pytest.raises(ValueError, match=f"line {lineno}"):
+        parse_declared_checks(text)
+
+
+def test_validation_mode_choice():
+    assert validation_mode(True, True) == "declared"
+    assert validation_mode(True, False) == "declared"
+    assert validation_mode(False, True) == "python_default"
+    assert validation_mode(False, False) == "none"

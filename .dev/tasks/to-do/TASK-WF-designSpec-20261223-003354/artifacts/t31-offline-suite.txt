@@ -1,0 +1,12 @@
+Task 31, offline checks, 2026-12-23 (worker; no model call)
+
+make lint: exit 0
+make verify-sync: exit 0
+make test: not run locally. The full suite runs in CI, authorized by the coordinator 2026-12-23 (coordinator-gate-20261223.md).
+
+The five test files of the task (template, roles, cmd, prepare, round): 131 passed.
+The handoff test set plus tests/skills/test_model_alias_policy.py: 934 passed, 1 failed.
+  failed: tests/skills/test_model_alias_policy.py::test_frontmatter_model_is_an_alias_when_present
+  cause: handoff-claude-haiku-5-5.md says model: claude-haiku-5-5 (proven in t31-route-proof.md). The test is unchanged; question q-9eeef0 is with the owner.
+
+5 tests of the template file assumed every route unproven. The one that required all passed: false was rewritten first; the first run on the measured roles file then failed the other 4. The fixture now sets unproven ids itself.

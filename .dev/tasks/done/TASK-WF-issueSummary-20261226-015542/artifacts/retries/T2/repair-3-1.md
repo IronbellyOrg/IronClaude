@@ -1,0 +1,4 @@
+6312313440d81af44c22254c74f6d3d20f3a5fcf
+reviewed=ba196bd41c4a23956967c67603742b63eb577daf ref=r3-1
+F3.1 sev=blocking trigger=B4 ac=scope at=/home/coder/workspaces/worktrees/IronClaude/issue-919/docs/designs/decide-call-sites.md:437 anchor="every issue number or internal name is explained where it first appears" chk=n,n,n,y family=unexplained-internal-name fix=Replace "a frozen-head run" with plain words, for example "a run on a pull request whose commits must not change (the option `--frozen-head`)" covers="The file is plain English for a reader who has not seen this work: every issue number or internal name is explained where it first appears" first=A3 origin=new: The rewritten entry about the "fix these?" question (P-33) uses "a frozen-head run". The document never says what that is, and this is its only appearance.
+applied tree=7fa12b5c645c813e1515ed6bf5575d4c3d4e06a0

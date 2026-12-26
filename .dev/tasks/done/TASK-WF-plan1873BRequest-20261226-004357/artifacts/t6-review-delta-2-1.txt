@@ -1,0 +1,21 @@
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/README.md b/.dev/eval-workspaces/exp-find-then-disprove/README.md
+index c33f35686..d08a664a0 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/README.md
++++ b/.dev/eval-workspaces/exp-find-then-disprove/README.md
+@@ -1,6 +1,6 @@
+ # Find, then disprove: a review experiment
+ 
+-This folder holds the experiment of issue 1671; these files are its part 01. It compares today's
++This folder holds the experiment of issue 1671; these files are issue 1671, part 01. It compares today's
+ one-step code review of a finished task with a two-step review that first finds defects and
+ then tries to disprove them.
+ 
+@@ -10,7 +10,7 @@ then tries to disprove them.
+ - `ftd/formats.py` reads and writes the five record formats (case list, finding, repeat row,
+   label, check record).
+ - `ftd/difflines.py` reads the added and shown lines of a saved diff. It is a new file, not the
+-  design's `ftd/numbered_diff.py`, which part 02 builds.
++  design's `ftd/numbered_diff.py`, which issue 1671, part 02 builds.
+ - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
+   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
+   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

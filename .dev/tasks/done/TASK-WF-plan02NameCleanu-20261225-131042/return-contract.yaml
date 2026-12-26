@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan02NameCleanu-20261225-131042
+plan_path: ./TASK-WF-plan02NameCleanu-20261225-131042.md
+source_path: ./source.md
+source_origin: .dev/issues/1779/sub-issues/02-name-cleanup-linked-folders.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review after the Medium pass, scope: changed lines plus what depends on them; verdict PASS
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1779/.dev/reflect/pre-TASK-WF-plan02NameCleanu-20261225-131042-final/REPORT.md
+unresolved:
+  - "follow-up candidate (Medium, final review F1, recorded and not repaired): no Task 4 acceptance criterion checks the edit to line 1569 of docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md"
+supersedes: TASK-WF-plan02NameCleanu-20261225-125956
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 1}
+medium_pass: used
+reviewed_plan_sha256: 733e1eebb135643f74e6f033bbe4d1c40a0d0dd4af1aac303095ae4a7abef6a2

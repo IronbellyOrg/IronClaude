@@ -28,6 +28,7 @@ It changes NOTHING upstream. Point Claude Code at it:
 
 import datetime
 import email.utils
+import errno
 import fcntl
 import gzip
 import http.client
@@ -619,6 +620,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         agent_id = self.headers.get("x-claude-code-agent-id") or ""
         return asked, re.sub(r"[^A-Za-z0-9_-]", "", agent_id)[:64] or "-"
 
+    def _is_message_request(self):
+        """Whether this request asks a model for a reply (a token count does not)."""
+        return urllib.parse.urlsplit(self.path).path.endswith("/v1/messages")
+
     def _fwd_headers(self):
         h = {}
         for k, v in self.headers.items():
@@ -681,7 +686,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self._counted(self._post)
 
     def _post(self):
-        length = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except ValueError:  # text, or a number with thousands of digits
+            length = -1
+        if length < 0:  # rfile.read(-1) would wait for the client to close
+            return self._send_error_json(
+                400,
+                "invalid_request_error",
+                "the Content-Length header must be a whole number from 0 up",
+            )
         body = self.rfile.read(length) if length else b""
         # un-alias the model field on the way out
         tier_name = ""
@@ -779,21 +793,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
             )
             transform_models(json.loads(urllib.request.urlopen(req, timeout=10).read()))
             with _lock:
-                audit(f"map refreshed: {len(alias_to_real)} aliases")
+                count = len(alias_to_real)
+            audit(f"map refreshed: {count} aliases")  # a file write: not under the lock
         except Exception as e:  # noqa: BLE001 - best-effort refresh
             audit(f"map refresh failed: {e}")
 
     def _handle_models(self):
         url = UPSTREAM + self.path
         req = urllib.request.Request(url, headers=self._model_headers(), method="GET")
+        # Everything is read before anything is sent, so a gateway that cannot
+        # be reached or breaks off still gets a readable answer.
         try:
-            resp = urllib.request.urlopen(req, timeout=10)
-            raw = resp.read()
-            status = resp.status
-        except urllib.error.HTTPError as e:
-            self.send_response(e.code)
+            try:
+                resp = urllib.request.urlopen(req, timeout=10)
+                raw = resp.read()
+                status = resp.status
+            except urllib.error.HTTPError as e:  # itself an OSError: inner branch
+                error = e.code, e.read()
+            else:
+                error = None
+        except (OSError, http.client.HTTPException) as e:
+            return self._send_error_json(502, "api_error", unreachable_message(e))
+        if error:
+            self.send_response(error[0])
             self.end_headers()
-            self.wfile.write(e.read())
+            self.wfile.write(error[1])
             return
         try:
             payload = transform_models(json.loads(raw))
@@ -805,8 +829,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(out)))
         self.end_headers()
         self.wfile.write(out)
-        with _lock:
-            self.log_message("/v1/models -> %d aliases exposed", len(alias_to_real))
 
     def _proxy(self, body):
         """Forward any request unchanged and stream the reply, with no time limit."""
@@ -992,6 +1014,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             text = raw.decode("utf-8", "replace")
             too_large = bool(_TOO_LARGE.search(text))
             reason = switch_reason(status, text) if not (cut_off or too_large) else ""
+            if reason == "retired model" and not self._is_message_request():
+                # "Not found" on a side path (a token count) says nothing about
+                # the model: pass it back and park nothing.
+                reason = ""
             try:
                 error = json.loads(raw)
                 error = error.get("error", error) if isinstance(error, dict) else {}
@@ -1139,7 +1165,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if (
                 (self.headers.get("x-claude-code-agent-id") or "").strip()
                 and status < 400
-                and urllib.parse.urlsplit(self.path).path.endswith("/v1/messages")
+                and self._is_message_request()
             ):
                 asked, agent_id = self._log_names(self._asked)
                 model = re.sub(r"\s", "", served)[:128] or "unknown"
@@ -1173,11 +1199,10 @@ if __name__ == "__main__":
     try:
         srv = ThreadingServer(LISTEN, Handler)
     except OSError as e:
-        if e.errno == 48:  # EADDRINUSE
+        if e.errno == errno.EADDRINUSE:  # 48 on macOS, 98 on Linux
             print(
                 f"[proxy] ERROR: port {port} is already in use "
-                f"(a proxy is likely already running).\n"
-                f"[proxy] Stop the old one first:  lsof -ti:{port} | xargs kill",
+                f"(a proxy is likely already running).",
                 file=sys.stderr,
             )
             sys.exit(1)

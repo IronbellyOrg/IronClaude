@@ -10,6 +10,7 @@ from __future__ import annotations
 import errno
 import gzip
 import http.server
+import io
 import json
 import os
 import random
@@ -5151,3 +5152,300 @@ def test_a_reply_that_breaks_off_still_writes_the_agent_line(shim) -> None:
     assert _agent_lines(log) == [
         "AGENT asked=claude-haiku-5-5 agent=a1b2c3d4e5f60718 served=claude-haiku-5-5"
     ]
+
+
+# --- bad input gets an answer (issue 1779, part 05) ----------------------------
+
+
+def _data_with_aliases(*value) -> dict:
+    """The shipped model data with one profile's `aliases` replaced (or removed)."""
+    data = json.loads(models.BUNDLED.read_text())
+    profile = next(iter(data["profiles"].values()))
+    profile.pop("aliases", None)
+    if value:
+        profile["aliases"] = value[0]
+    return data
+
+
+@pytest.mark.parametrize("aliases", [None, 5, True])
+def test_validate_rejects_wrong_alias_types(aliases) -> None:
+    assert models.validate(_data_with_aliases(aliases))
+
+
+def test_validate_alias_checks_are_unchanged() -> None:
+    for aliases in ("x", {}, [None], [[1]]):
+        assert models.validate(_data_with_aliases(aliases)), aliases
+    assert models.validate(_data_with_aliases()) == ""
+    assert models.validate(_data_with_aliases([])) == ""
+
+
+def _models_cli(tmp_path: Path, *args: str, **env: str):
+    """Run models.py as a program with its own empty cache folder."""
+    return subprocess.run(
+        [sys.executable, str(SKILL_DIR / "models.py"), *args],
+        env=_allowed_env(XDG_CACHE_HOME=str(tmp_path / "cache"), **env),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+@pytest.fixture
+def slow_model_data():
+    """A local server that waits half a second, then serves valid model data."""
+    body = models.BUNDLED.read_bytes()
+
+    class Slow(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            time.sleep(0.5)
+            try:
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except OSError:
+                pass  # the program under test stopped waiting and went away
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/m.json"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.parametrize(
+    "args, code",
+    [
+        (("refresh", "--wait", "abc"), 0),
+        (("refresh", "--wait", "nan"), 0),
+        (("refresh", "--wait", "inf"), 0),
+        (("refresh", "--wait", "-1"), 0),
+        (("refresh", "--wait", "1e300"), 0),
+        (("shim-port", "abc"), 2),
+        (("shim-upstream-check", "http://127.0.0.1:9", "abc"), 2),
+    ],
+)
+def test_bad_numbers_give_one_line(tmp_path: Path, slow_model_data, args, code) -> None:
+    done = _models_cli(tmp_path, *args, CCSESSION_MODELS_URL=slow_model_data)
+    assert "Traceback" not in done.stderr
+    assert done.returncode == code
+    (line,) = done.stderr.splitlines()
+    assert args[-1] in line
+    if args[0] == "refresh":
+        # The default of 2 seconds was used: a wait of 0 would end before the
+        # server answers and leave the cache folder empty.
+        assert "2 seconds" in line
+        assert (tmp_path / "cache" / "ccsession" / "models.json").is_file()
+
+
+@pytest.mark.parametrize("wait", ["0", "2"])
+def test_valid_waits_give_no_warning(tmp_path: Path, slow_model_data, wait) -> None:
+    done = _models_cli(
+        tmp_path, "refresh", "--wait", wait, CCSESSION_MODELS_URL=slow_model_data
+    )
+    assert (done.returncode, done.stderr) == (0, "")
+
+
+def _raw_post(base: str, head: bytes, body: bytes = b"") -> bytes:
+    """Send one hand-written POST in a single write and read the reply to its end."""
+    port = int(base.rsplit(":", 1)[1])
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+        sock.sendall(b"POST /v1/messages HTTP/1.0\r\n" + head + b"\r\n\r\n" + body)
+        reply = b""
+        try:
+            while chunk := sock.recv(65536):
+                reply += chunk
+        except (TimeoutError, ConnectionResetError):
+            pass
+    return reply
+
+
+@pytest.mark.parametrize(
+    "length, body", [(b"abc", b""), (b"-1", b""), (b"abc", b'{"model":"x"}')]
+)
+def test_bad_content_length_gets_400(shim, length, body) -> None:
+    gateway, start, _ = shim
+    base = start()
+    reply = _raw_post(base, b"Content-Length: " + length, body)
+    head, _, payload = reply.partition(b"\r\n\r\n")
+    assert head.split(b"\r\n")[0].split()[1:2] == [b"400"], reply[:200]
+    error = json.loads(payload)["error"]
+    assert error["type"] == "invalid_request_error"
+    assert "Content-Length" in error["message"]
+    assert gateway.calls == []
+    health = json.loads(urllib.request.urlopen(base + "/__ccsession_shim").read())
+    assert health["active"] == 0
+
+
+NOT_FOUND = (404, b'{"error":{"type":"not_found_error"}}')
+TOKEN_COUNT = "/v1/messages/count_tokens"
+
+
+def _post_to(base: str, path: str, model: str):
+    """Like `_ask`, on any path."""
+    req = urllib.request.Request(
+        base + path,
+        data=json.dumps(
+            {"model": model, "messages": [{"role": "user", "content": "hi"}]}
+        ).encode(),
+        headers={"Content-Type": "application/json", "x-api-key": "test"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def test_a_404_on_a_token_count_does_not_park_the_model(shim) -> None:
+    gateway, start, _ = shim
+    base = start()
+    gateway.script["muse-spark-1.3"] = [NOT_FOUND, None]  # None: a normal reply
+    assert _post_to(base, TOKEN_COUNT, "claude-gw-tier2") == NOT_FOUND
+    assert gateway.models_called() == ["muse-spark-1.3"]
+    assert _ask(base, "claude-gw-tier2")[0] == 200
+    assert gateway.models_called() == ["muse-spark-1.3"] * 2
+
+
+@pytest.mark.parametrize(
+    "path, reply", [("/v1/messages?beta=true", NOT_FOUND), (TOKEN_COUNT, COOLING)]
+)
+def test_other_switches_still_move_to_the_next_model(shim, path, reply) -> None:
+    gateway, start, _ = shim
+    base = start()
+    gateway.script["muse-spark-1.3"] = [reply]
+    status, body = _post_to(base, path, "claude-gw-tier2")
+    assert status == 200 and b"grok-4.7" in body
+    assert gateway.models_called() == ["muse-spark-1.3", "grok-4.7"]
+
+
+def _get(url: str):
+    try:
+        with urllib.request.urlopen(url, timeout=20) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def _model_list_in_process(monkeypatch):
+    """`/v1/models` answered inside the test, the gateway call timing out."""
+    monkeypatch.setenv("GW_PROXY_UPSTREAM", "http://127.0.0.1:9")
+    module = runpy.run_path(str(SKILL_DIR / "local-gateway-alias-proxy.py"))
+    calls = []
+
+    def timing_out(req, timeout=None):
+        calls.append(req.full_url)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(urllib.request, "urlopen", timing_out)
+    handler = module["Handler"].__new__(module["Handler"])
+    handler.headers, handler.path = {}, "/v1/models"
+    handler.request_version = handler.requestline = "HTTP/1.1"
+    handler.wfile = io.BytesIO()
+    handler._handle_models()
+    assert calls == ["http://127.0.0.1:9/v1/models"]
+    head, _, body = handler.wfile.getvalue().partition(b"\r\n\r\n")
+    return int(head.split()[1]), body
+
+
+@pytest.mark.parametrize(
+    "case", ["closed-port", "cut-off-200", "cut-off-500", "timeout"]
+)
+def test_model_list_says_the_gateway_is_unreachable(shim, monkeypatch, case) -> None:
+    _, start, _ = shim
+    gateway = None
+    if case == "timeout":
+        status, body = _model_list_in_process(monkeypatch)
+    elif case == "closed-port":
+        closed = _free_port()
+        status, body = _get(
+            start(GW_PROXY_UPSTREAM=f"http://127.0.0.1:{closed}") + "/v1/models"
+        )
+    else:
+        # The length header is what tells a cut-off reply from a complete one.
+        line = b"200 OK" if case == "cut-off-200" else b"500 Error"
+        gateway = RawGateway(
+            lambda conn, _: conn.sendall(
+                b"HTTP/1.0 " + line + b"\r\nContent-Length: 500\r\n\r\n{"
+            )
+        )
+        status, body = _get(start(GW_PROXY_UPSTREAM=gateway.url) + "/v1/models")
+    if gateway:
+        gateway.close()
+    assert status == 502
+    assert "gateway unreachable" in json.loads(body)["error"]["message"]
+
+
+def test_model_list_passes_on_a_complete_gateway_error(shim) -> None:
+    _, start, _ = shim
+    refused = b'{"error":{"type":"authentication_error"}}'
+    gateway = RawGateway(
+        lambda conn, _: conn.sendall(
+            b"HTTP/1.0 401 Unauthorized\r\nContent-Length: %d\r\n\r\n" % len(refused)
+            + refused
+        )
+    )
+    try:
+        assert _get(start(GW_PROXY_UPSTREAM=gateway.url) + "/v1/models") == (
+            401,
+            refused,
+        )
+    finally:
+        gateway.close()
+
+
+def test_model_refresh_logs_outside_the_lock(monkeypatch) -> None:
+    gateway = StandInGateway()
+    monkeypatch.setenv("GW_PROXY_UPSTREAM", gateway.url)
+    module = runpy.run_path(str(SKILL_DIR / "local-gateway-alias-proxy.py"))
+    state = module["Handler"]._refresh_models.__globals__
+    writing, written, texts = threading.Event(), threading.Event(), []
+
+    def slow_audit(text):
+        texts.append(text)
+        writing.set()
+        written.wait(10)
+
+    monkeypatch.setitem(state, "audit", slow_audit)
+    handler = module["Handler"].__new__(module["Handler"])
+    handler.headers = {}
+    thread = threading.Thread(target=handler._refresh_models, daemon=True)
+    thread.start()
+    try:
+        assert writing.wait(10), "the log line was never written"
+        free = state["_lock"].acquire(timeout=2)
+        if free:
+            state["_lock"].release()
+    finally:
+        written.set()
+        thread.join(10)
+        gateway.close()
+    assert texts[0].startswith("map refreshed: "), texts
+    assert free, "the log line is written while the lock is held"
+
+
+def test_port_in_use_is_reported() -> None:
+    taken = socket.socket()
+    taken.bind(("127.0.0.1", 0))
+    taken.listen(1)
+    try:
+        done = subprocess.run(
+            [sys.executable, str(SKILL_DIR / "local-gateway-alias-proxy.py")],
+            env=_allowed_env(
+                GW_PROXY_PORT=str(taken.getsockname()[1]),
+                GW_PROXY_UPSTREAM="http://127.0.0.1:9/cli",  # made up, never called
+            ),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    finally:
+        taken.close()
+    assert "Traceback" not in done.stderr
+    assert done.returncode == 1
+    assert "already in use" in done.stderr
+    assert "kill" not in done.stderr

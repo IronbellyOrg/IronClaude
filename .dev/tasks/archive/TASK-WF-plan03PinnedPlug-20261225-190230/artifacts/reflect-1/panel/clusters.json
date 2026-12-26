@@ -1,0 +1,372 @@
+{
+  "agreement_clusters": [
+    "C3",
+    "C4",
+    "C5"
+  ],
+  "blocking_clusters": 4,
+  "calibration_coverage": {
+    "calibrated_findings": 10,
+    "clustered_findings": 10
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C1"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 27,
+    "unresolved": 1
+  },
+  "cluster_agreement": 0.34548611111111116,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "Task 3 misses a test (test_install_user_setup.py:304-323) that switches off only two pinned plugins and asserts no catalogue folder exists. Understand-Anything stays on, the folder is written, and the Task 3 run and Task 6 full run fail.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.97,
+        0.96,
+        0.75,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.97,
+          "fp": "0a4d21274e70027b01a48975dd7ca06f54b1dc77839ed9009f91bfa9d086fe9b",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 105,
+            "line_start": 96,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.96,
+          "fp": "0a4d21274e70027b01a48975dd7ca06f54b1dc77839ed9009f91bfa9d086fe9b",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 105,
+            "line_start": 105,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "0a4d21274e70027b01a48975dd7ca06f54b1dc77839ed9009f91bfa9d086fe9b",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 34,
+            "line_start": 34,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "0a4d21274e70027b01a48975dd7ca06f54b1dc77839ed9009f91bfa9d086fe9b",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 34,
+            "line_start": 34,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5052083333333334,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "After Task 6, SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:2075 and issue-watcher.md:106 still say the Orca check raises on odd output; no task updates or mentions them.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.88
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "0a4d21274e70027b01a48975dd7ca06f54b1dc77839ed9009f91bfa9d086fe9b",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 19,
+            "line_start": 19,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.45833333333333337,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): No task performs the required fresh install and plugin-load check on another disposable workspace. A disclosure and a settings-only trial replace it, so completion never proves that the new source installs or loads.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.62
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.62,
+          "fp": "696929aecd2f54b1fd50d4d45e37e45d57f0488e37563815b980992e14555f58",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 34,
+            "line_start": 34,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-022"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.3229166666666667,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): No task adjusts the existing Ponytail opt-out fixture, which disables only two catalogue plugins before asserting no catalogue exists. The new enabled third plugin writes it, breaking the required selected and full-file passing runs.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.93,
+        0.95
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "ba6cf2cf2c0f4b12f63b1903112fe4f5e6922627d24342ac4ca29d39e0a03a7a",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 73,
+            "line_start": 71,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-021"
+          ],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "ba6cf2cf2c0f4b12f63b1903112fe4f5e6922627d24342ac4ca29d39e0a03a7a",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 100,
+            "line_start": 89,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-021"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4947916666666667,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): No task sets temporary HOME and all relevant path overrides before importing the tested code. Explicit home arguments and mocked program calls do not deliver the source's required pre-import isolation for tests and the by-hand run.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.42
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.42,
+          "fp": "8184a4d82973dd4aa04f07d3a32b6339b307bdcfe37dbe2037331370bc003c4a",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 24,
+            "line_start": 23,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-030"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.21875,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Note: The requirement extraction omits the safe-settings prerequisite and both ordering rules for the later dangerous-mode-default and shared-copy-loop work. Its 42-row denominator is incomplete; the plan already states the latter two ordering rules.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.88
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": null,
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 44,
+            "line_start": 37,
+            "path": ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/artifacts/inferred-requirements.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.45833333333333337,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

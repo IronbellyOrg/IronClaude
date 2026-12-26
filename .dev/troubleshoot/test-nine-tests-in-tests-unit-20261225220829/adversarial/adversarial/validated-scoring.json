@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 22,
+      "denominator": 30,
+      "qual_score": 0.7333333333333333,
+      "quant_score": 1.0,
+      "variant_score": 0.8666666666666667,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in Variant 1",
+          "evidence": "Proposed change: 'One file, one fixture: tests/skills/test_issue_research_runner.py lines 35-38' (no runner edit, no test removed); Test plan: 'One full make test exits 0'; Re-frame: 'The frozen research runner must not be edited'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in Variant 1",
+          "evidence": "Code handles the no-prior-entry case: 'if before is None: sys.modules.pop(\"models\", None)'; Risks: 'Nothing in the suite fails if the restore is later removed or a new runner test file forgets to import the fixture'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in Variant 1",
+          "evidence": "Proposed change: 'The fixture keeps its name because tests/skills/test_issue_research_jev.py:24 imports it by name, so both files are covered.' Constraints section lists the freeze rules of RUNBOOK.md:91 and :28.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in Variant 1",
+          "evidence": "Test plan: 'The 2.25 s reproduction command gives 3 passed.' and 'One full make test exits 0.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in Variant 1",
+          "evidence": "'No new test is added.'; Risks: 'Other names the runner registers (score, fetch_candidates, the check script) stay'; Re-frame: the repair belongs in the tests, 'not in run.py'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in Variant 1",
+          "evidence": "Checked against source: run.py:87 reads 'sys.modules[spec.name] = module'; the fixture is at test_issue_research_runner.py:35-38; test_issue_research_jev.py:24 imports default_config_dir; proxy line 212 imports models. All match the variant.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in Variant 1",
+          "evidence": "Proposed change edits only a test fixture ('One file, one fixture'), saving and restoring sys.modules['models'] around each test; the frozen run.py is untouched, as RUNBOOK.md:91 requires.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in Variant 1",
+          "evidence": "'fixture', 'restore', 'frozen runner', 'planting test' and 'the nine' keep one meaning from the Problem statement through Risks and Test plan; no term changes meaning between sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in Variant 1",
+          "evidence": "Title says 'fixture only' and Proposed change says 'No new test is added'; Risks then states the matching consequence, 'Nothing in the suite fails if the restore is later removed'. No statement conflicts with another.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in Variant 1",
+          "evidence": "Evidence section: 'Captured run: 2 failed, 1 passed in 2.25s ... (repro-min-before.log)' and 'Probe log: the entry becomes a pytest temporary path after test_the_panel_judges_the_union_and_combines_the_kinds'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in Variant 1",
+          "evidence": "Re-evaluated against both passes. Pass 1 cites the order Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints to honor. Pass 2 objects that the constraints section comes last. The constraint it holds is already stated where it is needed: the code comment in 'Proposed change' reads 'The frozen runner registers models.py by bare name and never removes it.', so no earlier section depends on text that only appears later. The last section is a quoted-source appendix.",
+          "verdict": "MET",
+          "pass_1_evidence": "Section order: Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints to honor. The cause is stated before the change, and the change before its risks and tests.",
+          "pass_2_evidence": "The section 'Documented constraints to honor' (the frozen-runner rule that decides where the fix may go) is the last section, after 'Proposed change', 'Risks' and 'Test plan' that depend on it."
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in Variant 1",
+          "evidence": "One level-1 title, six level-2 sections, and two level-3 subsections ('Restrictions / decisions that constrain the fix', 'Re-frame signals') both under 'Documented constraints to honor'. No orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in Variant 1",
+          "evidence": "Cause is only in 'Problem statement', code only in 'Proposed change', logs only in 'Evidence', weaknesses only in 'Risks', checks only in 'Test plan', quoted rules only in 'Documented constraints to honor'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is not met in Variant 1",
+          "evidence": "No evidence found - searched sections Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints. No table of contents, index or section-to-section reference; only file:line citations of outside files.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in Variant 1",
+          "evidence": "Has the usual parts of a fix proposal: 'Problem statement', 'Proposed change' with the exact code, 'Evidence', 'Risks', 'Test plan', and the constraints it must honor.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in Variant 1",
+          "evidence": "Statements are flat: 'One file, one fixture', 'No new test is added.', 'One full make test exits 0.' No 'might', 'should consider' or 'as appropriate' in any section.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in Variant 1",
+          "evidence": "Gives the exact file and lines ('tests/skills/test_issue_research_runner.py lines 35-38'), the full replacement fixture code, and the exact pytest command in Test plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in Variant 1",
+          "evidence": "Each heading names its one job: 'Problem statement' (cause), 'Proposed change' (the edit), 'Evidence' (logs), 'Risks', 'Test plan', 'Documented constraints to honor'. Each can be summed up in one sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in Variant 1",
+          "evidence": "Title uses 'planting file' and 'always-on fixture' with no definition; 'the frozen runner' appears in the code comment before the freeze is explained in the last section; 'CI' and 'the session tool' are never defined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in Variant 1",
+          "evidence": "Proposed change gives the code to paste at lines 35-38; Test plan lists three checks to run, including 'uv run pytest -p no:cacheprovider -q tests/skills/test_issue_research_runner.py tests/unit/test_ccsession_tag.py ...'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant 1",
+          "evidence": "Risks section has two bullets only ('Nothing in the suite fails if the restore is later removed ...' and 'Other names the runner registers ... stay'), and neither gives a probability.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in Variant 1",
+          "evidence": "The first risk, 'Nothing in the suite fails if the restore is later removed or a new runner test file forgets to import the fixture', is stated with no mitigation; 'No new test is added.'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in Variant 1",
+          "evidence": "No evidence found - searched sections Risks, Test plan, Documented constraints. A failure mode is named (restore removed) but no recovery or rollback step is given anywhere.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in Variant 1",
+          "evidence": "Risks: 'a new runner test file forgets to import the fixture ... only in a one-process full run (CI splits files across processes)'; and the frozen runner's other registered names 'stay; nothing imports them by bare name'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is not met in Variant 1",
+          "evidence": "Contradicting text in Risks: 'Nothing in the suite fails if the restore is later removed or a new runner test file forgets to import the fixture, except the nine tests themselves, and only in a one-process full run'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in Variant 1",
+          "evidence": "No evidence found - searched sections Problem statement, Proposed change, Evidence, Risks, Test plan. The code has an 'if before is None' branch, but no text discusses empty, single-element or maximum-size cases.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in Variant 1",
+          "evidence": "Problem statement: load_module 'registers every file it loads in sys.modules under the bare file name and never removes it'; the proxy's 'import models (line 212) reuses the temporary copy'. The fixture restores that shared entry.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in Variant 1",
+          "evidence": "Risks names the missing guard: 'Nothing in the suite fails if the restore is later removed or a new runner test file forgets to import the fixture, except the nine tests themselves'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in Variant 1",
+          "evidence": "No evidence found - searched sections Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints. No off-by-one or inclusive/exclusive range case is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in Variant 1",
+          "evidence": "Problem statement: the nine tests 'fail in a one-process full test run and pass alone'; Proposed change: the fixture is imported by test_issue_research_jev.py:24, 'so both files are covered'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 1.0,
+      "variant_score": 0.8833333333333333,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in Variant 2",
+          "evidence": "Proposed change: 'One file, two places: tests/skills/test_issue_research_runner.py' (fixture restore plus one added test; no runner edit, no test removed); Test plan: 'One full make test exits 0.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in Variant 2",
+          "evidence": "Risks: 'The guard test proves nothing when it runs apart from the planting tests (for example alone, or on another worker in a parallel split); it then passes trivially.' Code handles 'leaked is None'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in Variant 2",
+          "evidence": "Proposed change: 'The fixture keeps its name because tests/skills/test_issue_research_jev.py:24 imports it by name, so both files are covered.' Constraints section lists the freeze rules of RUNBOOK.md:91 and :28.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in Variant 2",
+          "evidence": "Test plan: 'The 2.25 s reproduction command gives 3 passed.', the three-file pytest command 'passes, including the new guard test', and 'One full make test exits 0.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in Variant 2",
+          "evidence": "Risks: 'Other names the runner registers (score, fetch_candidates, the check script) stay; nothing imports them by bare name.'; Re-frame: the repair belongs in the tests, 'not in run.py'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in Variant 2",
+          "evidence": "Checked against source: run.py:87 matches the quote; the fixture is at lines 35-38; the test file already has 'import sys', 'from pathlib import Path' and 'ROOT = Path(__file__).resolve().parents[2]', which the guard test uses.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in Variant 2",
+          "evidence": "Both edits are in one test file ('One file, two places'); the guard test needs only names the file already defines (sys, Path, ROOT); the frozen run.py is untouched, as RUNBOOK.md:91 requires.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in Variant 2",
+          "evidence": "'guard test', 'restore', 'planting tests' and 'frozen runner' keep one meaning across Proposed change, Evidence, Risks and Test plan; no term changes meaning between sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in Variant 2",
+          "evidence": "Evidence says the guard 'would fail when the file runs in order' without the restore; Risks says it 'passes trivially' when run apart; Test plan says it 'fails when the file runs whole'. These agree with each other.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in Variant 2",
+          "evidence": "Evidence section: 'Captured run: 2 failed, 1 passed in 2.25s ... (repro-min-before.log)' and 'Without the restore, the entry at the end of the file is a temporary copy, so the guard test would fail when the file runs in order.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in Variant 2",
+          "evidence": "Re-evaluated against both passes. Pass 1 cites the order Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints to honor. Pass 2 objects that the constraints section comes last. The constraint it holds is already stated where it is needed: the code comment in 'Proposed change' reads 'The frozen runner registers models.py by bare name and never removes it.', so no earlier section depends on text that only appears later. The last section is a quoted-source appendix.",
+          "verdict": "MET",
+          "pass_1_evidence": "Section order: Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints to honor. The cause is stated before the change, and the change before its risks and tests.",
+          "pass_2_evidence": "The section 'Documented constraints to honor' (the frozen-runner rule that decides where the fix may go) is the last section, after 'Proposed change', 'Risks' and 'Test plan' that depend on it."
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in Variant 2",
+          "evidence": "One level-1 title, six level-2 sections, and two level-3 subsections ('Restrictions / decisions that constrain the fix', 'Re-frame signals') both under 'Documented constraints to honor'. No orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in Variant 2",
+          "evidence": "Cause is only in 'Problem statement', the two code changes only in 'Proposed change', logs in 'Evidence', weaknesses in 'Risks', checks in 'Test plan', quoted rules in 'Documented constraints to honor'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is not met in Variant 2",
+          "evidence": "No evidence found - searched sections Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints. No table of contents, index or section-to-section reference; '(same change as Fix 1)' points at another document.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in Variant 2",
+          "evidence": "Has the usual parts of a fix proposal: 'Problem statement', 'Proposed change' with the exact code, 'Evidence', 'Risks', 'Test plan', and the constraints it must honor.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in Variant 2",
+          "evidence": "Statements are flat: 'One file, two places', 'It cannot fail falsely', 'One full make test exits 0.' No 'might', 'should consider' or 'as appropriate' in any section.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in Variant 2",
+          "evidence": "Gives the exact file and lines ('The fixture at lines 35-38'), the full fixture code, the full new test 'test_no_runner_test_leaves_a_copy_of_models_behind', and the exact pytest command.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in Variant 2",
+          "evidence": "Each heading names its one job: 'Problem statement' (cause), 'Proposed change' (the two edits), 'Evidence' (logs), 'Risks', 'Test plan', 'Documented constraints to honor'. Each can be summed up in one sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in Variant 2",
+          "evidence": "Title uses 'planting file', 'always-on fixture' and 'guard test' with no definition; 'the frozen runner' appears in the code comment before the freeze is explained in the last section; 'the session tool' is never defined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in Variant 2",
+          "evidence": "Proposed change numbers the two edits ('1. The fixture at lines 35-38', '2. One new test at the end of the same file') with code to paste; Test plan lists four checks to run.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant 2",
+          "evidence": "Risks section has two bullets only ('The guard test proves nothing when it runs apart from the planting tests ...' and 'Other names the runner registers ... stay'), and neither gives a probability.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in Variant 2",
+          "evidence": "The first risk, 'The guard test proves nothing when it runs apart from the planting tests ... it then passes trivially', is stated with no mitigation; the text only adds that it 'cannot fail falsely'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in Variant 2",
+          "evidence": "No evidence found - searched sections Risks, Test plan, Documented constraints. A failure mode is named (guard passes trivially when run apart) but no recovery or rollback step is given anywhere.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in Variant 2",
+          "evidence": "Risks: the guard 'proves nothing when it runs ... on another worker in a parallel split; it then passes trivially'; and the frozen runner's other registered names 'stay; nothing imports them by bare name'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant 2",
+          "evidence": "Proposed change adds 'test_no_runner_test_leaves_a_copy_of_models_behind'; Test plan: 'With the restore lines removed again ... the guard test fails when the file runs whole.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in Variant 2",
+          "evidence": "No evidence found - searched sections Problem statement, Proposed change, Evidence, Risks, Test plan. The code has 'before is None' and 'leaked is None' branches, but no text discusses empty, single-element or maximum-size cases.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in Variant 2",
+          "evidence": "Problem statement: load_module 'registers every file it loads in sys.modules under the bare file name and never removes it'; the proxy's 'import models (line 212) reuses the temporary copy'. The fixture restores that shared entry.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in Variant 2",
+          "evidence": "Risks names where the guard does not hold: 'The guard test proves nothing when it runs apart from the planting tests (for example alone, or on another worker in a parallel split); it then passes trivially.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in Variant 2",
+          "evidence": "No evidence found - searched sections Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints. No off-by-one or inclusive/exclusive range case is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in Variant 2",
+          "evidence": "Problem statement: the nine tests 'fail in a one-process full test run and pass alone'; Evidence: the guard 'would fail when the file runs in order'; Risks covers the guard run 'alone, or on another worker in a parallel split'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-2-original"
+}

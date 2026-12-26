@@ -1,0 +1,19 @@
+selected_tier: 2
+fired_rule_number: 6
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 4
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 0
+  spec_density: 0
+  ambiguity_signals: 2
+escalation_reason: "parsed-sparse pre-filter forbids a Tier 1 stop (0 parsed rows, 8 inferred rows); rule 6 also fires (calibrated confidence 0.78 is below 0.85)"
+confidence_calibrated: 0.78
+S_scope: 8
+S_domains: 1
+S_dev_density: 0.0
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

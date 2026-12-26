@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planInput2-20261225-073144
+plan_path: ./TASK-WF-planInput2-20261225-073144.md
+source_path: ./source.md
+source_origin: .dev/issues/1264/worker-plan/plan-input-2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1264/.dev/reflect/rereview-issue1264-b/review-final.md
+unresolved:
+  - "Final review PASS with 1 Note (RF-1), not repaired. Follow-up candidates from review 3, not repaired: R3-2 (a held row that becomes marked and is then promoted wakes nobody) and R3-3 (Note). M-06 of the first review is a Note and is not repaired."
+  - "medium-ids counted 3 unreadable Medium findings: they are M-03, M-04 and M-05 of the first review, whose stored copy (artifacts/prior-findings.md of TASK-WF-planInput2-20261225-072231) has no findings block. The same three were read from the report itself and repaired in the Medium pass."
+  - "The first review (.dev/reflect/pre-issue1264-20261225063817/REPORT.md) covers the whole plan; review 3 and the final review cover changed lines only."
+  - "Three owner decisions (Escape, person-started sessions, who sends) are unanswered; this plan builds no sender and Task 5 records that."
+supersedes: TASK-WF-planInput2-20261225-072231
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 2}
+regenerations: 2
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: d905dad637b39878924cd50b7a5f470a72c39c3c4a5ed6693339f13bf6ca1ce7

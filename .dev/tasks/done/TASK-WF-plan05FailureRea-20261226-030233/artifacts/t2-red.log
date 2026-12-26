@@ -1,0 +1,58 @@
+## red run, taken 2026-12-26T03:20:11Z: make_runner changed, four tests added, runner.py has only the stored and unused log_path argument
+$ git diff 82f4ddf74488c8cbb98ccd4b4454b925f0ff2176 -- src/superclaude/cli/eval/runner.py
+diff --git a/src/superclaude/cli/eval/runner.py b/src/superclaude/cli/eval/runner.py
+index e9155e04a..18eda5769 100644
+--- a/src/superclaude/cli/eval/runner.py
++++ b/src/superclaude/cli/eval/runner.py
+@@ -781,6 +781,7 @@ class EvalRunner:
+         retry_count: int = DEFAULT_RETRY_COUNT,
+         retry_policy: Optional[RetryOncePolicy] = None,
+         home_factory: Optional[Callable[[], HomeIsolation]] = None,
++        log_path: Optional[Path] = None,
+     ) -> None:
+         # NFR-REL2 (T03.08): the harness produces a deterministic
+         # single-pass run. ``retry_count`` is accepted as a constructor
+@@ -825,6 +826,7 @@ class EvalRunner:
+         # rejects ``retry_count != 0``.
+         self._retry_policy = retry_policy
+         self._home_factory = home_factory
++        self._log_path = log_path
+ 
+     # ------------------------------------------------------------------
+     # Public surface
+$ uv run pytest tests/cli/eval/test_runner_class.py -q -p no:cacheprovider --tb=line
+...........FFFF                                                          [100%]
+=================================== FAILURES ===================================
+E   AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_timeout_log_is_written_wi0/run/per-eval/HangReal1/logs.jsonl
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/tmp/pytest-of-coder/pytest-2273/test_timeout_log_is_written_wi0/run/per-eval/HangReal1/logs.jsonl').is_file
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_runner_class.py:563: AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_timeout_log_is_written_wi0/run/per-eval/HangReal1/logs.jsonl
+E   AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_of_0/run/per-eval/ExampleEval1/logs.jsonl
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_of_0/run/per-eval/ExampleEval1/logs.jsonl').is_file
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_runner_class.py:588: AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_of_0/run/per-eval/ExampleEval1/logs.jsonl
+E   AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_whe0/run/per-eval/ExampleEval1/logs.jsonl
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_whe0/run/per-eval/ExampleEval1/logs.jsonl').is_file
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_runner_class.py:618: AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_whe0/run/per-eval/ExampleEval1/logs.jsonl
+E   AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_on_0/run/per-eval/first/logs.jsonl
+    assert False
+     +  where False = is_file()
+     +    where is_file = PosixPath('/tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_on_0/run/per-eval/first/logs.jsonl').is_file
+/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_runner_class.py:641: AssertionError: log missing at /tmp/pytest-of-coder/pytest-2273/test_log_path_gets_the_log_on_0/run/per-eval/first/logs.jsonl
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1763
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_runner_class.py::test_timeout_log_is_written_with_a_real_home
+FAILED tests/cli/eval/test_runner_class.py::test_log_path_gets_the_log_of_a_passed_run
+FAILED tests/cli/eval/test_runner_class.py::test_log_path_gets_the_log_when_setup_fails
+FAILED tests/cli/eval/test_runner_class.py::test_log_path_gets_the_log_on_interrupt
+4 failed, 11 passed, 1 warning in 2.05s
+exit=1

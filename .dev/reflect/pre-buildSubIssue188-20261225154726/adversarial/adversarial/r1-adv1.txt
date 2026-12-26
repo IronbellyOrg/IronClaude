@@ -1,0 +1,49 @@
+## Position summary
+
+Variant 1 (the analyzer card) is the better review. It finds the one fault that can leave a saved snapshot archive broken without anyone knowing, and it grades the other two disputed points closer to what the files support.
+
+File names used below, all under `/home/coder/workspaces/worktrees/IronClaude/issue-1670`:
+- **plan:** `.dev/tasks/to-do/TASK-WF-buildSubIssue188-20261225-153931/TASK-WF-buildSubIssue188-20261225-153931.md`
+- **sub-issue:** `.dev/issues/1670/sub-issues/01-cases-pin-draw-save.md`
+- **spec:** `.dev/brainstorms/20261225-141602-exp-subtract-first/merged-requirements.md`
+- **census script and census data:** `case-census.py` and `case-census.json` in the spec folder's `enrichment/`
+
+## Steelman of the opposing variant
+
+The sub-issue names a starting list of snapshot ids (line 26), and the plan never reads it. The plan's selection rule (line 40) also has three conditions that the spec's rule (lines 175-181) lacks. A frozen experiment must not quietly change which cases it draws from. Variant 2 is right that the plan should follow the source or say where it departs, and right to open with a clear verdict.
+
+## Strengths claimed
+
+1. **It tests whether the completeness proof proves anything.** Plan line 74 reads the folder snapshot into git's staging area and writes it back. From my knowledge of git's source, not run, this checks that folder objects exist but never looks for file contents. The spec requires each archive to be "proven complete" (line 232).
+2. **Nothing later restores a real archive.** The plan's task for the real run (lines 130-132) compares ids, hash, size and git status only. Acceptance check 3 (sub-issue line 32), "each restores to exactly its recorded tree id", rests wholly on that proof.
+3. **It rules on the earlier reviewer's points** with reasons and spec lines. Replacing bad cases does belong to a later part (spec lines 166 and 462).
+
+## Weaknesses in the opposing variant
+
+1. **It passed the snapshot records without examining the proof method.** "Tasks specify all three snapshot roles, hashes, sizes and checks" lists what is there, not whether the check can fail.
+2. **Its eligibility consequence does not happen on the saved data.** No row has `review2` false. Every row with `ac_block` or `complete` false (census data lines 465, 532, 1095, 2012, 2415, 2435-2446) also has a halt, so the spec's own rule already drops it.
+3. **The three conditions are not invented.** The census script's own usability filter requires exactly those three (lines 114-115).
+4. **"Missing" is too strong for the starting list.** The sub-issue says to recount and report the real number (line 23), and a missing snapshot is named with a non-zero exit (plan line 89).
+
+## Concessions
+
+- The proof claim is unrun. A round-trip test that checks files out (plan line 79) would also catch a packer that always drops file contents. It would not catch an omission that only real data triggers.
+- Variant 1's "nothing would report it" overstates: the save step names a snapshot that has disappeared.
+- Variant 1 gives no overall verdict and says nothing about two cases sharing one archive.
+- The plan should report any case dropped by its extra conditions.
+
+## Position per diff point
+
+- **S-001 (how the verdict is presented):** Variant 2.
+- **C-001 (earlier reviewer's four points):** Variant 1.
+- **C-002 (shared archive files):** Variant 2. Sharing is not a defect.
+- **X-001 (starting list never read):** Variant 1. **Medium.** A reserve found only by the live count would have no protection until it is saved.
+- **X-002 (extra eligibility conditions):** Variant 1. **Medium**, only because drops are not reported. Today they change no case.
+- **X-003 (completeness proof):** Variant 1. **Blocking (Decision):** fixing it changes the acceptance check protecting the only lasting copy. It is also a data-loss risk that stays open until tested. Fix: look up every listed object id in the new repository, or check the files out.
+
+## Shared assumptions
+
+- **A-001 (listed snapshots are still protected): QUALIFY.** It holds while the coordinator's protective pointers under `refs/keep/exp-1670/` exist and no new eligible case has appeared since they were written. Neither card checked, and neither did I.
+- **A-002 (blocking grades from reading alone): QUALIFY.** It holds for a safety claim if the grade is marked unverified and the fix is harmless either way. Here the new test, an archive lacking one file, settles it: if it passes against the unchanged proof, the finding falls.
+
+Not checked: I ran nothing, did not recount the cases live (finding 2 uses the saved 2026-12-25 data), and did not open the snapshot list.

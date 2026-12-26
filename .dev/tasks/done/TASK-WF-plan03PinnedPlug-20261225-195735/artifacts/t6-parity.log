@@ -1,0 +1,232 @@
+$ uv run env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME="$(mktemp -d)" pytest tests/issue_watch/test_find_orca_parity.py tests/observe/test_adapter.py -q -p no:cacheprovider -rA
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+......................................................                   [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1766
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[empty_stdout]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[empty_topics_dict]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[empty_topics_list]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[empty_topics_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[non_dict_element_exit_2]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[null_topics_exit_1]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[orca_cli_topic]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[orca_cli_topic_after_others]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[orca_cli_topic_exit_1]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[orca_cli_topic_extra_keys]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[other_topic_only]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[screen_reader_text]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[top_level_int]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[top_level_list_empty]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[top_level_list_of_orca_cli]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[top_level_list_of_topics]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[top_level_null]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[top_level_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[topics_absent]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[topics_absent_other_keys]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[topics_without_name]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014[truncated_json]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[empty_stdout]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[empty_topics_dict]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[empty_topics_list]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[empty_topics_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[non_dict_element_exit_2]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[null_topics_exit_1]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[orca_cli_topic]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[orca_cli_topic_after_others]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[orca_cli_topic_exit_1]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[orca_cli_topic_extra_keys]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[other_topic_only]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[screen_reader_text]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[top_level_int]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[top_level_list_empty]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[top_level_list_of_orca_cli]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[top_level_list_of_topics]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[top_level_null]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[top_level_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[topics_absent]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[topics_absent_other_keys]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[topics_without_name]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014[truncated_json]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[element_int]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[element_list]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[element_null]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[element_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[topics_bool]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[topics_dict]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[topics_int]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[topics_null]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014[topics_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_non_dict_beside_orca_cli_is_the_one_difference__fr013_nfr014[non_dict_before]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_non_dict_beside_orca_cli_is_the_one_difference__fr013_nfr014[non_dict_after]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[element_int]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[element_list]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[element_null]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[element_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[non_dict_before_orca_cli]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[topics_bool]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[topics_dict]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[topics_int]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[topics_null]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014[topics_str]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_non_object_top_level_is_skipped_by_both__fr013_nfr014[[]]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_non_object_top_level_is_skipped_by_both__fr013_nfr014[[{"name": "orca-cli"}]]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_non_object_top_level_is_skipped_by_both__fr013_nfr014[7]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_non_object_top_level_is_skipped_by_both__fr013_nfr014[null]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_non_object_top_level_is_skipped_by_both__fr013_nfr014["x"]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_too_deeply_nested_reply_is_skipped_by_both__fr013_nfr014
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_candidates_are_shared_and_ordered__fr013_nfr014
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_first_candidate_wins_when_both_answer__fr013_nfr014
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_nothing_on_the_path_starts_no_process__fr013_nfr014
+PASSED tests/issue_watch/test_find_orca_parity.py::test_t17_screen_reader_stub_is_rejected_by_both__fr013_nfr014[screen reader\n]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_t17_screen_reader_stub_is_rejected_by_both__fr013_nfr014[Orca screen reader 46.0]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_t17_screen_reader_stub_is_rejected_by_both__fr013_nfr014[]
+PASSED tests/issue_watch/test_find_orca_parity.py::test_ac25_no_real_process_or_which_call_survives__nfr014
+PASSED tests/observe/test_adapter.py::test_every_argv_across_all_adapter_paths_is_a_template
+PASSED tests/observe/test_adapter.py::test_real_find_orca_probes_with_the_discovery_argv_only
+PASSED tests/observe/test_adapter.py::test_two_failing_candidates_mean_at_most_two_probes_and_not_available
+PASSED tests/observe/test_adapter.py::test_discover_none_is_not_available_with_zero_worker_list_calls
+PASSED tests/observe/test_adapter.py::test_namespace_is_the_resolved_absolute_path_of_the_orca_cli
+PASSED tests/observe/test_adapter.py::test_forbidden_words_appear_only_inside_the_forbidden_set
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[-x]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[--run]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[bad id]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[bad4]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[a/b]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[x;y]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[run\n1]
+PASSED tests/observe/test_adapter.py::test_malformed_run_ids_are_rejected[5]
+PASSED tests/observe/test_adapter.py::test_bad_cursors_are_rejected[-x]
+PASSED tests/observe/test_adapter.py::test_bad_cursors_are_rejected[--ack]
+PASSED tests/observe/test_adapter.py::test_bad_cursors_are_rejected[a\x00b]
+PASSED tests/observe/test_adapter.py::test_bad_cursors_are_rejected[bad3]
+PASSED tests/observe/test_adapter.py::test_bad_cursors_are_rejected[bad4]
+PASSED tests/observe/test_adapter.py::test_bad_cursors_are_rejected[]
+PASSED tests/observe/test_adapter.py::test_bad_cursors_are_rejected[7]
+PASSED tests/observe/test_adapter.py::test_good_values_are_separate_argv_items_and_the_cursor_is_unchanged
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv0]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv1]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv2]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv3]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv4]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv5]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv6]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv7]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv8]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv9]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv10]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv11]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv12]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv13]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv14]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv15]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv16]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv17]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv18]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv19]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv20]
+PASSED tests/observe/test_adapter.py::test_unlisted_argv_is_rejected_before_any_call[argv21]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[--ack]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[--peek]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[--retry-request]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[--wait]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[ask]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[check]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[dispatch]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[inbox]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[reply]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[reset]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[run-create]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[run-use]
+PASSED tests/observe/test_adapter.py::test_every_forbidden_prefix_is_rejected_by_name_in_any_verb_or_flag_position[send]
+PASSED tests/observe/test_adapter.py::test_forbidden_words_inside_option_values_are_values_not_verbs
+PASSED tests/observe/test_adapter.py::test_templates_pass_the_check
+PASSED tests/observe/test_adapter.py::test_bad_run_id_fails_before_any_runner_call
+PASSED tests/observe/test_adapter.py::test_an_unlisted_argv_fails_loudly_in_the_fake_runner_and_with_real_subprocess_blocked
+PASSED tests/observe/test_adapter.py::test_a_rejected_cursor_stops_paging_with_partial
+PASSED tests/observe/test_adapter.py::test_a_source_that_always_has_more_stops_at_five_calls_with_partial
+PASSED tests/observe/test_adapter.py::test_a_finished_traversal_is_ok_and_follows_next_cursor
+PASSED tests/observe/test_adapter.py::test_cursor_that_is_missing_empty_repeated_or_not_text_stops_paging[None-cursor-stalled]
+PASSED tests/observe/test_adapter.py::test_cursor_that_is_missing_empty_repeated_or_not_text_stops_paging[-cursor-stalled]
+PASSED tests/observe/test_adapter.py::test_cursor_that_is_missing_empty_repeated_or_not_text_stops_paging[c1-cursor-stalled]
+PASSED tests/observe/test_adapter.py::test_cursor_that_is_missing_empty_repeated_or_not_text_stops_paging[5-cursor-rejected]
+PASSED tests/observe/test_adapter.py::test_cursor_that_is_missing_empty_repeated_or_not_text_stops_paging[second_cursor4-cursor-rejected]
+PASSED tests/observe/test_adapter.py::test_missing_cursor_on_the_first_page_is_partial_with_one_page
+PASSED tests/observe/test_adapter.py::test_an_empty_page_while_total_is_above_zero_is_partial
+PASSED tests/observe/test_adapter.py::test_the_adapter_only_peeks_and_leaves_shape_checks_to_the_parser
+PASSED tests/observe/test_adapter.py::test_failures_on_the_first_page_are_failed_with_a_code
+PASSED tests/observe/test_adapter.py::test_a_failure_on_a_later_page_keeps_the_pages_already_read_as_partial
+PASSED tests/observe/test_adapter.py::test_stderr_is_sanitized_and_kept_to_two_kib
+PASSED tests/observe/test_adapter.py::test_per_call_timeout_is_passed_and_capped_by_the_time_left
+PASSED tests/observe/test_adapter.py::test_the_budget_running_out_between_pages_is_overrun_partial
+PASSED tests/observe/test_adapter.py::test_a_runner_timeout_failure_cut_by_the_budget_is_overrun
+PASSED tests/observe/test_adapter.py::test_production_runner_returns_stdout_stderr_and_returncode
+PASSED tests/observe/test_adapter.py::test_production_runner_kills_and_reaps_a_child_that_sleeps_past_the_timeout
+PASSED tests/observe/test_adapter.py::test_production_runner_kills_a_child_that_writes_more_than_8_mib
+PASSED tests/observe/test_adapter.py::test_production_runner_keeps_at_most_2_kib_of_stderr_without_blocking_the_child
+PASSED tests/observe/test_adapter.py::test_production_runner_returns_spawn_error_when_the_binary_does_not_exist
+PASSED tests/observe/test_adapter.py::test_live_source_with_the_production_runner_maps_a_missing_binary_to_a_failed_cycle
+PASSED tests/observe/test_adapter.py::test_adapter_imports_sanitize_but_not_parse_or_collector_and_owns_subprocess
+PASSED tests/observe/test_adapter.py::test_the_fake_runner_receives_exactly_the_question_template
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv0]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv1]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv2]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv3]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv4]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv5]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv6]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv7]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv8]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv9]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv10]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv11]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv12]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv13]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv14]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv15]
+PASSED tests/observe/test_adapter.py::test_neighbours_of_the_question_template_are_rejected_before_any_call[argv16]
+PASSED tests/observe/test_adapter.py::test_a_bad_question_run_id_fails_before_the_runner_is_called[-x]
+PASSED tests/observe/test_adapter.py::test_a_bad_question_run_id_fails_before_the_runner_is_called[--evil]
+PASSED tests/observe/test_adapter.py::test_a_bad_question_run_id_fails_before_the_runner_is_called[bad id]
+PASSED tests/observe/test_adapter.py::test_a_bad_question_run_id_fails_before_the_runner_is_called[a/b]
+PASSED tests/observe/test_adapter.py::test_a_bad_question_run_id_fails_before_the_runner_is_called[]
+PASSED tests/observe/test_adapter.py::test_a_bad_question_run_id_fails_before_the_runner_is_called[5]
+PASSED tests/observe/test_adapter.py::test_a_bad_question_run_id_fails_before_the_runner_is_called[None]
+PASSED tests/observe/test_adapter.py::test_a_run_id_that_looks_like_a_verb_is_still_a_value
+PASSED tests/observe/test_adapter.py::test_error_envelopes_map_to_source_codes_whatever_the_exit_status[1-consumer_fenced-consumer-fenced]
+PASSED tests/observe/test_adapter.py::test_error_envelopes_map_to_source_codes_whatever_the_exit_status[1-no_active_terminal-no-active-terminal]
+PASSED tests/observe/test_adapter.py::test_error_envelopes_map_to_source_codes_whatever_the_exit_status[0-consumer_fenced-consumer-fenced]
+PASSED tests/observe/test_adapter.py::test_error_envelopes_map_to_source_codes_whatever_the_exit_status[0-no_active_terminal-no-active-terminal]
+PASSED tests/observe/test_adapter.py::test_other_failures_keep_their_existing_codes
+PASSED tests/observe/test_adapter.py::test_the_question_read_is_one_call_with_no_paging_and_respects_the_budget
+PASSED tests/observe/test_adapter.py::test_the_question_diagnostic_is_sanitized_and_bounded
+PASSED tests/observe/test_adapter.py::test_allowed_shapes_forbidden_prefixes_and_call_cap_are_the_stored_copy
+198 passed, 1 warning in 2.26s
+rc=0
+$ git diff -- src/superclaude/cli/issue_watch/launch.py
+diff --git a/src/superclaude/cli/issue_watch/launch.py b/src/superclaude/cli/issue_watch/launch.py
+index b95f7be3c..4975cd288 100644
+--- a/src/superclaude/cli/issue_watch/launch.py
++++ b/src/superclaude/cli/issue_watch/launch.py
+@@ -316,10 +316,10 @@ def _lists_orca_cli(result: CommandResult) -> bool:
+ 
+     Accepted only for exit 0, a JSON object, ``topics`` a list of ``dict``
+     elements and one element named ``orca-cli``. Every other shape is False,
+-    never an exception (DF-36, C19: with exit 0 the original ``_find_orca`` raises
+-    on a ``topics`` that is null, an int, a bool, a non-empty str or dict, or a
+-    list with a non-dict element before any ``orca-cli`` dict; an empty str, an
+-    empty dict and a list with the ``orca-cli`` dict first do not raise).
++    never an exception (DF-36, C19). The original ``_find_orca`` does not raise
++    on a malformed ``topics`` either and gives the same answer, with one
++    difference left: for a list with a non-dict element beside an ``orca-cli``
++    dict it skips that element and accepts, while this function rejects.
+     """
+     if result.timed_out or result.spawn_error is not None or result.returncode != 0:
+         return False

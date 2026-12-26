@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261225-231821
++slug: TASK-WF-remediationSourc-20261225-233905
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -58,10 +58,11 @@
+ 
+ Depends on: Task 2
+ 
+-Second edit of the source section "Change": one new test appended at the very end of the same file, after `test_finishing_counts_what_the_arms_wrote` (which starts at line 1717 before Task 2's edit), exactly as the second code block of that section: it reads `sys.modules.get("models")`, reads the module's `__file__` with `getattr(..., None)`, and asserts that either no module is registered or its resolved path equals `ROOT / "src/superclaude/skills/ccsession-tag/models.py"`. `Path` (line 15) and `ROOT` (line 20) already exist in the file. Two blank lines separate it from the test above; the file ends with one newline.
++Second edit of the source section "Change": one new test appended at the very end of the same file, after `test_finishing_counts_what_the_arms_wrote` (which starts at line 1717 before Task 2's edit), as the second code block of that section, laid out as `ruff format` writes it (F1: the block's `and Path(path).resolve() == ...` line is 91 characters, the limit is 88): it reads `sys.modules.get("models")`, reads the module's `__file__` with `getattr(..., None)`, and asserts that either no module is registered or its resolved path equals `ROOT / "src/superclaude/skills/ccsession-tag/models.py"`. `Path` (line 15) and `ROOT` (line 20) already exist in the file. Two blank lines separate it from the test above; the file ends with one newline.
+ 
+ Acceptance criteria:
+-- The new test is the last test in tests/skills/test_issue_research_runner.py and its code matches the second code block of the source section "Change" exactly.
++- The new test is the last test in tests/skills/test_issue_research_runner.py and its code matches the second code block of the source section "Change", apart from the layout `ruff format` applies (F1).
++- `scripts/ruff.sh format --check tests/skills/test_issue_research_runner.py` exits 0 (F1).
+ - The three-file selection named in Constraints exits 0 with 0 failed (about 10 minutes); its output is saved to ./artifacts/t3-three-files-after.log, and that log shows no failure for the new guard test or for any of the nine session tool tests, which here run in the same process as the runner tests.
+ - The second file that imports the fixture still passes: `uv run pytest -p no:cacheprovider -q tests/skills/test_issue_research_jev.py` exits 0 with 0 failed; its output is saved to ./artifacts/t3-jev-file-after.log.
+ - `uv run ruff check tests/skills/test_issue_research_runner.py` reports no error, so no new lint error is introduced.

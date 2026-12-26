@@ -11,6 +11,7 @@ silently.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -423,3 +424,27 @@ def test_hook_is_fail_open_and_matches_only_recommend(payload, reminds):
     assert ("<sc-recommend-phase0-reminder" in result.stdout) is reminds
     if not reminds:
         assert result.stdout == ""
+
+
+@pytest.mark.skipif(
+    not (shutil.which("bash") and shutil.which("jq")),
+    reason="hook behavior check needs bash and jq on PATH",
+)
+def test_hook_prints_the_reminder_as_json_the_model_receives(tmp_path):
+    payload = {"tool_name": "Skill", "tool_input": {"skill": "sc-recommend"}}
+    result = subprocess.run(
+        ["bash", str(_HOOK)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+        env={"HOME": str(tmp_path), "PATH": os.environ["PATH"]},
+    )
+    assert result.returncode == 0
+    assert len(result.stdout) < 10_000
+    out = json.loads(result.stdout)
+    assert out["hookSpecificOutput"]["hookEventName"] == "PreToolUse"
+    context = out["hookSpecificOutput"]["additionalContext"]
+    assert "<sc-recommend-phase0-reminder" in context
+    assert "</sc-recommend-phase0-reminder>" in context

@@ -8,7 +8,7 @@ from pathlib import Path
 import click
 import pytest
 
-from superclaude.cli.coord_standing import commands, decide
+from superclaude.cli.coord_standing import branch, commands, decide
 
 DOC = (
     Path(__file__).resolve().parents[2]
@@ -32,7 +32,15 @@ def test_the_document_exists_and_names_the_sub_issues_and_the_script_owner(doc):
 
 def test_every_command_and_option_of_the_verb_is_quoted(doc):
     group = commands.coordinator_standing_group
-    assert set(group.commands) == {"decide", "begin-create", "record", "clear", "owned"}
+    assert set(group.commands) == {
+        "decide",
+        "begin-create",
+        "record",
+        "clear",
+        "owned",
+        "branch-status",
+        "branch-update",
+    }
     for name, command in group.commands.items():
         assert f"`{name}`" in doc, name
         for param in command.params:
@@ -44,10 +52,27 @@ def test_every_command_and_option_of_the_verb_is_quoted(doc):
                     )
 
 
+def test_the_user_guide_quotes_every_command_of_the_verb():
+    guide = (DOC.parents[1] / "user-guide/cli-groups.md").read_text(encoding="utf-8")
+    for name in commands.coordinator_standing_group.commands:
+        assert f"`{name}`" in guide, name
+
+
 def test_every_answer_and_reason_code_is_quoted(doc):
     for answer in decide.ANSWERS:
         assert f"`{answer}`" in doc, answer
     for reason in decide.REASONS:
+        assert f"`{reason}`" in doc, reason
+
+
+def test_every_branch_state_and_the_branch_schema_are_quoted(doc):
+    assert f"`{branch.SCHEMA}`" in doc
+    for state in branch.STATES:
+        assert f"`{state}`" in doc, state
+
+
+def test_every_branch_update_reason_is_quoted(doc):
+    for reason in branch.REASONS:
         assert f"`{reason}`" in doc, reason
 
 
@@ -58,6 +83,7 @@ def test_every_exit_code_is_in_the_table(doc):
         commands.EXIT_INTERNAL,
         commands.EXIT_SPENT,
         commands.EXIT_BUSY,
+        commands.EXIT_BROKEN,
     ):
         assert re.search(rf"^\| {code} \|", doc, re.M), code
 

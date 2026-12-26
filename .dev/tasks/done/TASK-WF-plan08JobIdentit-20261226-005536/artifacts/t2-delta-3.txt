@@ -1,0 +1,47 @@
+2c2
+< index 752930a31..f184e93bc 100755
+---
+> index 752930a31..313c48c3c 100755
+5c5
+< @@ -17,6 +17,8 @@
+---
+> @@ -17,6 +17,9 @@
+9,10c9,11
+< +# With UV present, hook mode reads its input once (at most the 1048577 bytes
+< +# the Python code reads) and passes exactly those bytes on to it.
+---
+> +# With UV present and an input that waits for data, hook mode reads its input
+> +# once (at most the 1048577 bytes the Python code reads) and passes exactly
+> +# those bytes on to it; any other input goes to the Python code untouched.
+14c15
+< @@ -52,6 +54,40 @@ if ! command -v uv >/dev/null 2>&1; then
+---
+> @@ -52,6 +55,55 @@ if ! command -v uv >/dev/null 2>&1; then
+46a48,58
+> +    # A read on input that does not wait for data fails at once and loses
+> +    # bytes. So the input is read here only when the flags of standard input
+> +    # can be read and show that it waits; otherwise nothing is read and the
+> +    # Python start gets standard input untouched.
+> +    launch_hook_waits() {
+> +        local TMOUT= key value flags=
+> +        while read -r -u 3 key value; do
+> +            [[ $key == flags: ]] && flags=$value
+> +        done 3</proc/self/fdinfo/0
+> +        [[ $flags =~ ^[0-7]+$ ]] && (( (8#$flags & 04000) == 0 ))
+> +    } 2>/dev/null
+50c62,66
+< +    launch_hook_read
+---
+> +    launch_hook_kept=
+> +    if launch_hook_waits; then
+> +        launch_hook_read
+> +        launch_hook_kept=1
+> +    fi
+55c71
+< @@ -587,4 +623,7 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr
+---
+> @@ -587,4 +639,7 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr
+59c75
+< +if [[ $# == 0 || ( $# == 1 && $1 == hook ) ]]; then
+---
+> +if [[ ( $# == 0 || ( $# == 1 && $1 == hook ) ) && -n $launch_hook_kept ]]; then

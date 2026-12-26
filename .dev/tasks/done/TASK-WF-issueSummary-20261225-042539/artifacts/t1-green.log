@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 120 items / 101 deselected / 19 selected
+
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[config-already_set_up] PASSED [  5%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[check-already_set_up] PASSED [ 10%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[record-already_set_up] PASSED [ 15%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[url-no_key] PASSED [ 21%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[key-no_key] PASSED [ 26%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[main-no_main_checkout] PASSED [ 31%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[foreign-wrong_repository] PASSED [ 36%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[limit-over_token_limit] PASSED [ 42%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[few-too_few_issues] PASSED [ 47%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_returns_while_the_service_holds_its_reply PASSED [ 52%]
+tests/skills/test_issue_jev_trial.py::test_a_passed_check_switches_the_trial_on_and_takes_no_place PASSED [ 57%]
+tests/skills/test_issue_jev_trial.py::test_a_second_switch_on_while_paused_is_refused PASSED [ 63%]
+tests/skills/test_issue_jev_trial.py::test_the_posed_issue_may_rank_third PASSED [ 68%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-wrong_ranking] PASSED [ 73%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply0] PASSED [ 78%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply1] PASSED [ 84%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply2] PASSED [ 89%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[<lambda>-http_500] PASSED [ 94%]
+tests/skills/test_issue_jev_trial.py::test_an_old_pending_check_fails_as_unfinished PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 19 passed, 101 deselected, 1 warning in 2.20s =================
+rc=0

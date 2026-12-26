@@ -1,0 +1,19 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_a_failed_folder_sync_is_retried_by_the_next_mark _____________
+tests/asks/test_decision_store.py:1403: in test_a_failed_folder_sync_is_retried_by_the_next_mark
+    assert synced == [marker.parent, marker.parent.parent, home, tmp_path]
+E   AssertionError: assert [] == [PosixPath('/..._sync_is_r0')]
+E     
+E     Right contains 4 more items, first extra item: PosixPath('/tmp/pytest-of-coder/pytest-621/test_a_failed_folder_sync_is_r0/own-home/superclaude/decisions-created')
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1641/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1641/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1641
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/asks/test_decision_store.py::test_a_failed_folder_sync_is_retried_by_the_next_mark
+1 failed, 131 deselected, 1 warning in 0.84s
+rc=1

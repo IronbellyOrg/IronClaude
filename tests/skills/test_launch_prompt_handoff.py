@@ -236,6 +236,20 @@ def test_c9_secrets_line_in_every_prompt_equals_the_contract(level, submit, stag
     assert lines[0] == contract[0]
 
 
+@pytest.mark.parametrize("stage", STAGES)
+@pytest.mark.parametrize("submit", [False, True])
+@pytest.mark.parametrize("level", LEVELS)
+def test_1418_branch_name_pointer_is_in_every_prompt_once(level, submit, stage):
+    lines = [
+        line
+        for line in _render(level, submit, stage).splitlines()
+        if "HOW-WE-WORK.md" in line and "Worktrees and branches" in line
+    ]
+    assert len(lines) == 1
+    assert lines[0].startswith("Branch name: ")
+    assert "never a reason to stop" in lines[0]
+
+
 # Issue 980: the marker rule of the `common` block. MARKER_SENTENCE is the one sentence
 # that the worker contract (WC-20) and the launch prompt both carry word for word.
 MARKER_SENTENCE = (

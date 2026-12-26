@@ -180,14 +180,19 @@ def list_available_commands() -> List[str]:
     return sorted(commands)
 
 
-def list_installed_commands() -> List[str]:
+def list_installed_commands(commands_dir: "Path | None" = None) -> List[str]:
     """
-    List installed commands in ~/.claude/commands/sc/
+    List installed commands in one folder
+
+    Args:
+        commands_dir: The folder to read. Without it, ~/.claude/commands/sc/
+            is read. A folder that does not exist gives an empty list.
 
     Returns:
         List of installed command names
     """
-    commands_dir = Path.home() / ".claude" / "commands" / "sc"
+    if commands_dir is None:
+        commands_dir = Path.home() / ".claude" / "commands" / "sc"
 
     if not commands_dir.exists():
         return []

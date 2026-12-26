@@ -159,10 +159,11 @@ def validate(data) -> str:
     for name, p in profiles.items():
         if not _NAME.match(name) or not isinstance(p, dict):
             return f"invalid profile {name!r}"
-        names = [name] + list(p.get("aliases", []))
-        if not _ids(p.get("aliases", []), 10) or seen & set(names):
+        aliases = p.get("aliases", [])
+        # The type check comes first: list() of null, a number or true raises.
+        if not _ids(aliases, 10) or seen & {name, *aliases}:
             return f"profile {name!r} has invalid or duplicate aliases"
-        seen.update(names)
+        seen.update([name, *aliases])
         if not isinstance(p.get("model"), str) or not _ID.match(p["model"]):
             return f"profile {name!r} has an invalid model"
         for key in ("context", "compact_window"):
@@ -1046,10 +1047,36 @@ def in_my_tiers(model: str) -> bool:
     return bare in set(mine) | set(picker)
 
 
+def _wait_seconds(text: str) -> float:
+    """The `--wait` value in seconds; a value that cannot be used gives 2."""
+    try:
+        wait = float(text)
+    except ValueError:
+        wait = -1.0
+    # nan fails both comparisons; Thread.join raises above TIMEOUT_MAX.
+    if 0 <= wait <= threading.TIMEOUT_MAX:
+        return wait
+    print(
+        f"ccsession: --wait {text!r} is not a number of seconds from 0 up;"
+        " using 2 seconds",
+        file=sys.stderr,
+    )
+    return 2.0
+
+
+def _port_arg(text: str):
+    """The port as a whole number, or None after one line on stderr."""
+    try:
+        return int(text)
+    except ValueError:
+        print(f"ccsession: port {text!r} is not a whole number", file=sys.stderr)
+        return None
+
+
 def main(argv) -> int:
     command = argv[1] if len(argv) > 1 else ""
     if command == "refresh":
-        wait = float(argv[3]) if len(argv) > 3 and argv[2] == "--wait" else 2.0
+        wait = _wait_seconds(argv[3]) if len(argv) > 3 and argv[2] == "--wait" else 2.0
         status = refresh(wait)
         if os.environ.get("CCSESSION_MODELS_VERBOSE"):
             print(f"[ccsession] model data check: {status}")
@@ -1195,13 +1222,19 @@ def main(argv) -> int:
         print(code_digest(argv[2]))
         return 0
     if command == "shim-upstream-check" and len(argv) > 3:
-        problem = shim_upstream_problem(argv[2], int(argv[3]))
+        port = _port_arg(argv[3])
+        if port is None:
+            return 2
+        problem = shim_upstream_problem(argv[2], port)
         if problem:
             print(problem)
             return 1
         return 0
     if command == "shim-port" and len(argv) > 2:
-        print(shim_port(int(argv[2])))
+        port = _port_arg(argv[2])
+        if port is None:
+            return 2
+        print(shim_port(port))
         return 0
     if command == "profiles":
         data, _ = load()

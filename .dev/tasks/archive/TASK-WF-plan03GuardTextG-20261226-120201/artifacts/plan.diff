@@ -1,0 +1,32 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan03GuardTextG-20261226-111512
++slug: TASK-WF-plan03GuardTextG-20261226-120201
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -86,10 +86,10 @@
+ Change only `tests/hooks/test_launch_level_guard.py` and `tests/skills/test_issue_orca_worktree.py`.
+ 
+ - `tests/hooks/test_launch_level_guard.py`: in `test_script_is_executable_with_version_line` the expected line becomes `# launch-level-guard-version: 8`. In `test_the_guard_and_its_mirror_carry_stamp_six_and_agree` the expected line becomes version 8 and `"7"` joins the tuple of old versions that must not be present. The test names stay.
+-- `tests/skills/test_issue_orca_worktree.py`: the guard text written near line 1491 becomes version 8; in `IR4_CASES` each of the six stale-version rows expects `launch-level-guard-version: 8` in the refusal, and one new row `wrong-version-line-seven` writes a guard with version 7 and expects the same refusal texts; the assertion near line 2502 expects version 8.
++- `tests/skills/test_issue_orca_worktree.py`: in `IR4_CASES` each of the six stale-version rows expects `launch-level-guard-version: 8` in the refusal, and one new row `wrong-version-line-seven` writes a guard with version 7 and expects the same refusal texts; the assertion near line 2502 expects version 8.
+ 
+ Acceptance criteria:
+-- Against the unchanged guard and constant, the changed pins fail and every other test of the two files gives the result it gave in `./artifacts/t1-before.md`, apart from the new rows of Task 1. The run is recorded in `./artifacts/t3-red.md` with the failing test ids.
++- Against the unchanged guard and constant, the changed pins and the new row `wrong-version-line-seven` fail (that row because the launch succeeds; review finding M1) and every other test of the two files gives the result it gave in `./artifacts/t1-before.md`, apart from the new rows of Task 1. The run is recorded in `./artifacts/t3-red.md` with the failing test ids.
+ - No test is removed or skipped; the pre-push stamp tests are untouched.
+ - `uv run ruff check` and `uv run ruff format --check` on both files end with status 0.
+ 
+@@ -132,6 +132,7 @@
+ 
+ - `src/superclaude/hooks/scripts/launch-level-guard.sh` line 10 becomes `# launch-level-guard-version: 8`; copy the file byte for byte over the plugin copy.
+ - `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`: `GUARD_VERSION_LINE` becomes `"# launch-level-guard-version: 8"`. Nothing else in the file changes.
++- `tests/skills/test_issue_orca_worktree.py`: the guard text that `launch_scene` writes (near line 1491) becomes version 8, in the same step as the constant (review finding M1).
+ - Comparison of old against new on recorded inputs. The old script is the guard of commit 71565a9fd (before this plan); the new script is the changed guard. Recording: run `tests/hooks/test_launch_level_guard.py` and `tests/hooks/test_launch_level_guard_l2_tokens.py` once with a small pytest plugin, kept under `.dev/eval-runs/issue-1775/plan03/` and loaded from the command line, that wraps the helper `_run` in both test modules and stores every hook input the tests send; no repository file is changed for this. The commands of Tasks 1 and 2 are among the stored inputs because their tests are in those files. Replay: for every distinct stored input and each of the four levels, make a fresh temporary home, write a launch record at that level for the session id the input carries, and start the old and the new script with that input; compare the exit status and the message, with the temporary folder path replaced by a fixed word. An input that carries no readable session id is replayed with no record and counted separately. The replay also holds one control input known to be refused (`gh pr merge 5`). The plugin, the replay script and the stored inputs live outside this package under `.dev/eval-runs/issue-1775/plan03/` (not in git); the summary is `./artifacts/t6-old-new.md`.
+ 
+ Acceptance criteria:

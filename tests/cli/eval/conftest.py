@@ -17,12 +17,16 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import subprocess
+import sys
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SCRATCH_ROOT = Path("/tmp/eval-runs")
 # The exact folder name ``allowlisted_output_dir`` mints: ``pytest-`` + 12 hex digits.
 _FIXTURE_DIR = re.compile(r"pytest-[0-9a-f]{12}")
@@ -44,6 +48,88 @@ def allowlisted_output_dir() -> Path:
         yield root
     finally:
         shutil.rmtree(root, ignore_errors=True)
+
+
+@pytest.fixture
+def clean_claude_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Redirect ``Path.home()`` to ``tmp_path`` so the coverage gate is empty.
+
+    The FR-G5 coverage gate inside :func:`eval_run` reads
+    ``~/.claude/settings.json`` BEFORE worker dispatch. On a dev host with
+    matchers like ``mcp__auggie__.*`` the gate would fail because the
+    ``real`` suite's E1 has no inputs yet (T05.02 is deferred), so no
+    eval covers any matcher. Pointing ``$HOME`` at an empty directory
+    makes the gate treat the matcher set as empty, which always passes.
+    """
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    return tmp_path
+
+
+@pytest.fixture
+def inject_executor(
+    clean_claude_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[[Callable[[], Any]], None]:
+    """Return a function that makes ``eval run`` use a test's own executor.
+
+    Call it with a callable that builds an executor (an object with the
+    ``spawn``, ``inject`` and ``observe`` methods of ``LifecycleExecutor``).
+    It replaces ``commands._resolve_executor_factory`` so that ``eval run``
+    builds a new executor from that callable for every evaluation. The
+    factory is untagged on purpose: it does not carry
+    ``produces_null_executor``, so ``eval run`` prints no warning and runs
+    the executor it builds (unless that is the stand-in class, which is
+    never run). Requesting ``clean_claude_home`` shields every user of this
+    fixture from the developer's own settings file.
+    """
+
+    def install(build_executor: Callable[[], Any]) -> None:
+        def factory(**_kwargs: Any) -> Any:
+            return build_executor()
+
+        monkeypatch.setattr(
+            "superclaude.cli.eval.commands._resolve_executor_factory",
+            lambda: factory,
+        )
+
+    return install
+
+
+@pytest.fixture
+def run_eval_cli() -> Callable[..., subprocess.CompletedProcess[str]]:
+    """Return a function that starts ``superclaude eval run ...`` as a real program.
+
+    The program is looked up here, inside the fixture, so a host without the
+    ``superclaude`` console script skips only the tests that ask for this
+    fixture; a lookup at import time would fail the whole file at collection.
+    """
+
+    venv_bin = Path(sys.executable).parent / "superclaude"
+    program = str(venv_bin) if venv_bin.exists() else shutil.which("superclaude")
+    if not program:
+        pytest.skip(
+            "the superclaude program was not found in the active environment "
+            "or on PATH; this test needs the real command."
+        )
+
+    def run(
+        *args: str,
+        timeout: float = 60.0,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        merged_env = dict(os.environ)
+        if env:
+            merged_env.update(env)
+        return subprocess.run(
+            [program, "eval", "run", *args],
+            capture_output=True,
+            text=True,
+            cwd=str(REPO_ROOT),
+            env=merged_env,
+            timeout=timeout,
+            check=False,
+        )
+
+    return run
 
 
 def _scratch_snapshot(root: Path = DEFAULT_SCRATCH_ROOT) -> set[str]:

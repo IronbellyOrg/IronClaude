@@ -1,0 +1,3 @@
+922dd018ded43906acbf214521170df8dc911050
+A2 r2-1 F2.1 minor scripts/worktree_cleanup.py:4589 ac=scope n,n,n,n The archive_worktree docstring still says the left-out files "are never opened, hashed or scanned". True of the save itself; the plan asked only for the remove_worktree docstring and the ArchiveResult.dropped comment to change. Wording only.
+A2 r2-1 F2.2 minor tests/worktree_cleanup/test_safety.py:417 ac=scope n,n,n,n The named fixture docstring calls the left-out file "empty until a test writes it", but the fixture does not create the file. Every test writes it before the run. Wording only.

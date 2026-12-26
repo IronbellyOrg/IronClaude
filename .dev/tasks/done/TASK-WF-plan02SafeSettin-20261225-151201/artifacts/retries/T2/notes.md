@@ -1,0 +1,2 @@
+6ada31a4348b539d8fc9d99587c0e337deac66fe
+A1 r1-1 F1.1 minor src/superclaude/cli/install_user_setup.py:203 ac=scope n,n,n,n When the settings backup or write fails in `install_rules`, the early return drops the summary of rule files already copied in the same call, including the names of any rule-file backups just made. The task text only requires the message to name the settings file and the error, which it does.

@@ -1,0 +1,13 @@
+== bash -n
+status=0
+== ruff check
+All checks passed!
+== ruff format --check
+2 files already formatted
+== named test file: git diff against ccba5a81e compared with t1-diff.patch (cmp status 0 = equal to the end of Task 1)
+status=0
+== Python text between the PY lines compared with commit ccba5a81e (diff status 0 = no changed line)
+status=0
+535
+== hooks.json against ccba5a81e
+status=0 (no line above = unchanged)

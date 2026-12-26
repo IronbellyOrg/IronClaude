@@ -1,0 +1,95 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index dbfe718a6..b68744e37 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -603,22 +603,33 @@ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+ 
+ # Text rules of side B: paths named in an issue, closing words in a pull request.
+ _PATH_BREAK = re.compile(r"[\s`\"'()\[\]<>{},;|]+")
+-_LINE_NUMBER = re.compile(r":\d+(?:-\d+)?$")
++_LINE_NUMBER = re.compile(r"(?::\d+(?:[-:]\d+)?|#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)$")
++_EMPHASIS = ("**", "__", "~~", "*", "_")
+ _CLOSING = re.compile(
+-    r"(?<![A-Za-z0-9_])(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+#(\d+)(?!\d)", re.I
++    r"(?<![A-Za-z0-9_])(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[ \t]+#(\d+)(?!\d)", re.I
+ )
+-_NUMBER = re.compile(r"(?<!\w)#(\d+)(?!\d)")
++_NUMBER = re.compile(r"(?:(?<!\w)|(?<=(?<![\w/-])%s))#(\d+)(?!\d)" % re.escape(REPO))
+ UNREADABLE = "unreadable"
+ 
+ 
++def _bare(word):
++    """A word without its closing punctuation and without wrapping bold or italic marks."""
++    word = word.rstrip(".:!?")
++    for mark in _EMPHASIS:
++        size = len(mark)
++        if len(word) > 2 * size and word.startswith(mark) and word.endswith(mark):
++            return _bare(word[size:-size])
++    return word
++
++
+ def extract_paths(title, body):
+     """The file paths written in an issue's title and body, sorted, no duplicates."""
+     paths = set()
+     for text in (title, body):
+         for word in _PATH_BREAK.split(text or ""):
+-            if "://" in word:
++            if "://" in word or word.lower().lstrip("*_~").startswith("www."):
+                 continue
+-            word = _LINE_NUMBER.sub("", word.rstrip(".:!?"))
++            word = _LINE_NUMBER.sub("", _bare(word))
+             if "/" not in word or word.startswith("/") or ".." in word:
+                 continue
+             if "*" in word or "?" in word:
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index c77e19b64..20502c7b1 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -792,6 +792,47 @@ def test_t3_paths_are_sorted_without_duplicates_and_read_out_of_markup():
+     ]
+ 
+ 
++def test_t3_bold_and_italic_marks_around_a_path_are_removed():
++    c = C()
++    assert c.extract_paths("", "see **src/a/b.py** and _lib/m.py_.") == ["lib/m.py", "src/a/b.py"]
++    assert c.extract_paths("", "__docs/x.md__, *tools/z.py:7* and ~~old/y.py~~") == [
++        "docs/x.md",
++        "old/y.py",
++        "tools/z.py",
++    ]
++    assert c.extract_paths("", "src/* and **src/*.py** and src/__init__.py") == [
++        "src/__init__.py"
++    ]
++
++
++@pytest.mark.parametrize(
++    "text",
++    ["src/a/b.py:42:7", "src/a/b.py#L42", "src/a/b.py#L10-L20", "src/a/b.py#L10-20",
++     "src/a/b.py#L3C1-L4C9", "**src/a/b.py:42**"],
++)
++def test_t3_other_line_number_forms_are_stripped(text):
++    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
++
++
++@pytest.mark.parametrize("text", ["www.example.com/a/b", "WWW.example.com/a/b.py", "**www.x.org/a**"])
++def test_t3_web_address_without_a_scheme_is_ignored(text):
++    assert C().extract_paths("see " + text, text) == []
++
++
++def test_t3_closing_word_does_not_reach_over_a_line_end():
++    c = C()
++    assert c.closing_and_mentions("", "## What this fixes\n\n#12 is related") == ([], [12])
++    assert c.closing_and_mentions("", "fixes\n#12") == ([], [12])
++    assert c.closing_and_mentions("", "fixes \t#12") == ([12], [])
++
++
++def test_t3_long_form_of_this_repository_is_a_mention_and_other_repositories_are_not():
++    c = C()
++    assert c.closing_and_mentions("", "see IronbellyOrg/IronClaude#12") == ([], [12])
++    assert c.closing_and_mentions("", "see SomeoneElse/Other#12 and abc#13") == ([], [])
++    assert c.closing_and_mentions("", "see xIronbellyOrg/IronClaude#12") == ([], [])
++
++
+ @pytest.mark.parametrize(
+     "text",
+     ["Fixes #12", "closed #12", "CLOSES #12", "fix #12", "fixed #12", "close #12",

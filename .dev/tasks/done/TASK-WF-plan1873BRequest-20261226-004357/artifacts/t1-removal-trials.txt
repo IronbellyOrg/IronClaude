@@ -1,0 +1,22 @@
+trial: the check of the arm field of _ROW replaced by _any on a private copy
+lines of the copy's ftd/formats.py that held the old text: 1; old:         "arm": _ARM,  new:         "arm": _any,
+command: uv run pytest <copy>/tests/test_formats_rows.py -q   (<copy>: a temporary folder outside the repository that holds ftd/ and tests/ only)
+exit code: 1
+last lines of output:
+
+<copy>/tests/test_formats_case_list.py:63: Failed
+=========================== short test summary info ============================
+FAILED <copy>/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[arm A row: arm outside its values]
+1 failed, 102 passed in 0.25s
+
+trial: the check of the state field of _STATUS_FIELDS replaced by _any on a private copy
+lines of the copy's ftd/formats.py that held the old text: 1; old: {"state": _one_of("valid", "failed"),  new: {"state": _any,
+command: uv run pytest <copy>/tests/test_formats_rows.py -q   (<copy>: a temporary folder outside the repository that holds ftd/ and tests/ only)
+exit code: 1
+last lines of output:
+
+<copy>/tests/test_formats_case_list.py:63: Failed
+=========================== short test summary info ============================
+FAILED <copy>/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[failed row: state outside its values]
+1 failed, 102 passed in 0.24s
+

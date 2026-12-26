@@ -1,0 +1,6 @@
+SWEEP refs/superclaude/implement/TASK-WF-issue1673Part02O-20261226-003555/retry/T4/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/eval-workspaces/exp-claim-preflight/collect.py
+RESTORED .dev/eval-workspaces/exp-claim-preflight/test_collect.py
+DONE
+exit=0

@@ -1,0 +1,25 @@
+# Regression gate for sub-issue 1886, run 2026-12-25 on the uncommitted tree at head 74166bceb. Full output (2523 lines) is kept out of version control at /tmp/ic1670/gate-full.log.
+1:== make lint
+202:rc_lint=0
+203:== make verify-sync
+452:rc_sync=0
+453:== experiment tests
+456:rc_exp=0
+457:== make test
+2523:rc_test=2
+## make test: failures and summary
+FAILED tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+FAILED tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+FAILED tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+= 9 failed, 53750 passed, 93 skipped, 10 xfailed, 45 warnings in 4614.85s (1:16:54) =
+## Rerun of the two failing files with CCSESSION, ANTHROPIC and CLAUDE environment variables unset (allowed by the worker brief)
+892 passed, 1 warning in 517.81s (0:08:37)
+sha256 of the full outputs:
+cc9aad3afc92da3255755f1995010fec932c9e78d27a5e9e850bcf713fa9505b  /tmp/ic1670/gate-full.log
+7f3643dbe0f117879a7dae4356efc66035a51d6550a1e1f27264e2dcd96e8813  /tmp/ic1670/gate-rerun.log

@@ -30,15 +30,15 @@ from superclaude.cli.sweep import classify
 from superclaude.cli.sweep.classify import (
     NOTE_CONTRACT_UNREADABLE,
     NOTE_EXITED_UNREADABLE,
-    NOTE_INCONSISTENT,
-    NOTE_ORCA_NOT_OBSERVED,
-    NOTE_TRANSCRIPT_UNREADABLE,
 )
 from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
 from superclaude.cli.sweep.models import (
     JSON_SCHEMA_VERSION,
     PROGRESS_ADVANCING,
     PROGRESS_QUIET,
+    RETRY_HELPER_HUNG,
+    RETRY_HUNG,
+    RETRY_NONE,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
 )
@@ -86,20 +86,10 @@ def source_of(row_id: str) -> str:
 
 
 # A row note that says the row was not read completely (section 6.3, rule 1): the five named
-# constants and every ``NOTE_ORIGIN_*`` value of the classifier. For a settled row ``_unread_rows``
+# constants and every ``NOTE_ORIGIN_*`` value of the classifier, kept in ``classify.UNREAD_NOTES``
+# (issue 1264: the sweep counts marked rows with such a note). For a settled row ``_unread_rows``
 # sets two of them aside by exact text (issue 1443).
-UNREAD_NOTES = (
-    NOTE_CONTRACT_UNREADABLE,
-    NOTE_TRANSCRIPT_UNREADABLE,
-    NOTE_INCONSISTENT,
-    NOTE_EXITED_UNREADABLE,
-    NOTE_ORCA_NOT_OBSERVED,
-    *(
-        value
-        for name, value in sorted(vars(classify).items())
-        if name.startswith("NOTE_ORIGIN_") and isinstance(value, str)
-    ),
-)
+UNREAD_NOTES = classify.UNREAD_NOTES
 CUT_SHOW_REASONS = (SHOW_CAP_REASON, TIME_BUDGET_REASON)
 TERMINAL_ASK = "terminal_ask"
 # The fields whose change the detector looks at (section 6.2, "in fingerprint").
@@ -111,6 +101,7 @@ FINGERPRINT_FIELDS = (
     "person_started",
     "result",
     "progress",
+    "retry",
 )
 # The fields that move when a finished worker's worktree is removed (issue 1443): its row becomes
 # "could not determine", or live but silent with quiet progress when Orca still calls the worker live
@@ -141,6 +132,9 @@ class Row:
     # ``detail.dimensions.progress`` of the sweep row (issue 1599). A payload without it reads as
     # ``advancing``, so a sweep that does not publish it never produces a change.
     progress: str = PROGRESS_ADVANCING
+    # ``detail.dimensions.retry`` of the sweep row (issue 1264): ``hung`` or ``helper_hung`` when the
+    # sweep marked a loop of repeated model requests with no reply. Anything else reads as ``none``.
+    retry: str = RETRY_NONE
     # ``detail.dimensions.lifecycle`` is ``settled``. Stored in the baseline and snapshot records, but
     # not in ``fields()`` or the fingerprint: ``changes._own_work`` reads it (issue 1599).
     settled: bool = False
@@ -163,6 +157,7 @@ class Row:
             "person_started": self.person_started,
             "result": self.result,
             "progress": self.progress,
+            "retry": self.retry,
         }
 
 
@@ -214,6 +209,11 @@ def _progress_of(dims: object) -> str:
     return PROGRESS_QUIET if value == PROGRESS_QUIET else PROGRESS_ADVANCING
 
 
+def _retry_of(dims: object) -> str:
+    value = dims.get("retry") if isinstance(dims, dict) else None
+    return value if value in (RETRY_HUNG, RETRY_HELPER_HUNG) else RETRY_NONE
+
+
 def _parse_row(raw: object) -> dict[str, Any] | None:
     """The fields of one JSON row, or None when the row is malformed."""
     if not isinstance(raw, dict):
@@ -234,6 +234,9 @@ def _parse_row(raw: object) -> dict[str, Any] | None:
         "lifecycle": dims.get("lifecycle") if isinstance(dims, dict) else None,
         # anything but ``quiet`` reads as ``advancing`` (no change), so it is not in the validity clause
         "progress": _progress_of(dims),
+        "retry": _retry_of(
+            dims
+        ),  # like ``progress``: an absent or odd value is no mark
         "notes": notes,
     }
     ok = (
@@ -475,6 +478,7 @@ def observe(
                 cleaned=r["row_id"] in cleaned,
                 waived=r["row_id"] in waived,
                 progress=r["progress"],
+                retry=r["retry"],
                 settled=r["lifecycle"] == SETTLED,
             )
             for r in rows
@@ -512,9 +516,12 @@ def diff_fields(record: dict[str, Any], row: Row) -> list[str]:
 
 
 def _stored(record: dict[str, Any], name: str) -> Any:
-    """A stored field; a record written before ``progress`` existed reads as ``advancing`` (issue 1599)."""
+    """A stored field; a record written before ``progress`` existed reads as ``advancing`` (issue 1599),
+    and one written before ``retry`` existed as ``none`` (issue 1264)."""
     if name == "progress":
         return record.get(name, PROGRESS_ADVANCING)
+    if name == "retry":
+        return record.get(name, RETRY_NONE)
     return record.get(name)
 
 

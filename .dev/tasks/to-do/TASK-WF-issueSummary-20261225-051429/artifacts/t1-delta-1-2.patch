@@ -1,0 +1,84 @@
+--- /tmp/r1442/bench-r1-1.py	2026-12-25 05:36:07.648350174 +0000
++++ scripts/archive_format_bench.py	2026-12-25 05:35:39.682730444 +0000
+@@ -12,8 +12,9 @@
+ to read one named member, time to list all names, time to search every member
+ for a fixed string. The temporary directory is removed on exit.
+ 
+-py7zr writes solid archives only, so the non-solid 7z row is built by a 7z
+-program found on PATH (``7z``, ``7zz``, ``7za`` or ``7zr``) and read with py7zr.
++py7zr packs everything written in one session into one solid block, so the
++non-solid 7z archive is built with one append session per file. That build is
++slow (about a minute for 800 files); only its read times are reported.
+ """
+ 
+ from __future__ import annotations
+@@ -21,7 +22,6 @@
+ import argparse
+ import importlib.util
+ import shutil
+-import subprocess
+ import sys
+ import tarfile
+ import tempfile
+@@ -30,8 +30,7 @@
+ from pathlib import Path
+ 
+ NEEDLE = b"Acceptance criteria"
+-SEVEN_ZIP_PROGRAMS = ("7z", "7zz", "7za", "7zr")
+-TOOLS = ("zip", "unzip", *SEVEN_ZIP_PROGRAMS)
++TOOLS = ("zip", "unzip", "7z", "7zz", "7za", "7zr")
+ BIG = 2**31  # per-member byte limit for py7zr's in-memory reader
+ 
+ 
+@@ -124,7 +123,6 @@
+         return 2
+     source = archives[0]
+     has_py7zr = importlib.util.find_spec("py7zr") is not None
+-    seven_zip = next((p for p in SEVEN_ZIP_PROGRAMS if shutil.which(p)), None)
+ 
+     with tempfile.TemporaryDirectory(prefix="archive-bench-") as tmp:
+         work = Path(tmp)
+@@ -185,27 +183,23 @@
+             with py7zr.SevenZipFile(solid, "w") as a:
+                 for p, name in zip(files, rel):
+                     a.write(p, name)
+-            if seven_zip is None:
+-                print(
+-                    "7z non-solid   not run: py7zr writes solid archives only "
+-                    "and no 7z program is on PATH"
+-                )
+-            else:
+-                nonsolid = work / "nonsolid.7z"
+-                subprocess.run(
+-                    [seven_zip, "a", "-ms=off", "-bso0", "-bsp0", str(nonsolid), "."],
+-                    cwd=files_dir,
+-                    check=True,
+-                )
+-                print(
+-                    row(
+-                        "7z non-solid",
+-                        nonsolid,
+-                        sevenzip_ops(nonsolid, member),
+-                        original,
+-                        f"written by {seven_zip} a -ms=off, read by py7zr",
+-                    )
++            # One append session per file gives each file its own compressed
++            # block, which is what non-solid means. Slow to build, read as usual.
++            nonsolid = work / "nonsolid.7z"
++            mode = "w"
++            for p, name in zip(files, rel):
++                with py7zr.SevenZipFile(nonsolid, mode) as a:
++                    a.write(p, name)
++                mode = "a"
++            print(
++                row(
++                    "7z non-solid",
++                    nonsolid,
++                    sevenzip_ops(nonsolid, member),
++                    original,
++                    "written by py7zr, one append per file; read by py7zr",
+                 )
++            )
+             print(
+                 row(
+                     "7z solid",

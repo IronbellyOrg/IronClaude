@@ -1,0 +1,22 @@
+..............F......................................................... [ 38%]
+........................................................................ [ 76%]
+............................................                             [100%]
+=================================== FAILURES ===================================
+____________________ test_read_of_the_run_output_is_allowed ____________________
+tests/hooks/test_estimate_agent_guard.py:268: in test_read_of_the_run_output_is_allowed
+    _allowed(box.run_hook("Read", {"file_path": str(box.output)}))
+tests/hooks/test_estimate_agent_guard.py:108: in _allowed
+    assert result.returncode == 0, result.stderr.decode()
+E   AssertionError: ESTIMATE GUARD BLOCK (outside-allowlist): /tmp/pytest-of-coder/pytest-1179/test_read_of_the_run_output_is0/repo/.dev/issues/721/estimate/20261201T010203Z-a1b2c3/output.md resolves to /tmp/pytest-of-coder/pytest-1179/test_read_of_the_run_output_is0/repo/.dev/issues/721/estimate/20261201T010203Z-a1b2c3/output.md, outside the run's input file, the definitions file and the code roots (or under .dev/ of the root, or in a .git or .claude folder)
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1796/src/superclaude/hooks/...'s input file, the definitions file and the code roots (or under .dev/ of the root, or in a .git or .claude folder)\n").returncode
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1796/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1796/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1796
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_estimate_agent_guard.py::test_read_of_the_run_output_is_allowed
+1 failed, 187 passed, 1 warning in 40.22s

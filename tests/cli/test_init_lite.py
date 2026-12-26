@@ -14,6 +14,7 @@ imports the focused helpers directly for unit-level assertions.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,11 @@ CLAUDE_MD_CONTENT = "# CLAUDE.md\n\nProject instructions that must never be muta
 @pytest.fixture
 def runner() -> CliRunner:
     return CliRunner()
+
+
+@pytest.fixture(autouse=True)
+def _temporary_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
 
 def _make_project(root: Path) -> None:
@@ -350,6 +356,274 @@ def test_existing_claude_dir_is_not_written(runner: CliRunner, tmp_path: Path) -
     assert result.exit_code == 0, result.output
     after = {p: p.read_bytes() for p in claude.rglob("*") if p.is_file()}
     assert after == before  # no .claude/ file created, removed, or modified
+
+
+def _record(folder: Path) -> dict:
+    """Every path under ``folder``: a plain file's bytes, None for anything else.
+
+    ``os.walk`` lists a link to a folder and does not enter it.
+    """
+    seen = {}
+    for base, dirs, files in os.walk(folder):
+        for name in dirs + files:
+            path = Path(base) / name
+            plain = path.is_file() and not path.is_symlink()
+            seen[path] = path.read_bytes() if plain else None
+    return seen
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "project-guidance",
+        "refs",
+        "entry-link",
+        "linked-skill",
+        "linked-claude",
+        "claude-md-link",
+    ],
+)
+def test_scaffold_refuses_a_link_into_the_claude_folder(
+    runner: CliRunner, tmp_path: Path, case: str
+) -> None:
+    _make_project(tmp_path)
+    claude = tmp_path / ".claude"
+    owned = tmp_path / ".dev" / "superclaude"
+    guidance = owned / "project-guidance"
+    recorded = claude
+    shared = tmp_path / "shared-x"
+    args = [
+        "init-lite",
+        "--context-optimized",
+        "--project-root",
+        str(tmp_path),
+        "--scaffold",
+    ]
+    if case == "project-guidance":
+        owned.mkdir(parents=True)
+        guidance.symlink_to(claude / "skills")
+    elif case == "refs":
+        guidance.mkdir(parents=True)
+        (guidance / "refs").symlink_to(claude / "skills")
+    elif case == "entry-link":
+        guidance.mkdir(parents=True)
+        (claude / "skills" / "x").mkdir()
+        (guidance / "refs").symlink_to(claude / "skills" / "x")
+        (claude / "skills" / "x" / "README.md").symlink_to(tmp_path / "missing.md")
+    elif case == "linked-skill":
+        owned.mkdir(parents=True)
+        guidance.symlink_to("../alias")
+        (tmp_path / ".dev" / "alias").symlink_to("../.claude/skills/x")
+        shared.mkdir()
+        (shared / "SKILL.md").write_bytes(b"my own skill\n")
+        (claude / "skills" / "x").symlink_to(shared)
+        args.append("--force")
+    elif case == "linked-claude":
+        recorded = tmp_path / "real-claude"
+        claude.rename(recorded)
+        claude.symlink_to(recorded)
+        guidance.mkdir(parents=True)
+        (recorded / "skills" / "x").mkdir()
+        (guidance / "refs").symlink_to(recorded / "skills" / "x")
+        (recorded / "skills" / "x" / "README.md").symlink_to(tmp_path / "missing.md")
+    else:  # claude-md-link: pins the older check, which refuses this one
+        guidance.mkdir(parents=True)
+        (guidance / "SKILL.md").symlink_to(tmp_path / "CLAUDE.md")
+    before = _record(recorded)
+
+    result = runner.invoke(main, args)
+
+    assert result.exit_code == 1, result.output
+    assert "Refusing to write" in result.output
+    assert "are read-only" in result.output
+    assert _record(recorded) == before
+    assert not [
+        line for line in result.output.splitlines() if line.startswith("Scaffold: ")
+    ]
+    assert not (owned / "context-audit.md").exists()
+    if case in ("project-guidance", "refs", "entry-link", "linked-claude"):
+        assert not (guidance / "SKILL.md").exists()
+        assert not (guidance / "refs" / "README.md").exists()
+    if case == "entry-link":
+        assert (claude / "skills" / "x" / "README.md").is_symlink()
+    if case == "linked-skill":
+        assert [p.name for p in shared.iterdir()] == ["SKILL.md"]
+        assert (shared / "SKILL.md").read_bytes() == b"my own skill\n"
+    if case == "linked-claude":
+        assert (recorded / "skills" / "x" / "README.md").is_symlink()
+    if case == "claude-md-link":
+        assert not (guidance / "refs" / "README.md").exists()
+        assert (tmp_path / "CLAUDE.md").read_text(encoding="utf-8") == CLAUDE_MD_CONTENT
+    if case == "project-guidance":
+        # the refusal belongs to the scaffold step alone
+        plain = runner.invoke(main, args[:-1])
+        assert plain.exit_code == 0, plain.output
+        assert (owned / "context-audit.md").exists()
+
+
+@pytest.mark.parametrize("case", ["same-folder", "folder-below", "linked-file"])
+def test_scaffold_refuses_a_place_that_a_link_under_claude_leads_to(
+    runner: CliRunner, tmp_path: Path, case: str
+) -> None:
+    """The scaffold folder links straight to a place outside ``.claude/`` that a
+    link held inside ``.claude/`` also leads to: never written, also with --force."""
+    _make_project(tmp_path)
+    claude = tmp_path / ".claude"
+    owned = tmp_path / ".dev" / "superclaude"
+    shared = tmp_path / "shared-x"
+    (shared / "sub").mkdir(parents=True)
+    (shared / "SKILL.md").write_bytes(b"my own skill\n")
+    (shared / "sub" / "SKILL.md").write_bytes(b"my own skill below\n")
+    owned.mkdir(parents=True)
+    if case == "linked-file":
+        (claude / "note.md").symlink_to(shared / "SKILL.md")
+    else:
+        (claude / "skills" / "x").symlink_to(shared)
+    (owned / "project-guidance").symlink_to(
+        shared / "sub" if case == "folder-below" else shared
+    )
+    before = _record(shared)
+
+    result = runner.invoke(
+        main,
+        [
+            "init-lite",
+            "--context-optimized",
+            "--project-root",
+            str(tmp_path),
+            "--scaffold",
+            "--force",
+        ],
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "Refusing to write" in result.output
+    assert _record(shared) == before
+    assert not (owned / "context-audit.md").exists()
+
+
+def test_scaffold_still_writes_beside_an_unrelated_link_under_claude(
+    runner: CliRunner, tmp_path: Path
+) -> None:
+    _make_project(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (tmp_path / ".claude" / "skills" / "x").symlink_to(elsewhere)
+
+    result = runner.invoke(
+        main,
+        [
+            "init-lite",
+            "--context-optimized",
+            "--project-root",
+            str(tmp_path),
+            "--scaffold",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    guidance = tmp_path / ".dev" / "superclaude" / "project-guidance"
+    assert (guidance / "SKILL.md").exists()
+    assert list(elsewhere.iterdir()) == []
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every folder")
+def test_link_search_refuses_when_a_folder_under_claude_cannot_be_read(
+    tmp_path: Path,
+) -> None:
+    """A folder the search cannot list may hold a link: refuse, never skip it."""
+    from superclaude.cli.init_lite import _behind_a_claude_link
+
+    assert _behind_a_claude_link(tmp_path, tmp_path / "x") is False  # no .claude at all
+    hidden = tmp_path / ".claude" / "hidden"
+    hidden.mkdir(parents=True)
+    hidden.chmod(0)
+    try:
+        assert _behind_a_claude_link(tmp_path, tmp_path / "x") is True
+    finally:
+        hidden.chmod(0o700)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every folder")
+def test_link_search_refuses_when_the_claude_folder_itself_cannot_be_reached(
+    tmp_path: Path,
+) -> None:
+    """``.claude`` is a link to a place that cannot be reached: refuse, never skip."""
+    from superclaude.cli.init_lite import _behind_a_claude_link
+
+    locked = tmp_path / "locked"
+    (locked / "real-claude").mkdir(parents=True)
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".claude").symlink_to(locked / "real-claude")
+    locked.chmod(0)
+    try:
+        assert _behind_a_claude_link(project, project / "x") is True
+    finally:
+        locked.chmod(0o700)
+
+
+def test_scaffold_refuses_a_loop_of_links(runner: CliRunner, tmp_path: Path) -> None:
+    """Two links that point at each other on the way to the scaffold folder."""
+    from superclaude.cli.init_lite import _leads_into_claude
+
+    _make_project(tmp_path)
+    owned = tmp_path / ".dev" / "superclaude"
+    owned.mkdir(parents=True)
+    (owned / "project-guidance").symlink_to("loop-a")
+    (owned / "loop-a").symlink_to("loop-b")
+    (owned / "loop-b").symlink_to("loop-a")
+
+    assert _leads_into_claude(tmp_path, owned / "project-guidance") is True  # hop limit
+    result = runner.invoke(
+        main,
+        [
+            "init-lite",
+            "--context-optimized",
+            "--project-root",
+            str(tmp_path),
+            "--scaffold",
+            "--force",
+        ],
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "Refusing to write" in result.output
+    assert sorted(p.name for p in owned.iterdir()) == [
+        "loop-a",
+        "loop-b",
+        "project-guidance",
+    ]
+
+
+def test_link_walk_refuses_when_a_link_vanishes_while_it_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from superclaude.cli import init_lite
+
+    (tmp_path / "real").mkdir()
+    (tmp_path / "alias").symlink_to("real")
+
+    def gone(path):
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr(init_lite.os, "readlink", gone)
+    assert init_lite._leads_into_claude(tmp_path, tmp_path / "alias" / "x") is True
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every folder")
+def test_link_walk_refuses_when_a_step_cannot_be_examined(tmp_path: Path) -> None:
+    from superclaude.cli.init_lite import _leads_into_claude
+
+    locked = tmp_path / "locked"
+    (locked / "sub").mkdir(parents=True)
+    locked.chmod(0)
+    try:
+        assert _leads_into_claude(tmp_path, locked / "sub" / "guidance") is True
+    finally:
+        locked.chmod(0o700)
+    # a step that does not exist yet is a plain new folder, not a refusal
+    assert _leads_into_claude(tmp_path, tmp_path / "new" / "guidance") is False
 
 
 # --- CLI: --force scope + protected-path refusal --------------------------

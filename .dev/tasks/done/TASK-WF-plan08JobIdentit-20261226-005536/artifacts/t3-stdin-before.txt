@@ -1,0 +1,16 @@
+Three scenarios of tests/hooks/test_launch_job_identity_stdin.py run outside pytest (trial file /tmp/p08-try/stdin-before.py), each line: (exit status, standard output, end of standard error).
+
+== script as it was before part 08 (HEAD ccba5a81e)
+input that does not wait: (2, b'', b'launch job: invalid invocation or unavailable private state\n')
+input open for writing only: (2, b'', b'launch job: invalid invocation or unavailable private state\n')
+input closed, marker stand-in: (0, b'', b'') called: True
+
+== current script with the input check switched off (one line changed in a temporary copy: if launch_hook_waits -> if true)
+input that does not wait: (0, b'', b'/tmp/p08-try/no-check.sh: line 69: read: read error: 0: Resource temporarily unavailable\n')
+input open for writing only: (0, b'', b'/tmp/p08-try/no-check.sh: line 69: read: read error: 0: Bad file descriptor\n')
+input closed, marker stand-in: (0, b'', b'/tmp/p08-try/no-check.sh: line 69: read: read error: 0: Bad file descriptor\n') called: True
+
+== current script
+input that does not wait: (2, b'', b'launch job: invalid invocation or unavailable private state\n')
+input open for writing only: (2, b'', b'launch job: invalid invocation or unavailable private state\n')
+input closed, marker stand-in: (0, b'', b'') called: True

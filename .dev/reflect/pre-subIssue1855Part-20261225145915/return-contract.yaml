@@ -1,0 +1,127 @@
+contract_version: "1.9.0"
+status: partial                       # one side reference dropped by the evidence check; verdict of the review: FAIL
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/audit.log
+confidence_calibrated: 0.71           # mean of the two blind reviewer-card calibrations (0.69, 0.73)
+escalation_rule_matched: 6
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null
+coverage_pct_union: 0.9
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-009]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 (not applicable in pre mode)
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 1, drift: 6, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+
+# Input integrity
+input_sha256:
+  tasklist: d99137152b59016033d6cd642e046496fdd4a4ede892066000968a6219eec7bb
+  spec: cb40ccba89a21604fccf8c84d422ee20cce35ce819b203738adf8baa471f80a0
+input_tree_sha256: b7160c5c0c620a9e49a6838e65472e1fd69967e9d386f322173c5068f0499450
+input_tree_file_count: 8
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 52
+citations_revalidated: 52
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2 artifacts
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded    # two classes resolved (sonnet, haiku); the haiku seat answered from another model
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 3, note: 11}
+
+# Flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: true
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+# Telemetry (non-stable)
+reviewer_models: [claude-sonnet-5-6, claude-haiku-5-5]
+reviewer_personas: [analyzer, qa]
+degraded_components: []
+fallback_path: null
+memory_hits: 0
+memory_misses: 2
+memory_retention_actions: 0
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  identity_source: observed
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: 0.4835
+  calibration_coverage: "13/13"
+  manifest_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/panel/manifest.json
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  findings_block_compliance_rate: 1.0

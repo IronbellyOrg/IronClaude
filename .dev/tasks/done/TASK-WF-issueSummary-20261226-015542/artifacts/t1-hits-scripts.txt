@@ -1,0 +1,15 @@
+input(	src/superclaude/skills/ccsession-tag/session_keep.py:1111:        answer = input("Type %d to delete them, anything else cancels: " % total)
+input(	src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py:71:                            "input_summary": _summarize_input(block.get("input", {})),
+input(	src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py:107:def _summarize_input(inp: dict) -> str:
+input(	src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:767:def read_input(path, what) -> str:
+input(	src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:779:        return json.loads(read_input(path, what))
+input(	src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:1065:                read_input(a.question_file, "--question-file"),
+input(	src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py:352:def build_input(
+input(	src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py:495:    text, stats = build_input(issue, scout_text, read_ignore(registry))
+getpass	no match
+read -p	no match
+read -r -p	no match
+click.confirm	no match
+click.prompt	no match
+questionary	no match
+select (start of a shell line)	no match

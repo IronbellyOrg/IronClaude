@@ -1,0 +1,36 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261225-140429
++slug: TASK-WF-issueSummary-20261225-140932
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -22,6 +22,7 @@
+ - The running guard is the installed copy under `~/.claude/hooks/`. It is never edited and `superclaude install` is never run. The fix is proven by tests that run the source scripts. A real claim on a machine changes only after that machine is reinstalled, so the source criterion about a real claim run that starts with a placeholder is shown here by a test of the same sequence against the source scripts, and the real claim run is left to the coordinator after a reinstall.
+ - Nothing under `.claude/` is staged. `make sync-dev` may refresh the local gitignored copies.
+ - Run only the named test files while building.
++- (R2:M5) After adding test code, run `make lint` and `uv run ruff format --check` on the changed test files.
+ 
+ ## Phase 1: A failing test names the fault
+ 
+@@ -60,13 +61,15 @@
+ 
+ Covers: REQ-1796003
+ 
++(R2:M4) Partly covers, at script level; while the real run is not observed, the pull request body uses `Refs`, not `Fixes`.
++
+ In `tests/hooks/test_estimate_agent_guard.py`, add one test that replays what an estimator does when it writes a placeholder first, running the three source scripts with one fake `HOME` and one `session_id`: the guard `src/superclaude/hooks/scripts/estimate-agent-guard.sh`, the read-before-overwrite check `src/superclaude/hooks/scripts/freshness-pre-edit.sh` (state under `$HOME/.claude/state`, lines 8-12; an existing file with no recorded read is blocked, lines 77-88) and the read recorder `src/superclaude/hooks/scripts/freshness-post-read.sh`. Sequence: the first Write of `box.output` is allowed by the guard and by the check (the file does not exist), and the test then writes a one-line placeholder to the file; a second Write is allowed by the guard but blocked by the check with "You have not Read"; the Read of `box.output` is allowed by the guard, and the recorder is run with the same path and session; the second Write is now allowed by both, and the test writes the finished pieces (lines in the estimator grammar, with a `- Total:` line) to the file and asserts that `output.md` holds them. `tests/hooks/test_freshness_pre_edit_create_case.py` (lines 24-35) shows how the check is run with a fake `HOME`.
+ 
+ Acceptance criteria:
+ - The new test passes with `uv run pytest tests/hooks/test_estimate_agent_guard.py -q` and shows that a run whose estimator writes a stub first ends with estimate pieces in `output.md` when the source guard and the source read-before-overwrite scripts decide each call.
+ - With the Task 2 change reverted in a scratch copy of the guard (or by the red log of Task 1), the sequence stops at the Read step with `outside-allowlist`; this is stated in the test's comment, and no second copy of the script is committed.
+ - `make sync-dev` followed by `make verify-sync` reports no drift, and nothing under `.claude/` is staged.
+-- The real claim run on a machine is not run in this task; `./artifacts/t3-note.md` states that it needs a reinstall of the installed guard by the coordinator and has not been observed.
++- The real claim run on a machine is not run in this task; `./artifacts/t3-note.md` states that it needs a reinstall of the installed guard by the coordinator and has not been observed, and the completion report says so too (R2:M2). (R2:M3) The note also says that a later run counts only if `guard.log` shows `Read allow` for `output.md` followed by finished pieces, and how the coordinator is to make the estimator start with a placeholder.
+ 
+ ## Phase 4: The estimator is told to write once
+ 

@@ -7,7 +7,7 @@ Distilled from `.dev/swarm-wizard/SWARM-WIZARD-FACTS.md`, built from 7 `/sc:anal
 ## Subcommands (8)
 
 `run` · `scaffold` · `validate` · `validate-lenses` · `status` · `logs` · `attach` · `kill`.
-Always prefix `uv run`. Global exit codes: **0** ok · **1** rule/contract failure · **2** usage error.
+Always prefix `uv run`. Global exit codes: **0** ok · **1** rule/contract failure · **2** usage error · **3** partial result (`swarm run` only).
 
 ## `swarm run` — flag surface (the wizard's main build target)
 

@@ -1,0 +1,16 @@
+{
+ "variant-1-original": {
+  "COMP-5": {
+   "claim": "Specifies what is explicitly out of scope: met in variant 1 after comparing both passes",
+   "evidence": "The card states what its review leaves out: 'I ran nothing', 'I did not recount the \"counts unchanged\" figure', and it places replacement outside this part ('Replacements come from the validity check in part 6 of the experiment'). Pass 1 read these as limits of method only; for a review card a statement of what was not checked is its out-of-scope statement, and it is specific.",
+   "verdict": "MET"
+  }
+ },
+ "variant-2-original": {
+  "INV-2": {
+   "claim": "Handles state variable interactions across component boundaries: not met in variant 2 after comparing both passes",
+   "evidence": "Pass 2 cites F1 ('Its live-ledger census and draw have no reconciliation check'). That sentence names an input that is not read; it does not follow a value from one component into another and show a conflict between them. No evidence found - searched 'Coverage verdicts', 'Findings' and the Findings block for a traced interaction between prepare, save, export or the ledgers.",
+   "verdict": "NOT MET"
+  }
+ }
+}

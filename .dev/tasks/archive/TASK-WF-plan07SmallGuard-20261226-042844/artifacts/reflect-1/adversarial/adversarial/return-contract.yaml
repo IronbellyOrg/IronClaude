@@ -1,0 +1,21 @@
+# Return contract written by sc:adversarial-protocol (Mode A), 2026-12-26.
+# Judge and orchestrator: the calling session (claude-fable-5-2). Advocates, fault-finder and merge executor: alias sonnet.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"  # 15 of 15 diff points agreed; the 3 HIGH unaddressed invariants of Round 2.5 were settled in Round 3; merge done and the scoring validator passed
+  base_variant: "reviewer-1-card"  # persona analyzer; 25 of 30 against 21 of 30 on the rubric, combined 0.8605 against 0.7375, no tiebreaker
+  unresolved_conflicts: 0
+  fallback_mode: true  # a follow-up message to an advocate is refused by the launch-level guard; Rounds 2 and 3 used a fresh sonnet advocate per side
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []  # after Round 3; before it: INV-001, INV-002 and INV-003 (HIGH), see invariant-probe.md
+  # Context for the caller (not part of the schema):
+  # merged verdict: FAIL. Blocking after the debate: B1 (reviewer-1-card F1, scaffold check; with INV-001, INV-002, INV-007),
+  # B2 (reviewer-1-card F2, reuse test; with INV-004), B3 (reviewer-1-card F3, note names; with INV-003),
+  # B4 (reviewer-1-card F4 = first-pass card F1, report file), B5 (reviewer-1-card F5, raised from Medium; with INV-005),
+  # B6 (reviewer-2-card F3, criterion that cannot pass). Medium: M1 to M3. Notes: N1, N2.
+  # The caller parsed merged-verdict.yaml with a YAML parser afterwards (artifacts/check_verdict.py).
+  # Two judge decisions in Round 3: the count text of B3 and the order of the calls in B2.
+  # The scoring of the two cards was done before Round 2.5 returned; Round 3 changed no card score.

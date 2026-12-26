@@ -1,0 +1,3 @@
+5135b1fe774377f5144c3cb23c4159f00ade8d65
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-issue1793Deliver-20261226-010113/artifacts/t3-inventory.md:13 ac=T3.AC2 chk=n,n,n,n first=A1 origin=new The rule of the deleted floor bullet (check cited lines with Grep and Read) is still covered. Its steps in brackets (find the definition, search for references as whole words, read the call sites) have no full copy in the command, the skill, the agent file or CODEGRAPH.md, and the row does not say so.
+A1 r1-1 F1.2 minor .dev/tasks/to-do/TASK-WF-issue1793Deliver-20261226-010113/artifacts/t3-inventory.md:36 ac=T3.AC2 chk=n,n,n,n first=A1 origin=new The deletion of the sentence that pointed to the Will Not list is recorded as a sentence, not as a table row. Form only.

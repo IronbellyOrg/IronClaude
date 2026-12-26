@@ -1,0 +1,18 @@
+command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+exit code: 1
+last lines of output:
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[row: valid with a null outcome]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: carries text]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: empty file text]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: grade outside its values]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: line as a string]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: outcome outside its values]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: protected as a string]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in b_today.blocked]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in b_today.place_match]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in blocked]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in place_match]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_unknown_key_inside_a_call_is_written_after_the_known_keys
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_a_refused_write_leaves_the_existing_file_unchanged[half character]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_a_refused_write_leaves_the_existing_file_unchanged[not a number]
+82 failed, 23 passed in 0.81s

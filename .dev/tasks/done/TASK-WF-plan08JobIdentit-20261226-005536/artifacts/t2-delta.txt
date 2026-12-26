@@ -1,0 +1,19 @@
+2c2
+< index 752930a31..d2c197f06 100755
+---
+> index 752930a31..f2fdf0494 100755
+14c14
+< @@ -52,6 +54,35 @@ if ! command -v uv >/dev/null 2>&1; then
+---
+> @@ -52,6 +54,37 @@ if ! command -v uv >/dev/null 2>&1; then
+21a22,23
+> +    # The empty local TMOUT keeps an inherited read time limit from cutting
+> +    # the input short.
+23c25
+< +        local LC_ALL=C piece left=1048577
+---
+> +        local LC_ALL=C TMOUT= piece left=1048577
+50c52
+< @@ -587,4 +618,7 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr
+---
+> @@ -587,4 +620,7 @@ except (OSError, ValueError, IndexError, TypeError, RecursionError, AttributeErr

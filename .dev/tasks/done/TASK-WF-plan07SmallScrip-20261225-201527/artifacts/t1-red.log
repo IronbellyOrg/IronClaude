@@ -1,0 +1,182 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 125 items
+
+tests/skills/test_sc_recommend_routing_contract.py::test_step_0_comes_before_the_hot_path PASSED [  0%]
+tests/skills/test_sc_recommend_routing_contract.py::test_guide_locations_are_listed_in_order PASSED [  1%]
+tests/skills/test_sc_recommend_routing_contract.py::test_guide_not_found_line_is_shared_with_help PASSED [  2%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hard_limit_overrides_native_first PASSED [  3%]
+tests/skills/test_sc_recommend_routing_contract.py::test_mandatory_flags_rule_is_present PASSED [  4%]
+tests/skills/test_sc_recommend_routing_contract.py::test_builtins_allowed_in_r2_and_r4 PASSED [  4%]
+tests/skills/test_sc_recommend_routing_contract.py::test_uv_cache_step_is_gated PASSED [  5%]
+tests/skills/test_sc_recommend_routing_contract.py::test_match_uses_the_whole_objective_and_preserves_explicit_selection PASSED [  6%]
+tests/skills/test_sc_recommend_routing_contract.py::test_ordered_output_resolves_branches_before_emitting_steps PASSED [  7%]
+tests/skills/test_sc_recommend_routing_contract.py::test_interface_evidence_accepts_declarations_not_conflicting_examples PASSED [  8%]
+tests/skills/test_sc_recommend_routing_contract.py::test_verification_follows_actual_activation_and_relevant_dependencies PASSED [  8%]
+tests/skills/test_sc_recommend_routing_contract.py::test_retirement_checks_provenance_without_excluding_custom_commands PASSED [  9%]
+tests/skills/test_sc_recommend_routing_contract.py::test_missing_requested_targets_stay_visible_while_irrelevant_ghosts_drop PASSED [ 10%]
+tests/skills/test_sc_recommend_routing_contract.py::test_live_and_no_guide_fallbacks_keep_workflow_first_policy PASSED [ 11%]
+tests/skills/test_sc_recommend_routing_contract.py::test_cache_hit_is_a_reverified_request_specific_hint PASSED [ 12%]
+tests/skills/test_sc_recommend_routing_contract.py::test_cold_worker_preserves_verification_and_implementation_boundaries PASSED [ 12%]
+tests/skills/test_sc_recommend_routing_contract.py::test_classifier_keys_do_not_force_ordinary_planning_into_mdtm PASSED [ 13%]
+tests/skills/test_sc_recommend_routing_contract.py::test_optional_cache_insertion_never_bypasses_parent_validation PASSED [ 14%]
+tests/skills/test_sc_recommend_routing_contract.py::test_recommend_command_summary_is_accurate_and_flags_unchanged PASSED [ 15%]
+tests/skills/test_sc_recommend_routing_contract.py::test_skill_states_the_unattended_clarification_and_envelope_rule PASSED [ 16%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_reminder_matches_branches_and_stays_advisory PASSED [ 16%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload0-True] PASSED [ 17%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload1-True] PASSED [ 18%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload2-True] PASSED [ 19%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload3-False] PASSED [ 20%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[payload4-False] PASSED [ 20%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_is_fail_open_and_matches_only_recommend[not json sc-recommend-False] PASSED [ 21%]
+tests/skills/test_sc_recommend_routing_contract.py::test_hook_prints_the_reminder_as_json_the_model_receives FAILED [ 22%]
+tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755 PASSED [ 23%]
+tests/hooks/test_ask_format_check.py::test_the_script_never_writes_the_mode_file_and_never_names_enforce_as_a_default PASSED [ 24%]
+tests/hooks/test_ask_format_check.py::test_the_heuristic_keyword_list_equals_the_list_of_the_requirement PASSED [ 24%]
+tests/hooks/test_ask_format_check.py::test_the_default_mode_with_no_state_file_and_no_variable_is_warn PASSED [ 25%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[log-None-log] PASSED [ 26%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[warn-None-warn] PASSED [ 27%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[enforce-None-enforce] PASSED [ 28%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[nonsense-None-log] PASSED [ 28%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[None-log-log] PASSED [ 29%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[None-enforce-enforce] PASSED [ 30%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[None-nonsense-log] PASSED [ 31%]
+tests/hooks/test_ask_format_check.py::test_the_mode_resolver_order[warn-enforce-warn] PASSED [ 32%]
+tests/hooks/test_ask_format_check.py::test_the_mode_file_holding_off_wins_over_everything[None] PASSED [ 32%]
+tests/hooks/test_ask_format_check.py::test_the_mode_file_holding_off_wins_over_everything[warn] PASSED [ 33%]
+tests/hooks/test_ask_format_check.py::test_the_mode_file_holding_off_wins_over_everything[enforce] PASSED [ 34%]
+tests/hooks/test_ask_format_check.py::test_the_mode_file_holding_off_wins_over_everything[log] PASSED [ 35%]
+tests/hooks/test_ask_format_check.py::test_the_variable_off_ends_the_run_before_anything PASSED [ 36%]
+tests/hooks/test_ask_format_check.py::test_a_symlinked_mode_file_is_unreadable_and_means_log PASSED [ 36%]
+tests/hooks/test_ask_format_check.py::test_the_script_does_not_write_the_mode_file PASSED [ 37%]
+tests/hooks/test_ask_format_check.py::test_warn_prints_the_context_for_a_bad_pretool_block_and_never_denies PASSED [ 38%]
+tests/hooks/test_ask_format_check.py::test_a_good_block_prints_nothing_in_every_mode PASSED [ 39%]
+tests/hooks/test_ask_format_check.py::test_log_mode_only_logs PASSED     [ 40%]
+tests/hooks/test_ask_format_check.py::test_enforce_denies_a_hard_pretool_finding_and_the_reason_starts_ask_format PASSED [ 40%]
+tests/hooks/test_ask_format_check.py::test_enforce_only_warns_for_a_soft_finding PASSED [ 41%]
+tests/hooks/test_ask_format_check.py::test_warn_prints_a_context_for_a_soft_finding PASSED [ 42%]
+tests/hooks/test_ask_format_check.py::test_stop_with_a_bad_block_only_logs_in_log_and_warn[log] PASSED [ 43%]
+tests/hooks/test_ask_format_check.py::test_stop_with_a_bad_block_only_logs_in_log_and_warn[warn] PASSED [ 44%]
+tests/hooks/test_ask_format_check.py::test_stop_with_a_bad_block_in_off_mode_does_nothing PASSED [ 44%]
+tests/hooks/test_ask_format_check.py::test_enforce_blocks_a_stop_with_a_hard_finding_once PASSED [ 45%]
+tests/hooks/test_ask_format_check.py::test_a_stop_with_stop_hook_active_true_and_a_bad_block_never_blocks_in_any_mode[off] PASSED [ 46%]
+tests/hooks/test_ask_format_check.py::test_a_stop_with_stop_hook_active_true_and_a_bad_block_never_blocks_in_any_mode[log] PASSED [ 47%]
+tests/hooks/test_ask_format_check.py::test_a_stop_with_stop_hook_active_true_and_a_bad_block_never_blocks_in_any_mode[warn] PASSED [ 48%]
+tests/hooks/test_ask_format_check.py::test_a_stop_with_stop_hook_active_true_and_a_bad_block_never_blocks_in_any_mode[enforce] PASSED [ 48%]
+tests/hooks/test_ask_format_check.py::test_stop_with_a_good_block_prints_nothing[off] PASSED [ 49%]
+tests/hooks/test_ask_format_check.py::test_stop_with_a_good_block_prints_nothing[log] PASSED [ 50%]
+tests/hooks/test_ask_format_check.py::test_stop_with_a_good_block_prints_nothing[warn] PASSED [ 51%]
+tests/hooks/test_ask_format_check.py::test_stop_with_a_good_block_prints_nothing[enforce] PASSED [ 52%]
+tests/hooks/test_ask_format_check.py::test_subagent_stop_never_blocks[False-log] PASSED [ 52%]
+tests/hooks/test_ask_format_check.py::test_subagent_stop_never_blocks[False-warn] PASSED [ 53%]
+tests/hooks/test_ask_format_check.py::test_subagent_stop_never_blocks[False-enforce] PASSED [ 54%]
+tests/hooks/test_ask_format_check.py::test_subagent_stop_never_blocks[True-log] PASSED [ 55%]
+tests/hooks/test_ask_format_check.py::test_subagent_stop_never_blocks[True-warn] PASSED [ 56%]
+tests/hooks/test_ask_format_check.py::test_subagent_stop_never_blocks[True-enforce] PASSED [ 56%]
+tests/hooks/test_ask_format_check.py::test_a_helper_stop_without_a_marker_is_not_checked PASSED [ 57%]
+tests/hooks/test_ask_format_check.py::test_a_stop_with_no_marker_never_starts_the_stub PASSED [ 58%]
+tests/hooks/test_ask_format_check.py::test_the_unmarked_heuristic_writes_a_log_line_only PASSED [ 59%]
+tests/hooks/test_ask_format_check.py::test_the_heuristic_needs_a_question_mark_and_a_keyword_in_the_last_three_lines[Is this fine?] PASSED [ 60%]
+tests/hooks/test_ask_format_check.py::test_the_heuristic_needs_a_question_mark_and_a_keyword_in_the_last_three_lines[Done.\nWhich file did I change?\nNothing else.\nAll good.\nBye.] PASSED [ 60%]
+tests/hooks/test_ask_format_check.py::test_the_heuristic_needs_a_question_mark_and_a_keyword_in_the_last_three_lines[should I carry on] PASSED [ 61%]
+tests/hooks/test_ask_format_check.py::test_a_normal_tool_call_is_filtered_before_jq_and_the_stub PASSED [ 62%]
+tests/hooks/test_ask_format_check.py::test_a_bash_call_without_orchestration_ask_is_never_checked_even_with_a_marker_text PASSED [ 63%]
+tests/hooks/test_ask_format_check.py::test_an_orchestration_command_that_is_not_an_ask_is_not_checked PASSED [ 64%]
+tests/hooks/test_ask_format_check.py::test_bash_orchestration_ask_good_and_bad PASSED [ 64%]
+tests/hooks/test_ask_format_check.py::test_a_command_with_command_substitution_is_passed_as_text_and_never_run PASSED [ 65%]
+tests/hooks/test_ask_format_check.py::test_ask_user_question_with_an_option_lacking_a_description PASSED [ 66%]
+tests/hooks/test_ask_format_check.py::test_ask_user_question_with_two_questions_passes_both_to_the_check PASSED [ 67%]
+tests/hooks/test_ask_format_check.py::test_write_with_the_opt_in_is_checked_as_a_write[after-a-byte-order-mark] PASSED [ 68%]
+tests/hooks/test_ask_format_check.py::test_write_with_the_opt_in_is_checked_as_a_write[unknown-version] PASSED [ 68%]
+tests/hooks/test_ask_format_check.py::test_write_with_the_opt_in_is_checked_as_a_write[no-plain-words-section] PASSED [ 69%]
+tests/hooks/test_ask_format_check.py::test_a_write_without_the_opt_in_or_a_marker_is_not_checked PASSED [ 70%]
+tests/hooks/test_ask_format_check.py::test_edit_with_a_unique_old_string_is_checked_as_an_edit PASSED [ 71%]
+tests/hooks/test_ask_format_check.py::test_a_field_only_edit_of_an_existing_ask_file_is_checked PASSED [ 72%]
+tests/hooks/test_ask_format_check.py::test_a_field_only_edit_is_probed_when_the_working_directory_is_the_filesystem_root PASSED [ 72%]
+tests/hooks/test_ask_format_check.py::test_a_field_only_edit_outside_the_working_directory_is_not_probed PASSED [ 73%]
+tests/hooks/test_ask_format_check.py::test_a_field_only_edit_without_a_working_directory_is_not_probed PASSED [ 74%]
+tests/hooks/test_ask_format_check.py::test_an_edit_of_a_file_that_is_not_an_ask_file_is_not_checked PASSED [ 75%]
+tests/hooks/test_ask_format_check.py::test_an_edit_without_jq_is_not_checked_and_not_logged PASSED [ 76%]
+tests/hooks/test_ask_format_check.py::test_edit_with_an_ambiguous_old_string_is_unavailable_and_prints_nothing PASSED [ 76%]
+tests/hooks/test_ask_format_check.py::test_with_superclaude_absent_from_the_path_it_exits_0_and_logs_unavailable PASSED [ 77%]
+tests/hooks/test_ask_format_check.py::test_a_non_zero_exit_of_the_check_is_unavailable PASSED [ 78%]
+tests/hooks/test_ask_format_check.py::test_an_unusable_answer_of_the_check_is_unavailable PASSED [ 79%]
+tests/hooks/test_ask_format_check.py::test_without_jq_it_logs_unavailable_by_hand_and_prints_nothing PASSED [ 80%]
+tests/hooks/test_ask_format_check.py::test_an_unreadable_payload_is_unavailable PASSED [ 80%]
+tests/hooks/test_ask_format_check.py::test_a_payload_that_is_not_an_object_is_unavailable PASSED [ 81%]
+tests/hooks/test_ask_format_check.py::test_the_event_comes_from_the_payload_when_no_argument_is_given PASSED [ 82%]
+tests/hooks/test_ask_format_check.py::test_an_unknown_event_exits_quietly PASSED [ 83%]
+tests/hooks/test_ask_format_check.py::test_the_log_line_holds_only_ids_and_a_first_line_of_at_most_120_characters PASSED [ 84%]
+tests/hooks/test_ask_format_check.py::test_a_log_over_one_mebibyte_is_renamed_before_the_next_line PASSED [ 84%]
+tests/hooks/test_ask_format_check.py::test_a_log_at_the_limit_is_not_renamed PASSED [ 85%]
+tests/hooks/test_ask_format_check.py::test_a_symlinked_log_is_never_written PASSED [ 86%]
+tests/hooks/test_ask_format_check.py::test_a_plain_task_command_starts_no_checker[orca orchestration task-list --json] FAILED [ 87%]
+tests/hooks/test_ask_format_check.py::test_a_plain_task_command_starts_no_checker[orca orchestration task-create --title x] FAILED [ 88%]
+tests/hooks/test_ask_format_check.py::test_a_question_flag_without_the_word_ask_in_the_command_is_checked FAILED [ 88%]
+tests/hooks/test_ask_format_check.py::test_a_command_that_may_hold_a_question_reaches_the_checker[orca orchestration ask] PASSED [ 89%]
+tests/hooks/test_ask_format_check.py::test_a_command_that_may_hold_a_question_reaches_the_checker[orca orchestration\task] PASSED [ 90%]
+tests/hooks/test_ask_format_check.py::test_a_command_that_may_hold_a_question_reaches_the_checker[orca orchestration\nask] PASSED [ 91%]
+tests/hooks/test_ask_format_check.py::test_a_command_that_may_hold_a_question_reaches_the_checker[orca orchestration 'ask' --question x] PASSED [ 92%]
+tests/hooks/test_ask_format_check.py::test_a_command_that_may_hold_a_question_reaches_the_checker[orca orchestration task-show --question x] PASSED [ 92%]
+tests/hooks/test_ask_format_check.py::test_a_command_that_may_hold_a_question_reaches_the_checker[orca orchestration task-show --ques"tion" 'x'] PASSED [ 93%]
+tests/hooks/test_ask_format_check.py::test_a_command_that_may_hold_a_question_reaches_the_checker[orca orchestration task-show --ques\\tion x] PASSED [ 94%]
+tests/hooks/test_ask_format_check.py::test_an_orchestration_ask_keeps_its_printed_result[orca orchestration ask --question 'DECISION NEEDED: Which order?' --timeout-ms 1500000] PASSED [ 95%]
+tests/hooks/test_ask_format_check.py::test_an_orchestration_ask_keeps_its_printed_result[echo start\norca orchestration ask --question 'DECISION NEEDED: Which order?' --timeout-ms 1500000] PASSED [ 96%]
+tests/hooks/test_ic_launcher_args.py::test_both_start_lines_expand_the_argument_array_in_the_safe_form FAILED [ 96%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args0-received0] PASSED [ 97%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args1-received1] PASSED [ 98%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args2-received2] PASSED [ 99%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args3-received3] PASSED [100%]
+
+=================================== FAILURES ===================================
+___________ test_hook_prints_the_reminder_as_json_the_model_receives ___________
+tests/skills/test_sc_recommend_routing_contract.py:446: in test_hook_prints_the_reminder_as_json_the_model_receives
+    out = json.loads(result.stdout)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/decoder.py:337: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/decoder.py:355: in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+_ test_a_plain_task_command_starts_no_checker[orca orchestration task-list --json] _
+tests/hooks/test_ask_format_check.py:733: in test_a_plain_task_command_starts_no_checker
+    assert not done.called and done.out == "" and done.log == []
+E   assert (not True)
+E    +  where True = <tests.hooks.test_ask_format_check.Run object at 0x703e5bc6fc50>.called
+_ test_a_plain_task_command_starts_no_checker[orca orchestration task-create --title x] _
+tests/hooks/test_ask_format_check.py:733: in test_a_plain_task_command_starts_no_checker
+    assert not done.called and done.out == "" and done.log == []
+E   assert (not True)
+E    +  where True = <tests.hooks.test_ask_format_check.Run object at 0x703e5bb4f850>.called
+_____ test_a_question_flag_without_the_word_ask_in_the_command_is_checked ______
+tests/hooks/test_ask_format_check.py:745: in test_a_question_flag_without_the_word_ask_in_the_command_is_checked
+    assert done.called
+E   assert False
+E    +  where False = <tests.hooks.test_ask_format_check.Run object at 0x703e5bca3590>.called
+_______ test_both_start_lines_expand_the_argument_array_in_the_safe_form _______
+tests/hooks/test_ic_launcher_args.py:28: in test_both_start_lines_expand_the_argument_array_in_the_safe_form
+    assert all(SAFE in line for line in starts)
+E   assert False
+E    +  where False = all(<generator object test_both_start_lines_expand_the_argument_array_in_the_safe_form.<locals>.<genexpr> at 0x703e5baf7ac0>)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_sc_recommend_routing_contract.py::test_hook_prints_the_reminder_as_json_the_model_receives
+FAILED tests/hooks/test_ask_format_check.py::test_a_plain_task_command_starts_no_checker[orca orchestration task-list --json]
+FAILED tests/hooks/test_ask_format_check.py::test_a_plain_task_command_starts_no_checker[orca orchestration task-create --title x]
+FAILED tests/hooks/test_ask_format_check.py::test_a_question_flag_without_the_word_ask_in_the_command_is_checked
+FAILED tests/hooks/test_ic_launcher_args.py::test_both_start_lines_expand_the_argument_array_in_the_safe_form
+=================== 5 failed, 120 passed, 1 warning in 3.89s ===================

@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/pre-TASK-WF-remediationSourc-20261225-141708-20261225142256/adversarial/merged-review.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/pre-TASK-WF-remediationSourc-20261225-141708-20261225142256/adversarial/adversarial"
+  status: "success"
+  base_variant: "reviewer-1-card (Variant 1, sonnet:analyzer)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

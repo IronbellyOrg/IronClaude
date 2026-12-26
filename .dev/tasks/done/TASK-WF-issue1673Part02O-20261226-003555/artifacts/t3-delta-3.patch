@@ -1,0 +1,289 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index b68744e37..f77b9a83a 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -602,39 +602,117 @@ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+ 
+ 
+ # Text rules of side B: paths named in an issue, closing words in a pull request.
+-_PATH_BREAK = re.compile(r"[\s`\"'()\[\]<>{},;|]+")
+-_LINE_NUMBER = re.compile(r"(?::\d+(?:[-:]\d+)?|#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)$")
+-_EMPHASIS = ("**", "__", "~~", "*", "_")
+-_CLOSING = re.compile(
+-    r"(?<![A-Za-z0-9_])(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[ \t]+#(\d+)(?!\d)", re.I
+-)
+-_NUMBER = re.compile(r"(?:(?<!\w)|(?<=(?<![\w/-])%s))#(\d+)(?!\d)" % re.escape(REPO))
++# Bold, italic and strike-through marks are taken out of the whole text first, so
++# both rules read the words as a page shows them. Forms handled:
++#   marks         * ** *** _ __ ~ ~~ and nestings, around a word or a phrase
++#   left as text  code spans, fenced code, __name__ next to a slash
++#   line numbers  :42 :42:7 :42-50 :L42 #L42 #L10-L20 #L3C1-L4C9
++# shortcut: marks of unequal length (***a** b*) and backslash escapes stay as
++# written, extend _TOKEN if real issues use them.
+ UNREADABLE = "unreadable"
++_MARKS = "*_~"
++_TOKEN = re.compile(
++    r"(?P<fence>^[ \t>]*(?P<bar>`{3,}|~{3,})[^`\n]*(?:\n|\Z)"
++    r"(?:.*?^[ \t>]*(?P=bar)[`~]*[ \t]*$|.*))"
++    r"|(?P<code>(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=ticks)(?!`))"
++    r"|(?P<end>\n(?=[ \t>]*(?:\n|\||(?:[-+*]|[0-9]+[.)]|#{1,6})[ \t])))"
++    r"|(?P<name>(?<=/)__[A-Za-z0-9]\w*?__|__[A-Za-z0-9]\w*?__(?=/))"
++    r"|(?P<mark>_+?(?=__[A-Za-z0-9]\w*?__/)|\*+|_+|~+)",
++    re.M | re.S,
++)
++_INSIDE_WORD = re.compile(r"[A-Za-z0-9/.-]")
++_WORD_GOES_ON = re.compile(r"[A-Za-z0-9/]|[.-][A-Za-z0-9]")
++_ONE_PATH = re.compile(r"[\w./-]+")
++
++_CHUNK_BREAK = re.compile(r"[\s`\"'()|]+")
++_WORD_BREAK = re.compile(r"</?\w+/?>|[\[\]<>{},;=]+")
++_NAME_SLOT = re.compile(r"/\$?[<\[{]\w|\w\{")  # src/{a,b}/c, src/[ab], src/<name>/c
++_WEB = re.compile(
++    r"(?<![\w+.-])[\w+.-]*://"
++    r"|(?<![\w./-])(?:www\.|(?:[\w-]+\.)+(?:com|org|net|io|dev|ai)[:/])",
++    re.I,
++)
++_END_MARKS = re.compile(r"(?<![/.])[.:!?]+$|(?<=/)[.:!?]$")
++_LINE_NUMBER = re.compile(
++    r"(?::L?|#L)[0-9]+(?:C[0-9]+)?(?:[-\u2013:]L?[0-9]+(?:C[0-9]+)?)*$", re.I
++)
++_ROOTED = re.compile(r"[/~$]|[A-Za-z]:[/\\]")
++
++_NUMBER = re.compile(
++    r"(?<![A-Za-z0-9_&])_*"
++    r"(?:(?<![A-Za-z0-9]-)(close[sd]?|fix(?:es|ed)?|resolve[sd]?)[^\S\n]*_*"
++    r"|(?<![A-Za-z0-9/.-])%s)?"
++    r"#([0-9]+)(?![A-Za-z0-9])" % re.escape(REPO),
++    re.I,
++)
+ 
+ 
+-def _bare(word):
+-    """A word without its closing punctuation and without wrapping bold or italic marks."""
+-    word = word.rstrip(".:!?")
+-    for mark in _EMPHASIS:
+-        size = len(mark)
+-        if len(word) > 2 * size and word.startswith(mark) and word.endswith(mark):
+-            return _bare(word[size:-size])
+-    return word
++def _plain(text):
++    """The text without its paired bold, italic and strike-through marks."""
++    text = re.sub(r"\r\n?", "\n", text or "")
++    waiting, hidden = [], []  # opening marks not closed yet / spans to leave out
++    for token in _TOKEN.finditer(text):
++        if token.lastgroup in ("fence", "end"):
++            waiting.clear()  # marks never pair across blocks
++        if token.lastgroup != "mark":
++            continue
++        run, start, end = token[0], token.start(), token.end()
++        left, right = start, end
++        while left and text[left - 1] in _MARKS:
++            left -= 1
++        while right < len(text) and text[right] in _MARKS:
++            right += 1
++        after = text[right : right + 2]
++        opener = next((w for w in reversed(waiting) if w[0] == run), None)
++        if (
++            opener
++            and not text[start - 1].isspace()
++            and not _WORD_GOES_ON.match(after)
++            # a star after a slash is a wildcard, unless the pair wraps one path
++            and (
++                run[0] != "*"
++                or text[start - 1] != "/"
++                or _ONE_PATH.fullmatch(text, opener[2], start)
++            )
++        ):
++            hidden += [opener[1:], (start, end)]
++            del waiting[waiting.index(opener) :]
++        elif (
++            not _INSIDE_WORD.match(text[left - 1 : left])
++            and text[end : end + 1].strip()
++            and not (run[0] == "*" and after[:1] == "/")
++        ):
++            waiting.append((run, start, end))
++    kept, at = [], 0
++    for start, end in sorted(hidden):
++        kept.append(text[at:start])
++        at = end
++    return "".join(kept) + text[at:]
++
++
++def _trim(word):
++    """A word without end punctuation and line number, in whatever order they stand."""
++    while True:
++        shorter = _LINE_NUMBER.sub("", _END_MARKS.sub("", word))
++        if shorter == word:
++            return word
++        word = shorter
+ 
+ 
+ def extract_paths(title, body):
+     """The file paths written in an issue's title and body, sorted, no duplicates."""
+     paths = set()
+     for text in (title, body):
+-        for word in _PATH_BREAK.split(text or ""):
+-            if "://" in word or word.lower().lstrip("*_~").startswith("www."):
+-                continue
+-            word = _LINE_NUMBER.sub("", _bare(word))
+-            if "/" not in word or word.startswith("/") or ".." in word:
+-                continue
+-            if "*" in word or "?" in word:
++        for chunk in _CHUNK_BREAK.split(_plain(text)):
++            if _NAME_SLOT.search(chunk):
+                 continue
+-            paths.add(word)
++            for word in _WORD_BREAK.split(_WEB.split(chunk, maxsplit=1)[0]):
++                word = _trim(word)
++                if "/" not in word or _ROOTED.match(word) or ".." in word:
++                    continue
++                if "*" in word or "?" in word:
++                    continue
++                paths.add(word)
+     return sorted(paths)
+ 
+ 
+@@ -642,11 +720,8 @@ def closing_and_mentions(title, body):
+     """(closing_numbers, mention_numbers) of a pull request's title and body."""
+     closing, mentions = set(), set()
+     for text in (title, body):
+-        text = text or ""
+-        closed_at = {m.start(1) for m in _CLOSING.finditer(text)}
+-        for match in _NUMBER.finditer(text):
+-            target = closing if match.start(1) in closed_at else mentions
+-            target.add(int(match.group(1)))
++        for match in _NUMBER.finditer(_plain(text)):
++            (closing if match[1] else mentions).add(int(match[2]))
+     return sorted(closing), sorted(mentions)
+ 
+ 
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 20502c7b1..ed2140c0e 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -908,3 +908,125 @@ def test_t3_title_changed_after_t_marks_a_never_edited_text_as_edited():
+ def test_t3_incomplete_event_list_makes_the_last_change_unreadable():
+     assert edit_marks(None, None) == (None, None)
+     assert edit_marks("2026-11-25T00:00:00Z", None) == (None, None)
++
++
++# Every written form the text rules handle, tested in every combination.
++MARK_PAIRS = [
++    ("", ""), ("**", "**"), ("__", "__"), ("*", "*"), ("_", "_"), ("~~", "~~"),
++    ("~", "~"), ("***", "***"), ("**_", "_**"), ("_**", "**_"), ("~~**", "**~~"),
++]
++BOXES = ["%s", "`%s`", "(%s)", '"%s"', "[%s](https://example.com/a/b)", "<b>%s</b>"]
++LINE_FORMS = [
++    "", ":42", ":42:7", ":42-50", ":L42", "#L42", "#L10-L20", "#L10-20", "#L3C1-L4C9",
++]
++END_FORMS = ["", ".", ",", ":", ";", "!", "?", "..."]
++PATH_NAMES = [
++    "src/a/b.py", "src/a_b.py", "src/__init__.py", ".dev/x.md",
++    "__tests__/a_b/__snapshots__",
++]
++IGNORED = [
++    "/etc/passwd", "~/.claude/RULES.md", "C:/x/y.py", "../x/y.py", "src/../y.py",
++    "src/..", "src/*.py", "src/*", "src/**", "src/a?.py", "**/y.py",
++    "src/{a,b}/c.py", "src/[ab]/c.py", "src/<name>/c.py",
++    "https://example.com/a,b/c", "www.example.com/a/b", "github.com/x/y",
++]
++
++
++@pytest.mark.parametrize("name", PATH_NAMES)
++def test_t3_every_mark_box_line_number_and_end_gives_the_bare_path(name):
++    c, wrong = C(), []
++    for (left, right), box, line, end in itertools.product(
++        MARK_PAIRS, BOXES, LINE_FORMS, END_FORMS
++    ):
++        for text in (
++            left + box % (name + line) + right + end,
++            left + box % name + right + line + end,
++        ):
++            if c.extract_paths("", "see " + text + " now") != [name]:
++                wrong.append(text)
++    assert wrong == []
++
++
++@pytest.mark.parametrize("name", PATH_NAMES)
++def test_t3_marks_around_a_whole_phrase_leave_the_path_bare(name):
++    c, wrong = C(), []
++    for (left, right), phrase in itertools.product(
++        MARK_PAIRS, ["see %s", "%s is old", "see %s today", "see\n%s"]
++    ):
++        text = left + phrase % name + right
++        if c.extract_paths(text, "") != [name]:
++            wrong.append(text)
++    assert wrong == []
++
++
++@pytest.mark.parametrize("name", IGNORED)
++def test_t3_every_mark_box_and_end_keeps_an_ignored_form_ignored(name):
++    c, wrong = C(), []
++    for (left, right), box, end in itertools.product(MARK_PAIRS, BOXES, END_FORMS):
++        text = left + box % name + right + end
++        if c.extract_paths("", "see " + text + " now") != []:
++            wrong.append(text)
++    assert wrong == []
++
++
++@pytest.mark.parametrize(
++    "text, expected",
++    [
++        ("**src/cli/** and src/cli/.", ["src/cli/"]),
++        ("src/a/b.py:42\u201350", ["src/a/b.py"]),
++        ("`*.py` and `src/a*`", []),
++        ("- *.py\n- lib/a*", []),
++        ("tests/test_*.py, src/test_*", []),
++        ("```\n*.py\nsrc/a*\n```\n**lib/m.py**:3", ["lib/m.py"]),
++        ("|**src/a/b.py**:4|https://example.com/x|lib/m.py|", ["lib/m.py", "src/a/b.py"]),
++        ("one<br/>two", []),
++    ],
++)
++def test_t3_code_blocks_tables_and_wildcards_next_to_marks(text, expected):
++    assert C().extract_paths("", text) == expected
++
++
++@pytest.mark.parametrize(
++    "word",
++    ["close", "closes", "closed", "fix", "fixes", "fixed", "resolve", "resolves",
++     "resolved"],
++)
++def test_t3_every_closing_word_mark_and_gap_gives_a_closing_number(word):
++    c, wrong = C(), []
++    for (left, right), gap, end, shown in itertools.product(
++        MARK_PAIRS, [" ", "  ", "\t"], END_FORMS,
++        [word, word.capitalize(), word.upper()],
++    ):
++        for text in (
++            left + shown + gap + "#12" + right + end,
++            left + shown + right + gap + "#12" + end,
++            shown + gap + left + "#12" + right + end,
++        ):
++            if c.closing_and_mentions("", "This " + text) != ([12], []):
++                wrong.append(text)
++    assert wrong == []
++
++
++def test_t3_every_mark_around_a_plain_number_gives_a_mention():
++    c = C()
++    for (left, right), end in itertools.product(MARK_PAIRS, END_FORMS):
++        for number in ("#12", "IronbellyOrg/IronClaude#12", "ironbellyorg/ironclaude#12"):
++            text = "see " + left + number + right + end
++            assert c.closing_and_mentions(text, "") == ([], [12]), text
++
++
++@pytest.mark.parametrize(
++    "text, expected",
++    [
++        ("Fixes#12", ([12], [])),
++        ("Fixes #12\r\nmore", ([12], [])),
++        ("pre_fixes #12", ([], [12])),
++        ("hot-fix #12", ([], [12])),
++        ("**Fixes:** #12", ([], [12])),
++        ("Fixes IronbellyOrg/IronClaude#12", ([], [12])),
++        ("my-IronbellyOrg/IronClaude#12", ([], [])),
++        ("colour #12ab34 and &#12;", ([], [])),
++    ],
++)
++def test_t3_neighbours_of_the_closing_and_number_forms(text, expected):
++    assert C().closing_and_mentions("", text) == expected

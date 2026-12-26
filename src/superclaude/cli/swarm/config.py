@@ -36,6 +36,7 @@ __all__ = [
     "T2_PROXY_KEY_ENV",
     "T2_MODEL_ENV_PREFIX",
     "T2_MODEL_MAX_SLOTS",
+    "LENS_PLACEHOLDER_MODEL_PREFIX",
     "T1_MODEL_ENV_PREFIX",
     "T1_MODEL_MAX_SLOTS",
 ]
@@ -62,6 +63,10 @@ T2_MODEL_ENV_PREFIX = "T2Model0"
 # the preflight worker-count guard (INV-005 / OQ-007) will trip before
 # realistic deployments hit this ceiling.
 T2_MODEL_MAX_SLOTS = 9
+
+# Prefix of the stand-in model names a ``--lens`` run writes into
+# ``workers.models``. A name that starts with it is not a real model name.
+LENS_PLACEHOLDER_MODEL_PREFIX = "lens-default-model-"
 
 # T1 fallback model pool (§7.1): the reflect Tier-2 fallback ladder tops up a
 # short primary quorum with reviewers from a dedicated T1 pool

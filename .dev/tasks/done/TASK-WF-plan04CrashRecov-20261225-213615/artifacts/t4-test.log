@@ -1,0 +1,71 @@
+.................................................                        [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+49 passed, 1 warning in 9.93s
+=== every test, verbose ===
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1779/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1779
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 49 items
+tests/unit/test_crash_recovery_bootstrap.py::test_since_never_runs_a_command[PWD[$(touch MARK)]h] PASSED [  2%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_never_runs_a_command[PWD[$(touch MARK)]d] PASSED [  4%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_accepts_leading_zeros PASSED [  6%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[0h] PASSED [  8%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[00d] PASSED [ 10%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[-5h] PASSED [ 12%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[24] PASSED [ 14%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[1.5h] PASSED [ 16%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[h] PASSED [ 18%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[5H] PASSED [ 20%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[100000h] PASSED [ 22%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[100000d] PASSED [ 24%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[1h\n] PASSED [ 26%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_another_second_argument PASSED [ 28%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_an_empty_second_argument[args0] PASSED [ 30%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_an_empty_second_argument[args1] PASSED [ 32%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_an_empty_second_argument[args2] PASSED [ 34%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_digits_in_a_language_locale[\uff11h] PASSED [ 36%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_digits_in_a_language_locale[\uff13d] PASSED [ 38%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_digits_in_a_language_locale[\xb2h] PASSED [ 40%]
+tests/unit/test_crash_recovery_bootstrap.py::test_project_path_is_never_a_program PASSED [ 42%]
+tests/unit/test_crash_recovery_bootstrap.py::test_since_default_and_window PASSED [ 44%]
+tests/unit/test_crash_recovery_bootstrap.py::test_skill_pre_approves_only_these_tools PASSED [ 46%]
+tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_resolves_session_logs_from_home PASSED [ 48%]
+tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[absent] PASSED [ 51%]
+tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[empty] PASSED [ 53%]
+tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[large_sessions] PASSED [ 55%]
+tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[large_artifacts] PASSED [ 57%]
+tests/unit/test_crash_recovery_bootstrap.py::test_session_folder_name_uses_the_launcher_rule PASSED [ 59%]
+tests/unit/test_crash_recovery_bootstrap.py::test_unreadable_folder_does_not_stop_the_scan PASSED [ 61%]
+tests/unit/test_crash_recovery_bootstrap.py::test_failing_find_does_not_stop_the_scan PASSED [ 63%]
+tests/unit/test_crash_recovery_bootstrap.py::test_unreadable_execution_log_is_named PASSED [ 65%]
+tests/unit/test_crash_recovery_bootstrap.py::test_closed_session_log_folder_is_named PASSED [ 67%]
+tests/unit/test_crash_recovery_bootstrap.py::test_closed_superclaude_folder_is_named PASSED [ 69%]
+tests/unit/test_crash_recovery_bootstrap.py::test_closed_claude_projects_folder_is_named PASSED [ 71%]
+tests/unit/test_crash_recovery_bootstrap.py::test_worktree_and_subfolder_are_repositories PASSED [ 73%]
+tests/unit/test_crash_recovery_bootstrap.py::test_warning_from_git_does_not_hide_a_repository PASSED [ 75%]
+tests/unit/test_crash_recovery_bootstrap.py::test_refused_repository_is_named_from_a_subfolder PASSED [ 77%]
+tests/unit/test_crash_recovery_bootstrap.py::test_failing_git_status_is_named PASSED [ 79%]
+tests/unit/test_crash_recovery_bootstrap.py::test_output_is_json_for_hostile_text PASSED [ 81%]
+tests/unit/test_crash_recovery_bootstrap.py::test_long_log_line_stays_json PASSED [ 83%]
+tests/unit/test_crash_recovery_bootstrap.py::test_home_with_a_space_lists_whole_session_paths PASSED [ 85%]
+tests/unit/test_crash_recovery_bootstrap.py::test_failed_helper_ends_the_scan PASSED [ 87%]
+tests/unit/test_crash_recovery_bootstrap.py::test_planted_git_program_is_not_run PASSED [ 89%]
+tests/unit/test_crash_recovery_bootstrap.py::test_plain_folder_is_not_a_repository PASSED [ 91%]
+tests/unit/test_crash_recovery_bootstrap.py::test_repository_without_commits PASSED [ 93%]
+tests/unit/test_crash_recovery_bootstrap.py::test_stderr_is_empty_when_nothing_is_wrong PASSED [ 95%]
+tests/unit/test_crash_recovery_bootstrap.py::test_empty_folders_give_empty_lists PASSED [ 97%]
+tests/unit/test_crash_recovery_bootstrap.py::test_scan_loads_no_code_from_the_project PASSED [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 49 passed, 1 warning in 9.17s =========================

@@ -1,0 +1,6 @@
+# Task 37 offline checks (2026-12-23)
+make lint: exit 0
+make verify-sync: exit 0
+scanner tests: ============================== 14 passed in 3.01s ==============================
+git diff --stat for src/superclaude/cli/audit/ against the task start: empty
+make test: not run locally; full suite in CI, authorized by the coordinator 2026-12-23

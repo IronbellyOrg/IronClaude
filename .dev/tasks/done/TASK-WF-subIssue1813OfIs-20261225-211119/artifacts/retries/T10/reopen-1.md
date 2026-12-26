@@ -1,0 +1,7 @@
+# Task 10 reopened once on the operator's word
+
+- Cause: the first final review before archiving returned `FINAL: issues` for one false sentence at `./artifacts/pr-notes.md:108` ("Resume still refuses such a clash with its ambiguity error").
+- Operator's word: the coordinator's answer of 2026-12-26 in the worker inbox, message `msg_ebe0e15e1cad` (not stored in a file of this repository): "You may reopen Task 10 of the part 04 plan for this one purpose: rewrite the sentence at artifacts/pr-notes.md line 108 so that it says what your probe shows". Also: "No product code changes." and "Do not tighten the file-name check in this part."
+- What changed: only `./artifacts/pr-notes.md`. The sentence at line 108 was rewritten, and one entry with the exact probe was added at the end of the follow-up list. No product, test or document file changed.
+- Second edit of the same sentence: the second final review returned `FINAL: issues` because the first rewrite stated the clash as a rule (a `./` template, a digit before `{model_slug}` and a model name starting with a digit) that does not hold for every such name, and misquoted plan line 288. The sentence now gives only the two tested examples and quotes the plan's own words. This stays inside the one purpose the coordinator named.
+- Check: a fresh final review of the whole package follows; no separate task review was run for this one sentence.

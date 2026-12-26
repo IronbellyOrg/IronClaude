@@ -1,0 +1,47 @@
+{
+  "variant-1-original": {
+    "RC": 0.625,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.8875000000000001,
+    "detail": {
+      "requirements_total": 8,
+      "requirements_matched": [
+        "REQ-1418001",
+        "REQ-1418002",
+        "REQ-1418003",
+        "REQ-1418004",
+        "REQ-1418007"
+      ],
+      "claims": 7,
+      "contradictions": 0,
+      "concrete": 61,
+      "vague": 0,
+      "internal_refs": 8,
+      "internal_refs_resolved": 8
+    }
+  },
+  "variant-2-original": {
+    "RC": 0.25,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.775,
+    "detail": {
+      "requirements_total": 8,
+      "requirements_matched": [
+        "REQ-1418001",
+        "REQ-1418007"
+      ],
+      "claims": 3,
+      "contradictions": 0,
+      "concrete": 14,
+      "vague": 0,
+      "internal_refs": 0,
+      "internal_refs_resolved": 0
+    }
+  }
+}

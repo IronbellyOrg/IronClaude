@@ -1,0 +1,1 @@
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@tests/cli/test_update_command.py:551,T1.AC2@./artifacts/t1-failing.log:91,T1.AC3@./artifacts/t1-guard.log:9,T1.AC4@tests/cli/test_update_command.py:168,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:pass,typecheck:skip,test:skip files=tests/cli/test_update_command.py,tests/unit/test_cli_doctor.py

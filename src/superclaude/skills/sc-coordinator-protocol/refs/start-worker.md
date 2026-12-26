@@ -4,5 +4,6 @@ Scaffolding: this file is a placeholder. The wave body is owned by a later child
 
 Purpose: start one supervised worker for one issue and check that its launch was bound.
 Commands: `orca orchestration worker-start`, `superclaude coordinator state` (SPEC lines 144 to 149; the coordinator verb is not built yet).
+Names: the issue worktree is named as `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches", says; a child worktree keeps its generated name, an exception that section lists under "Also allowed as named".
 Template: none
 Ends when: the worker is running and its pending launch file is gone; otherwise the coordinator stops and escalates.

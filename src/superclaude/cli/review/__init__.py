@@ -29,6 +29,7 @@ for _name in (
     "safety_cmd",
     "fixcheck_cmd",
     "decide_cmd",
+    "handoff_cmd",
     "grader_eval_cmd",
 ):
     try:

@@ -1,0 +1,99 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm/test_preflight.py tests/swarm/test_swarm_run_inputs.py tests/swarm/test_tmux_detached.py -k bad_recipe or next_command_template or three_faults or public_surface
+FFFFFF.FFFFFF                                                            [100%]
+=================================== FAILURES ===================================
+_____________________________ test_public_surface ______________________________
+tests/swarm/test_preflight.py:253: in test_public_surface
+    assert set(preflight.__all__) == expected
+E   AssertionError: assert {'CANONICAL_F..._REASON', ...} == {'CANONICAL_F..._REASON', ...}
+E     
+E     Extra items in the right set:
+E     'RULE_NEXT_COMMAND_TEMPLATE'
+E     'RULE_RECIPE'
+E     Use -v to get more diff
+__________________ test_bad_recipe_is_refused[no-such-recipe] __________________
+tests/swarm/test_preflight.py:608: in test_bad_recipe_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+______________________ test_bad_recipe_is_refused[custom] ______________________
+tests/swarm/test_preflight.py:608: in test_bad_recipe_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_______________ test_bad_recipe_is_refused[custom-py:pkg.mod:fn] _______________
+tests/swarm/test_preflight.py:608: in test_bad_recipe_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_________________________ test_bad_recipe_is_refused[] _________________________
+tests/swarm/test_preflight.py:608: in test_bad_recipe_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+________ test_next_command_template_with_an_unbalanced_brace_is_refused ________
+tests/swarm/test_preflight.py:622: in test_next_command_template_with_an_unbalanced_brace_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_________________ test_three_faults_are_reported_in_one_error __________________
+tests/swarm/test_preflight.py:649: in test_three_faults_are_reported_in_one_error
+    assert {_RECIPE_RULE, _NEXT_COMMAND_RULE, _FILENAME_RULE} <= rules
+E   AssertionError: assert {'normalizati...and_template'} <= {'output.filename_template'}
+E     
+E     Extra items in the left set:
+E     'normalization.recipe'
+E     'recommended_next_command_template'
+_ test_bad_recipe_or_next_command_template_is_refused_before_any_model_call[normalization-recipe-no-such-recipe-normalization.recipe] _
+tests/swarm/test_swarm_run_inputs.py:747: in test_bad_recipe_or_next_command_template_is_refused_before_any_model_call
+    assert field in result.output
+E   assert 'normalization.recipe' in ''
+E    +  where '' = <Result KeyError("recipe 'no-such-recipe' not registered in recipes.REGISTRY; known: ['bare-review-v1', 'custom', 'findings_table_v1', 'hypothesis_table_v1', 'passthrough', 'verdict_only_v1']")>.output
+_ test_bad_recipe_or_next_command_template_is_refused_before_any_model_call[normalization-recipe-custom-normalization.recipe] _
+tests/swarm/test_swarm_run_inputs.py:746: in test_bad_recipe_or_next_command_template_is_refused_before_any_model_call
+    assert result.exit_code == EXIT_INVALID, result.output
+E   AssertionError: swarm run: dispatched job (mode=spec-file, workers=3, results=0)
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+_ test_bad_recipe_or_next_command_template_is_refused_before_any_model_call[None-recommended_next_command_template-sc:reflect on {job_id-recommended_next_command_template] _
+tests/swarm/test_swarm_run_inputs.py:747: in test_bad_recipe_or_next_command_template_is_refused_before_any_model_call
+    assert field in result.output
+E   assert 'recommended_next_command_template' in ''
+E    +  where '' = <Result ValueError("expected '}' before end of string")>.output
+_ test_detached_parent_refuses_a_bad_recipe_or_next_command_template[recipe-no-such-recipe-normalization.recipe] _
+tests/swarm/test_tmux_detached.py:721: in test_detached_parent_refuses_a_bad_recipe_or_next_command_template
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-f581081ea477 session=swarm-completion-f581081ea477 mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+_ test_detached_parent_refuses_a_bad_recipe_or_next_command_template[recommended_next_command_template-sc:reflect on {job_id-recommended_next_command_template] _
+tests/swarm/test_tmux_detached.py:721: in test_detached_parent_refuses_a_bad_recipe_or_next_command_template
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-b1633e0b313e session=swarm-completion-b1633e0b313e mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_preflight.py::test_public_surface - AssertionError: a...
+FAILED tests/swarm/test_preflight.py::test_bad_recipe_is_refused[no-such-recipe]
+FAILED tests/swarm/test_preflight.py::test_bad_recipe_is_refused[custom] - Fa...
+FAILED tests/swarm/test_preflight.py::test_bad_recipe_is_refused[custom-py:pkg.mod:fn]
+FAILED tests/swarm/test_preflight.py::test_bad_recipe_is_refused[] - Failed: ...
+FAILED tests/swarm/test_preflight.py::test_next_command_template_with_an_unbalanced_brace_is_refused
+FAILED tests/swarm/test_preflight.py::test_three_faults_are_reported_in_one_error
+FAILED tests/swarm/test_swarm_run_inputs.py::test_bad_recipe_or_next_command_template_is_refused_before_any_model_call[normalization-recipe-no-such-recipe-normalization.recipe]
+FAILED tests/swarm/test_swarm_run_inputs.py::test_bad_recipe_or_next_command_template_is_refused_before_any_model_call[normalization-recipe-custom-normalization.recipe]
+FAILED tests/swarm/test_swarm_run_inputs.py::test_bad_recipe_or_next_command_template_is_refused_before_any_model_call[None-recommended_next_command_template-sc:reflect on {job_id-recommended_next_command_template]
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_bad_recipe_or_next_command_template[recipe-no-such-recipe-normalization.recipe]
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_bad_recipe_or_next_command_template[recommended_next_command_template-sc:reflect on {job_id-recommended_next_command_template]
+12 failed, 1 passed, 122 deselected, 1 warning in 2.78s
+rc=1
+note: this run was made before the two checks exist. The 1 test that passes is test_empty_next_command_template_is_accepted; it passes today and is its own test. The 12 failures are the new tests: today an unregistered recipe and an unbalanced next-command template are noticed only after the models were called (KeyError and ValueError in the run), and the background parent starts the job.

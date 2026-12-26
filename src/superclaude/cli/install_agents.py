@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs
+from .install_keep import backup_if_differs, same_content
 
 # Files to exclude from installation
 _EXCLUDE_FILES = {"README.md", "__init__.py"}
@@ -86,6 +86,22 @@ def install_agents(target_path: Path = None, force: bool = False) -> Tuple[bool,
         )
         for name in skipped:
             messages.append(f"   - {name}")
+
+        # A kept agent that differs from this version's copy is stale or edited by
+        # the user: say so, because the run still reports success (existing files are never edited).
+        stale = [
+            n
+            for n in skipped
+            if not same_content(agent_source / f"{n}.md", target_path / f"{n}.md")
+        ]
+        if stale:
+            messages.append(
+                f"\n⚠️  {len(stale)} kept agent(s) differ from this version and were "
+                "NOT updated (run with --force or `superclaude update` to refresh; "
+                "a differing file is saved as <name>.bak.<time> first):"
+            )
+            for name in stale:
+                messages.append(f"   - {name}")
 
     if backed_up:
         messages.append(

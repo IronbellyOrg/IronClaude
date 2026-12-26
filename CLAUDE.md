@@ -93,7 +93,7 @@ Commands, skills, agents, hooks and core files are copied to `~/.claude/` by `su
 | hook | `~/.claude/hooks/...` |
 
 - Package code (`src/superclaude/cli/`, `pm_agent/`, `contracts/`) and `src/superclaude/examples/` are NOT installed to `~/.claude/`. Do not add new references to them from a primitive; reach package behavior through the `superclaude` CLI.
-- **Dual surface:** when a primitive looks up another installed primitive, name both the installed copy and the project `.claude/` copy (created by `make sync-dev` in a dev checkout). For an existence check either one satisfies it. When the agent must read ONE file, follow Claude Code's own precedence: agents read project `.claude/agents/` first, then `~/.claude/agents/`; skills read `~/.claude/skills/` first, then `.claude/skills/`.
+- **Dual surface:** when a primitive looks up another installed primitive, name both the installed copy and the project `.claude/` copy (created by `make sync-dev` in a dev checkout). For an existence check either one satisfies it. When the agent must read ONE file, follow Claude Code's own precedence: agents read project `.claude/agents/` first, then `~/.claude/agents/`; skills read `~/.claude/skills/` first, then `.claude/skills/`. Core docs: name `~/.claude/<FILE>.md`, no `.claude/` copy.
 - **Allowed:** maintainer instructions about editing this repo ("edit `src/superclaude/...`, then `make sync-dev`"), commands that operate on this repo's own source by design, and a clearly labelled in-checkout fallback listed AFTER the global path.
 - **Check before committing a new or edited primitive:** `grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks}` and justify every hit against the list above. `tests/skills/test_primitive_dual_surface_lookup.py` pins the adversarial-skill and rf-qa lookups.
 
@@ -125,11 +125,11 @@ A plugin that makes an eval workspace beside the skill (for example `skill-creat
 
 ## 🌿 Git Workflow
 
-**Branch structure** (roles in `.github/branch-roles.conf`): release `master` ← development `integration` ← `feature/*`, `fix/*`, `docs/*`
+**Branch structure** (roles in `.github/branch-roles.conf`): release `master` ← development `integration` ← work branches (`<login>/issue-<N>[-<words>]`)
 
 **Standard workflow**:
 
-1. Create branch from development: `git checkout -b feature/your-feature`
+1. Work on your Orca worktree's branch (see **Names** below)
 2. Develop with tests: `uv run pytest`
 3. Commit: `git commit -m "feat: description"` (conventional commits)
 4. Merge to development after 1 approval (`docs/developer-guide/branch-protection.md`) → validate. Release: a person merges development to release by PR (merge commit), tags it, merges release back by PR (`docs/developer-guide/release-procedure.md`)

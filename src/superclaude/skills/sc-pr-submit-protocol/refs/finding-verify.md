@@ -14,7 +14,7 @@ rather than authoring a new verifier.
 ## Governing rule — the hallucination contract (reuse, verbatim)
 
 The governing rule is the auggie-review hallucination contract
-(`sc-auggie-review-protocol/SKILL.md:22`), reused verbatim:
+(`sc-auggie-review-protocol/SKILL.md`, the **Hallucination contract** line of `## Purpose`), reused verbatim:
 
 > "Every finding emitted in the final report must cite a `file:line` that exists in the repo at the
 > time of review. Findings that cannot be grounded are dropped, not downgraded."
@@ -24,13 +24,13 @@ The governing rule is the auggie-review hallucination contract
 ## Grounding floor — the Wave-3 file:line validation pass (reuse, cite)
 
 The structural grounding floor is the auggie-review **Wave-3 step-3 "File:line validation pass
-(non-negotiable)"** (`sc-auggie-review-protocol/SKILL.md:206-209`), reused by reference:
+(non-negotiable)"** (`sc-auggie-review-protocol/SKILL.md`, step 3 of `### Wave 3: Validate & Synthesize`), reused by reference:
 
 1. For each finding, **`Read` the cited file at the cited line range**; confirm the line exists and
-   (where possible) confirm the cited snippet actually appears on that line (`:207`).
-2. For PR/diff mode, additionally confirm the line is within the diff hunks (`:208`).
+   (where possible) confirm the cited snippet actually appears on that line (the first two bullets of that step).
+2. For PR/diff mode, additionally confirm the line is within the diff hunks (the PR/diff bullet of that step).
 3. For `needs-grounding` findings, attempt grounding via codebase search or `Grep`;
-   promote on success, **drop and log** on failure (`:209`).
+   promote on success, **drop and log** on failure (the `needs-grounding` bullet of that step).
    Codebase search: call `mcp__litellm__augment_code-augment_code_search` (`repo_owner`/`repo_name` from `git remote get-url origin`, `branch` = the PR head branch; it sees pushed commits only); if that tool is not available, call `mcp__auggie__codebase-retrieval`. For uncommitted or unpushed changes use codegraph or Grep.
 
 ## The delta C3a adds — "does the defect reproduce"
@@ -39,7 +39,7 @@ Spawn the existing **`evidence-validator` agent** (`sc-troubleshoot-protocol/SKI
 `Task` tool (read-only, citation-dropping; `allow_command_reexec=false`) for the "cited line exists +
 snippet matches" check, then **layer the "defect reproduces" judgment on top** — the delta FR-3.5
 adds over the structural drop. Mirror the independent-pass / cross-check shape
-(`sc-auggie-review-protocol/SKILL.md:183, 215`): the verification fans out across findings **in
+(`sc-auggie-review-protocol/SKILL.md`, `### Wave 2: Review Pass` and `### Wave 3: Validate & Synthesize`): the verification fans out across findings **in
 parallel, in one batched message** (T-342).
 
 A finding is:

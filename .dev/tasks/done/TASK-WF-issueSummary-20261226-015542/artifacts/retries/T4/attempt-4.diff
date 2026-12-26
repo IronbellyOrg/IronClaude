@@ -1,0 +1,788 @@
+diff --git a/docs/designs/decide-call-sites.md b/docs/designs/decide-call-sites.md
+index 93f3c452e..d34b07217 100644
+--- a/docs/designs/decide-call-sites.md
++++ b/docs/designs/decide-call-sites.md
+@@ -53,7 +53,7 @@ The rule that says which questions a Decide answer may be sent for is in `src/su
+ 
+ ## Coverage: command files
+ 
+-One row per command file. "Asks itself" lists the entries of the next section that belong to the command; each entry names the file and line where its question is written. "Hands over to" names the skill folder the command file activates; the asking places of the skills are listed in their own section. A command file that hands over to a skill can still have entries of its own.
++One row per command file. "Asks itself" lists the entries of the next section that belong to the command; each entry names the file and line where its question is written. "Hands over to" names the skill folder the command file activates; the asking places of the skills are listed in their own section. A command file that hands over to a skill can still have entries of its own. Entries P-114, P-123 and P-125 stand in the section on skills and are listed here as well, because the command file names the same stop.
+ 
+ | Command file | Asks itself | Hands over to |
+ |---|---|---|
+@@ -84,11 +84,11 @@ One row per command file. "Asks itself" lists the entries of the next section th
+ | `src/superclaude/commands/iteration-plan.md` | P-13, P-14 | `src/superclaude/skills/sc-iteration-plan-protocol` |
+ | `src/superclaude/commands/pm.md` | never asks the user anything | `src/superclaude/skills/sc-pm-protocol` |
+ | `src/superclaude/commands/post-release.md` | never asks the user anything | `src/superclaude/skills/sc-post-release-protocol` |
+-| `src/superclaude/commands/pr-submit.md` | P-33 | `src/superclaude/skills/sc-pr-submit-protocol` |
++| `src/superclaude/commands/pr-submit.md` | P-33, P-125 | `src/superclaude/skills/sc-pr-submit-protocol` |
+ | `src/superclaude/commands/recommend.md` | P-15 | `src/superclaude/skills/sc-recommend` |
+ | `src/superclaude/commands/reflect.md` | P-16 | `src/superclaude/skills/sc-reflect-protocol` |
+ | `src/superclaude/commands/release-pipeline.md` | never asks the user anything | `src/superclaude/skills/sc-release-pipeline-protocol` |
+-| `src/superclaude/commands/release-prep.md` | never asks the user anything | `src/superclaude/skills/sc-release-prep-protocol` |
++| `src/superclaude/commands/release-prep.md` | P-114 | `src/superclaude/skills/sc-release-prep-protocol` |
+ | `src/superclaude/commands/release-split.md` | P-17 | `src/superclaude/skills/sc-release-split-protocol` |
+ | `src/superclaude/commands/release-testing.md` | P-18 | `src/superclaude/skills/sc-release-testing-protocol` |
+ | `src/superclaude/commands/release.md` | never asks the user anything | `src/superclaude/skills/sc-release-protocol` |
+@@ -96,7 +96,7 @@ One row per command file. "Asks itself" lists the entries of the next section th
+ | `src/superclaude/commands/spec-panel-stoprule.md` | P-22, P-23 | `src/superclaude/skills/sc-spec-panel-stoprule-protocol` |
+ | `src/superclaude/commands/spec-panel.md` | P-19, P-20, P-21 | nothing |
+ | `src/superclaude/commands/swarm-wizard.md` | P-24, P-25, P-26 | `src/superclaude/skills/sc-swarm-wizard-protocol` |
+-| `src/superclaude/commands/sweep.md` | never asks the user anything | `src/superclaude/skills/sc-sweep-protocol` |
++| `src/superclaude/commands/sweep.md` | P-123 | `src/superclaude/skills/sc-sweep-protocol` |
+ | `src/superclaude/commands/task.md` | P-27 | `src/superclaude/skills/sc-task-protocol` |
+ | `src/superclaude/commands/test.md` | never asks the user anything | nothing |
+ | `src/superclaude/commands/troubleshoot.md` | P-28, P-29 | `src/superclaude/skills/sc-troubleshoot-protocol` |
+@@ -225,7 +225,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-12: the approver's exact line before ClickUp items are created
+ 
+ - Command: `/sc:iteration-clickup`, which builds the items of a planned iteration in ClickUp (the team's task board).
+-- File and step: `src/superclaude/commands/iteration-clickup.md`, "Usage", line 30 (also lines 15 and 50).
++- File and step: `src/superclaude/commands/iteration-clickup.md`, "Usage", line 30 (also lines 15 and 50). The skill holds the same stop at `src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md`, line 53.
+ - What is asked: the run ends at a preview of every item to create, close or comment on, "which waits for the approver", and goes on only when the approver sends an exact line.
+ - Kind of answer: something only the owner (here the approver) may settle.
+ - Gain: a check of the preview against the approved plan could point out mismatches.
+@@ -235,7 +235,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-13: the approval brief of an iteration plan
+ 
+ - Command: `/sc:iteration-plan`, which plans one iteration of a team.
+-- File and step: `src/superclaude/commands/iteration-plan.md`, "/sc:iteration-plan: Plan the Next Iteration", line 14 (also line 58).
++- File and step: `src/superclaude/commands/iteration-plan.md`, "/sc:iteration-plan: Plan the Next Iteration", line 14 (also line 58). The skill holds the same stop at `src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md`, line 8.
+ - What is asked: the run "ends with an approval brief for the person", which shows the plan for approval, and then waits for the approver's exact approval line (`src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md`, line 8).
+ - Kind of answer: something only the owner may settle.
+ - Gain: the plan is already checked by a fresh reviewer, so a further recommendation adds little.
+@@ -255,7 +255,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-15: the one clarifying question of the recommender
+ 
+ - Command: `/sc:recommend`, which says which command or skill fits a goal.
+-- File and step: `src/superclaude/commands/recommend.md`, "Behavioral Summary", line 48.
++- File and step: `src/superclaude/commands/recommend.md`, "Behavioral Summary", line 48. The skill holds the same stop at `src/superclaude/skills/sc-recommend/SKILL.md`, line 61.
+ - What is asked: "If the objective stays ambiguous, it asks one question and stops."
+ - Kind of answer: a matter of fact that only the person knows (what they want).
+ - Gain: none. The question exists because the session cannot tell what the person means.
+@@ -265,7 +265,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-16: offer the repair plan after an audit
+ 
+ - Command: `/sc:reflect`, which checks a plan before work or audits finished work.
+-- File and step: `src/superclaude/commands/reflect.md`, "CRITICAL BOUNDARIES", line 302.
++- File and step: `src/superclaude/commands/reflect.md`, "CRITICAL BOUNDARIES", line 302. The skill holds the same stop at `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md`, line 136.
+ - What is asked: with the flag `--remediate`, after the report the run offers to have a repair plan written, as a yes or no question.
+ - Kind of answer: a choice between stated options (yes or no).
+ - Gain: the report already grades the findings, so Decide could say whether they justify a repair plan.
+@@ -275,7 +275,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-17: confirm between the phases of a release split
+ 
+ - Command: `/sc:release-split`, which studies whether a release should be cut in two.
+-- File and step: `src/superclaude/commands/release-split.md`, "Options", line 55.
++- File and step: `src/superclaude/commands/release-split.md`, "Options", line 55. The skill holds the same stop at `src/superclaude/skills/sc-release-split-protocol/SKILL.md`, line 185.
+ - What is asked: with `--interactive` the run pauses "for user confirmation between phases".
+ - Kind of answer: a choice between stated options (continue or stop).
+ - Gain: small. Each phase ends with its own result, and continuing is the usual answer.
+@@ -285,7 +285,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-18: the owner's ruling after two failed fix rounds of a release test
+ 
+ - Command: `/sc:release-testing`, which tests a release candidate.
+-- File and step: `src/superclaude/commands/release-testing.md`, "Outputs", line 58 (also line 70).
++- File and step: `src/superclaude/commands/release-testing.md`, "Outputs", line 58 (also line 70). The skill holds the same stop at `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, line 95.
+ - What is asked: "The one time the session waits on the owner": the escalation after two failed fix rounds, or a waiver that needs the owner's own words.
+ - Kind of answer: something only the owner may settle.
+ - Gain: a weighing of the open failures could help the owner decide faster.
+@@ -335,7 +335,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-23: the open blocking findings after the last allowed review (stop-rule variant)
+ 
+ - Command: `/sc:spec-panel-stoprule`.
+-- File and step: `src/superclaude/commands/spec-panel-stoprule.md`, "Review Loop", line 270.
++- File and step: `src/superclaude/commands/spec-panel-stoprule.md`, "Review Loop", line 270. The skill holds the same stop at `src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md`, line 55.
+ - What is asked: the same escalation as P-21: after at most 3 fix cycles, "escalate to the user with the open blocking findings".
+ - Kind of answer: a choice between options the person has to form from the findings.
+ - Gain: as for P-21.
+@@ -345,7 +345,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-24: the goal and the target of a swarm review
+ 
+ - Command: `/sc:swarm-wizard`, a guided setup of a review by many small agents.
+-- File and step: `src/superclaude/commands/swarm-wizard.md`, "Required Input", lines 28 and 29 (also line 31, for a missing target).
++- File and step: `src/superclaude/commands/swarm-wizard.md`, "Required Input", lines 28 and 29 (also line 31, for a missing target). The skill holds the same stop at `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, lines 47 to 50.
+ - What is asked: what to review and why, and which file or path, when the person did not pass them: "otherwise the wizard asks".
+ - Kind of answer: a matter of fact that only the person knows.
+ - Gain: none. These are the person's inputs.
+@@ -355,7 +355,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-25: stop and ask when the review choice is unclear
+ 
+ - Command: `/sc:swarm-wizard`.
+-- File and step: `src/superclaude/commands/swarm-wizard.md`, "Required Input", line 31.
++- File and step: `src/superclaude/commands/swarm-wizard.md`, "Required Input", line 31. The skill holds the same stop at `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, line 59.
+ - What is asked: the wizard must stop "and ask (do not guess)" when the goal fits two kinds of review, the target that was given is too small, or a real run was asked for without its connection settings. The same line also names a missing target; that question belongs to P-24.
+ - Kind of answer: a choice between stated options, or a missing fact.
+ - Gain: for the choice between two kinds of review, a recommendation with a reason would help a newcomer.
+@@ -365,7 +365,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-26: ask before launching the swarm
+ 
+ - Command: `/sc:swarm-wizard`.
+-- File and step: `src/superclaude/commands/swarm-wizard.md`, "Boundaries", line 84.
++- File and step: `src/superclaude/commands/swarm-wizard.md`, "Boundaries", line 84. The skill holds the same stop at `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, line 143.
+ - What is asked: the wizard will "ask before launching" the run it has prepared.
+ - Kind of answer: a choice between stated options (launch or not).
+ - Gain: small. The dry run before it already shows whether the setup works.
+@@ -375,7 +375,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-27: choose the checking level when the classifier is unsure
+ 
+ - Command: `/sc:task`, which runs a task at one of several levels of checking.
+-- File and step: `src/superclaude/commands/task.md`, "Classification (MANDATORY FIRST OUTPUT)", line 95.
++- File and step: `src/superclaude/commands/task.md`, "Classification (MANDATORY FIRST OUTPUT)", line 95. The skill holds the same stop at `src/superclaude/skills/sc-task-protocol/SKILL.md`, line 78.
+ - What is asked: "If confidence <0.70, prompt user" to set the level with `--compliance [tier]`.
+ - Kind of answer: a choice between stated options (the levels).
+ - Gain: high. The levels and their rules are written down, the stop comes before any work, and a second reading of the task text is what is missing.
+@@ -385,7 +385,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-28: ask for more detail before a deep diagnosis
+ 
+ - Command: `/sc:troubleshoot`, which finds the cause of a fault.
+-- File and step: `src/superclaude/commands/troubleshoot.md`, "Required Input", line 33.
++- File and step: `src/superclaude/commands/troubleshoot.md`, "Required Input", line 33. The skill holds the same stop at `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md`, line 59.
+ - What is asked: when a deep run is asked for with a description under 10 words and no scope, the run stops and asks "the user to add detail first".
+ - Kind of answer: a matter of fact that only the person knows.
+ - Gain: none. The detail is in the person's head.
+@@ -395,7 +395,7 @@ Several command files state a stop that the skill they hand over to carries out.
+ ### P-29: offer the repair chain after a diagnosis
+ 
+ - Command: `/sc:troubleshoot`.
+-- File and step: `src/superclaude/commands/troubleshoot.md`, "CRITICAL BOUNDARIES", line 214 (also lines 54, 71, 79, 192 and 209). The skill of `/sc:issue` names this step, with its offer, in the default chains it suggests for a bug (`src/superclaude/skills/sc-issue-protocol/refs/chains.md`, lines 14 to 16; line 7 says the final pick is made elsewhere).
++- File and step: `src/superclaude/commands/troubleshoot.md`, "CRITICAL BOUNDARIES", line 214 (also lines 54, 71, 79, 192 and 209). The skill of `/sc:issue` names this step, with its offer, in the default chains it suggests for a bug (`src/superclaude/skills/sc-issue-protocol/refs/chains.md`, lines 14 to 16; line 7 says the final pick is made elsewhere). The skill holds the same stop at `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md`, line 588.
+ - What is asked: with the flag `--fix`, after the report the run offers to have a repair plan written; line 209 says in capitals that fixes need the flag and the user's explicit confirmation.
+ - Kind of answer: a choice between stated options (yes or no).
+ - Gain: the report states its confidence in the cause, so Decide could say whether it is strong enough to plan a repair.
+@@ -477,6 +477,27 @@ One row per skill folder. The second column lists every entry with a stop writte
+ | `src/superclaude/skills/sc-implement-protocol` | P-59, P-60, P-61 |
+ | `src/superclaude/skills/sc-init-lite-protocol` | never asks the user anything |
+ | `src/superclaude/skills/sc-issue-protocol` | P-11, P-29, P-46, P-60, P-62, P-63, P-68, P-71, P-72 |
++| `src/superclaude/skills/sc-iteration-clickup-protocol` | P-12, P-73, P-74 |
++| `src/superclaude/skills/sc-iteration-plan-protocol` | P-13, P-14 |
++| `src/superclaude/skills/sc-pm-protocol` | P-75 |
++| `src/superclaude/skills/sc-post-release-protocol` | P-76, P-77, P-78, P-79 |
++| `src/superclaude/skills/sc-pr-submit-protocol` | P-33, P-62, P-80, P-118, P-119, P-122, P-125, P-126, P-129 |
++| `src/superclaude/skills/sc-recommend` | P-15, P-81, P-82, P-83, P-84, P-85, P-86 |
++| `src/superclaude/skills/sc-reflect-protocol` | P-16, P-87, P-88, P-89, P-90, P-91 |
++| `src/superclaude/skills/sc-release-pipeline-protocol` | P-18 |
++| `src/superclaude/skills/sc-release-prep-protocol` | P-114, P-115, P-116, P-117 |
++| `src/superclaude/skills/sc-release-protocol` | P-112, P-113 |
++| `src/superclaude/skills/sc-release-split-protocol` | P-17, P-92, P-93, P-94, P-95 |
++| `src/superclaude/skills/sc-release-testing-protocol` | P-18, P-96, P-97, P-98, P-99, P-100, P-120, P-127 |
++| `src/superclaude/skills/sc-spec-panel-stoprule-protocol` | P-23, P-101 |
++| `src/superclaude/skills/sc-swarm-wizard-protocol` | P-24, P-25, P-26, P-102, P-103, P-104, P-105, P-106, P-121 |
++| `src/superclaude/skills/sc-sweep-protocol` | P-123 |
++| `src/superclaude/skills/sc-task-protocol` | P-27, P-107 |
++| `src/superclaude/skills/sc-troubleshoot-protocol` | P-28, P-29, P-108, P-109, P-110, P-128 |
++| `src/superclaude/skills/sc-validate-tests-protocol` | P-124 |
++| `src/superclaude/skills/sc-workflow-protocol` | P-111 |
++
++In the three release skills (`sc-release-pipeline-protocol`, `sc-release-prep-protocol` and `sc-release-protocol`) a step that only reports that a pull request waits for an approval or for a person's merge is not counted as an asking place. The release pipeline runs release prep, release testing and release in its own session (`src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md`, line 19), so a stop of those skills can also come up in a pipeline run; its row lists only the stop that its own text names.
+ 
+ ## Asking places in skills
+ 
+@@ -493,6 +514,21 @@ Each entry is one stop and has the same fields as the entries of the command sec
+ | P-10 | `src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md`, "Wave 7: Merge gate", line 8 |
+ | P-11 | `src/superclaude/skills/sc-issue-protocol/refs/create.md`, the section on the contradiction question (its heading starts "Contradiction prompt rule"), line 129 |
+ | P-29 | `src/superclaude/skills/sc-issue-protocol/refs/chains.md`, lines 14 to 16, which name the `/sc:troubleshoot` step, with its offer, in the default chains suggested for a bug |
++| P-12 | `src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md`, "The wait at S4", line 53. The preview that the approver reads is built by `src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py` from `src/superclaude/skills/sc-iteration-clickup-protocol/templates/preview.md`, and `src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py` prints the approval lines (line 747) |
++| P-13 | `src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md`, "Wave 10: Live check and approval", line 8. The printed line is in `src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py`, line 1707; the brief is built by `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py` from `src/superclaude/skills/sc-iteration-plan-protocol/templates/build/approval-brief.md`, and the plan record it rests on by `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py` |
++| P-14 | `src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md`, line 82, and `src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json`, line 105, besides the files the entry names; `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py` words the same wait in lines 34 and 84 |
++| P-15 | `src/superclaude/skills/sc-recommend/SKILL.md`, the section on reading the routing guide (its heading starts "Step 0"), line 61, and line 162; `src/superclaude/skills/sc-recommend/refs/surface-enumeration.md`, "Cardinality and clarification", line 99 |
++| P-16 | `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md`, "Opt-in prompt", line 136 (the prompt text runs from line 117); `src/superclaude/skills/sc-reflect-protocol/SKILL.md`, line 391 |
++| P-17 | `src/superclaude/skills/sc-release-split-protocol/SKILL.md`, "Part 1: Discovery & Proposal", line 185, and "Part 2: Adversarial Variant Generation & Validation", line 260 |
++| P-18 | `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, "Reactions to a script line", lines 95 and 110, and line 145; `src/superclaude/skills/sc-release-testing-protocol/refs/run.md`, "The fix loop and its cap", line 47; `src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh`, lines 434 and 590; `src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md`, "Result", line 79 (also line 60): the release pipeline runs release testing itself and shows this question again |
++| P-23 | `src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md`, "Failure table", line 55 (also line 29); the printed text is in `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py`, line 1483 |
++| P-24 | `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, the list of required inputs, lines 47 to 50; `src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md`, lines 12 and 29 |
++| P-25 | `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, lines 59, 95, 192 and 193; `src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md`, lines 24 and 40; `src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md`, line 99 |
++| P-26 | `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, the section on the real run (its heading starts "Wave 4"), line 143 (also line 203) |
++| P-27 | `src/superclaude/skills/sc-task-protocol/SKILL.md`, "2. Confidence Display (Human-Readable)", line 78 (also line 401) |
++| P-28 | `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md`, "Required Input (STOP if missing)", line 59 (also line 667) |
++| P-29 | `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md`, the section on the repair chain (its heading starts "Wave 6"), line 588; `src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md`, "The user offer", lines 25 and 48; `src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md`, line 177 |
++| P-33 | `src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md`, lines 45 and 78, besides the skill file the entry names |
+ 
+ ### P-35: the typed number before saved sessions are deleted
+ 
+@@ -767,8 +803,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
+ ### P-62: the open blockers when the plan check refuses a push
+ 
+ - Command: `/sc:issue` (the prompt it writes for a worker).
+-- File and step: `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md`, step 5 of the block for `--submit`, line 54.
+-- What is asked: in the block for a claim made with `--submit` (line 48), step 5 runs a check of "the plan packages this branch touches"; "If it exits 1, do not push", and the worker is to end its final message "with a `DECISION NEEDED:` line that names the open blocker ids" (line 54).
++- File and step: `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md`, step 5 of the block for `--submit`, line 54. The pull request skill runs the same check at `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the bullet "Wave 0 plan gate", line 347.
++- What is asked: in the block for a claim made with `--submit` (line 48), step 5 runs a check of "the plan packages this branch touches"; "If it exits 1, do not push", and the worker is to end its final message "with a `DECISION NEEDED:` line that names the open blocker ids" (line 54). In a pull request run a refusal of the same check halts the run before anything is created (line 347 of that file); line 353 says that such a refusal "would stop the run with `plan_gate_refused` for a person to decide".
+ - Kind of answer: something only the owner may settle (what to do about the open blockers).
+ - Gain: Decide could read the open findings and say whether each still holds.
+ - Cost: a Decide answer must not open a push that the check refused.
+@@ -873,3 +909,573 @@ Each entry is one stop and has the same fields as the entries of the command sec
+ - Gain: Decide could test the suggested pick against the reasons listed for the others.
+ - Cost: one model run per such issue.
+ - Decide setting: the basic setting.
++
++### P-73: the permission question before the write to ClickUp
++
++- Command: `/sc:iteration-clickup` (see entry P-12).
++- File and step: `src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md`, "Rules", line 32.
++- What is asked: the tool permission of the skill "does not pre-approve `apply`, so the tool asks the person before it runs" (line 32). This is the permission question of the program that runs the session, and it comes after the approver's line of entry P-12.
++- Kind of answer: something only the owner may settle.
++- Gain: none. The same line calls that prompt "the check no title can skip".
++- Cost: a Decide answer cannot stand in for a permission prompt.
++- Decide setting: none is suitable.
++
++### P-74: which earlier iteration to review when none is known
++
++- Command: `/sc:iteration-clickup`.
++- File and step: `src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md`, "Steps", line 39. The printed message is in `src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py`, lines 51 and 52.
++- What is asked: "Without `--previous` the previous iteration is the newest earlier run whose apply ended; with none, the run stops and says to pass `--previous <dir>` or `--previous none`." (line 39). The script's message says the second form is "to skip the review of the previous iteration" (`scripts/iterclick.py`, line 52).
++- Kind of answer: a choice between stated options.
++- Gain: Decide could look for the hand-over folder of the earlier iteration.
++- Cost: one model run for a choice between two stated forms.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-75: the questions for a vague feature request
++
++- Command: `/sc:pm`, the project manager command.
++- File and step: `src/superclaude/skills/sc-pm-protocol/SKILL.md`, "Vague Feature Request Pattern", line 60.
++- What is asked: step 1 of the pattern reads "Activate Brainstorming Mode → Socratic questioning" (line 60).
++- Kind of answer: a matter of fact that only the person knows (what they want built).
++- Gain: none. The questions collect the person's own wishes.
++- Cost: a guess would send the later steps of the pattern after the wrong feature.
++- Decide setting: none is suitable; the quick mode of issue 1140 at most.
++
++### P-76: confirm the output folder of a post-release run
++
++- Command: `/sc:post-release`, the follow-through after a release.
++- File and step: `src/superclaude/skills/sc-post-release-protocol/SKILL.md`, "Outputs", line 310 (also lines 117 and 410).
++- What is asked: "Confirm the exact output directory with the user if the repo's convention is ambiguous; otherwise use the default and state where things went." (line 310). The form of a message that waits for the person is in line 461.
++- Kind of answer: a choice between stated options.
++- Gain: Decide could read the repository for its convention.
++- Cost: one model run for a question with a stated default.
++- Decide setting: the basic setting.
++
++### P-77: confirm the outward actions of a post-release run
++
++- Command: `/sc:post-release`.
++- File and step: `src/superclaude/skills/sc-post-release-protocol/SKILL.md`, "Guardrails", line 461 (also lines 23, 428 and 444).
++- What is asked: "provisioning a VM, running install scripts against a real target, committing, and opening a PR all get confirmed first unless the user pre-authorized them this session" (line 461). Line 428 says when the commit or pull request is offered as a next step and when it is not; those conditions are not repeated here.
++- Kind of answer: something only the owner may settle.
++- Gain: small. A check of what would be committed could be shown with the question.
++- Cost: these are outward actions, so a recommendation must not count as the confirmation.
++- Decide setting: the basic setting, as advice only.
++
++### P-78: which commit is right when the local and the published release tag differ
++
++- Command: `/sc:post-release`.
++- File and step: `src/superclaude/skills/sc-post-release-protocol/SKILL.md`, "Wave 0: Prerequisites & Inputs", line 100 (also line 405).
++- What is asked: on `TAG_DIFFERS` the run is to "STOP before any scan or write" with a finding "that gives both commits", and "which commit is right is the owner's decision" (line 100).
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could compare the two commits and say what differs.
++- Cost: the answer stays the owner's, and it concerns a published tag.
++- Decide setting: the basic setting, as advice only.
++
++### P-79: the base branch of a pull request when it could not be read from origin
++
++- Command: `/sc:post-release`.
++- File and step: `src/superclaude/skills/sc-post-release-protocol/SKILL.md`, "Guardrails", line 456.
++- What is asked: for the base branch of a pull request, "a value that came from the offline fallback is never used as a PR base: ask the user" (line 456).
++- Kind of answer: a matter of fact.
++- Gain: none. The file says to ask the person.
++- Cost: a guessed base branch sends a pull request to the wrong place.
++- Decide setting: none is suitable; the quick mode of issue 1140 at most.
++
++### P-80: "resolve these conflicts?" at monitor level 1
++
++- Command: `/sc:pr-submit` (see entry P-33).
++- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md`, "3. The plan report (FR-4, R-51)", line 45.
++- What is asked: the plan report holds, "at L1 Wave 8a", a prompt worded "resolve these conflicts? y/n" (line 45). The conditions are in line 45 and are not repeated here.
++- Kind of answer: a choice between stated options (yes or no).
++- Gain: the same report lists each conflicted path with its class and reason (line 43), so a recommendation would have evidence.
++- Cost: one model run per such stop.
++- Decide setting: the basic setting.
++
++### P-81: who owns a custom command that has the same name
++
++- Command: `/sc:recommend` (see entry P-15).
++- File and step: `src/superclaude/skills/sc-recommend/SKILL.md`, the section on checking each candidate (its heading starts "Step C", line 142), line 148. The same rule is in `src/superclaude/skills/sc-recommend/refs/surface-enumeration.md`, lines 53 and 64.
++- What is asked: "Uncertain ownership of a same-named custom override needs clarification, never automatic deletion or rejection." (line 148). The outcomes table of the reference file says: "Ask one targeted clarification; do not delete, reinstall or silently substitute" (`refs/surface-enumeration.md`, line 64).
++- Kind of answer: a matter of fact that only the person knows.
++- Gain: none. The file asks because the owner cannot be read from the files.
++- Cost: a guess could recommend against the person's own command.
++- Decide setting: none is suitable; the quick mode of issue 1140 at most.
++
++### P-82: a required input that is missing from the request
++
++- Command: `/sc:recommend`.
++- File and step: `src/superclaude/skills/sc-recommend/SKILL.md`, "Ordered-workflow template (Step 0 matched a routing row)", line 255 (also line 91).
++- What is asked: "a missing required input needs clarification or an explicit not-ready limitation, not an unqualified runnable promise" (line 255). For a cached answer line 91 says: "A genuinely missing required input needs clarification, not a guessed replacement."
++- Kind of answer: a matter of fact.
++- Gain: small. Decide could look for the missing input in the repository.
++- Cost: the file forbids a guessed replacement.
++- Decide setting: the basic setting.
++
++### P-83: a project rule that conflicts with the authority the person asked for
++
++- Command: `/sc:recommend`.
++- File and step: `src/superclaude/skills/sc-recommend/SKILL.md`, "Ordered-workflow template (Step 0 matched a routing row)", line 256.
++- What is asked: "If a stronger project rule conflicts with the requested authority ceiling, disclose the conflict and stop for clarification; never silently increase authority." (line 256).
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could set out the two rules side by side.
++- Cost: a Decide answer must never raise the authority of a run.
++- Decide setting: the basic setting, as advice only.
++
++### P-84: the alternative prompts the recommender prints
++
++- Command: `/sc:recommend`.
++- File and step: `src/superclaude/skills/sc-recommend/SKILL.md`, "Output", line 35 (also `src/superclaude/skills/sc-recommend/refs/delegation-vs-native-heuristics.md`, line 98, and `src/superclaude/skills/sc-recommend/refs/surface-enumeration.md`, line 97).
++- What is asked: "Multiple prompt blocks are only for genuinely different requested outcomes or justified machinery needs, each with a one-line disambiguator." (line 35). The reference file sets the number: "Carry at most three candidates into output construction: one primary, at most two genuinely distinct net-value alternatives." (`refs/surface-enumeration.md`, line 97).
++- Kind of answer: a choice between stated options.
++- Gain: small. The output already names one primary candidate.
++- Cost: a second recommendation on top of a recommendation.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-85: the plugins to pick from after a plugin search
++
++- Command: `/sc:recommend` (its `--plugin` mode).
++- File and step: `src/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md`, "Result format (per candidate)", line 62.
++- What is asked: when the search returns "multiple credible candidates", the run is to "list the top 3", each with a line worded "pick this if..." (line 62).
++- Kind of answer: a choice between stated options.
++- Gain: Decide could weigh the listed candidates against the person's stated need.
++- Cost: one model run on results that come from the web.
++- Decide setting: the basic setting.
++
++### P-86: the person says the plugin is set up before the test runs
++
++- Command: `/sc:recommend` (its `--plugin --eval` mode).
++- File and step: `src/superclaude/skills/sc-recommend/SKILL.md`, "`--plugin --eval` adoption lifecycle (4 phases)", line 307.
++- What is asked: install steps that need a sign-in, keys or environment variables "are EMITTED for the user to run", and "the user confirms readiness before the with-resource runs" (line 307).
++- Kind of answer: a matter of fact that only the person knows (whether they finished the setup).
++- Gain: none.
++- Cost: a wrong yes starts test runs against a resource that is not there.
++- Decide setting: none is suitable.
++
++### P-87: authorize or revert each change the specification did not ask for
++
++- Command: `/sc:reflect` (see entry P-16).
++- File and step: `src/superclaude/skills/sc-reflect-protocol/SKILL.md`, "10.3 Drift", line 1092 (also line 1178). The same sentence is in `src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md`, line 70; `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md` states the same choice in other words in lines 69 and 177 and heads the list of items with it in line 131.
++- What is asked: "Surface in report with `Authorize-or-revert decision required`. If `--remediate`, offer Tier 3 task to either (a) backfill spec to authorize, or (b) revert the drift." (line 1092). The table of the reference file says: "User picks per item: (a) backfill spec to authorize, or (b) revert the drift" (`refs/remediation-handoff.md`, line 177). Line 131 of that file heads the items with "Drift items (authorize-or-revert per item):". Line 1178 of `SKILL.md` names a third way for a finding of missed reuse that maps to drift: "authorize-or-revert OR consolidate".
++- Kind of answer: a choice between stated options.
++- Gain: Decide could weigh each item against the specification.
++- Cost: one model run per report; the pick is made per item.
++- Decide setting: the deeper runs of issue 1720.
++
++### P-88: the decisions a reflect report leaves to a person
++
++- Command: `/sc:reflect`.
++- File and step: `src/superclaude/skills/sc-reflect-protocol/refs/report-template.md`, "In plain words", line 49. The findings without enough evidence are in `src/superclaude/skills/sc-reflect-protocol/SKILL.md`, lines 1155 to 1159.
++- What is asked: the report's plain section has a line that is to hold "one line per decision the report leaves to a person, saying what each answer would do" (line 49). When the file of findings without enough evidence is not empty, "`needs_human_decision: true` is emitted to the return contract" (`SKILL.md`, line 1158). Lines 1001 and 1002 of `SKILL.md` say that the repair chain of `/sc:troubleshoot` and the end-of-task step of `/sc:task` bring it to the user; lines 1005 to 1007 name the flag as well and are not repeated here.
++- Kind of answer: a choice between stated options.
++- Gain: this is a set of open decisions with a stated effect per answer, a form Decide can read.
++- Cost: one model run per report.
++- Decide setting: the basic setting.
++
++### P-89: more detail before a deep reflect run
++
++- Command: `/sc:reflect`.
++- File and step: `src/superclaude/skills/sc-reflect-protocol/SKILL.md`, "14. Error Handling Matrix", line 1486.
++- What is asked: for "`--depth deep` on under-specified input (≤10 words spec/diff)" the table says: "STOP at Wave 0; ask user to add detail" (line 1486).
++- Kind of answer: a matter of fact that only the person knows.
++- Gain: as for P-28.
++- Cost: as for P-28.
++- Decide setting: none is suitable; the quick mode of issue 1140 at most.
++
++### P-90: go on or rework the repair plan after its review, in the repair chain of reflect
++
++- Command: `/sc:reflect`. The chain is the one that entry P-16 offers.
++- File and step: `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md`, the section on the plan's own review (its heading starts "Phase B", line 77), line 85.
++- What is asked: on findings or a blocker the run is to "surface them and ask" the question "refactor the plan before running, or proceed as-is? [refactor / proceed]" (line 85). What a blocker adds is in the same line, and the form for a run with nobody present is in line 86; they are not repeated here.
++- Kind of answer: a choice between stated options.
++- Gain: as for P-39.
++- Cost: as for P-39.
++- Decide setting: the basic setting.
++
++### P-91: revert, patch or accept after the check of the repair, in the repair chain of reflect
++
++- Command: `/sc:reflect`.
++- File and step: `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md`, the section on the check after the repair (its heading starts "Phase D", line 105), line 109.
++- What is asked: "Issues → surface them; do not auto-fix. The user decides whether to revert, patch, or accept." (line 109). Line 107 says when this check runs.
++- Kind of answer: a choice between stated options.
++- Gain: as for P-41.
++- Cost: as for P-41.
++- Decide setting: the basic setting.
++
++### P-92: confirm that the input of a release split is a specification
++
++- Command: `/sc:release-split` (see entry P-17).
++- File and step: `src/superclaude/skills/sc-release-split-protocol/SKILL.md`, "3. Required Input", line 88.
++- What is asked: one of the warning conditions is "File appears to be a tasklist rather than a spec", with the instruction "confirm with user" (line 88). The form for a run with nobody present is in line 89.
++- Kind of answer: a matter of fact.
++- Gain: Decide could read the file and say which of the two it is.
++- Cost: one model run before the work starts.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-93: what the first release should hold, for a custom split
++
++- Command: `/sc:release-split`.
++- File and step: `src/superclaude/skills/sc-release-split-protocol/SKILL.md`, "Part 1: Discovery & Proposal", line 177.
++- What is asked: for the option `--r1-scope` the step says: "If `custom`, prompt user for Release 1 scope guidance." (line 177).
++- Kind of answer: a matter of fact that only the person knows.
++- Gain: none. The person chose `custom` to give the scope themselves.
++- Cost: a guess would replace the person's own scope.
++- Decide setting: none is suitable.
++
++### P-94: confirm or abort when the split variants barely agree
++
++- Command: `/sc:release-split`.
++- File and step: `src/superclaude/skills/sc-release-split-protocol/SKILL.md`, "Part 2: Adversarial Variant Generation & Validation", line 228. The same rule is in `src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md`, line 117.
++- What is asked: "if `--interactive`, prompt user to confirm or abort" (line 228). The score range that leads to this prompt, and what happens without `--interactive`, are in the same line and are not repeated here.
++- Kind of answer: a choice between stated options (confirm or abort).
++- Gain: Decide could read the points the variants disagree on.
++- Cost: a low score is the reason for the stop, so a single-model answer adds little certainty.
++- Decide setting: the deeper runs of issue 1720.
++
++### P-95: the repair options when a split is not verified
++
++- Command: `/sc:release-split`.
++- File and step: `src/superclaude/skills/sc-release-split-protocol/SKILL.md`, "Part 4: Deep Fidelity Verification", line 374 (also line 439).
++- What is asked: "If NOT VERIFIED and `--interactive`: prompt user with remediation options before concluding." (line 374).
++- Kind of answer: a choice between stated options.
++- Gain: Decide could rank the options against the failed checks.
++- Cost: one model run at the end of a long run.
++- Decide setting: the basic setting.
++
++### P-96: required test rows that have no result
++
++- Command: `/sc:release-testing` (see entry P-18).
++- File and step: `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, "Waves", line 89.
++- What is asked: the run is to "show the missing rows and stop for the owner with a last line `DECISION NEEDED:`", and the question is: "post the missing evidence, waive the non-safety rows one by one, or drop the candidate" (line 89). The conditions are in line 89 and are not repeated here; line 95 says how the question changes for a parent filed with `--fast`. Line 89 also holds the question of the stop after the second failed fix round, which is entry P-18.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could say which missing rows matter most.
++- Cost: a waiver needs the owner's own words (see entry P-18).
++- Decide setting: the basic setting, as advice only.
++
++### P-97: resume or drop a release candidate that is already open
++
++- Command: `/sc:release-testing`.
++- File and step: `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, "Reactions to a script line", line 101. The error table of the same file points to this reaction in line 134.
++- What is asked: on `candidate_open P=<P> X=<X>` the session is to "tell the owner that parent `<P>` holds `<X>`: to resume it, run this command again with `--commit <X>`, or drop it" (line 101).
++- Kind of answer: a choice between stated options.
++- Gain: small. Decide could say how far the open candidate got.
++- Cost: dropping a candidate is the owner's call.
++- Decide setting: the basic setting, as advice only.
++
++### P-98: drop the candidate or detach an issue that does not belong to a fast test run
++
++- Command: `/sc:release-testing`.
++- File and step: `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, "Error handling", line 138. The script's message is in `src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh`, line 491.
++- What is asked: for one case of `REFUSE mode_conflict` the table says: "the owner drops the candidate (`refs/promote.md`) or detaches the stray sub-issue" (line 138). For the other case it says: "the owner runs again with the matching option or with none" (line 138). When each case holds is in line 138 and is not repeated here.
++- Kind of answer: something only the owner may settle.
++- Gain: none worth a call. The ways on are stated.
++- Cost: a Decide answer cannot drop a candidate.
++- Decide setting: none is suitable.
++
++### P-99: a commit that the development branch holds
++
++- Command: `/sc:release-testing`.
++- File and step: `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, "Error handling", line 149.
++- What is asked: for `REFUSE not_on_development` the table says: "Ask the owner for a commit the development branch holds" (line 149).
++- Kind of answer: a matter of fact.
++- Gain: Decide could look up a commit on the development branch.
++- Cost: which commit to test is the owner's choice.
++- Decide setting: the basic setting, as advice only.
++
++### P-100: what to do when the merged release does not match the tested commit
++
++- Command: `/sc:release-testing` (its promotion step).
++- File and step: `src/superclaude/skills/sc-release-testing-protocol/refs/promote.md`, "Reactions of `run` and `merge`", line 28 (also line 62). The script's messages are in `src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh`, lines 470 and 472. The error table of `src/superclaude/skills/sc-release-testing-protocol/SKILL.md` says the same in line 157.
++- What is asked: for `REFUSE tree_differs` the table says: "Do not release; the owner decides" (line 28). Line 62 adds: "the way out is a revert pull request into staging, which a person decides".
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could set out what differs between the two commits.
++- Cost: the stop guards a release, so the answer must stay a person's.
++- Decide setting: the deeper runs of issue 1720, as advice only.
++
++### P-101: start the next review of a specification, in a worker run of the stop-rule panel
++
++- Command: `/sc:spec-panel-stoprule` (see entry P-22).
++- File and step: `src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md`, "Unattended mode (worker run)", line 78.
++- What is asked: for review 1, 2 or 3 the line `blocked_question` holds "the question whether to start review N+1 as a new Task" (line 78). What else that line names is in line 78 and is not repeated here.
++- Kind of answer: a choice between stated options (start the next review or not).
++- Gain: small. It is a go or no go on one more review.
++- Cost: line 78 says "The line never carries finding text", so Decide would have to read the report itself.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-102: the other questions of the swarm interview
++
++- Command: `/sc:swarm-wizard` (see entry P-24).
++- File and step: `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, the section on the interview (its heading starts "Wave 1", line 79), line 84 (also line 88). The questions are in `src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md`, lines 33 to 58.
++- What is asked: the step says: "Conduct a short Socratic interview using `AskUserQuestion`" (line 84). Besides the goal and the target of entry P-24, the question bank holds a third question, "Real models, or a safe practice run first?" (`refs/interview.md`, line 33), and three more in lines 43 to 58. When each of them is asked is stated in those lines and in lines 4 and 5 of that file, and is not repeated here.
++- Kind of answer: a choice between stated options.
++- Gain: small. The skill file lists these settings as optional, with "sensible defaults" (`SKILL.md`, line 52).
++- Cost: one model run per question in a short interview.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-103: confirm the plan of a swarm run in one sentence
++
++- Command: `/sc:swarm-wizard`.
++- File and step: `src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md`, "Goal → settings mapping (the translation table)", line 77 (also lines 4 and 23, and `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, line 52).
++- What is asked: "After mapping, restate the plan in one plain sentence and confirm before building" (line 77); the example on line 78 ends "Sound right?". A goal typed in free words gets its own short confirmation (line 23: "skip the menu and confirm").
++- Kind of answer: a choice between stated options (yes, or a correction).
++- Gain: small. The plan is restated from the person's own answers.
++- Cost: one model run before a free practice run.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-104: run the next step or review again, after a swarm run
++
++- Command: `/sc:swarm-wizard`.
++- File and step: `src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md`, lines 21 and 22. The step is `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, the section on the summary (its heading starts "Wave 5", line 155), line 164; `src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md`, line 91, states the same offer in other words.
++- What is asked: the summary ends: "Want me to run that next step, or try the review again with different settings (more reviewers, a different focus, or real models)?" (`templates/summary.md`, lines 21 and 22).
++- Kind of answer: a choice between stated options.
++- Gain: Decide could say whether the findings justify the next command.
++- Cost: the summary already names one recommended next step (lines 18 and 19).
++- Decide setting: the basic setting.
++
++### P-105: confirm the pick between options that cannot be combined
++
++- Command: `/sc:swarm-wizard`.
++- File and step: `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, "Error Handling", line 194.
++- What is asked: for "Mutually-exclusive flags requested" the table says: "Pick the one that matches the user's intent and confirm." (line 194).
++- Kind of answer: a choice between stated options.
++- Gain: none. The wizard has already picked and only asks for a yes.
++- Cost: one model run for a yes or no.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-106: resume or retry after a swarm run that partly failed
++
++- Command: `/sc:swarm-wizard`.
++- File and step: `src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md`, "Error Handling", line 196. `src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md`, line 104, offers the resume as well.
++- What is asked: for a real run that ends `partial` or `failed` the table says: "Offer a `--resume` (skips succeeded workers) or a retry." (line 196). The reference file says: "offer `--resume` to retry only the failed ones" (`refs/run-monitor-summarize.md`, line 104).
++- Kind of answer: a choice between stated options.
++- Gain: Decide could read why the reviewers failed and say which of the two fits.
++- Cost: a real run spends model calls, so the go stays a person's (see entry P-26).
++- Decide setting: the basic setting.
++
++### P-107: a diagnosis that points at the test or at the documents instead of the code
++
++- Command: `/sc:task` (see entry P-27).
++- File and step: `src/superclaude/skills/sc-task-protocol/SKILL.md`, "TFEP Execution Flow", lines 235 and 236 (also line 161).
++- What is asked: "If `test_is_wrong == true`: Present to user for review. Do NOT auto-fix tests." (line 235). The next branch (line 236) is also to "present to user for spec/stakeholder review. Do NOT auto-insert a code remediation." The form for a run with nobody present is in line 243.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could check the diagnosis against the test and the specification.
++- Cost: the file forbids fixing the test without the person, so the answer can only be advice.
++- Decide setting: the basic setting, as advice only.
++
++### P-108: go on or rework the repair plan after its review, in the repair chain of a diagnosis
++
++- Command: `/sc:troubleshoot`. The chain is the one that entry P-29 offers.
++- File and step: `src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md`, the section on the plan's own review (its heading starts "Phase B", line 105), line 111 (also line 159). The skill file names the step at `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md`, line 593.
++- What is asked: on findings the run is to ask "refactor the plan before running, or proceed as-is? [refactor / proceed]" (line 111). For a blocker the failure table says: "offer to re-build with the blocker addressed" (line 159).
++- Kind of answer: a choice between stated options.
++- Gain: as for P-39.
++- Cost: as for P-39.
++- Decide setting: the basic setting.
++
++### P-109: revert, patch or accept after the check of the repair, in the repair chain of a diagnosis
++
++- Command: `/sc:troubleshoot`.
++- File and step: `src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md`, the section on the check after the repair (its heading starts "Phase D", line 132), line 142.
++- What is asked: "Issues → surface them; do not auto-fix. The user decides whether to revert, patch, or accept." (line 142).
++- Kind of answer: a choice between stated options.
++- Gain: as for P-41.
++- Cost: as for P-41.
++- Decide setting: the basic setting.
++
++### P-110: the ways on that a diagnosis report prints
++
++- Command: `/sc:troubleshoot`.
++- File and step: `src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md`, "Template", lines 174 and 175 (also lines 119 and 219). The error table of `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md` holds another advice line in line 664.
++- What is asked: one advice line reads: "Apply the fix manually, or re-run with `/sc:troubleshoot --fix <args>` to generate a plan." (line 174). Which advice line a report prints is set in lines 172 to 178 and is not repeated here; line 177 is the offer of entry P-29. The error table of the skill file has: "recommend rerun with `--depth deep` or different focus" (`SKILL.md`, line 664). When the cap of three rounds is reached, the report adds a paragraph that says to "escalate to structural change (a different repro harness, a different test scope, or a redesign of the failing component's observability)" (`refs/report-template.md`, line 219).
++- Kind of answer: a choice between stated options.
++- Gain: small. The report states its own confidence, and the advice line follows from it.
++- Cost: one model run after each report.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-111: the open blocking findings of a plan after the last allowed repair
++
++- Command: `/sc:workflow`, which writes an implementation plan and has it reviewed.
++- File and step: `src/superclaude/skills/sc-workflow-protocol/refs/remediation.md`, "6. Cap, verdict and `mark`", line 122 (also lines 115 and 124).
++- What is asked: on `escalate` the package's record carries `review_verdict: FAIL` and `open_blockers`, and "the run escalates to the user" (line 122). When `escalate` is printed is stated in the same line and is not repeated here. A launched worker instead ends its final message "with a `DECISION NEEDED:` line that names the open blocker ids and the head sha" (line 124); that line also covers the refused check of entry P-62.
++- Kind of answer: something only the owner may settle (what to do about the open findings).
++- Gain: high. This is a set of open findings with evidence, as in entry P-21.
++- Cost: the repair rounds before it have failed, so a single-model answer is unlikely to do better.
++- Decide setting: the deeper runs of issue 1720.
++
++### P-112: a release branch that holds a commit the tested branch lacks
++
++- Command: `/sc:release`, which releases a tested candidate.
++- File and step: `src/superclaude/skills/sc-release-protocol/SKILL.md`, "Stop codes", line 45.
++- What is asked: on the stop `NOT_ANCESTOR` the session is to say: "the release branch holds a commit staging lacks: merge it back into the development branch, promote again and test again, or take it to the owner" (line 45). The stop is raised when "the release tip is not an ancestor of the record commit" (the same line). The message puts no question; it shows the person two ways on.
++- Kind of answer: a choice between stated options.
++- Gain: small. The message names its two ways on itself.
++- Cost: one model run on a stop that ends the release run.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-113: the temporary checkout of a release cannot be made
++
++- Command: `/sc:release` (see entry P-112).
++- File and step: `src/superclaude/skills/sc-release-protocol/SKILL.md`, "Failed reads", line 91; one printed message is in `src/superclaude/skills/sc-release-protocol/scripts/release.sh`, line 642.
++- What is asked: on `branch_checked_out_elsewhere` the session is to tell the owner that "the owner moves it off the branch (switch the project folder to another branch, or remove a checkout someone else made)" (line 91). For `local_branch_ahead` the script's message ends: "push or move them by hand, this script never resets it" (`scripts/release.sh`, line 642). The other tokens of the row are in line 91 and are not repeated here. Neither text puts a question; each shows two ways on.
++- Kind of answer: a choice between stated options.
++- Gain: Decide could look at what the other checkout or the local branch holds.
++- Cost: a wrong removal takes away a checkout someone else made, so the act stays with the person.
++- Decide setting: the basic setting, as advice only.
++
++### P-114: the documentation commit of a release preparation failed
++
++- Command: `/sc:release-prep`, which prepares a release.
++- File and step: `src/superclaude/commands/release-prep.md`, "Outputs", line 52. The skill holds the same stop at `src/superclaude/skills/sc-release-prep-protocol/SKILL.md`, "Error handling", line 94 (the stop is raised in line 64).
++- What is asked: on the stop `E-DOCS-COMMIT` the printed next step says: "fix what the hook names and commit them with the title `docs(release): sync the docs of X.Y.Z`, or run `/sc:release-prep X.Y.Z` again" (both lines). The stop is raised when "The docs commit exits with an error, or a hook changed files" (skill file, line 94). The text puts no question; it shows two ways on.
++- Kind of answer: a choice between stated options.
++- Gain: small. Decide could read what the hook (a check that runs at a commit) reported.
++- Cost: one model run for a repair that the message already describes.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-115: which version to prepare
++
++- Command: `/sc:release-prep` (see entry P-114).
++- File and step: `src/superclaude/skills/sc-release-prep-protocol/SKILL.md`, "Waves", line 54.
++- What is asked: for a `PROPOSED` line of a run without a version, the session is to "say which version the script picked and why, in the script's words, and say that running this command again with that version starts prep (the owner may type a different version above the newest release tag)" (line 54). The text puts no question; it leaves the version to the owner.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could check the picked version against the changelog.
++- Cost: the script already gives its reasons, so a call adds little.
++- Decide setting: the basic setting, as advice only.
++
++### P-116: when to make a held draft pull request of a release preparation ready
++
++- Command: `/sc:release-prep` (see entry P-114).
++- File and step: `src/superclaude/skills/sc-release-prep-protocol/SKILL.md`, "Waves", line 68.
++- What is asked: with `merge_guard` `held` the sentence about the pull request is: "The pull request is still a draft that pr-submit holds (<why>); the owner decides when to make it ready for review and merges it by hand." (line 68). What is said for any other value except `released`, and when the live state disagrees, is in line 68 and is not repeated here.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could weigh the reason the draft is held.
++- Cost: the answer leads to a merge, so it can only be advice.
++- Decide setting: the basic setting, as advice only.
++
++### P-117: a failed check of a release preparation that the run cannot repair
++
++- Command: `/sc:release-prep` (see entry P-114).
++- File and step: `src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md`, "Part 2: the nine legs of the check", lines 37, 57 and 69 (a leg is one part of the check).
++- What is asked: for the leg `version_format`: "the owner chooses the version" (line 37). For the leg `tag_absent`: "The next sentence tells the owner to type the next version, or to fix the remote and run again." (line 57). For the leg `scope`, on a path that is not one of the allowed ones: "the owner decides what to do with it" (line 69). What each leg proves is in the same lines and is not repeated here.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could say where the path of line 69 belongs.
++- Cost: the version stays the owner's choice, so an answer can only be advice.
++- Decide setting: the basic setting, as advice only.
++
++### P-118: the ways on when the conflict handling of a pull request halts
++
++- Command: `/sc:pr-submit` (see entry P-33).
++- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md`, "12. Halt reasons and messages", lines 301 to 326 (also line 194), and "4. Tier 3 HALT message (FR-10, R-210, R-212, J-13)", line 53 (also line 91). The error table of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` covers these halts in lines 440, 442 and 443. `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md`, line 14, halts with the message of section 4 as well.
++- What is asked: the halt messages name ways on for the operator: "Finish or abort it yourself, then re-run" and, for a merge left by an earlier run of level L2, "commit and push it yourself, or abort it" (line 305; that merge is the one of entry P-125); "Re-run with a higher cap or resolve it yourself" (line 308); "commit it yourself after fixing the cause, or abort it" (line 316); "a local merge commit is named so the operator can push or drop it" (line 326). Lines 301, 312, 320 and 325 hold further messages of this form; when each message is printed is in lines 299 to 326 and is not repeated here. The message of the halt for a conflict that the run does not resolve says that the merge "needs a human decision" and that "Nothing was changed and nothing was pushed." (line 53); how to continue by hand is in line 53 and is not repeated here, lines 306 and 321 point to this message, line 14 of `refs/conflict-intent.md` halts with it, and line 91 uses it again for the halt of the lock check. None of them puts a question.
++- Kind of answer: a choice between stated options.
++- Gain: Decide could read the state of the merge.
++- Cost: a wrong abort or drop loses a resolved merge, so the act stays with the person.
++- Decide setting: the basic setting, as advice only.
++
++### P-119: what to do with a fix that was not pushed
++
++- Command: `/sc:pr-submit` (see entry P-33).
++- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the list of waves (its heading starts "Wave / Phase Structure"), the bullet "Wave 6 (L3 only)", line 361, and the bullet that starts "Wave 6 open check", line 362. The error table of the same file covers these halts in lines 444 to 447.
++- What is asked: these messages to the operator each name two ways on: "either commit and push the fix yourself or discard it" (line 361); "drop it, or rebase it onto the new head and push it yourself" (line 361); "Publish those commits yourself if you want them on the PR, otherwise drop them" (line 361); "drop it, or rebase it onto the branch you want and publish it yourself" (line 362). When each message is given is in those two lines and is not repeated here. None of them puts a question.
++- Kind of answer: a choice between stated options.
++- Gain: Decide could compare the fix with the new commits.
++- Cost: a wrong drop loses the fix or the other local commits, so the act stays with the person.
++- Decide setting: the basic setting, as advice only.
++
++### P-120: a test step file that is missing at the candidate commit
++
++- Command: `/sc:release-testing` (see entry P-18).
++- File and step: `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, "Error handling", line 136.
++- What is asked: for `REFUSE no_steps` the row says: "Nothing was created; the owner fetches the commit or adds the step file" (line 136). The row puts no question; it names two ways on.
++- Kind of answer: a choice between stated options.
++- Gain: small. Decide could check whether the file exists in a newer commit.
++- Cost: one model run for a missing file.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-121: a display mode of a swarm run that cannot start
++
++- Command: `/sc:swarm-wizard` (see entry P-24).
++- File and step: `src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md`, the table of errors (the section whose heading starts "§Errors", line 93), lines 102 and 103.
++- What is asked: the next action for a background run that cannot start is: "install/enable tmux, or run in the foreground" (line 102; tmux is a tool that keeps a terminal running in the background). For a dashboard that does not show it is: "run in a real terminal, or just watch the normal output" (line 103). Neither row puts a question.
++- Kind of answer: a choice between stated options.
++- Gain: none worth a call.
++- Cost: one model run for a display setting.
++- Decide setting: none is suitable.
++
++### P-122: the folder given to a pull request run is not a checkout of this repository
++
++- Command: `/sc:pr-submit` (see entry P-33).
++- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Worktree binding (--worktree <path>)", line 282 (also line 441).
++- What is asked: on the halt `worktree_invalid` the operator is told: "Pass the folder where the PR branch is checked out, or run the command from that folder." (line 282). The checks that lead to the halt are in line 282 and are not repeated here. The message puts no question; it names two ways on.
++- Kind of answer: a choice between stated options.
++- Gain: none. Both ways lead to the same folder.
++- Cost: one model run for a path.
++- Decide setting: none is suitable.
++
++### P-123: what to close or remove after a sweep report
++
++- Command: `/sc:sweep`, which writes one read-only report on runs, worktrees and sessions.
++- File and step: `src/superclaude/commands/sweep.md`, the opening section (its heading starts "/sc:sweep"), line 20. The skill holds the same sentence at `src/superclaude/skills/sc-sweep-protocol/SKILL.md`, "Boundaries", line 66.
++- What is asked: "The report also states, as facts to review, `Safe to close`, `Removable` and `Next inspection` (what to read next); these are observations, not advice, and the coordinator or person decides." (both lines). The text puts no question; it leaves the decision on the listed facts to the coordinator or person.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could weigh the listed facts for each session.
++- Cost: the skill will not "Recommend anything, propose an action, or add advice of its own to the reply or the report" (skill file, line 61), so a call here needs that rule changed.
++- Decide setting: the basic setting, as advice only.
++
++### P-124: what to change after failed classification tests
++
++- Command: `/sc:validate-tests`, which validates tier classification against test specifications.
++- File and step: `src/superclaude/skills/sc-validate-tests-protocol/SKILL.md`, "Integration with /sc:task", line 437 (also lines 436 and 438).
++- What is asked: for a run with failures the text lists three next steps, the second of which is: "Update tier-keywords.yaml or classification logic" (line 437). The text puts no question; that step names two places to change.
++- Kind of answer: a choice between stated options.
++- Gain: Decide could weigh the two places to change against the failed tests.
++- Cost: one model run per failed test run.
++- Decide setting: the basic setting.
++
++### P-125: finish or abort a resolved merge that a pull request run left uncommitted
++
++- Command: `/sc:pr-submit` (see entry P-33).
++- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md`, "5. The merge cycle", step 8, line 109 (also line 248). The command file names the same stop at `src/superclaude/commands/pr-submit.md`, "Merge-conflict handling", line 81.
++- What is asked: at step 8 a run of level L2 stops and prints: "The merge of `origin/<base>`@<base_sha> is resolved and validated but not committed. Review it, then run `git commit` yourself and push; or `git merge --abort`." (line 109). The command file says of the same result: "review and finish it yourself, or abort it" (line 81). The text puts no question; it names two ways on.
++- Kind of answer: a choice between stated options.
++- Gain: Decide could read the resolved merge and its validation result.
++- Cost: a wrong abort loses a resolved merge, so the act stays with the person.
++- Decide setting: the basic setting, as advice only.
++
++### P-126: a commit that the evidence check of a pull request run refuses
++
++- Command: `/sc:pr-submit` (see entry P-33).
++- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Error Handling", line 439 (also line 348, the bullet "Wave 0 evidence range check" of the list of waves).
++- What is asked: when the check refuses, the error table says: "a refusal from an earlier commit of the branch is the repository owner's to decide" (line 439). The bullet of the check says: "this skill never rewrites history, so stop for the repository owner" (line 348). The text puts no question and names no ways on; it leaves the decision to the repository owner.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could say what the refused file holds.
++- Cost: the way out can mean rewriting history, so the act stays with the owner.
++- Decide setting: the basic setting, as advice only.
++
++### P-127: a release preparation that is not ready when testing starts
++
++- Command: `/sc:release-testing` (see entry P-18).
++- File and step: `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, "Waves", line 80 (also line 128 of the error table).
++- What is asked: a `REFUSE` line of the start check ends the run, and for `prep` the text says: "the owner merges the prep pull request, or fixes the leg its line names in a fix pull request into the development branch" (line 80; a leg is one part of the check). What the owner runs after that is in line 80 and is not repeated here. The text puts no question; it names two ways on.
++- Kind of answer: a choice between stated options.
++- Gain: small. The line of the check names what is not ready.
++- Cost: one model run on a stop that ends the run.
++- Decide setting: the quick mode of issue 1140, if any.
++
++### P-128: the decisions a diagnosis report leaves to a person
++
++- Command: `/sc:troubleshoot` (see entry P-29).
++- File and step: `src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md`, "In plain words", line 35.
++- What is asked: the report's plain section has a line that is to hold "one line per decision the report leaves to a person, saying what each answer would do" (line 35). What the line holds when no decision is open is in line 35 and is not repeated here.
++- Kind of answer: a choice between stated options.
++- Gain: this is a set of open decisions with a stated effect per answer, a form Decide can read (as in entry P-88).
++- Cost: one model run per report.
++- Decide setting: the basic setting.
++
++### P-129: a review finding that needs a person's decision in a pull request run
++
++- Command: `/sc:pr-submit` (see entry P-33).
++- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md`, "5.1 States and terminals", line 52, and "5.2 The ordinal as a capability ceiling (transition table, NOT nested ifs)", line 83. The error table of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` has the halt in line 455.
++- What is asked: the run ends in the state `HALT_HUMAN` when "a `needs_human_decision` finding short-circuited" (line 52). The rule holds "even at L3 (FR-4.4)" (line 83). The error table says of it: "`terminal_halted`; no auto-mutation (override, FR-4.4)" (`SKILL.md`, line 455). The text puts no question and names no ways on; it leaves the finding to a person.
++- Kind of answer: something only the owner may settle.
++- Gain: Decide could read the finding and say what speaks for each answer.
++- Cost: the skill lets no level of the run pass this halt, so a Decide answer can only be advice.
++- Decide setting: the basic setting, as advice only.

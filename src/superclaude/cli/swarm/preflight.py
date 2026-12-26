@@ -67,16 +67,21 @@ import dataclasses
 import hashlib
 import logging
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Literal, Optional
 
+from jsonschema import Draft7Validator
+
 from superclaude.cli.swarm import schema
+from superclaude.cli.swarm.config import T2_PROXY_KEY_ENV, T2_PROXY_URL_ENV
 from superclaude.cli.swarm.models import (
     CallerInfo,
     CallerMetadata,
     ContractTarget,
+    Delimiters,
     JobSpec,
     LensEntry,
     Manifest,
@@ -129,6 +134,18 @@ RULE_EMPTY_POOL: str = "inv007.env_missing"
 RULE_INJECTION_GUARD: str = "injection_guard.required_substring"
 """§11.5 -- required substring missing on a prompt-input path."""
 
+RULE_FILENAME_TEMPLATE: str = "output.filename_template"
+"""Issue 1765, part 04 -- the file-name template failed check_filename_template."""
+
+RULE_RECIPE: str = "normalization.recipe"
+"""Issue 1765, part 04 -- the recipe name failed check_recipe."""
+
+RULE_NEXT_COMMAND_TEMPLATE: str = "recommended_next_command_template"
+"""Issue 1765, part 04 -- the template failed check_next_command_template."""
+
+RULE_TEMPLATE_CLOSE_MARKER: str = "injection_guard.template_close_marker"
+"""Guard on, but the template has no close marker after ``{target_content}``."""
+
 RULE_UNKNOWN_LENS: str = "lens.unknown"
 """Lens name not registered in LENSES."""
 
@@ -137,6 +154,11 @@ RULE_CUSTOM_PROMPT_DIR_MISSING: str = "custom_prompt_dir.missing"
 
 RULE_CUSTOM_PROMPT_DIR_META_INVALID: str = "custom_prompt_dir.meta_invalid"
 """FR-021 -- ``meta.yaml`` cannot be parsed or is not a top-level mapping."""
+
+RULE_ENV_NAME_INVALID: str = "transport.env_name_invalid"
+"""``transport.base_url_env`` / ``api_key_env`` is not shaped like a variable name."""
+
+_ENV_NAME_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 MIN_TARGET_NON_WHITESPACE_BYTES: int = 50
@@ -233,11 +255,15 @@ class PreflightError(Exception):
         failures: list[PreflightFailure],
         *,
         env_missing_contract_path: Optional[str] = None,
+        env_missing_job: Optional[JobSpec] = None,
     ) -> None:
         if not failures:
             raise ValueError("PreflightError requires at least one failure")
         self.failures: list[PreflightFailure] = list(failures)
         self.env_missing_contract_path: Optional[str] = env_missing_contract_path
+        # The checked job, set together with the path above: ``swarm run``
+        # ends an empty-model-list run from it (issue 1765, part 04).
+        self.env_missing_job: Optional[JobSpec] = env_missing_job
         rules = ", ".join(f.rule for f in failures)
         super().__init__(f"Preflight failed {len(failures)} rule(s): {rules}")
 
@@ -1059,8 +1085,8 @@ def emit_env_missing_contract(
         Never raises -- both branches are recovery-shaped so the
         calling :class:`PreflightError` carries the canonical failure.
     """
-    output_dir = (job.output.dir or "").strip()
-    if not output_dir:
+    output_dir = job.output.dir or ""
+    if not output_dir.strip():
         # Bare abort -- no output.dir means we cannot place the contract
         # without inventing a path the caller never asked for.
         return None
@@ -1311,29 +1337,40 @@ DEFAULT_CLOSE_DELIM: str = "<<<END TARGET>>>"
 def _neutralize_bypass(target: str, close_delim: str) -> str:
     """Escape bare ``close_delim`` occurrences inside ``target``.
 
-    Inserts :data:`_BYPASS_NEUTRALIZER` after the third character of the
-    close delimiter wherever the literal sequence appears, breaking the
-    exact-match boundary a malicious target would rely on while leaving
-    the surrounding bytes intact. When the close delimiter does not
-    appear, returns ``target`` verbatim (no allocation).
+    Inserts :data:`_BYPASS_NEUTRALIZER` inside every occurrence of the
+    close delimiter, overlapping ones included, breaking the exact-match
+    boundary a malicious target would rely on while leaving the
+    surrounding bytes intact. When the close delimiter does not appear,
+    returns ``target`` verbatim.
 
-    The choice of "after character 3" is arbitrary but deterministic
-    and matches the standard §11.5 canonical close (``<<<`` prefix);
-    callers that override delimiters get the ZWSP inserted at the same
-    offset regardless of delimiter content because the goal is just to
-    break the exact match, not to be semantically pretty.
+    The split point is ``k = min(3, len(close_delim) - 1)``: for the
+    canonical ``<<<END TARGET>>>`` the ZWSP lands after the ``<<<``
+    prefix. A delimiter shorter than 2 characters cannot be split, so
+    the target is returned unchanged.
     """
-    if not close_delim or close_delim not in target:
+    if len(close_delim) < 2 or close_delim not in target:
         return target
-    # Insert ZWSP after the 3rd character -- breaks the exact match
-    # without losing any byte of the original close marker. For the
-    # canonical ``<<<END TARGET>>>`` this yields ``<<<​END TARGET>>>``.
-    if len(close_delim) <= 3:
-        # Pathologically short delimiter: just prepend ZWSP.
-        neutralised = _BYPASS_NEUTRALIZER + close_delim
-    else:
-        neutralised = close_delim[:3] + _BYPASS_NEUTRALIZER + close_delim[3:]
-    return target.replace(close_delim, neutralised)
+    k = min(3, len(close_delim) - 1)
+    # Zero-width match, so overlapping occurrences (``>>`` inside
+    # ``>>>``) are all broken; ``str.replace`` would skip them.
+    return re.sub(
+        f"(?<={re.escape(close_delim[:k])})(?={re.escape(close_delim[k:])})",
+        _BYPASS_NEUTRALIZER,
+        target,
+    )
+
+
+def neutralize_target_markers(text: str, delimiters: Delimiters) -> str:
+    """Break every close marker inside target ``text`` (the run-path guard).
+
+    Applies :func:`_neutralize_bypass` for the canonical close marker and
+    for the job's own ``delimiters.close``. Open markers are left as they
+    are. ``_neutralize_bypass`` is looked up at call time so a test that
+    replaces it by name also disables this path.
+    """
+    for close in dict.fromkeys((DEFAULT_CLOSE_DELIM, delimiters.close)):
+        text = _neutralize_bypass(text, close)
+    return text
 
 
 def wrap_target_with_delimiters(
@@ -1635,6 +1672,234 @@ def _apply_custom_prompt_dir(
 # ---------------------------------------------------------------------------
 
 
+def worker_file_patterns(
+    output_dir: Path,
+    workers_requested: int,
+    lens_name: str,
+    filename_template: Optional[str],
+) -> list[tuple[int, re.Pattern[str]]]:
+    """One pattern per worker and template for the per-worker record files.
+
+    Shared by resume (``discover_succeeded_slots``) and the file-name check
+    of the first checks, so both allow the same fields. Covers the job's
+    template and the standard one. Raises ``ValueError`` for a template with
+    no ``index`` field, a field other than ``lens`` / ``index`` /
+    ``model_slug``, or a name that leaves ``output_dir``.
+    """
+    from string import Formatter
+
+    patterns: list[tuple[int, re.Pattern[str]]] = []
+    templates = dict.fromkeys(
+        [
+            filename_template or CANONICAL_FILENAME_TEMPLATE,
+            CANONICAL_FILENAME_TEMPLATE,
+        ]
+    )
+    for template in templates:
+        fields = list(Formatter().parse(template))
+        if not any(field == "index" for _, field, _, _ in fields):
+            raise ValueError("output naming cannot uniquely identify worker slots")
+        if any(
+            field not in (None, "lens", "index", "model_slug")
+            for _, field, _, _ in fields
+        ):
+            raise ValueError("unsupported output naming field")
+        for index in range(workers_requested):
+            try:
+                rendered = template.format(
+                    lens=lens_name, index=index, model_slug="slot"
+                )
+            except KeyError as exc:
+                raise ValueError("unsupported output naming field") from exc
+            confine_path(output_dir / rendered, output_dir)
+            parts = []
+            seen_slug = False
+            for literal, field, spec, conversion in fields:
+                parts.append(re.escape(literal))
+                if field is None:
+                    continue
+                if field == "model_slug" and not spec and conversion is None:
+                    parts.append(
+                        r"(?P<slug>[^/\\]+)" if not seen_slug else r"(?P=slug)"
+                    )
+                    seen_slug = True
+                elif field in ("lens", "index"):
+                    value = {"lens": lens_name, "index": index}[field]
+                    parts.append(
+                        re.escape(
+                            Formatter().format_field(
+                                Formatter().convert_field(value, conversion)
+                                if conversion
+                                else value,
+                                spec,
+                            )
+                        )
+                    )
+                else:
+                    raise ValueError("unsupported output naming field")
+            expression = "".join(parts)
+            if expression.endswith(r"\.md"):
+                expression = expression[:-4]
+            patterns.append((index, re.compile(expression + r"\.meta\.json")))
+    return patterns
+
+
+def check_filename_template(job: JobSpec) -> list[PreflightFailure]:
+    """Refuse a file-name template in three cases.
+
+    The cases: :func:`worker_file_patterns` raises for it; two workers get the
+    same resolved file name with the sample model name ``slot``; or a sampled
+    name of one worker fits a file-name pattern of another worker. The lens
+    name is used exactly as the job holds it (an empty one included: that is
+    the value the run names its files with), for the job's worker count.
+
+    Passing this check does not prove that resume can read every file back.
+    """
+    template = job.output.filename_template or CANONICAL_FILENAME_TEMPLATE
+    lens_name = job.output.lens_name
+    count = job.workers.count
+    # Without a folder (the background parent's check) names are confined to
+    # a placeholder folder.
+    root = Path(job.output.dir if (job.output.dir or "").strip() else "/swarm-output")
+
+    def refuse(why: str) -> list[PreflightFailure]:
+        return [
+            PreflightFailure(
+                rule=RULE_FILENAME_TEMPLATE,
+                path="output.filename_template",
+                message=(
+                    f"output.filename_template {template!r} {why}. The "
+                    f"standard template is {CANONICAL_FILENAME_TEMPLATE!r}."
+                ),
+                reason="filename-template",
+            )
+        ]
+
+    resolved_root = root.resolve(strict=False)
+
+    def record_name(index: int, model_slug: str) -> str:
+        """The worker's record file as a path inside the folder, after the
+        path is resolved."""
+        rendered = template.format(lens=lens_name, index=index, model_slug=model_slug)
+        base = rendered[:-3] if rendered.endswith(".md") else rendered
+        resolved = confine_path(root / f"{base}.meta.json", root)
+        return resolved.relative_to(resolved_root).as_posix()
+
+    try:
+        patterns: dict[int, list[re.Pattern[str]]] = {}
+        for index, pattern in worker_file_patterns(root, count, lens_name, template):
+            patterns.setdefault(index, []).append(pattern)
+        # The helper's patterns keep the template's text, "./" and "/../"
+        # included. Add each worker's pattern built from its resolved name, so
+        # names and patterns are compared in the same form.
+        mark = "swarmModelNameGoesHere"
+        for index in range(count):
+            own = re.escape(record_name(index, mark))
+            own = own.replace(mark, r"(?P<slug>[^/\\]+)", 1).replace(mark, r"(?P=slug)")
+            patterns[index].append(re.compile(own))
+        plain = [record_name(index, "slot") for index in range(count)]
+        # A "/../" part can drop the worker number from two names that differ
+        # as text, so the resolved names are the ones compared.
+        if len(set(plain)) != count:
+            return refuse("gives two workers the same file name")
+        for index in range(count):
+            for other in range(count):
+                if other == index:
+                    continue
+                # shortcut: only two model names are tried per pair, "slot" and
+                # the other worker's two-digit number with "-x"; a clash that
+                # needs another model name is not found here. Add samples if
+                # such a template is used.
+                for name in (plain[index], record_name(index, f"{other:02d}-x")):
+                    if any(pattern.fullmatch(name) for pattern in patterns[other]):
+                        return refuse(
+                            f"lets a file of worker {index} fit the file-name "
+                            f"pattern of worker {other}"
+                        )
+    except (ValueError, IndexError, KeyError) as exc:
+        return refuse(f"cannot name the worker files ({exc})")
+    return []
+
+
+def check_recipe(job: JobSpec) -> list[PreflightFailure]:
+    """Refuse a recipe name the result step cannot use.
+
+    Refused: an empty name; the name ``custom`` (registered, but its recipe
+    raises when it is used); and any name for which the lookup the result
+    step makes (``normalize._resolve_recipe``) raises ``KeyError`` or
+    ``TypeError``. A name of the ``custom-py:`` form takes that same lookup.
+    """
+    # Local imports: only this check needs the recipe modules.
+    from superclaude.cli.swarm.normalize import _resolve_recipe
+    from superclaude.cli.swarm.recipes import REGISTRY
+
+    name = job.normalization.recipe
+    if not name:
+        why = "is empty"
+    elif name == "custom":
+        why = "is 'custom', which is registered but cannot be used as a recipe"
+    else:
+        try:
+            _resolve_recipe(name)
+        except (KeyError, TypeError):
+            why = f"{name!r} is not a registered recipe that can be used"
+        else:
+            return []
+    return [
+        PreflightFailure(
+            rule=RULE_RECIPE,
+            path="normalization.recipe",
+            message=(
+                f"normalization.recipe {why}. Registered recipe names: "
+                f"{', '.join(sorted(REGISTRY))}."
+            ),
+            reason="recipe",
+        )
+    ]
+
+
+def check_next_command_template(job: JobSpec) -> list[PreflightFailure]:
+    """Refuse a next-command template that cannot be rendered.
+
+    The template is rendered twice with the job's own substitutions, the way
+    the run renders it: once with the values of a run in which no worker
+    succeeded, once with long sample values for ``suspect_files`` and
+    ``compare_files``. Any exception is a refusal. An empty template passes.
+    """
+    # Local import: only this check needs the result module.
+    from superclaude.cli.swarm.reduce import _render_recommended_next_command
+
+    template = job.recommended_next_command_template
+    if not template:
+        return []
+    files = ",".join(
+        f"/swarm-output/sample-{index:02d}-sample-model.final.md" for index in range(24)
+    )
+    samples = (
+        {"suspect_files": "<no-bare-files>", "compare_files": "<existing-review>"},
+        {"suspect_files": files, "compare_files": f"<existing-review>,{files}"},
+    )
+    for sample in samples:
+        # The job's own substitutions win over the sample, as in the run.
+        values = {**sample, **dict(job.recommended_next_command_substitutions or {})}
+        try:
+            _render_recommended_next_command(template, values)
+        except Exception as exc:  # noqa: BLE001 -- any failure to render is the refusal
+            return [
+                PreflightFailure(
+                    rule=RULE_NEXT_COMMAND_TEMPLATE,
+                    path="recommended_next_command_template",
+                    message=(
+                        "recommended_next_command_template cannot be rendered "
+                        f"({type(exc).__name__}: {exc}). Write placeholders as "
+                        "{name} and a literal brace as {{ or }}."
+                    ),
+                    reason="next-command-template",
+                )
+            ]
+    return []
+
+
 def run_preflight(
     job_spec: dict[str, Any] | JobSpec,
     *,
@@ -1666,7 +1931,9 @@ def run_preflight(
             raw target bytes. Defaults to a file read. Tests pass a
             closure to inject deterministic byte payloads.
         pool: optional iterable of model identifiers representing the
-            configured T2 pool. Defaults to ``job_spec.workers.models``.
+            configured T2 pool. Defaults to ``job_spec.workers.models``;
+            for an ``openai_compat`` job that names at least one real model
+            the default is only the usable names (real names, GLM left out).
             T02.10 will refine this to read the proxy env contract
             (AC-017) directly.
         output_dir: optional directory where ``manifest.json`` is
@@ -1713,6 +1980,55 @@ def run_preflight(
         raise PreflightError(_failures_from_schema_error(err)) from err
 
     job: JobSpec = _coerce_jobspec(spec_dict)
+
+    # The two transport fields hold NAMES of environment variables. A value
+    # (for example a key) typed there would be saved in the job record, so two
+    # checks run here, before any file is written. Each message names the
+    # field and never holds the text of the field.
+    # 1. Anything not shaped like a name is refused.
+    # 2. Shape cannot tell a key made of letters, digits and underscores from
+    #    a name. So for the transport that reads these variables, a name other
+    #    than the default one must be set in the environment. A job for
+    #    another transport (``stub``) is not checked this way: its text is
+    #    saved as given.
+    bad_names = [
+        PreflightFailure(
+            rule=RULE_ENV_NAME_INVALID,
+            path=f"transport.{field_name}",
+            message=(
+                f"transport.{field_name} must be the name of an environment "
+                "variable (letters, digits and underscores, not starting "
+                "with a digit); its value is not shown."
+            ),
+            reason="schema-invalid",
+        )
+        for field_name in ("base_url_env", "api_key_env")
+        if not _ENV_NAME_PATTERN.fullmatch(getattr(job.transport, field_name))
+    ]
+    if bad_names:
+        raise PreflightError(bad_names)
+    if job.transport.kind == "openai_compat":
+        unset_names = [
+            PreflightFailure(
+                rule=RULE_ENV_NAME_INVALID,
+                path=f"transport.{field_name}",
+                message=(
+                    f"transport.{field_name} must name an environment variable "
+                    "that is set; no variable of that name is set. The field "
+                    "holds a name, never a key or an address; its text is "
+                    "not shown."
+                ),
+                reason="schema-invalid",
+            )
+            for field_name, default_name in (
+                ("base_url_env", T2_PROXY_URL_ENV),
+                ("api_key_env", T2_PROXY_KEY_ENV),
+            )
+            if getattr(job.transport, field_name) != default_name
+            and not (os.environ.get(getattr(job.transport, field_name)) or "").strip()
+        ]
+        if unset_names:
+            raise PreflightError(unset_names)
 
     failures: list[PreflightFailure] = []
 
@@ -1764,6 +2080,30 @@ def run_preflight(
         )
     )
 
+    # A guarded template must end its target block: without a close marker
+    # after the placeholder the model cannot tell where the data stops.
+    template = job.prompt.user_template
+    if job.target.injection_guard.enabled and "{target_content}" in template:
+        tail = template.rpartition("{target_content}")[2]
+        if DEFAULT_CLOSE_DELIM not in tail and job.target.delimiters.close not in tail:
+            failures.append(
+                PreflightFailure(
+                    rule=RULE_TEMPLATE_CLOSE_MARKER,
+                    path="prompt.user_template",
+                    message=(
+                        "prompt.user_template has no close marker after "
+                        "{target_content}; end the target block with "
+                        f"{DEFAULT_CLOSE_DELIM!r} or target.delimiters.close."
+                    ),
+                    reason="injection-guard",
+                )
+            )
+
+    # Issue 1765, part 04 -- a recipe or a next-command template that would
+    # fail after the models answered is refused here.
+    failures.extend(check_recipe(job))
+    failures.extend(check_next_command_template(job))
+
     # IMM-4 -- load the target bytes; surface unreadable targets as a
     # structured failure rather than letting the FileNotFoundError
     # bubble up (callers want one shape for diagnostics).
@@ -1812,6 +2152,19 @@ def run_preflight(
     # INV-005 / INV-007 -- pool-size guards. INV-007 reports first so the
     # empty-pool case does not also surface as workers_exceed_pool.
     pool_seq = list(pool) if pool is not None else list(job.workers.models)
+    if pool is None and job.transport.kind == "openai_compat":
+        # Real names in the job form the proxy pool (the transport builder
+        # applies the same two functions), so count only the usable ones. A
+        # list with no real name is left as given: the environment slots
+        # supply the models later.
+        from superclaude.cli.swarm.transports.openai_compat import (
+            real_model_names,
+            without_skipped_models,
+        )
+
+        real_names = real_model_names(pool_seq)
+        if real_names:
+            pool_seq = without_skipped_models(real_names)
     empty_pool_failures = check_empty_pool(pool_seq)
     failures.extend(empty_pool_failures)
     if not empty_pool_failures and workers_exceed_pool(job.workers.count, pool_seq):
@@ -1835,6 +2188,10 @@ def run_preflight(
         else:
             failures.extend(check_pool_size(job.workers.count, pool_seq, policy="stop"))
 
+    # After the count was lowered to the usable models: the names are checked
+    # for the workers that will really run.
+    failures.extend(check_filename_template(job))
+
     if failures:
         # INV-007 / OQ-008 -- when the empty-pool guard fired, attempt
         # to write a ``failed``/``env-missing`` ``return-contract.yaml``
@@ -1847,7 +2204,9 @@ def run_preflight(
                 job, failures=failures
             )
         raise PreflightError(
-            failures, env_missing_contract_path=env_missing_contract_path
+            failures,
+            env_missing_contract_path=env_missing_contract_path,
+            env_missing_job=job if env_missing_contract_path else None,
         )
 
     # ----- Phase 4: Manifest emit + SwarmState init ----------------------
@@ -1884,6 +2243,14 @@ def run_preflight(
         accepted_workers=from_dict(WorkerSpec, dataclasses.asdict(job.workers)),
         accepted_prompt=dataclasses.replace(job.prompt),
         accepted_recipe_args=dataclasses.asdict(job.normalization)["recipe_args"],
+        accepted_delimiters=dataclasses.replace(job.target.delimiters),
+        accepted_amalgamation_mode=job.amalgamation_mode,
+        accepted_status_policy=dataclasses.replace(job.status_policy),
+        accepted_recipe=job.normalization.recipe,
+        accepted_schema_version=job.normalization.schema_version,
+        accepted_salvage=job.normalization.on_parse_error.salvage,
+        accepted_base_url_env=job.transport.base_url_env,
+        accepted_api_key_env=job.transport.api_key_env,
     )
     state = SwarmState(
         state="preflight_ok",
@@ -1911,6 +2278,10 @@ def run_preflight(
 # ---------------------------------------------------------------------------
 
 
+class ResumeDelimitersError(ValueError):
+    """The job record holds a target marker pair that a new job would refuse."""
+
+
 def resume_mode(
     manifest_path: str | os.PathLike[str],
     *,
@@ -1934,7 +2305,17 @@ def resume_mode(
         * ``transport.kind`` -- :attr:`PreflightSummary.transport_kind`.
         * ``prompt.system`` -- :attr:`ResolvedLensEntry.system_prompt_fragment`.
         * ``prompt.user_template`` -- :attr:`ResolvedLensEntry.user_template`.
-        * ``normalization.recipe`` -- :attr:`ResolvedLensEntry.recipe_name`.
+        * ``normalization.recipe`` -- the job's saved recipe
+          (:attr:`Manifest.accepted_recipe`); a missing or empty saved value
+          falls back to :attr:`ResolvedLensEntry.recipe_name`.
+        * ``amalgamation_mode``, ``status_policy``,
+          ``normalization.schema_version``,
+          ``normalization.on_parse_error.salvage``, ``transport.base_url_env``
+          and ``transport.api_key_env`` -- the job's saved values (the
+          ``accepted_*`` fields). A record written before these fields existed
+          holds none of them and resumes with the :class:`JobSpec` defaults,
+          as it always did. The last two are names of environment variables,
+          never their values.
         * ``caller`` and ``target.path`` / truncation cap -- accepted manifest
           context when present; otherwise their dataclass defaults.
         * ``recommended_next_command_template`` -- the accepted effective
@@ -1946,9 +2327,9 @@ def resume_mode(
     This function reads only the manifest and never rewrites it, preserving
     exact bytes even for historical files with missing optional keys. New
     preflight manifests persist the above context before dispatch, so an
-    interrupted job needs no return contract. Other unavailable fields such
-    as ``output.dir``, ``transport.base_url_env`` and custom prompts retain
-    defaults; this is not a complete job-spec restoration.
+    interrupted job needs no return contract. Fields the record does not hold,
+    such as ``output.dir`` and the ``runtime`` settings, retain defaults; this
+    is not a complete job-spec restoration.
 
     The ``run_cmd --resume`` reduction caller separately restores contract-only
     context (lens source, caller metadata and target checksum/truncation state).
@@ -1979,7 +2360,13 @@ def resume_mode(
             Accepted explicit substitutions are retained. Non-lens manifest
             fields (including caller, target, ``job_id``, ``workers.count`` and
             ``transport.kind``) still come from the manifest so the slot fan-out and transport
-            binding stay aligned with the original job. Raises
+            binding stay aligned with the original job. The saved target
+            markers (``accepted_delimiters``) are restored on both paths, so
+            here the markers come from the record and the template from the
+            live lens. The run-path guard breaks the default close marker and
+            the saved one in the target, so the pair need not match the live
+            template; that template is not re-checked for a close marker,
+            because the record does not say whether the guard was on. Raises
             :class:`KeyError` when the lens name is no longer
             registered.
 
@@ -2000,6 +2387,18 @@ def resume_mode(
         if manifest.target is not None
         else TargetSpec()
     )
+    if manifest.accepted_delimiters is not None:
+        # Same rule as a new job (the job schema): a saved close marker the
+        # run-path guard cannot break stops the resume.
+        target.delimiters = dataclasses.replace(manifest.accepted_delimiters)
+        if not Draft7Validator(schema._DELIMITERS_SCHEMA).is_valid(
+            dataclasses.asdict(target.delimiters)
+        ):
+            raise ResumeDelimitersError(
+                "saved target markers are not usable (a close marker needs at "
+                "least 2 characters and no zero-width space or line break; an "
+                "open marker must not be empty); start a new job instead"
+            )
     workers = (
         from_dict(WorkerSpec, dataclasses.asdict(manifest.accepted_workers))
         if manifest.accepted_workers is not None
@@ -2020,60 +2419,67 @@ def resume_mode(
         ),
     )
 
+    # The four values that differ between an ordinary resume and --force-relens.
     if force_relens:
         live_entry: LensEntry = resolve_lens(snapshot.name)
         live_snapshot: ResolvedLensEntry = ResolvedLensEntry.from_lens(live_entry)
-        return JobSpec(
-            job_id=manifest.job_id,
-            lens=live_snapshot.name,
-            caller=caller,
-            target=target,
-            recommended_next_command_substitutions=substitutions,
-            workers=workers,
-            transport=TransportSpec(kind=manifest.preflight.transport_kind),
-            prompt=PromptSpec(
-                system=live_snapshot.system_prompt_fragment,
-                user_template=live_snapshot.user_template,
-            ),
-            normalization=NormalizationSpec(
-                recipe=live_snapshot.recipe_name,
-                recipe_args=dict(manifest.accepted_recipe_args or {}),
-                on_parse_error=OnParseError(retain_raw=manifest.retain_raw),
-            ),
-            output=output,
-            recommended_next_command_template=(
-                live_snapshot.recommended_next_command_template
-            ),
+        lens_name = live_snapshot.name
+        prompt = PromptSpec(
+            system=live_snapshot.system_prompt_fragment,
+            user_template=live_snapshot.user_template,
         )
-
-    return JobSpec(
-        job_id=manifest.job_id,
-        lens=snapshot.name,
-        caller=caller,
-        target=target,
-        recommended_next_command_substitutions=substitutions,
-        workers=workers,
-        transport=TransportSpec(kind=manifest.preflight.transport_kind),
-        prompt=(
+        recipe = live_snapshot.recipe_name
+        next_command_template = live_snapshot.recommended_next_command_template
+    else:
+        lens_name = snapshot.name
+        prompt = (
             dataclasses.replace(manifest.accepted_prompt)
             if manifest.accepted_prompt is not None
             else PromptSpec(
                 system=snapshot.system_prompt_fragment,
                 user_template=snapshot.user_template,
             )
-        ),
+        )
+        # An empty or missing saved recipe falls back to the lens snapshot.
+        recipe = manifest.accepted_recipe or snapshot.recipe_name
+        next_command_template = (
+            manifest.recommended_next_command_template
+            if manifest.recommended_next_command_template is not None
+            else snapshot.recommended_next_command_template
+        )
+
+    job = JobSpec(
+        job_id=manifest.job_id,
+        lens=lens_name,
+        caller=caller,
+        target=target,
+        recommended_next_command_substitutions=substitutions,
+        workers=workers,
+        transport=TransportSpec(kind=manifest.preflight.transport_kind),
+        prompt=prompt,
         normalization=NormalizationSpec(
-            recipe=snapshot.recipe_name,
+            recipe=recipe,
             recipe_args=dict(manifest.accepted_recipe_args or {}),
             on_parse_error=OnParseError(retain_raw=manifest.retain_raw),
         ),
         output=output,
-        recommended_next_command_template=(
-            manifest.recommended_next_command_template
-            if manifest.recommended_next_command_template is not None
-            else snapshot.recommended_next_command_template
-        ),
+        recommended_next_command_template=next_command_template,
     )
+    # The job's own saved settings. None means the record was written before
+    # the field existed, and the default above stays (a saved False is kept).
+    if manifest.accepted_amalgamation_mode is not None:
+        job.amalgamation_mode = manifest.accepted_amalgamation_mode
+    if manifest.accepted_status_policy is not None:
+        job.status_policy = dataclasses.replace(manifest.accepted_status_policy)
+    if manifest.accepted_schema_version is not None:
+        job.normalization.schema_version = manifest.accepted_schema_version
+    if manifest.accepted_salvage is not None:
+        job.normalization.on_parse_error.salvage = manifest.accepted_salvage
+    if manifest.accepted_base_url_env is not None:
+        job.transport.base_url_env = manifest.accepted_base_url_env
+    if manifest.accepted_api_key_env is not None:
+        job.transport.api_key_env = manifest.accepted_api_key_env
+    return job
 
 
 # ---------------------------------------------------------------------------
@@ -2096,7 +2502,13 @@ __all__ = [
     "RULE_CUSTOM_PROMPT_DIR_META_INVALID",
     "RULE_CUSTOM_PROMPT_DIR_MISSING",
     "RULE_EMPTY_POOL",
+    "RULE_FILENAME_TEMPLATE",
+    "RULE_ENV_NAME_INVALID",
     "RULE_INJECTION_GUARD",
+    "RULE_NEXT_COMMAND_TEMPLATE",
+    "RULE_RECIPE",
+    "RULE_TEMPLATE_CLOSE_MARKER",
+    "ResumeDelimitersError",
     "RULE_TARGET_TOO_SMALL",
     "RULE_TARGET_UNREADABLE",
     "RULE_UNKNOWN_LENS",
@@ -2110,6 +2522,7 @@ __all__ = [
     "expand_lens_defaults",
     "guard_empty_target",
     "materialize_lens_defaults",
+    "neutralize_target_markers",
     "read_custom_prompt_dir",
     "resolve_caller_metadata",
     "resolve_lens",

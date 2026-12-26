@@ -1,0 +1,10 @@
+# Failing-first check of plan.sha256, run 2026-12-25T20:27:36Z
+## 1. Copy with exactly one character changed (differing bytes: 1), in a new temporary folder
+$ (cd <temporary folder> && sha256sum -c <package>/artifacts/plan.sha256)
+.dev/eval-workspaces/exp-claim-preflight/plan.md: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+exit code: 1
+## 2. The plan itself, from the repository root
+$ sha256sum -c .dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-155530/artifacts/plan.sha256
+.dev/eval-workspaces/exp-claim-preflight/plan.md: OK
+exit code: 0

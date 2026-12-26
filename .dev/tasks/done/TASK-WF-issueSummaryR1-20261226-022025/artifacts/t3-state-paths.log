@@ -1,0 +1,20 @@
+src/superclaude/hooks/scripts/freshness-session-start.sh:8:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/freshness-session-start.sh:9:LOG_DIR="$HOME/.claude/logs"
+src/superclaude/hooks/scripts/freshness-user-prompt.sh:8:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/freshness-user-prompt.sh:9:LOG_DIR="$HOME/.claude/logs"
+src/superclaude/hooks/scripts/launch-job-identity.sh:21:    if [[ -z ${HOME:-} || ! -e "$HOME/.claude/state/launch-level" && ! -L "$HOME/.claude/state/launch-level" ]]; then
+src/superclaude/hooks/scripts/freshness-subagent-stop.sh:6:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/codegraph-session-start.sh:27:log="${XDG_STATE_HOME:-$HOME/.local/state}/superclaude/codegraph-init.log"
+src/superclaude/hooks/scripts/freshness-file-changed.sh:23:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/freshness-pre-edit.sh:8:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/freshness-pre-edit.sh:9:LOG_DIR="$HOME/.claude/logs"
+src/superclaude/hooks/scripts/freshness-post-read.sh:7:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/auggie-flag-clear.sh:10:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/auggie-flag-clear.sh:11:LOG_DIR="$HOME/.claude/logs"
+src/superclaude/hooks/scripts/run-ledger-record.sh:16:# ${XDG_STATE_HOME:-$HOME/.local/state}/superclaude/run-ledger-hook.log; the next
+src/superclaude/hooks/scripts/run-ledger-record.sh:60:  local dir="${XDG_STATE_HOME:-$HOME/.local/state}/superclaude"
+src/superclaude/hooks/scripts/worker-stop-guard.sh:49:WSG_STATE_DIR="$HOME/.claude/state/worker-stop"
+src/superclaude/hooks/scripts/ask-format-check.sh:14:# Log: ~/.claude/state/ask-check/log.jsonl, one JSON line per checked ask: ts, event, session_id,
+src/superclaude/hooks/scripts/ask-format-check.sh:47:ASK_STATE_DIR="$HOME/.claude/state/ask-check"
+src/superclaude/hooks/scripts/freshness-subagent-start.sh:8:STATE_DIR="$HOME/.claude/state"
+src/superclaude/hooks/scripts/launch-level-pre-push.sh:136:    file=$L2_HOME/.claude/state/launch-level/sessions/$L2_SID

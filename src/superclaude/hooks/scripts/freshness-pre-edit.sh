@@ -36,7 +36,14 @@ NOW_UNIX=$(date +%s 2>/dev/null || echo 0)
 
 # 3. Increment tool-call-counter atomically; emit new value to per-process tempfile
 # so the outer scope reads THIS invocation's idx, not a later-race value.
-TCC_FILE="$STATE_DIR/tool-call-counter/$SESSION_ID.txt"
+# An unsafe id (empty, or a character outside [A-Za-z0-9._-]) never names the
+# counter file. The lookup and the log row below keep the raw id, so an unsafe
+# id never matches a read stored under "unknown".
+TCC_ID="$SESSION_ID"
+case "$TCC_ID" in
+    ""|*[!A-Za-z0-9._-]*) TCC_ID="unknown" ;;
+esac
+TCC_FILE="$STATE_DIR/tool-call-counter/$TCC_ID.txt"
 TCC_TMP=$(mktemp 2>/dev/null || echo "/tmp/tcc-$$-$RANDOM.txt")
 TC_IDX=1
 (

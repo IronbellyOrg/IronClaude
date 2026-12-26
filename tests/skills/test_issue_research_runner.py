@@ -36,6 +36,14 @@ runner = _load("issue1104_run", RESEARCH / "run.py")
 def default_config_dir(monkeypatch):
     """The runner reads the fake home unless a test moves the settings itself."""
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    absent = object()  # None is a real entry: it blocks the import
+    before = sys.modules.get("models", absent)
+    yield
+    # The frozen runner registers models.py by bare name and never removes it.
+    if before is absent:
+        sys.modules.pop("models", None)
+    else:
+        sys.modules["models"] = before
 
 
 @pytest.fixture
@@ -1744,3 +1752,29 @@ def test_finishing_counts_what_the_arms_wrote(scored_run, monkeypatch):
         "s1k": [1, 2],
         "s10k": [1, 2],
     }
+
+
+@pytest.mark.parametrize("blocked", [False, True])
+def test_the_fixture_puts_the_models_entry_back_as_it_was(monkeypatch, blocked):
+    """A None entry blocks the import on purpose, so it must survive the fixture."""
+    if blocked:
+        monkeypatch.setitem(sys.modules, "models", None)
+    else:
+        monkeypatch.delitem(sys.modules, "models", raising=False)
+    step = default_config_dir.__wrapped__(monkeypatch)
+    next(step)
+    sys.modules["models"] = SimpleNamespace()  # what the frozen runner does
+    next(step, None)
+    assert ("models" in sys.modules) is blocked
+    assert sys.modules.get("models") is None
+
+
+def test_no_runner_test_leaves_a_copy_of_models_behind():
+    """Issue 1903: a leaked temporary models module breaks the session tool tests."""
+    leaked = sys.modules.get("models")
+    path = getattr(leaked, "__file__", None)
+    assert leaked is None or (
+        path is not None
+        and Path(path).resolve()
+        == ROOT / "src/superclaude/skills/ccsession-tag/models.py"
+    )

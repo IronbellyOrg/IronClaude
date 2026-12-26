@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 129 items / 128 deselected / 1 selected
+
+tests/skills/test_issue_jev_trial.py::test_partial_token_and_cost_figures_are_named_apart FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_partial_token_and_cost_figures_are_named_apart ______________
+/home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/skills/test_issue_jev_trial.py:870: in test_partial_token_and_cost_figures_are_named_apart
+    assert line in text, line
+E   AssertionError: - Jev input tokens, all filings: at least 19500 (complete for 19 of 20, partial for 1)
+E   assert '- Jev input tokens, all filings: at least 19500 (complete for 19 of 20, partial for 1)' in "# Jev beside the duplicate check (issue 1728)\n\n## In plain words\n\nBackground: for 20 filings an outside scoring model, Jev, was to score every issue sent to it beside today's duplicate check; how many filings it ran on is given below. Nothing it said was used.\nWhat each answer does: yes, no, or change and retest. The owner alone decides; this report switches nothing over.\nRisks: few usable filings make any reading weak; see the limits at the end.\n\n## Filings and settings\n\n- Dates: 2026-12-25 05:00 UTC to 2026-12-25 05:00 UTC\n- Settings: model unavailable, score limit unavailable, unavailable filings\n- Usable filings (Jev ran): 19 of 20\n- Not run, by reason: http_500 1\n\n## Proposed readings (stored at the switch-on; none is marked as met)\n\n- unavailable\n\n## Coverage\n\nRules: coverage counts only filings where Jev ran, and of those every Duplicate and Overlap ruling whose issue was sent. Ruled issues held back as secret-like are listed apart and left out.\n\n- Duplicate rulings on Jev's list: cannot be judged\n- Overlap rulings on Jev's list: cannot be judged\n- Total: cannot be judged\n\nRuled but held back from Jev:\n- none\n\nEvery miss:\n- none\n\n## Every ...D (list price), all filings: 0.0013 (known for 20 of 20)\n- Today's tokens and cost: unavailable\n\n## Other score limits (looked at afterwards, not a test)\n\n| Limit | Duplicate | Overlap | Total | Jev list length |\n|---|---|---|---|---|\n| 0.1 | cannot be judged | cannot be judged | cannot be judged | median 1, smallest 1, largest 1 |\n| 0.15 | cannot be judged | cannot be judged | cannot be judged | median 1, smallest 1, largest 1 |\n| 0.23 | cannot be judged | cannot be judged | cannot be judged | median 1, smallest 1, largest 1 |\n| 0.35 | cannot be judged | cannot be judged | cannot be judged | median 1, smallest 1, largest 1 |\n\n## Limits of this report\n\n- Judges only ruled what today's screen picked, so this report cannot say whether Jev found anything that screen missed.\n- Today's tokens and cost are unavailable.\n- Jev's time is for one-at-a-time sending.\n- The request form was tested only on issue pairs already seen, not on new filings.\n- A session that skips the step leaves no trace, so this counts recorded filings only.\n- A check that stopped before its rulings were joined is not counted.\n\nStored scores let another score limit be tried with no new calls.\n"
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_jev_trial.py::test_partial_token_and_cost_figures_are_named_apart
+================= 1 failed, 128 deselected, 1 warning in 0.43s =================
+rc=1

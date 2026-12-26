@@ -1,0 +1,183 @@
+scratch: /tmp/sc-proof.3g7dHCyJ
+python: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3
+=== version
+cmd: claude --version
+exit: 0
+--- stdout
+2.1.358 (Claude Code)
+
+--- stderr
+
+=== add proof-a (variable exported)
+cmd: claude mcp add --scope user proof-a -e SC_PROOF_VALUE=${SC_PROOF_VALUE} -- /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-a
+exit: 0
+--- stdout
+Added stdio MCP server proof-a with command: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-a to user config
+File modified: /tmp/sc-proof.3g7dHCyJ/config/.claude.json
+
+--- stderr
+
+=== stored entries (right after the add of proof-a)
+{
+ "proof-a": {
+  "args": [
+   "/tmp/sc-proof.3g7dHCyJ/standin.py",
+   "proof-a"
+  ],
+  "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3",
+  "env": {
+   "SC_PROOF_VALUE": "${SC_PROOF_VALUE}"
+  },
+  "type": "stdio"
+ }
+}
+=== add proof-b (variable exported)
+cmd: claude mcp add --scope user proof-b -- /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-b
+exit: 0
+--- stdout
+Added stdio MCP server proof-b with command: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-b to user config
+File modified: /tmp/sc-proof.3g7dHCyJ/config/.claude.json
+
+--- stderr
+
+=== stored entries (after the add of proof-b)
+{
+ "proof-a": {
+  "args": [
+   "/tmp/sc-proof.3g7dHCyJ/standin.py",
+   "proof-a"
+  ],
+  "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3",
+  "env": {
+   "SC_PROOF_VALUE": "${SC_PROOF_VALUE}"
+  },
+  "type": "stdio"
+ },
+ "proof-b": {
+  "args": [
+   "/tmp/sc-proof.3g7dHCyJ/standin.py",
+   "proof-b"
+  ],
+  "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3",
+  "env": {},
+  "type": "stdio"
+ }
+}
+=== server list, variable exported
+cmd: claude mcp list
+exit: 0
+--- stdout
+Checking MCP server health…
+
+proof-a: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-a - - Not checked (folder not trusted; run `claude` here)
+proof-b: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-b - - Not checked (folder not trusted; run `claude` here)
+
+--- stderr
+
+proof-a: no file (not started)
+proof-b: no file (not started)
+=== server list, variable unset
+cmd: env -u SC_PROOF_VALUE claude mcp list
+exit: 0
+--- stdout
+Checking MCP server health…
+
+proof-a: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-a - - Not checked (folder not trusted; run `claude` here)
+proof-b: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3 /tmp/sc-proof.3g7dHCyJ/standin.py proof-b - - Not checked (folder not trusted; run `claude` here)
+
+MCP config diagnostics ⚠
+
+For help configuring MCP servers, see: ]8;id=c415zw;https://code.claude.com/docs/en/mcphttps://code.claude.com/docs/en/mcp]8;;
+
+[Has warnings] User config (available in all your projects)
+Location: /tmp/sc-proof.3g7dHCyJ/config/.claude.json
+ └ [Warning] [proof-a] mcpServers.proof-a: Missing environment variables: SC_PROOF_VALUE
+
+
+--- stderr
+
+proof-a: no file (not started)
+proof-b: no file (not started)
+=== add proof-sse, first call
+cmd: claude mcp add --scope user --transport sse proof-sse http://localhost:9400/sse
+exit: 0
+--- stdout
+Added SSE MCP server proof-sse with URL: http://localhost:9400/sse to user config
+File modified: /tmp/sc-proof.3g7dHCyJ/config/.claude.json
+
+--- stderr
+
+=== stored entries (after the first add of proof-sse)
+{
+ "proof-a": {
+  "args": [
+   "/tmp/sc-proof.3g7dHCyJ/standin.py",
+   "proof-a"
+  ],
+  "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3",
+  "env": {
+   "SC_PROOF_VALUE": "${SC_PROOF_VALUE}"
+  },
+  "type": "stdio"
+ },
+ "proof-b": {
+  "args": [
+   "/tmp/sc-proof.3g7dHCyJ/standin.py",
+   "proof-b"
+  ],
+  "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3",
+  "env": {},
+  "type": "stdio"
+ },
+ "proof-sse": {
+  "type": "sse",
+  "url": "http://localhost:9400/sse"
+ }
+}
+=== add proof-sse, second call
+cmd: claude mcp add --scope user --transport sse proof-sse http://localhost:9400/sse
+exit: 1
+--- stdout
+
+--- stderr
+MCP server proof-sse already exists in user config
+
+=== stored entries (after the second add of proof-sse)
+{
+ "proof-a": {
+  "args": [
+   "/tmp/sc-proof.3g7dHCyJ/standin.py",
+   "proof-a"
+  ],
+  "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3",
+  "env": {
+   "SC_PROOF_VALUE": "${SC_PROOF_VALUE}"
+  },
+  "type": "stdio"
+ },
+ "proof-b": {
+  "args": [
+   "/tmp/sc-proof.3g7dHCyJ/standin.py",
+   "proof-b"
+  ],
+  "command": "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.venv/bin/python3",
+  "env": {},
+  "type": "stdio"
+ },
+ "proof-sse": {
+  "type": "sse",
+  "url": "http://localhost:9400/sse"
+ }
+}
+=== files in scratch
+/tmp/sc-proof.3g7dHCyJ
+/tmp/sc-proof.3g7dHCyJ/config
+/tmp/sc-proof.3g7dHCyJ/config/.claude.json
+/tmp/sc-proof.3g7dHCyJ/config/backups
+/tmp/sc-proof.3g7dHCyJ/home
+/tmp/sc-proof.3g7dHCyJ/standin.py
+=== real settings files searched for the three names
+/home/coder/.claude.json: lines that hold one of the names: 0
+/home/coder/.claude/settings.json: lines that hold one of the names: 0
+/home/coder/.claude/settings.local.json: no such file
+/home/coder/.claude/.claude.json: no such file

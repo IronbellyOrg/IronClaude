@@ -24,6 +24,7 @@ of ``cli/swarm/commands.py::attach_cmd``:
 from __future__ import annotations
 
 import shutil
+import subprocess
 
 import pytest
 from click.testing import CliRunner
@@ -210,3 +211,35 @@ def test_attach_live_tmux_missing_session_is_graceful(monkeypatch) -> None:
     result = runner.invoke(swarm_group, ["attach", job_id])
     assert result.exit_code == EXIT_OK, result.output
     assert "no live tmux session" in result.stderr
+
+
+# ---------------------------------------------------------------------------
+# Exact session name, and attach inside tmux (issue 1765).
+# ---------------------------------------------------------------------------
+
+
+def test_attach_passes_exact_session_name(monkeypatch) -> None:
+    """``attach`` gives tmux ``-t =swarm-<id>`` so only that session matches."""
+    calls: list[list[str]] = []
+
+    def _record(argv, **_kwargs):
+        calls.append(list(argv))
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(swarm_tmux.shutil, "which", lambda _name: "/usr/bin/tmux")
+    monkeypatch.setattr(swarm_tmux.subprocess, "run", _record)
+
+    assert swarm_tmux.attach("job1") == 0
+    attach_calls = [argv for argv in calls if argv[1] == "attach-session"]
+    assert len(attach_calls) == 1
+    assert attach_calls[0][attach_calls[0].index("-t") + 1] == "=swarm-job1"
+
+
+def test_attach_inside_tmux_exits_usage(monkeypatch) -> None:
+    """Typed inside tmux, attach still refuses (the real availability check runs)."""
+    monkeypatch.setenv("TMUX", "/tmp/tmux-0/default,1,0")
+    monkeypatch.setattr(swarm_tmux.shutil, "which", lambda _name: "/usr/bin/tmux")
+    runner = CliRunner()
+    result = runner.invoke(swarm_group, ["attach", "job-x"])
+    assert result.exit_code == EXIT_USAGE, result.output
+    assert "tmux is not available" in result.stderr

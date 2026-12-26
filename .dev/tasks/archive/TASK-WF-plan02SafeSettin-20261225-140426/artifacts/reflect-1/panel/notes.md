@@ -1,0 +1,12 @@
+# Panel notes: reflect-pre run for plan TASK-WF-plan02SafeSettin-20261225-140426
+
+- Engine: panel (requested panel, effective panel). Two reviewers requested, two resolved, two complete.
+- Reviewer 1: persona analyzer, pinned `claude-sonnet-5-6`, session record `claude-sonnet-5-6` (its card self-reports Claude Fable 5.2; a self-report is not treated as proof). Four findings (F1 to F4).
+- Reviewer 2: persona qa, pinned `claude-haiku-5-5`; the session record shows `gpt-6.1-sol` and the card self-reports `claude-fable-5-2`. Identity mismatch recorded (`identity_source: observed`, `identity_mismatch_suspected: true`). Three findings (F1 to F3).
+- Calibrators ran on `claude-fable-5-2` (the plan author's model; disjoint from both reviewers by their session records). Per-finding calibrated scores are in `cards/`.
+- Cluster pass: 7 of 7 findings calibrated, cluster agreement 0.5641, no invalid finding. Citation check before the debate: 19 checked, 1 flagged (reviewer 2 cited the review's own coverage table, which is not in the input snapshot).
+- Debate (two advocates per round, one fault-finder, one merge executor on the sonnet alias; judge: the orchestrating session on `claude-fable-5-2`): 8 of 8 points agreed after Round 2. Round 2 used a fresh advocate per side (follow-up messages to a helper are blocked by the launch-level guard).
+- Changes made by the debate: reviewer-1 F1 stays blocking (the Round 1 advocate lowered it on a wrong belief about the shell's `grep`; both Round 2 advocates restored it after the command was run); reviewer-2 F1 and F2 lowered from blocking to Medium; reviewer-1 F4 and reviewer-2 F2 merged into one finding (M1).
+- Invariant probe: 16 items, no HIGH; 1 MEDIUM (INV-001, finding M6) and 4 LOW unaddressed.
+- Evidence validator on the draft report: 129 citations re-read (63 in the findings block, 66 inferred-requirement rows), 0 dropped, 0 corrected. It named five statements outside the citations that were wrong or unsupported; all five were corrected in the report before it was published (what the merged-verdict file holds, the debate's view of M8, the wording of M5, the reviewer model lines, the calibration figures in the header). All seven reviewer findings kept (`kept-ids.txt`).
+- Merged findings: B1 = r1:F1; M1 = r1:F4 + r2:F2; M2 = r2:F1; M3 = part of r2:F3; M4 = r1:F2; M5 = r1:F3; M6 = INV-001; M7 = INV-009; M8 = first-pass card F1 (added by the judge); N1 = rest of r2:F3; N2 = INV-013; N3 and N4 = first-pass card F2 and F3.

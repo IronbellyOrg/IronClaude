@@ -413,6 +413,35 @@ def test_junit_testsuite_attributes_reflect_counts() -> None:
     assert root.attrib["skipped"] == "1"
 
 
+def test_junit_totals_match_the_entries() -> None:
+    """Each <testsuite> total equals the number of its child entries."""
+
+    def _other(eval_id: str, status: str) -> EvalOutcome:
+        return EvalOutcome(
+            eval_id=eval_id,
+            title=f"{eval_id} {status}",
+            status=status,
+            duration_sec=1.0,
+        )
+
+    summary = _summary(
+        evals=(
+            _pass_outcome("E1"),
+            _fail_outcome("E2"),
+            _other("E3", "ERRORED"),
+            _other("E4", "TIMEOUT"),
+            _other("E5", "INTERRUPTED"),
+            _skipped_outcome("E6"),
+        )
+    )
+    root = ET.fromstring(render_junit_xml(summary))
+
+    assert int(root.attrib["tests"]) == len(root.findall("testcase")) == 6
+    assert int(root.attrib["failures"]) == len(root.findall("testcase/failure")) == 1
+    assert int(root.attrib["errors"]) == len(root.findall("testcase/error")) == 3
+    assert int(root.attrib["skipped"]) == len(root.findall("testcase/skipped")) == 1
+
+
 # ---------------------------------------------------------------------------
 # Partial-summary path (SIGINT-style INTERRUPTED with finished_at='')
 # ---------------------------------------------------------------------------

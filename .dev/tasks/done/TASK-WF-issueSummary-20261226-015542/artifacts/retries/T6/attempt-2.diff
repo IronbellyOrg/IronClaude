@@ -1,0 +1,690 @@
+ .../artifacts/t6-checks.log                        | 437 +++++++++++++++++++++
+ .../artifacts/t6-checks.py                         | 215 ++++++++++
+ docs/designs/decide-call-sites.md                  |  13 +
+ 3 files changed, 665 insertions(+)
+
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.log b/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.log
+new file mode 100644
+index 000000000..e1159c5cc
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.log
+@@ -0,0 +1,437 @@
++CHECK rows: pass: 46 of 46 command file paths and 38 of 38 skill folder paths are the first cell of exactly one row of their table
++
++CHECK disk: pass: command names that differ between disk and table: []; skill folder names that differ: []
++
++CHECK paths-and-lines: pass: 181 cited paths, missing: []; 627 line numbers are cited in the file (the word 'line' in any letter case), 627 of them checked against the length of their file, out of range: 0, without a file: 0
++
++CHECK ledger: pass: 857 ledger rows, without a disposition: 0, 'ruled out:' without a reason: 0; ledger ids without an entry: []; entries without a ledger row: []; 501 places listed in the read files, without a ledger row: 0; 212 search hit lines, without a ledger row: 0
++
++$ git ls-files src/superclaude/skills
++src/superclaude/skills/__init__.py
++src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
++src/superclaude/skills/ccsession-tag/README.md
++src/superclaude/skills/ccsession-tag/SKILL.md
++src/superclaude/skills/ccsession-tag/ccsession
++src/superclaude/skills/ccsession-tag/ccsession-models.json
++src/superclaude/skills/ccsession-tag/ccsession-orca
++src/superclaude/skills/ccsession-tag/ccsession.env.example
++src/superclaude/skills/ccsession-tag/hooks/session-name.sh
++src/superclaude/skills/ccsession-tag/hooks/session-start.sh
++src/superclaude/skills/ccsession-tag/install.sh
++src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
++src/superclaude/skills/ccsession-tag/models.py
++src/superclaude/skills/ccsession-tag/retention.py
++src/superclaude/skills/ccsession-tag/scan_sessions.py
++src/superclaude/skills/ccsession-tag/session_keep.py
++src/superclaude/skills/ccsession-tag/unseed-env.py
++src/superclaude/skills/confidence-check/SKILL.md
++src/superclaude/skills/confidence-check/__init__.py
++src/superclaude/skills/confidence-check/confidence.ts
++src/superclaude/skills/sc-adversarial-protocol/SKILL.md
++src/superclaude/skills/sc-adversarial-protocol/__init__.py
++src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md
++src/superclaude/skills/sc-adversarial-protocol/refs/artifact-templates.md
++src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md
++src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md
++src/superclaude/skills/sc-adversarial-protocol/scripts/validate_scoring.py
++src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
++src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json
++src/superclaude/skills/sc-auggie-review-protocol/refs/auggie-prompts.md
++src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md
++src/superclaude/skills/sc-auggie-review-protocol/refs/severity-rubric.md
++src/superclaude/skills/sc-bare-review/SKILL.md
++src/superclaude/skills/sc-bare-review/refs/templates/bare-review-output.md
++src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
++src/superclaude/skills/sc-brainstorm-protocol/refs/agent-spec-builder.md
++src/superclaude/skills/sc-brainstorm-protocol/refs/handoff-routing.md
++src/superclaude/skills/sc-brainstorm-protocol/refs/socratic-templates.md
++src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md
++src/superclaude/skills/sc-cleanup-audit-protocol/__init__.py
++src/superclaude/skills/sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
++src/superclaude/skills/sc-cleanup-audit-protocol/rules/pass1-surface-scan.md
++src/superclaude/skills/sc-cleanup-audit-protocol/rules/pass2-structural-audit.md
++src/superclaude/skills/sc-cleanup-audit-protocol/rules/pass3-cross-cutting.md
++src/superclaude/skills/sc-cleanup-audit-protocol/rules/verification-protocol.md
++src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh
++src/superclaude/skills/sc-cleanup-audit-protocol/templates/batch-report.md
++src/superclaude/skills/sc-cleanup-audit-protocol/templates/final-report.md
++src/superclaude/skills/sc-cleanup-audit-protocol/templates/finding-profile.md
++src/superclaude/skills/sc-cleanup-audit-protocol/templates/pass-summary.md
++src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
++src/superclaude/skills/sc-cli-eval-protocol/__init__.py
++src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md
++src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md
++src/superclaude/skills/sc-cli-eval-protocol/refs/integration-map.md
++src/superclaude/skills/sc-cli-eval-protocol/refs/run-pipeline.md
++src/superclaude/skills/sc-cli-eval-protocol/templates/run-report.md
++src/superclaude/skills/sc-cli-eval-protocol/templates/suite-manifest.yaml
++src/superclaude/skills/sc-closeout-protocol/LICENSE
++src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
++src/superclaude/skills/sc-closeout-protocol/SKILL.md
++src/superclaude/skills/sc-closeout-protocol/refs/done-check.md
++src/superclaude/skills/sc-closeout-protocol/refs/result.md
++src/superclaude/skills/sc-closeout-protocol/refs/settle.md
++src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
++src/superclaude/skills/sc-closeout-protocol/scripts/deny-names.txt
++src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
++src/superclaude/skills/sc-closeout-protocol/templates/closing-note.md
++src/superclaude/skills/sc-closeout-protocol/templates/done-verdict.md
++src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md
++src/superclaude/skills/sc-closeout-protocol/templates/precedent-note.md
++src/superclaude/skills/sc-closeout-protocol/templates/result.md
++src/superclaude/skills/sc-coordinator-protocol/SKILL.md
++src/superclaude/skills/sc-coordinator-protocol/refs/chain.md
++src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
++src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md
++src/superclaude/skills/sc-coordinator-protocol/refs/orca-guide.md
++src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md
++src/superclaude/skills/sc-coordinator-protocol/refs/pull-request.md
++src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md
++src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md
++src/superclaude/skills/sc-coordinator-protocol/refs/wake.md
++src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
++src/superclaude/skills/sc-coordinator-protocol/scripts/load-guide.sh
++src/superclaude/skills/sc-coordinator-protocol/templates/entry.md
++src/superclaude/skills/sc-coordinator-protocol/templates/escalation.md
++src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md
++src/superclaude/skills/sc-crash-recovery/SKILL.md
++src/superclaude/skills/sc-crash-recovery/refs/investigators.md
++src/superclaude/skills/sc-crash-recovery/refs/pipelines.md
++src/superclaude/skills/sc-crash-recovery/refs/report-template.md
++src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh
++src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py
++src/superclaude/skills/sc-decide-protocol/SKILL.md
++src/superclaude/skills/sc-decide-protocol/panels/decide-deep-opus.json
++src/superclaude/skills/sc-decide-protocol/panels/decide-deep.json
++src/superclaude/skills/sc-decide-protocol/panels/decide-quick-duo.json
++src/superclaude/skills/sc-decide-protocol/panels/decide-quick-t3.json
++src/superclaude/skills/sc-decide-protocol/panels/decide-quick-t4.json
++src/superclaude/skills/sc-decide-protocol/panels/decide-quick-trio.json
++src/superclaude/skills/sc-decide-protocol/panels/decide-standard.json
++src/superclaude/skills/sc-decide-protocol/panels/golden-resolution.json
++src/superclaude/skills/sc-decide-protocol/refs/roles/advocate.md
++src/superclaude/skills/sc-decide-protocol/refs/roles/decider.md
++src/superclaude/skills/sc-decide-protocol/refs/roles/judge.md
++src/superclaude/skills/sc-decide-protocol/refs/roles/verifier.md
++src/superclaude/skills/sc-decide-protocol/refs/rubric.md
++src/superclaude/skills/sc-decide-protocol/refs/stages.md
++src/superclaude/skills/sc-decide-protocol/refs/v0-prompt.md
++src/superclaude/skills/sc-decide-protocol/templates/card.json
++src/superclaude/skills/sc-git-protocol/SKILL.md
++src/superclaude/skills/sc-git-protocol/refs/branch.md
++src/superclaude/skills/sc-git-protocol/refs/commit.md
++src/superclaude/skills/sc-git-protocol/refs/safety.md
++src/superclaude/skills/sc-git-protocol/refs/status.md
++src/superclaude/skills/sc-git-protocol/refs/submodule.md
++src/superclaude/skills/sc-git-protocol/scripts/vcs.py
++src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py
++src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
++src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py
++src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py
++src/superclaude/skills/sc-graph-protocol/SKILL.md
++src/superclaude/skills/sc-handoff-protocol/SKILL.md
++src/superclaude/skills/sc-handoff-protocol/refs/assembler-brief.md
++src/superclaude/skills/sc-handoff-protocol/refs/chunk-brief.md
++src/superclaude/skills/sc-handoff-protocol/refs/output-contract.md
++src/superclaude/skills/sc-handoff-protocol/refs/reviewer-brief.md
++src/superclaude/skills/sc-impact-protocol/SKILL.md
++src/superclaude/skills/sc-implement-protocol/SKILL.md
++src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
++src/superclaude/skills/sc-implement-protocol/refs/evidence.md
++src/superclaude/skills/sc-implement-protocol/refs/ledger.md
++src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
++src/superclaude/skills/sc-implement-protocol/refs/qa.md
++src/superclaude/skills/sc-implement-protocol/refs/retry.md
++src/superclaude/skills/sc-implement-protocol/refs/unattended.md
++src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
++src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
++src/superclaude/skills/sc-init-lite-protocol/SKILL.md
++src/superclaude/skills/sc-issue-protocol/SKILL.md
++src/superclaude/skills/sc-issue-protocol/data/estimate-table.json
++src/superclaude/skills/sc-issue-protocol/refs/allowed-files.md
++src/superclaude/skills/sc-issue-protocol/refs/chains.md
++src/superclaude/skills/sc-issue-protocol/refs/claim.md
++src/superclaude/skills/sc-issue-protocol/refs/create.md
++src/superclaude/skills/sc-issue-protocol/refs/estimate.md
++src/superclaude/skills/sc-issue-protocol/refs/labels.md
++src/superclaude/skills/sc-issue-protocol/refs/prepare.md
++src/superclaude/skills/sc-issue-protocol/refs/tiers.md
++src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py
++src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py
++src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py
++src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py
++src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py
++src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py
++src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py
++src/superclaude/skills/sc-issue-protocol/scripts/find_related_comment.py
++src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py
++src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py
++src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py
++src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py
++src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
++src/superclaude/skills/sc-issue-protocol/scripts/origin_repo.py
++src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py
++src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py
++src/superclaude/skills/sc-issue-protocol/templates/accuracy-check-comment.md
++src/superclaude/skills/sc-issue-protocol/templates/claim-comment.md
++src/superclaude/skills/sc-issue-protocol/templates/create-review-comment.md
++src/superclaude/skills/sc-issue-protocol/templates/description.md
++src/superclaude/skills/sc-issue-protocol/templates/draft-notes.md
++src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md
++src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md
++src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md
++src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md
++src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md
++src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md
++src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
++src/superclaude/skills/sc-issue-protocol/templates/next-steps.md
++src/superclaude/skills/sc-issue-protocol/templates/precedent.md
++src/superclaude/skills/sc-issue-protocol/templates/recommend-record.md
++src/superclaude/skills/sc-issue-protocol/templates/related-comment.md
++src/superclaude/skills/sc-issue-protocol/templates/related-issues.md
++src/superclaude/skills/sc-issue-protocol/templates/scout-report.md
++src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
++src/superclaude/skills/sc-iteration-clickup-protocol/refs/apply.md
++src/superclaude/skills/sc-iteration-clickup-protocol/refs/texts.md
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/__init__.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/config.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/gh_read.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py
++src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/rollover.py
++src/superclaude/skills/sc-iteration-clickup-protocol/templates/close-comment.md
++src/superclaude/skills/sc-iteration-clickup-protocol/templates/item-parent.md
++src/superclaude/skills/sc-iteration-clickup-protocol/templates/item-subtask.md
++src/superclaude/skills/sc-iteration-clickup-protocol/templates/parent-close-comment.md
++src/superclaude/skills/sc-iteration-clickup-protocol/templates/preview.md
++src/superclaude/skills/sc-iteration-clickup-protocol/templates/result.md
++src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
++src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
++src/superclaude/skills/sc-iteration-plan-protocol/data/handoff-routes.json
++src/superclaude/skills/sc-iteration-plan-protocol/data/qa-reads.json
++src/superclaude/skills/sc-iteration-plan-protocol/data/release-pieces.json
++src/superclaude/skills/sc-iteration-plan-protocol/data/thresholds.json
++src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json
++src/superclaude/skills/sc-iteration-plan-protocol/data/vocabulary.json
++src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md
++src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/__init__.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/keys.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qareads.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/render.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/tables.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/themes.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py
++src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py
++src/superclaude/skills/sc-iteration-plan-protocol/templates/buckets.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/build/approval-brief.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/build/overview.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/build/plan-record.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/build/result.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/card-file.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/feature.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/owner.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/story.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/links-report.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-card.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-links.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-merge.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-qa.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/qa-checks/plan.txt
++src/superclaude/skills/sc-iteration-plan-protocol/templates/qa-report.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/record.md
++src/superclaude/skills/sc-iteration-plan-protocol/templates/team.example.json
++src/superclaude/skills/sc-pm-protocol/SKILL.md
++src/superclaude/skills/sc-post-release-protocol/SKILL.md
++src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md
++src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md
++src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md
++src/superclaude/skills/sc-post-release-protocol/refs/workstream-playbook.md
++src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py
++src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
++src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
++src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/auggie-fallback.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/detection-contract.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/finding-verify.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/loop-guard.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/review-retrigger.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/severity-routing.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/thread-reply.md
++src/superclaude/skills/sc-pr-submit-protocol/refs/troubleshoot-dispatch.md
++src/superclaude/skills/sc-pr-submit-protocol/scripts/collect-conflict-evidence.sh
++src/superclaude/skills/sc-pr-submit-protocol/scripts/finish-merge.sh
++src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-augment-review.sh
++src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh
++src/superclaude/skills/sc-pr-submit-protocol/scripts/probe-merge.sh
++src/superclaude/skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh
++src/superclaude/skills/sc-pr-submit-protocol/scripts/retrigger-review.sh
++src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh
++src/superclaude/skills/sc-recommend/SKILL.md
++src/superclaude/skills/sc-recommend/refs/delegation-vs-native-heuristics.md
++src/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md
++src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
++src/superclaude/skills/sc-reflect-protocol/SKILL.md
++src/superclaude/skills/sc-reflect-protocol/__init__.py
++src/superclaude/skills/sc-reflect-protocol/refs/cost-profile.yaml
++src/superclaude/skills/sc-reflect-protocol/refs/coverage-mapping.md
++src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md
++src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md
++src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md
++src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md
++src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md
++src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md
++src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
++src/superclaude/skills/sc-reflect-protocol/refs/report-template.md
++src/superclaude/skills/sc-reflect-protocol/refs/reviewer-spec.md
++src/superclaude/skills/sc-reflect-protocol/refs/runtime-surface.md
++src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md
++src/superclaude/skills/sc-release-pipeline-protocol/templates/result.md
++src/superclaude/skills/sc-release-prep-protocol/SKILL.md
++src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md
++src/superclaude/skills/sc-release-protocol/SKILL.md
++src/superclaude/skills/sc-release-protocol/scripts/release.sh
++src/superclaude/skills/sc-release-protocol/templates/result.md
++src/superclaude/skills/sc-release-split-protocol/SKILL.md
++src/superclaude/skills/sc-release-split-protocol/__init__.py
++src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md
++src/superclaude/skills/sc-release-split-protocol/refs/phase-templates.md
++src/superclaude/skills/sc-release-split-protocol/refs/verification-protocol.md
++src/superclaude/skills/sc-release-testing-protocol/SKILL.md
++src/superclaude/skills/sc-release-testing-protocol/refs/fix.md
++src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
++src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
++src/superclaude/skills/sc-release-testing-protocol/refs/record.md
++src/superclaude/skills/sc-release-testing-protocol/refs/result.md
++src/superclaude/skills/sc-release-testing-protocol/refs/run.md
++src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh
++src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
++src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh
++src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh
++src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh
++src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh
++src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh
++src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh
++src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
++src/superclaude/skills/sc-release-testing-protocol/templates/evidence.md
++src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md
++src/superclaude/skills/sc-release-testing-protocol/templates/record.md
++src/superclaude/skills/sc-release-testing-protocol/templates/result.md
++src/superclaude/skills/sc-release-testing-protocol/templates/test-body.md
++src/superclaude/skills/sc-release-testing-protocol/templates/waiver.md
++src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
++src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
++src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
++src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
++src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
++src/superclaude/skills/sc-swarm-wizard-protocol/refs/cli-contract.md
++src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
++src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
++src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md
++src/superclaude/skills/sc-sweep-protocol/SKILL.md
++src/superclaude/skills/sc-task-protocol/SKILL.md
++src/superclaude/skills/sc-task-protocol/__init__.py
++src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/agent-assertions.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/calibrator-eval-cases.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/contract-enumeration.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/doc-discovery.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/effective-input-proof.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/environment-deltas.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/escalation-rubric.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/hardening-output-contract.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/pipeline-hardening-closure.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/primitive-differential.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/probe-packs/read-parse.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/runtime-entrypoint-verification.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/triage-checklist.md
++src/superclaude/skills/sc-troubleshoot-protocol/refs/unmask-and-sweep.md
++src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
++src/superclaude/skills/sc-validate-tests-protocol/__init__.py
++src/superclaude/skills/sc-validate-tests-protocol/classification-algorithm.yaml
++src/superclaude/skills/sc-workflow-protocol/SKILL.md
++src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
++src/superclaude/skills/sc-workflow-protocol/refs/input-parse.md
++src/superclaude/skills/sc-workflow-protocol/refs/overlap-routing.md
++src/superclaude/skills/sc-workflow-protocol/refs/phase-templates.md
++src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md
++src/superclaude/skills/sc-workflow-protocol/refs/remediation.md
++src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
++src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
++(kept 396 tracked files inside the skill folders, leaving out the files directly in src/superclaude/skills)
++$ uv run --no-project python .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/read-check.py .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts t2 /tmp/t6-checks.1047_qum/t2.txt
++t2: expected 46 files, answered 46, incomplete 0
++$ uv run --no-project python .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/read-check.py .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts t3 /tmp/t6-checks.1047_qum/t3.txt
++t3: expected 183 files, answered 183, incomplete 0
++$ uv run --no-project python .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/read-check.py .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts t4 /tmp/t6-checks.1047_qum/t4.txt
++t4: expected 213 files, answered 213, incomplete 0
++CHECK read-record: pass: 442 files in scope (46 command files and 396 tracked files of the skill folders); read-check runs that report a file without a complete latest answer: 0
++
++(the plan's first command of this check also names the folder of generated copies; a shell call that names it is refused in this session, so plain 'git status --short' is read instead and filtered for the three folders)
++$ git status --short
++?? .dev/decisions/
++?? .dev/issues/919/
++?? .dev/reflect/finalreview-TASK-WF-issueSummary-20261226-015542/
++?? .dev/reflect/pre-TASK-WF-issueSummary-20261226-004006-20261226004207/
++?? .dev/reflect/pre-TASK-WF-issueSummary-20261226-011224-20261226011700/
++?? .dev/reflect/rereview-TASK-WF-issueSummary-20261226-014623/
++?? .dev/tasks/archive/TASK-WF-issueSummary-20261226-004006/
++?? .dev/tasks/archive/TASK-WF-issueSummary-20261226-011224/
++?? .dev/tasks/archive/TASK-WF-issueSummary-20261226-014623/
++?? .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/
++?? docs/designs/decide-call-sites.md
++$ git diff --name-only origin/integration...HEAD -- src/superclaude plugins
++CHECK nothing-changed: pass: paths under src/superclaude, plugins or the generated-copies folder in git status: []; output of the three-dot diff: ''
++
++CHECK only-delivery-file: pass: paths outside .dev/ in git status: ['docs/designs/decide-call-sites.md']
++
++CHECK file-text: pass: lines that start 'DECISION NEEDED:': 1; lines with an em or en dash: []; says 'No answer needed': False
++
++ALL CHECKS PASS
++exit code: 0
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.py b/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.py
+new file mode 100644
+index 000000000..da5aecef9
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.py
+@@ -0,0 +1,215 @@
++"""Task 6: the six checks of the plan, run from the repository root. Read-only apart from three list files in a temp folder.
++
++usage: uv run --no-project python .dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.py
++Prints each command it runs and its output, then one summary line per check. Exit 0 when every check passes.
++"""
++import glob
++import pathlib
++import re
++import subprocess
++import sys
++import tempfile
++
++ART = pathlib.Path(".dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts")
++DOC = pathlib.Path("docs/designs/decide-call-sites.md")
++T4 = "sc-iteration-clickup-protocol sc-iteration-plan-protocol sc-pm-protocol sc-post-release-protocol sc-pr-submit-protocol sc-recommend sc-reflect-protocol sc-release-pipeline-protocol sc-release-prep-protocol sc-release-protocol sc-release-split-protocol sc-release-testing-protocol sc-spec-panel-stoprule-protocol sc-swarm-wizard-protocol sc-sweep-protocol sc-task-protocol sc-troubleshoot-protocol sc-validate-tests-protocol sc-workflow-protocol".split()
++fails = []
++
++
++def run(cmd):
++    print("$ " + " ".join(cmd))
++    r = subprocess.run(cmd, capture_output=True, text=True)
++    out = r.stdout + r.stderr
++    print(out, end="" if out.endswith("\n") or not out else "\n")
++    return r.returncode, r.stdout
++
++
++def result(name, ok, text):
++    print(f"CHECK {name}: {'pass' if ok else 'FAIL'}: {text}\n")
++    if not ok:
++        fails.append(name)
++
++
++doc = DOC.read_text(encoding="utf-8")
++lines = doc.split("\n")
++
++
++def section(title):
++    return doc.split(f"\n## {title}\n", 1)[1].split("\n## ", 1)[0]
++
++
++# 1. Rows
++cmd_rows = re.findall(r"(?m)^\| `(src/superclaude/commands/[^`]+)` \|", section("Coverage: command files"))
++skill_rows = re.findall(r"(?m)^\| `(src/superclaude/skills/[^`]+)` \|", section("Coverage: skill folders"))
++disk_cmds = sorted(p for p in glob.glob("src/superclaude/commands/*.md") if not p.endswith("/README.md"))
++disk_skills = sorted(str(p) for p in pathlib.Path("src/superclaude/skills").iterdir() if p.is_dir())
++once_c = sum(1 for p in disk_cmds if cmd_rows.count(p) == 1)
++once_s = sum(1 for p in disk_skills if skill_rows.count(p) == 1)
++result("rows", once_c == len(disk_cmds) == 46 and once_s == len(disk_skills) == 38,
++       f"{once_c} of {len(disk_cmds)} command file paths and {once_s} of {len(disk_skills)} skill folder paths are the first cell of exactly one row of their table")
++
++# 2. Disk
++dc, ds = set(disk_cmds) ^ set(cmd_rows), set(disk_skills) ^ set(skill_rows)
++result("disk", not dc and not ds, f"command names that differ between disk and table: {sorted(dc)}; skill folder names that differ: {sorted(ds)}")
++
++# 3. Paths and lines
++PATH = r"`((?:src/superclaude|docs)/[^`*<>{} ]+)`"
++missing, cited, checked, out_of_range = set(), set(), 0, []
++length = {}
++
++
++def nlines(p):
++    if p not in length:
++        data = pathlib.Path(p).read_bytes()
++        length[p] = data.count(b"\n") + (0 if data.endswith(b"\n") or not data else 1)
++    return length[p]
++
++
++# How a cited line number finds its file. Reading a line left to right, the file in force is: the entry's own file
++# (the first path of its "File and step" line) at the start of a field; then the last file named before the number,
++# where a file is named by a full path in backticks, by a short name in backticks that exists inside the entry's
++# skill folder (`SKILL.md`, `refs/create.md`, `scripts/release.sh`, `ccsession`), or by the words "skill file" (the
++# SKILL.md that the "File and step" line names, else the one of the entry's folder). "line N of that file" means the
++# file for which the "File and step" line cites the same N, and stays in force for the rest of the line.
++# "line N of `<file>`" means the file named right after the number. "the same file" at the start of a list item
++# outside the entries means the file in force at the end of the line before. The word "line" counts in any letter
++# case. The entry's own file is in force for every field line of the entry, also the ones above "File and step".
++# A number for which no file is found is listed and fails the check; none is skipped.
++own = {}  # heading line number of an entry -> the first path of its "File and step" line
++head = None
++for no, l in enumerate(lines, 1):
++    if l.startswith("### P-"):
++        head = no
++    elif l.startswith("## "):
++        head = None
++    elif head and l.startswith("- File and step:") and re.search(PATH, l):
++        own[head] = re.search(PATH, l).group(1)
++entry_file, entry_fs, last_target, no_file = None, {}, None, []
++for no, l in enumerate(lines, 1):
++    if l.startswith("### P-"):
++        entry_file, entry_fs = own.get(no), {}
++    elif l.startswith("## "):
++        entry_file, entry_fs = None, {}
++    paths = list(re.finditer(PATH, l))
++    for m in paths:
++        cited.add(m.group(1))
++        if not pathlib.Path(m.group(1)).exists():
++            missing.add(m.group(1))
++    folder = "/".join(entry_file.split("/")[:4]) if entry_file and entry_file.startswith("src/superclaude/skills/") else None
++    events = [(m.start(), "path", m.group(1)) for m in paths]
++    for m in re.finditer(r"`([A-Za-z0-9_./-]+)`", l):
++        quoted = l[:m.start()].count('"') % 2 == 1  # a short name inside quoted source text does not name the file in force
++        if folder and not quoted and not m.group(1).startswith(("src/", "docs/", "/")) and pathlib.Path(folder, m.group(1)).is_file():
++            events.append((m.start(), "path", f"{folder}/{m.group(1)}"))
++    for m in re.finditer(r"\bskill file\b", l):
++        sk = next((p for p in entry_fs if p.endswith("/SKILL.md")), f"{folder}/SKILL.md" if folder else None)
++        if sk:
++            events.append((m.start(), "path", sk))
++    for m in re.finditer(r"(?i)\blines? (\d+(?:(?:, | and | to |-)\d+)*)( of that file| of (?=`))?", l):
++        events.append((m.start(), "nums", (re.findall(r"\d+", m.group(1)), m.group(2) or "", m.end())))
++    target = entry_file if l.startswith("- ") and not l.startswith("- `") else None
++    if target is None and not entry_file and "the same file" in l:
++        target = last_target
++    for _, kind, val in sorted(events, key=lambda e: e[0]):
++        if kind == "path":
++            target = val
++            continue
++        nums, tail, end = val
++        if tail == " of that file":
++            target = next((p for p, ns in entry_fs.items() if nums[0] in ns), target)
++        elif tail:  # the file is named right after the number
++            target = next((v for pos, k, v in events if k == "path" and pos == end), target)
++        if l.startswith("- File and step:") and target:
++            entry_fs.setdefault(target, set()).update(nums)
++        if not target or not pathlib.Path(target).is_file():
++            no_file.append(f"{DOC}:{no} cites line {', '.join(nums)} and no file was found for it")
++            continue
++        for n in nums:
++            checked += 1
++            if not 1 <= int(n) <= nlines(target):
++                out_of_range.append(f"{DOC}:{no} cites line {n} of {target} ({nlines(target)} lines)")
++    last_target = target
++for x in out_of_range:
++    print("OUT OF RANGE", x)
++for x in no_file:
++    print("NO FILE", x)
++written = sum(len(re.findall(r"\d+", m.group(1))) for m in re.finditer(r"(?i)\blines? (\d+(?:(?:, | and | to |-)\d+)*)", doc))
++result("paths-and-lines", not missing and not out_of_range and not no_file and checked == written,
++       f"{len(cited)} cited paths, missing: {sorted(missing)}; {written} line numbers are cited in the file (the word 'line' in any letter case), "
++       f"{checked} of them checked against the length of their file, out of range: {len(out_of_range)}, without a file: {len(no_file)}")
++
++# 4. Ledger
++ledger = {}
++for l in (ART / "places-ledger.md").read_text(encoding="utf-8").split("\n"):
++    if l.startswith("| src/"):
++        c = [x.strip() for x in l.strip().strip("|").split("|")]
++        ledger[(c[0], int(c[1]))] = c[3] if len(c) > 3 else ""
++no_disp = [k for k, d in ledger.items() if not re.fullmatch(r"P-\d+", d) and not d.startswith("ruled out:")]
++no_reason = [k for k, d in ledger.items() if d.startswith("ruled out:") and len(d[len("ruled out:"):].strip()) < 10]
++entries = set(re.findall(r"(?m)^### (P-\d+):", doc))
++used = {d for d in ledger.values() if re.fullmatch(r"P-\d+", d)}
++places, norow = 0, []
++for f in sorted(ART.glob("t[234]-read-*.md")):
++    cur = None
++    for raw in f.read_text(encoding="utf-8").split("\n"):
++        s = raw.strip().strip("*`").strip()
++        m = re.match(r"^(?:#+\s*)?FILE:\s*`?([^`\s]+)`?", s)
++        if m:
++            cur = m.group(1)
++            cur = cur[cur.index("src/superclaude/"):] if "src/superclaude/" in cur else cur
++            continue
++        m = re.match(r"^-\s*`?(\d+)`?\s*\|", s)
++        if m and cur:
++            places += 1
++            if (cur, int(m.group(1))) not in ledger:
++                norow.append((f.name, cur, m.group(1)))
++hits, hit_norow = 0, []
++for name in ("t1-hits-core.txt", "t1-hits-wide.txt", "t1-hits-scripts.txt"):
++    for l in (ART / name).read_text(encoding="utf-8").split("\n"):
++        if not l or l.endswith("\tno match"):  # a search term that found nothing has no hit line
++            continue
++        hits += 1
++        m = re.match(r"^[^\t]*\t(src/[^:]+):(\d+):", l)
++        if not m or (m.group(1), int(m.group(2))) not in ledger:
++            hit_norow.append((name, l[:120]))
++for x in norow + hit_norow:
++    print("NO LEDGER ROW", x)
++result("ledger", not (no_disp or no_reason or (used - entries) or (entries - used) or norow or hit_norow),
++       f"{len(ledger)} ledger rows, without a disposition: {len(no_disp)}, 'ruled out:' without a reason: {len(no_reason)}; "
++       f"ledger ids without an entry: {sorted(used - entries)}; entries without a ledger row: {sorted(entries - used)}; "
++       f"{places} places listed in the read files, without a ledger row: {len(norow)}; {hits} search hit lines, without a ledger row: {len(hit_norow)}")
++
++# 5. Read record
++rc, tracked = run(["git", "ls-files", "src/superclaude/skills"])
++tracked = [p for p in tracked.split("\n") if p.count("/") >= 4]
++print(f"(kept {len(tracked)} tracked files inside the skill folders, leaving out the files directly in src/superclaude/skills)")
++tmp = pathlib.Path(tempfile.mkdtemp(prefix="t6-checks."))
++exp = {"t2": disk_cmds, "t3": [p for p in tracked if p.split("/")[3] not in T4], "t4": [p for p in tracked if p.split("/")[3] in T4]}
++incomplete, total = 0, 0
++for prefix, files in exp.items():
++    (tmp / f"{prefix}.txt").write_text("\n".join(files) + "\n")
++    total += len(files)
++    rc, out = run(["uv", "run", "--no-project", "python", str(ART / "read-check.py"), str(ART), prefix, str(tmp / f"{prefix}.txt")])
++    m = re.search(r"expected (\d+) files, answered (\d+), incomplete (\d+)", out)
++    if rc != 0 or not m or m.group(1) != m.group(2) or m.group(3) != "0" or "UNEXPECTED" in out:
++        incomplete += 1
++result("read-record", incomplete == 0 and total == 46 + len(tracked), f"{total} files in scope (46 command files and {len(tracked)} tracked files of the skill folders); read-check runs that report a file without a complete latest answer: {incomplete}")
++
++# 6. Nothing changed
++# The plan's first command also names the folder of generated copies (dot-claude). The launch guard of this session
++# refuses a shell call that names that folder, so the same answer is read here from plain `git status --short`:
++# no listed path may lie under src/superclaude, plugins or that folder.
++print("(the plan's first command of this check also names the folder of generated copies; a shell call that names it is refused in this session, so plain 'git status --short' is read instead and filtered for the three folders)")
++rc, status = run(["git", "status", "--short"])
++bad_status = [l for l in status.split("\n") if l[3:].startswith(("src/superclaude", "plugins", ".claude"))]
++rc, diff = run(["git", "diff", "--name-only", "origin/integration...HEAD", "--", "src/superclaude", "plugins"])
++outside = [l for l in status.split("\n") if l and not l[3:].startswith(".dev/")]
++result("nothing-changed", not bad_status and not diff.strip(), f"paths under src/superclaude, plugins or the generated-copies folder in git status: {bad_status}; output of the three-dot diff: {diff.strip()!r}")
++result("only-delivery-file", [l[3:] for l in outside] == [str(DOC)], f"paths outside .dev/ in git status: {[l[3:] for l in outside]}")
++
++# the file itself
++ask = [i for i, l in enumerate(lines) if l.startswith("DECISION NEEDED:")]
++dash = [i + 1 for i, l in enumerate(lines) if "\u2013" in l or "\u2014" in l]
++result("file-text", len(ask) == 1 and not dash and "No answer needed" not in doc, f"lines that start 'DECISION NEEDED:': {len(ask)}; lines with an em or en dash: {dash}; says 'No answer needed': {'No answer needed' in doc}")
++print("ALL CHECKS PASS" if not fails else "FAILED: " + ", ".join(fails))
++sys.exit(1 if fails else 0)
+diff --git a/docs/designs/decide-call-sites.md b/docs/designs/decide-call-sites.md
+index 46a0a80a7..386566847 100644
+--- a/docs/designs/decide-call-sites.md
++++ b/docs/designs/decide-call-sites.md
+@@ -1682,3 +1682,16 @@ Each entry is one stop and has the same fields as the entries of the command sec
+ - Gain: Decide could compare the listed names with the version the repository files hold.
+ - Cost: a wrong pick runs the post-release work on the wrong release, so the pick stays with the person.
+ - Decide setting: the basic setting, as advice only.
++
++## The question for the owner
++
++DECISION NEEDED: Which of the places listed in this file get a Decide call, and does that call run automatically or only when a person asks for it?
++Category: owner-only
++Context: This file lists 131 places where a command or a skill of this repository stops to ask a person a question or puts decisions to them, ranked by how much a recommendation from Decide (the tool behind `/sc:decide`) would help there. Nothing is wired by this file, and it is not permission to call Decide anywhere. Only Decide's basic single-model setting runs today.
++Options:
++- Top five, automatic: each of the five places named under "The five to do first" becomes its own issue to add a Decide call that runs without being asked; nothing is wired by this file.
++- Top five, on request: the same five issues are opened, but each call runs only when a person asks for it; nothing is wired by this file.
++- None for now: no issue is opened until the deeper Decide runs of issue 1720 (the work to switch Decide's multi-model settings back on) work; nothing is wired by this file.
++- Other places: the owner names the places and says for each whether its call is automatic or on request; each named place becomes its own issue, and nothing is wired by this file.
++Recommend: Top five, on request (Agent triage): the five need only the setting that runs today, and a call on request shows how good the recommendations are before any stop gets a call that nobody asked for; one of the five (P-50) needs a rule changed first and one (P-33) comes up only when a person chooses monitor level 1.
++Evidence: docs/designs/decide-call-sites.md

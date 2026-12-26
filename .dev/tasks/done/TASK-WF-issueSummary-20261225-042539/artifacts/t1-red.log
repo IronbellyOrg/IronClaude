@@ -1,0 +1,19 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_a_second_switch_on_while_paused_is_refused ________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/skills/test_issue_jev_trial.py:1290: in test_a_second_switch_on_while_paused_is_refused
+    assert _arm(capsys) == (1, "refused: trial_paused")
+E   AssertionError: assert (0, 'trial on') == (1, 'refused: trial_paused')
+E     
+E     At index 0 diff: 0 != 1
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_jev_trial.py::test_a_second_switch_on_while_paused_is_refused
+1 failed, 119 deselected, 1 warning in 74.72s (0:01:14)
+rc=1

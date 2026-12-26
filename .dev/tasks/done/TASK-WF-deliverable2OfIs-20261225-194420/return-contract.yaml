@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-deliverable2OfIs-20261225-194420
+plan_path: ./TASK-WF-deliverable2OfIs-20261225-194420.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1793/.dev/reflect/pre-deliverable2-final-20261225195500/REPORT.md
+unresolved:
+  - "Medium finding N7 of review 2 (.dev/reflect/pre-deliverable2-r2-20261225190500/REPORT.md) could not be read by the Medium pass and is not repaired: no selection or replacement rule for the one extra model run."
+  - "Medium finding N9 of review 2 (same report) could not be read by the Medium pass and is not repaired: the record does not say that the measured addition differs from the rule that would be built."
+  - "Follow-up candidates, not repaired: F1 of the final review (a caller that a finding only lists could count as found) and R3, R4 of review 3 (.dev/reflect/pre-deliverable2-r3-20261225194500/REPORT.md)."
+  - "reflect_status records the final review after the Medium pass (changed lines only) and review 3 (changed lines plus prior blockers), not a full review of this plan text."
+supersedes: TASK-WF-deliverable2OfIs-20261225-193454
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 56710425adf273e9e1478e58531f9e67f8fbb00633c43413f09b9acae6e86581

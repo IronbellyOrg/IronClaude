@@ -1,0 +1,15 @@
+$ uv run pytest tests/asks/test_decision_cursor.py
+.......................................................................  [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1758
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+71 passed, 1 warning in 3.52s
+$ uv run pytest tests/asks/test_decision_cursor.py -v -k that_was_out_when_it_started
+tests/asks/test_decision_cursor.py::test_a_background_check_reply_settles_the_ask_that_was_out_when_it_started PASSED [100%]
+================= 1 passed, 70 deselected, 1 warning in 1.04s ==================
+$ git diff --stat -- src
+ src/superclaude/cli/sweep/asks.py | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)

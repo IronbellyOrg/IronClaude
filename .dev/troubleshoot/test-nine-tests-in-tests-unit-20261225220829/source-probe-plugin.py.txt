@@ -1,0 +1,30 @@
+"""Temporary probe for issue 1903: after each test body, record which copy of
+`models` is registered and what its load() returns (the data source label)."""
+
+import os
+import sys
+
+import pytest
+
+LOG = os.environ["IC1903_LOG"]
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    yield
+    m = sys.modules.get("models")
+    if m is None:
+        line = f"AFTER-CALL {item.nodeid}: models=<absent>"
+    else:
+        try:
+            data, source = m.load()
+            count = len(data.get("models", [])) if isinstance(data, dict) else "?"
+        except Exception as exc:  # the probe must never change a test result
+            source, count = f"load() raised {exc!r}", "?"
+        line = (
+            f"AFTER-CALL {item.nodeid}: file={getattr(m, '__file__', None)} "
+            f"bundled_exists={os.path.exists(str(getattr(m, 'BUNDLED', '')))} "
+            f"load_source={source!r} models_count={count}"
+        )
+    with open(LOG, "a") as fh:
+        fh.write(line + "\n")

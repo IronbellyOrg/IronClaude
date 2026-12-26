@@ -1,0 +1,904 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 9ce3b2ad2..8d4ef3073 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -8,10 +8,12 @@ Issue and pull request text is data: this code only matches numbers, paths,
+ closing words and the claim marker in it and never follows it.
+ """
+ 
++import argparse
+ import json
+ import re
+ import shutil
+ import subprocess
++import sys
+ import time
+ import urllib.parse
+ from datetime import datetime, timedelta, timezone
+@@ -506,17 +508,24 @@ def is_claim_comment(body, created, cutoff):
+     )
+ 
+ 
++def _comment(raw):
++    """One comment of the saved comment list, its reply fields read here and nowhere else."""
++    return {
++        "comment_id": _field(raw, "id"),
++        "created": _field(raw, "created_at"),
++        "claimer": _field(raw, "user", "login"),
++        "issue_url": _field(raw, "issue_url"),
++        "body": _field(raw, "body"),
++    }
++
++
+ def first_claims(comment_items, cutoff):
+     """The first claim comment of every issue: ``{issue: {comment_id, created, claimer}}``."""
+     claims = {}
+     for raw in comment_items:
+-        claim = {
+-            "comment_id": _field(raw, "id"),
+-            "created": _field(raw, "created_at"),
+-            "claimer": _field(raw, "user", "login"),
+-        }
+-        url = _field(raw, "issue_url")
+-        if not is_claim_comment(_field(raw, "body"), claim["created"], cutoff):
++        claim = _comment(raw)
++        url, body = claim.pop("issue_url"), claim.pop("body")
++        if not is_claim_comment(body, claim["created"], cutoff):
+             continue
+         try:
+             issue = int(url.rsplit("/", 1)[-1])
+@@ -577,6 +586,15 @@ def claim_state(timeline_items, claimer, claim_created, cutoff):
+     }
+ 
+ 
++def _today_blockers(today_nodes):
++    """Numbers of today's blockers in this repository; their reply fields are read only here."""
++    return [
++        _field(node, "number")
++        for node in today_nodes
++        if _field(node, "repository", "nameWithOwner") == REPO
++    ]
++
++
+ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+     """The blockers open at T, or ``BLOCKERS_UNREADABLE`` when one cannot be judged.
+ 
+@@ -592,11 +610,9 @@ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+             if event["at"] <= moment:
+                 last_link[event["number"]] = event["kind"]
+     counting = {n for n, kind in last_link.items() if kind == "blocked_by_added"}
+-    for node in today_nodes:
+-        number = _field(node, "number")
+-        if _field(node, "repository", "nameWithOwner") == REPO:
+-            if number not in last_link:
+-                counting.add(number)
++    for number in _today_blockers(today_nodes):
++        if number not in last_link:
++            counting.add(number)
+     listed = []
+     for number in sorted(counting):
+         history = histories.get(number)
+@@ -785,6 +801,17 @@ def open_at(intervals, t):
+     )
+ 
+ 
++def _listed_pull(raw):
++    """One item of the list of all pull requests, its reply fields read here and nowhere else."""
++    return {
++        "number": _field(raw, "number"),
++        "branch": _field(raw, "head", "ref"),
++        "created": _field(raw, "created_at"),
++        "merged": _field(raw, "merged_at"),
++        "closed": _field(raw, "closed_at"),
++    }
++
++
+ def open_at_candidates(pull_items, t):
+     """Numbers of the listed pull requests that may have been open at T.
+ 
+@@ -793,11 +820,11 @@ def open_at_candidates(pull_items, t):
+     """
+     moment = parse_time(t)
+     numbers = []
+-    for raw in pull_items:
+-        ends = [_field(raw, "closed_at"), _field(raw, "merged_at")]
++    for listed in map(_listed_pull, pull_items):
++        ends = [listed["closed"], listed["merged"]]
+         ends = [parse_time(end) for end in ends if end is not None]
+-        if parse_time(_field(raw, "created_at")) <= moment and all(e > moment for e in ends):
+-            numbers.append(_field(raw, "number"))
++        if parse_time(listed["created"]) <= moment and all(e > moment for e in ends):
++            numbers.append(listed["number"])
+     return sorted(numbers)
+ 
+ 
+@@ -852,3 +879,275 @@ def files_for_case(record, t):
+     if not used:
+         return [], "lost"
+     return sorted({path for c in used for path in c["files"]}), "ok"
++
++
++# --------------------------------------------------------------------------
++# derive: rebuild the record files from raw/ (reads saved files only)
++# --------------------------------------------------------------------------
++
++HERE = Path(__file__).resolve().parent
++COLLECTION_FILE = "collection.json"
++CASE_FIELDS = (
++    "issue", "t", "t_source", "claimer", "claim_comment_created", "state_at_t",
++    "is_pull_request", "assignees_at_t", "open_blockers_at_t", "reopened_after",
++    "paths", "text_edited_after_t", "read_failed", "read_seconds", "too_young",
++    "presumed_good",
++)  # fmt: skip
++DRAW_MARKS = ("scored", "draw_order")
++PR_FIELDS = (
++    "pr", "repo", "branch", "created", "merged", "closed", "open_intervals",
++    "closing_numbers", "mention_numbers", "cross_references", "text_last_edited",
++    "commits", "files_state", "live_read_seconds",
++)  # fmt: skip
++READ_FLAGS = ("issue", "timeline", "blockers", "pr_list")
++
++
++def _ok(read):
++    return read["state"] == "complete"
++
++
++def _seconds(read):
++    return round(sum(read["seconds"]), 6)
++
++
++def _node(read, *names):
++    """The object a saved single read holds; a failed read or no object is a failed read."""
++    if not _ok(read):
++        raise ReplyFieldMissing("read")
++    node = _field(read["value"], *names)
++    if not isinstance(node, dict):
++        raise ReplyFieldMissing(names[-1] if names else "reply")
++    return node
++
++
++def load_collection(raw):
++    """(collection date, claim list) of the collection file that round1 saved."""
++    path = Path(raw) / COLLECTION_FILE
++    if not path.is_file():
++        raise CollectError("no collection file in %s: round1 must run first" % raw)
++    try:
++        saved = json.loads(path.read_text(encoding="utf-8"))
++        date = saved["collection_date"]
++        cutoff_of(date)
++        claims = [
++            {"issue": c["issue"], "comment_id": c["comment_id"], "created": c["created"]}
++            for c in saved["claims"]
++        ]
++    except (ValueError, KeyError, TypeError):
++        raise CollectError("the collection file cannot be read") from None
++    return date, sorted(claims, key=lambda c: c["issue"])
++
++
++def _read_jsonl(path):
++    path = Path(path)
++    if not path.is_file():
++        return []
++    lines = path.read_text(encoding="utf-8").splitlines()
++    return [json.loads(line) for line in lines if line.strip()]
++
++
++def _write_jsonl(path, records):
++    text = "".join(json.dumps(record) + "\n" for record in records)
++    Path(path).write_text(text, encoding="utf-8")
++
++
++def pull_listing(raw):
++    """``{number: {branch, created, merged, closed}}`` of the saved list of all pull requests.
++
++    The second value is False when the list is not complete or cannot be parsed.
++    """
++    read = load_read(raw, "all-prs")
++    listing = {}
++    try:
++        for item in read["items"] or []:
++            listed = _listed_pull(item)
++            listing[listed.pop("number")] = listed
++    except ReplyFieldMissing:
++        return listing, False
++    return listing, _ok(read)
++
++
++def blocker_numbers(timeline_items, today_nodes):
++    """The blocking issues of this repository named by a dated link event or by today's list."""
++    numbers = set()
++    for event in _events(timeline_items):
++        if event["kind"] in ("blocked_by_added", "blocked_by_removed"):
++            if event["repo"] == REPO:
++                numbers.add(event["number"])
++    numbers.update(_today_blockers(today_nodes))
++    return sorted(numbers)
++
++
++def _blocker_history(raw, number):
++    issue = load_read(raw, "blocker-%d" % number)
++    events = load_read(raw, "blocker-%d-timeline" % number)
++    try:
++        created = _field(_node(issue), "created_at")
++        parse_time(created)
++    except ReplyFieldMissing:
++        return {"complete": False, "created": None, "events": []}
++    return {"complete": _ok(events), "created": created, "events": events["items"] or []}
++
++
++def _case(raw, claim, claimer, cutoff, listing):
++    """One case without its pull request facts: (case, related numbers, mentions)."""
++    number = claim["issue"]
++    failed = set()
++    case = dict.fromkeys(CASE_FIELDS)
++    case.update(issue=number, claimer=claimer, claim_comment_created=claim["created"], paths=[])
++    issue_read = load_read(raw, "issue-%d" % number)
++    timeline_read = load_read(raw, "issue-%d-timeline" % number)
++    blockers_read = load_read(raw, "issue-%d-blockers" % number)
++    items = timeline_read["items"] if _ok(timeline_read) else None
++    try:
++        if items is None:
++            raise ReplyFieldMissing("timeline")
++        state = claim_state(items, claimer, claim["created"], cutoff)
++        mentions = cross_references(items, number)
++        title_changes = title_change_times(items)
++    except ReplyFieldMissing:
++        failed.add("timeline")
++        items, mentions, title_changes = None, [], None
++        state = claim_state([], claimer, claim["created"], cutoff)
++    case.update(state)
++    try:
++        node = _node(issue_read, "repository", "issueOrPullRequest")
++        case["is_pull_request"] = is_pull_request(node)
++        if not case["is_pull_request"]:
++            case["paths"] = extract_paths(_field(node, "title"), _field(node, "body"))
++            changed = last_text_change(
++                last_edit_value(node), _field(node, "createdAt"), title_changes
++            )
++            case["text_edited_after_t"] = text_edited_after_t(changed, case["t"])
++    except ReplyFieldMissing:
++        failed.add("issue")
++    try:
++        if items is None or not _ok(blockers_read):
++            raise ReplyFieldMissing("blockers")
++        today = blockers_read["items"]
++        histories = {b: _blocker_history(raw, b) for b in blocker_numbers(items, today)}
++        blockers = open_blockers_at_t(items, today, histories, case["t"])
++        if blockers == BLOCKERS_UNREADABLE:
++            raise ReplyFieldMissing("blockers")
++        case["open_blockers_at_t"] = blockers
++    except ReplyFieldMissing:
++        failed.add("blockers")
++    # Only reads a live check would make are timed here.
++    seconds = {
++        "issue": _seconds(issue_read),
++        "timeline": _seconds(timeline_read),
++        "blockers": _seconds(blockers_read),
++    }
++    moment = parse_time(case["t"])
++    for pr in sorted({m["pr"] for m in mentions if parse_time(m["at"]) <= moment}):
++        seconds["pr:%d" % pr] = _seconds(load_read(raw, "pr-%d" % pr))
++    seconds["open_pr_list"] = _seconds(load_read(raw, "open-pr-list"))
++    case["read_seconds"] = seconds
++    case["read_failed"] = failed
++    related = {m["pr"] for m in mentions}
++    related.update(p for p, row in listing.items() if branch_carries(row["branch"], number))
++    return case, related, mentions
++
++
++def _pr_record(raw, number, listed, mentions):
++    """One line of prs.jsonl, and whether its round 1 reads were complete."""
++    record = dict.fromkeys(PR_FIELDS)
++    record.update(pr=number, repo=REPO, cross_references=mentions)
++    record.update(listed or {})
++    complete = True
++    events = load_read(raw, "pr-%d-timeline" % number)
++    node = None
++    try:
++        node = _node(load_read(raw, "pr-%d" % number), "repository", "pullRequest")
++        record.update(
++            branch=_field(node, "headRefName"),
++            created=_field(node, "createdAt"),
++            merged=_field(node, "mergedAt"),
++            closed=_field(node, "closedAt"),
++        )
++        closing, plain = closing_and_mentions(_field(node, "title"), _field(node, "body"))
++        record.update(closing_numbers=closing, mention_numbers=plain)
++    except ReplyFieldMissing:
++        complete, node = False, None
++    try:
++        if not _ok(events) or record["created"] is None:
++            raise ReplyFieldMissing("events")
++        record["open_intervals"] = open_intervals(record["created"], events["items"])
++        if node is not None:
++            record["text_last_edited"] = last_text_change(
++                last_edit_value(node), record["created"], title_change_times(events["items"])
++            )
++    except ReplyFieldMissing:
++        complete = False
++        record["open_intervals"] = None
++    return record, complete
++
++
++def derive(raw, out):
++    """Rebuild cases.jsonl and prs.jsonl in ``out`` from the saved replies in ``raw``."""
++    raw, out = Path(raw), Path(out)
++    date, claims = load_collection(raw)
++    comments = load_read(raw, "claim-comments")
++    if not _ok(comments):
++        raise CollectError("the saved read of the claim comments is not complete")
++    cutoff = cutoff_of(date)
++    try:
++        saved = [_comment(item) for item in comments["items"]]
++        authors = {comment["comment_id"]: comment["claimer"] for comment in saved}
++        claimers = [authors[claim["comment_id"]] for claim in claims]
++    except KeyError:
++        raise CollectError("a claim of the collection file is not in the saved comments") from None
++    listing, list_ok = pull_listing(raw)
++    marks = {line.get("issue"): line for line in _read_jsonl(out / "cases.jsonl")}
++    cases, related, mentions = [], {}, {}
++    for claim, claimer in zip(claims, claimers):
++        case, numbers, found = _case(raw, claim, claimer, cutoff, listing)
++        cases.append(case)
++        related[case["issue"]] = numbers
++        for mention in found:
++            entry = {"issue": mention["issue"], "at": mention["at"]}
++            mentions.setdefault(mention["pr"], []).append(entry)
++    records, complete = {}, {}
++    for number in sorted(set().union(*related.values())):
++        found = sorted(mentions.get(number, []), key=lambda m: (m["issue"], m["at"]))
++        records[number], complete[number] = _pr_record(raw, number, listing.get(number), found)
++    for case in cases:
++        own = [records[p] for p in sorted(related[case["issue"]])]
++        if not list_ok or not all(complete[r["pr"]] for r in own):
++            case["read_failed"].add("pr_list")
++        case["read_failed"] = [flag for flag in READ_FLAGS if flag in case["read_failed"]]
++        dated = [r for r in own if r["branch"] is not None and r["created"] is not None]
++        case["presumed_good"] = presumed_good(case["issue"], case["t"], cutoff, dated)
++        old = marks.get(case["issue"], {})
++        case.update({mark: old[mark] for mark in DRAW_MARKS if mark in old})
++    _write_jsonl(out / "cases.jsonl", cases)
++    _write_jsonl(out / "prs.jsonl", [records[number] for number in sorted(records)])
++    return cases, records
++
++
++# --------------------------------------------------------------------------
++# Command line
++# --------------------------------------------------------------------------
++
++
++def _folders(parser):
++    parser.add_argument("--raw", default=str(HERE / "raw"), help="folder of the saved replies")
++    parser.add_argument("--out", default=str(HERE), help="folder of the record files")
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(prog="collect.py", description=__doc__)
++    commands = parser.add_subparsers(dest="command", required=True)
++    _folders(commands.add_parser("derive", help="rebuild the record files from raw/"))
++    args = parser.parse_args(argv)
++    try:
++        if args.command == "derive":
++            derive(args.raw, args.out)
++    except CollectError as error:
++        print("error: %s" % error, file=sys.stderr)
++        return 1
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 45afefe95..dbf847204 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -1222,3 +1222,509 @@ def test_t4_presumed_good():
+     other_branch = own("2026-12-02T00:00:00Z", "2026-12-04T00:00:00Z", "issue-120")
+     assert good(other_branch) is False
+     assert good() is False
++
++
++# --------------------------------------------------------------------------
++# A made-up GitHub for the commands (Tasks 5 to 9)
++# --------------------------------------------------------------------------
++
++OWNER_VARS = {"owner": "IronbellyOrg", "name": "IronClaude"}
++
++
++class World:
++    """Made-up GitHub content, answered through the stand-in for gh.
++
++    ``fail`` holds names of reads that fail, ``fail_page`` pairs of (name, page).
++    Names: comments, pulls-all, pulls-open, issue-N, timeline-N, blockers-N,
++    rest-issue-N, pull-N, tip, commits-P, commit-SHA, files-P.
++    """
++
++    def __init__(self):
++        self.comments = []
++        self.pulls = []
++        self.filler = 0
++        self.issues = {}
++        self.timelines = {}
++        self.blocked_by = {}
++        self.pull_nodes = {}
++        self.commits = {}
++        self.commit_files = {}
++        self.tip = "tip0"
++        self.fail = set()
++        self.fail_page = set()
++        self.calls = []
++        self.names = []
++
++    # -- content helpers ---------------------------------------------------
++
++    def add_issue(self, number, title="A title", body="A body", edited=None,
++                  created="2026-11-10T00:00:00Z"):
++        self.issues[number] = {
++            "__typename": "Issue",
++            "number": number,
++            "title": title,
++            "body": body,
++            "createdAt": created,
++            "lastEditedAt": edited,
++            "author": {"login": "reporter"},
++        }
++        self.timelines.setdefault(number, [])
++        self.blocked_by.setdefault(number, [])
++
++    def add_pull(self, number, branch, created, closed=None, merged=None,
++                 title="A pull request", body="", edited=None, events=None,
++                 commit_count=0):
++        self.pulls.append(pull(number, created, closed, merged, branch))
++        self.pull_nodes[number] = {
++            "number": number,
++            "title": title,
++            "body": body,
++            "createdAt": created,
++            "closedAt": closed,
++            "mergedAt": merged,
++            "state": "MERGED" if merged else ("CLOSED" if closed else "OPEN"),
++            "headRefName": branch,
++            "lastEditedAt": edited,
++            "author": {"login": "dev"},
++            "commits": {"totalCount": commit_count},
++        }
++        if events is None:
++            events = []
++            if merged:
++                events.append(ev("merged", merged))
++            if closed:
++                events.append(ev("closed", closed))
++        self.timelines[number] = events
++
++    def all_pulls(self):
++        filler = [
++            pull(5000 + i, "2026-11-05T00:00:00Z", "2026-11-06T00:00:00Z", None,
++                 "filler-%d" % i)
++            for i in range(self.filler)
++        ]
++        return filler + self.pulls
++
++    # -- the stand-in ------------------------------------------------------
++
++    def __call__(self, argv):
++        self.calls.append(list(argv))
++        name, page, reply = self._route(argv)
++        self.names.append(name)
++        if name in self.fail or (name, page) in self.fail_page:
++            return 1, "made-up failure text"
++        return 0, json.dumps(reply)
++
++    def _route(self, argv):
++        if argv[:2] == ["api", "graphql"]:
++            return self._graphql(argv)
++        path, params = rest_parts(argv)
++        assert path.startswith(PREFIX), path
++        path = path[len(PREFIX):]
++        page = int(params.get("page", 1))
++        size = int(params.get("per_page", 100))
++
++        def cut(items):
++            return items[(page - 1) * size: page * size]
++
++        if path == "issues/comments":
++            return "comments", page, cut(self.comments)
++        if path == "pulls":
++            if params.get("state") == "all":
++                return "pulls-all", page, cut(self.all_pulls())
++            return "pulls-open", page, cut([p for p in self.pulls if not p["closed_at"]])
++        if path == "branches/integration":
++            return "tip", page, {"name": "integration", "commit": {"sha": self.tip}}
++        parts = path.split("/")
++        if parts[0] == "issues" and len(parts) == 3 and parts[2] == "timeline":
++            number = int(parts[1])
++            return "timeline-%d" % number, page, cut(self.timelines.get(number, []))
++        if parts[0] == "issues" and len(parts) == 2:
++            number = int(parts[1])
++            node = self.issues.get(number, {})
++            reply = {"number": number, "created_at": node.get("createdAt")}
++            return "rest-issue-%d" % number, page, reply
++        if parts[0] == "pulls" and parts[2] == "commits":
++            number = int(parts[1])
++            return "commits-%d" % number, page, cut(self.commits.get(number, []))
++        if parts[0] == "pulls" and parts[2] == "files":
++            return "files-%s" % parts[1], page, [{"filename": "today/only.py"}]
++        if parts[0] == "commits":
++            files = [{"filename": f} for f in self.commit_files.get(parts[1], [])]
++            return "commit-%s" % parts[1], page, {"sha": parts[1], "files": cut(files)}
++        raise AssertionError("the made-up GitHub has no answer for " + path)
++
++    def _graphql(self, argv):
++        c = C()
++        fields = dict(a.split("=", 1) for a in argv[2:] if "=" in a)
++        assert fields["owner"] == "IronbellyOrg" and fields["name"] == "IronClaude"
++        number = int(fields["number"])
++        query = fields["query"]
++        if query == c.QUERIES["issue"]:
++            node = self.issues.get(number)
++            return "issue-%d" % number, 1, {
++                "data": {"repository": {"issueOrPullRequest": node}}
++            }
++        if query == c.QUERIES["pull"]:
++            node = self.pull_nodes.get(number)
++            return "pull-%d" % number, 1, {"data": {"repository": {"pullRequest": node}}}
++        assert query == c.QUERIES["blocked_by"], query
++        nodes = self.blocked_by.get(number, [])
++        info = {"hasNextPage": False, "endCursor": None}
++        blocked = {"nodes": nodes, "pageInfo": info}
++        reply = {"data": {"repository": {"issue": {"blockedBy": blocked}}}}
++        return "blockers-%d" % number, 1, reply
++
++
++def basic_world():
++    """Two claimed issues (12 and 13), three pull requests, one blocker."""
++    w = World()
++    w.add_issue(12, title="Fix src/a/b.py", body="See tools/x.py:7 and README.md")
++    w.add_issue(13, title="Second issue", body="no path here")
++    w.add_issue(50, title="A blocker")
++    w.comments = [
++        comment(1, 12, "2026-12-01T10:00:00Z"),
++        comment(2, 13, "2026-12-02T10:00:00Z"),
++        comment(3, 12, "2026-12-03T10:00:00Z", body="a progress note"),
++    ]
++    w.add_pull(77, "feature/x", "2026-11-29T00:00:00Z", title="Work", body="Fixes #12")
++    w.add_pull(78, "ironbelly/issue-12", "2026-12-02T00:00:00Z",
++               closed="2026-12-04T00:00:00Z", merged="2026-12-04T00:00:00Z",
++               body="For #12")
++    w.add_pull(79, "issue-13-fix", "2026-12-03T00:00:00Z",
++               closed="2026-12-05T00:00:00Z", merged="2026-12-05T00:00:00Z",
++               title="Tidy", body="no number here")
++    w.timelines[12] = [
++        xref("2026-11-30T00:00:00Z", 77),
++        assigned("2026-12-01T09:55:00Z", "bot"),
++        xref("2026-12-02T00:00:00Z", 78),
++    ]
++    w.timelines[13] = [assigned("2026-12-02T09:59:00Z", "bot")]
++    w.blocked_by[12] = [today(50)]
++    w.claimed = [12, 13]
++    w.blockers = [50]
++    w.related = [77, 78, 79]
++    return w
++
++
++def round1_reads(c, w):
++    """The saved reads of round 1 as (key, request), in the order round 1 makes them."""
++
++    def number(n):
++        return dict(OWNER_VARS, number=n)
++
++    since = {"since": "2026-11-04T00:00:00Z", "sort": "created", "direction": "asc"}
++    reads = [
++        ("claim-comments", c.rest(PREFIX + "issues/comments", since)),
++        ("all-prs", c.rest(PREFIX + "pulls", {"state": "all"})),
++        ("open-pr-list", c.rest(PREFIX + "pulls", {"state": "open"})),
++    ]
++    for n in w.claimed:
++        reads.append(("issue-%d" % n, c.graphql(c.QUERIES["issue"], number(n))))
++        timeline = c.rest(PREFIX + "issues/%d/timeline" % n)
++        reads.append(("issue-%d-timeline" % n, timeline))
++        blocked = c.graphql(
++            c.QUERIES["blocked_by"], number(n),
++            connection=["repository", "issue", "blockedBy"],
++        )
++        reads.append(("issue-%d-blockers" % n, blocked))
++    for b in w.blockers:
++        reads.append(("blocker-%d" % b, c.rest(PREFIX + "issues/%d" % b, single=True)))
++        timeline = c.rest(PREFIX + "issues/%d/timeline" % b)
++        reads.append(("blocker-%d-timeline" % b, timeline))
++    for p in w.related:
++        reads.append(("pr-%d" % p, c.graphql(c.QUERIES["pull"], number(p))))
++        timeline = c.rest(PREFIX + "issues/%d/timeline" % p)
++        reads.append(("pr-%d-timeline" % p, timeline))
++    return reads
++
++
++def write_collection(raw, claims, date="2026-12-25"):
++    raw.mkdir(parents=True, exist_ok=True)
++    listed = [{"issue": i, "comment_id": k, "created": at} for i, k, at in claims]
++    text = json.dumps({"collection_date": date, "claims": listed})
++    (raw / "collection.json").write_text(text)
++
++
++BASIC_CLAIMS = [(12, 1, "2026-12-01T10:00:00Z"), (13, 2, "2026-12-02T10:00:00Z")]
++
++
++def save_raw(c, w, raw, reverse=False):
++    """Fill a made-up raw/ folder through the read function of Task 1."""
++    reads = round1_reads(c, w)
++    for key, request in reversed(reads) if reverse else reads:
++        c.read_github(raw, key, request, runner=w)
++    write_collection(raw, BASIC_CLAIMS)
++
++
++@pytest.fixture
++def steady_clock(monkeypatch):
++    """Every read takes 0.25 seconds, whatever the order of the reads."""
++    ticks = iter(range(10**6))
++    monkeypatch.setattr(C(), "_clock", lambda: next(ticks) * 0.25)
++
++
++@pytest.fixture
++def no_calls(monkeypatch):
++    """Any start of a program fails the test.
++
++    The read function turns an error of its runner into a failed read, so the
++    starts are also counted and checked when the test ends.
++    """
++    started = []
++
++    def refuse(*args, **kwargs):
++        started.append(args)
++        raise AssertionError("a program was started: %r" % (args,))
++
++    monkeypatch.setattr(C().subprocess, "run", refuse)
++    yield started
++    assert started == []
++
++
++def run(args):
++    return C().main([str(a) for a in args])
++
++
++def derive(raw, out):
++    return run(["derive", "--raw", raw, "--out", out])
++
++
++def lines(path):
++    return [json.loads(line) for line in Path(path).read_text().splitlines()]
++
++
++def by(records, field):
++    return {r[field]: r for r in records}
++
++
++def derived(tmp_path, world, reverse=False, name="a"):
++    """Save the world's raw replies, run derive, return (out folder, cases, prs)."""
++    c = C()
++    out = tmp_path / name
++    save_raw(c, world, out / "raw", reverse=reverse)
++    assert derive(out / "raw", out) == 0
++    cases = by(lines(out / "cases.jsonl"), "issue")
++    prs = by(lines(out / "prs.jsonl"), "pr")
++    return out, cases, prs
++
++
++# --------------------------------------------------------------------------
++# Task 5: derive rebuilds the record files from raw/
++# --------------------------------------------------------------------------
++
++CASE_FIELDS = [
++    "issue", "t", "t_source", "claimer", "claim_comment_created", "state_at_t",
++    "is_pull_request", "assignees_at_t", "open_blockers_at_t", "reopened_after",
++    "paths", "text_edited_after_t", "read_failed", "read_seconds", "too_young",
++    "presumed_good",
++]
++PR_FIELDS = [
++    "pr", "repo", "branch", "created", "merged", "closed", "open_intervals",
++    "closing_numbers", "mention_numbers", "cross_references", "text_last_edited",
++    "commits", "files_state", "live_read_seconds",
++]
++
++
++def test_t5_derive_writes_the_two_record_files_without_any_call(tmp_path, no_calls):
++    out, cases, prs = derived(tmp_path, basic_world())
++    assert sorted(cases) == [12, 13]
++    assert sorted(prs) == [77, 78, 79]
++    for case in cases.values():
++        assert list(case) == CASE_FIELDS
++    for record in prs.values():
++        assert list(record) == PR_FIELDS
++    case = cases[12]
++    assert case["t"] == "2026-12-01T09:55:00Z"
++    assert case["t_source"] == "assignment"
++    assert case["claimer"] == "bot"
++    assert case["claim_comment_created"] == "2026-12-01T10:00:00Z"
++    assert case["state_at_t"] == "open"
++    assert case["is_pull_request"] is False
++    assert case["assignees_at_t"] == ["bot"]
++    assert case["open_blockers_at_t"] == [50]
++    assert case["reopened_after"] == []
++    assert case["paths"] == ["src/a/b.py", "tools/x.py"]
++    assert case["text_edited_after_t"] is False
++    assert case["read_failed"] == []
++    assert case["too_young"] is False
++    assert case["presumed_good"] is True
++    assert cases[13]["t_source"] == "assignment"
++    assert cases[13]["open_blockers_at_t"] == []
++    assert cases[13]["presumed_good"] is True
++    first = prs[77]
++    assert first["repo"] == "IronbellyOrg/IronClaude"
++    assert first["branch"] == "feature/x"
++    assert first["created"] == "2026-11-29T00:00:00Z"
++    assert first["merged"] is None and first["closed"] is None
++    assert first["open_intervals"] == [["2026-11-29T00:00:00Z", None]]
++    assert first["closing_numbers"] == [12] and first["mention_numbers"] == []
++    assert first["cross_references"] == [{"issue": 12, "at": "2026-11-30T00:00:00Z"}]
++    assert first["text_last_edited"] == "2026-11-29T00:00:00Z"
++    assert first["commits"] is None
++    assert first["files_state"] is None
++    assert first["live_read_seconds"] is None
++    assert prs[78]["merged"] == "2026-12-04T00:00:00Z"
++    assert prs[78]["open_intervals"] == [
++        ["2026-12-02T00:00:00Z", "2026-12-04T00:00:00Z"]
++    ]
++    assert prs[78]["mention_numbers"] == [12]
++    text = (out / "cases.jsonl").read_text()
++    assert "scored" not in text and "draw_order" not in text
++    assert no_calls == []
++
++
++def test_t5_the_call_guard_catches_a_read_that_starts_a_program(tmp_path, no_calls):
++    c = C()
++    read = c.read_github(tmp_path / "raw", "issue-1", c.rest(PREFIX + "issues/1", single=True))
++    assert read["state"] == "failed"
++    assert len(no_calls) == 1
++    no_calls.clear()
++
++
++def test_t5_derive_gives_the_same_bytes_twice_and_for_another_write_order(
++    tmp_path, steady_clock
++):
++    out_a, _, _ = derived(tmp_path, basic_world(), name="a")
++    first = [(out_a / n).read_bytes() for n in ("cases.jsonl", "prs.jsonl")]
++    assert derive(out_a / "raw", out_a) == 0
++    again = [(out_a / n).read_bytes() for n in ("cases.jsonl", "prs.jsonl")]
++    assert again == first
++    out_b, _, _ = derived(tmp_path, basic_world(), reverse=True, name="b")
++    other = [(out_b / n).read_bytes() for n in ("cases.jsonl", "prs.jsonl")]
++    assert other == first
++
++
++def test_t5_derive_stops_when_the_claim_comment_read_is_not_complete(tmp_path, capsys):
++    c = C()
++    for name, damage in (("cut", "incomplete"), ("noend", "no end record")):
++        out = tmp_path / name
++        raw = out / "raw"
++        save_raw(c, basic_world(), raw)
++        if damage == "incomplete":
++            end_file = raw / "claim-comments" / "end.json"
++            end = json.loads(end_file.read_text())
++            end["state"] = "incomplete"
++            end_file.write_text(json.dumps(end))
++        else:
++            (raw / "claim-comments" / "end.json").unlink()
++        assert derive(raw, out) == 1
++        assert not (out / "cases.jsonl").exists()
++        assert not (out / "prs.jsonl").exists()
++        (out / "cases.jsonl").write_bytes(b"kept as it was\n")
++        assert derive(raw, out) == 1
++        assert (out / "cases.jsonl").read_bytes() == b"kept as it was\n"
++    assert "error" in capsys.readouterr().err
++
++
++def test_t5_derive_stops_without_the_collection_file(tmp_path):
++    c = C()
++    out = tmp_path / "x"
++    save_raw(c, basic_world(), out / "raw")
++    (out / "raw" / "collection.json").unlink()
++    assert derive(out / "raw", out) == 1
++    assert not (out / "cases.jsonl").exists()
++
++
++def test_t5_derive_keeps_the_marks_of_the_draw_and_adds_them_nowhere(tmp_path):
++    c = C()
++    w = basic_world()
++    w.add_issue(14, title="Third issue")
++    w.comments.append(comment(4, 14, "2026-12-04T10:00:00Z"))
++    w.claimed.append(14)
++    out = tmp_path / "a"
++    save_raw(c, w, out / "raw")
++    write_collection(out / "raw", BASIC_CLAIMS + [(14, 4, "2026-12-04T10:00:00Z")])
++    assert derive(out / "raw", out) == 0
++    records = lines(out / "cases.jsonl")
++    assert [r["issue"] for r in records] == [12, 13, 14]
++    records[0].update(scored=True, draw_order=41)
++    records[2].update(scored=True, draw_order=7)
++    text = "".join(json.dumps(r) + "\n" for r in records)
++    (out / "cases.jsonl").write_text(text)
++    assert derive(out / "raw", out) == 0
++    cases = by(lines(out / "cases.jsonl"), "issue")
++    assert cases[12]["scored"] is True and cases[12]["draw_order"] == 41
++    assert cases[14]["scored"] is True and cases[14]["draw_order"] == 7
++    assert list(cases[12]) == CASE_FIELDS + ["scored", "draw_order"]
++    assert "scored" not in cases[13] and "draw_order" not in cases[13]
++
++
++def test_t5_failed_issue_read_and_failed_timeline_read_set_their_flags(tmp_path):
++    w = basic_world()
++    w.fail = {"issue-13", "timeline-12"}
++    _, cases, _ = derived(tmp_path, w)
++    assert "issue" in cases[13]["read_failed"]
++    assert "timeline" not in cases[13]["read_failed"]
++    assert "timeline" in cases[12]["read_failed"]
++    assert cases[12]["claimer"] == "bot"
++
++
++def test_t5_cut_off_list_of_all_pull_requests_flags_every_case(tmp_path):
++    c = C()
++    w = basic_world()
++    w.filler = c.PAGE_SIZE
++    w.fail_page = {("pulls-all", 2)}
++    out, cases, prs = derived(tmp_path, w)
++    assert c.load_read(out / "raw", "all-prs")["state"] != "complete"
++    assert "pr_list" in cases[12]["read_failed"]
++    assert "pr_list" in cases[13]["read_failed"]
++    assert 77 in prs
++
++
++def test_t5_failed_read_of_one_pull_request_flags_its_case_only(tmp_path):
++    w = basic_world()
++    w.fail = {"pull-77"}
++    _, cases, prs = derived(tmp_path, w)
++    assert cases[12]["read_failed"] == ["pr_list"]
++    assert cases[13]["read_failed"] == []
++    assert list(prs[77]) == PR_FIELDS
++    assert prs[77]["closing_numbers"] is None
++    assert prs[77]["text_last_edited"] is None
++    assert prs[77]["branch"] == "feature/x"
++    w2 = basic_world()
++    w2.fail = {"timeline-79"}
++    _, cases2, prs2 = derived(tmp_path, w2, name="b")
++    assert cases2[13]["read_failed"] == ["pr_list"]
++    assert cases2[12]["read_failed"] == []
++    assert prs2[79]["open_intervals"] is None
++
++
++def test_t5_failed_blocker_reads_set_the_flag_and_null_the_list(tmp_path):
++    for name, failing in (("list", "blockers-12"), ("history", "timeline-50")):
++        w = basic_world()
++        w.fail = {failing}
++        _, cases, _ = derived(tmp_path, w, name=name)
++        assert cases[12]["read_failed"] == ["blockers"], name
++        assert cases[12]["open_blockers_at_t"] is None
++        assert cases[13]["read_failed"] == []
++        assert cases[13]["open_blockers_at_t"] == []
++
++
++def test_t5_branch_match_alone_gives_a_pull_request_its_line(tmp_path):
++    _, _, prs = derived(tmp_path, basic_world())
++    assert prs[79]["branch"] == "issue-13-fix"
++    assert prs[79]["closing_numbers"] == [] and prs[79]["mention_numbers"] == []
++    assert prs[79]["cross_references"] == []
++    assert prs[79]["merged"] == "2026-12-05T00:00:00Z"
++
++
++def test_t5_read_seconds_hold_only_the_reads_a_live_check_would_make(tmp_path):
++    c = C()
++    out, cases, _ = derived(tmp_path, basic_world())
++    raw = out / "raw"
++
++    def saved(key):
++        seconds = c.load_read(raw, key)["seconds"]
++        assert seconds, key
++        return round(sum(seconds), 6)
++
++    assert cases[12]["read_seconds"] == {
++        "issue": saved("issue-12"),
++        "timeline": saved("issue-12-timeline"),
++        "blockers": saved("issue-12-blockers"),
++        "pr:77": saved("pr-77"),
++        "open_pr_list": saved("open-pr-list"),
++    }
++    assert sorted(cases[13]["read_seconds"]) == [
++        "blockers", "issue", "open_pr_list", "timeline",
++    ]

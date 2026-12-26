@@ -1,0 +1,59 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 124 items / 82 deselected / 42 selected
+
+tests/skills/test_issue_jev_trial.py::test_each_size_limit_holds_at_the_limit_and_fails_one_above[FILING_TOKENS] PASSED [  2%]
+tests/skills/test_issue_jev_trial.py::test_filing_id_ignores_the_heading_and_blank_lines PASSED [  4%]
+tests/skills/test_issue_jev_trial.py::test_thirty_processes_leave_exactly_twenty_records PASSED [  7%]
+tests/skills/test_issue_jev_trial.py::test_the_same_filing_is_counted_once PASSED [  9%]
+tests/skills/test_issue_jev_trial.py::test_a_removed_record_never_gives_two_filings_one_position PASSED [ 11%]
+tests/skills/test_issue_jev_trial.py::test_a_held_lock_gives_up_in_about_two_seconds PASSED [ 14%]
+tests/skills/test_issue_jev_trial.py::test_without_a_file_lock_nothing_is_recorded PASSED [ 16%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-http_402-1000] PASSED [ 19%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-http_429-1000] PASSED [ 21%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-http_529-1000] PASSED [ 23%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-http_302-1000] PASSED [ 26%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_0] PASSED [ 28%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_1] PASSED [ 30%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_2] PASSED [ 33%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_3] PASSED [ 35%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_4] PASSED [ 38%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_5] PASSED [ 40%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_6] PASSED [ 42%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-2000] PASSED [ 45%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[reply-bad_reply-2000_0] PASSED [ 47%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[reply-bad_reply-2000_1] PASSED [ 50%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[reply-bad_reply-2000_2] PASSED [ 52%]
+tests/skills/test_issue_jev_trial.py::test_a_reply_cut_off_partway_is_a_network_error PASSED [ 54%]
+tests/skills/test_issue_jev_trial.py::test_a_network_error_is_not_run PASSED [ 57%]
+tests/skills/test_issue_jev_trial.py::test_thirty_seconds_a_request_and_three_hundred_a_filing PASSED [ 59%]
+tests/skills/test_issue_jev_trial.py::test_no_usable_filing_cannot_be_judged PASSED [ 61%]
+tests/skills/test_issue_jev_trial.py::test_the_report_waits_for_twenty_finished_records_and_is_written_once PASSED [ 64%]
+tests/skills/test_issue_jev_trial.py::test_off_without_settings_and_skipped_without_rulings PASSED [ 66%]
+tests/skills/test_issue_jev_trial.py::test_a_filing_is_recorded_with_todays_figures PASSED [ 69%]
+tests/skills/test_issue_jev_trial.py::test_an_ok_filing_sends_every_issue_but_the_secret_one PASSED [ 71%]
+tests/skills/test_issue_jev_trial.py::test_a_filing_with_nothing_to_send_is_not_a_usable_run[records0-withheld0] PASSED [ 73%]
+tests/skills/test_issue_jev_trial.py::test_a_filing_with_nothing_to_send_is_not_a_usable_run[records1-withheld1] PASSED [ 76%]
+tests/skills/test_issue_jev_trial.py::test_an_oversize_later_request_sends_nothing[FILING_TOKENS] PASSED [ 78%]
+tests/skills/test_issue_jev_trial.py::test_an_error_after_the_record_leaves_it_not_run PASSED [ 80%]
+tests/skills/test_issue_jev_trial.py::test_an_error_after_the_requests_went_out_still_prints_the_place PASSED [ 83%]
+tests/skills/test_issue_jev_trial.py::test_any_error_before_a_record_still_exits_zero PASSED [ 85%]
+tests/skills/test_issue_jev_trial.py::test_another_repository_or_a_foreign_url_leaves_no_record PASSED [ 88%]
+tests/skills/test_issue_jev_trial.py::test_one_description_counts_once_and_a_twenty_first_is_full PASSED [ 90%]
+tests/skills/test_issue_jev_trial.py::test_a_twentieth_filing_that_sends_nothing_still_reports PASSED [ 92%]
+tests/skills/test_issue_jev_trial.py::test_start_returns_while_the_service_holds_its_reply PASSED [ 95%]
+tests/skills/test_issue_jev_trial.py::test_without_a_file_lock_no_command_records_or_sends PASSED [ 97%]
+tests/skills/test_issue_jev_trial.py::test_a_failing_report_command_prints_only_the_error_class PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 42 passed, 82 deselected, 1 warning in 5.37s =================
+rc=0

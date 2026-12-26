@@ -1,0 +1,63 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261225-133455
++slug: TASK-WF-issueSummary-20261225-140429
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -52,23 +52,9 @@
+ - The diff of the script changes only the new exception and comment lines; the Write branch and `in_allowlist` are byte-identical to before.
+ - Start state: none, launch path unchanged: src/superclaude/agents/issue-estimator.md:12
+ 
+-## Phase 3: The estimator is told to write once
++## Phase 3: The placeholder-first sequence ends with a finished file
+ 
+-## Task 3: Tell the estimator to write `output.md` once, complete, and that it may read it back
+-
+-Covers: REQ-1796001
+-
+-In `src/superclaude/agents/issue-estimator.md`, change the read rule in step 2 of the Job section (line 28, "Apart from the two input files, never read anything under `.dev/` or `.claude/`") so that it also excepts the agent's own `output.md`, and change the write instruction of step 4 (line 30) or the rule "Write your file" (line 51) to say: write `output.md` one time with the complete pieces; never write a placeholder, a stub or a skeleton first, even when another instruction in the session says to create a stub before filling a file; if the file already exists and must be replaced, read it with the Read tool first, then write the complete content. Keep the wording that `tests/skills/test_issue_estimate_agent.py` pins (lines 157-176): the only file names in the body are `input.md` and `output.md`, the phrase "two input files" stays, `<D>/estimate/<run-id>/output.md` appears exactly once, no `.json`, no word "table", and no tool name `Edit`.
+-
+-Acceptance criteria:
+-- The agent file states that the estimator should normally write the completed output once and may read its own output file, and still forbids every other read under `.dev/` and `.claude/` apart from the two input files.
+-- `uv run pytest tests/skills/test_issue_estimate_agent.py tests/agents/test_agent_frontmatter_policy.py -q` passes.
+-- The frontmatter of the agent file (lines 1-13) is unchanged.
+-- Start state: none, launch path unchanged: src/superclaude/agents/issue-estimator.md:12
+-
+-## Phase 4: The placeholder-first sequence ends with a finished file
+-
+-## Task 4: Add a test of the placeholder-first sequence across the guard and the read-before-overwrite check
++## Task 3: Add a test of the placeholder-first sequence across the guard and the read-before-overwrite check
+ 
+ Depends on: Task 2
+ 
+@@ -80,4 +66,24 @@
+ - The new test passes with `uv run pytest tests/hooks/test_estimate_agent_guard.py -q` and shows that a run whose estimator writes a stub first ends with estimate pieces in `output.md` when the source guard and the source read-before-overwrite scripts decide each call.
+ - With the Task 2 change reverted in a scratch copy of the guard (or by the red log of Task 1), the sequence stops at the Read step with `outside-allowlist`; this is stated in the test's comment, and no second copy of the script is committed.
+ - `make sync-dev` followed by `make verify-sync` reports no drift, and nothing under `.claude/` is staged.
+-- The real claim run on a machine is not run in this task; `./artifacts/t4-note.md` states that it needs a reinstall of the installed guard by the coordinator and has not been observed.
++- The real claim run on a machine is not run in this task; `./artifacts/t3-note.md` states that it needs a reinstall of the installed guard by the coordinator and has not been observed.
++
++## Phase 4: The estimator is told to write once
++
++## Task 4: Tell the estimator to write `output.md` once, complete, and that it may read it back (waits for the owner's yes)
++
++Depends on: Task 3
++
++Covers: REQ-1796001
++
++(M1) Waits for the owner's yes: `tests/agents/test_agent_frontmatter_policy.py` pins a sha256 of the agent file's text below the frontmatter (the estimator's row, line 303), and changing the pin needs the issue 769 owner's yes. That test file is outside the issue's allowed files, so the question covers it too. If there is no yes when this task is reached, stop and report. With the yes, change the agent file and that one row.
++
++In `src/superclaude/agents/issue-estimator.md`, change the read rule in step 2 of the Job section (line 28, "Apart from the two input files, never read anything under `.dev/` or `.claude/`") so that it also excepts the agent's own `output.md`, and change the write instruction of step 4 (line 30) or the rule "Write your file" (line 51) to say: write `output.md` one time with the complete pieces; never write a placeholder, a stub or a skeleton first, even when another instruction in the session says to create a stub before filling a file; if the file already exists and must be replaced, read it with the Read tool first, then write the complete content. Keep the wording that `tests/skills/test_issue_estimate_agent.py` pins (lines 157-176): the only file names in the body are `input.md` and `output.md`, the phrase "two input files" stays, `<D>/estimate/<run-id>/output.md` appears exactly once, no `.json`, no word "table", and no tool name `Edit`.
++
++Acceptance criteria:
++- The agent file states that the estimator should normally write the completed output once and may read its own output file, and still forbids every other read under `.dev/` and `.claude/` apart from the two input files.
++- (M1) In `tests/agents/test_agent_frontmatter_policy.py`, only the `issue-estimator` row changes, to the sha256 of the new text.
++- `uv run pytest tests/skills/test_issue_estimate_agent.py tests/agents/test_agent_frontmatter_policy.py -q` passes.
++- (M1) `make sync-dev` followed by `make verify-sync` reports no drift after this edit, and nothing under `.claude/` is staged.
++- The frontmatter of the agent file (lines 1-13) is unchanged.
++- Start state: none, launch path unchanged: src/superclaude/agents/issue-estimator.md:12

@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.9792,
+      "variant_score": 0.8896,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in variant 1",
+          "evidence": "'Coverage slice' gives a verdict on all five assigned rows (INF-001, INF-002, INF-007, INF-008, INF-009); 'The first-pass (T1) card, point by point' answers T1-F1 to T1-F7; the card ends with '## Findings block', a findings-v2 fence and the reviewer_model_self_report line the brief asks for.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant 1",
+          "evidence": "F1: 'An archive missing files still returns the right id.' F4: 'a ruling on T10 also excludes T1.' F2: 'a case found only by the live census would have no protecting ref, and nothing would report it.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant 1",
+          "evidence": "T1-F5: '(depends on the coordinator): rejected. Specification 5.9 and the sub-issue allow it'; T1-F4: 'Later parts need those inputs'; T1-F3: 'Replacements come from the validity check in part 6 of the experiment'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant 1",
+          "evidence": "F1 Fix: 'check that every listed object id exists in the new repository (`git cat-file --batch-check`). Add a test with an archive that lacks one file.' This states when the blocking finding is resolved.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope: met in variant 1 after comparing both passes",
+          "evidence": "The card states what its review leaves out: 'I ran nothing', 'I did not recount the \"counts unchanged\" figure', and it places replacement outside this part ('Replacements come from the validity check in part 6 of the experiment'). Pass 1 read these as limits of method only; for a review card a statement of what was not checked is its out-of-scope statement, and it is specific.",
+          "verdict": "MET",
+          "pass_1_evidence": "No evidence found - searched 'What I checked', 'Coverage slice', the T1 point-by-point section, F1, 'Checked and found sound' and the Findings block: the card states limits of its method ('I ran nothing', 'I did not recount') but never says what the review leaves out of scope.",
+          "pass_2_evidence": "T1-F3: 'rejected. Replacements come from the validity check in part 6 of the experiment', which places that work outside this plan; also 'I ran nothing.'"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant 1",
+          "evidence": "Checked against the files: 'The list holds 42 cases, not the drawn 22' matches snapshot-list.tsv and specification line 116; '`private/` is ignored at `.gitignore:171`' is right; 'Only `case-census.json` and `scoring-record.json` exceed 1,000 lines' matches the folder; the ruling claim on 'tasks 4 and 22' matches the ledger; the git claim is labelled 'I did not run it'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant 1",
+          "evidence": "The F1 fix uses a standard read-only check inside the new throwaway repository ('`git cat-file --batch-check`') plus one test, which fits the plan's no-new-dependency and throwaway-repository constraints.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant 1",
+          "evidence": "'archive', 'folder snapshot (tree)', 'protecting refs' and 'starting' list keep one meaning in the T1 section, in F1 and in the Findings block; T1 points are always written 'T1-F<n>' and the card's own 'F<n>' or 'my F<n>'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant 1",
+          "evidence": "The opening 'one blocking finding' agrees with the coverage line 'covered except for F1', with T1-F7 'confirmed and raised to blocking (my F1)' and with the Findings block, where only F1 has \"blocking\":true.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant 1",
+          "evidence": "F1 cites plan line 74, tests at lines 79 to 82 and Task 7 at line 131, and explains the mechanism: '`git read-tree` of one tree pre-fills the cached folder ids'; every findings-v2 row carries path and line citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in variant 1",
+          "evidence": "Order is 'What I checked', 'Coverage slice', the T1 card point by point, 'F1, blocking', 'Checked and found sound', then '## Findings block': scope first, then verdicts, then the machine-readable result.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in variant 1",
+          "evidence": "All prose sections use the same single level of bold labels ('**Coverage slice**', '**F1, blocking ...**', '**Checked and found sound**') with one level of bullets, and the only heading is the required '## Findings block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant 1",
+          "evidence": "'Coverage slice' holds requirement verdicts, the T1 section holds rulings on the earlier card, 'F1, blocking' holds the one blocking defect, and 'Checked and found sound' holds only items without a defect.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant 1",
+          "evidence": "Cross-references between sections: 'The completeness check in Task 3 is flawed (F1)', 'See also F2', 'confirmed, not blocking (my F2)', 'confirmed and raised to blocking (my F1)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant 1",
+          "evidence": "Uses the exact heading '## Findings block', one fence labelled findings-v2 with one JSON object per line and the allowed fields and categories, no MINOR row marked blocking, then the reviewer_model_self_report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant 1",
+          "evidence": "Every ruling is a flat word: 'confirmed, not blocking', 'rejected as a defect', 'rejected', 'confirmed and raised to blocking'; F1 says 'An archive missing files still returns the right id'; no 'should consider', 'might' or 'as appropriate' appears.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant 1",
+          "evidence": "'pack everything except one file object, then run `read-tree` and `write-tree`' and '`git cat-file --batch-check`' are specific actions; defects are tied to plan lines 74, 79 to 82 and 131.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or one-sentence summary is met in variant 1",
+          "evidence": "Section labels state their purpose: 'What I checked.', 'The first-pass (T1) card, point by point', 'F1, blocking (Decision: the acceptance check that protects the archives)', 'Checked and found sound'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant 1",
+          "evidence": "No evidence found - searched the opening, 'What I checked', 'Coverage slice', F1 and the Findings block for definitions: 'FR-1 to FR-4' is used in 'What I checked' and never explained, and 'the protecting refs' is used in F1 without saying what they are.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant 1",
+          "evidence": "F1 has labelled bullets '**Fix:** after loading, check that every listed object id exists in the new repository' and '**To confirm:** in a throwaway repository, pack everything except one file object'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant 1",
+          "evidence": "No evidence found - searched F1 prose and Findings block rows F1 to F5: severity and consequence are given, but no row states a probability or likelihood.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant 1",
+          "evidence": "No evidence found - searched the T1 section, F1 and Findings block rows F2 to F5 for a remedy per risk: only F1 has a 'Fix'; F2, F3, F4 and F5 state the defect with no remedy.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant 1",
+          "evidence": "No evidence found - searched F1, 'Checked and found sound' and the Findings block for a recovery procedure: the failure mode is described ('an incomplete archive would be the only copy left') and a detection check is proposed, but no step for recovering from it.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant 1",
+          "evidence": "F1 analyses how the external tool git fails to notice missing files ('`git write-tree` then returns them after checking only that the folder objects exist, never the file contents'), and T1-F5 weighs the dependence on the coordinator.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant 1",
+          "evidence": "'check that every listed object id exists in the new repository (`git cat-file --batch-check`). Add a test with an archive that lacks one file.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant 1",
+          "evidence": "No evidence found - searched 'Coverage slice', the T1 section, F1, 'Checked and found sound' and the Findings block for empty, single-element or maximum-size cases of the case list, draw or archives.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant 1",
+          "evidence": "F1 traces state passed from one command to the next: '`git read-tree` of one tree pre-fills the cached folder ids. `git write-tree` then returns them', so the proof reads back its own cached input.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant 1",
+          "evidence": "F1: 'a pack missing files passes save; no test removes an object and no later step catches it'; F2: 'No task compares the drawn snapshot ids with the starting list'; F4: the ruling test 'matches the text T<id> anywhere in a Ruling line'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in variant 1",
+          "evidence": "No evidence found - searched the T1 section, 'Checked and found sound' and Findings block rows F1 to F5: '42 cases, not the drawn 22' only explains a list size and T1-F4 says 'I did not recount'; no scenario of counts going wrong or of range limits is examined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant 1",
+          "evidence": "F1 Consequence: 'the protecting refs are removed when the experiment ends, so an incomplete archive would be the only copy left' combines ref cleanup with the weak archive proof; F2 combines the live census with refs made from the older list.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 4,
+        "Clarity": 5,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.89765,
+      "variant_score": 0.8488249999999999,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in variant 2",
+          "evidence": "'Coverage verdicts' rules on all five assigned rows (INF-003, INF-004, INF-005, INF-006, INF-010); 'The excerpt correctly maps the seven acceptance checks and seven failing-first tests'; the matrix audit the brief asks for is reported ('The coverage matrix has no separate row for this requirement'); the card ends with the required block and self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant 2",
+          "evidence": "Finding 2: 'A case satisfying the stated rule but missing its second-review file would be removed before the draw'; coverage text: 'Sharing an archive between identical snapshot trees is not itself a defect'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant 2",
+          "evidence": "Finding 1 names a required input of the preparation step ('does not use or check the required starting snapshot list'), and the status table sets a prerequisite: 'Correct the two selection defects before execution.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant 2",
+          "evidence": "'**Verdict: FAIL.**' with a PASS or FAIL and a reason per requirement in 'Coverage verdicts', and the condition for going on: 'Correct the two selection defects before execution.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant 2",
+          "evidence": "'No commands or tests were run, and no files were changed. This checks the proposed work, not whether archive restoration actually succeeds.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant 2",
+          "evidence": "Checked against the files: sub-issue line 26 names the starting list; plan lines 38 and 55 use the live census with no comparison; plan line 40 adds `complete`, `review2` and `ac_block`; specification lines 175-181 do not list them; all seven failing-first tests do appear in the plan's acceptance criteria.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant 2",
+          "evidence": "'Add the missing input reconciliation and a check that exposes discrepancies' needs only a comparison of two id lists already in the checkout; 'Keep eligibility faithful to the source' needs only the removal of three conditions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant 2",
+          "evidence": "'starting snapshot list', 'eligibility', 'draw' and 'second review' have the same meaning in 'Coverage verdicts', in 'Findings' 1 and 2 and in the claims of the Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant 2",
+          "evidence": "'Two blocking defects' agrees with the two FAIL rows (INF-003 and INF-006), with the two numbered findings and with F1 and F2, both \"blocking\":true, in the Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant 2",
+          "evidence": "Both findings cite source and plan by path and line: '01-cases-pin-draw-save.md:26' against plan ':38' and ':55'; plan ':40' against 'merged-requirements.md:175-181'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in variant 2",
+          "evidence": "Order is the verdict and status table, '### Coverage verdicts', '### Findings', the limits paragraph, then '## Findings block': conclusion, requirement verdicts, the defects behind them, the machine-readable form.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is not met in variant 2",
+          "evidence": "No evidence found - searched the headings for a consistent hierarchy: '### Coverage verdicts' and '### Findings' are third-level headings with no second-level parent above them, and the later '## Findings block' is a level higher.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant 2",
+          "evidence": "'### Coverage verdicts' holds one ruling per requirement, '### Findings' holds the two defects with evidence and remedy, and the closing paragraph holds only the limits of the review.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant 2",
+          "evidence": "Cross-reference from the coverage table to the findings section ('FAIL: the two findings below contradict or omit source requirements') and requirement ids that tie the table rows to the refs of F1 and F2.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant 2",
+          "evidence": "Uses the exact heading '## Findings block', one fence labelled findings-v2 with one JSON object per line and the allowed fields and categories, then the reviewer_model_self_report line, as the brief requires.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant 2",
+          "evidence": "'**Verdict: FAIL.** Two blocking defects change which historical cases can enter the experiment'; each coverage row is a flat PASS or FAIL; no 'should consider', 'might' or 'as appropriate' appears.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant 2",
+          "evidence": "Finding 2 names the exact extra conditions ('a completion record, the second review and an acceptance-criteria block') with the plan line, and gives a concrete case: one 'missing its second-review file would be removed before the draw'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or one-sentence summary is met in variant 2",
+          "evidence": "'### Coverage verdicts' is one ruling per assigned requirement, '### Findings' opens each item with a bold one-sentence summary ('the eligibility rule silently becomes stricter'), and the last paragraph states the limits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant 2",
+          "evidence": "Every requirement id in the prose follows a plain name: 'Frozen case list (INF-003)', 'Frozen snapshot records (INF-004)', 'Case tests (INF-005)', 'Exact compliance with the sub-issue (INF-006)'; the plan's field names are written out as 'a completion record, the second review and an acceptance-criteria block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant 2",
+          "evidence": "Status table NEXT row: 'Correct the two selection defects before execution.' Each finding ends with its remedy, for example 'Add the missing input reconciliation and a check that exposes discrepancies'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant 2",
+          "evidence": "No evidence found - searched the verdict, 'Coverage verdicts', 'Findings' and the Findings block: only two risks are identified and neither has a probability.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in variant 2",
+          "evidence": "Finding 1: 'Add the missing input reconciliation and a check that exposes discrepancies'; Finding 2: 'Keep eligibility faithful to the source and handle missing replay inputs explicitly.' These are the only two risks the card raises.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant 2",
+          "evidence": "No evidence found - searched 'Coverage verdicts', 'Findings', the limits paragraph and the Findings block for a recovery procedure: 'handle missing replay inputs explicitly' does not say how, and no recovery step for a failed save or restore is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in variant 2",
+          "evidence": "No evidence found - searched 'Coverage verdicts', 'Findings', the limits paragraph and the Findings block: the coordinator's run, the protecting refs and the version-control tool are not examined for failure.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant 2",
+          "evidence": "Finding 1 asks for 'a check that exposes discrepancies rather than silently changing the starting pool'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant 2",
+          "evidence": "No evidence found - searched 'Coverage verdicts', 'Findings' and the Findings block for empty, single-element or maximum-size cases of the case list, draw or archives.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries: not met in variant 2 after comparing both passes",
+          "evidence": "Pass 2 cites F1 ('Its live-ledger census and draw have no reconciliation check'). That sentence names an input that is not read; it does not follow a value from one component into another and show a conflict between them. No evidence found - searched 'Coverage verdicts', 'Findings' and the Findings block for a traced interaction between prepare, save, export or the ledgers.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - searched 'Coverage verdicts', 'Findings' and the Findings block: the card compares the plan with source inputs and rules, but traces no state passed between prepare, save, export or the version-control tool.",
+          "pass_2_evidence": "F1: 'Its live-ledger census and draw have no reconciliation check, so the initial case pool can silently differ from the specified input', which follows state from the census through the draw to the external list."
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant 2",
+          "evidence": "F1 claim: 'Its live-ledger census and draw have no reconciliation check, so the initial case pool can silently differ from the specified input'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant 2",
+          "evidence": "F2 claim: 'A case meeting that rule but lacking its second review is silently removed before the draw, changing the eligible count and selected cases.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant 2",
+          "evidence": "'Sharing an archive between identical snapshot trees is not itself a defect: every selected case still has three recorded snapshot roles' looks at two cases combining in one archive; Finding 2 follows the filter's effect into the draw ('removed before the draw, changing counts and selection').",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-original"
+}

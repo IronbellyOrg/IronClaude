@@ -1,0 +1,18 @@
+6c6
+< slug: TASK-WF-plan01SafeSkillR-20261225-065637
+---
+> slug: TASK-WF-plan01SafeSkillR-20261225-070211
+27a28
+> - For whoever opens the pull request (M3): paste the failing lines of `./artifacts/t1-failing.log` into it, and close sub-issue 1799 with those lines, the passing run (`./artifacts/t4-passing.log`) and the by-hand results (`./artifacts/t2-by-hand.log`, `./artifacts/t3-by-hand.log`).
+35c36
+< Every test builds its own folders under pytest's `tmp_path`, sets `HOME` and `CLAUDE_CONFIG_DIR` to a folder under `tmp_path` with `monkeypatch.setenv` before it imports or calls the code under test, and always passes `target_path` (or `--target`) under `tmp_path`. A helper takes a snapshot of every file under the temporary home (relative path, link target or bytes) so "unchanged" is one comparison.
+---
+> Every test builds its own folders under pytest's `tmp_path`, sets `HOME` and `CLAUDE_CONFIG_DIR` to a folder under `tmp_path` with `monkeypatch.setenv` before it imports or calls the code under test, and always passes `target_path` (or `--target`) inside that temporary home. A helper takes a snapshot of every file under the temporary home (relative path, link target or bytes) so "unchanged" is one comparison; files are put in the home before the first snapshot, and the copy, swap and put-back tests call with `force=True` on an installed old skill (M1).
+44c45
+< - `test_interrupted_swap_keeps_the_old_skill` (B3): parametrized over the first rename (its stand-in does the real rename, then raises `KeyboardInterrupt`) and the second rename (raises `KeyboardInterrupt`); calls with `force=True` inside `pytest.raises(KeyboardInterrupt)` and asserts the old skill is at its place with its old bytes.
+---
+> - `test_interrupted_swap_keeps_the_old_skill` (B3): parametrized over the first rename (its stand-in does the real rename, then raises `KeyboardInterrupt`) and the second rename (raises `KeyboardInterrupt`); calls with `force=True` inside `pytest.raises(KeyboardInterrupt)` and asserts the old skill is at its place with its old bytes. A third case (the second rename raises `KeyboardInterrupt` and the put-back rename raises `OSError`) asserts instead that the old copy is still at `<temp>/old` and that standard error holds that path (R1:F1).
+92c93
+< - Delete the temporary folder when both renames succeeded with no exception, or when `<temp>/old` does not exist. Otherwise keep it and give `The previous copy is at <temp>/old`: at the end of the failure result for an ordinary error, on standard error before an interrupt is raised again. (B3)
+---
+> - Delete the temporary folder when both renames succeeded with no exception, or when `<temp>/old` does not exist. Otherwise keep it and give `The previous copy is at <temp>/old`: at the end of the failure result for an ordinary error, on standard error before an interrupt is raised again. (B3) Every delete of the temporary folder uses `ignore_errors=True`, so a failed delete never raises or changes the result (M2).

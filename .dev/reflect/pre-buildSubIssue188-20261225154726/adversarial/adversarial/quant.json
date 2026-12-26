@@ -1,0 +1,22 @@
+{
+ "variant-1-original": {
+  "RC": 1.0, "IC": 0.963, "SR": 0.923, "DC": 1.0, "SC": 1.0,
+  "notes": {
+   "RC": "14 of 14 brief items answered, by reading: 5 coverage rows, 7 first-pass points, the findings block, the self-report line.",
+   "IC": "1 inconsistency in about 27 checkable claims: the prose names F1 as the only flaw of INF-001 while F3 in the block is also filed against INF-001.",
+   "SR": "About 24 statements carry a line number, count, path or command; about 2 are loose ('can pass', 'sample third-attempt briefs').",
+   "DC": "4 of 4 internal references resolve (F1, F2 named in the prose are defined in the block).",
+   "SC": "6 sections (what I checked, coverage slice, first-pass points, F1, checked and found sound, findings block) of a maximum 6."
+  }
+ },
+ "variant-2-original": {
+  "RC": 1.0, "IC": 0.929, "SR": 0.769, "DC": 1.0, "SC": 0.667,
+  "notes": {
+   "RC": "9 of 9 brief items answered, by reading: 5 coverage rows, the mapping of the checks, the mapping of the tests, the findings block, the self-report line.",
+   "IC": "1 inconsistency in about 14 checkable claims: F1 says the coverage matrix has no row for the starting list, yet files the defect under the row INF-003.",
+   "SR": "About 10 statements carry a path with a line or a count; about 3 are loose ('silently' twice, 'handle missing replay inputs explicitly').",
+   "DC": "1 of 1 internal reference resolves ('the two findings below').",
+   "SC": "4 sections (verdict, coverage verdicts, findings, findings block) of a maximum 6."
+  }
+ }
+}

@@ -1,0 +1,58 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index c63224a64..d19969add 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -1972,8 +1972,21 @@ def check_counts(raw, out):
+ 
+ 
+ def _labels(out):
+-    """``{issue: line}`` of labels.jsonl; no file gives no line."""
+-    return {line.get("issue"): line for line in _read_jsonl(Path(out) / LABELS_FILE)}
++    """``{issue: line}`` of labels.jsonl; no file gives no line.
++
++    Two lines for one claim are an error: every line must be checked, and a
++    later line must not hide an earlier one.
++    """
++    labels, twice = {}, set()
++    for line in _read_jsonl(Path(out) / LABELS_FILE):
++        if line.get("issue") in labels:
++            twice.add(line.get("issue"))
++        labels[line.get("issue")] = line
++    if twice:
++        raise CollectError(
++            "labels.jsonl holds more than one line for: " + _numbers(sorted(twice, key=str))
++        )
++    return labels
+ 
+ 
+ def _said(value):
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 99d1bcb2e..7d036b3ee 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -3151,3 +3151,25 @@ def test_t9_some_cases_are_never_drawn_and_a_shortfall_is_printed(tmp_path, caps
+         "scored cases: 45", "shortfall: 15 below 60", "wasted cases in the scored set: 30",
+     ]
+     assert sorted(C().seeded_order(cases, 1673)) == list(range(1, 51))
++
++
++def test_t9_two_lines_for_one_claim_stop_the_draw_and_the_label_check(tmp_path, capsys):
++    cases = [made_case(1), made_case(2, presumed_good=True)]
++    # a wasted line without its confirmation, then a good line for the same claim
++    labels = [
++        made_label(1),
++        made_label(2, "wasted:covered", wasted_confirmed_by=None),
++        made_label(2),
++    ]
++    # both lines carry the marks of an earlier draw
++    marked = [dict(case, scored=True, draw_order=1) for case in cases]
++    out = made_set(tmp_path, marked, labels)
++    assert draw(out) == 1
++    assert "more than one line for: 2" in capsys.readouterr().err
++    assert drawn(out) == {}
++    assert command("check-labels", out, extra=["--all-claims"]) == 1
++    assert "more than one line for: 2" in capsys.readouterr().err
++    # with one line for each claim the draw runs
++    write_lines(out / "labels.jsonl", [made_label(1), made_label(2)])
++    assert draw(out) == 0
++    assert sorted(drawn(out)) == [1, 2]

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261225-233905
+plan_path: ./TASK-WF-remediationSourc-20261225-233905.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/test-nine-tests-in-tests-unit-20261225220829/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (re-review 3 of 4, verdict PASS; scope: changed lines plus prior blockers)"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1903/.dev/tasks/to-do/TASK-WF-remediationSourc-20261225-233905/artifacts/re-review-1/re-review.md
+unresolved: []
+supersedes: TASK-WF-remediationSourc-20261225-231821
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 1}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: e6c33c71f28a7ab26d7458eb853f12a4da0074284793b46e2df9f15e1d860d11

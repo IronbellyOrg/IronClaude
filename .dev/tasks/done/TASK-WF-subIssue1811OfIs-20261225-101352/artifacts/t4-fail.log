@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 39 items / 34 deselected / 5 selected
+
+tests/swarm/test_tmux_detached.py FFF..                                  [100%]
+
+=================================== FAILURES ===================================
+_______________ test_detached_parent_refuses_a_too_small_target ________________
+tests/swarm/test_tmux_detached.py:692: in test_detached_parent_refuses_a_too_small_target
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-0652c2118cf5 session=swarm-completion-0652c2118cf5 mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+____________ test_detached_parent_refuses_a_job_the_schema_refuses _____________
+tests/swarm/test_tmux_detached.py:700: in test_detached_parent_refuses_a_job_the_schema_refuses
+    _refused_before_launch(tmp_path, monkeypatch, change)
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-443b41354adf session=swarm-completion-443b41354adf mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+_______________ test_detached_parent_refuses_an_empty_model_list _______________
+tests/swarm/test_tmux_detached.py:708: in test_detached_parent_refuses_an_empty_model_list
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-e6dbb9b98d7a session=swarm-completion-e6dbb9b98d7a mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_too_small_target
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_job_the_schema_refuses
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_an_empty_model_list
+============ 3 failed, 2 passed, 34 deselected, 1 warning in 0.80s =============
+rc=1
+note: test_detached_parent_check_does_not_write_into_the_staged_job and test_detached_staged_job_never_holds_the_server_key already pass before the change (allowed by the task).

@@ -1,0 +1,34 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_______________________ test_census_reads_third_attempts _______________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:63: in test_census_reads_third_attempts
+    assert cases.census(repo) == [
+           ^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'census'
+_________________ test_census_ruling_is_for_the_whole_task_id __________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:78: in test_census_ruling_is_for_the_whole_task_id
+    assert {r["task"]: r["ruling"] for r in cases.census(repo)} == {"1": False, "10": True}
+                                            ^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'census'
+__________________ test_eligible_applies_the_four_conditions ___________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:86: in test_eligible_applies_the_four_conditions
+    assert cases.eligible(keep + drop) == keep
+           ^^^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'eligible'
+___________________ test_draw_caps_per_package_and_is_seeded ___________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:91: in test_draw_caps_per_package_and_is_seeded
+    one = cases.draw(rows, "seed-a")
+          ^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'draw'
+________________________ test_draw_needs_fourteen_cases ________________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:103: in test_draw_needs_fourteen_cases
+    cases.draw(rows, "seed-a")
+    ^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'draw'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_census_reads_third_attempts
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_census_ruling_is_for_the_whole_task_id
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_eligible_applies_the_four_conditions
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_draw_caps_per_package_and_is_seeded
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_draw_needs_fourteen_cases
+5 failed in 0.35s

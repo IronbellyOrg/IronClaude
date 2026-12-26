@@ -1,0 +1,37 @@
+input_tree_sha256: 30ac647318d6904de3be1ea9f06c974cd49d162adc0ab6959109c282c070825f
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md
+    sha256: 63c2bda71a14261159547d0f5e5ad5f04660c31edf812e6f00f1cb817acd5793
+  - path: .dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/artifacts/codegraph-grounding.md
+    sha256: f691321a30c5162bc39385beb3bc211cf64b1b1aedf71efdf526d0a99d269f69
+  - path: .dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md
+    sha256: 26928de5a9b45cf73ad81d0a4cb571e2477d5449e3e3dc071e27b6f5dfdbd3d1
+  - path: CHANGELOG.md
+    sha256: bfb014a43d14a500c19533eab275b205e9594f5eb1a323c67db3749571aafee3
+  - path: pyproject.toml
+    sha256: d89e398413abdaf41459db2d1600490f97508b479dd52ab54a9a73dc4c168781
+  - path: src/superclaude/cli/coord_standing/branch.py
+    sha256: 347d6d4bd63650d532c50ebbc01cf6b3d349c57aa3034955d7382f5aeded5f76
+  - path: src/superclaude/cli/doctor.py
+    sha256: aa74182cd80a197f1f6dbeb7d3668708bd45c18f23823bbcf322003964fe8a4c
+  - path: src/superclaude/cli/install_commands.py
+    sha256: 1aa79f7d1e21df6de8031bc1d557d42e32407560578e42ab912b9744c9b94bfc
+  - path: src/superclaude/cli/install_skills.py
+    sha256: b4aaade1628f0c24e7d88f5091b51e1119ada45b1e478ea4a7df57cbf172119a
+  - path: src/superclaude/cli/main.py
+    sha256: 8e55459bd4706b1169bb675a483ce2ee475498d96fd86b0fa774eaac525a47fd
+  - path: src/superclaude/cli/review/decide/eval/decide_arm.py
+    sha256: 38ed72650b8d16f6f9315cf14295916b5b1b29a35a39fc01c79ffe510cb3a025
+  - path: src/superclaude/cli/review/handoff/engine.py
+    sha256: 39b049cafe8a7cc553728c2340b9be294aa3b5dd44d105221c2e197abc4fff7e
+  - path: src/superclaude/cli/swarm/commands.py
+    sha256: 154d3297d015f2a978e4b690b6148d7684e0d8a83a5c5aa5b1747f77f51e7559
+  - path: tests/cli/test_install_failures.py
+    sha256: 61a5562043b161035e8c884ff6fa14116181bdaa585fadc8e6e9e9e66aed137e
+  - path: tests/cli/test_update_command.py
+    sha256: 70cc7173f8323170955df4fb41d662166c6d869c6bdf6a3935c374ee4e78bcfe
+  - path: tests/unit/test_cli_doctor.py
+    sha256: 917fb9f4566c68848da166f92c849f51acadefff91bfc69292786fc8d37d2b3e
+  - path: tests/unit/test_cli_install.py
+    sha256: 4fa2c2acd0e449ba2a38a194fb7299a812e42036663e3510b9cc12838a339df7
+file_count: 17

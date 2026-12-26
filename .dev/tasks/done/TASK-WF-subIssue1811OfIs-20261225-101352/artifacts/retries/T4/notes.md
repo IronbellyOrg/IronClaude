@@ -1,0 +1,2 @@
+9fff9d831de093e3020e6eda209a909fe19cbeca
+A1 r1-1 F1.1 note ./artifacts/t4-pass.log:9 ac=T4.AC2 chk=n,n,n,n The 2 skipped tests are the two older tests at tests/swarm/test_tmux_detached.py lines 117 and 130, which skip when tmux is present, not when it is missing; both are tmux-conditional, untouched by this task, and no test failed. Wording mismatch with "skipped for a missing tmux" only. first=A1 origin=new

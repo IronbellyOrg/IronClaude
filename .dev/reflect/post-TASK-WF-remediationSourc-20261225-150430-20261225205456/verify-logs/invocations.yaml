@@ -1,0 +1,24 @@
+- cmd: "timeout 600 env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE uv run pytest -q tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py"
+  exit_code: 0
+  duration_ms: 274760
+  stdout_path: verify-logs/pytest-four-files.stdout
+  stderr_path: null
+  blocked_reason: null
+  deviation_class: none
+  result: "5271 passed, 1 warning in 274.76s"
+- cmd: "timeout 120 env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE uv run ruff check src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py"
+  exit_code: 0
+  duration_ms: 73
+  stdout_path: verify-logs/ruff.stdout
+  stderr_path: verify-logs/ruff.stderr
+  blocked_reason: null
+  deviation_class: none
+  result: "All checks passed!"
+- cmd: "timeout 300 env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE make verify-sync"
+  exit_code: 0
+  duration_ms: 1921
+  stdout_path: verify-logs/verify-sync.stdout
+  stderr_path: verify-logs/verify-sync.stderr
+  blocked_reason: null
+  deviation_class: none
+  result: "All components in sync."

@@ -1,0 +1,36 @@
+{
+  "variant-1-original": [
+    {
+      "id": "RISK-3",
+      "pass_1": {
+        "id": "RISK-3",
+        "claim": "Addresses failure modes and recovery procedures is not met in variant-1-original",
+        "evidence": "Searched F1 to F7 and the closing note. Failure modes are described (lines 16, 23, 30), but apart from dropping one edit (line 23) no recovery procedure is given.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "RISK-3",
+        "claim": "Addresses failure modes and recovery procedures is met in variant-1-original",
+        "evidence": "variant-1-original.md line 17: 'plan line 22 tells the builder to stop in this situation'; line 21: the failure 'would show up only in the final full test run'; line 22 gives the way out: drop the edit.",
+        "verdict": "MET"
+      }
+    }
+  ],
+  "variant-2-original": [
+    {
+      "id": "CORR-3",
+      "pass_1": {
+        "id": "CORR-3",
+        "claim": "Terminology used consistently and accurately throughout is not met in variant-2-original",
+        "evidence": "variant-2-original.md line 17 grades finding 3 'Medium, non-blocking', while line 27 labels the same finding severity 'MAJOR', the same label as the two blocking findings (lines 25-26).",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "CORR-3",
+        "claim": "Terminology used consistently and accurately throughout is met in variant-2-original",
+        "evidence": "variant-2-original.md lines 13, 15, 17 and 25-27: 'Blocking (Decision)' pairs with blocking true and 'Medium, non-blocking' pairs with blocking false; MAJOR is the block's severity label and the grade is stated in each claim text.",
+        "verdict": "MET"
+      }
+    }
+  ]
+}

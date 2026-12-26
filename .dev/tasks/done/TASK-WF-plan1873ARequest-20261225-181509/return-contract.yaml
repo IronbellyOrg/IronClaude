@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan1873ARequest-20261225-181509
+plan_path: ./TASK-WF-plan1873ARequest-20261225-181509.md
+source_path: ./source.md
+source_origin: .dev/issues/1671/worker-spec/1873a-request-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "partial: full review FAIL (4 blocking), repaired; re-review 4 of 4 scoped PASS (changed lines + prior blockers); final review after the Medium pass PASS"
+reflect_report_path: .dev/reflect/rereview-plan1873ARequest-20261225180620/review-final.md
+unresolved:
+  - "Medium follow-up candidates of the final review, recorded and not repaired: H1 (no test refuses blocked false on a failed row), H2 (the newly stated field types have no test), H3 (missing keys that may be null are only partly tested), H4 (invalid_attempt_tokens as one integer or null may be too coarse for the later result report)."
+  - "Medium finding M10 of the full review (.dev/reflect/pre-plan1873ARequest-20261225172700/REPORT.md: an empty calls list is allowed in any state, and no test says an empty findings list is accepted) was left out of the Medium pass: the id reader merged it with M8 because both cite the same plan line first."
+  - "Notes, never repaired: M11, M12, M13 of the full review and F4 of review 3."
+  - "artifacts/carried-repairs.md and artifacts/codegraph-grounding.md were written again by hand in this package, because the placement step copies only the plan and source.md."
+supersedes: TASK-WF-plan1873ARequest-20261225-181219
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 1bf7eee59f2582ef207371276d55826130c0a29dcfe83ae2aef6284374306c59

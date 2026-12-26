@@ -1,0 +1,5 @@
+sha256 pairs, source then copy:
+12da6dd68dd59942bccf9b97c5678de2f6f0324d784888185eb4e0613bf4017c  .dev/brainstorms/20261225-134601-exp-find-then-disprove/merged-requirements.md
+12da6dd68dd59942bccf9b97c5678de2f6f0324d784888185eb4e0613bf4017c  .dev/eval-workspaces/exp-find-then-disprove/SPEC.md
+995c321a7270fbb9a921b3527be0dee831c9cdcb52017ad5658d1ec33388b0e8  .dev/brainstorms/20261225-134601-exp-find-then-disprove/design-spec.md
+995c321a7270fbb9a921b3527be0dee831c9cdcb52017ad5658d1ec33388b0e8  .dev/eval-workspaces/exp-find-then-disprove/DESIGN.md

@@ -1,0 +1,36 @@
+$$ mktemp -d
+$ T=/tmp/tmp.poZSrueKDE
+$ mkdir -p /tmp/tmp.poZSrueKDE/.claude/skills /tmp/tmp.poZSrueKDE/.claude/hooks
+$ echo '{"keep": 1}'
+$ echo mine
+$ chmod 600 /tmp/tmp.poZSrueKDE/.claude/settings.json
+$ HOME=/tmp/tmp.poZSrueKDE
+$ CLAUDE_CONFIG_DIR=/tmp/tmp.poZSrueKDE/.claude
+$ uv run python -c '
+from pathlib import Path
+from superclaude.cli.install_hooks import install_hooks
+from superclaude.cli.install_user_setup import install_rules, apply_settings_defaults
+home = Path('\''/tmp/tmp.poZSrueKDE'\'')
+for result in (install_hooks(home / '\''.claude/settings.json'\''), install_rules(home), apply_settings_defaults(home)):
+    print(result[0], result[1].splitlines()[-1])'
+True    - auggie-projects.txt
+True 💾 Backup: /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-2
+True 💾 Backup: /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-3
+$ stat -c %a /tmp/tmp.poZSrueKDE/.claude/settings.json
+600
+$ ls /tmp/tmp.poZSrueKDE/.claude
+$ grep bak
+settings.json.bak.20261225T160346Z
+settings.json.bak.20261225T160346Z-2
+settings.json.bak.20261225T160346Z-3
+$$ ls /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-2 /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-3
+$$ head -1
+$ cat /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z
+{"keep": 1}
+$ stat -c '%a %n' /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-2 /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-3
+600 /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z
+600 /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-2
+600 /tmp/tmp.poZSrueKDE/.claude/settings.json.bak.20261225T160346Z-3
+$ cat /tmp/tmp.poZSrueKDE/.claude/hooks/mine.sh
+mine
+$ rm -rf /tmp/tmp.poZSrueKDE

@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan02SafeSettin-20261225-140426
++slug: TASK-WF-plan02SafeSettin-20261225-150542
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -73,7 +73,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/cli/install_hooks.py`, delete `_backup_path` (`:535-538`) and put in its place one private function, whose name does not contain `_backup_path`, that makes a private copy of a settings file at a given backup path: it creates the backup with `touch(mode=0o600, exist_ok=False)`, then runs `shutil.copy2`, and when the copy raises anything it deletes the file it created (and only that file) and raises the error again. It deletes nothing when the `touch` itself fails, so a name that is already taken, also by a dangling link, is left as it is.
++In `src/superclaude/cli/install_hooks.py`, delete `_backup_path` (`:535-538`) and put in its place one private function, whose name does not contain `_backup_path` (nor does any other new name in `src/` or `tests/`; B1), that makes a private copy of a settings file at a given backup path: it creates the backup with `touch(mode=0o600, exist_ok=False)`, then runs `shutil.copy2`, and when the copy raises anything it deletes the file it created (and only that file) and raises the error again. It deletes nothing when the `touch` itself fails, so a name that is already taken, also by a dangling link, is left as it is.
+ 
+ - Hook step (`_merge_settings`, `:342-352`): the name comes from `_backup_target` of `src/superclaude/cli/install_keep.py:32`, and the private copy is made inside the existing `try`, so every failure is reported with today's message `Could not back up existing settings.json to <path>: <error>`, no backup path is returned and the settings file is not written. The copy still happens before the content is read (`:354`), so a malformed file is backed up privately too.
+ - User setup (`_write_settings`, `src/superclaude/cli/install_user_setup.py:160-169`): same name rule and same private copy; the import at `:37` no longer names `_backup_path`. An `OSError` from `_write_settings` is turned into a result by each of its three callers in that caller's own convention: `install_rules` (`:196`) and `apply_settings_defaults` (`:276`) return `False` with a message that names the settings file and the error; `configure_playwright_browser` (`:634`), which reports every problem as a warning and never fails the install, returns its warning form with the same facts.
+@@ -85,7 +85,7 @@
+ 
+ Acceptance criteria:
+ - These tests in `tests/cli/test_settings_write_safety.py` pass: `test_two_writes_in_one_second_keep_both_backups`, `test_three_writes_in_one_second_number_the_backups`, `test_occupied_backup_name_is_reported`, `test_rules_step_prints_its_settings_backup`, and the hook-step and defaults-step cases of `test_backup_is_private_during_the_copy` and `test_failed_backup_copy_leaves_no_partial_backup`.
+-- `grep -rn "_backup_path" src/ tests/` prints nothing.
++- `grep -rnI "_backup_path" src/ tests/` prints nothing. This is the source's check 3 with `-I` added, which skips compiled files: the source's command also reports stale compiled files under `__pycache__` (B1).
+ - `uv run pytest tests/cli/test_install_hooks.py tests/cli/test_install_user_setup.py tests/cli/test_install_keep.py tests/cli/test_update_command.py -q` passes.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/main.py:230
+ 
+@@ -162,11 +162,11 @@
+ 
+ Update the module comment of `src/superclaude/cli/install_keep.py` (`:8-9`): hook scripts are overwritten with no copy, except a hook script that is a link, whose differing file is saved first.
+ 
+-Then run the source's acceptance checks.
++Then run the source's acceptance checks as restated in the acceptance criteria below (B1).
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/cli/test_settings_write_safety.py tests/cli/test_install_hooks.py tests/cli/test_install_user_setup.py tests/cli/test_install_keep.py -q` passes in full (acceptance check 2 of the source), including `test_linked_hook_script_is_saved_then_updated` and `test_dangling_hook_script_link_is_reported_as_failed`. The output is saved in `./artifacts/t6-passing.log`.
+-- `grep -rn "_backup_path" src/ tests/` prints nothing (acceptance check 3).
++- `grep -rnI "_backup_path" src/ tests/` prints nothing (acceptance check 3, with `-I` as in Task 2; B1).
+ - By-hand check with the throwaway home of the source's "Acceptance checks" section (acceptance check 1): after `chmod 600` on the settings file under `$T`, the three steps `install_hooks`, `install_rules` and `apply_settings_defaults` run with `HOME="$T"` and explicit paths under `$T`; `stat -c %a` prints `600` and the earliest backup's content is `{"keep": 1}`. The commands and their output are saved in `./artifacts/t6-by-hand.log`.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/main.py:230
+ 

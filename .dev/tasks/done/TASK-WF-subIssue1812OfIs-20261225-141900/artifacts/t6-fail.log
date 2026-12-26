@@ -1,0 +1,82 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q -rA tests/swarm/test_openai_compat.py tests/swarm/test_model_pool_guard.py tests/swarm/test_resume_context.py -k read_env_for_pool_uses or names_the_job_list or without_the_keyword or factory_binds_the_job or factory_drops or factory_refuses_fewer or factory_strips or only_placeholder or placeholder_and_blank or keeps_the_environment_model_pool or refuses_a_practice_record
+FF.FFFF..FFF                                                             [100%]
+=================================== FAILURES ===================================
+__________ test_read_env_for_pool_uses_the_given_model_names_in_order __________
+tests/swarm/test_openai_compat.py:869: in test_read_env_for_pool_uses_the_given_model_names_in_order
+    config = _read_pool(pool_models=["b-model", " a-model ", ""])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_openai_compat.py:858: in _read_pool
+    return read_env_for_pool(
+E   TypeError: read_env_for_pool() got an unexpected keyword argument 'pool_models'
+_______ test_read_env_for_pool_names_the_job_list_when_no_name_is_usable _______
+tests/swarm/test_openai_compat.py:877: in test_read_env_for_pool_names_the_job_list_when_no_name_is_usable
+    _read_pool(pool_models=["glm-x"])
+tests/swarm/test_openai_compat.py:858: in _read_pool
+    return read_env_for_pool(
+E   TypeError: read_env_for_pool() got an unexpected keyword argument 'pool_models'
+_______________ test_factory_binds_the_job_model_names_in_order ________________
+tests/swarm/test_model_pool_guard.py:173: in test_factory_binds_the_job_model_names_in_order
+    assert bound == ["real-b", "real-a"]
+E   AssertionError: assert ['model-a', 'model-b'] == ['real-b', 'real-a']
+E     
+E     At index 0 diff: 'model-a' != 'real-b'
+E     Use -v to get more diff
+_______________ test_factory_drops_placeholder_and_skipped_names _______________
+tests/swarm/test_model_pool_guard.py:179: in test_factory_drops_placeholder_and_skipped_names
+    assert bound == ["real-a", "real-a", "real-a"]
+E   AssertionError: assert ['model-a', '...b', 'model-a'] == ['real-a', 'real-a', 'real-a']
+E     
+E     At index 0 diff: 'model-a' != 'real-a'
+E     Use -v to get more diff
+______________ test_factory_refuses_fewer_job_names_than_workers _______________
+tests/swarm/test_model_pool_guard.py:183: in test_factory_refuses_fewer_job_names_than_workers
+    with pytest.raises(ModelPoolTooSmallError) as excinfo:
+E   Failed: DID NOT RAISE ModelPoolTooSmallError
+____________ test_factory_strips_a_name_before_the_placeholder_test ____________
+tests/swarm/test_model_pool_guard.py:190: in test_factory_strips_a_name_before_the_placeholder_test
+    assert bound == ["real-a", "real-a"]
+E   AssertionError: assert ['model-a', 'model-b'] == ['real-a', 'real-a']
+E     
+E     At index 0 diff: 'model-a' != 'real-a'
+E     Use -v to get more diff
+_ test_resume_of_an_old_record_keeps_the_environment_model_pool[proxy-record] __
+tests/swarm/test_resume_context.py:1639: in test_resume_of_an_old_record_keeps_the_environment_model_pool
+    assert not calls[0].get("models")
+E   AssertionError: assert not ['real-a', 'real-b', 'real-c']
+E    +  where ['real-a', 'real-b', 'real-c'] = <built-in method get of dict object at 0x7f7923d25a80>('models')
+E    +    where <built-in method get of dict object at 0x7f7923d25a80> = {'models': ['real-a', 'real-b', 'real-c'], 'workers_requested': 3, 'temperature': 0.2, 'proxy_url_env': 'T2ProxyUrl', ...}.get
+_ test_resume_of_an_old_record_keeps_the_environment_model_pool[practice-record-resumed-on-the-proxy] _
+tests/swarm/test_resume_context.py:1639: in test_resume_of_an_old_record_keeps_the_environment_model_pool
+    assert not calls[0].get("models")
+E   AssertionError: assert not ['real-a', 'real-b', 'real-c']
+E    +  where ['real-a', 'real-b', 'real-c'] = <built-in method get of dict object at 0x7f7923e01340>('models')
+E    +    where <built-in method get of dict object at 0x7f7923e01340> = {'models': ['real-a', 'real-b', 'real-c'], 'workers_requested': 3, 'temperature': 0.2, 'proxy_url_env': 'T2ProxyUrl', ...}.get
+_ test_resume_on_the_proxy_refuses_a_practice_record_with_too_few_usable_names _
+tests/swarm/test_resume_context.py:1683: in test_resume_on_the_proxy_refuses_a_practice_record_with_too_few_usable_names
+    assert result.exit_code != 0, result.output
+E   AssertionError: swarm run --resume: job_id=saved-settings workers=3 skipped=2 redispatched=1
+E     
+E   assert 0 != 0
+E    +  where 0 = <Result okay>.exit_code
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/swarm/test_openai_compat.py::test_read_env_for_pool_without_the_keyword_reads_the_slots
+PASSED tests/swarm/test_model_pool_guard.py::test_factory_with_only_placeholder_names_binds_the_environment_models
+PASSED tests/swarm/test_model_pool_guard.py::test_factory_with_placeholder_and_blank_names_binds_the_environment_models
+FAILED tests/swarm/test_openai_compat.py::test_read_env_for_pool_uses_the_given_model_names_in_order
+FAILED tests/swarm/test_openai_compat.py::test_read_env_for_pool_names_the_job_list_when_no_name_is_usable
+FAILED tests/swarm/test_model_pool_guard.py::test_factory_binds_the_job_model_names_in_order
+FAILED tests/swarm/test_model_pool_guard.py::test_factory_drops_placeholder_and_skipped_names
+FAILED tests/swarm/test_model_pool_guard.py::test_factory_refuses_fewer_job_names_than_workers
+FAILED tests/swarm/test_model_pool_guard.py::test_factory_strips_a_name_before_the_placeholder_test
+FAILED tests/swarm/test_resume_context.py::test_resume_of_an_old_record_keeps_the_environment_model_pool[proxy-record]
+FAILED tests/swarm/test_resume_context.py::test_resume_of_an_old_record_keeps_the_environment_model_pool[practice-record-resumed-on-the-proxy]
+FAILED tests/swarm/test_resume_context.py::test_resume_on_the_proxy_refuses_a_practice_record_with_too_few_usable_names
+9 failed, 3 passed, 152 deselected, 1 warning in 1.27s
+rc=1

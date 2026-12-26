@@ -1,0 +1,28 @@
+{
+  "scenario": "slow",
+  "session_id": "bd8451a0-6c70-4432-b1b1-a85f0429be6f",
+  "flags": [
+    "--bare",
+    "--ax-screen-reader",
+    "--session-id",
+    "bd8451a0-6c70-4432-b1b1-a85f0429be6f"
+  ],
+  "reply_seen": true,
+  "reply_after_prompt_seconds": 1201.2,
+  "retry_records": 0,
+  "record_kinds_gained": [
+    "api-request",
+    "api-request-shape",
+    "assistant",
+    "attachment",
+    "system/turn_duration",
+    "user"
+  ],
+  "longest_seconds_without_assistant_or_user_record": 1200.2,
+  "requests": [
+    "error",
+    "slow",
+    "slow",
+    "slow"
+  ]
+}

@@ -1,0 +1,602 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+  ],
+  "blocking_clusters": 5,
+  "calibration_coverage": {
+    "calibrated_findings": 19,
+    "clustered_findings": 19
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C5"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 43,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.4350282485875706,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Update locks the Coordinator checkout's engine key, but the recorded cron tick locks the main checkout while running Coordinator code, so the two never exclude each other and tests pass anyway.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.84,
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.84,
+          "fp": "a380f2657632bd69bb9823fa32fc2e15b12c15b4dcbb59a24147396edd9de17a",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 96,
+            "line_start": 96,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-008",
+            "INF-019",
+            "REQ-1368001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "41b7d737e1d27aee02c436e805efe59f49f7b6232faabf6550e239d1c0736160",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 96,
+            "line_start": 96,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-008",
+            "INF-019",
+            "INF-024"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.47457627118644063,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 2's git filter rejects any first argument outside six commands, but Task 4 sends '-c merge.autoStash=false merge' through it, so every update raises before git runs.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "564a9e63ace9ec0ddccb293f2beb9cb4862bf6a60eb4e99a591cb78d7f98b425",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 62,
+            "line_start": 62,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-022",
+            "REQ-1368003"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5084745762711864,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "A git time limit can kill the merge half way, leaving mixed files and a git lock, and the command then exits 3 without reporting the previous commit; no test covers it.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.74
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "51ead33bed926bbd50c399795af0d907cbf2c7dd8774db1f5cb37e8d90f035e4",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 62,
+            "line_start": 62,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-026",
+            "INF-027"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4180790960451977,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "No test makes a tracked file's timestamp stale with unchanged content, so the index byte comparison passes even without the no-index-write protection the spec says to check.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "dd5e3e1930e31162e677458981a3e2860947e591ca45fe23f3f883d8904003c7",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 70,
+            "line_start": 66,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-016"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.3389830508474576,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "The git gate rejects the planned merge call because its first post-prefix argument is -c, not an allowed command. Successful-update acceptance cases cannot pass as written.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.8,
+        0.72,
+        0.85,
+        0.8,
+        0.74,
+        0.87,
+        0.8,
+        0.77,
+        0.76,
+        0.74,
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 36,
+            "line_start": 36,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 96,
+            "line_start": 96,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F11",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 42,
+            "line_start": 42,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F12",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 64,
+            "line_start": 64,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F13",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 38,
+            "line_start": 36,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.87,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 62,
+            "line_start": 62,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 96,
+            "line_start": 96,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.77,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 96,
+            "line_start": 96,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.76,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 70,
+            "line_start": 66,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 22,
+            "line_start": 22,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "083d9fd1d46efde8a1e8d1132559776f5396b777928b4125c80694d99634f88a",
+          "id": "F6",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 43,
+            "line_start": 36,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9717514124293785,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "An unstaged local deletion of a file the update changes is likely restored by git without refusal (not run); no test case covers it.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "a5a41d56cda9c3315751d3add37d6446b4fbca21da57c35fef349360867efae2",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 41,
+            "line_start": 41,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-018",
+            "REQ-1368003"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F8",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4067796610169491,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "'Ledger job locks only for its final write' is untrue of the --add path, and holding the ledger lock across merge and start check can make --add calls time out.",
+      "cluster_id": "C7",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "d4ba1f748d571a0f000a83bb484d6760fc88c0bb4f161587be47e42fe8e57bfb",
+          "id": "F9",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 45,
+            "line_start": 45,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-021"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F9",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.39548022598870053,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The nothing-calls-it test searches only src/superclaude although 'not switched on' also covers scripts, scheduled jobs and hooks.",
+      "cluster_id": "C8",
+      "disputed": true,
+      "member_scores": [
+        0.82
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.82,
+          "fp": "57c6e1b3cf856ed219682789794b56fb2c14be03e8c5dcf7abb518f94a4bedc5",
+          "id": "F10",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 22,
+            "line_start": 22,
+            "path": ".dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-028"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F10",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.46327683615819204,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

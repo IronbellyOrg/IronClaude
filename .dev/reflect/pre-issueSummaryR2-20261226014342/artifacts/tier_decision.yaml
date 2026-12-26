@@ -1,0 +1,29 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 0
+  spec_density: 2
+  ambiguity_signals: 2
+escalation_reason: "coverage_degraded parsed-sparse pre-filter forbids a Tier 1 stop (1 parsed id, 50 inferred rows); rule 4 also fires (S_domains 3); C 0.75 is below 0.85"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
+confidence_calibrated_t1: 0.75
+calibration_t1:
+  citation_grounding: 0.88
+  coverage_completeness: 0.72
+  deviation_classification_clarity: 0.65
+  risk_surface_coverage: 0.62
+  recommendation_actionability: 0.86
+S_scope: 5
+S_domains: 3
+S_dev_density: 0.2157
+calibrator_model: claude-gw-tier1b (agent pin)
+calibrator_diversity: degraded
+executor_class_source: unknown
+executor_class_resolved: false

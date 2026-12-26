@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-plan03InstallerS-20261225-162108
+plan_path: ./TASK-WF-plan03InstallerS-20261225-162108.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-plan03InstallerS-20261225-163140: do not run /sc:implement on this package."
+superseded_by: TASK-WF-plan03InstallerS-20261225-163140

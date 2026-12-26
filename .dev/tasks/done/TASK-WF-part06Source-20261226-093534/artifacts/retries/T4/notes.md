@@ -1,0 +1,2 @@
+f80250f955e17da4eca1db505c4c55d0b7f1f6df
+A1 r1-1 F1.1 note scripts/swarm_env_readiness.sh:155 ac=scope n,n,n,n the "could not be checked" message says both ways of starting Python failed and names the package as the cause, also when uv or a Python program is missing from the path and was never started; the verdict and the exit code are correct and a missing uv has its own failure line, so this is wording only; not changed, listed as a follow-up in the pull request notes.

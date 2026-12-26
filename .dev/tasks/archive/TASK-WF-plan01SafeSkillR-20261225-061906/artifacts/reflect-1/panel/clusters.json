@@ -1,0 +1,356 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C4",
+    "C6"
+  ],
+  "blocking_clusters": 3,
+  "calibration_coverage": {
+    "calibrated_findings": 9,
+    "clustered_findings": 9
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 23,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.6242424242424244,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Asserting 'link' in the message cannot fail: pytest's tmp_path holds it, so the dangling-link test passes on today's code and with no link rule. Assert 'is a link or a file, not a folder'.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "7da947df91255e838e99f13ac6a1dfe0ecdb1dd8037da232769dac96605c201c",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 44,
+            "line_start": 43,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-030"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5151515151515151,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 1 never puts the target inside the snapshotted home. For 'install-skill ..' today's code already exits 1 (rmtree raises), so with a target outside the home that test passes before the fix. Require <home>/.claude/skills and seeded files.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.68
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.68,
+          "fp": "15fdeb4cc4ebef4c6853e40729527aad747e0077d55eacf0c2cb08286150fb11",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 39,
+            "line_start": 34,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.41212121212121217,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 3 does not say what happens if deleting the temp folder fails after a good swap. An unguarded rmtree raises although the skill is installed, leaves .install-*, and 'update' calls the skills step with no guard (main.py:413).",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.64,
+        0.66
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.64,
+          "fp": "15fdeb4cc4ebef4c6853e40729527aad747e0077d55eacf0c2cb08286150fb11",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 90,
+            "line_start": 89,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.66,
+          "fp": "15fdeb4cc4ebef4c6853e40729527aad747e0077d55eacf0c2cb08286150fb11",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 91,
+            "line_start": 90,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): Commit sequencing omits merging origin/integration before every commit and making the changelog the final commit after that merge. Task 5 being last does not enforce either required action; add explicit commit constraints.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.72,
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "09bc80aee536b0c957c2691207381ecefc5c460a093af1ebddbac0d52cc1d2ec",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 128,
+            "line_start": 124,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-040",
+            "INF-041"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "09bc80aee536b0c957c2691207381ecefc5c460a093af1ebddbac0d52cc1d2ec",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 26,
+            "line_start": 19,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-040",
+            "INF-041"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9212121212121213,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The constraint says every by-hand run passes a target and sets CLAUDE_CONFIG_DIR, but the Task 2 and 3 commands set only HOME and pass no --target (harmless: install-skill resolves its default from HOME).",
+      "cluster_id": "C5",
+      "disputed": false,
+      "member_scores": [
+        0.76,
+        0.65
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.76,
+          "fp": "15fdeb4cc4ebef4c6853e40729527aad747e0077d55eacf0c2cb08286150fb11",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 20,
+            "line_start": 20,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "15fdeb4cc4ebef4c6853e40729527aad747e0077d55eacf0c2cb08286150fb11",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 23,
+            "line_start": 23,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.8545454545454547,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): Saving logs does not deliver the required failing lines in the pull request or the three evidence items at issue closure. No task or handoff assigns either publication step, so the plan can finish without the required delivery evidence.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "fc094cf37dc6f383b72ee8028d10019f8cae0f05c893920e1c9f749dc7d58f76",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 54,
+            "line_start": 51,
+            "path": ".dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-037",
+            "INF-042"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4363636363636364,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

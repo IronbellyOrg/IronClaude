@@ -1,0 +1,7 @@
+input_tree_sha256: af7b5ac0d6a32224fd608d4e2e1679deeb77569b05812f8f98e8aa17f6ac8894
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261225-141708/TASK-WF-remediationSourc-20261225-141708.md
+    sha256: 25af66f1f0614afa02750c532830e635d6c1bf19beaddaa13143845f94016a5f
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261225-141708/source.md
+    sha256: 3f0efaa69e001ed60bf99f6928523a9e4bc601905ed665e21ed4727de643ec5d
+file_count: 2

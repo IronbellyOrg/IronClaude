@@ -14,6 +14,7 @@ from __future__ import annotations
 import errno
 import os
 from datetime import datetime, timezone
+from itertools import takewhile
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -104,6 +105,34 @@ def test_backup_names_are_unique_within_one_second(tmp_path: Path):
     second = backup_if_differs(shipped, target)
     assert first and second and first != second
     assert first.read_text() == second.read_text() == "mine"
+
+
+def test_backup_never_replaces_a_copy_another_run_just_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Two installers can pick the same free name; the later one must stop."""
+    shipped, target = tmp_path / "s.md", tmp_path / "t.md"
+    shipped.write_text("new")
+    target.write_text("already updated by the other run")
+    taken = tmp_path / "t.md.bak.20260102T030405Z"
+    taken.write_text("the original")
+    monkeypatch.setattr(install_keep, "_backup_target", lambda _target: taken)
+    with pytest.raises(FileExistsError):
+        backup_if_differs(shipped, target)
+    assert taken.read_text() == "the original"
+    assert _baks(tmp_path) == [taken]
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o600, 0o755])
+def test_saved_copy_ends_with_the_mode_of_its_source(tmp_path: Path, mode: int):
+    """The copy is created private, then the copy step gives it the source's mode."""
+    shipped, target = tmp_path / "s.md", tmp_path / "t.md"
+    shipped.write_text("new")
+    target.write_text("mine")
+    target.chmod(mode)
+    saved = backup_if_differs(shipped, target)
+    assert saved is not None
+    assert saved.stat().st_mode & 0o777 == mode
 
 
 # --- output styles ------------------------------------------------------------
@@ -284,7 +313,7 @@ _ROWS = {
             victims=lambda t: sorted(t.glob("*.md")),
             noun="agent",
             key=lambda v, t: v.stem,
-            kept_note=False,
+            kept_note=True,
         ),
         _Row(
             id="templates",
@@ -297,10 +326,15 @@ _ROWS = {
             ),
             noun="template",
             key=lambda v, t: str(v.relative_to(t)),
-            kept_note=False,
+            kept_note=True,
         ),
     )
 }
+
+
+@pytest.fixture(autouse=True)
+def _temporary_home(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
 
 @pytest.fixture(params=list(_ROWS), ids=list(_ROWS))
@@ -396,7 +430,9 @@ def test_a_second_forced_run_makes_no_further_backup(row, tmp_path):
 
 def test_plain_install_keeps_the_edit_and_makes_no_backup(row, tmp_path):
     target, victim = _installed_target(row, tmp_path)
+    other = row.victims(target)[-1]
     _edit(victim)
+    _edit(other)
     ok, message = row.install(target, False)
     assert ok, message
     assert victim.read_bytes() == b"my own edit\n"
@@ -404,6 +440,23 @@ def test_plain_install_keeps_the_edit_and_makes_no_backup(row, tmp_path):
     assert ("differ from this version" in message) == row.kept_note
     if not row.kept_note:
         assert "differ" not in message
+    if row.kept_note:
+        after = message.split("differ from this version", 1)[1].splitlines()[1:]
+        assert list(takewhile(lambda line: line.startswith("   - "), after)) == [
+            f"   - {row.key(f, target)}" for f in (victim, other)
+        ]
+        assert "  2 kept " in message
+        assert (
+            "(run with --force or `superclaude update` to refresh; a differing "
+            "file is saved as <name>.bak.<time> first):" in message
+        )
+
+
+def test_plain_install_of_unedited_files_prints_no_note(row, tmp_path):
+    target, _ = _installed_target(row, tmp_path)
+    ok, message = row.install(target, False)
+    assert ok, message
+    assert "differ" not in message
 
 
 def test_core_kept_note_names_the_bak_naming(tmp_path):

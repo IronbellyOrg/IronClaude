@@ -1,0 +1,26 @@
+ tests/skills/test_issue_research_runner.py | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 1426b6774..d878683b2 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -38,0 +39,7 @@ def default_config_dir(monkeypatch):
++    before = sys.modules.get("models")
++    yield
++    # The frozen runner registers models.py by bare name and never removes it.
++    if before is None:
++        sys.modules.pop("models", None)
++    else:
++        sys.modules["models"] = before
+@@ -1746,0 +1754,11 @@ def test_finishing_counts_what_the_arms_wrote(scored_run, monkeypatch):
++
++
++def test_no_runner_test_leaves_a_copy_of_models_behind():
++    """Issue 1903: a leaked temporary models module breaks the session tool tests."""
++    leaked = sys.modules.get("models")
++    path = getattr(leaked, "__file__", None)
++    assert leaked is None or (
++        path is not None
++        and Path(path).resolve()
++        == ROOT / "src/superclaude/skills/ccsession-tag/models.py"
++    )

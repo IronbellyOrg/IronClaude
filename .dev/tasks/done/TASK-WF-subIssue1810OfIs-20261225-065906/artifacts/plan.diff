@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1810OfIs-20261225-065457
++slug: TASK-WF-subIssue1810OfIs-20261225-065906
+ version: "1"
+ priority: High
+ created_date: "2026-12-25"
+@@ -72,7 +72,7 @@
+ 
+ Write the rule once, so that Task 6 can apply the same test to a marker restored from a job record: either Task 6 validates the restored pair against `_DELIMITERS_SCHEMA`, or both use one small shared function. Do not write the three conditions twice.
+ 
+-Write the tests first, in `tests/swarm/test_schema.py` (the source leaves the file to the implementer): each of the three bad markers gives a schema failure whose path names `target.delimiters.close`; the default pair and a 2-character close marker are accepted. Add one test in `tests/swarm/test_preflight.py` that `run_preflight` raises `PreflightError` for a job with a 1-character close marker.
++Write the tests first, in `tests/swarm/test_schema.py` (the source leaves the file to the implementer): each of the three bad markers gives a schema failure whose path names `target.delimiters.close` (for the line break, test a marker ending in a line feed and one ending in a carriage return, F2); the default pair and a 2-character close marker are accepted. Add one test in `tests/swarm/test_preflight.py` that `run_preflight` raises `PreflightError` for a job with a 1-character close marker.
+ 
+ Acceptance criteria:
+ - `./artifacts/t3-fail.log` holds the run of the new tests before the change: the 1-character, zero-width-space and line-break markers are accepted today, so those tests fail; the empty-string case already passes (`minLength` 1), as do the default-pair and 2-character acceptance cases (F9), and the log says so.
+@@ -103,7 +103,7 @@
+ 
+ In `src/superclaude/cli/swarm/models.py`, add `accepted_delimiters: Optional["Delimiters"] = None` to `Manifest`, after `accepted_recipe_args` (line 1458). `None` means an old record. In `src/superclaude/cli/swarm/preflight.py`, `run_preflight` fills it where it fills the other accepted fields (lines 1884 to 1886), with a copy of `job.target.delimiters`. `contract_version` stays `"1.0"`. Source: part B section D1, design decision item 4, and the A.2 row for `Manifest.accepted_delimiters`.
+ 
+-Write the tests first, in `tests/swarm/test_manifest.py`: add `"accepted_delimiters"` at the end of the pinned list `EXPECTED_TOP_LEVEL_FIELDS` (line 66; this is the one test that pins the old behaviour); a manifest with a custom pair survives saving and loading as a `Delimiters` object; a manifest JSON without the key loads with `None`. Add one test in `tests/swarm/test_resume_context.py` or `tests/swarm/test_preflight.py` that the `manifest.json` written by `run_preflight` holds the job's pair.
++Write the tests first, in `tests/swarm/test_manifest.py`: add `"accepted_delimiters"` at the end of the pinned list `EXPECTED_TOP_LEVEL_FIELDS` (line 66; this is the one test that pins the old behaviour); a manifest with a custom pair survives saving and loading as a `Delimiters` object; a manifest JSON without the key loads with `None`. Add one test in `tests/swarm/test_resume_context.py` (F3) that the `manifest.json` written by `run_preflight` holds the job's pair.
+ 
+ Acceptance criteria:
+ - `./artifacts/t5-fail.log` holds the run of the new tests before the change: they fail because `Manifest` has no such field.
+@@ -119,11 +119,11 @@
+ 
+ Apply the close-marker test of Task 3 to the restored pair, using the one rule written there. A restored close marker that fails it stops the resume with a plain message on stderr and the exit code the neighbouring refusals use for unusable inputs (`EXIT_INVALID`). The stop must happen before the earlier completion file `done.json` is removed (`src/superclaude/cli/swarm/commands.py` lines 2851 to 2859) and before any state write. The production call of `resume_mode` is at `src/superclaude/cli/swarm/commands.py` line 2688, inside a `try` that catches `KeyError` only: either raise a dedicated error from `resume_mode` and catch it there, or check right after the call. Source: part B section D1, design decision items 4 and 6.
+ 
+-Write the tests first, in `tests/swarm/test_resume_context.py`, with a patched `dispatch_wave1` or transport factory and no model call: a partial resume of a job whose target holds the hostile line sends a prompt equal to the fresh prompt for the same job (neutralised); the same holds for a job with a custom close marker; a manifest with the `accepted_delimiters` key removed still resumes and guards the default marker only; a manifest edited to hold a 1-character close marker stops the resume, and `done.json` is still on disk with unchanged bytes afterwards.
++Write the tests first, in `tests/swarm/test_resume_context.py`, on the `openai_compat` transport kind (a stub resume builds no prompt), with no model call (a patched transport factory, or fake proxy settings plus a patched `dispatch_wave1`) (F4): a partial resume of a job whose target holds the hostile line sends a prompt equal to the fresh prompt for the same job (neutralised); the same holds for a job with a custom close marker; a manifest with the `accepted_delimiters` key removed still resumes and guards the default marker only; a manifest edited to hold a bad close marker of each of the three kinds (1 character, holding a zero-width space, holding a line break: one ending in a line feed and one ending in a carriage return, F2) stops the resume, and `done.json` is still on disk with unchanged bytes afterwards (F8).
+ 
+ Acceptance criteria:
+-- `./artifacts/t6-fail.log` holds the run of the new tests before the change: the custom-marker resume test fails because the restored job has the default pair, and the bad-marker test fails because the resume goes on; the default-marker resume test and the test of a record without the `accepted_delimiters` key (F10) may already pass after Task 2 and the log says so.
+-- `./artifacts/t6-pass.log` holds the run of `uv run pytest tests/swarm/test_resume_context.py tests/swarm/test_resume_uses_manifest_lens.py tests/swarm/test_force_relens.py tests/swarm/test_manifest_durable.py tests/swarm/test_raw_retention.py tests/swarm/test_resume_crash_recovery.py tests/swarm/test_battle_resume_20261120.py` after the change, with every test passing: these files hold the test callers of `resume_mode`.
++- `./artifacts/t6-fail.log` holds the run of the new tests before the change: the custom-marker resume test fails because the restored job has the default pair, and the bad-marker tests (F8) fail because the resume goes on; the default-marker resume test and the test of a record without the `accepted_delimiters` key (F10) may already pass after Task 2 and the log says so.
++- `./artifacts/t6-pass.log` holds the run of `uv run pytest tests/swarm/test_resume_context.py tests/swarm/test_resume_uses_manifest_lens.py tests/swarm/test_force_relens.py tests/swarm/test_manifest_durable.py tests/swarm/test_raw_retention.py tests/swarm/test_resume_crash_recovery.py tests/swarm/test_battle_resume_20261120.py tests/swarm/test_inv_suite.py` after the change, with every test passing: these files hold the test callers of `resume_mode` (F6).
+ - Fresh and resumed prompts for the same job are identical, for the default and for a custom close marker.
+ - An old job record without the new field still resumes, with the default markers.
+ - A resume refused for a bad restored marker leaves the earlier `done.json` in place and writes no state.

@@ -1,0 +1,29 @@
+d7a2678fe0d9a162d420bd1c5bd863aabac91c52 07baf01c4e04d4fc1d5b7a11dd34fea58d279366
+(Review r2-2, the template-exact repeat of the Task 6 review made in the saved-prompt recovery. The reviewer's reply follows word for word, then its finding lines with the four parent keys.)
+Earlier blocking findings: none were supplied, so there are no status lines.
+
+**Acceptance criteria**
+
+- **T6.AC1: met.** `./artifacts/t6-fail.log:81` shows 9 failed and 3 passed.
+  - The three "passes today" tests are listed as passed at `./artifacts/t6-fail.log:69-71`.
+  - The other failures have the required reasons: the keyword does not exist (`:10`), the environment's models are bound (`:20`), old records pass their names (`:45`), and nothing refuses the resume (`:57-60`).
+- **T6.AC2: met.** `./artifacts/t6-pass.log:1` names the seven test files. `:13-15` shows 246 passed, 1 skipped, exit 0. The skip is declared at `tests/swarm/test_openai_compat.py:634-637`.
+- **T6.AC3: met.** The literal appears only in the constant (`src/superclaude/cli/swarm/config.py:69`), the comment (`src/superclaude/cli/swarm/commands.py:1820`) and the scaffold help text (`commands.py:4323`). The line numbers have moved since the start of the work.
+- **T6.AC4: met.** `src/superclaude/cli/swarm/commands.py:684-688` now says real names form the pool.
+- **T6.AC5: met.** `read_env` passes no `pool_models` (`src/superclaude/cli/swarm/transports/openai_compat.py:295-301`), and neither does the reflect call (`src/superclaude/cli/reflect/ensemble.py:267-273`). With no list given, the slot filtering is the same as before (`openai_compat.py:245-254`).
+- **T6.AC6: met.** `./artifacts/pr-notes.md:16` says no existing test changed. The line counts for this task's three test files show no removed lines.
+- **T6.AC7: met.** The builder at `src/superclaude/cli/swarm/commands.py:644` reads no runtime id (body at `:723-795`).
+
+**Findings**
+
+F2.1 ac=scope at=src/superclaude/cli/swarm/commands.py:626 anchor=src/superclaude/cli/swarm/preflight.py:1904 chk=n,y,n,n family=stub-clamp-claim fix=Say that for a `stub` job the first checks reduce the worker count only to the number of listed names, not to the number of usable names: The new documentation text of `ModelPoolTooSmallError` says the first checks "do not reduce a job written for the ``stub`` transport". That is false. `preflight.py:1880` takes the listed names for every transport, and `:1896-1904` lowers `workers.count` to that number under the default `warn` setting. Only the further cut to usable names is limited to the proxy transport (`:1881-1893`). `./artifacts/pr-notes.md:10` states this correctly.
+
+F2.2 ac=scope at=src/superclaude/cli/swarm/commands.py:638 anchor=src/superclaude/cli/swarm/transports/openai_compat.py:252 chk=n,n,n,n family=error-advice fix=Optionally, word the advice for a pool made from the job's own names: When the job's names form the pool, two error messages still advise setting `T2Model0N` slots, which are not read in that case. These are the pool-size error (`commands.py:635-640`) and the hint in the missing-variable error (`openai_compat.py:165-168`). I did not mark this as a false claim: neither message text changed, the plan calls for "the existing pool-size error", and both limits are disclosed (`./artifacts/pr-notes.md:39` and `:42`).
+
+F2.3 ac=scope at=src/superclaude/cli/swarm/commands.py:569 anchor=src/superclaude/cli/swarm/commands.py:757 chk=n,n,n,n family=stale-slot-docstring fix=Say "one `OpenAICompatTransport` per pool model": The documentation text of the single-transport helper `_resolve_run_transport` still says the builder makes one transport per `T2Model0N` slot. With real names in the job, it makes one per named model. This sentence was not edited by the task, and nothing depends on it.
+
+Not checked: I ran no tests, so the pass and fail results come from the saved logs. I did not open anything in the retry or troubleshoot folders.
+
+F2.1 sev=blocking trigger=B2 first=A2 origin=new ac=scope at=src/superclaude/cli/swarm/commands.py:626 anchor=src/superclaude/cli/swarm/preflight.py:1904 chk=n,y,n,n family=stub-clamp-claim fix=Say that for a `stub` job the first checks reduce the worker count only to the number of listed names, not to the number of usable names: The new documentation text of `ModelPoolTooSmallError` says the first checks "do not reduce a job written for the ``stub`` transport". That is false. `preflight.py:1880` takes the listed names for every transport, and `:1896-1904` lowers `workers.count` to that number under the default `warn` setting. Only the further cut to usable names is limited to the proxy transport (`:1881-1893`). `./artifacts/pr-notes.md:10` states this correctly.
+F2.2 sev=note trigger=none first=A2 origin=new ac=scope at=src/superclaude/cli/swarm/commands.py:638 anchor=src/superclaude/cli/swarm/transports/openai_compat.py:252 chk=n,n,n,n family=error-advice fix=Optionally, word the advice for a pool made from the job's own names: When the job's names form the pool, two error messages still advise setting `T2Model0N` slots, which are not read in that case. These are the pool-size error (`commands.py:635-640`) and the hint in the missing-variable error (`openai_compat.py:165-168`). I did not mark this as a false claim: neither message text changed, the plan calls for "the existing pool-size error", and both limits are disclosed (`./artifacts/pr-notes.md:39` and `:42`).
+F2.3 sev=note trigger=none first=A2 origin=new ac=scope at=src/superclaude/cli/swarm/commands.py:569 anchor=src/superclaude/cli/swarm/commands.py:757 chk=n,n,n,n family=stale-slot-docstring fix=Say "one `OpenAICompatTransport` per pool model": The documentation text of the single-transport helper `_resolve_run_transport` still says the builder makes one transport per `T2Model0N` slot. With real names in the job, it makes one per named model. This sentence was not edited by the task, and nothing depends on it.

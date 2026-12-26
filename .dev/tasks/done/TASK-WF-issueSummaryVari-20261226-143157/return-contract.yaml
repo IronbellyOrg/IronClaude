@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummaryVari-20261226-142737
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 1}
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 605e8be9d90197c1fa433f090cd727e721a4d87c83fe67febb7dcf8aef136bb3
+status: success
+slug: TASK-WF-issueSummaryVari-20261226-143157
+plan_path: ./TASK-WF-issueSummaryVari-20261226-143157.md
+source_path: ./source.md
+source_origin: .dev/issues/1930/worker-plan/issue-summary-variant-b.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1930/.dev/reflect/rereview-issueSummaryVari-20261226143513/REPORT.md
+unresolved:
+  - "Final review (outside the 4-review cap) PASS with notes, scope: the hunks changed by the Medium pass. First review FAIL with 3 blocking findings, repaired in fix cycle 1; review 2 found 1 new blocking finding, repaired in fix cycle 2; review 3 PASS."
+  - "Follow-up candidate, not repaired (Medium, final review Q1): known limit (k) says today's password rule removes a value written straight after a marker for password, passwd and pwd; that does not hold when the name is in quotes, backticks or bold, or when the marker is the longer unscannable one. Behaviour is as today; no test or acceptance check rests on the clause."
+  - "Notes, not repaired: Task 4 calls the three-sentence text for the briefs one sentence (final review Q2); the time figure about twice is the measured one-round case (first review M6); the template rule names all C2 texts although the first one is unsplit (review 2 N3); tests/review/test_review_handoff_cmd.py has no rand helper yet, the implementer adds one (review 3 P1)."
+  - "The plan names ./artifacts/trial-variant-b.md and the codegraph grounding record; both stayed with the first package of this chain, .dev/tasks/archive/TASK-WF-issueSummaryVari-20261226-132351/artifacts/. The same trial results are in ./source.md."

@@ -1,0 +1,174 @@
+contract_version: "1.9.0"
+status: partial
+mode: post
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/audit.log
+confidence_calibrated: 0.80   # mean of the three blind-graded reviewer cards (0.80, 0.76, 0.83); the first-pass card was 0.73
+escalation_rule_matched: 4
+onboarding_ran: false
+
+# UC-1 fields (not used in post mode)
+coverage_pct: null
+coverage_pct_union: null
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2
+tasklist_completion_pct: 1.0
+deviation_count_by_class:
+  authorized: 0
+  necessary: 3
+  drift: 1          # DEV-2, class agreed by 2 of 3 reviewers; graded Medium by all three
+  regression: 0
+deviation_register_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/deviation-ledger.yaml
+grounding_gaps_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/grounding-gaps.yaml
+hunk_to_declaration_map_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/artifacts/hunk-to-declaration-map.yaml
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: true
+verification_invocations: 3
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+
+runtime_surface_requirements: [T4, T5]
+runtime_surface_sweep_ran: true
+runtime_surface_ledger_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/artifacts/runtime-surface-ledger.yaml
+runtime_surface_unreached: 0
+runtime_surface_degraded: true
+unreached_surfaces: []
+
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: no-side-effect-requirements
+
+reuse_sweep_ran: true
+reuse_audit_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/artifacts/reuse-audit.yaml
+reuse_miss_blocking: 0     # the duplicate test helper is mapped to Tasks 1 and 2 and graded a note by all three reviewers
+reuse_miss_advisory: 2     # the two sides of one duplicated helper pair
+reuse_verdict_count_by_type: {reuse_by_import: 2, mirror_shape: 2, extract_shared: 0, distinct: 2}
+reuse_grounding_gap_count: 2
+neighbour_search_sampled: false
+neighbour_search_degraded: false
+max_overlap_score: 1.0
+
+input_sha256:
+  tasklist: see artifacts/input-snapshot.yaml
+  spec: see artifacts/input-snapshot.yaml
+input_tree_sha256: 661681485236818de390a209fd4294fcc344efed413472a267fe609bc43187b1
+input_tree_file_count: 74
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 48
+citations_revalidated: 48
+citations_dropped: 0          # none unfounded; 4 corrected before the report was finalized
+citations_dropped_extrapolated: 0
+citations_inferred: 3
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/reviewer-cards/reviewer-2-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/reviewer-cards/reviewer-3-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/adversarial/adversarial   # remapped from the debate's artifacts_dir
+adversarial_convergence_score: 0.96
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 5, note: 8}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: true    # DEV-2 (test coverage narrowed without a recorded reason)
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: true              # grounding-gaps.yaml holds one row
+
+per_task_verdicts:
+  - {task_id: T1, status: success, deviation_class: drift, citations_dropped: 0, per_task_validation_strength: 0.76, evidence_anchor: "tests/hooks/test_launch_level_guard.py:5120"}
+  - {task_id: T2, status: success, deviation_class: none, citations_dropped: 0, per_task_validation_strength: 0.76, evidence_anchor: "tests/hooks/test_require_orca_worktree_agent.py:214"}
+  - {task_id: T3, status: success, deviation_class: none, citations_dropped: 0, per_task_validation_strength: 0.76, evidence_anchor: "tests/hooks/test_launch_level_guard.py:291"}
+  - {task_id: T4, status: success, deviation_class: none, citations_dropped: 0, per_task_validation_strength: 0.80, evidence_anchor: "src/superclaude/hooks/scripts/launch-level-guard.sh:600"}
+  - {task_id: T5, status: success, deviation_class: necessary, citations_dropped: 0, per_task_validation_strength: 0.80, evidence_anchor: "src/superclaude/hooks/scripts/require-orca-worktree-agent.sh:145"}
+  - {task_id: T6, status: success, deviation_class: none, citations_dropped: 0, per_task_validation_strength: 0.80, evidence_anchor: "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1022"}
+  - {task_id: T7, status: success, deviation_class: none, citations_dropped: 0, per_task_validation_strength: 0.83, evidence_anchor: "docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:84"}
+
+interaction_effects_scanned: true
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: skipped
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: user-flag
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+# Telemetry (non-stable)
+reviewer_models: [claude-sonnet-5-6, gpt-6.1-sol, claude-opus-5-6]
+reviewer_personas: [analyzer, qa, refactorer]
+degraded_components: ["graph:unresolved", "runtime-surface:registry-reached"]
+fallback_path: null
+executor_class_source: log-heuristic
+executor_class_resolved: true
+executor_exclusion_degraded: false
+memory_hits: 0
+memory_misses: 2
+memory_retention_actions: 0
+memory_persist_skipped: "on purpose: the tracked memory file is outside what this work session may change"
+verify_blocked: false
+verify_blocked_reason: null
+verify_timeout_hit: false
+verify_flaky_suspected: false
+verify_timeout_default: 120
+verify_invocations_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/post-TASK-WF-remediationSourc-20261225-150430-20261225205456/verify-logs/invocations.yaml
+type_hierarchy_invoked: false
+summarize_changes_invoked: false
+references_extended_info_used: false
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "post mode: the engine flag is accepted and ignored"
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  invariant_warnings: {high: 0, medium: 3, low: 2}
+  citations_corrected: 4

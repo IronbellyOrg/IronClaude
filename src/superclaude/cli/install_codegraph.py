@@ -304,6 +304,28 @@ def acquire(run: Runner) -> tuple:
             f"{vdir} exists but its codegraph does not print {VERSION}; "
             f"remove it and rerun superclaude install",
         )
+    if listed and os.path.lexists(vdir) and reports_pinned_version(run, launcher):
+        # our own earlier download still prints the pin: set its links again, no download
+        stopped_part_way = not receipt.get("complete")
+        try:
+            notes = _flip_links(receipt, vdir)
+            receipt["complete"] = True
+            if stopped_part_way:
+                receipt["fresh"] = True  # keep the previous version one more run
+            _write_receipt(receipt)
+        except OSError as exc:
+            return _fail(  # nothing was extracted here: the links or the receipt failed
+                "install",
+                f"{type(exc).__name__} while setting the links of the existing "
+                f"copy in {home}; fix the cause, then rerun superclaude install",
+            )
+        real = Path(os.path.realpath(launcher))
+        write_pointer(real)
+        parts = [f"using existing codegraph {VERSION} at {real}", *notes]
+        warning = _path_warning(real)
+        if warning:
+            parts.append(warning)
+        return True, "\n".join(parts), real
 
     url = f"https://github.com/colbymchenry/codegraph/releases/download/{TAG}/codegraph-{asset}.tar.gz"
     home.mkdir(parents=True, exist_ok=True)

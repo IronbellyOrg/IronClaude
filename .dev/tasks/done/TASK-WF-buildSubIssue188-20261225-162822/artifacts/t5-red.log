@@ -1,0 +1,39 @@
+........F......FFFFF.                                                    [100%]
+=================================== FAILURES ===================================
+_______________________ test_save_and_export_round_trip ________________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:199: in test_save_and_export_round_trip
+    with pytest.raises(ValueError, match="not empty"):
+E   Failed: DID NOT RAISE ValueError
+______________ test_inputs_hold_the_task_and_no_historical_advice ______________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:299: in test_inputs_hold_the_task_and_no_historical_advice
+    got = cases.inputs(package(repo, BRIEF.format(steps="Steps:")), repo)
+          ^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'inputs'
+___________ test_inputs_end_the_criteria_at_a_lower_case_steps_line ____________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:309: in test_inputs_end_the_criteria_at_a_lower_case_steps_line
+    assert cases.inputs(package(repo, BRIEF.format(steps="steps:")), repo)["criteria"].endswith("it works")
+           ^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'inputs'
+______ test_inputs_refuse_a_brief_without_a_clean_criteria_block[brief0] _______
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:319: in test_inputs_refuse_a_brief_without_a_clean_criteria_block
+    cases.inputs(package(repo, brief), repo)
+    ^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'inputs'
+______ test_inputs_refuse_a_brief_without_a_clean_criteria_block[brief1] _______
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:319: in test_inputs_refuse_a_brief_without_a_clean_criteria_block
+    cases.inputs(package(repo, brief), repo)
+    ^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'inputs'
+______ test_inputs_refuse_a_brief_without_a_clean_criteria_block[brief2] _______
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:319: in test_inputs_refuse_a_brief_without_a_clean_criteria_block
+    cases.inputs(package(repo, brief), repo)
+    ^^^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'inputs'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_save_and_export_round_trip
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_inputs_hold_the_task_and_no_historical_advice
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_inputs_end_the_criteria_at_a_lower_case_steps_line
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_inputs_refuse_a_brief_without_a_clean_criteria_block[brief0]
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_inputs_refuse_a_brief_without_a_clean_criteria_block[brief1]
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_inputs_refuse_a_brief_without_a_clean_criteria_block[brief2]
+6 failed, 15 passed in 3.49s

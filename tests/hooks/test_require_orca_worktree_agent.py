@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -199,3 +200,74 @@ def test_script_is_executable_and_runs_no_python() -> None:
     text = HOOK.read_text()
     code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
     assert not any(w in ("python", "python3", "uv") for ln in code for w in ln.split())
+
+
+# --- the second program name orca-ide (issue 1853) ------------------------------
+# Every BLOCKED row whose command word is the literal ``orca`` is run again with
+# the program word written as ``orca-ide``, bare and at the end of a path. Rows
+# whose command word is a substitution or a variable are not swapped.
+
+IDE_PATH = "/opt/Orca/resources/bin/orca-ide"
+_ORCA_WORD = re.compile(r"(?<![\w.-])(/[\w./-]*/)?orca(?![\w.-])")
+
+
+def _as_ide(command: str, name: str) -> str:
+    """The bare name keeps a path prefix; the path name replaces it."""
+    return _ORCA_WORD.sub(
+        lambda m: name if "/" in name else (m.group(1) or "") + name, command
+    )
+
+
+BLOCKED_IDE = {
+    f"{key}-ide-{form}": _as_ide(command, name)
+    for key, command in BLOCKED.items()
+    if "command-word" not in key
+    for form, name in (("bare", "orca-ide"), ("path", IDE_PATH))
+}
+
+ALLOWED_IDE = {
+    "ide-create-with-agent": "orca-ide worktree create --name x --agent claude --prompt t",
+    "ide-status": "orca-ide status",
+    "ide-lookalike-name": "orca-idex worktree create --name x",
+    "ide-file-name": "cat notes/orca-ide.md",
+}
+
+
+def test_second_name_blocked_list_holds_the_named_rows_in_both_forms() -> None:
+    rows = list(BLOCKED_IDE.values())
+    for named in (
+        "orca-ide worktree create --name x",
+        f"{IDE_PATH} worktree create --name x",
+        "sudo orca-ide worktree create --name x",
+    ):
+        assert named in rows
+    swapped_keys = [key for key in BLOCKED if "command-word" not in key]
+    assert len(swapped_keys) == len(BLOCKED) - 4
+    assert len(BLOCKED_IDE) == 2 * len(swapped_keys)
+    assert all("orca-ide" in row and row not in BLOCKED.values() for row in rows)
+
+
+@pytest.mark.parametrize("command", BLOCKED_IDE.values(), ids=BLOCKED_IDE.keys())
+def test_blocked_second_name(command: str, tmp_path: Path) -> None:
+    result = _run(_bash(command), tmp_path)
+    assert result.returncode == 2, result.stderr.decode()
+    assert result.stdout == b""
+    assert result.stderr.decode() == BLOCK_MESSAGE
+
+
+@pytest.mark.parametrize("command", ALLOWED_IDE.values(), ids=ALLOWED_IDE.keys())
+def test_allowed_second_name(command: str, tmp_path: Path) -> None:
+    result = _run(_bash(command), tmp_path)
+    assert result.returncode == 0, result.stderr.decode()
+    assert result.stdout == b""
+    assert result.stderr == b""
+
+
+def test_first_name_create_before_a_second_name_call_stays_blocked(
+    tmp_path: Path,
+) -> None:
+    """Refused before the second name was seen; it must stay refused."""
+    result = _run(_bash("orca worktree create() orca-ide status"), tmp_path)
+    assert result.returncode == 2, result.stderr.decode()
+    assert result.stdout == b""
+    assert result.stderr.decode() == BLOCK_MESSAGE

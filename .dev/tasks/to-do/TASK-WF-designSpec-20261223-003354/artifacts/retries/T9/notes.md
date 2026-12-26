@@ -1,0 +1,3 @@
+8f1a4ba8b4966a9e34bd85f5ea1a711a27fded0c
+A1 r1-1 F9.2 note src/superclaude/cli/review/handoff/publish.py:230 ac=scope n,n,n,n the header and gaps read run.facts.redactions, not RunState.redactions, so redaction hits made during log intake (and the inflated key_deny_list count from usage keys) are not merged in; Task 11 or Task 12 must decide which counter the published header shows
+A1 r1-1 F9.3 note src/superclaude/cli/review/handoff/publish.py:168 ac=scope n,n,n,n the blocking_open rule reads whatever round came last and does not check that it is round 2; Task 11 should call status only after the last round

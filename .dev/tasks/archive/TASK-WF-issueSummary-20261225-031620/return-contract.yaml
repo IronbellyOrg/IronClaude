@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issueSummary-20261225-031620
+supersedes: TASK-WF-issueSummary-20261225-023038
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 0, "medium": 5, "note": 8}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-issueSummary-20261225-040206: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummary-20261225-040206

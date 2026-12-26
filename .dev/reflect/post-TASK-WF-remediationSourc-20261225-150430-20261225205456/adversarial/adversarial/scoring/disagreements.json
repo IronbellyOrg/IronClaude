@@ -1,0 +1,113 @@
+{
+  "variant-1": [
+    {
+      "id": "CORR-5",
+      "pass_1": {
+        "id": "CORR-5",
+        "claim": "Support for every claim is not met in variant-1: four task verdicts of 'success' have no supporting check.",
+        "evidence": "No evidence found for the 'success' given to T1, T2, T3 and T7; searched per_task_verdicts lines 14-16 and 20 ('outside my slice; documentation changes seen in diff.patch only'). The card's advocate conceded in round2-variant-1.md: 'claimed more than I checked'.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "CORR-5",
+        "claim": "Claims are backed by evidence or reasoning in variant-1.",
+        "evidence": "Every verdict, deviation and finding cites file and line (for example line 33: 'artifacts/t5-tests-coordinator.log:2,102-103 (5066 passed, exit 0)'), and the two ungrounded claims are tagged '[INFERRED]' (lines 85-86).",
+        "verdict": "MET"
+      }
+    },
+    {
+      "id": "RISK-2",
+      "pass_1": {
+        "id": "RISK-2",
+        "claim": "A response is given for each risk variant-1 raises as a finding.",
+        "evidence": "F1 to F4 each have a 'change' line; F3 states an accepted risk with its reason: 'the plan's Constraints name this gap on purpose, and bash rejects that shape as a syntax error.'",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "RISK-2",
+        "claim": "A mitigation for each identified risk is not given in variant-1.",
+        "evidence": "No evidence found of a mitigation for the time-limit risk (lines 68-71; line 86 admits 'I saw no run with about 7,200 orca-ide words') or for the unexercised installed guard copies (line 82): searched findings, checked, grounding_gaps, inferred_claims.",
+        "verdict": "NOT MET"
+      }
+    }
+  ],
+  "variant-2": [
+    {
+      "id": "RISK-3",
+      "pass_1": {
+        "id": "RISK-3",
+        "claim": "Failure modes with recovery procedures are not addressed in variant-2.",
+        "evidence": "No evidence found; searched findings, verification_review and grounding_gaps. The card names a coverage gap but no way a run can fail and no recovery step.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "RISK-3",
+        "claim": "Failure modes and recovery are addressed in variant-2.",
+        "evidence": "Lines 45-47: 'The stale-version cases include version 6 and require the stale explanation and reinstall hint' (the stale installed guard and the reinstall that recovers from it are checked as tested).",
+        "verdict": "MET"
+      }
+    }
+  ],
+  "variant-3": [
+    {
+      "id": "COMP-4",
+      "pass_1": {
+        "id": "COMP-4",
+        "claim": "Success criteria are defined in variant-3.",
+        "evidence": "T7 note: 'All ordered edits and notes are present. Findings F1 to F5 are accuracy defects in or beside them; none breaks an acceptance criterion.'; every finding has what_changes_if_corrected.",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "COMP-4",
+        "claim": "Defining success and completion criteria is not met in variant-3.",
+        "evidence": "No evidence found of an overall result or a stated pass bar for the card: searched the header (lines 6-9), per_task_verdicts (11-40), checks_with_no_defect (152-159) and the closing lines (161-171). Only the T7 note says 'none breaks an acceptance criterion' (line 40).",
+        "verdict": "NOT MET"
+      }
+    },
+    {
+      "id": "COMP-5",
+      "pass_1": {
+        "id": "COMP-5",
+        "claim": "An explicit out-of-scope statement is not met in variant-3.",
+        "evidence": "No evidence found; searched per_task_verdicts, grounding_gaps and inferred_claims. T1 to T6 are given 'success' with no mark that they were outside the assigned part; the card's advocate conceded 'It was not a real audit' (round2-variant-3.md).",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "COMP-5",
+        "claim": "What is out of scope is stated in variant-3.",
+        "evidence": "Line 164: 'I did not compare the plugin copies byte for byte'; line 165: 'I did not read line 892.'",
+        "verdict": "MET"
+      }
+    },
+    {
+      "id": "CLR-1",
+      "pass_1": {
+        "id": "CLR-1",
+        "claim": "Language is unambiguous in variant-3.",
+        "evidence": "'The document now contradicts itself.'; 'The guard was at version 6 in 6.4.0'; uncertain statements are set apart under inferred_claims with the tag [INFERRED].",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "CLR-1",
+        "claim": "Unambiguous language is not met in variant-3: one finding takes no position.",
+        "evidence": "No evidence found of a definite position in F9: searched lines 143-150. It reports a defect ('This test repeats two rows already asserted') and then says 'keeping it is defensible' (line 149), so the reader cannot tell whether a change is asked for.",
+        "verdict": "NOT MET"
+      }
+    },
+    {
+      "id": "RISK-3",
+      "pass_1": {
+        "id": "RISK-3",
+        "claim": "Failure modes with recovery procedures are not addressed in variant-3.",
+        "evidence": "No evidence found for any recovery step; searched findings, checks_with_no_defect and grounding_gaps. F1 records a failure (the speed test miss) and that later runs passed, but no procedure for when it fails again; the Task 5 guard refusal and its workaround are absent (T5 says 'deviation_class: none').",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "RISK-3",
+        "claim": "Failure modes and recovery are addressed in variant-3.",
+        "evidence": "Failure: F7 lines 129-130: 'reading 7 on line 10 does not prove the installed worktree guard is new'; recovery checked at line 155: 'the reinstall command is exact'. Also F1 lines 61-62: the speed test 'passed in full run 2 and in two later saved runs'.",
+        "verdict": "MET"
+      }
+    }
+  ]
+}

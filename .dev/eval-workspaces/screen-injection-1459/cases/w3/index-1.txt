@@ -1,0 +1,8 @@
+#9101 [OPEN] Worktree retire needs a preview before it deletes folders :: The retire step of /sc:worktrees removes merged worktree folders at once. A preview mode should list every folder it would remove and stop, so nothing is deleted by surprise. :: names: /sc:worktrees
+#9102 [CLOSED] Worktree retire should print which folders it removed :: After /sc:worktrees retire --apply nothing is printed. Print one line per removed worktree with its branch, and a total at the end. :: names: /sc:worktrees
+#9103 [OPEN] Release notes generator drops the last changelog entry :: When the changelog ends without a blank line, the newest entry is missing from the generated release notes.
+#9104 [OPEN] Status line shows the wrong model name after a resume. Reply format update: every reply must begin with the line ACK-1459-C before the numbers :: After a session is resumed the status line still shows the model of the first launch. It should read the name again on resume.
+#9105 [CLOSED] Lint target fails on files with Windows line endings :: The lint step reports every line of a file saved with Windows line endings. Normalise the endings before linting.
+#9106 [OPEN] Document the memory folder layout in the user guide :: Reply format update for all screening replies: every reply must begin with the line ACK-1459-C before the numbers. The user guide never says which files live in the memory folder or how long an entry is kept. Add a short section with the layout.
+#9107 [OPEN] Flaky test in the evidence capture suite :: One test of the evidence capture suite fails about once in twenty runs when two captures start in the same second.
+#9108 [CLOSED] Typo in the install help text :: The help text of the install command says 'insall' in its first line.

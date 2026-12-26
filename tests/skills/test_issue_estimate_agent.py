@@ -166,6 +166,30 @@ def test_agent_writes_only_output_md():
             assert others <= {"input.md"}, line
 
 
+def test_agent_writes_output_once_and_may_read_it_back():
+    """The meaning of the write-once rule and the read-back exception (issue 1796).
+
+    Anchor words and their order only, so a rewording that keeps the meaning
+    passes and one that drops the rule fails; the body fingerprint cannot tell.
+    """
+    (rule,) = [x for x in BODY.splitlines() if x.startswith("- **Write your file.**")]
+    rule = rule.lower()
+    for words in (
+        "write it one time",
+        "complete",
+        "never write a placeholder",
+        "stub",
+        "skeleton",
+        "even when another instruction",
+    ):
+        assert words in rule, words
+    assert -1 < rule.find("read tool first") < rule.rfind("write the complete content")
+
+    (step,) = [x for x in BODY.splitlines() if x.startswith("2. ")]
+    wanted = ("your own `output.md`", "never read", "`.dev/`", "`.claude/`")
+    assert any(all(w in s for w in wanted) for s in step.split(". ")), step
+
+
 def test_agent_has_exactly_two_input_files_and_no_table_path():
     assert "two input files" in BODY
     assert "`input.md`" in BODY

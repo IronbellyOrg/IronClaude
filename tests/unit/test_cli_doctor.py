@@ -361,3 +361,43 @@ def test_doctor_prints_the_missing_registration_once_with_verbose(cg_home):
 def test_doctor_prints_no_missing_line_when_codegraph_is_registered(cg_home):
     _register(cg_home, _stub(cg_home.tmp / "good" / "codegraph"))
     assert _MISSING_LINE not in _doctor_output()
+
+
+@pytest.mark.parametrize("kind", ["not-utf8", "broken-link"])
+def test_skill_check_names_an_unreadable_command_file(tmp_path, kind):
+    skills_dir = tmp_path / "skills"
+    commands_dir = tmp_path / "commands" / "sc"
+    commands_dir.mkdir(parents=True)
+    unreadable = [commands_dir / "bad.md", commands_dir / "worse.md"]
+    for path in unreadable:
+        if kind == "not-utf8":
+            path.write_bytes(b"\xff\xfe\x00")
+        else:
+            path.symlink_to(tmp_path / "no-such-folder" / path.name)
+    line = "Could not read command file(s): " + ", ".join(
+        sorted(str(path) for path in unreadable)
+    )
+
+    def check():
+        result = _check_skills_installed(
+            skills_dir=skills_dir, commands_dir=commands_dir
+        )
+        assert result["passed"] is False
+        assert line in result["details"]
+        assert result["warnings"] == [line]
+        return result
+
+    check()  # only the two unreadable files, no skill
+    _write_skill(skills_dir, "sc-other")
+    check()  # a skill is installed
+    _write_command(commands_dir, "recommend", "sc-recommend")
+    # The other files are still checked.
+    assert "Missing command-required skill(s): sc-recommend" in check()["details"]
+
+
+def test_codegraph_check_survives_a_claude_md_that_is_not_utf8(cg_home):
+    (cg_home.home / ".claude/CLAUDE.md").write_bytes(b"\xff\xfe\x00")
+
+    result = _check_codegraph(home=cg_home.home)
+
+    assert result["name"] == "codegraph MCP registration"

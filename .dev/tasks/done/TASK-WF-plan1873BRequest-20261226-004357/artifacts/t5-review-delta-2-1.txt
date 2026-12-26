@@ -1,0 +1,48 @@
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/check_cases.py b/.dev/eval-workspaces/exp-find-then-disprove/check_cases.py
+index fcc0bb922..06a58dabf 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/check_cases.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/check_cases.py
+@@ -20,8 +20,9 @@ def main(arguments):
+     try:
+         found = casecheck.check_list(folder, full="--full" in arguments)
+         passed = len(casecheck.load_list(folder)[0]) - 1  # the header is no case
+-    except (formats.FormatError, UnicodeDecodeError, OSError) as error:
+-        # FormatError and UnicodeDecodeError are ValueError: named, so that no other error is hidden
++    except (formats.FormatError, UnicodeDecodeError, OSError, RecursionError) as error:
++        # FormatError and UnicodeDecodeError are ValueError: named, so that no other error is hidden.
++        # RecursionError: a list line nested too deeply for the JSON reader.
+         print(f"{folder}: the case list cannot be read: {error}", file=sys.stderr)
+         return 2
+     for refusal in found:
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py
+index 435f6f6d0..c7b14a46a 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py
+@@ -60,12 +60,18 @@ def list_is_a_folder(root):
+     (root / "case-list.jsonl").mkdir()
+ 
+ 
++def nested_too_deeply(root):
++    with open(root / "case-list.jsonl", "a") as handle:
++        handle.write("[" * 100000 + "\n")
++
++
+ # name: (the change of a valid small set, the arguments before the cases folder)
+ EXIT_2 = {
+     "no case-list.jsonl": (no_list, []),
+     "a list with a broken line": (broken_line, []),
+     "a list that is not valid UTF-8": (not_utf8, []),
+     "a case-list.jsonl that is a folder": (list_is_a_folder, []),
++    "a list line nested too deeply": (nested_too_deeply, []),
+     "an unknown option": (lambda root: None, ["--fast"]),
+ }
+ 
+@@ -79,6 +85,8 @@ def test_what_cannot_be_checked_exits_2_with_one_error_line(tmp_path, name):
+     assert (result.returncode, result.stdout) == (2, "")
+     assert result.stderr.count("\n") == 1
+     assert "Traceback" not in result.stderr
++    # words of the script itself: Python's own message for a missing script also exits 2
++    assert ("usage: check_cases.py" if options else "the case list cannot be read") in result.stderr
+ 
+ 
+ def test_no_part_of_an_invalid_id_is_printed(tmp_path):

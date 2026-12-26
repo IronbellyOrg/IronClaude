@@ -1,0 +1,1 @@
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2 evidence=T7.AC1@docs/getting-started/upgrading.md:69,T7.AC2@docs/getting-started/upgrading.md:68 extras=lint:skip,typecheck:skip,test:skip files=docs/getting-started/upgrading.md

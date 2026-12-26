@@ -1,0 +1,31 @@
+$ make sync-dev
+   Commands:  46 files
+   Hooks:     22 files
+   Templates: 51 files
+   Output styles: 2 files
+$ make verify-sync
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+$ make lint
+Running linter...
+scripts/ruff.sh check .
+All checks passed!
+$ uv run ruff format --check tests/agents/test_agent_frontmatter_policy.py
+1 file already formatted
+$ git status --porcelain
+ M .dev/tasks/to-do/TASK-WF-issueSummary-20261225-140932/progress.md
+ M src/superclaude/agents/issue-estimator.md
+ M tests/agents/test_agent_frontmatter_policy.py
+?? .dev/decisions/
+?? .dev/issues/1796/
+?? .dev/reflect/pre-issueSummary-20261225133729/
+?? .dev/reflect/rereview-issueSummary-20261225-140429/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-140932/artifacts/retries/T4/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-140932/artifacts/t4-green.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-140932/artifacts/t4-owner-yes.md
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-140932/artifacts/t4-sync.log
+?? .dev/troubleshoot/security-read-exception-hardlinked-output-20261225171302/
+?? .dev/troubleshoot/security-read-exception-symlinked-output-20261225161731/
+$ git diff --cached --name-only

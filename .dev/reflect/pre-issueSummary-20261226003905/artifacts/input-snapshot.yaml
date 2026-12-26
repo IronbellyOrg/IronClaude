@@ -1,0 +1,81 @@
+input_tree_sha256: a3bb3a2a087a8b795314da951387d4d70504ac698a6707da1e95ea5d42fa6de9
+file_count: 39
+file_list:
+  - path: .dev/issues/1418/decisions.md
+    sha256: d9bb250e05b10dcb1c256321c6bae1d75685b3320b30558bca5eab0c7ddd3ddc
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261226-003123/TASK-WF-issueSummary-20261226-003123.md
+    sha256: 40456b834703173be897d5071c8cfc491725e196a879278762e156a3df6518a2
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261226-003123/source.md
+    sha256: c1c7b1e6da52dbfa5aea75eea5845ad45fbb7352d40aab4c9233218e53106d09
+  - path: docs/developer-guide/contributing-code.md
+    sha256: 7c28e6708906df0b786c828813ebf7082df72084ca2a10c0b739567194a576a6
+  - path: docs/developer-guide/documentation-index.md
+    sha256: 0a9715015c7e85cb4f610ca0ebb60b405fdc58dd68f4c138468624a22b4a1c5a
+  - path: docs/developer-guide/git-standards-protocols.md
+    sha256: 201550cb016f4ade4e83a334812df39dca290b3eb2ed9b6089bddf5d207a09c8
+  - path: docs/developer-guide/release-procedure.md
+    sha256: 4087fc0b3bd7de1dba89a62b139af18a6bb3170a2b1a612fc9810487ebc4b1bb
+  - path: plugins/superclaude/commands/git.md
+    sha256: 5a8c3e2d5f68b5a554f2a0ed7c7eef26d3599a5d93b417573e021331fd68a5a8
+  - path: plugins/superclaude/core/RULES.md
+    sha256: 51f4a1ae1588fa348ecb55d3eaddbc66fb4de796ac854728c08921d234e156f8
+  - path: plugins/superclaude/skills/sc-git-protocol/refs/branch.md
+    sha256: 4d19098be65e8009bad1d96f80ea03d5cfa8125009be59f7d1d5f6f4716d7631
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: 8261ecc2225ee7fc4c6e15be913e2bc56b8613a1feb8a19f9d1ac2a7184b47e6
+  - path: scripts/worktree_cleanup.py
+    sha256: b69906d43ffc98a7f20d7fde039a947bf7a9506b39cb3adb9b12662b3f7ba362
+  - path: src/superclaude/commands/git.md
+    sha256: 5a8c3e2d5f68b5a554f2a0ed7c7eef26d3599a5d93b417573e021331fd68a5a8
+  - path: src/superclaude/commands/pr-submit.md
+    sha256: 2714b770a3829f8aacc573a2ccea0429645b427014b685c9b5491a33e53099a8
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: 8261ecc2225ee7fc4c6e15be913e2bc56b8613a1feb8a19f9d1ac2a7184b47e6
+  - path: src/superclaude/core/RULES.md
+    sha256: 51f4a1ae1588fa348ecb55d3eaddbc66fb4de796ac854728c08921d234e156f8
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: f39358fb9ba49e30cd41f2b1d7c508e58d31003bfdbc90825b61e157832abbdc
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md
+    sha256: b4a929054127923b2b5b0a0e22c06d1005463c809910703beae01e2cd91addfc
+  - path: src/superclaude/skills/sc-git-protocol/refs/branch.md
+    sha256: 4d19098be65e8009bad1d96f80ea03d5cfa8125009be59f7d1d5f6f4716d7631
+  - path: src/superclaude/skills/sc-issue-protocol/refs/claim.md
+    sha256: ed2220ae9530e0c9a7b636c56108fdb2dcaaed21f1b8b3c66c3eed9d9450f8e1
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: 45513269c2391e3d21a4c23f9d350f67b5f8262131931c996c03208e9c63f8d4
+  - path: src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+    sha256: ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705
+  - path: src/superclaude/skills/sc-post-release-protocol/SKILL.md
+    sha256: 790133ba53937cfb77e8cc60763119ccc4bd862e1020e5fc3d2729b75b738812
+  - path: src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+    sha256: d317f55367b4078397826f99bcb8715a940f2e2bf32d9eb18420cb454e1d6b98
+  - path: src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+    sha256: effba8779160bdb4ad30caec5400be5b7d38ee5ca5320e48d574fed0f0d55bb8
+  - path: src/superclaude/skills/sc-release-testing-protocol/refs/fix.md
+    sha256: 1294a96be73295af43efde341c1f9c120d8b533e4eb8d426ff79e8fe368608fa
+  - path: src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+    sha256: aacc130aea4b8e4dbcb8f38cafb2584805ace5977be9c2bcd980b7e6cb9d9348
+  - path: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh
+    sha256: 38791123fa7afaba6e7b6aab2e648258ca00cd41e98b96943df22de58317d47d
+  - path: tests/core/test_claude_md_worktree_rule.py
+    sha256: f2e217faceebfc846e59f0a732027b19577dc0f96413da02cdf4a1c7090833ec
+  - path: tests/core/test_how_we_work_worktree_policy.py
+    sha256: 33ffa66fd878b75612f3e0e64bd71607fbd409d48101629a9564de7c638522b5
+  - path: tests/pr_submit/test_pre_pr_checks.py
+    sha256: 396eed33ca5148585e91aef79d3a4e46cef436914fa5ffd2f12da7ddf1b3776e
+  - path: tests/pr_submit/test_worktree_binding.py
+    sha256: 2bddf01ded752c32c1d96d06b378c937004c94aa7b55b3e6c34ab702cbd30d3b
+  - path: tests/skills/test_coordinator_protocol.py
+    sha256: b8c1c9e0c1ba5eb4eae56bb072b5ec5e7db591ce8ae97e7eccff9eecdb7cd8df
+  - path: tests/skills/test_git_protocol.py
+    sha256: dda5a89302a230bcd0de84c6000d06f1fd59968eba49e0cc1a9a77bb76f9e742
+  - path: tests/skills/test_issue_orca_worktree.py
+    sha256: 3789cb94cc3bb19dbc2e8efea6d360315fc34ea75a71c32073b40fdc78361110
+  - path: tests/skills/test_launch_prompt_handoff.py
+    sha256: 5edd5c6f13e9c787bb8aa29c6bc7e44849fc3ef6dde1897c8b01f55a7eec5a7a
+  - path: tests/skills/test_release_prep_protocol.py
+    sha256: a41bdf5b1b63ae7a4a2859a31faffadf5cc3dcf64829b4a82e95bff4608994e9
+  - path: tests/skills/test_release_testing_protocol.py
+    sha256: 04cb475351b43bb71bbcf812aaddff7c2c9db4c4b680faa26ce352c5a3c52504
+  - path: tests/skills/test_worker_contract.py
+    sha256: 40f9b59efce9fe9d93ab7ca51cd00d1a80b9bb2fc97ccc7beca3667ef95d603e

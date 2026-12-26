@@ -5,6 +5,7 @@ Loaded in wave 3 of `SKILL.md`; `<staging>` is the staging role value of the `PR
 ## Who authors a fix
 
 - One fix agent per bug issue, made by this session: `orca worktree create --name issue-<n>-<words> --base-branch origin/<staging> --agent claude --prompt "<the fix brief>"`. `<n>` is the bug issue. The base is the staging branch of `origin`, so the fix is cut from the code under test.
+- The worktree name `issue-<n>-<words>` is the ordinary form of `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches", not an exception.
 - The worktree is always made together with its agent: never leave out `--agent claude --prompt`. Never pass an Orca link flag (`--issue`, `--pr`): the project rules forbid them.
 - `/sc:issue --claim` is not this route: it cuts from the default branch, not the staging branch. `/sc:pr-submit` is not an author either: it edits only to fix review findings.
 - This session never edits product source in the owner's checkout.

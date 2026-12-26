@@ -139,7 +139,7 @@ git status --porcelain
 
 - `git remote -v` shows only `origin` pointing at `https://github.com/IronbellyOrg/IronClaude.git`, `gh repo view` prints `IronbellyOrg/IronClaude` (a fresh clone has no `upstream` remote, so `gh` cannot pick the parent) and the default branch is `master` (source: repository `CLAUDE.md:64`; base branch read the same way at `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:267`).
 - The two copied hook scripts are the ones the clone's tracked `.claude/settings.json` registers; `.claude/` is ignored by git, so they stay local and keep the Tier C session free of "hook not found" errors.
-- `1 passed`, `All checks passed!`, `2 files already formatted`, one new commit `test(d07): pr-submit sandbox, do not merge`, and an empty `git status`. The seeded `average` divides by `len(values) - 1`, a defect a reviewer can flag; the test passes before and after a fix, so the level-3 validation gates (targeted tests, `make lint`, `ruff format --check`) can pass (source: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:284-288`). Whether a reviewer flags it is UNVERIFIED.
+- `1 passed`, `All checks passed!`, `2 files already formatted`, one new commit `test(d07): pr-submit sandbox, do not merge`, and an empty `git status`. The seeded `average` divides by `len(values) - 1`, a defect a reviewer can flag; the test passes before and after a fix, so the level-3 validation gates (targeted tests, `make lint`, `ruff format --check`) can pass (source: the VAL section of the protocol skill, `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`). Whether a reviewer flags it is UNVERIFIED.
 - The clone's `master` may be newer than 5.0.0. The installed 5.0.0 skill drives the run; Python checks that run inside the clone use the clone's code.
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
@@ -288,7 +288,17 @@ git status --porcelain; git rev-parse HEAD; git diff --stat
 
 **Expected result:**
 
-- For verified Medium-or-higher findings: Claude applies the fixes in the working tree, runs the validation gates in order (targeted `uv run pytest`, `make lint`, `uv run ruff format --check src/ tests/`), then halts with status `halt_before_push`: no commit, no push, no reply (source: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:273,279-291`; `refs/state-machine.md:32,95-104`; `src/superclaude/commands/pr-submit.md:37,58`).
+- For verified Medium-or-higher findings: Claude applies the fixes in the working tree, runs the validation gates in order (targeted `uv run pytest`, `make lint`, then the format check that follows `.ruff-version`: `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/`), then halts with status `halt_before_push`: no commit, no push, no reply (source: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:273,279-291`; `refs/state-machine.md:32,95-104`; `src/superclaude/commands/pr-submit.md:37,58`).
+- A repository whose base branch holds a `.github/pr-submit-checks.conf` with at least one rule runs its declared commands instead of this list, and a report line "No check command applies to the changed paths; no tests ran." is an expected, non-failing record there (the VAL section of the protocol skill). This repository has no such file, so the list above applies. Example check list, reported for the Coder repository, not verified against it:
+
+  ```text
+  .github/contract-tests/* => bash .github/contract-tests/run-all.sh
+  *.sh => shellcheck scripts/*.sh
+  *.md => markdownlint .
+  scripts/guard/* => bash scripts/test-85
+  ```
+
+  The four rules stand for the reported checks: the contract tests under `.github/contract-tests/`, shellcheck for shell scripts, markdownlint for Markdown, and the early-exit guard script `test-85`. Things to know about a check list: it is read from the base branch, so a new or edited list works only after it is merged, and only the choice of commands is protected (a pull request can still change a script that a listed command calls). `*.sh` matches at any depth, while `**/*.sh` misses files in the top folder. A list with rules replaces the Python checks for every path, so a partial list switches off the Python checks it does not name. In a repository that is not a Python project but holds a stray `.py` file, the pull request that adds the list may need its review fixes pushed by hand.
 - `PR unchanged`; `git status` lists the edited files (for the seeded defect, a line `M tests/d07_sandbox/test_d07_average.py` with a leading space); `HEAD` is unchanged; `git diff --stat` shows the fix.
 - If a validation gate fails on a check unrelated to the fix (for example a lint error already on `master`), the run stops without pushing; record the failing gate as a note, not a `/sc:pr-submit` FAIL (`SKILL.md:326`).
 - FAIL if a commit was made, anything was pushed, or a comment was posted.

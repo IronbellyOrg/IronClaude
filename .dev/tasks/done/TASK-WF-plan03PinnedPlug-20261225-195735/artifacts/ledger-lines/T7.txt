@@ -1,0 +1,1 @@
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2,T7.AC3,T7.AC4 evidence=T7.AC1@docs/getting-started/installation.md:655,T7.AC2@./artifacts/t7-checks.log:5,T7.AC3@docs/getting-started/installation.md:461,T7.AC4@./artifacts/t7-checks.log:22,notes@./artifacts/retries/T7/notes.md:1-2 extras=lint:skip,typecheck:skip,test:skip files=docs/getting-started/installation.md

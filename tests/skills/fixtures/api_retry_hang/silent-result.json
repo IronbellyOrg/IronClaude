@@ -1,0 +1,162 @@
+{
+  "scenario": "silent",
+  "session_id": "7aa2a810-e540-49f8-9896-4a5301a77aa8",
+  "flags": [
+    "--bare",
+    "--ax-screen-reader",
+    "--session-id",
+    "7aa2a810-e540-49f8-9896-4a5301a77aa8"
+  ],
+  "hang": {
+    "record_kinds_gained": [
+      "api-request",
+      "api-request-shape",
+      "attachment",
+      "user"
+    ],
+    "retry_records": 0,
+    "newest_retry": null,
+    "first_retry_after_prompt_seconds": null,
+    "attempts": [
+      {
+        "behaviour": "silent",
+        "silent_seconds": 0.0,
+        "ended_by": "api-request-shape",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 304.9,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 305.5,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 305.5,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 0.2,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 306.5,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 0.2,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 308.8,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 0.5,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 313.1,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 1.1,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 319.8,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 340.8,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": 339.6,
+        "ended_by": "api-request",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": null,
+        "ended_by": "no record before the capture ended",
+        "request_timeout": false
+      },
+      {
+        "behaviour": "silent",
+        "silent_seconds": null,
+        "ended_by": "no record before the capture ended",
+        "request_timeout": false
+      }
+    ],
+    "client_ended_run": null,
+    "client_ended_run_after_prompt_seconds": null,
+    "client_ended_run_after_first_retry_seconds": null,
+    "current_run_retry_records_at_capture": 0,
+    "current_run_age_seconds_at_capture": null,
+    "reaches_mark_run_age_900": false,
+    "capture_seconds_after_prompt": 2400.1
+  },
+  "escapes": [
+    {
+      "sent_at": "2026-12-25T06:21:40.850+00:00",
+      "settled": true,
+      "settle_seconds": 0.2,
+      "record_kinds_gained": [],
+      "user_record_gained": false
+    },
+    {
+      "sent_at": "2026-12-25T06:21:46.057+00:00",
+      "settled": true,
+      "settle_seconds": 0.9,
+      "record_kinds_gained": [],
+      "user_record_gained": false
+    }
+  ],
+  "answered_resume_prompt": true,
+  "requests": [
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "silent",
+    "answer"
+  ]
+}

@@ -1,0 +1,28 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan07SmallGuard-20261226-063300
+plan_path: ./TASK-WF-plan07SmallGuard-20261226-063300.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/sub-issues/07-small-guards-and-warnings.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review, scoped to the lines changed by the Medium pass: PASS with one Medium follow-up and one note; first review of the first plan FAIL, plan regenerated; review of the regenerated plan FAIL with 3 blocking findings; re-review 3 of 4 PASS)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Follow-up candidate (Medium, final review F1, not repaired): the stated limit of the scaffold check (plan lines 15, 24 and 166) names only a link that points straight at the folder a link inside .claude/ also points to; a link into a folder below it, or to a file behind a link held inside .claude/, is unchecked too, so with --force the scaffold write can replace a file the project sees under .claude/."
+  - "Note (final review F2, not repaired): the known-limit sentence of Task 3 (plan line 129) holds only when the earlier run finished; the rule two bullets above sets fresh to true when it stopped part way."
+  - "Note N1 of the review of the regenerated plan was not repaired (notes are never repaired)."
+  - "One existing test, tests/cli/test_install_failures.py::test_install_into_read_only_claude_folder_fails_without_traceback, is left out of every local pytest run of this plan, the full run included, because it can start real outside programs; the pull request checks are expected to run it."
+  - "Reviewer identity: in both first reviews the reviewer pinned to the haiku slot ran as another model (identity_mismatch_suspected: true); the re-review, the Medium reviser and the final review ran as claude-sonnet-5-6."
+  - "The Wave 3 format gate on each repaired copy was checked by hand (frontmatter, slug, 5 tasks, 5 acceptance sections, 3 start-state bullets, no checkbox or numbered lines), not by a script."
+  - "Order slip of this run: the final mark (review digest) was written before the route of the final review was printed; the route was then read with the cycle count the tool reports after the digest (0) and printed none. The contract keeps fix_cycles: 2 (one regeneration, one surgical repair)."
+  - "Generated records over 1,000 lines, left out of the commit and listed with sha256 in raw-records.md beside them: the reviewer briefs reviewer-1.md and reviewer-2.md under .dev/tasks/archive/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/reflect-1/reviewer-briefs/ and under .dev/tasks/archive/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/reviewer-briefs/."
+supersedes: TASK-WF-plan07SmallGuard-20261226-062049
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: c892d1ad8ee3fc37e0ff3725b8dd7701bf278c4b48f5ceb6fa7f9c8b76c9dc30

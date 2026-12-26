@@ -179,13 +179,14 @@ Core philosophy and approach
    # Work on a branch of the IronClaude repository:
    git clone https://github.com/IronbellyOrg/IronClaude
    cd IronClaude
-   git checkout -b feature/<your-change>
    ```
 
 2. **Create Feature Branch:**
 
+   Name the branch as [`HOW-WE-WORK.md`](../../src/superclaude/core/HOW-WE-WORK.md), section "Worktrees and branches", says.
+
    ```bash
-   git checkout -b feature/your-feature-name
+   git checkout -b <login>/issue-<N>-<words>
    # Edit the source of truth under src/superclaude/ (never the .claude/ dev copies)
    # Copy skills, agents, commands, hooks, templates and output styles into .claude/ for local testing
    # (it stops when src/superclaude/output-styles/pragmatic-helper.md is out of date; regenerate it with
@@ -205,13 +206,13 @@ Core philosophy and approach
    Follow workflow 3.11 in [`HOW-WE-WORK.md`](../../src/superclaude/core/HOW-WE-WORK.md): push only after approval, then open the PR with `/sc:pr-submit --monitor 3`. Fallback when `/sc:pr-submit` cannot run: `gh pr create --repo IronbellyOrg/IronClaude`.
 
    ```bash
-   git push origin feature/your-feature-name
+   git push origin <login>/issue-<N>-<words>
    ```
 
    Then, in Claude Code:
 
    ```text
-   /sc:pr-submit --monitor 3 --head feature/your-feature-name --title "..." --body "..."
+   /sc:pr-submit --monitor 3 --head <login>/issue-<N>-<words> --title "..." --body "..."
    ```
 
    A pull request into the release, staging or development branch (`master`, `staging`, `integration`; the roles are named in `.github/branch-roles.conf`, and the staging branch was not on origin at tag `v6.4.0`) needs one approving review before it can merge. You cannot approve your own pull request, so ask a second person with write access; a push after the approval voids it, so push your fixes before you ask. A change to `.github/issue-watch-approvers/` or `.github/CODEOWNERS` needs the code owner's review. See [Branch Protection](branch-protection.md).

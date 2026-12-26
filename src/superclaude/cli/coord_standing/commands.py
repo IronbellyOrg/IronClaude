@@ -4,9 +4,15 @@
 the lock ``${HOME}/.aidev/coordinator-ensure.lock``; they never take it. The verb never launches a session,
 never resumes a session by id and never closes a tab.
 
+``branch-status`` (issue 1368) reports whether a Coordinator checkout holds everything on a target branch
+(schema ``coordinator-branch/1``); it takes no lock and writes no state file.
+``branch-update`` moves that branch forward to the target when git can do so without a merge commit, and
+reports every other outcome; nothing calls it yet, because two owner questions are open.
+
 Exit codes (interface version 1): 0 an answer was printed, 2 usage error or refused argument, 3 internal
 error or state directory not writable (no answer is printed), 4 ``begin-create`` found the marker already
-spent, 5 a person-run command found the lock busy.
+spent, 5 a person-run command found the lock busy, 6 the update command printed its answer and the checkout
+needs a person (the branch was updated but superclaude no longer loads, or the update was interrupted).
 """
 
 from __future__ import annotations
@@ -22,6 +28,7 @@ import click
 
 from superclaude.cli.engine.state import LockTimeout, locked
 
+from . import branch as branch_mod
 from . import decide as decide_mod
 from . import owned as owned_mod
 from . import store, waiting
@@ -31,6 +38,7 @@ EXIT_USAGE = 2
 EXIT_INTERNAL = 3
 EXIT_SPENT = 4
 EXIT_BUSY = 5
+EXIT_BROKEN = 6
 
 # The person-run commands take the lock the cron and boot runs hold. The wait is short: a busy lock
 # means a run is in progress, and the person retries.
@@ -322,3 +330,106 @@ def owned_command(repo: str) -> None:
         _fail(EXIT_INTERNAL, f"owned report failed: {exc}")
     click.echo(json.dumps(report))
     sys.exit(0)
+
+
+@coordinator_standing_group.command("branch-status")
+@click.option(
+    "--worktree-path", required=True, help="Path of the Coordinator checkout."
+)
+@click.option(
+    "--target",
+    required=True,
+    help="Target branch, a plain name such as master. There is no default.",
+)
+@click.option(
+    "--no-fetch",
+    is_flag=True,
+    help="Skip the fetch of the target from origin; use the reference the clone already has.",
+)
+def branch_status_command(worktree_path: str, target: str, no_fetch: bool) -> None:
+    """Print one JSON object: does the checkout hold everything on the target (schema coordinator-branch/1)?
+
+    Exit 0 for every state. Changes nothing in the checkout except what one fetch of the target writes;
+    takes no lock and writes no state file.
+    """
+    try:
+        answer = branch_mod.branch_state(worktree_path, target, fetch=not no_fetch)
+    except branch_mod.TargetRefused as exc:
+        raise click.UsageError(str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - no answer may be printed after an internal error
+        _fail(EXIT_INTERNAL, f"internal error: {type(exc).__name__}")
+    click.echo(json.dumps(answer))
+    sys.exit(0)
+
+
+@coordinator_standing_group.command("branch-update")
+@click.option(
+    "--worktree-path", required=True, help="Path of the Coordinator checkout."
+)
+@click.option(
+    "--target",
+    required=True,
+    help="Target branch, a plain name such as master. There is no default.",
+)
+@click.option(
+    "--no-fetch",
+    is_flag=True,
+    help="Skip the fetch of the target from origin; use the reference the clone already has.",
+)
+@click.option(
+    "--engine-root",
+    required=True,
+    type=click.Path(exists=True, file_okay=False),
+    help="The folder the scheduled engine job scans; its tick lock is held during the update. No default.",
+)
+@click.option(
+    "--python",
+    "python_path",
+    default=None,
+    help="Interpreter for the start check (default <worktree-path>/.venv/bin/python).",
+)
+@click.option(
+    "--state-home",
+    default=None,
+    help="Engine state folder, where the tick lock lives (default: the engine's own).",
+)
+@click.option(
+    "--ledger",
+    default=None,
+    help="Run-ledger file whose lock is held during the update (default: the sweep's own).",
+)
+def branch_update_command(
+    worktree_path: str,
+    target: str,
+    no_fetch: bool,
+    engine_root: str,
+    python_path: str | None,
+    state_home: str | None,
+    ledger: str | None,
+) -> None:
+    """Move the Coordinator branch forward to the target when git can do so without a merge commit.
+
+    Prints one JSON object (schema coordinator-branch/1) with `updated` and `reason`. Exit 0 for every
+    result except two, which exit 6 after the line is printed: the branch was updated but superclaude
+    no longer loads (`"starts": false`), or the update was interrupted (`merge-interrupted`). Nothing
+    calls this command yet.
+    """
+    try:
+        answer = branch_mod.fast_forward(
+            worktree_path,
+            target,
+            engine_root,
+            fetch=not no_fetch,
+            state_home=state_home,
+            ledger=ledger,
+            python=python_path,
+        )
+    except branch_mod.TargetRefused as exc:
+        raise click.UsageError(str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - no answer may be printed after an internal error
+        _fail(EXIT_INTERNAL, f"internal error: {type(exc).__name__}")
+    click.echo(json.dumps(answer))
+    broken = (answer["updated"] and answer["starts"] is False) or answer[
+        "reason"
+    ] == "merge-interrupted"
+    sys.exit(EXIT_BROKEN if broken else 0)

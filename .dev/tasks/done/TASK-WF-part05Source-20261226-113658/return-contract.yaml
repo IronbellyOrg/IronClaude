@@ -1,0 +1,29 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part05Source-20261226-113658
+plan_path: ./TASK-WF-part05Source-20261226-113658.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/worker-spec/part05-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review, scoped to the lines changed by the Medium pass: PASS with two notes; first review FAIL with 3 blocking findings, 8 Medium findings and 4 notes; re-review 2 of 4, scoped to the changed lines plus the prior blockers: PASS, all three blockers resolved, 2 new Medium findings; one Medium pass repaired all 10 Medium findings)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Note (final review F1, not repaired): the criterion of Task 1 'The record holds no value other than the made-up one' reads literally against the new step that records the type and address of the proof-sse entry; it is meant for keys and variable values."
+  - "Note (final review F2, not repaired): Task 2 reads the proof record of Task 1 without a 'Depends on: Task 1' line and its phase heading still says 'Honest results that need no proof'; tasks run in file order, so the proof runs first."
+  - "Notes N1 to N4 of the first review were not repaired (notes are never repaired): 'without a shell' is said for every system although Windows keeps cmd /c; '15 call sites' becomes 14 after Task 3; Task 6 can leave 'import pytest' unused when the Tavily fixture is not built; the comment inside the branch at src/superclaude/cli/install_mcp.py:1153-1155 still describes the old name search (Task 3's criterion covers it, its body does not name it)."
+  - "Task 1 (the proof, including the two 'claude mcp add ... proof-sse' commands) and the by-hand command of Task 4 start the real Claude Code program on this machine; the plan has the executor ask the coordinator before either runs. Without the proof, Task 5 (the key change) is not built."
+  - "The follow-up from part 07 (one shared refusal function for the two writes of init-lite) does not fit this part's files; the plan's Constraints say so and it stays a follow-up."
+  - "The table of code places and callers stays in the archived first package: .dev/tasks/archive/TASK-WF-part05Source-20261226-102847/artifacts/codegraph-grounding.md (the plan names that path)."
+  - "Reviewer identity: in the first review the reviewer pinned to the haiku slot ran as another model (identity_mismatch_suspected: true); the re-review, both revisers and the final review ran as claude-sonnet-5-6 (the reviser's agent file names tier 1b)."
+  - "The Wave 3 format gate on each repaired copy was checked by hand (frontmatter, slug, 8 tasks, 8 acceptance sections, 4 start-state bullets, no checkbox or numbered lines), not by a script."
+  - "Nobody ran a test, the installer or the real Claude Code program in any review of this plan; every pass and fail prediction comes from reading the code."
+  - "Generated records over 1,000 lines, left out of the commit and listed with sha256 in raw-records.md beside them: reviewer-1.md and reviewer-2.md under .dev/tasks/archive/TASK-WF-part05Source-20261226-102847/artifacts/reflect-1/reviewer-briefs/."
+supersedes: TASK-WF-part05Source-20261226-112955
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 10, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 14d1477a22e4ac58089ff378155a3b34529216071e62a294e7d1c71e21d13d53

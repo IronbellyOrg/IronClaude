@@ -1,0 +1,6 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261226-040902.md — created: 2026-12-26T04:17:50Z
+PLAN: sha256=99be92b11a8a337e88318028d140580d00f3536740ead0bf58c0bc687c450362 source_sha256=28812239c8de94a7935476000192aebaf543864a1bb8174047815a40520119b2
+T1: start sha=64a26c9f53d24d34a28fb3efc281423e27132061
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5,T1.AC6,T1.AC7,T1.AC8 evidence=T1.AC1@CLAUDE.md:96,T1.AC2@tests/core/test_project_claude_md_absolute_rules.py:96,T1.AC3@./artifacts/t1-red.md:20,T1.AC4@./artifacts/t1-green.md:8,T1.AC5@./artifacts/t1-verify-sync.md:68,T1.AC6@tests/core/test_project_claude_md_absolute_rules.py:45,T1.AC7@tests/core/test_project_claude_md_absolute_rules.py:45,T1.AC8@CLAUDE.md:96,./artifacts/t1-lint.md:8 extras=lint:pass,typecheck:skip,test:pass files=CLAUDE.md,tests/core/test_project_claude_md_absolute_rules.py
+FINAL: pass evidence=CLAUDE.md:96,tests/core/test_project_claude_md_absolute_rules.py:45,./artifacts/t1-red.md:20,./artifacts/t1-green.md:8,./artifacts/t1-verify-sync.md:68 state=7095b71aca13567811eb3a26da8580958a83a915da1849439c724cefec368a6b
+ARCHIVE: start id=TASK-WF-issueSummary-20261226-040902 token=87a96be77760a5ee

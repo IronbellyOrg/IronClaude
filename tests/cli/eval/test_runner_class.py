@@ -18,6 +18,7 @@ this file focuses on the COMP-004 layering on top.
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -27,6 +28,7 @@ from typing import Callable
 import pytest
 
 from superclaude.cli.eval.config import EvalConfig
+from superclaude.cli.eval.isolation import HomeIsolation
 from superclaude.cli.eval.models import (
     EvalContext,
     EvalSpec,
@@ -37,7 +39,9 @@ from superclaude.cli.eval.runner import (
     ExecutorContext,
     LifecycleExecutor,
     ObservedRun,
+    run_eval,
 )
+from superclaude.cli.eval.signal_handler import CancellationToken
 
 # ---------------------------------------------------------------------------
 # FakeHome — same duck-typed surface used by test_eval_lifecycle.py
@@ -194,7 +198,12 @@ def make_runner(
     deploy_hooks: Callable[[Path], None] | None = None,
     default_timeout_sec: float | None = None,
     keep_home_on_pass: bool = False,
+    log_path: Path | None = None,
+    cancellation_token: CancellationToken | None = None,
 ) -> EvalRunner:
+    # ``log_path`` is passed only when a test sets it, so every other test
+    # builds the runner exactly as before the argument existed.
+    extra: dict[str, Path] = {} if log_path is None else {"log_path": log_path}
     return EvalRunner(
         home=home,  # type: ignore[arg-type]
         config=eval_config,
@@ -208,6 +217,8 @@ def make_runner(
         deploy_hooks=deploy_hooks if deploy_hooks is not None else (lambda _p: None),
         keep_home_on_pass=keep_home_on_pass,
         default_timeout_sec=default_timeout_sec,
+        cancellation_token=cancellation_token,
+        **extra,
     )
 
 
@@ -519,3 +530,365 @@ def test_keyboard_interrupt_in_expect_propagates(
 
 def test_log_dir_relpath_constant():
     assert EvalRunner.LOG_DIR_RELPATH == Path(".eval-logs")
+
+
+# ---------------------------------------------------------------------------
+# log_path: the log is written to a path the runner is given, on every ending
+# ---------------------------------------------------------------------------
+
+
+def _run_folder_log(run_paths: dict[str, Path], eval_id: str) -> Path:
+    return run_paths["run_dir"] / "per-eval" / eval_id / "logs.jsonl"
+
+
+def test_timeout_log_is_written_with_a_real_home(scratch_root, eval_config, run_paths):
+    """A real ``HomeIsolation`` forgets its path at teardown; the log survives."""
+    spec = EvalSpec(id="HangReal1", title="hang")
+    real_home = HomeIsolation(
+        eval_id="HangReal1", home_root=scratch_root, session_id="sess-001"
+    )
+    blocker = threading.Event()
+    log_path = _run_folder_log(run_paths, "HangReal1")
+    runner = make_runner(
+        home=real_home,  # type: ignore[arg-type]
+        eval_config=eval_config,
+        executor=RecordingExecutor(observe_blocker=blocker),
+        run_paths=run_paths,
+        default_timeout_sec=0.05,
+        log_path=log_path,
+    )
+
+    try:
+        outcome = runner.run(spec)
+
+        assert outcome.status == "TIMEOUT"
+        assert log_path.is_file(), f"log missing at {log_path}"
+        rows = read_jsonl(log_path)
+        assert "timeout_fired" in [r["event"] for r in rows]
+        outcome_rows = [r for r in rows if r["event"] == "outcome"]
+        assert len(outcome_rows) == 1
+        assert outcome_rows[0]["extra"]["status"] == "TIMEOUT"
+        assert outcome.artifacts["logs.jsonl"] == "per-eval/HangReal1/logs.jsonl"
+    finally:
+        blocker.set()
+
+
+def test_log_path_gets_the_log_of_a_passed_run(eval_spec, home, eval_config, run_paths):
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    runner = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=RecordingExecutor(),
+        run_paths=run_paths,
+        expects=(passing_expect("ok"),),
+        log_path=log_path,
+    )
+
+    outcome = runner.run(eval_spec)
+
+    assert outcome.status == "PASS"
+    assert log_path.is_file(), f"log missing at {log_path}"
+    events = [r["event"] for r in read_jsonl(log_path)]
+    assert "setup_started" in events
+    assert events.count("outcome") == 1
+    assert not (home.home_path / ".eval-logs").exists()
+    assert (
+        outcome.artifacts["logs.jsonl"]
+        == log_path.relative_to(run_paths["run_dir"]).as_posix()
+    )
+
+
+def test_log_path_gets_the_log_when_setup_fails(
+    eval_spec, home, eval_config, run_paths
+):
+    def failing_setup(*, config: EvalConfig) -> Path:
+        raise OSError("no space")
+
+    home.setup_impl = failing_setup
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    runner = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=RecordingExecutor(),
+        run_paths=run_paths,
+        log_path=log_path,
+    )
+
+    outcome = runner.run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    assert log_path.is_file(), f"log missing at {log_path}"
+    rows = read_jsonl(log_path)
+    assert "setup_started" in [r["event"] for r in rows]
+    outcome_rows = [r for r in rows if r["event"] == "outcome"]
+    assert len(outcome_rows) == 1
+    assert outcome_rows[0]["extra"]["status"] == "ERRORED"
+
+
+def test_log_path_gets_the_log_on_interrupt(eval_spec, home, eval_config, run_paths):
+    # Case 1: the token is already cancelled, so the lifecycle never starts.
+    token = CancellationToken()
+    token.cancel()
+    first_log = _run_folder_log(run_paths, "first")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=RecordingExecutor(),
+        run_paths=run_paths,
+        log_path=first_log,
+        cancellation_token=token,
+    ).run(eval_spec)
+
+    assert outcome.status == "INTERRUPTED"
+    assert first_log.is_file(), f"log missing at {first_log}"
+    assert "interrupted_fired" in [r["event"] for r in read_jsonl(first_log)]
+
+    # Case 2: no token, so the interrupt is raised again to the caller.
+    def boom(ctx: EvalContext) -> ExpectResult:
+        raise KeyboardInterrupt("user hit Ctrl-C")
+
+    second_log = _run_folder_log(run_paths, "second")
+    runner = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=RecordingExecutor(),
+        run_paths=run_paths,
+        expects=(boom,),
+        log_path=second_log,
+    )
+    with pytest.raises(KeyboardInterrupt):
+        runner.run(eval_spec)
+    assert second_log.is_file(), f"log missing at {second_log}"
+
+
+# ---------------------------------------------------------------------------
+# harness_failure: a failing step leaves its message and traceback in the log
+# ---------------------------------------------------------------------------
+
+
+class SpawnFailsExecutor(RecordingExecutor):
+    def spawn(self, ctx: ExecutorContext) -> None:
+        raise RuntimeError("spawn died")
+
+
+def test_failure_event_has_message_and_traceback(
+    eval_spec, home, eval_config, run_paths
+):
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    runner = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=SpawnFailsExecutor(),
+        run_paths=run_paths,
+        log_path=log_path,
+    )
+
+    outcome = runner.run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    assert outcome.error_class == "builtins.RuntimeError"
+    rows = read_jsonl(log_path)
+    events = [r["event"] for r in rows]
+    assert events.count("harness_failure") == 1
+    failure = rows[events.index("harness_failure")]
+    assert failure["step"] == "spawn"
+    assert failure["extra"]["error_class"] == "builtins.RuntimeError"
+    assert failure["extra"]["message"] == "spawn died"
+    assert "Traceback" in failure["extra"]["traceback"]
+    assert "RuntimeError: spawn died" in failure["extra"]["traceback"]
+    assert events.index("harness_failure") < events.index("outcome")
+    # The reason stays in the local log: no field of the outcome carries it.
+    assert "spawn died" not in json.dumps(outcome.to_dict())
+
+
+def test_run_eval_reports_a_failed_step_and_survives_a_failing_callback(
+    eval_spec, home, eval_config, run_paths
+):
+    calls: list[tuple[str, BaseException]] = []
+
+    def recording(step: str, exc: BaseException) -> None:
+        calls.append((step, exc))
+
+    def raising(step: str, exc: BaseException) -> None:
+        raise ValueError("callback broke")
+
+    outcomes = [
+        run_eval(
+            eval_spec,
+            home=home,  # type: ignore[arg-type]
+            config=eval_config,
+            run_dir=run_paths["run_dir"],
+            artifacts_dir=run_paths["artifacts_dir"],
+            stdout_path=run_paths["stdout_path"],
+            stderr_path=run_paths["stderr_path"],
+            transcript_path=run_paths["transcript_path"],
+            executor=SpawnFailsExecutor(),
+            deploy_hooks=lambda _p: None,
+            on_harness_failure=callback,
+        )
+        for callback in (recording, raising)
+    ]
+
+    assert len(calls) == 1
+    assert calls[0][0] == "spawn"
+    assert isinstance(calls[0][1], RuntimeError)
+    for outcome in outcomes:
+        assert outcome.status == "ERRORED"
+        assert outcome.error_class == "builtins.RuntimeError"
+
+
+def test_failure_event_survives_an_exception_that_cannot_be_printed(
+    eval_spec, home, eval_config, run_paths
+):
+    class Unprintable(Exception):
+        def __str__(self) -> str:
+            raise ValueError("no text")
+
+    class UnprintableSpawn(RecordingExecutor):
+        def spawn(self, ctx: ExecutorContext) -> None:
+            raise Unprintable()
+
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=UnprintableSpawn(),
+        run_paths=run_paths,
+        log_path=log_path,
+    ).run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    failures = [r for r in read_jsonl(log_path) if r["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert failures[0]["step"] == "spawn"
+    assert failures[0]["extra"]["error_class"].endswith("Unprintable")
+    assert failures[0]["extra"]["message"] == "<exception str() failed>"
+    assert "Traceback" in failures[0]["extra"]["traceback"]
+
+
+@pytest.mark.parametrize("raised", [KeyboardInterrupt, SystemExit])
+def test_failure_event_survives_an_exception_whose_text_raises_an_interrupt(
+    eval_spec, home, eval_config, run_paths, raised
+):
+    class Unprintable(Exception):
+        def __str__(self) -> str:
+            raise raised()
+
+    class UnprintableSpawn(RecordingExecutor):
+        def spawn(self, ctx: ExecutorContext) -> None:
+            raise Unprintable()
+
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=UnprintableSpawn(),
+        run_paths=run_paths,
+        log_path=log_path,
+    ).run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    failures = [r for r in read_jsonl(log_path) if r["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert failures[0]["step"] == "spawn"
+    assert failures[0]["extra"]["error_class"].endswith("Unprintable")
+    assert failures[0]["extra"]["message"] == "<exception str() failed>"
+    assert "Traceback" in failures[0]["extra"]["traceback"]
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 11), reason="traceback reads __notes__ from 3.11"
+)
+def test_failure_event_survives_an_exception_whose_notes_raise_an_interrupt(
+    eval_spec, home, eval_config, run_paths
+):
+    # Python 3.11+ reads ``__notes__`` while formatting the traceback and
+    # guards that read with ``except Exception`` only.
+    class BadNotes(Exception):
+        @property
+        def __notes__(self):
+            raise KeyboardInterrupt()
+
+    class BadNotesSpawn(RecordingExecutor):
+        def spawn(self, ctx: ExecutorContext) -> None:
+            raise BadNotes("boom")
+
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=BadNotesSpawn(),
+        run_paths=run_paths,
+        log_path=log_path,
+    ).run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    failures = [r for r in read_jsonl(log_path) if r["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert failures[0]["step"] == "spawn"
+    assert failures[0]["extra"]["message"] == "boom"
+    assert failures[0]["extra"]["traceback"] == "<traceback could not be formatted>"
+
+
+def test_failure_event_masks_a_token_in_the_message_and_the_traceback(
+    eval_spec, home, eval_config, run_paths
+):
+    # Made up, built at run time so no token-shaped text stands in this file.
+    made_up = "gh" + "p_" + "Ab1" * 10
+
+    class LeakySpawn(RecordingExecutor):
+        def spawn(self, ctx: ExecutorContext) -> None:
+            raise RuntimeError(f"login failed with {made_up}")
+
+    log_path = _run_folder_log(run_paths, "ExampleEval1")
+    outcome = make_runner(
+        home=home,
+        eval_config=eval_config,
+        executor=LeakySpawn(),
+        run_paths=run_paths,
+        log_path=log_path,
+    ).run(eval_spec)
+
+    assert outcome.status == "ERRORED"
+    assert made_up not in log_path.read_text(encoding="utf-8")
+    failures = [r for r in read_jsonl(log_path) if r["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert (
+        failures[0]["extra"]["message"] == "login failed with [redacted:github-token]"
+    )
+    assert "[redacted:github-token]" in failures[0]["extra"]["traceback"]
+    assert "Traceback" in failures[0]["extra"]["traceback"]
+
+
+def test_timeout_log_keeps_the_timeout_outcome_after_the_worker_ends(
+    scratch_root, eval_config, run_paths
+):
+    """The worker thread never writes the log; only the caller's thread does."""
+    spec = EvalSpec(id="HangLate1", title="hang")
+    blocker = threading.Event()
+    log_path = _run_folder_log(run_paths, "HangLate1")
+    runner = make_runner(
+        home=FakeHome(eval_id="HangLate1", home_root=scratch_root),
+        eval_config=eval_config,
+        executor=RecordingExecutor(observe_blocker=blocker),
+        run_paths=run_paths,
+        default_timeout_sec=0.05,
+        log_path=log_path,
+    )
+
+    try:
+        outcome = runner.run(spec)
+        assert outcome.status == "TIMEOUT"
+        before = log_path.read_text(encoding="utf-8")
+        workers = [
+            t for t in threading.enumerate() if t.name == "EvalRunner[HangLate1]"
+        ]
+        assert len(workers) == 1, "the timed-out worker should still be running"
+    finally:
+        blocker.set()
+    workers[0].join(timeout=5)
+    assert not workers[0].is_alive()
+
+    assert log_path.read_text(encoding="utf-8") == before
+    outcome_rows = [r for r in read_jsonl(log_path) if r["event"] == "outcome"]
+    assert [r["extra"]["status"] for r in outcome_rows] == ["TIMEOUT"]

@@ -1,0 +1,10 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider tests/sweep/test_api_retry.py tests/sweep/test_transcript_backward.py tests/sweep/test_turn_end.py tests/sweep/test_readonly.py tests/sweep/test_probes_allowlist.py -q
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+672 passed, 1 warning in 9.86s
+$ uv run ruff check src/superclaude/cli/sweep tests/sweep/test_api_retry.py
+All checks passed!
+$ uv run ruff format --check (same paths)
+15 files already formatted
+whole tests/sweep folder, run before this log: 1936 passed

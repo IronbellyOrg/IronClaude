@@ -54,7 +54,8 @@ def test_required_sections_exist():
 
 
 def test_the_stop_codes_of_the_error_table_equal_those_in_the_text():
-    code = re.compile(r"E-[A-Z]+(?:-[A-Z]+)*")
+    # \b: the file name HOW-WE-WORK.md holds "E-WORK" and is not a stop code
+    code = re.compile(r"\bE-[A-Z]+(?:-[A-Z]+)*")
     in_table = set(code.findall(section("Error handling")))
     elsewhere = set(code.findall(TEXT.replace(section("Error handling"), "")))
     assert in_table == {
@@ -114,6 +115,15 @@ def test_the_skill_never_pushes_merges_or_posts_by_itself():
     assert "Push, merge, tag, approve or use `--admin`" in will_not
     assert "Post to GitHub except through pr-submit" in will_not
     assert not re.search(r"\bgit\s+(push|merge|tag)\b|\bgh\s+(pr|api)\b", TEXT)
+
+
+def test_the_prep_branch_name_points_to_the_naming_rule():
+    # Issue 1418: the prep branch is an allowed name of the guide; prep never makes one.
+    will_not = section("Will Not Do")
+    assert "~/.claude/HOW-WE-WORK.md" in will_not
+    assert "Worktrees and branches" in will_not
+    assert "Also allowed as named" in will_not
+    assert "or make a worktree or a checkout" in will_not
 
 
 @pytest.mark.parametrize(

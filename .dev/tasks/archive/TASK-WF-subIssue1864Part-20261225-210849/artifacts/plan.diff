@@ -1,0 +1,31 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1864Part-20261225-190900
++slug: TASK-WF-subIssue1864Part-20261225-210849
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -94,14 +94,15 @@
+ 
+ Extend `test_issues.py` first, then `issues.py` (both in `.dev/eval-workspaces/exp-finding-followups/`).
+ 
+-- `index_hits(finding, issues)`: the numbers of the issues whose `index_line` shares at least 2 words (by `words`) with `finding["text"]`. This is this part's fixed reading of "found through the index" in the sub-issue: the source names the index search and does not define it for a script.
+-- `known_match(pairs, issues)`: `pairs` is a list of `(finding, issue number)`, each a made-up finding that paraphrases that issue without naming its path. A pair is found when the number is in `shortlist(finding, issues)` or in `index_hits(finding, issues)`. It returns a dictionary with `checked` (number of pairs), `missing` (the `id` of each finding not found, in input order) and `passed`, which is true only when `checked` is at least 5 and `missing` is empty. Part 7 calls it before the freeze.
++- `index_hits(finding, issues)`: the numbers of the issues whose title shares at least 2 words of 5 or more characters (by `words`) with `finding["text"]`; the number and the state of the index line do not count. This is this part's fixed reading of "found through the index" in the sub-issue: the source names the index search and does not define it for a script.
++- `known_match(pairs, issues)`: `pairs` is a list of `(finding, issue number)`, each a made-up finding that paraphrases that issue without naming its path. A pair is found when the number equals the `number` of an entry of `shortlist(finding, issues)` or is in `index_hits(finding, issues)`. It returns a dictionary with `checked` (number of pairs), `missing` (the `id` of each finding not found, in input order) and `passed`, which is true only when `checked` is at least 5 and `missing` is empty. Part 7 calls it before the freeze.
+ 
+ Acceptance criteria:
+ - Five made-up findings with empty `path` and `path_raw`, each paraphrasing one of at least 12 made-up issues, give `passed` true, `checked` 5 and an empty `missing`.
+-- When one of the five expected issues is removed from the issue list, `passed` is false and `missing` holds that finding's `id`.
++- When the finding of one of the five pairs is replaced by a finding whose issue stays in the list but lies outside its shortlist of 5, and the issue's title shares with that finding exactly one word of 5 or more characters and at least 2 words of 3 or 4 characters (the issue's state is `CLOSED` and its number has 5 digits, and the finding text holds the word `closed` and that number), `index_hits` does not return the issue, `passed` is false and `missing` holds that finding's `id`. A pair whose issue number is not in the list is also reported in `missing`.
+ - Four found pairs give `passed` false (fewer than 5).
+-- A pair whose issue is outside the shortlist of 5 (more than 5 issues share more words with it) and whose title shares 2 words with the finding is found through `index_hits`, and the test asserts that the number is not in the shortlist.
++- A pair whose issue is outside the shortlist of 5 (more than 5 issues share more words with it) and whose title shares 2 words of 5 or more characters with the finding is not in `missing` of `known_match` for that pair, and the test asserts that no shortlist entry has that number.
++- A pair whose issue shares words with the finding only in its body, so that `index_hits` does not return it, is not in `missing` of `known_match` for that pair: the test also asserts that a shortlist entry has that number and that `index_hits` does not hold it.
+ - A test reads the source text of every `.py` file in `.dev/eval-workspaces/exp-finding-followups/` whose name does not start with `test_`: the quoted word `"gh"` appears exactly once in `issues.py` and not at all in the others, and `issues.py` holds neither the string `shell=True` nor any of the words `create`, `edit`, `comment`, `close` or `delete` as a quoted argument.
+ - The new tests were run once before the code and failed (saved as `./artifacts/t4-red.log`); afterwards `uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q` and `uv run ruff check .dev/eval-workspaces/exp-finding-followups/` pass, and that last test output is saved as `./artifacts/t4-green.log`.
+ - Scope check, after the tests and the lint pass: the two allowed places are staged by name with `git add .dev/eval-workspaces/exp-finding-followups/ .dev/tasks/` (never `git add -A`, never `git add .`). The output of `git -c core.quotePath=false diff --cached --name-only` (the staged change against the branch head) is saved as the first part of `./artifacts/t4-scope.log`. The check passes only when the list holds `.dev/eval-workspaces/exp-finding-followups/issues.py` and `.dev/eval-workspaces/exp-finding-followups/test_issues.py`, every line starts with `.dev/eval-workspaces/exp-finding-followups/` or `.dev/tasks/`, the only lines under the experiment folder are those two files, and no line holds `/local/`.

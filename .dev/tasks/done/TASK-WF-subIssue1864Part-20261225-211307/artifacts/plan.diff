@@ -1,0 +1,71 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1864Part-20261225-210849
++slug: TASK-WF-subIssue1864Part-20261225-211307
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -42,6 +42,7 @@
+ - With a runner that returns three issues in mixed order, `fetch` returns three rows sorted by number, each with exactly the five issue fields, and the runner received `GH_ARGS` unchanged as its first argument.
+ - A runner with return code 1 makes `fetch` raise `RuntimeError`; so does output that is not JSON, JSON that is an object, and a row without `body`. In none of these cases does `fetch` return an empty list.
+ - A reply of exactly 5,000 rows makes `fetch` raise `RuntimeError`; a reply of 4,999 rows is returned in full.
++- A test reads the source text of every `.py` file in `.dev/eval-workspaces/exp-finding-followups/` whose name does not start with `test_`: the quoted word `"gh"` appears exactly once in `issues.py` and not at all in the others, and `issues.py` holds neither the string `shell=True` nor any of the words `create`, `edit`, `comment`, `close` or `delete` as a whole quoted string (for example `"delete"`).
+ - The first test run, saved as `./artifacts/t1-red.log`, fails because `issues.py` does not exist; afterwards the test command and the lint command of the Constraints pass.
+ 
+ ## Phase 2: Saved files
+@@ -53,15 +54,16 @@
+ Extend `test_issues.py` first, then `issues.py` (both in `.dev/eval-workspaces/exp-finding-followups/`).
+ 
+ - `index_line(row)`: the issue number, the state and the title joined by one tab character; every run of white space in the title becomes one space, so an issue is always one line.
+-- `write_snapshot(rows, out_dir)`: raises `RuntimeError` and writes nothing when `out_dir` already holds `snapshot.json` (the read is taken once; a second snapshot needs the folder removed by hand). Otherwise it creates `out_dir` and writes: `snapshot.json` (the rows as one JSON list with sorted keys, ending with a newline); `index.tsv` (one `index_line` per issue, in number order); and one file `issue-<number>.md` per issue whose first three lines are `# <number>: <title>`, `state: <state>` and `url: <url>`, followed by an empty line and the body. It returns the number of issues written.
++- `write_snapshot(rows, out_dir)`: raises `RuntimeError` and writes nothing when `out_dir` already exists; the message names the folder (a second snapshot, or a retry after a write that stopped half way, needs the folder removed by hand). Otherwise it creates `out_dir` with its missing parent folders and writes, in this order: `index.tsv` (one `index_line` per issue, in number order); one file `issue-<number>.md` per issue whose first three lines are `# <number>: <title>`, `state: <state>` and `url: <url>`, followed by an empty line and the body; and `snapshot.json` (the rows as one JSON list with sorted keys, ending with a newline). `snapshot.json` is written last, so its presence means the write finished. It returns the number of issues written.
+ - `load_snapshot(out_dir)`: the rows of `snapshot.json`.
+-- `main(out_dir=None, run=subprocess.run)`: calls `fetch(run)`, then `write_snapshot` into `local/issues/` beside `issues.py` when `out_dir` is not given, and prints one line `issues=<count>`. Running the file as a script calls `main()`. Because `fetch` runs first, a failed or cut read writes no file. The script takes no arguments.
++- `OUT_DIR`: a constant, the folder `local/issues/` beside `issues.py`, built from the location of `issues.py`. `main(out_dir=OUT_DIR, run=subprocess.run)`: raises `RuntimeError` without calling `run` when `out_dir` already exists; otherwise it calls `fetch(run)`, then `write_snapshot(rows, out_dir)`, and prints one line `issues=<count>`. Running the file as a script calls `main()`. Because `fetch` runs before `write_snapshot`, a failed or cut read writes no file. The script takes no arguments.
+ 
+ Acceptance criteria:
+ - For three made-up issues, `write_snapshot` returns 3; `load_snapshot` returns the same three rows; `index.tsv` has exactly three lines; the folder holds exactly three `issue-*.md` files; the number of issues in `snapshot.json` equals the number of rows the made-up runner replied with.
+ - A title that holds a tab and a newline still gives one index line with exactly two tab characters.
+-- A second `write_snapshot` into the same folder raises `RuntimeError` and leaves the first snapshot's bytes unchanged.
+-- `main(out_dir, run)` with a runner whose return code is 1 raises `RuntimeError` and `out_dir` does not exist afterwards; with a good runner it writes the three kinds of file and prints `issues=3`.
++- A second `write_snapshot` into the same folder raises `RuntimeError` whose message holds the folder's path, and leaves the first snapshot's bytes unchanged.
++- `write_snapshot` with a made-up row that is a plain dictionary without `url` raises an error, and `out_dir` holds no `snapshot.json` afterwards.
++- `main(out_dir, run)` with a runner whose return code is 1 raises `RuntimeError` and `out_dir` does not exist afterwards; with a good runner it writes the three kinds of file and prints `issues=3`. Every `out_dir` of the tests of this task is a folder two levels below the temporary directory, and neither level exists before the call. A second `main(out_dir, run)` raises `RuntimeError` and the runner was called once in total. `issues.OUT_DIR` equals the folder of `issues.py` joined with `local/issues`, and the default value of `main`'s `out_dir` is `issues.OUT_DIR`; the test does not call `main` without a folder.
+ - Start state: none, reads no runtime id at start: .dev/eval-workspaces/exp-finding-followups/issues.py:1
+ - The new tests were run once before the code and failed (saved as `./artifacts/t2-red.log`); afterwards the test command and the lint command of the Constraints pass.
+ 
+@@ -79,7 +81,7 @@
+ - `quote_ok(quote, issue)`: true only when the quote, with white space stripped from both ends, is not empty, is found word for word in the issue text, and has the minimum size: at least 20 characters that are not white space, or it equals one full line of the issue text (compared with white space stripped from both ends of the line).
+ 
+ Acceptance criteria:
+-- An issue whose body names the cited file and shares no other word ranks above an issue that shares five words with the finding and does not name the file.
++- An issue whose body holds only the file name of the cited path, not the full path, and shares no other word ranks above an issue that shares five words with the finding and does not name the file.
+ - A finding with an empty `path` and an empty `path_raw` puts no issue into the names-the-path group, so its order is by shared words, then by number.
+ - With 8 made-up issues, two calls of `shortlist` for the same finding give the same 5 entries in the same order, also when the issue list is passed in reversed order; two issues with equal keys come out in number order.
+ - Each entry has exactly the keys `number`, `title`, `state` and `body`; an issue body of 700 characters gives a `body` of 500 characters.
+@@ -88,7 +90,7 @@
+ 
+ ## Phase 4: Known-match check and the checks of the change
+ 
+-## Task 4: Add the known-match check, pin the single `gh` argument list, and check scope, size and evidence
++## Task 4: Add the known-match check, and check scope, size and evidence
+ 
+ Depends on: Task 3
+ 
+@@ -99,11 +101,10 @@
+ 
+ Acceptance criteria:
+ - Five made-up findings with empty `path` and `path_raw`, each paraphrasing one of at least 12 made-up issues, give `passed` true, `checked` 5 and an empty `missing`.
+-- When the finding of one of the five pairs is replaced by a finding whose issue stays in the list but lies outside its shortlist of 5, and the issue's title shares with that finding exactly one word of 5 or more characters and at least 2 words of 3 or 4 characters (the issue's state is `CLOSED` and its number has 5 digits, and the finding text holds the word `closed` and that number), `index_hits` does not return the issue, `passed` is false and `missing` holds that finding's `id`. A pair whose issue number is not in the list is also reported in `missing`.
++- When the finding of one of the five pairs is replaced by a finding whose issue stays in the list but lies outside its shortlist of 5, and the issue's title shares with that finding exactly one word of 5 or more characters and at least 2 words of exactly 4 characters (the issue's state is `CLOSED` and its number has 5 digits, and the finding text holds the word `closed` and that number), `index_hits` does not return the issue, `passed` is false and `missing` holds that finding's `id`. A pair whose issue number is not in the list is also reported in `missing`.
+ - Four found pairs give `passed` false (fewer than 5).
+ - A pair whose issue is outside the shortlist of 5 (more than 5 issues share more words with it) and whose title shares 2 words of 5 or more characters with the finding is not in `missing` of `known_match` for that pair, and the test asserts that no shortlist entry has that number.
+ - A pair whose issue shares words with the finding only in its body, so that `index_hits` does not return it, is not in `missing` of `known_match` for that pair: the test also asserts that a shortlist entry has that number and that `index_hits` does not hold it.
+-- A test reads the source text of every `.py` file in `.dev/eval-workspaces/exp-finding-followups/` whose name does not start with `test_`: the quoted word `"gh"` appears exactly once in `issues.py` and not at all in the others, and `issues.py` holds neither the string `shell=True` nor any of the words `create`, `edit`, `comment`, `close` or `delete` as a quoted argument.
+ - The new tests were run once before the code and failed (saved as `./artifacts/t4-red.log`); afterwards `uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q` and `uv run ruff check .dev/eval-workspaces/exp-finding-followups/` pass, and that last test output is saved as `./artifacts/t4-green.log`.
+ - Scope check, after the tests and the lint pass: the two allowed places are staged by name with `git add .dev/eval-workspaces/exp-finding-followups/ .dev/tasks/` (never `git add -A`, never `git add .`). The output of `git -c core.quotePath=false diff --cached --name-only` (the staged change against the branch head) is saved as the first part of `./artifacts/t4-scope.log`. The check passes only when the list holds `.dev/eval-workspaces/exp-finding-followups/issues.py` and `.dev/eval-workspaces/exp-finding-followups/test_issues.py`, every line starts with `.dev/eval-workspaces/exp-finding-followups/` or `.dev/tasks/`, the only lines under the experiment folder are those two files, and no line holds `/local/`.
+ - Size record, after the scope check: `./artifacts/t4-scope.log` also holds the output of `git diff --cached --numstat` and one line with the added plus removed lines of `issues.py` plus `test_issues.py`, the line count of this plan file, and the running total with part 1's 1,047. A running total above 2,000 is a blocker to report.

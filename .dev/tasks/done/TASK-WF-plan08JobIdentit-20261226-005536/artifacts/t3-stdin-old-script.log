@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python3
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 22 items
+
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_that_does_not_wait_is_left_to_python_which_blocks PASSED [  4%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_writing_only_is_left_to_python_which_blocks PASSED [  9%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_open_for_neither_reading_nor_writing_is_left_to_python PASSED [ 13%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_whose_read_fails_at_once_is_left_to_python_which_blocks PASSED [ 18%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_folder_as_input_ends_as_before_part_08 PASSED [ 22%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_packed_with_session_id_costs_no_more_than_plain_input PASSED [ 27%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_whose_flags_cannot_be_read_is_not_read_by_bash PASSED [ 31%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[no-data] PASSED [ 36%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[half-an-event] PASSED [ 40%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-bound-session] PASSED [ 45%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[whole-event-session-without-record] PASSED [ 50%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_socket_reset_by_the_other_end_still_blocks[event-after-100-nul-bytes] PASSED [ 54%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_network_socket_reset_by_the_other_end_still_blocks PASSED [ 59%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_packet_socket_gives_the_same_result_as_the_python_text_alone PASSED [ 63%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session FAILED [ 68%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-16-event-with-a-varied-command] PASSED [ 72%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-16-event-of-1048576-bytes] PASSED [ 77%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-16-event-of-1048578-bytes] PASSED [ 81%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[utf-32-event-of-about-1-mib] PASSED [ 86%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[1-mib-of-nul-bytes] PASSED [ 90%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_gives_the_same_result_as_the_python_text_alone[65-nul-bytes-then-an-event] PASSED [ 95%]
+tests/hooks/test_launch_job_identity_stdin.py::test_p08_input_full_of_nul_bytes_costs_no_more_than_plain_input PASSED [100%]
+
+=================================== FAILURES ===================================
+___ test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session ___
+tests/hooks/test_launch_job_identity_stdin.py:218: in test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session
+    assert not (folder / "called").exists()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_job_identity_stdin.py::test_p08_local_stream_socket_keeps_the_early_end_for_an_ordinary_session
+=================== 1 failed, 21 passed, 1 warning in 4.71s ====================

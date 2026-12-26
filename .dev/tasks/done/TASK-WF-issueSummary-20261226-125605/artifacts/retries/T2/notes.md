@@ -1,0 +1,4 @@
+2d56be85fdb40055d74f7cd74f6b2215fb87b3b6
+A1 r1-1 F1.2 minor .dev/tasks/to-do/TASK-WF-issueSummary-20261226-125605/artifacts/t2-test.md:1 ac=T2.AC9 chk=n,n,n,n The failing run before the code change (15 failed, 2688 passed) is summarized in ./artifacts/t2-test-before.md, not in ./artifacts/t2-test.md, which holds the passing run (2703 passed); both are on disk.
+A1 r1-1 F1.3 minor src/superclaude/cli/issue_pipeline/cli.py:170 ac=scope chk=n,n,n,n The help of --approval-words reads "the quoted words, one of the person's quoted words, their date and their source", which repeats itself; the task requires the shared phrase in this help.
+A2 r2-1 F2.1 minor .dev/tasks/to-do/TASK-WF-issueSummary-20261226-125605/artifacts/t2-test.md:1 ac=T2.AC9 chk=n,n,n,n Same point as F1.2 at the second review: t2-test.md holds only the passing run; the failing run is in t2-test-before.md.

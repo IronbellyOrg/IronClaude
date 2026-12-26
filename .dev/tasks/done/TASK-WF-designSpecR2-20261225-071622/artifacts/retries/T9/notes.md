@@ -1,0 +1,3 @@
+a36685396ac79e1a1cbb6568f1c3d5d96b5e2136
+A1 r1-1 F1.2 note tests/pr_submit/test_static_grep.py:294 ac=scope n,n,n,n a comment the task left in place still says the fallback "inherits /sc:auggie-review's default model", which FALLBACK line 37 no longer says. It is an unchanged line beside the removed block, so I did not mark it as a false claim of this task.
+A2 r2-1 F2.1 note tests/pr_submit/test_static_grep.py:293 ac=scope n,n,n,n The kept code comment still says the fallback "inherits /sc:auggie-review's default model", which is the old wording. The fallback reference now says there is no model option. It is a comment only, the assertion under it is correct, and nothing breaks.

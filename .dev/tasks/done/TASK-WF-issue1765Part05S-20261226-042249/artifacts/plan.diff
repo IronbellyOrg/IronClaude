@@ -1,0 +1,81 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1765Part05S-20261226-041617
++slug: TASK-WF-issue1765Part05S-20261226-042249
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -21,7 +21,7 @@
+ - The exit codes and the two skill texts land in the same commit and the same pull request (source: "never separated").
+ - No model call and no real swarm run. Tests use the stub transport, `httpx.MockTransport`, or a patched `dispatch_wave1` (rule R2 of the source). Every test command runs with `T2ProxyKey` unset (`env -u T2ProxyKey`).
+ - Failing first (rule R1): each new test is run before its code change and must fail for the reason the task gives, unless the task says the case passes today. A case that passes today is its own test case and is named as passing in the failing evidence.
+-- Evidence: the failing run and the passing run of each task are saved as Markdown summaries under `./artifacts/` with `superclaude evidence capture --kind pytest --out <file> --owner TASK-WF-issue1765Part05S-20261226-031152 -- <the pytest command>`. Raw output is not placed under `./artifacts/`.
++- Evidence: the failing run and the passing run of each task are saved as Markdown summaries under `./artifacts/` with `superclaude evidence capture --kind pytest --out <file> --owner TASK-WF-issue1765Part05S-20261226-031152 -- <the pytest command>`. Each failing run passes `-rA` to pytest, so the summary names the passing cases (review finding F6). Raw output is not placed under `./artifacts/`.
+ - "Pass" for a test file means no failure and only the skips the test file itself declares.
+ - Only the test files a task names are run while building. The full `uv run pytest tests/swarm`, `make lint`, `make sync-dev` and `make verify-sync` (a skill file changes) and the full test run are the executor's gate before the single commit (rule R3). Only the `src/` side of a skill is staged; nothing under `.claude/` is staged.
+ - An existing test that pins exit 0 for a run that did not succeed is changed in this work and named in `./artifacts/pr-notes.md` with the reason; no other test is loosened (rule R4). Reference 3 of the source lists the 38 measured tests; a fake dispatch that returns no workers is changed to return successful workers, and its assertion is not weakened.
+@@ -48,6 +48,7 @@
+ - The table: its keys equal `typing.get_args(ResultStatus)`, its values are 0, 3 and 1, and `EXIT_PARTIAL == 3`. Fails today (the names do not exist).
+ - A custom status rule: a job whose `status_policy` has `floor` 1 and `partial_threshold` 1 (`determine_status`, `src/superclaude/cli/swarm/reduce.py` line 157, uses the larger of the two at line 212), with 1 of 3 workers succeeded, exits 3 and its result file says `partial`; the same workers under the default rule exit 1. Fails today (exit 0).
+ - `tests/swarm/test_commands_run.py`, reused folder: the folder already holds a result file and a `done.json` of an older job (another `job_id`, status `success`). A new run there that ends success, partial or failed exits 0, 3 or 1; for 3 and 1 the error line names the result file in that folder and that file's `job_id` is the new job; for 0 there is no `status=` line; `done.json` afterwards holds the new run's status. The partial and failed cases fail today (exit 0); the success case passes today and is its own case. (review finding F1)
++- `tests/swarm/test_commands_run.py`, refused new run: in a folder that holds an older result file, a new run refused with its own message (exit 1 or 2; not a failed start of Task 3) prints no `status=` text on the error output. Passes today and is its own case. (review finding F7)
+ - `tests/swarm/test_done_sentinel.py`, order: for a partial run and a failed run (patched dispatch), the result file is written first, then the `terminal` state, then `done.json`, and the exit code is 3 or 1. The order is recorded by wrapping `emit_contract`, `_write_swarm_state` and `emit_done_sentinel`. The order part holds today; the test fails today on the exit code. (review finding F1)
+ 
+ Existing tests that pin exit 0 for a new run that did not succeed, each changed here (rule R4):
+@@ -55,14 +56,14 @@
+ - `tests/swarm/test_commands_run.py` line 333 (`test_run_cmd_spec_file_mode_invokes_preflight_and_dispatch`) and line 430 (`test_run_cmd_target_override_propagates_to_preflight`): the fake dispatch returns one successful worker per requested worker; the assertion on exit 0 stays.
+ - `tests/swarm/test_commands_run.py` line 579 (`test_refactor_find_partial_handoff`): the expected code follows the case's status (1 for the two failed cases, 3 for the partial case).
+ - `tests/swarm/test_commands_run.py` line 1000 (`test_completion_uses_reduced_status_and_order`): 3 for `2-partial`, 1 for `0-failed`.
+-- `tests/swarm/test_swarm_run_inputs.py`: the fake dispatch at line 185 returns one successful worker per requested worker (tests at lines 275, 303, 352 and 428 keep their assertion).
++- `tests/swarm/test_swarm_run_inputs.py`: the fake dispatch at line 185, and the one at lines 411 to 420 (review finding F3), each return one successful worker per requested worker (tests at lines 275, 303, 352 and 428 keep their assertion).
+ - `tests/swarm/test_tmux_fallback.py`: the fake dispatch at line 228 returns one successful worker per requested worker (test at line 237 keeps its assertion).
+-- `tests/swarm/test_raw_retention.py` line 90: the expected code follows the case's worker status (1 for the three `parse-error` cases, whose one worker fails).
++- `tests/swarm/test_raw_retention.py` line 91: the expected code follows the case's worker status (1 for the three `parse-error` cases, whose one worker fails), and the guard at lines 89 to 90 lets `SystemExit` through (review finding F2).
+ - `tests/swarm/test_parse_error_salvage.py` line 403 (helper `_run_job_with_one_parse_error`): with the salvage switched off the run is partial and exits 3; with it switched on the run exits 0.
+ - `tests/swarm/test_bare_review_parity.py` line 272 (helper `_run_cli`): the scenario `partial-with-timeout` exits 3; every other scenario exits 0.
+ 
+ Acceptance criteria:
+-- The new tests fail before the change (`./artifacts/t1-fail.md`, which names the 3-of-3 case and the reused-folder success case (review finding F1) as passing) and pass after it (`./artifacts/t1-pass.md`).
++- The new tests fail before the change (`./artifacts/t1-fail.md`, which names the 3-of-3 case, the reused-folder success case (review finding F1) and the refused-new-run case (review finding F7) as passing) and pass after it (`./artifacts/t1-pass.md`).
+ - After the change these files pass: `tests/swarm/test_commands_run.py`, `tests/swarm/test_swarm_run_inputs.py`, `tests/swarm/test_tmux_fallback.py`, `tests/swarm/test_raw_retention.py`, `tests/swarm/test_parse_error_salvage.py`, `tests/swarm/test_bare_review_parity.py`, `tests/swarm/test_done_sentinel.py` (review finding F1).
+ - `RUN_STATUS_EXIT_CODES` is the only place in `commands.py` that maps a run status to an exit code for `swarm run`; `swarm status` (lines 3513 to 3514) is unchanged.
+ - A refusal before any model is called still exits 1 or 2 with its own message and prints no `status=` line (`tests/swarm/test_preflight.py` and `tests/swarm/test_e2e_user_guide.py` pass unchanged).
+@@ -77,6 +78,7 @@
+ Write the tests first, in `tests/swarm/test_resume_crash_recovery.py`, the way `test_resume_completion_policy_status_and_order` (line 693) sets up a resume with a patched dispatch.
+ 
+ - A resume that ends with 3 of 3 workers succeeded exits 0 with no `status=` line; 2 of 3 exits 3; 1 of 3 and 0 of 3 exit 1. For 3 and 1 the error output holds the exact line, and the path it names is the result file this resume wrote (its `job_id` is the resumed job). The 3-of-3 case passes today and is its own case; the others fail today (exit 0).
++- `tests/swarm/test_resume_crash_recovery.py`, refused resume: a resume refused before it starts prints no `status=` text on the error output. Passes today and is its own case. (review finding F7)
+ 
+ Existing tests that pin the old behaviour for a resume, each changed here (rule R4):
+ 
+@@ -85,7 +87,7 @@
+ - `tests/swarm/test_parse_error_salvage.py`, `test_resume_with_salvage_off_keeps_the_parse_error` (line 451 on): the code expected from its resume follows the status of the resumed result.
+ 
+ Acceptance criteria:
+-- The new tests fail before the change (`./artifacts/t2-fail.md`, which names the 3-of-3 case as passing) and pass after it (`./artifacts/t2-pass.md`).
++- The new tests fail before the change (`./artifacts/t2-fail.md`, which names the 3-of-3 case and the refused-resume case (review finding F7) as passing) and pass after it (`./artifacts/t2-pass.md`).
+ - After the change these files pass: `tests/swarm/test_resume_crash_recovery.py`, `tests/swarm/test_battle_resume_20261120.py`, `tests/swarm/test_parse_error_salvage.py`, `tests/swarm/test_resume_context.py`, `tests/swarm/test_force_relens.py`.
+ - A resume that is refused before it starts still exits 1 or 2 with its own message and no `status=` line.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/swarm/commands.py:2820
+@@ -175,7 +177,7 @@
+ - `docs/swarm/README.md` lines 126 to 137 (the passage the source lists as 128 to 136): checked against the new behaviour; a sentence is edited only if it is then wrong. At planning time no sentence there states an exit code that changes; the result of the check is written in `./artifacts/pr-notes.md`.
+ 
+ Acceptance criteria:
+-- The three edited passages state the codes 0, 1, 2, 3 and 130 as the table of Reference 1 gives them, and no line of `docs/swarm` outside the listed passages is changed (`git diff --stat -- docs/swarm` shows only `command-reference.md`, `operator-runbook.md` and, only if a sentence was wrong, `README.md`).
++- The exit code table states the codes 0, 1, 2, 3 and 130 as the table of Reference 1 gives them, the two global lines state 0, 1, 2 and 3 (review finding F4), and no line of `docs/swarm` outside the listed passages is changed (`git diff --stat -- docs/swarm` shows only `command-reference.md`, `operator-runbook.md` and, only if a sentence was wrong, `README.md`).
+ - The test that follows the user guide passes: `tests/swarm/test_e2e_user_guide.py` (no test file under `tests/docs` reads `docs/swarm`).
+ - `./artifacts/pr-notes.md` holds the result of the README check.
+ 
+@@ -187,7 +189,7 @@
+ 
+ `./artifacts/pr-notes.md` holds:
+ 
+-- The notice for callers: exit 3 is new; a caller that treats every non-zero code as failure now stops on a partial run; the two known callers (the bare-review skill and the wizard's code list) are corrected in this change; `scripts/run_swarm_real_e2e.sh` runs under `set -euo pipefail` and stops on exit 3 (it spends real tokens, was not run and is not changed: follow-up).
++- The notice for callers: exit 3 is new; a caller that treats every non-zero code as failure now stops on a partial run; the two known callers (the bare-review skill and the wizard's code list) are corrected in this change; `scripts/run_swarm_real_e2e.sh` never sees the exit code of `swarm run` (it only runs pytest on `tests/swarm/test_e2e_real_proxy.py`); a partial run would break the exit-0 assertions at lines 338, 369 and 386 of that test file (follow-up, review finding F5: these tests spend real tokens, were not run and are not changed).
+ - Every existing test changed under rule R4, by file and test name, with the reason (the 38 measured tests of Reference 3 and any other the suite showed).
+ - What is left as it is, on purpose: `swarm status` keeps its own rule; the background launcher exits 0 for "launched"; the branch with no result exits 0 and is not reachable for an accepted run; on resume the times describe the resumed attempt only; a failed start now prints the `status=` line after its own message.
+ - The follow-up list: each passage under `docs/swarm` outside the listed lines that the change makes wrong, found with `grep -n -i -E 'exit' docs/swarm/*.md` and read one by one; and the result of the README check of Task 6.

@@ -5,7 +5,7 @@ Generated against the live `--help` surface; run `uv run superclaude swarm <cmd>
 for the authoritative text in your installed version.
 
 **Global exit-code convention:** `0` success · `1` rule/contract failure · `2` usage
-error. Per-command specifics below.
+error; `swarm run` also uses `3` for a partial result. Per-command specifics below.
 
 **Contents:** [run](#swarm-run) · [scaffold](#swarm-scaffold) · [validate](#swarm-validate)
 · [validate-lenses](#swarm-validate-lenses) · [status](#swarm-status) · [logs](#swarm-logs)
@@ -20,8 +20,10 @@ superclaude swarm run [OPTIONS] [SPEC_PATH]
 ```
 
 Run a swarm job: **Wave 0 preflight → Wave 1 dispatch → Wave 2 normalize → Wave 3
-reduce**. When `--output` is set and the spec names a normalization recipe (every bundled
-lens does), the run writes the per-worker outputs, `merged.md` and
+reduce**. The output folder comes from `--output` or, when the flag is left out, from the
+job's `output.dir`; a run with neither is refused with exit 2. A job must name a registered
+normalization recipe (every bundled lens does); a job that does not is refused by preflight
+with exit 1. A run that reaches its workers writes the per-worker outputs, `merged.md` and
 `return-contract.yaml` before it marks the job `terminal` — see
 [README](README.md#what-a-run-emits) and [Run artifacts](#run-artifacts).
 
@@ -42,7 +44,7 @@ lens does), the run writes the per-worker outputs, `merged.md` and
 | `--lens` | TEXT | Shortcut: dispatch with the named lens, expanding its defaults (system/user prompts, recipe, worker count, line cap, next-command template). Requires `--target` + `--output`. |
 | `--resume` | TEXT | Resume a prior job from its manifest (requires `--output` pointing at the original job dir). Skips workers whose `*.meta.json` reports `status=success`. Mutually exclusive with `SPEC_PATH` / `--stdin` / `--lens`. |
 | `--target` | PATH | Override `target.path` on the resolved spec. Required with `--lens`. |
-| `--output` | DIR | Output directory. **Wires all observability artifacts** — without it, a spec-file run dispatches but writes nothing. Required with `--lens` / `--resume`. |
+| `--output` | DIR | Output directory for all run files. Without it, a spec-file or `--stdin` run uses the job's `output.dir`; a run with neither is refused with exit 2. Required with `--lens` / `--resume`. |
 | `--transport` | `stub`\|`openai_compat` | Override `transport.kind`. `stub` (default for `--lens`) = in-process, no network. `openai_compat` = real T2 proxy. Spec-file and `--stdin` runs use the spec's `transport.kind`; when the spec omits it the default is `openai_compat` (a scaffolded spec sets `stub`). |
 | `--reviewers` | INT | B-1 override of the bare-review reviewer (worker) count. Integer in the inclusive range `[2, 4]` (legacy `t2_preflight.sh` AC-1.4 invariant). Omitted → lens default (3 for bare-review) preserved; `workers.models` is resized to match so the INV-005 model-pool guard admits the requested count. |
 | `--target-line-cap` | INT | B-2 override of the target truncation line cap (legacy `t2_preflight.sh --target-line-cap`, default `4000`). Omitted → lens default (4000 for bare-review) preserved. Threads through to `target.truncation.line_cap`. |
@@ -64,9 +66,10 @@ lens does), the run writes the per-worker outputs, `merged.md` and
 
 | Code | Condition |
 |---|---|
-| `0` | Job ran to `terminal` (stub or proxy). stdout ends `swarm run: dispatched job (mode=…, workers=N, results=N)`. The run status (`success` / `partial` / `failed`) is in `return-contract.yaml`; read it with [`swarm status`](#swarm-status). |
-| `1` | Preflight failed (e.g. `imm4.target_too_small`; `inv007.env_missing`). Structured rule block on stderr. Output dir **not** created on IMM-4 failure. |
+| `0` | The run (new or resumed) finished with status `success` (stub or proxy); stdout of a new run ends `swarm run: dispatched job (mode=…, workers=N, results=N)`. Also: a background job was launched (`--detached`); the background child exits with the code of its own status, so poll `done.json` or `swarm status` for the result. Exit `0` does not promise a merged report; read `merged_path` in `return-contract.yaml`. |
+| `1` | The run (new or resumed) finished with status `failed`: after its files are written, one line on stderr reads `swarm run: status=<status> succeeded=<M>/<N>; see <contract path>`. Also: preflight failed (e.g. `imm4.target_too_small`; `inv007.env_missing`; a recipe that is not registered, `normalization.recipe`; a refused file-name template, `output.filename_template`; a refused next-command template, `recommended_next_command_template`). Structured rule block on stderr. Output dir **not** created on IMM-4 failure. Also exit `1`, but with a failed `return-contract.yaml`, the `terminal` state and `done.json` (when the job allows it): a new run that cannot build its transport, and a new run whose only preflight failure is an empty model list (`inv007.env_missing`); both then print the `status=failed` line after their own message. This does not hold for `--resume` (a resume that cannot build its transport exits `1` and keeps the earlier files) or for the launching process of `--detached` (it refuses an empty model list and writes nothing). |
 | `2` | Usage error (unknown lens, conflicting input modes, `--detached` without tmux). |
+| `3` | The run (new or resumed) finished with status `partial`: enough workers succeeded, but not all. The same stderr line as for a failed run names the status, the counts and the result file. |
 | `130` | Interrupted with Ctrl-C during a `--tui` run (the terminal is restored and the dispatch thread drained first). |
 
 ### Examples
@@ -245,8 +248,11 @@ already-terminated job is a clean no-op.
 |---|---|---|
 | `--output` | DIR | When supplied, also flips `<DIR>/.swarm-state.json` to `terminal` and writes `done.json` with `terminal_status=killed`, so polling consumers observe the termination. Omitted → only the tmux session is torn down. |
 
-**Exit:** `0` terminated cleanly OR no live session present · `2` usage error (tmux
-missing, nested tmux, illegal `JOB_ID`, or `--output` not a directory).
+**Exit:** `0` terminated cleanly OR no live session present · `1` tmux refused the
+kill and the session is still running (nothing is written to `--output`) · `2` usage
+error (tmux missing, illegal `JOB_ID`, or `--output` not a directory). Known limit: typed inside
+the job's own tmux session, the command can be ended together with that session
+before it writes the final state; run it from another terminal.
 
 ---
 
@@ -261,19 +267,25 @@ contains the four observability files, the per-worker outputs, `merged.md`,
 | `.swarm-state.json` | JSON | `state` (`preflight_ok`…`terminal`), `job_id`, `updated` (ISO-8601 `Z`). Flipped to `terminal` only after Wave 3 has written the contract. |
 | `execution-log.jsonl` | JSONL | One record/line: `event_type` (`wave_transition`/`worker_start`/`worker_progress`/`worker_done`/`terminal`), `timestamp`, `worker_index` (int or null), `payload` (free-form). |
 | `execution-log.md` | Markdown | `- [<ts>] <event_type> worker=<i\|->: <k=v …>` — same stream, human-rendered. |
-| `manifest.json` | JSON | `contract_version`, `job_id`, `resolved_lens_entry` (durable lens snapshot), `preflight` (`target_checksum` / `workers_requested` / `transport_kind`), `caller_metadata` (`suspect` / `tier`). |
+| `manifest.json` | JSON | `contract_version`, `job_id`, `resolved_lens_entry` (durable lens snapshot), `preflight` (`target_checksum` / `workers_requested` / `transport_kind`), `caller_metadata` (`suspect` / `tier`), `accepted_delimiters` (the job's open and close target markers, restored on `--resume`), and seven more job settings restored on `--resume`: `accepted_amalgamation_mode` (merge mode), `accepted_status_policy` (status rule), `accepted_recipe` (recipe; with `--force-relens` the recipe comes from the current lens instead), `accepted_schema_version` (schema version), `accepted_salvage` (salvage switch), `accepted_base_url_env` and `accepted_api_key_env` (the names of the two proxy variables; names only, never values). |
 | `<lens>-NN-<model>.final.md` | Markdown | One normalized worker output per worker (Wave 2 recipe output). |
 | `<lens>-NN-<model>.meta.json` | JSON | Per-worker sidecar; `--resume` skips workers whose sidecar reports `status=success`. |
-| `merged.md` | Markdown | Wave 3 merge of the worker outputs; written when `amalgamation_mode` is `normalize+merge` (the default for every bundled lens). |
+| `merged.md` | Markdown | Wave 3 merge of the worker outputs; written when `amalgamation_mode` is `normalize+merge` (the default for every bundled lens). A worker that did not succeed keeps its heading with no text. |
 | `return-contract.yaml` | YAML | `status` (`success`/`partial`/`failed`), `job_id`, `lens`, `workers_requested` / `workers_succeeded` / `workers_failed`, `output_files` (per-worker paths), recommended next command. |
 | `done.json` | JSON | Exactly `atomic_write` (`true`), `terminal_status` (the actual contract's `success` / `partial` / `failed` result), and `contract_path` (absolute persisted contract path). Completion does not guarantee all workers succeeded. |
 
 **Completion ordering and policy.** Foreground runs persist the contract, then terminal
 state, then atomically publish `done.json`. Detached launchers only start the child;
 the child owns those writes. `runtime.on_completion.write_done_sentinel` defaults to
-`true`; explicit `false` suppresses only the completion marker. Early errors, absent
-completed reduction, and failed contract or terminal-state persistence do not produce
-a new marker. Use a fresh per-job output directory to avoid reading an old marker.
+`true`; explicit `false` suppresses only the completion marker. A refused run (usage
+error or preflight refusal), absent completed reduction, and failed contract or
+terminal-state persistence do not produce a new marker. Two failed starts of a new run do
+end with a failed contract, the terminal state and the marker: a new run that cannot build
+its transport, and a new run whose only preflight failure is an empty model list. A resume
+that cannot build its transport is refused and keeps the earlier files, and the launching
+process of `--detached` refuses an empty model list and writes nothing. An accepted new
+run removes an older `done.json` in its folder before it writes any state; a refused run
+leaves it. Use a fresh per-job output directory to avoid reading an old marker.
 [`swarm kill JOB_ID --output DIR`](#swarm-kill) retains its separate
 `terminal_status=killed` marker with an empty `contract_path`. Preflight also writes
 `return-contract.yaml` (`status: failed`, `reason: env-missing`) on the INV-007

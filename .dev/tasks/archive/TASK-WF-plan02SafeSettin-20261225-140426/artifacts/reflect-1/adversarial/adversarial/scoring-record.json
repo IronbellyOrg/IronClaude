@@ -1,0 +1,814 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "The card made no pass from the source to the plan: it misses the ordering rule (source lines 198-202) and the ban of source line 175 (conceded in round1-variant-1, Concessions, and round2-variant-1, Response to criticisms).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "F4 (a linked hook script whose file cannot be saved first) and F2 (the read-only folder path of test_case_6_permission_denied).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "Checked list: 'The callers of the changed functions' and 'Other tests that replace the file copy or the atomic write'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - searched the whole card; it has no verdict line or pass rule.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'Not checked: I ran nothing. I only lightly checked the changelog style and the retention test line range.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-1-card",
+          "evidence": "F1 was confirmed by run output (the shell's grep is /usr/bin/grep and reports the stale compiled files); F2 and F3 were confirmed against install_hooks.py:195-198 and the two documentation lines by both advocates.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-card",
+          "evidence": "F1's repair ('add -I or --exclude-dir=__pycache__') was run by the judge with -I: no line for a compiled file is printed.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in reviewer-1-card",
+          "evidence": "One vocabulary throughout: 'Blocking' and 'Minor' in the text, MAJOR and MINOR with blocking flags in the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "No opposing claims between the Checked list and findings 1 to 4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Every finding has an 'Evidence' line with file paths and line numbers (for example tests/cli/test_install_hooks.py:144-148, src/superclaude/cli/install_hooks.py:195-198).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Checked, Findings, On the earlier card, Not checked, then the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "Two H2 sections (Reviewer 1 card, Findings block), no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is not met in reviewer-1-card",
+          "evidence": "A note about a blocked message and a status table stand before the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the numbered findings in the text are not linked to the ids F1 to F4 of the block, and there are no cross-references.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is not met in reviewer-1-card",
+          "evidence": "The card opens with a status table and has no verdict, which a review card does not hold (conceded, round1-variant-1 Concessions, last item).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'It does not.', 'the check can fail on a correct change', 'never reaches the changed code'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: install_hooks.cpython-311.pyc, plan lines 88 and 169, source.md:148.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Checked = what holds; Findings = the defects; Not checked = the limits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-1-card",
+          "evidence": "Plain words throughout; no undefined code or shorthand in the text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-card",
+          "evidence": "F1 states the change: 'add -I or --exclude-dir=__pycache__'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - a severity is given per finding, but no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "Findings 2, 3 and 4 state no mitigation; searched all findings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "F1: the failure mode (the check reports stale compiled files after a correct change) with its repair (-I).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "F1: pytest's own compiled-file naming ('*-pytest-9.2.0.pyc') and what 'grep -r' does with binary files.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "F1 names a check that gives a wrong answer and F4 a required behaviour with no check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no empty or single-element case is discussed (searched the Checked list and the findings).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "F1: compiled files left by earlier runs decide the result of a later check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-card",
+          "evidence": "F2: creating the hooks folder (install_hooks.py:195-198) fails before the changed code is reached.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "F3: the plan names two unedited places; the card finds two more.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "F1: pytest's compiled-file naming and the recursive search combine to make the check fail.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "The card made no pass from the source to the plan: it misses the ordering rule (source lines 198-202) and the ban of source line 175 (conceded in round1-variant-1, Concessions, and round2-variant-1, Response to criticisms).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "F4 (a linked hook script whose file cannot be saved first) and F2 (the read-only folder path of test_case_6_permission_denied).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "Checked list: 'The callers of the changed functions' and 'Other tests that replace the file copy or the atomic write'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - searched the whole card; it has no verdict line or pass rule.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'Not checked: I ran nothing. I only lightly checked the changelog style and the retention test line range.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-1-card",
+          "evidence": "F1 was confirmed by run output (the shell's grep is /usr/bin/grep and reports the stale compiled files); F2 and F3 were confirmed against install_hooks.py:195-198 and the two documentation lines by both advocates.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-card",
+          "evidence": "F1's repair ('add -I or --exclude-dir=__pycache__') was run by the judge with -I: no line for a compiled file is printed.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-1-card",
+          "evidence": "F3 (an incomplete list) carries the category 'contradiction', which is not what it is.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "No opposing claims between the Checked list and findings 1 to 4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Every finding has an 'Evidence' line with file paths and line numbers (for example tests/cli/test_install_hooks.py:144-148, src/superclaude/cli/install_hooks.py:195-198).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Checked, Findings, On the earlier card, Not checked, then the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "Two H2 sections (Reviewer 1 card, Findings block), no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is not met in reviewer-1-card",
+          "evidence": "A note about a blocked message and a status table stand before the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the numbered findings in the text are not linked to the ids F1 to F4 of the block, and there are no cross-references.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is not met in reviewer-1-card",
+          "evidence": "The card opens with a status table and has no verdict, which a review card does not hold (conceded, round1-variant-1 Concessions, last item).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'It does not.', 'the check can fail on a correct change', 'never reaches the changed code'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: install_hooks.cpython-311.pyc, plan lines 88 and 169, source.md:148.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Checked = what holds; Findings = the defects; Not checked = the limits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-1-card",
+          "evidence": "Plain words throughout; no undefined code or shorthand in the text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is not met in reviewer-1-card",
+          "evidence": "Findings 2, 3 and 4 give a consequence and no change to make.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - a severity is given per finding, but no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "Findings 2, 3 and 4 state no mitigation; searched all findings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "F1: the failure mode (the check reports stale compiled files after a correct change) with its repair (-I).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "F1: pytest's own compiled-file naming ('*-pytest-9.2.0.pyc') and what 'grep -r' does with binary files.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "F1 names a check that gives a wrong answer and F4 a required behaviour with no check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no empty or single-element case is discussed (searched the Checked list and the findings).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "F1: compiled files left by earlier runs decide the result of a later check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-card",
+          "evidence": "F2: creating the hooks folder (install_hooks.py:195-198) fails before the changed code is reached.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "F3: the plan names two unedited places; the card finds two more.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "F1: pytest's compiled-file naming and the recursive search combine to make the check fail.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in reviewer-1-card",
+          "evidence": "The category of one non-blocking finding is loose, but severity and blocking terms are used the same way in the text and in the block; no term changes meaning inside the card.",
+          "verdict": "MET",
+          "pass_1_evidence": "One vocabulary throughout: 'Blocking' and 'Minor' in the text, MAJOR and MINOR with blocking flags in the findings block.",
+          "pass_2_evidence": "F3 (an incomplete list) carries the category 'contradiction', which is not what it is."
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is not met in reviewer-1-card",
+          "evidence": "Three of the four findings state no fix; the debate had to write them (round2-variant-1, Agreed fixes 2, 5 and 6).",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F1 states the change: 'add -I or --exclude-dir=__pycache__'.",
+          "pass_2_evidence": "Findings 2, 3 and 4 give a consequence and no change to make."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 5,
+        "Structure": 2,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.85,
+      "variant_score": 0.7749999999999999,
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-2-card",
+          "evidence": "'Read the complete brief, the eight-task plan, its source specification and all 66 inferred coverage rows' and 'Checked requirements omitted from the coverage table'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-2-card",
+          "evidence": "F2: a failed backup of a live linked hook must prevent both the replacement and the permission change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F1: the order against the three deliverables that share files (source.md:198-204).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'**Verdict: FAIL.** Two blocking findings and one non-blocking finding.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'No files were changed and no tests or installer commands were run. Runtime behavior remains unverified.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-2-card",
+          "evidence": "'Deviation class: Drift' is wrong on all three findings, and the card says it 'Matched ... all three acceptance checks to plan tasks' although check 3 fails on a correct change (both conceded in round1-variant-2, Concessions).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-2-card",
+          "evidence": "F2's proposed test (make the backup raise an operating-system error, then check bytes, permissions, link, failure and another script) was made exact in round2-variant-2, F-B, and probed in INV-006 and INV-007.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "F3 is headed 'Medium' and carries severity MAJOR in the block; 'Drift' is used for a gap in a plan that has not been built.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "The verdict line (two blocking, one non-blocking) matches the blocking flags of the block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Each finding has an 'Evidence' list of file paths with line ranges.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Verdict, What I checked, Findings, limits, then the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "Three H2 sections with H3 findings under one of them, no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-2-card",
+          "evidence": "What I checked holds the method, Findings the defects.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "The finding headings F1, F2 and F3 carry the ids of the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Verdict line, findings, a fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'acceptance can pass an implementation that catches a backup error and then overwrites the linked file anyway'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: source.md:198-204, plan lines 62-63 and 158-170.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each finding has one subject, a consequence and a change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-2-card",
+          "evidence": "'Deviation class: Drift' and 'INF-027' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-2-card",
+          "evidence": "Each finding ends with the change: 'Add the required ordering', 'Add a test that makes the linked-hook backup raise', 'Add explicit rows and mappings'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in reviewer-2-card",
+          "evidence": "Every finding states a mitigation (see CLR-5).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-2-card",
+          "evidence": "F2: the failure mode (the backup fails, the linked file is overwritten anyway) and the behaviour that must hold.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-2-card",
+          "evidence": "F1: three other deliverables touch the same writers and tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F2: acceptance 'can pass' wrong code, so a check is missing.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no empty or single-element case is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no state shared between components is discussed; F1 is about scheduling.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F2: a failed backup must prevent the replacement and the permission change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-2-card",
+          "evidence": "'Matched all sixteen named tests and all three acceptance checks' and 'all 66 inferred coverage rows'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-card",
+          "evidence": "F1: work on the same writers by three other deliverables.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-2-card",
+          "evidence": "'Read the complete brief, the eight-task plan, its source specification and all 66 inferred coverage rows' and 'Checked requirements omitted from the coverage table'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-2-card",
+          "evidence": "F2: a failed backup of a live linked hook must prevent both the replacement and the permission change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F1: the order against the three deliverables that share files (source.md:198-204).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'**Verdict: FAIL.** Two blocking findings and one non-blocking finding.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'No files were changed and no tests or installer commands were run. Runtime behavior remains unverified.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-2-card",
+          "evidence": "'Deviation class: Drift' is wrong on all three findings, and the card says it 'Matched ... all three acceptance checks to plan tasks' although check 3 fails on a correct change (both conceded in round1-variant-2, Concessions).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-2-card",
+          "evidence": "F2's proposed test (make the backup raise an operating-system error, then check bytes, permissions, link, failure and another script) was made exact in round2-variant-2, F-B, and probed in INV-006 and INV-007.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "F3 is headed 'Medium' and carries severity MAJOR in the block; 'Drift' is used for a gap in a plan that has not been built.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is not met in reviewer-2-card",
+          "evidence": "The heading 'Medium' of F3 against MAJOR in the block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Each finding has an 'Evidence' list of file paths with line ranges.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Verdict, What I checked, Findings, limits, then the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "Three H2 sections with H3 findings under one of them, no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is not met in reviewer-2-card",
+          "evidence": "F3 mixes gaps of the review's own table with one real gap of the plan (source line 175), and a status table follows the findings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "The finding headings F1, F2 and F3 carry the ids of the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Verdict line, findings, a fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'acceptance can pass an implementation that catches a backup error and then overwrites the linked file anyway'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: source.md:198-204, plan lines 62-63 and 158-170.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each finding has one subject, a consequence and a change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-2-card",
+          "evidence": "'Deviation class: Drift' and 'INF-027' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-2-card",
+          "evidence": "Each finding ends with the change: 'Add the required ordering', 'Add a test that makes the linked-hook backup raise', 'Add explicit rows and mappings'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in reviewer-2-card",
+          "evidence": "Every finding states a mitigation (see CLR-5).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-2-card",
+          "evidence": "F2: the failure mode (the backup fails, the linked file is overwritten anyway) and the behaviour that must hold.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-2-card",
+          "evidence": "F1: three other deliverables touch the same writers and tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F2: acceptance 'can pass' wrong code, so a check is missing.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no empty or single-element case is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no state shared between components is discussed; F1 is about scheduling.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F2: a failed backup must prevent the replacement and the permission change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-2-card",
+          "evidence": "'Matched all sixteen named tests and all three acceptance checks' and 'all 66 inferred coverage rows'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is not met in reviewer-2-card",
+          "evidence": "That is an order between pieces of work, not an interaction between components or changes.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "That is a label mismatch already counted under CORR-3; no two claims of the card oppose each other.",
+          "verdict": "MET",
+          "pass_1_evidence": "The verdict line (two blocking, one non-blocking) matches the blocking flags of the block.",
+          "pass_2_evidence": "The heading 'Medium' of F3 against MAJOR in the block."
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is not met in reviewer-2-card",
+          "evidence": "The one plan point of F3 is hidden inside a finding about a review input, so the debate had to pull it out (round1-variant-1 and round1-variant-2, Concessions).",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "What I checked holds the method, Findings the defects.",
+          "pass_2_evidence": "F3 mixes gaps of the review's own table with one real gap of the plan (source line 175), and a status table follows the findings."
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is not met in reviewer-2-card",
+          "evidence": "The card names no two changes or components whose combination misbehaves.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F1: work on the same writers by three other deliverables.",
+          "pass_2_evidence": "That is an order between pieces of work, not an interaction between components or changes."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 3,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 22,
+      "denominator": 30,
+      "qual_score": 0.7333333333333333,
+      "quant_score": 0.8500000000000001,
+      "variant_score": 0.7916666666666667,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "reviewer-1-card"
+}

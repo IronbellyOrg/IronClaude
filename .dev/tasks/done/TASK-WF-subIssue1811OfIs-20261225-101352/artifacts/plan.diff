@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1811OfIs-20261225-100805
++slug: TASK-WF-subIssue1811OfIs-20261225-101352
+ version: "1"
+ priority: High
+ created_date: "2026-12-25"
+@@ -102,7 +102,7 @@
+ - A job whose target has fewer than 50 non-whitespace bytes (rule `imm4.target_too_small`): exit 1, the rule name is printed, the launch function is not called, and the file list is unchanged.
+ - A job the schema refuses (an unknown top-level key): exit 1, not launched, file list unchanged.
+ - A job with `transport.kind` `openai_compat` and an empty `workers.models` list: exit 1, rule `inv007.env_missing` is printed, not launched, file list unchanged, and no `return-contract.yaml` anywhere under `tmp_path`. Missing server settings (the `T2*` variables) are still caught only by the background job (F1).
+-- A `custom` lens job that passes: the staged file's `prompt.system` and `prompt.user_template` equal the job file's values (the check did not write into the staged job).
++- A `custom` lens job that passes, whose prompt fields are empty or differ from the prompt folder's text (F5): the staged file's `prompt.system` and `prompt.user_template` equal the job file's values (the check did not write into the staged job).
+ - A passing `openai_compat` job with `T2ProxyKey` set to a marker string, `T2ProxyUrl` set and three model variables set: the staged file's text does not hold the marker string.
+ 
+ Acceptance criteria:
+@@ -126,7 +126,7 @@
+ 
+ The test reads the names from `run_cmd.params` (`src/superclaude/cli/swarm/commands.py`, options declared at lines 1437 to 1615) and asserts that the helper returns nothing and that no written name is missing from `run_cmd.params`. A second test builds a throwaway Click command with one extra option and asserts that the helper names it, which shows that a new unclassified option fails the first test.
+ 
+-Also write `./artifacts/pr-notes.md` with the three sentences the pull request must carry: `--detached --reviewers 9` (out of range) is now refused before launch, where it was accepted and ignored; the job record of a background run now holds the absolute target path; a background job that is refused for a reason only it can see leaves no state file (stated limit of the source).
++Also write `./artifacts/pr-notes.md` with the three sentences the pull request must carry: `--detached --reviewers 9` (out of range) is now refused before launch, where it was accepted and ignored; the job record of a background run now holds the absolute target path; a background job that is refused for a reason only it can see leaves no state file (stated limit of the source). Add one line that names the saved failing and passing logs under `./artifacts/` (F7).
+ 
+ Acceptance criteria:
+ - `./artifacts/t5-pass.log` holds the run of `uv run pytest tests/swarm/test_swarm_run_inputs.py` with every test passing. There is no failing-first log for the classification test, because it describes the options as they are after Tasks 1 and 2; the second test is the proof that an unclassified option is caught.

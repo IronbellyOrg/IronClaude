@@ -1,0 +1,34 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan05GatewayHel-20261226-040709
++slug: TASK-WF-plan05GatewayHel-20261226-050209
+ version: "1"
+ priority: Low
+ created_date: "2026-12-26"
+@@ -22,7 +22,7 @@
+ - Nothing is installed: no `superclaude install`, nothing under `~/.claude/skills/ccsession-tag` is edited. Tests use `tmp_path` for every file and cache folder (`XDG_CACHE_HOME`), never the real home folder.
+ - Every new test is run once on the code before its fix, and that run is kept as proof that it fails for the finding's own reason. Guard tests pass before and after.
+ - While building, only `tests/unit/test_ccsession_tiers.py` is run (the machine is busy).
+-- Not known, and not checkable from here without a request to the real gateway, which this work may not make: whether the real gateway ever answers "not found" on a side path, and how the client reacts when a token count gets that answer passed back. The source says the fix is right either way. This stays on the follow-up list.
++- Not known (M1): whether the real gateway ever answers "not found" on a side path. Checking that takes a request to the real gateway, which this plan does not make. How the client reacts when a token count gets that answer passed back can be checked without one, against a made-up gateway: Task 8 does it. The source says the fix is right either way. The real-gateway half stays on the follow-up list.
+ - Known limit, from the source: a message request whose path does not end in `/v1/messages` would no longer switch models on "not found"; no such form exists in the code today.
+ 
+ ## Phase 1: Model data (models.py)
+@@ -153,3 +153,13 @@
+ - After the change the test passes; summary in `./artifacts/t7-test.md`.
+ - The whole file `tests/unit/test_ccsession_tiers.py` passes (a failure counts only after a re-run with the CCSESSION, ANTHROPIC and CLAUDE environment variables unset); then `make lint` passes; then `make sync-dev` followed by `make verify-sync` reports the components in sync. Summary in `./artifacts/t7-gate.md`.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:1155
++
++## Phase 5: Client check (M1)
++
++## Task 8: See what the client does when a token count gets "not found" (M1)
++
++A one-time check, not a code change: the only repository file written is the evidence file. A throwaway script in a temporary folder starts its own made-up gateway that answers `/v1/messages/count_tokens` with 404 and `{"error":{"type":"not_found_error"}}` and answers message requests normally. The existing `FakeGateway` (`tests/skills/api_error_fake_worker.py` line 108) does not do this: it always answers a token count with 200 (line 144). The script runs the real client program file, not a wrapper (as `_claude_binary` finds it, `tests/skills/test_api_error_recovery_run.py` line 367), with the environment built as `_real_cli_env` does (line 388: dummy key, address of the made-up gateway, temporary settings folder) and `HOME` also set to a temporary folder. The run has a time limit, after which the script stops the client it started and no other process.
++
++Acceptance criteria:
++- `./artifacts/t8-client-check.md` shows the token-count request recorded by the made-up gateway and what the client did after the 404 (carried on, retried or stopped). If no token-count request arrived within the time limit, the file says so, lists what was tried and records the client reaction as unknown.
++- The same file states that whether the real gateway ever answers "not found" on a side path is unknown, and names the files and folders searched for a recorded reply of that kind.

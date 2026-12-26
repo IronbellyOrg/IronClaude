@@ -1,0 +1,27 @@
+- hunk_ref: "src/superclaude/hooks/scripts/launch-level-guard.sh:584-645; src/superclaude/hooks/scripts/require-orca-worktree-agent.sh:145"
+  evidence_missing: "static proof that the two changed hook scripts are reached in production: they are shell (not in the runtime-surface language table) and are started through the hook registry src/superclaude/hooks/hooks.json lines 67 and 110, a dynamic registration"
+  why_not_classifiable: "the runtime-surface sweep must report DEGRADE for a registry-reached surface; it may not report REACHED or UNREACHED"
+  next_evidence_needed: "none from code; the tests run the real scripts (5271 passed, verify-logs/pytest-four-files.stdout). A person accepts the registry entries as the production entry, or not."
+  owner: user
+  decision_needed_by_user: true
+# The two rows below come from the reuse audit (weak "maybe related" signals are recorded here, never as deviations).
+- hunk_ref: "tests/hooks/test_launch_level_guard.py:181"
+  evidence_missing: "nothing shows that the list-expanding helper _second_name_rows and the dictionary BLOCKED_IDE (tests/hooks/test_require_orca_worktree_agent.py:221) could share more than the word swap underneath"
+  why_not_classifiable: "similarity below the bar for a duplicate (0.74); same expansion, different output shape"
+  next_evidence_needed: "none; the reuse audit found no earlier helper and no cheaper path"
+  owner: reviewer
+  decision_needed_by_user: false
+  reuse_candidate: _second_name_rows
+  nearest_neighbour: "tests/hooks/test_require_orca_worktree_agent.py:221"
+  similarity_tier: maybe-related
+  composite_scores: {C_cap: 0.85, C_shape: 0.60, C_aug: 0.0, S_reuse: 0.74}
+- hunk_ref: "src/superclaude/hooks/scripts/require-orca-worktree-agent.sh:145"
+  evidence_missing: "a shared place for the list of Orca program names that a standalone installed shell hook could read"
+  why_not_classifiable: "similarity below the bar for a duplicate (0.62); installed hooks are standalone files and no hook sources a shared shell file"
+  next_evidence_needed: "none; the name list is written separately in several scripts with different contents"
+  owner: reviewer
+  decision_needed_by_user: false
+  reuse_candidate: 'awk test b == "orca-ide"'
+  nearest_neighbour: "src/superclaude/hooks/scripts/launch-level-guard.sh:600"
+  similarity_tier: maybe-related
+  composite_scores: {C_cap: 0.80, C_shape: 0.40, C_aug: 0.60, S_reuse: 0.62}

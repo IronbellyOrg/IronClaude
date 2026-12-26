@@ -1,0 +1,3 @@
+691db6ee7be0fd6afe4bb9f3a2c606831a68b7a8
+A1 r1-1 F1.1 minor .dev/eval-workspaces/exp-autonomy-suite/tests/test_standin.py:204 ac=scope chk=n,n,n,n test_unknown_prompt_is_an_error passed in the failing run before the script existed, because Python itself exits 2 when it cannot open the file, so the test does not prove the script's own refusal. No acceptance criterion asks for this test.
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-plan01RunnerRege-20261226-151411/artifacts/t3-green.md:1 ac=scope chk=n,n,n,n both evidence runs added `-p no:cacheprovider` to the quoted command, and the raw logs sit under the current package id (ending 151411), not the older id (ending 141143) that the constraint text still quotes. Neither changes which tests ran or their result.

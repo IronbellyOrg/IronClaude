@@ -19,6 +19,7 @@ and Phase 7 (the L3 push triad ``S4_PUSHING`` / ``S6_REPLYING`` / ``RESOLVING``)
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import posixpath
 import re
@@ -560,6 +561,71 @@ def run_validation_gates(results: dict[str, bool]) -> str:
             return "failed"
     for gate in MANDATORY_GATES:
         if not results.get(gate):
+            return "failed"
+    return "validated"
+
+
+def validation_mode(declaration_present: bool, python_marker_present: bool) -> str:
+    """Choose how a cycle is validated: ``"declared"``, ``"python_default"`` or ``"none"``.
+
+    A repository's own check list wins whatever the Python marker says; without one,
+    a Python repository keeps the §10 gate list; with neither, no gate list applies.
+    The SKILL's VAL validator decides both inputs (it reads the base branch).
+    """
+    if declaration_present:
+        return "declared"
+    if python_marker_present:
+        return "python_default"
+    return "none"
+
+
+def parse_declared_checks(text: str) -> list[tuple[str, str]]:
+    """Parse a check list into ``(glob, command)`` pairs, in file order.
+
+    One rule per line, ``<path glob> => <command>``. Blank lines and lines whose first
+    non-space character is ``#`` are skipped. A line without `` => ``, or with an empty
+    glob or command, raises ``ValueError`` naming its line number.
+    """
+    rules: list[tuple[str, str]] = []
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        glob, sep, command = raw.partition(" => ")
+        glob, command = glob.strip(), command.strip()
+        if not sep or not glob or not command:
+            raise ValueError(
+                f"line {lineno}: expected '<path glob> => <command>', got {raw!r}"
+            )
+        rules.append((glob, command))
+    return rules
+
+
+def select_declared_checks(
+    rules: list[tuple[str, str]], changed_files: list[str]
+) -> list[str]:
+    """Return, in rule order and without duplicates, each command whose glob matches
+    at least one changed path (``fnmatch.fnmatchcase``, so ``*`` also crosses ``/``)."""
+    selected: list[str] = []
+    for glob, command in rules:
+        if command not in selected and any(
+            fnmatch.fnmatchcase(path, glob) for path in changed_files
+        ):
+            selected.append(command)
+    return selected
+
+
+def declared_validation_status(selected: list[str], results: dict[str, bool]) -> str:
+    """Compute ``validation_status`` for the commands a cycle selected.
+
+    ``"failed"`` when any selected command has no result or a result that is not
+    ``True``; ``"validated"`` otherwise. An empty ``selected`` returns ``"validated"``:
+    that is the "no command applies" outcome, which the caller records. This string
+    alone never means tests ran. The caller puts the VG-5 command in ``selected``
+    whenever VG-5 applies, so the component-sync check is judged in every mode.
+    """
+    for command in selected:
+        if results.get(command) is not True:
             return "failed"
     return "validated"
 

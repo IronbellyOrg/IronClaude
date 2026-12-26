@@ -1,0 +1,64 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q -rA tests/swarm/test_parse_error_salvage.py
+...................FFF                                                   [100%]
+=================================== FAILURES ===================================
+_______________ test_run_with_salvage_off_keeps_the_parse_error ________________
+tests/swarm/test_parse_error_salvage.py:427: in test_run_with_salvage_off_keeps_the_parse_error
+    assert _slot_zero_meta(output) == _KEPT_PARSE_ERROR
+E   AssertionError: assert {'status': 's...rsion': '1.0'} == {'status': 'p...rsion': '2.0'}
+E     
+E     Differing items:
+E     {'status': 'success'} != {'status': 'parse_error'}
+E     {'salvage_reason': 'promoted_recipe_signal'} != {'salvage_reason': 'rejected_salvage_disabled'}
+E     {'schema_version': '1.0'} != {'schema_version': '2.0'}
+E     Use -v to get more diff
+______________ test_run_with_salvage_on_promotes_the_same_worker _______________
+tests/swarm/test_parse_error_salvage.py:437: in test_run_with_salvage_on_promotes_the_same_worker
+    assert _slot_zero_meta(output) == {
+E   AssertionError: assert {'status': 's...rsion': '1.0'} == {'status': 's...rsion': '2.0'}
+E     
+E     Omitting 2 identical items, use -vv to show
+E     Differing items:
+E     {'schema_version': '1.0'} != {'schema_version': '2.0'}
+E     Use -v to get more diff
+______________ test_resume_with_salvage_off_keeps_the_parse_error ______________
+tests/swarm/test_parse_error_salvage.py:461: in test_resume_with_salvage_off_keeps_the_parse_error
+    assert _slot_zero_meta(output) == _KEPT_PARSE_ERROR
+E   AssertionError: assert {'status': 's...rsion': '1.0'} == {'status': 'p...rsion': '2.0'}
+E     
+E     Differing items:
+E     {'status': 'success'} != {'status': 'parse_error'}
+E     {'salvage_reason': 'promoted_recipe_signal'} != {'salvage_reason': 'rejected_salvage_disabled'}
+E     {'schema_version': '1.0'} != {'schema_version': '2.0'}
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_decision_promotes_parse_error_with_recovery
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_decision_rejects_non_parse_error[success]
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_decision_rejects_non_parse_error[timeout]
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_decision_rejects_non_parse_error[proxy_error]
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_decision_rejects_when_salvage_disabled
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_decision_rejects_when_recipe_did_not_signal_salvage
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_decision_rejects_empty_text_even_when_salvaged
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_parse_error_promotes_status_to_success
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_parse_error_returns_unchanged_copy_on_rejection
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_parse_error_does_not_mutate_input
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_parse_error_does_not_promote_success_worker
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvageable_fixture_promotes_to_success
+PASSED tests/swarm/test_parse_error_salvage.py::test_non_salvageable_fixture_stays_parse_error
+PASSED tests/swarm/test_parse_error_salvage.py::test_salvage_disabled_blocks_promotion
+PASSED tests/swarm/test_parse_error_salvage.py::test_empty_text_blocks_promotion
+PASSED tests/swarm/test_parse_error_salvage.py::test_success_worker_records_not_parse_error_reason
+PASSED tests/swarm/test_parse_error_salvage.py::test_hard_failure_meta_omits_salvage_reason[timeout]
+PASSED tests/swarm/test_parse_error_salvage.py::test_hard_failure_meta_omits_salvage_reason[proxy_error]
+PASSED tests/swarm/test_parse_error_salvage.py::test_recipe_exception_records_no_recipe_signal_reason
+FAILED tests/swarm/test_parse_error_salvage.py::test_run_with_salvage_off_keeps_the_parse_error
+FAILED tests/swarm/test_parse_error_salvage.py::test_run_with_salvage_on_promotes_the_same_worker
+FAILED tests/swarm/test_parse_error_salvage.py::test_resume_with_salvage_off_keeps_the_parse_error
+3 failed, 19 passed, 1 warning in 0.99s
+rc=1

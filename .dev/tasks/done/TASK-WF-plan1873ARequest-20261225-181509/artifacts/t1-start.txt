@@ -1,0 +1,4 @@
+starting commit id (rev-parse HEAD):
+74166bceb2780e625b227a91e27f94e844af838e
+untracked-file remainder (status --short --untracked-files=all, minus the delivery folder, .dev/tasks/, .dev/brainstorms/, .dev/decisions/, .dev/issues/1671/, .dev/reflect/):
+(end of remainder)

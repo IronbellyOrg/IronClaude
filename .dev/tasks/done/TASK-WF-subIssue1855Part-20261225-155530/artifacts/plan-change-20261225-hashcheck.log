@@ -1,0 +1,10 @@
+plan change of 2026-12-25 (reviews of pull request 1906)
+previous fingerprint: 18261e4c280e2e8eb7fa506655a7448e5d7fbeaba5f77dfa287cdc2953b1a0e7
+new fingerprint:      b535e15be2703fc62e33cd682828a5fdf3aa3d2e396f77b258d01ac1b6fb2cce
+--- check on a copy with one character changed (must fail):
+.dev/eval-workspaces/exp-claim-preflight/plan.md: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+exit 1
+--- check on the real file (must pass):
+.dev/eval-workspaces/exp-claim-preflight/plan.md: OK
+exit 0

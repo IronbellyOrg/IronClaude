@@ -1,0 +1,6 @@
+$ scripts/ruff.sh format --check tests/hooks/test_estimate_agent_guard.py
+1 file already formatted
+rc=0
+$ scripts/ruff.sh check tests/hooks/test_estimate_agent_guard.py
+All checks passed!
+rc=0

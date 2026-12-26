@@ -1,0 +1,15 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm/test_preflight.py tests/swarm/test_swarm_run_inputs.py tests/swarm/test_crash_recovery_e2e.py tests/swarm/test_resume_crash_recovery.py tests/swarm/test_raw_retention.py tests/swarm/test_bundled_lenses.py tests/swarm/test_validate_all_lenses.py tests/swarm/test_per_lens_templates.py
+........................................................................ [ 18%]
+........................................................................ [ 36%]
+...............................ss..ss................................... [ 54%]
+........................................................................ [ 73%]
+........................................................................ [ 91%]
+..................................                                       [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+390 passed, 4 skipped, 1 warning in 163.14s (0:02:43)
+rc=0

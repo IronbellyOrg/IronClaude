@@ -1,0 +1,12 @@
+src/superclaude/skills/sc-git-protocol/refs/branch.md	36	P-64
+src/superclaude/skills/sc-crash-recovery/SKILL.md	19	P-65
+src/superclaude/skills/sc-crash-recovery/SKILL.md	91	P-65
+src/superclaude/skills/sc-crash-recovery/SKILL.md	95	P-65
+src/superclaude/skills/sc-crash-recovery/refs/report-template.md	71	P-65
+src/superclaude/skills/sc-crash-recovery/SKILL.md	132	ruled out: one piece of advice printed in the report (confirm before resuming); it shows no set of options or decisions
+src/superclaude/skills/sc-brainstorm-protocol/SKILL.md	329	P-66
+src/superclaude/skills/sc-brainstorm-protocol/refs/handoff-routing.md	155	P-66
+src/superclaude/skills/sc-brainstorm-protocol/SKILL.md	402	P-67
+src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md	17	P-68
+src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md	9	ruled out: a line of a record of flags that were already decided by the user or a worker; issues are posted without an approval (SKILL.md line 102), so the record puts no open decision to a person
+src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md	57	ruled out: a field of an issue body that lists approaches for whoever later plans the work; the template calls the pick a suggestion, and the command puts no decision to its user here

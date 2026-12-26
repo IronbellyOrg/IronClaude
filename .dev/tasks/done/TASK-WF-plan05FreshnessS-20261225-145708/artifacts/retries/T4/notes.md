@@ -1,0 +1,2 @@
+1287b0968de904e040c86f11c341fdcdce205a62
+A1 r1-1 F1.1 note src/superclaude/hooks/scripts/freshness-session-start.sh:52 ac=scope chk=n,n,n,n if the background trim is killed by a signal between making its temporary file (line 52) and the mv or rm (lines 57-59), the temporary file stays; no code path leaves one, the start state had the same exposure, and no AC or test covers a kill; first=A1 origin=new

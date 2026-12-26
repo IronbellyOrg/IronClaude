@@ -1,0 +1,10 @@
+days 3.0 {'files': 5167, 'main_requests': 52140}
+api-request sources {'agent': 52140}
+runs of 2+ requests with no assistant/user record between: 66
+  span >=     0s:    66  ended by {'reply': 63, 'error-notice': 3}
+  span >=    60s:    54  ended by {'reply': 54}
+  span >=   300s:    49  ended by {'reply': 49}
+  span >=   600s:     0  ended by {}
+  span >=   900s:     0  ended by {}
+  span >=  1800s:     0  ended by {}
+refined rule (first request >= 900s old AND latest request <= 420s old): 0 {}

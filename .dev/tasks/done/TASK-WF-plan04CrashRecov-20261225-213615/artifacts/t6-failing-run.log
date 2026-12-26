@@ -1,0 +1,57 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+___________________ test_skill_pre_approves_only_these_tools ___________________
+tests/unit/test_crash_recovery_bootstrap.py:241: in test_skill_pre_approves_only_these_tools
+    assert set(line.removeprefix("allowed-tools:").strip().split(", ")) == {
+E   AssertionError: assert {'Bash(cat *)...stat *)', ...} == {'Bash(cat *)...stat *)', ...}
+E     
+E     Extra items in the left set:
+E     'Bash(~/workspace/IronClaude/.claude/skills/sc-crash-recovery/scripts/*)'
+E     Use -v to get more diff
+_____________________ test_skill_names_no_personal_folder ______________________
+tests/unit/test_crash_recovery_bootstrap.py:777: in test_skill_names_no_personal_folder
+    assert "~/workspace" not in path.read_text(encoding="utf-8"), path
+E   AssertionError: PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash-recovery/SKILL.md')
+E   assert '~/workspace' not in '---\nname: ...diagnosis.\n'
+E     
+E     '~/workspace' is contained here:
+E       /*), Bash(~/workspace/IronClaude/.claude/skills/sc-crash-recovery/scripts/*), Task
+E     ?           +++++++++++
+E       metadata:
+E         type: workflow
+E       ---...
+E     
+E     ...Full output truncated, use '-vv' to show
+_________________ test_quoting_sentence_is_in_all_four_places __________________
+tests/unit/test_crash_recovery_bootstrap.py:781: in test_quoting_sentence_is_in_all_four_places
+    assert QUOTING in _skill_text()
+E   assert "In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\\''`." in "---\nname: sc-crash-recovery\ndescription: Post-crash work-state recovery. Fans parallel subagents across pipeline ar...t make judgment calls about whether to abandon vs. resume work — that's the user's call, informed by your diagnosis.\n"
+E    +  where "---\nname: sc-crash-recovery\ndescription: Post-crash work-state recovery. Fans parallel subagents across pipeline ar...t make judgment calls about whether to abandon vs. resume work — that's the user's call, informed by your diagnosis.\n" = _skill_text()
+_____________________ test_git_prompt_turns_fsmonitor_off ______________________
+tests/unit/test_crash_recovery_bootstrap.py:787: in test_git_prompt_turns_fsmonitor_off
+    assert (
+E   assert 'Pass `-c core.fsmonitor=false` to every git command you run.' in 'You are inspecting git state for project <PROJECT_PATH>. The user just survived a crash and unstaged changes likely r...single-feature" (concentrated in one subtree)\n\nBe brief. Tables and paths, not prose. Do NOT run any write commands.'
+E    +  where 'You are inspecting git state for project <PROJECT_PATH>. The user just survived a crash and unstaged changes likely r...single-feature" (concentrated in one subtree)\n\nBe brief. Tables and paths, not prose. Do NOT run any write commands.' = _investigator_prompt('4. git-state')
+____________________ test_skill_names_the_installed_scripts ____________________
+tests/unit/test_crash_recovery_bootstrap.py:795: in test_skill_names_the_installed_scripts
+    assert "~/.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh" in skill
+E   assert '~/.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh' in "---\nname: sc-crash-recovery\ndescription: Post-crash work-state recovery. Fans parallel subagents across pipeline ar...t make judgment calls about whether to abandon vs. resume work — that's the user's call, informed by your diagnosis.\n"
+____________________ test_skill_routes_by_every_named_place ____________________
+tests/unit/test_crash_recovery_bootstrap.py:804: in test_skill_routes_by_every_named_place
+    assert ROUTING in _skill_text()
+E   assert 'List and route by every place that any message on stderr names, `find` and git messages included: `~/.claude` paths g...ns, `.superclaude` paths to project-memory, whatever is about git to git-state, everything else to pipeline-artifacts.' in "---\nname: sc-crash-recovery\ndescription: Post-crash work-state recovery. Fans parallel subagents across pipeline ar...t make judgment calls about whether to abandon vs. resume work — that's the user's call, informed by your diagnosis.\n"
+E    +  where "---\nname: sc-crash-recovery\ndescription: Post-crash work-state recovery. Fans parallel subagents across pipeline ar...t make judgment calls about whether to abandon vs. resume work — that's the user's call, informed by your diagnosis.\n" = _skill_text()
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_skill_pre_approves_only_these_tools
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_skill_names_no_personal_folder
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_quoting_sentence_is_in_all_four_places
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_git_prompt_turns_fsmonitor_off
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_skill_names_the_installed_scripts
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_skill_routes_by_every_named_place
+6 failed, 50 deselected, 1 warning in 0.21s

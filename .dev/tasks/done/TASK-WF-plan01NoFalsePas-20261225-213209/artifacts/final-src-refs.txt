@@ -1,0 +1,22 @@
+src/superclaude/cli/eval/commands.py:1394:    (:data:`_NOT_RUN`) first. Its
+src/superclaude/cli/eval/commands.py:1423:    The returned factory is tagged with ``produces_null_executor = True``
+src/superclaude/cli/eval/commands.py:1426:    (:data:`_NOT_RUN`) that ``run_one`` returns instead of running a
+src/superclaude/cli/eval/commands.py:1435:    factory.produces_null_executor = True  # type: ignore[attr-defined]
+src/superclaude/cli/eval/commands.py:1443:_NOT_RUN: dict[str, Any] = {
+src/superclaude/cli/eval/commands.py:1479:       ``--no-pty`` row or the not-run row (:data:`_NOT_RUN`) first.
+src/superclaude/cli/eval/commands.py:1723:    the not-run row (``_NOT_RUN``) and gets no per-eval HOME.
+src/superclaude/cli/eval/commands.py:1915:    no_executor = getattr(executor_factory, "produces_null_executor", False)
+src/superclaude/cli/eval/commands.py:1921:    # ``no_executor`` is the ``produces_null_executor`` tag read from the
+src/superclaude/cli/eval/commands.py:1955:                eval_id=spec.id, title=spec.title, duration_sec=0.0, **_NOT_RUN
+tests/cli/eval/conftest.py:76:    ``produces_null_executor``, so ``eval run`` treats it as a connected
+tests/cli/eval/test_eval_run.py:881:_NOT_RUN_REASON = (
+tests/cli/eval/test_eval_run.py:917:    assert statuses == [commands_module._NOT_RUN["status"]] * 3
+tests/cli/eval/test_eval_run.py:931:        {"status": "SKIPPED", "skip_reason": _NOT_RUN_REASON},
+tests/cli/eval/test_eval_run.py:942:    """``_NOT_RUN`` alone decides how a not-run evaluation is reported."""
+tests/cli/eval/test_eval_run.py:943:    monkeypatch.setattr(commands_module, "_NOT_RUN", value)
+tests/cli/eval/test_eval_run.py:952:            assert row["skip_reason"] == _NOT_RUN_REASON
+tests/skills/test_issue_orca_worktree.py:1205:PROMPT_NOT_RUN = (
+tests/skills/test_issue_orca_worktree.py:1275:    assert PROMPT_NOT_RUN in worktree
+tests/troubleshoot/backtest/catch_rate.py:41:STATUS_NOT_RUN = "not_run"
+tests/troubleshoot/backtest/catch_rate.py:45:    STATUS_NOT_RUN,
+tests/troubleshoot/backtest/catch_rate.py:129:        return STATUS_NOT_RUN

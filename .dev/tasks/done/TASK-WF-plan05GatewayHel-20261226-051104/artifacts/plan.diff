@@ -1,0 +1,85 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan05GatewayHel-20261226-050209
++slug: TASK-WF-plan05GatewayHel-20261226-051104
+ version: "1"
+ priority: Low
+ created_date: "2026-12-26"
+@@ -16,7 +16,7 @@
+ 
+ ## Constraints
+ 
+-- Only these three files change: `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` (the helper), `src/superclaude/skills/ccsession-tag/models.py` and `tests/unit/test_ccsession_tiers.py`. The launcher `src/superclaude/skills/ccsession-tag/ccsession` and the README are not edited.
++- Only these three files change: `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` (the helper), `src/superclaude/skills/ccsession-tag/models.py` and `tests/unit/test_ccsession_tiers.py`. The launcher `src/superclaude/skills/ccsession-tag/ccsession` and the README are not edited. Follow-up (R2:M5): README line 738 will be untrue for a retired model on a token count.
+ - No line inside `SWITCH_RULES` (helper lines 400 to 418) and no line of `switch_reason` (helper lines 433 to 441) changes. Changing the list of rules that park a model is the owner's choice and is out of scope.
+ - The helper that is running on this machine is never stopped, restarted, signalled or asked anything. Every test starts its own helper on a free port in front of a made-up gateway (fixture `shim`, `tests/unit/test_ccsession_tiers.py` line 993), or loads the helper in the test process with `runpy.run_path` as the file already does (for example line 1634).
+ - Nothing is installed: no `superclaude install`, nothing under `~/.claude/skills/ccsession-tag` is edited. Tests use `tmp_path` for every file and cache folder (`XDG_CACHE_HOME`), never the real home folder.
+@@ -52,12 +52,12 @@
+ 
+ Tests, in `tests/unit/test_ccsession_tiers.py`, each running `models.py` as a program with `_allowed_env()`, `XDG_CACHE_HOME` in `tmp_path` and `CCSESSION_MODELS_URL` pointing at a local test server started by the test:
+ 
+-- `test_bad_numbers_give_one_line`: `refresh --wait` with `abc`, `nan`, `inf`, `-1` and `1e300` each exit 0 with exactly one warning line on stderr and no `Traceback`; `shim-port abc` and `shim-upstream-check <url> abc` each exit 2 with one line on stderr and no `Traceback`.
++- `test_bad_numbers_give_one_line`, one parametrized case per value (R2:M11): `refresh --wait` with `abc`, `nan`, `inf`, `-1` and `1e300` each exit 0 with exactly one warning line on stderr and no `Traceback`; `shim-port abc` and `shim-upstream-check <url> abc` each exit 2 with one line on stderr and no `Traceback`. The test server waits half a second, then serves a valid copy of the model data; each bad `--wait` value has its own empty cache folder and must end with `models.json` in it, so a wait of 0 fails (R2:M3).
+ - A guard test: `refresh --wait 0` and `refresh --wait 2` exit 0 with no warning line.
+ 
+ Acceptance criteria:
+ - The seven bad values behave as the test says; the two valid waits give no warning.
+-- The first run of `test_bad_numbers_give_one_line` on the unchanged code fails (a `Traceback` for `abc` and the two ports, no warning line for the others); summary in `./artifacts/t2-failing-run.md`. The guard test passes on the unchanged code.
++- The first run of `test_bad_numbers_give_one_line` on the unchanged code fails in every bad case (a `Traceback` for `abc`, `nan`, `inf`, `1e300` and the two ports; no warning line for `-1`) (R2:M11); summary in `./artifacts/t2-failing-run.md`. The guard test passes on the unchanged code.
+ - After the change both tests pass; summary in `./artifacts/t2-test.md`.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/ccsession-tag/models.py:1049
+ 
+@@ -65,7 +65,7 @@
+ 
+ ## Task 3: Answer 400 for a bad length header
+ 
+-File: `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py`, method `Handler._post` (line 683). Line 684 runs `int()` on the `Content-Length` header, so text raises and the connection is dropped, and a negative number is passed to `rfile.read`. Before the body is read: a value that `int()` refuses (text, or a number with thousands of digits, which raises the same error) or that is below zero gets a 400 through `self._send_error_json` (line 833) with type `invalid_request_error` and a message that names the header, and nothing is forwarded. A missing or empty header still means an empty body, and zero is valid.
++File: `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py`, method `Handler._post` (line 683). Line 684 runs `int()` on the `Content-Length` header, so text raises and the connection is dropped, and a negative number is passed to `rfile.read`. Before the body is read: a value that `int()` refuses (text, or a number with thousands of digits, which raises the same error) or that is below zero gets a 400 through `self._send_error_json` (line 833) with type `invalid_request_error` and a message that names the header, and nothing is forwarded. A missing or empty header still means an empty body, and zero is valid. Follow-up, not done here (R2:M8): a very large positive length passes both checks and may still get no answer (read from the code, not run).
+ 
+ Tests, in `tests/unit/test_ccsession_tiers.py`, using the fixture `shim` and a raw socket with a short timeout:
+ 
+@@ -90,7 +90,7 @@
+ Tests, in `tests/unit/test_ccsession_tiers.py`, using the fixture `shim`:
+ 
+ - `test_a_404_on_a_token_count_does_not_park_the_model`: the gateway answers the first request for `muse-spark-1.3` with `(404, b'{"error":{"type":"not_found_error"}}')` and later ones normally. A POST to `/v1/messages/count_tokens` naming `claude-gw-tier2` gets that 404 back, and the gateway was called once, for `muse-spark-1.3`. A following message request for `claude-gw-tier2` gets 200 and reaches `muse-spark-1.3` first.
+-- A guard test: the same 404 on `/v1/messages?beta=true` moves to the next model (`grok-4.7` answers).
++- A guard test, two cases that each move to the next model (`grok-4.7` answers): the same 404 on `/v1/messages?beta=true`, and `COOLING` (line 832, a 429) on `/v1/messages/count_tokens` (R2:M2).
+ - The existing `test_every_switch_rule_moves_to_the_next_model` (line 1215) is not edited and still passes with all its cases.
+ 
+ Acceptance criteria:
+@@ -105,11 +105,11 @@
+ 
+ Depends on: Task 4
+ 
+-File: `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py`, method `Handler._handle_models` (line 786; one call site, `Handler.do_GET` line 651). Today a gateway that cannot be reached raises out of line 790, and the body of an error reply is read at line 796 after the status line was already sent. Read the whole reply, including the body of an HTTP error reply, before anything is sent, inside one handler that covers the request and both reads. A complete gateway error is passed on with its status and body, as today. `OSError` or `http.client.HTTPException` before the first byte is sent gives 502 through `self._send_error_json` with type `api_error` and the text of `unreachable_message` (line 73). The branch for the HTTP error stays the inner one, because `urllib.error.HTTPError` is itself an `OSError`.
++File: `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py`, method `Handler._handle_models` (line 786; one call site, `Handler.do_GET` line 651). Today a gateway that cannot be reached raises out of line 790, and the body of an error reply is read at line 796 after the status line was already sent. Read the whole reply, including the body of an HTTP error reply, before anything is sent, inside one handler that covers the request and both reads. A complete gateway error is passed on with its status and body, as today. `OSError` or `http.client.HTTPException` before the first byte is sent gives 502 through `self._send_error_json` with type `api_error` and the text of `unreachable_message` (line 73). The branch for the HTTP error stays the inner one, because `urllib.error.HTTPError` is itself an `OSError`. Follow-up, not done here (R2:M9): a complete reply that is valid JSON but not an object still drops the connection.
+ 
+ Tests, in `tests/unit/test_ccsession_tiers.py`:
+ 
+-- `test_model_list_says_the_gateway_is_unreachable`, four cases, each asserting status 502 and a body that parses as JSON and holds `gateway unreachable`: (a) the helper started by `shim` with `GW_PROXY_UPSTREAM` on a closed port; (b) a made-up gateway that sends a success status with a `Content-Length` larger than the bytes it sends, then closes; (c) the same with an error status; (d) a timeout injected in the test process: the helper loaded with `runpy.run_path` and its `urlopen` replaced by one that raises the timeout error (the real limit of 10 seconds, line 790, is never waited for). Cases (b) and (c) need the length header: without it a cut-off reply cannot be told from a complete one.
++- `test_model_list_says_the_gateway_is_unreachable`, four parametrized cases (R2:M11), each asserting status 502 and a body that parses as JSON and holds `gateway unreachable`: (a) the helper started by `shim` with `GW_PROXY_UPSTREAM` on a closed port; (b) a made-up gateway that sends a success status with a `Content-Length` larger than the bytes it sends, then closes; (c) the same with an error status; (d) a timeout injected in the test process: the helper loaded with `runpy.run_path` and `urllib.request.urlopen` replaced with `monkeypatch` by a stand-in that raises the timeout error and that the test asserts was called (R2:M10) (the real limit of 10 seconds, line 790, is never waited for). Cases (b) and (c) need the length header: without it a cut-off reply cannot be told from a complete one.
+ - A guard test: a complete 401 from the gateway on `/v1/models` is still a 401 with the gateway's body, and the existing `test_picker_shows_tiers_and_show_all_adds_env_models` (line 1094) still passes.
+ 
+ Acceptance criteria:
+@@ -128,7 +128,7 @@
+ 
+ Test, in `tests/unit/test_ccsession_tiers.py`:
+ 
+-- `test_model_refresh_logs_outside_the_lock`: the helper is loaded in the test process with `runpy.run_path`, pointed at a made-up gateway that lists models. Its `audit` is replaced by a stand-in that sets one event when called and then waits on a second event. `_refresh_models` runs in a thread. Once the first event is set, the test takes `_lock` with a timeout and must get it before the second event is released. Every wait has a limit, and no assertion rests on a sleep alone.
++- `test_model_refresh_logs_outside_the_lock`: the helper is loaded in the test process with `runpy.run_path`, pointed at a made-up gateway that lists models. Its `audit` is replaced by a stand-in that sets one event when called and then waits on a second event. `_refresh_models` runs in a thread. Once the first event is set, the test takes `_lock` with a timeout and must get it before the second event is released. The text given to the stand-in starts with `map refreshed: ` (R2:M4). Every wait has a limit, and no assertion rests on a sleep alone.
+ 
+ Acceptance criteria:
+ - No call that writes a log line runs while `_lock` is held in `_refresh_models` or `_handle_models`.
+@@ -158,7 +158,7 @@
+ 
+ ## Task 8: See what the client does when a token count gets "not found" (M1)
+ 
+-A one-time check, not a code change: the only repository file written is the evidence file. A throwaway script in a temporary folder starts its own made-up gateway that answers `/v1/messages/count_tokens` with 404 and `{"error":{"type":"not_found_error"}}` and answers message requests normally. The existing `FakeGateway` (`tests/skills/api_error_fake_worker.py` line 108) does not do this: it always answers a token count with 200 (line 144). The script runs the real client program file, not a wrapper (as `_claude_binary` finds it, `tests/skills/test_api_error_recovery_run.py` line 367), with the environment built as `_real_cli_env` does (line 388: dummy key, address of the made-up gateway, temporary settings folder) and `HOME` also set to a temporary folder. The run has a time limit, after which the script stops the client it started and no other process.
++A one-time check, not a code change: the only repository file written is the evidence file. A throwaway script in a temporary folder starts its own made-up gateway that answers `/v1/messages/count_tokens` with 404 and `{"error":{"type":"not_found_error"}}` and answers message requests normally. The existing `FakeGateway` (`tests/skills/api_error_fake_worker.py` line 108) does not do this: it always answers a token count with 200 (line 144). The script runs the real client program file, not a wrapper (as `_claude_binary` finds it, `tests/skills/test_api_error_recovery_run.py` line 367), with the environment built as `_real_cli_env` does (line 388: dummy key, address of the made-up gateway, temporary settings folder) and `HOME` also set to a temporary folder. Before the result may be recorded as unknown, the script must try an interactive run without `--disable-slash-commands` that sends `/context` (R1:R1; not verified that this counts tokens). The run has a time limit, after which the script stops the client it started and no other process.
+ 
+ Acceptance criteria:
+ - `./artifacts/t8-client-check.md` shows the token-count request recorded by the made-up gateway and what the client did after the 404 (carried on, retried or stopped). If no token-count request arrived within the time limit, the file says so, lists what was tried and records the client reaction as unknown.

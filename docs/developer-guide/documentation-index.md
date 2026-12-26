@@ -34,6 +34,11 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 **Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the record and the checks before the merge, tag, GitHub release and the docs update that release prep runs before its pull request\
 **Target Audience**: Maintainers cutting a release; go here for every release or tagging question
 
+### 🗜️ [Archive Format for Packed `.dev` Data](dev-archive-format.md)
+
+**Purpose**: The measured answer to "can one file be read from a `.zip` without unpacking the rest" (yes), the format the `.dev` archive workflow will produce (`.zip`), what agent tools can and cannot do with an archive, and the commands to repeat the measurement (issue 1442)  
+**Target Audience**: Maintainers working on `.dev` storage and anyone who needs to read a packed task package
+
 ### 🔒 [Branch Protection](branch-protection.md)
 
 **Purpose**: The three rulesets that make `master` and `integration` pull-request-only (with one approving review, and code-owner review for the approvers lists) and protect `v*` release tags: what they do, how to apply and check them, how to break glass (a fourth, `protect-staging`, is applied when the staging branch is created)  
@@ -47,7 +52,7 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 
 **Status**: This file was copied from another project and is not IronClaude's process. Its branches, environments and links belong to that project. It is kept until it is rewritten for IronClaude or deleted. Do not follow it.
 
-For IronClaude, the branch model has three roles named in `.github/branch-roles.conf`: development (`integration`), staging (`staging`, the release candidate) and release (`master`). Work lands on `feature/*`, `fix/*` and `docs/*` branches cut from the development branch (repository `CLAUDE.md`, Git Workflow, which still describes the two-branch flow `master` ← `integration` ← `feature/*`). The staging branch is created by the owner run sheet in [Branch Protection](branch-protection.md#set-up-the-staging-branch); it was not on origin at tag `v6.4.0` (`git ls-remote --heads origin staging` printed nothing when this page was re-read), and v6.4.0 itself was cut from `integration` to `master`. Every pull request goes to the fork `IronbellyOrg/IronClaude`, and releases follow the [Release Procedure](release-procedure.md).
+For IronClaude, the branch model has three roles named in `.github/branch-roles.conf`: development (`integration`), staging (`staging`, the release candidate) and release (`master`). Work lands on branches named as the section "Worktrees and branches" of [`HOW-WE-WORK.md`](../../src/superclaude/core/HOW-WE-WORK.md) says, cut from the development branch. The staging branch is created by the owner run sheet in [Branch Protection](branch-protection.md#set-up-the-staging-branch); it was not on origin at tag `v6.4.0` (`git ls-remote --heads origin staging` printed nothing when this page was re-read), and v6.4.0 itself was cut from `integration` to `master`. Every pull request goes to the fork `IronbellyOrg/IronClaude`, and releases follow the [Release Procedure](release-procedure.md).
 
 ### 🏗️ [Context Architecture Guide](technical-architecture.md)
 

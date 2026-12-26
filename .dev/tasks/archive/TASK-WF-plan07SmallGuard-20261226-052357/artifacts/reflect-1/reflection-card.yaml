@@ -1,0 +1,50 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/TASK-WF-plan07SmallGuard-20261226-052357.md
+verdict: PASS
+self_reported_confidence: 0.86
+coverage:
+  parsed_requirements: 0        # ID_REGEX (R-, REQ-, SPEC-, T-) finds no id in source.md; the C-0525 style ids do not match it
+  coverage_pct: null
+  inferred_requirements: 48     # INF-001..048, each cut verbatim from one source.md line (artifacts/inferred-requirements.md); INF-031..048 come from the section "Findings of the first plan review"
+  inferred_mapped: 33           # containment rule, 0.6 of the quote's content words inside one task
+  coverage_pct_union: 0.6875
+  S_dev_density: 0.3125
+  coverage_degraded: parsed-sparse   # 48 inferred rows against 0 parsed: Tier 1 may not stop (Step 1B.2b)
+  unmapped_requirements_union: [INF-002, INF-003, INF-004, INF-008, INF-018, INF-020, INF-021, INF-023, INF-024, INF-025, INF-026, INF-028, INF-029, INF-030, INF-048]
+  unmapped_reading:             # the orchestrator's reading of the 15 unmapped rows; the matcher itself stays string arithmetic
+    - "INF-002, INF-003, INF-004 (source.md:19, 20, 21, the three audit statements): the behaviour each one names is delivered by Task 2 (tasklist lines 78-104), Task 3 (lines 121-125) and Task 4 (lines 139-141); the statement ids are named in the pull request line of Constraints (tasklist line 32)."
+    - "INF-008 (source.md:29, the missing warnings are mandatory): Task 4 delivers both notes (tasklist lines 139-140)."
+    - "INF-018 (source.md:62, nothing run by hand on the shared machine), INF-020 (source.md:63, failing lines into the pull request), INF-023 (source.md:65), INF-024 (source.md:66), INF-025 (source.md:67), INF-026 (source.md:68) are stated in Constraints (tasklist lines 26, 29, 31, 32), which is not a task item; the changelog entry is also Task 5 and the failing run is Task 1's evidence file."
+    - "INF-021 (source.md:64, new tests go in new files where possible) and INF-048 (source.md:161, the plan states the reason): Constraints states the reason (tasklist line 20)."
+    - "INF-028 (source.md:78, check issue 1785): Constraints records that it was read on 2026-12-26 (tasklist line 28)."
+    - "INF-029, INF-030 (source.md:94, 98, this work goes before deliverable 11 and adds only the notes): Constraints (tasklist line 21)."
+  repairs_checked:              # each repair of source.md:107-161 against the plan text
+    - "B1 (source.md:107-139): helper and rule at tasklist lines 78-100; four cases at lines 43-49; seven failing and five passing at line 67; the limit at lines 15, 23, 161; the never-run statement at lines 24, 78; the link-loop note at line 104."
+    - "B2 (source.md:141): the four calls at tasklist line 54, read again by the Task 3 criterion at line 128."
+    - "B3 (source.md:143): tasklist lines 61, 63, 147."
+    - "B4 (source.md:145): tasklist lines 48, 106, 110, 111."
+    - "B5 (source.md:147): tasklist line 123."
+    - "B6 (source.md:149): tasklist line 66."
+    - "M1 (source.md:153): tasklist lines 26, 106, 111. M2 (source.md:154): tasklist lines 27, 42, 59. M3 (source.md:155): tasklist line 50. N1 (source.md:159): tasklist line 140."
+findings:
+  - id: F1
+    severity: note
+    claim: "The helper printed in Task 2 was never run (tasklist lines 24, 78-98). I traced it by hand over the four test cases of tasklist lines 44-47 and it answers true where the plan needs it; a mistake in that reading would show as a failing case after Task 2, which the plan sends back to the helper and not to the test (tasklist line 24). The plan cannot be more certain than that before any code runs."
+    citation: "tasklist:24, 44-47, 78-98"
+  - id: F2
+    severity: note
+    claim: "A run with --dry-run and --scaffold is left unchecked on purpose (tasklist line 100) and no test fixes what it prints when a scaffold target leads into .claude; the pull request line says so (tasklist line 32). A dry run writes nothing (src/superclaude/cli/init_lite.py:348-352), so no file is at risk. The source asks for no change (source.md:160)."
+    citation: "tasklist:32, 100; source.md:160; src/superclaude/cli/init_lite.py:348-352"
+  - id: F3
+    severity: note
+    claim: "The check runs before the writes, and a link put in place between the check and a write is not caught (the write follows links in the parent folders, src/superclaude/cli/init_lite.py:221-240). The source asks for a check before writing (source.md:25, 109), not for more."
+    citation: "source.md:25, 109; src/superclaude/cli/init_lite.py:221-240"
+  - id: F4
+    severity: note
+    claim: "Task 1 adds a home fixture to two test files (tasklist lines 42, 59) and states that every other test of those files still passes with it (tasklist line 68). Neither file names HOME or Path.home today, so this is likely; it is settled only by the Task 1 run, which the criterion requires."
+    citation: "tasklist:42, 59, 68"
+not_checked:
+  - "No test, installer or product command was run for this card."
+  - "Whether a real build of Task 3 can keep every existing test of tests/cli/test_install_codegraph.py green (the criterion at tasklist line 128 requires the run)."

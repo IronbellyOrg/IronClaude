@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan1873BRequest-20261226-004357
+plan_path: ./TASK-WF-plan1873BRequest-20261226-004357.md
+source_path: ./source.md
+source_origin: .dev/issues/1671/worker-spec/1873b-request-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "partial: full review of the regenerated plan FAIL (4 blocking, 1 medium), repaired; re-review 3 of 4 scoped PASS (changed lines + prior blockers); final review after the Medium pass PASS"
+reflect_report_path: .dev/reflect/final-plan1873BRequest-20261226005500/REPORT.md
+unresolved:
+  - "Two departures from the request (./source.md) that the coordinator approves or refuses with this plan: item 9 (the fourth secret test cannot be built) and item 6 (a reader equal to made_by is not refused, because SPEC.md FR-33 reads made_by as the ruling's maker)."
+  - "Follow-up candidates recorded and not repaired, to be honoured when the tests are written: re-review F1 (a linked cases folder typed with a trailing slash; add that form to the test), re-review F2 (the indented-label test row does not say its bullets start at the left edge), final review F1 (the two new hunk tests can pass without the new check; use the samples +a, +b, -c and -a, -b, +c under @@ -1 +1 @@)."
+  - "artifacts/codegraph-grounding.md stayed in the archived package .dev/tasks/archive/TASK-WF-plan1873BRequest-20261226-000459/, because the placement step copies only the plan and source.md; the plan does not cite it."
+supersedes: TASK-WF-plan1873BRequest-20261226-003540
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: ebdda992e484599d4ee57e7bff34e1332f4314dd65def33021f424d272ba0a8b

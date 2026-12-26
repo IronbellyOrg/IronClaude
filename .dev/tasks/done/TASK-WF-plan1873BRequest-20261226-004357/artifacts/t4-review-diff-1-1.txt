@@ -1,0 +1,509 @@
+start tree: b7a7021a233bcf65477112302fbfbd0f93770f94
+reviewed tree: 24f8444a34a5bc4c0acc04bd315ebea914ca3900
+
+ .../exp-find-then-disprove/ftd/casecheck.py        | 159 ++++++++++-
+ .../tests/test_casecheck_list.py                   | 312 +++++++++++++++++++++
+ 2 files changed, 470 insertions(+), 1 deletion(-)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+index e72fad149..3ee7de091 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+@@ -6,17 +6,22 @@ the layout, numbers and checked identifiers: never of text from a record or a ca
+ """
+ 
+ import hashlib
++import json
+ import re
+ from pathlib import Path
+ from typing import NamedTuple
+ 
+ from superclaude.cli.review.handoff.safety import _KEY_OPEN, _PATTERNS
+ 
+-from . import difflines
++from . import difflines, formats
+ 
+ FILES = ("task.md", "change.diff")
+ MAX_LINES, MAX_BYTES = 130, 24 * 1024
+ _SNAPSHOT = re.compile(r"[0-9a-f]{40}")
++_SCORED_ID, _PILOT_ID = re.compile(r"c(?:0[1-9]|[12][0-9]|30)"), re.compile(r"p[1-3]")
++# The list-level codes in the order they are returned; the last three only for the full set.
++LIST_CODES = ("secret", "header-only", "bad-id", "repeated-id", "same-task", "second-package-no-note")
++LIST_CODES += ("package-over-limit", "no-folder", "no-record", "extra-file", "scored-count", "pilot-mix", "safety-count")
+ 
+ 
+ class Refusal(NamedTuple):
+@@ -186,3 +191,155 @@ def check_case(folder, record, line):
+     for name in texts:
+         found += secret_rule(name, texts[name])
+     return [Refusal(code, record["id"], sentence) for code, sentence in found]
++
++
++def _kind(path):
++    """A symbolic link is never followed: it counts neither as a directory nor as a regular file."""
++    return "link" if path.is_symlink() else "dir" if path.is_dir() else "file"
++
++
++def load_list(cases_folder):
++    """The raw pairs of the case list and the entries of the cases folder, of pilot/ and of scored/.
++
++    A list that cannot be read is no refusal: the error goes to the caller.
++    """
++    root = Path(cases_folder)  # Path drops a trailing slash, so a linked folder is seen as a link
++    path = root / "case-list.jsonl"
++    if root.is_symlink() or path.is_symlink():
++        raise OSError("the cases folder and case-list.jsonl may not be symbolic links")
++    pairs = formats.read_records_raw(path, formats.CASE_LIST)
++    entries = {"": {entry.name: _kind(entry) for entry in root.iterdir()}}
++    for name in ("pilot", "scored"):
++        folder = root / name
++        entries[name] = {entry.name: _kind(entry) for entry in folder.iterdir()} if entries[""].get(name) == "dir" else {}
++    return pairs, entries
++
++
++def _texts(value):
++    """Every key and every text value of a decoded line, at every depth."""
++    if isinstance(value, str):
++        yield value
++    elif isinstance(value, dict):
++        for key, item in value.items():
++            yield key
++            yield from _texts(item)
++    elif isinstance(value, list):
++        for item in value:
++            yield from _texts(item)
++
++
++def _named(name):
++    """An entry is named in a sentence only when its name has the form of an identifier."""
++    return f" ({name})" if _SCORED_ID.fullmatch(name) or _PILOT_ID.fullmatch(name) else ""
++
++
++def _same(value):
++    return json.dumps(value, sort_keys=True)
++
++
++def _sub(record):
++    return "scored" if record["use"] == "scored" else "pilot"
++
++
++def list_cases(pairs):
++    """Per case record: its line number, the record, its stored line, and its identifier or `-` (the bad-id rule)."""
++    cases = []
++    for number, (record, line) in enumerate(pairs[1:], 2):
++        pattern = _SCORED_ID if record["use"] == "scored" else _PILOT_ID
++        valid = isinstance(record["id"], str) and pattern.fullmatch(record["id"])
++        cases.append((number, record, line, record["id"] if valid else "-"))
++    return cases
++
++
++def _owners(cases):
++    """The first record of each checked identifier: the one its folder belongs to."""
++    seen, owners = set(), []
++    for case in cases:
++        if case[3] != "-" and case[3] not in seen:
++            seen.add(case[3])
++            owners.append(case)
++    return owners
++
++
++def list_secret_rule(pairs, cases):
++    names = {1: "-", **{number: name for number, _, _, name in cases}}
++    return [
++        Refusal("secret", names[number], f"case-list.jsonl line {number} matches a secret pattern")
++        for number, (record, line) in enumerate(pairs, 1)
++        if is_secret(line) or any(is_secret(part) for text in _texts(record) for part in text.split("\n"))
++    ]
++
++
++def id_rule(cases):
++    found = [] if cases else [Refusal("header-only", "-", "the case list holds no case record")]
++    owners = _owners(cases)
++    for case in cases:
++        number, name = case[0], case[3]
++        if name == "-":
++            found.append(Refusal("bad-id", "-", f"the record on line {number} of case-list.jsonl has no valid identifier"))
++        elif case not in owners:
++            found.append(Refusal("repeated-id", name, f"the record on line {number} of case-list.jsonl repeats an identifier"))
++    return found
++
++
++def task_rule(cases):
++    """No task twice; at most one scored case per package, a second one only with a note (FR-01)."""
++    found, seen, packages = [], set(), {}
++    for number, record, _, name in cases:
++        where = f"the record on line {number} of case-list.jsonl"
++        task = _same([record["package"], record["task"]])
++        if task in seen:
++            found.append(Refusal("same-task", name, f"{where} has the package and task of an earlier record"))
++        seen.add(task)
++        if record["use"] == "scored":
++            earlier = packages.setdefault(_same(record["package"]), [])
++            if len(earlier) >= 2:
++                found.append(Refusal("package-over-limit", name, f"{where} is the third scored case of its package, or a later one"))
++            elif earlier and earlier[0] != task and not _is_text(record.get("note")):
++                found.append(Refusal("second-package-no-note", name, f"{where} is the second scored case of its package and has no note"))
++            earlier.append(task)
++    return found
++
++
++def folder_rule(cases, entries):
++    """Every record has its folder, every folder its record, and nothing else lies beside the cases."""
++    owned = [(_sub(record), name) for _, record, _, name in _owners(cases)]
++    found = [Refusal("no-folder", name, f"{sub}/{name} is not a folder") for sub, name in owned if entries[sub].get(name) != "dir"]
++    for sub in ("pilot", "scored"):
++        for name, kind in sorted(entries[sub].items()):
++            if kind != "dir":
++                found.append(Refusal("extra-file", "-", f"{sub}/ holds an entry{_named(name)} that is not a folder"))
++            elif (sub, name) not in owned:
++                found.append(Refusal("no-record", "-", f"a folder{_named(name)} under {sub}/ belongs to no record"))
++    for name, kind in sorted(entries[""].items()):
++        if name not in ("case-list.jsonl", "pilot", "scored") or (name != "case-list.jsonl" and kind != "dir"):
++            found.append(Refusal("extra-file", "-", "the cases folder holds an entry that does not belong to the layout"))
++    return found
++
++
++def full_rule(cases):
++    """The counts of the full set (FR-01, FR-07); a partial list is not held to them."""
++    found, records = [], [record for _, record, _, _ in cases]
++    scored = [record["kind"] for record in records if record["use"] == "scored"]
++    if (len(scored), scored.count("planted")) != (30, 15):
++        found.append(Refusal("scored-count", "-", "the full set needs 30 scored cases: 15 planted and 15 clean"))
++    others = sorted((record["use"], record["kind"]) for record in records if record["use"] != "scored")
++    if others != [("pilot", "clean"), ("pilot", "planted"), ("spare-pilot", "planted")]:
++        found.append(Refusal("pilot-mix", "-", "the full set needs one clean pilot, one planted pilot and one planted spare pilot"))
++    safety = sum(record["use"] == "scored" and record.get("defect", {}).get("safety") is True for record in records)
++    if safety != 5:
++        found.append(Refusal("safety-count", "-", f"{safety} scored planted cases are security or data loss; the full set needs exactly 5"))
++    return found
++
++
++def check_list(cases_folder, full=False):
++    """Every refusal of the case list, rule by rule, then those of each case in list order; an empty list means pass."""
++    pairs, entries = load_list(cases_folder)
++    cases = list_cases(pairs)
++    found = list_secret_rule(pairs, cases) + id_rule(cases) + task_rule(cases) + folder_rule(cases, entries)
++    found += full_rule(cases) if full else []
++    found.sort(key=lambda refusal: LIST_CODES.index(refusal.code))  # a stable sort: by rule, then in list order
++    for _, record, line, name in _owners(cases):
++        if entries[_sub(record)].get(name) == "dir":
++            found += check_case(Path(cases_folder) / _sub(record) / name, record, line)
++    return found
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py
+new file mode 100644
+index 000000000..35869bfcf
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py
+@@ -0,0 +1,312 @@
++"""The check of the case list and of the full set (`ftd/casecheck.py`, `check_list`)."""
++
++import shutil
++
++import pytest
++import sample
++from ftd import casecheck, formats
++
++KEY_LINE = "-----BEGIN " + "PRIVATE KEY-----"  # in two parts, so that no file holds the text
++ASSIGNMENT = "pass" + "word" + ' = "' + "Zx9q" * 3 + '"'
++
++
++def run(root, records, full=False, header=sample.HEADER):
++    sample.write(root, records, header)
++    return casecheck.check_list(root, full=full)
++
++
++def codes(*args, **options):
++    return sorted(refusal.code for refusal in run(*args, **options))
++
++
++@pytest.fixture
++def small(tmp_path):
++    """Records in list order: p1, p2, p3, c01 (planted), c02 (clean)."""
++    root = tmp_path / "cases"
++    return root, sample.build(root)
++
++
++@pytest.fixture
++def full_set(tmp_path):
++    """p1 to p3, then c01 to c15 planted (c01 to c05 security or data loss), then c16 to c30 clean."""
++    root = tmp_path / "full"
++    return root, sample.build(root, planted=15, clean=15, safety=5)
++
++
++def no_check(*args):
++    raise AssertionError("no case may be read or checked here")
++
++
++def add(root, records, case_id, folder=True, **fields):
++    case = {**sample.record(case_id, "clean", "scored"), **fields}
++    records.append(case)
++    if folder:
++        sample.add_folder(root, case)
++
++
++def rename(value):
++    """Row: the last record (c02) gets another `id`; its folder is removed."""
++
++    def change(root, records):
++        shutil.rmtree(sample.folder_of(root, records[-1]))
++        records[-1]["id"] = value
++
++    return change
++
++
++def pilot_named_c01(root, records):
++    shutil.rmtree(sample.folder_of(root, records[0]))
++    records[0]["id"] = "c01"
++
++
++def third_of_one_package(root, records):
++    add(root, records, "c03", package="pkg-c02", task="T2", note="the spares ran out")
++    add(root, records, "c04", package="pkg-c02", task="T3", note="the spares ran out")
++
++
++def moved_under_pilot(root, records):
++    shutil.move(root / "scored" / "c02", root / "pilot" / "c02")
++
++
++def no_scored_case_and_a_file_named_scored(root, records):
++    del records[3:]
++    shutil.rmtree(root / "scored")
++    (root / "scored").write_text("x\n")
++
++
++def linked_case_folder(root, records):
++    outside = root.parent / "outside"
++    shutil.move(root / "scored" / "c02", outside)
++    (root / "scored" / "c02").symlink_to(outside, target_is_directory=True)
++
++
++def header_only(root, records):
++    del records[:]
++    shutil.rmtree(root / "pilot")
++    shutil.rmtree(root / "scored")
++
++
++# name: (the change of the small set, every code that comes back)
++ROWS = {
++    "scored record named planted-01": (rename("planted-01"), ["bad-id"]),
++    "scored record named c31": (rename("c31"), ["bad-id"]),
++    "scored record named p1": (rename("p1"), ["bad-id"]),
++    "pilot record named c01": (pilot_named_c01, ["bad-id"]),
++    "id that is a number": (rename(7), ["bad-id"]),
++    "id that is a list": (rename(["c02"]), ["bad-id"]),
++    "second record with an id already seen": (
++        lambda root, records: add(root, records, "c02", folder=False, package="its own"),
++        ["repeated-id"],
++    ),
++    "package and task of an existing case": (
++        lambda root, records: add(root, records, "c03", package="pkg-c02"),
++        ["same-task"],
++    ),
++    "second scored record of a package, no note": (
++        lambda root, records: add(root, records, "c03", package="pkg-c02", task="T2"),
++        ["second-package-no-note"],
++    ),
++    "second scored record of a package, note of spaces": (
++        lambda root, records: add(root, records, "c03", package="pkg-c02", task="T2", note="  "),
++        ["second-package-no-note"],
++    ),
++    "third scored record of a package": (third_of_one_package, ["package-over-limit"]),
++    "folder of a record removed": (lambda root, records: shutil.rmtree(root / "scored" / "c02"), ["no-folder"]),
++    "scored case folder moved under pilot/": (moved_under_pilot, ["no-folder", "no-record"]),
++    "case folder with no record": (
++        lambda root, records: sample.add_folder(root, sample.record("c09", "clean", "scored")),
++        ["no-record"],
++    ),
++    "stray file in the cases folder": (lambda root, records: (root / "notes.txt").write_text("x\n"), ["extra-file"]),
++    "file under scored/": (lambda root, records: (root / "scored" / "notes.txt").write_text("x\n"), ["extra-file"]),
++    "plain file named scored, no scored case": (no_scored_case_and_a_file_named_scored, ["extra-file"]),
++    "case folder replaced by a link to a valid one": (linked_case_folder, ["extra-file", "no-folder"]),
++    "list that holds only its header": (header_only, ["header-only"]),
++}
++
++
++@pytest.mark.parametrize("name", sorted(ROWS))
++def test_one_change_of_the_set_gives_its_codes(small, name):
++    root, records = small
++    change, expected = ROWS[name]
++    change(root, records)
++    assert codes(root, records) == expected
++
++
++def test_valid_sets_pass(small, full_set):
++    assert run(*small) == []
++    assert run(*full_set, full=True) == []
++
++
++def test_pilot_cases_alone_pass_without_a_scored_folder(tmp_path):
++    root = tmp_path / "cases"
++    records = sample.build(root, planted=0, clean=0)
++    assert not (root / "scored").exists()
++    assert run(root, records) == []
++
++
++def test_second_case_of_a_package_passes_with_a_note_and_pilots_are_not_counted(small):
++    root, records = small
++    add(root, records, "c03", package="pkg-c02", task="T2", note="the spares ran out")
++    records[0].update(package="pkg-c02", task="T7")
++    assert run(root, records) == []
++
++
++def set_in(*path_and_value):
++    """Secret row: put the built value into the last record (c02) at the keys given."""
++    *path, last, text = path_and_value
++
++    def change(root, records):
++        holder = records[3] if path[:1] == ["defect"] else records[-1]  # c01 is the planted case
++        for key in path:
++            holder = holder[key]
++        holder[last] = text.replace("VALUE", sample.secret_value())
++
++    return change
++
++
++def secret_key_name(root, records):
++    records[-1][sample.secret_value()] = 1
++
++
++def secret_note_and_bad_id(root, records):
++    rename("c31")(root, records)
++    records[-1]["note"] = sample.secret_value()
++
++
++def secret_note_and_no_folder(root, records):
++    shutil.rmtree(root / "scored" / "c02")
++    records[-1]["note"] = sample.secret_value()
++
++
++# name: (the change, the header, every code that comes back)
++SECRETS = {
++    "value in the header's stored line": (None, {**sample.HEADER, "origin": sample.secret_value()}, ["secret"]),
++    "plain value in a note": (set_in("note", "VALUE"), sample.HEADER, ["secret"]),
++    "double-quoted assignment in wrong_result": (set_in("defect", "wrong_result", ASSIGNMENT), sample.HEADER, ["secret"]),
++    "key on the second line of original_lines": (set_in("defect", "original_lines", "one\n" + KEY_LINE), sample.HEADER, ["secret"]),
++    "value as the name of an unknown key": (secret_key_name, sample.HEADER, ["secret"]),
++    "value in the note of a record with a bad id": (secret_note_and_bad_id, sample.HEADER, ["bad-id", "secret"]),
++    "value in the note of a record without its folder": (secret_note_and_no_folder, sample.HEADER, ["no-folder", "secret"]),
++}
++
++
++@pytest.mark.parametrize("name", sorted(SECRETS))
++def test_secret_in_the_case_list_is_refused(small, name):
++    root, records = small
++    change, header, expected = SECRETS[name]
++    if change:
++        change(root, records)
++    assert codes(root, records, header=header) == expected
++
++
++def test_secret_sentence_names_the_list_and_the_line(small):
++    root, records = small
++    records[1]["note"] = sample.secret_value()  # the second record is on line 3 of the list
++    (found,) = run(root, records)
++    assert (found.code, found.case) == ("secret", "p2")
++    assert found.sentence.startswith("case-list.jsonl line 3 ")
++
++
++def test_no_part_of_an_unchecked_id_is_returned(small):
++    root, records = small
++    value = sample.secret_value()
++    rename(value)(root, records)
++    found = run(root, records)
++    assert sorted(refusal.code for refusal in found) == ["bad-id", "secret"]
++    texts = [text for refusal in found for text in (refusal.case, refusal.sentence)]
++    assert not any(value[start : start + 7] in text for text in texts for start in range(len(value) - 6))
++
++
++def test_bad_id_is_never_used_as_a_path(small, monkeypatch):
++    root, records = small
++    rename("../x")(root, records)
++    (root / "x").mkdir()  # scored/../x: a folder the identifier would reach if it were used as a path
++    del records[:4]  # only the record with the bad id is left, so no case at all may be read
++    shutil.rmtree(root / "pilot")
++    shutil.rmtree(root / "scored" / "c01")
++    monkeypatch.setattr(casecheck, "check_case", no_check)
++    monkeypatch.setattr(casecheck, "load_case", no_check)
++    assert codes(root, records) == ["bad-id", "extra-file"]  # extra-file: the stray folder x
++
++
++def test_fault_inside_a_case_comes_after_the_list_refusals(small):
++    root, records = small
++    (root / "notes.txt").write_text("x\n")
++    (root / "scored" / "c02" / "task.md").write_text(sample.TASK + "x")
++    assert [(refusal.code, refusal.case) for refusal in run(root, records)] == [("extra-file", "-"), ("changed-byte", "c02")]
++
++
++def drop(index):
++    def change(root, records):
++        shutil.rmtree(sample.folder_of(root, records[index]))
++        del records[index]
++
++    return change
++
++
++def make_planted(root, records):
++    records[18]["defect"] = dict(sample.record("c16", "planted", "scored")["defect"])
++    records[18]["kind"] = "planted"
++
++
++def make_clean(root, records):
++    del records[1]["defect"]
++    records[1]["kind"] = "clean"
++
++
++def safety(index, value):
++    return lambda root, records: records[index]["defect"].update(safety=value)
++
++
++# name: (the change of the full set, the code with full=True, whether the set passes without full)
++FULL = {
++    "29 scored cases": (drop(-1), "scored-count", True),
++    "16 planted and 14 clean": (make_planted, "scored-count", True),
++    "no spare pilot": (drop(2), "pilot-mix", True),
++    "two clean pilots": (make_clean, "pilot-mix", True),
++    "four security or data-loss defects": (safety(3, False), "safety-count", True),
++    "six security or data-loss defects": (safety(8, True), "safety-count", True),
++}
++
++
++@pytest.mark.parametrize("name", sorted(FULL))
++def test_full_set_rules(full_set, name):
++    root, records = full_set
++    change, code, passes_when_partial = FULL[name]
++    change(root, records)
++    assert codes(root, records, full=True) == [code]
++    assert (run(root, records) == []) is passes_when_partial
++
++
++def test_safety_count_sentence_gives_both_numbers(full_set):
++    root, records = full_set
++    safety(3, False)(root, records)
++    (found,) = run(root, records, full=True)
++    assert "4" in found.sentence and "5" in found.sentence and "too few" not in found.sentence
++
++
++@pytest.mark.parametrize("tail, error", [(b"{broken\n", formats.FormatError), (b"\xff\n", UnicodeDecodeError)])
++def test_list_that_cannot_be_read_raises_and_gives_no_refusal(small, tail, error):
++    root, records = small
++    sample.write(root, records)
++    with open(root / "case-list.jsonl", "ab") as handle:
++        handle.write(tail)
++    with pytest.raises(error):
++        casecheck.check_list(root)
++
++
++@pytest.mark.parametrize("linked", ["the list", "the cases folder", "the cases folder, typed with a trailing slash"])
++def test_linked_list_or_cases_folder_raises_and_checks_no_case(small, monkeypatch, linked):
++    root, records = small
++    sample.write(root, records)
++    target = root
++    if linked == "the list":
++        shutil.move(root / "case-list.jsonl", root.parent / "list.jsonl")
++        (root / "case-list.jsonl").symlink_to(root.parent / "list.jsonl")
++    else:
++        target = root.parent / "link"
++        target.symlink_to(root, target_is_directory=True)
++    monkeypatch.setattr(casecheck, "check_case", no_check)
++    with pytest.raises(OSError):
++        casecheck.check_list(f"{target}/" if linked.endswith("slash") else target)

@@ -1,0 +1,4 @@
+MOVED ./artifacts/scanner-followup-issue.md -> .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/retries/T37/artifacts-2/scanner-followup-issue.md
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261223-003354/retry/T37/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DONE

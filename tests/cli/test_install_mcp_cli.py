@@ -149,8 +149,9 @@ def test_mcp_menu_cancel_has_no_effects(mcp_cli):
 
 
 def test_mcp_menu_install_all_installs_the_individual_servers(mcp_cli, monkeypatch):
+    # Changed on purpose (issue 1766, part 05): "install all" without the two key
+    # variables ends with exit code 1, because the two keyed servers are not registered.
     mcp_cli.interactive = True
-    monkeypatch.setattr(mcp_cli.module, "prompt_for_api_key", lambda *a, **k: None)
     codegraph_calls = []
     monkeypatch.setattr(
         mcp_cli.module,
@@ -158,8 +159,12 @@ def test_mcp_menu_install_all_installs_the_individual_servers(mcp_cli, monkeypat
         lambda **kwargs: codegraph_calls.append(kwargs) or (True, "codegraph fixture"),
     )
     result = mcp_cli.runner.invoke(mcp_cli.main, ["mcp"], input="1\n0\n")
-    assert result.exit_code == 0, result.output
-    assert any("tavily-mcp@0.2.22" in cmd for cmd in mcp_cli.processes)
+    assert result.exit_code == 1, result.output
+    adds = [cmd for cmd in mcp_cli.processes if cmd[:3] == ["claude", "mcp", "add"]]
+    assert any("context7" in cmd for cmd in adds)
+    assert any("playwright" in cmd for cmd in adds)
+    assert not any("tavily" in cmd or "morphllm-fast-apply" in cmd for cmd in adds)
+    assert "TAVILY_API_KEY" in result.output and "MORPH_API_KEY" in result.output
     assert codegraph_calls == [{"scope": "user", "dry_run": False}]
     assert ("gateway", False) not in mcp_cli.calls
 
@@ -229,6 +234,9 @@ def test_mcp_dry_run_api_key_and_binary_paths_never_prompt_or_mutate(
 
 
 def test_mcp_dry_run_stale_registration_does_not_remove(mcp_cli, monkeypatch):
+    # Changed on purpose (issue 1766, part 05): without the variable a real run keeps the
+    # older registration, so the preview says that and no longer says "re-register".
+    monkeypatch.setenv("TAVILY_API_KEY", "made-up-value-1")
     monkeypatch.setattr(mcp_cli.module, "check_mcp_server_installed", lambda name: True)
     monkeypatch.setattr(
         mcp_cli.module.click,
@@ -265,7 +273,8 @@ def test_mcp_missing_selected_package_tool_prevents_all_effects(mcp_cli, server,
 
 @pytest.mark.parametrize("scope", ["project", "local"])
 def test_mcp_other_servers_retain_requested_scope(mcp_cli, monkeypatch, scope):
-    monkeypatch.setattr(mcp_cli.module, "prompt_for_api_key", lambda *a, **k: None)
+    # Changed on purpose (issue 1766, part 05): a keyed server needs its variable set.
+    monkeypatch.setenv("TAVILY_API_KEY", "made-up-value-1")
     result = mcp_cli.runner.invoke(
         mcp_cli.main, ["mcp", "-s", "tavily", "--scope", scope]
     )

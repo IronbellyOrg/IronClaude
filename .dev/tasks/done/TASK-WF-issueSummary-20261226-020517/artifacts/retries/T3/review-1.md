@@ -1,0 +1,9 @@
+f7aae43e67c1cf9fe2267a20f5890ccbd6da0a0c 5ce8805cd923b1191cce05a19b219b093e00ae5c
+T3.AC1: met. None of the four files prescribes `feature/`, `fix/` or `docs/` any more, and each names the guide and its section: `CLAUDE.md:155`, `docs/developer-guide/contributing-code.md:185`, `docs/developer-guide/documentation-index.md:55`, `src/superclaude/core/RULES.md:184`.
+T3.AC2: met. The diff from the start commit changes only `CLAUDE.md:128` and `CLAUDE.md:132`, both match the brief's text, and the file is 18804 bytes.
+T3.AC3: met. I ran the two named test files and got 48 passed, with no file under `tests/` changed since the start commit (`CLAUDE.md:128`).
+T3.AC4: met. `src/superclaude/core/RULES.md:184` and `plugins/superclaude/core/RULES.md:184` are identical, and each file shows one line added and one removed.
+T3.AC5: met. `src/superclaude/core/RULES.md:184` names `~/.claude/HOW-WE-WORK.md`, and the file holds no `src/superclaude` path.
+T3.AC6: met. The task reads no runtime id at start (`CLAUDE.md:128`).
+F3.1 sev=blocking trigger=B2 ac=scope at=docs/developer-guide/contributing-code.md:190 anchor=docs/developer-guide/contributing-code.md:182 chk=n,y,n,n family=duplicate-branch-create fix=delete the `git checkout -b <login>/issue-<N>-<words>` line from the step 2 block (step 1 already creates and switches to that branch), or delete it from step 1 and keep step 2's first=A1 origin=new: Step 1 and step 2 now run the same `git checkout -b` command with the same name. Someone following the guide in order gets "a branch named ... already exists" at step 2, so the "Create Feature Branch" command creates nothing. Before this change the two steps used different names (`feature/<your-change>` and `feature/your-feature-name`), so this change introduced the failure.
+Parent Read-back: false-claim anchor confirmed (line 182 holds the same create command as line 190). Verdict of this review: missing.

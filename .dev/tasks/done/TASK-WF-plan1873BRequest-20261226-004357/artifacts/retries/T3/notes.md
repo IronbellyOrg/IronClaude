@@ -1,0 +1,3 @@
+07771d21496cdfb1ec9c9fbec086ba1329543795
+A1 r1-1 F3.2 minor R/ftd/casecheck.py:175 ac=scope chk=n,n,n,n check_case puts record["id"] into the result unchecked, although the field comment says it is the checked identifier or "-". The rule belongs to Task 4, so this does not block Task 3.
+A2 r2-1 F2.2 note .dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py:57 ac=scope chk=n,n,n,n No test uses a file without a final newline, so the plan's "plus one" for that last line is unchecked. With that part removed in memory, all 45 tests in .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py still pass.

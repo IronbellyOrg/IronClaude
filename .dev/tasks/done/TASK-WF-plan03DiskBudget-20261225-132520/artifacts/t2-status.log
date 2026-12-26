@@ -1,0 +1,4 @@
+$ git status --porcelain --untracked-files=all   (lines outside .dev/ only)
+ M docs/eval/retention.md
+ M src/superclaude/cli/eval/disk_budget.py
+ M tests/cli/eval/test_disk_budget.py

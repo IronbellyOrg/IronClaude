@@ -1,0 +1,16 @@
+{
+  "variant-1-original": {
+    "STR-1": {
+      "claim": "Logical section ordering is met in Variant 1",
+      "evidence": "Re-evaluated against both passes. Pass 1 cites the order Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints to honor. Pass 2 objects that the constraints section comes last. The constraint it holds is already stated where it is needed: the code comment in 'Proposed change' reads 'The frozen runner registers models.py by bare name and never removes it.', so no earlier section depends on text that only appears later. The last section is a quoted-source appendix.",
+      "verdict": "MET"
+    }
+  },
+  "variant-2-original": {
+    "STR-1": {
+      "claim": "Logical section ordering is met in Variant 2",
+      "evidence": "Re-evaluated against both passes. Pass 1 cites the order Problem statement, Proposed change, Evidence, Risks, Test plan, Documented constraints to honor. Pass 2 objects that the constraints section comes last. The constraint it holds is already stated where it is needed: the code comment in 'Proposed change' reads 'The frozen runner registers models.py by bare name and never removes it.', so no earlier section depends on text that only appears later. The last section is a quoted-source appendix.",
+      "verdict": "MET"
+    }
+  }
+}

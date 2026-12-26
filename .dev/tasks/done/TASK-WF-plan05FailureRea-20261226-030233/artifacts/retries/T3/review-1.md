@@ -1,0 +1,9 @@
+528e15658d23ab3bf95352fa932c2331af313b67 tree=c2180e2b40e7fca5f81b3c27af2126872e1ac656 review=r1-1
+T3.AC1 met /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/tasks/to-do/TASK-WF-plan05FailureRea-20261226-030233/artifacts/t3-red.log:22
+T3.AC2 met /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/tasks/to-do/TASK-WF-plan05FailureRea-20261226-030233/artifacts/t3-green.log:10
+T3.AC3 unmet (F1.1) /home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/runner.py:977
+T3.AC4 met /home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/runner.py:428
+T3.AC5 met /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/tasks/to-do/TASK-WF-plan05FailureRea-20261226-030233/artifacts/t3-dependents.log:10
+T3.AC6 met /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/tasks/to-do/TASK-WF-plan05FailureRea-20261226-030233/artifacts/t3-green.log:13
+F1.1 sev=blocking trigger=B1 ac=T3.AC3 at=/home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/runner.py:977 anchor="A failing step gives exactly one `harness_failure` event, with step, `error_class`, `message` and `traceback`" chk=y,n,n,n family=failure-event-lost-on-unprintable-exception fix=compute str(exc) inside its own try before log.emit, use a placeholder such as "<exception str() failed>" when it raises, and add one test with an exception whose __str__ raises covers="A failing step gives exactly one `harness_failure` event" first=A1 origin=new: when a step raises an exception whose __str__ itself raises, str(exc) fails while the extra mapping is being built, so log.emit is never called. The catch at runner.py:410 then hides that error, the log holds no harness_failure event, and the reason for the failure is lost.
+F1.1 resolved (review r2-1, tree bdc7fe49621971ae3b1906d90757f3ab64dd5557: no finding)

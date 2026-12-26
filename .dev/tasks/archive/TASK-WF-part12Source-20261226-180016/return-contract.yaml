@@ -1,0 +1,7 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part12Source-20261226-173858
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 3}
+unresolved:
+  - "SUPERSEDED by TASK-WF-part12Source-20261226-180703: do not run /sc:implement on this package."
+superseded_by: TASK-WF-part12Source-20261226-180703

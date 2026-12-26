@@ -1,0 +1,883 @@
+CHECK rows: pass: 46 of 46 command file paths and 38 of 38 skill folder paths are the first cell of exactly one row of their table
+
+CHECK disk: pass: command names that differ between disk and table: []; skill folder names that differ: []
+
+table of cited line numbers (.dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/t6-line-files.tsv), every row:
+51	32 15	src/superclaude/skills/sc-decide-protocol/SKILL.md
+52	28	src/superclaude/skills/sc-decide-protocol/SKILL.md
+56	27 10	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+58	166	src/superclaude/core/WORKER-CONTRACT.md
+312	22	src/superclaude/commands/explain.md
+312	14	src/superclaude/core/WORKER-CONTRACT.md
+323	68	src/superclaude/commands/adversarial.md
+323	347	src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+333	29	src/superclaude/commands/agent.md
+343	42	src/superclaude/commands/agent.md
+353	156 54 68	src/superclaude/commands/auggie-review.md
+353	470	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+363	60	src/superclaude/commands/brainstorm.md
+363	135	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+363	42 210	src/superclaude/skills/sc-brainstorm-protocol/refs/socratic-templates.md
+373	178	src/superclaude/commands/brainstorm.md
+373	434	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+383	142 144 133	src/superclaude/commands/cleanup.md
+384	163	src/superclaude/core/HOW-WE-WORK.md
+393	26 38 52	src/superclaude/commands/cli-eval.md
+393	135	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+403	27 53	src/superclaude/commands/cli-eval.md
+403	143	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+404	148	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+413	43	src/superclaude/commands/coordinator.md
+413	8	src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md
+423	19	src/superclaude/commands/issue.md
+423	129	src/superclaude/skills/sc-issue-protocol/refs/create.md
+433	30 15 50	src/superclaude/commands/iteration-clickup.md
+433	53	src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+443	14 58	src/superclaude/commands/iteration-plan.md
+443	8	src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+444	8	src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+453	11	src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+453	50 57	src/superclaude/commands/iteration-plan.md
+454	25 27	src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py
+463	48	src/superclaude/commands/recommend.md
+463	61	src/superclaude/skills/sc-recommend/SKILL.md
+473	302	src/superclaude/commands/reflect.md
+473	136	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+483	55	src/superclaude/commands/release-split.md
+483	185	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+493	58 70	src/superclaude/commands/release-testing.md
+493	95	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+503	36	src/superclaude/commands/spec-panel.md
+513	260	src/superclaude/commands/spec-panel.md
+523	261	src/superclaude/commands/spec-panel.md
+533	45	src/superclaude/commands/spec-panel-stoprule.md
+543	270	src/superclaude/commands/spec-panel-stoprule.md
+543	55	src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+544	399	src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+553	28 29 31	src/superclaude/commands/swarm-wizard.md
+553	47 50	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+563	31	src/superclaude/commands/swarm-wizard.md
+563	59	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+573	84	src/superclaude/commands/swarm-wizard.md
+573	143	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+583	95	src/superclaude/commands/task.md
+583	78	src/superclaude/skills/sc-task-protocol/SKILL.md
+593	33	src/superclaude/commands/troubleshoot.md
+593	59	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+603	214 54 71 79 192 209	src/superclaude/commands/troubleshoot.md
+603	14 16 7	src/superclaude/skills/sc-issue-protocol/refs/chains.md
+603	588	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+604	209	src/superclaude/commands/troubleshoot.md
+613	23 19 42 79	src/superclaude/commands/worktrees.md
+623	19	src/superclaude/core/RESEARCH_CONFIG.md
+623	25	src/superclaude/commands/research.md
+633	99 106 110 309	src/superclaude/modes/MODE_Business_Panel.md
+633	67	src/superclaude/commands/business-panel.md
+634	99 107 309	src/superclaude/modes/MODE_Business_Panel.md
+643	360	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+643	58	src/superclaude/commands/pr-submit.md
+653	20	src/superclaude/core/RESEARCH_CONFIG.md
+653	25	src/superclaude/commands/research.md
+654	7	src/superclaude/core/RESEARCH_CONFIG.md
+654	40	src/superclaude/commands/research.md
+705	19	src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md
+713	347	src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+714	470	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+715	135	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+716	434	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+717	135	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+718	143	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+719	8	src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md
+720	129	src/superclaude/skills/sc-issue-protocol/refs/create.md
+721	14 16	src/superclaude/skills/sc-issue-protocol/refs/chains.md
+722	53	src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+722	747	src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py
+723	8	src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+723	1707	src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+724	82	src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+724	105	src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+724	34 84	src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py
+725	61 162	src/superclaude/skills/sc-recommend/SKILL.md
+725	99	src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+726	136 117	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+726	391	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+727	185 260	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+728	89 95 110 145	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+728	47	src/superclaude/skills/sc-release-testing-protocol/refs/run.md
+728	434 590	src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh
+728	79 60	src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md
+729	55 29	src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+729	1483	src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+730	47 50	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+730	12 29	src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+731	59 95 192 193	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+731	24 40	src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+731	99	src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+732	143 203	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+733	78 401	src/superclaude/skills/sc-task-protocol/SKILL.md
+734	59 667	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+735	588	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+735	25 48	src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
+735	177	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+736	45 78	src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
+741	1111	src/superclaude/skills/ccsession-tag/session_keep.py
+741	337 340	src/superclaude/skills/ccsession-tag/README.md
+742	1221 1089 1111 1075 1089 1091 1096	src/superclaude/skills/ccsession-tag/session_keep.py
+751	2299	src/superclaude/skills/ccsession-tag/ccsession
+751	433	src/superclaude/skills/ccsession-tag/README.md
+752	2299	src/superclaude/skills/ccsession-tag/ccsession
+752	433 435 461 473 445 651	src/superclaude/skills/ccsession-tag/README.md
+761	120	src/superclaude/skills/confidence-check/SKILL.md
+762	120 119	src/superclaude/skills/confidence-check/SKILL.md
+771	121	src/superclaude/skills/confidence-check/SKILL.md
+772	121	src/superclaude/skills/confidence-check/SKILL.md
+781	476	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+781	98 99	src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md
+782	476	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+782	98 99	src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md
+791	477	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+791	109 112	src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md
+792	477	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+801	135	src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md
+802	135 102	src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md
+811	28	src/superclaude/skills/sc-cleanup-audit-protocol/templates/final-report.md
+812	30 31	src/superclaude/skills/sc-cleanup-audit-protocol/templates/final-report.md
+821	39	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+822	39 40	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+831	56	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+832	56 57	src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+841	28	src/superclaude/skills/sc-closeout-protocol/refs/done-check.md
+842	28	src/superclaude/skills/sc-closeout-protocol/refs/done-check.md
+851	39	src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+851	8	src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md
+852	37 39	src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+852	8 3	src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md
+855	34	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+861	8	src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
+862	8 3	src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
+871	17	src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md
+871	5	src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
+872	17	src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md
+872	5 3	src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
+874	13	src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md
+881	11	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+882	11 14 20 22 34	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+883	12	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+886	23	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+891	38	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+892	38 38	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+895	10	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+900	105	src/superclaude/skills/sc-crash-recovery/SKILL.md
+901	37	src/superclaude/skills/sc-crash-recovery/SKILL.md
+902	37	src/superclaude/skills/sc-crash-recovery/SKILL.md
+911	39	src/superclaude/skills/sc-crash-recovery/SKILL.md
+912	39	src/superclaude/skills/sc-crash-recovery/SKILL.md
+921	58	src/superclaude/skills/sc-crash-recovery/SKILL.md
+922	58	src/superclaude/skills/sc-crash-recovery/SKILL.md
+931	139	src/superclaude/skills/sc-crash-recovery/SKILL.md
+932	139	src/superclaude/skills/sc-crash-recovery/SKILL.md
+941	151	src/superclaude/skills/sc-crash-recovery/SKILL.md
+942	151	src/superclaude/skills/sc-crash-recovery/SKILL.md
+951	88	src/superclaude/skills/sc-decide-protocol/refs/stages.md
+952	88	src/superclaude/skills/sc-decide-protocol/refs/stages.md
+952	15 22	src/superclaude/skills/sc-decide-protocol/SKILL.md
+961	48	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+962	48	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+971	55	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+972	55	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+981	89 79 86	src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+981	90	src/superclaude/skills/sc-git-protocol/scripts/vcs.py
+982	79 89 86 98	src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+985	93	src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+991	247	src/superclaude/skills/sc-implement-protocol/refs/qa.md
+991	28	src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+992	247 254	src/superclaude/skills/sc-implement-protocol/refs/qa.md
+995	34	src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+1001	86	src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+1001	35	src/superclaude/skills/sc-crash-recovery/refs/pipelines.md
+1002	86	src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+1011	56	src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+1011	348	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1011	124	src/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+1012	50 56	src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+1012	348 354	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1021	834	src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+1022	831 834	src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+1031	37 39 44	src/superclaude/skills/sc-git-protocol/refs/branch.md
+1032	35 36 37 41 44	src/superclaude/skills/sc-git-protocol/refs/branch.md
+1035	43 44	src/superclaude/skills/sc-git-protocol/refs/branch.md
+1041	101 19 105	src/superclaude/skills/sc-crash-recovery/SKILL.md
+1042	101 19 105 105 107	src/superclaude/skills/sc-crash-recovery/SKILL.md
+1044	98	src/superclaude/skills/sc-crash-recovery/refs/report-template.md
+1051	329	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+1052	329	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+1061	402	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+1062	402	src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+1071	17	src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md
+1072	17	src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md
+1081	226 225	src/superclaude/skills/ccsession-tag/ccsession-orca
+1081	563 566	src/superclaude/skills/ccsession-tag/README.md
+1082	198 207 225 226 227	src/superclaude/skills/ccsession-tag/ccsession-orca
+1090	2178 2190	src/superclaude/skills/ccsession-tag/ccsession
+1091	150	src/superclaude/skills/ccsession-tag/retention.py
+1092	148 150 151 123 159	src/superclaude/skills/ccsession-tag/retention.py
+1092	2188 2190	src/superclaude/skills/ccsession-tag/ccsession
+1101	9	src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md
+1101	71	src/superclaude/skills/sc-issue-protocol/refs/create.md
+1102	9	src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md
+1102	71	src/superclaude/skills/sc-issue-protocol/refs/create.md
+1111	57	src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md
+1112	57	src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md
+1121	32	src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+1122	32	src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+1131	39	src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+1131	51 52	src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py
+1132	39	src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+1132	52	src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py
+1141	60	src/superclaude/skills/sc-pm-protocol/SKILL.md
+1142	60	src/superclaude/skills/sc-pm-protocol/SKILL.md
+1151	310 117 410	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1152	310 461	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1161	461 23 428 444	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1162	461 428	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1171	100 405	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1172	100	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1181	456	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1182	456	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1191	45	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1192	45 45	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1194	43	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1201	142 148	src/superclaude/skills/sc-recommend/SKILL.md
+1201	53 64	src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+1202	148	src/superclaude/skills/sc-recommend/SKILL.md
+1202	64	src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+1211	255 91	src/superclaude/skills/sc-recommend/SKILL.md
+1212	255 91	src/superclaude/skills/sc-recommend/SKILL.md
+1221	256	src/superclaude/skills/sc-recommend/SKILL.md
+1222	256	src/superclaude/skills/sc-recommend/SKILL.md
+1231	35	src/superclaude/skills/sc-recommend/SKILL.md
+1231	98	src/superclaude/skills/sc-recommend/refs/delegation-vs-native-heuristics.md
+1231	97	src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+1232	35	src/superclaude/skills/sc-recommend/SKILL.md
+1232	97	src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+1241	62	src/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md
+1242	62	src/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md
+1251	307	src/superclaude/skills/sc-recommend/SKILL.md
+1252	307	src/superclaude/skills/sc-recommend/SKILL.md
+1261	1092 1178	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+1261	70	src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md
+1261	69 177 131	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+1262	1092	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+1262	177 131	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+1262	1178	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+1271	49	src/superclaude/skills/sc-reflect-protocol/refs/report-template.md
+1271	1155 1159	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+1272	49	src/superclaude/skills/sc-reflect-protocol/refs/report-template.md
+1272	1158 1001 1002 1005 1007	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+1281	1486	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+1282	1486	src/superclaude/skills/sc-reflect-protocol/SKILL.md
+1291	77 85	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+1292	85 86	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+1301	105 109	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+1302	109 107	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+1311	88	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1312	88 89	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1321	177	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1322	177	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1331	228	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1331	117	src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md
+1332	228	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1341	374 439	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1342	374	src/superclaude/skills/sc-release-split-protocol/SKILL.md
+1351	89	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1352	89 89 95 89	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1361	101 134	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1362	101	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1371	138	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1371	491	src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+1372	138 138 138	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1381	149	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1382	149	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1391	28 64	src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+1391	470 472	src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh
+1391	157	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1392	28 64	src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+1401	78	src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+1402	78 78	src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+1405	78	src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+1411	79 84 88	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1411	33 58	src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+1412	84	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1412	33 43 58 4 5	src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+1414	52	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1421	77 4 23	src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+1421	52	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1422	77 78 23	src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+1431	21 22	src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md
+1431	155 164	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1431	91	src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+1432	21 22	src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md
+1435	18 19	src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md
+1441	194	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1442	194	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1451	196	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1451	104	src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+1452	196	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1452	104	src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+1461	235 236 161	src/superclaude/skills/sc-task-protocol/SKILL.md
+1462	235 236 243	src/superclaude/skills/sc-task-protocol/SKILL.md
+1471	105 111 159	src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
+1471	593	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+1472	111 159	src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
+1481	132 142	src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
+1482	142	src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
+1491	174 175 119 219	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+1491	664	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+1492	174 172 178 177	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+1492	664	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+1492	219	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+1501	122 115 124	src/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+1502	122 124	src/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+1511	45	src/superclaude/skills/sc-release-protocol/SKILL.md
+1512	45	src/superclaude/skills/sc-release-protocol/SKILL.md
+1521	91	src/superclaude/skills/sc-release-protocol/SKILL.md
+1521	642	src/superclaude/skills/sc-release-protocol/scripts/release.sh
+1522	91	src/superclaude/skills/sc-release-protocol/SKILL.md
+1522	642	src/superclaude/skills/sc-release-protocol/scripts/release.sh
+1522	91	src/superclaude/skills/sc-release-protocol/SKILL.md
+1531	52	src/superclaude/commands/release-prep.md
+1531	94 64	src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+1532	94	src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+1541	54	src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+1542	54	src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+1551	68	src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+1552	68 68	src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+1561	37 57 69	src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md
+1562	37 57 69	src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md
+1564	69	src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md
+1571	301 326 194 53 91	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1571	441 443 444	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1571	14	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md
+1572	305 308 316 326 301 312 320 325 299 326 53 53 306 321	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1572	14	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md
+1572	91	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1581	362 363 445 448	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1582	362 362 362 363	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1591	136	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1592	136	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1601	93 102 103	src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+1602	102 103	src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+1611	282 442	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1612	282 282	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1621	20	src/superclaude/commands/sweep.md
+1621	66	src/superclaude/skills/sc-sweep-protocol/SKILL.md
+1625	61	src/superclaude/skills/sc-sweep-protocol/SKILL.md
+1631	437 436 438	src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+1632	437	src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+1641	109 248	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1641	81	src/superclaude/commands/pr-submit.md
+1642	109	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+1642	81	src/superclaude/commands/pr-submit.md
+1651	440 349	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1652	440 349	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1661	80 128	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1662	80 80	src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+1671	35	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+1672	35 35	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+1681	52 83	src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
+1681	456	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1682	52 83	src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
+1682	456	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+1691	191	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1692	191 191	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+1701	399 97	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1702	399 97	src/superclaude/skills/sc-post-release-protocol/SKILL.md
+1711	45	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1712	45	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1721	50 30	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1722	50 30	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1731	52	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1732	52	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1741	98	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1742	98	src/superclaude/skills/sc-git-protocol/refs/submodule.md
+1751	26 25	src/superclaude/skills/sc-git-protocol/refs/status.md
+1752	26 25	src/superclaude/skills/sc-git-protocol/refs/status.md
+1761	93	src/superclaude/skills/sc-git-protocol/refs/safety.md
+1762	93	src/superclaude/skills/sc-git-protocol/refs/safety.md
+1771	65 67 68	src/superclaude/skills/sc-git-protocol/refs/commit.md
+1772	65 67 68	src/superclaude/skills/sc-git-protocol/refs/commit.md
+1781	44 172 524	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+1782	44 172 524	src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+1791	57	src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+1792	57	src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+1801	59	src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+1802	59	src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+1811	154 151	src/superclaude/commands/research.md
+1812	154 151	src/superclaude/commands/research.md
+1821	32	src/superclaude/skills/sc-init-lite-protocol/SKILL.md
+1822	32	src/superclaude/skills/sc-init-lite-protocol/SKILL.md
+1831	91	src/superclaude/commands/pr-submit.md
+1832	91	src/superclaude/commands/pr-submit.md
+1841	100	src/superclaude/commands/issue.md
+1841	172	src/superclaude/skills/sc-issue-protocol/SKILL.md
+1841	160	src/superclaude/skills/sc-issue-protocol/refs/claim.md
+1842	100	src/superclaude/commands/issue.md
+1842	224	src/superclaude/skills/sc-issue-protocol/refs/claim.md
+1851	25	src/superclaude/skills/sc-crash-recovery/SKILL.md
+1852	25	src/superclaude/skills/sc-crash-recovery/SKILL.md
+1861	26	src/superclaude/skills/sc-crash-recovery/SKILL.md
+1862	26	src/superclaude/skills/sc-crash-recovery/SKILL.md
+self-test 1 (document line 751: 433 changed to 1105 in the document and in the table, in memory): ['OUT OF RANGE: docs/designs/decide-call-sites.md:751 cites line 1105 of src/superclaude/skills/ccsession-tag/README.md (1104 lines)']
+self-test 2 (the same change in the document only): ['TABLE DIFFERS FROM DOCUMENT: docs/designs/decide-call-sites.md:751 cites 2299 1105, the table records 2299 433']
+CHECK paths-and-lines: pass: 189 cited paths, missing: []; 678 line numbers are cited in the file (the word 'line' in any letter case); the file of each comes from t6-line-files.tsv, which was filled in by reading each sentence; 678 of them have a recorded file and were compared with its length; problems (no row, table differs, file missing, out of range): 0; the two altered copies were reported: True
+
+CHECK ledger: pass: 1046 ledger rows, without a disposition: 0, 'ruled out:' without a reason: 0; ledger ids without an entry: []; entries without a ledger row: []; 501 places listed in the read files, without a ledger row: 0; 212 search hit lines, without a ledger row: 0
+
+$ git ls-files src/superclaude/skills
+src/superclaude/skills/__init__.py
+src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
+src/superclaude/skills/ccsession-tag/README.md
+src/superclaude/skills/ccsession-tag/SKILL.md
+src/superclaude/skills/ccsession-tag/ccsession
+src/superclaude/skills/ccsession-tag/ccsession-models.json
+src/superclaude/skills/ccsession-tag/ccsession-orca
+src/superclaude/skills/ccsession-tag/ccsession.env.example
+src/superclaude/skills/ccsession-tag/hooks/session-name.sh
+src/superclaude/skills/ccsession-tag/hooks/session-start.sh
+src/superclaude/skills/ccsession-tag/install.sh
+src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
+src/superclaude/skills/ccsession-tag/models.py
+src/superclaude/skills/ccsession-tag/retention.py
+src/superclaude/skills/ccsession-tag/scan_sessions.py
+src/superclaude/skills/ccsession-tag/session_keep.py
+src/superclaude/skills/ccsession-tag/unseed-env.py
+src/superclaude/skills/confidence-check/SKILL.md
+src/superclaude/skills/confidence-check/__init__.py
+src/superclaude/skills/confidence-check/confidence.ts
+src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+src/superclaude/skills/sc-adversarial-protocol/__init__.py
+src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md
+src/superclaude/skills/sc-adversarial-protocol/refs/artifact-templates.md
+src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md
+src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md
+src/superclaude/skills/sc-adversarial-protocol/scripts/validate_scoring.py
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json
+src/superclaude/skills/sc-auggie-review-protocol/refs/auggie-prompts.md
+src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md
+src/superclaude/skills/sc-auggie-review-protocol/refs/severity-rubric.md
+src/superclaude/skills/sc-bare-review/SKILL.md
+src/superclaude/skills/sc-bare-review/refs/templates/bare-review-output.md
+src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+src/superclaude/skills/sc-brainstorm-protocol/refs/agent-spec-builder.md
+src/superclaude/skills/sc-brainstorm-protocol/refs/handoff-routing.md
+src/superclaude/skills/sc-brainstorm-protocol/refs/socratic-templates.md
+src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md
+src/superclaude/skills/sc-cleanup-audit-protocol/__init__.py
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/pass1-surface-scan.md
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/pass2-structural-audit.md
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/pass3-cross-cutting.md
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/verification-protocol.md
+src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh
+src/superclaude/skills/sc-cleanup-audit-protocol/templates/batch-report.md
+src/superclaude/skills/sc-cleanup-audit-protocol/templates/final-report.md
+src/superclaude/skills/sc-cleanup-audit-protocol/templates/finding-profile.md
+src/superclaude/skills/sc-cleanup-audit-protocol/templates/pass-summary.md
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+src/superclaude/skills/sc-cli-eval-protocol/__init__.py
+src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md
+src/superclaude/skills/sc-cli-eval-protocol/refs/integration-map.md
+src/superclaude/skills/sc-cli-eval-protocol/refs/run-pipeline.md
+src/superclaude/skills/sc-cli-eval-protocol/templates/run-report.md
+src/superclaude/skills/sc-cli-eval-protocol/templates/suite-manifest.yaml
+src/superclaude/skills/sc-closeout-protocol/LICENSE
+src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
+src/superclaude/skills/sc-closeout-protocol/SKILL.md
+src/superclaude/skills/sc-closeout-protocol/refs/done-check.md
+src/superclaude/skills/sc-closeout-protocol/refs/result.md
+src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
+src/superclaude/skills/sc-closeout-protocol/scripts/deny-names.txt
+src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+src/superclaude/skills/sc-closeout-protocol/templates/closing-note.md
+src/superclaude/skills/sc-closeout-protocol/templates/done-verdict.md
+src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md
+src/superclaude/skills/sc-closeout-protocol/templates/precedent-note.md
+src/superclaude/skills/sc-closeout-protocol/templates/result.md
+src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+src/superclaude/skills/sc-coordinator-protocol/refs/chain.md
+src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
+src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md
+src/superclaude/skills/sc-coordinator-protocol/refs/orca-guide.md
+src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md
+src/superclaude/skills/sc-coordinator-protocol/refs/pull-request.md
+src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md
+src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md
+src/superclaude/skills/sc-coordinator-protocol/refs/wake.md
+src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+src/superclaude/skills/sc-coordinator-protocol/scripts/load-guide.sh
+src/superclaude/skills/sc-coordinator-protocol/templates/entry.md
+src/superclaude/skills/sc-coordinator-protocol/templates/escalation.md
+src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md
+src/superclaude/skills/sc-crash-recovery/SKILL.md
+src/superclaude/skills/sc-crash-recovery/refs/investigators.md
+src/superclaude/skills/sc-crash-recovery/refs/pipelines.md
+src/superclaude/skills/sc-crash-recovery/refs/report-template.md
+src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh
+src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py
+src/superclaude/skills/sc-decide-protocol/SKILL.md
+src/superclaude/skills/sc-decide-protocol/panels/decide-deep-opus.json
+src/superclaude/skills/sc-decide-protocol/panels/decide-deep.json
+src/superclaude/skills/sc-decide-protocol/panels/decide-quick-duo.json
+src/superclaude/skills/sc-decide-protocol/panels/decide-quick-t3.json
+src/superclaude/skills/sc-decide-protocol/panels/decide-quick-t4.json
+src/superclaude/skills/sc-decide-protocol/panels/decide-quick-trio.json
+src/superclaude/skills/sc-decide-protocol/panels/decide-standard.json
+src/superclaude/skills/sc-decide-protocol/panels/golden-resolution.json
+src/superclaude/skills/sc-decide-protocol/refs/roles/advocate.md
+src/superclaude/skills/sc-decide-protocol/refs/roles/decider.md
+src/superclaude/skills/sc-decide-protocol/refs/roles/judge.md
+src/superclaude/skills/sc-decide-protocol/refs/roles/verifier.md
+src/superclaude/skills/sc-decide-protocol/refs/rubric.md
+src/superclaude/skills/sc-decide-protocol/refs/stages.md
+src/superclaude/skills/sc-decide-protocol/refs/v0-prompt.md
+src/superclaude/skills/sc-decide-protocol/templates/card.json
+src/superclaude/skills/sc-git-protocol/SKILL.md
+src/superclaude/skills/sc-git-protocol/refs/branch.md
+src/superclaude/skills/sc-git-protocol/refs/commit.md
+src/superclaude/skills/sc-git-protocol/refs/safety.md
+src/superclaude/skills/sc-git-protocol/refs/status.md
+src/superclaude/skills/sc-git-protocol/refs/submodule.md
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py
+src/superclaude/skills/sc-graph-protocol/SKILL.md
+src/superclaude/skills/sc-handoff-protocol/SKILL.md
+src/superclaude/skills/sc-handoff-protocol/refs/assembler-brief.md
+src/superclaude/skills/sc-handoff-protocol/refs/chunk-brief.md
+src/superclaude/skills/sc-handoff-protocol/refs/output-contract.md
+src/superclaude/skills/sc-handoff-protocol/refs/reviewer-brief.md
+src/superclaude/skills/sc-impact-protocol/SKILL.md
+src/superclaude/skills/sc-implement-protocol/SKILL.md
+src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+src/superclaude/skills/sc-implement-protocol/refs/evidence.md
+src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+src/superclaude/skills/sc-implement-protocol/refs/qa.md
+src/superclaude/skills/sc-implement-protocol/refs/retry.md
+src/superclaude/skills/sc-implement-protocol/refs/unattended.md
+src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+src/superclaude/skills/sc-init-lite-protocol/SKILL.md
+src/superclaude/skills/sc-issue-protocol/SKILL.md
+src/superclaude/skills/sc-issue-protocol/data/estimate-table.json
+src/superclaude/skills/sc-issue-protocol/refs/allowed-files.md
+src/superclaude/skills/sc-issue-protocol/refs/chains.md
+src/superclaude/skills/sc-issue-protocol/refs/claim.md
+src/superclaude/skills/sc-issue-protocol/refs/create.md
+src/superclaude/skills/sc-issue-protocol/refs/estimate.md
+src/superclaude/skills/sc-issue-protocol/refs/labels.md
+src/superclaude/skills/sc-issue-protocol/refs/prepare.md
+src/superclaude/skills/sc-issue-protocol/refs/tiers.md
+src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py
+src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py
+src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py
+src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py
+src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py
+src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py
+src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py
+src/superclaude/skills/sc-issue-protocol/scripts/find_related_comment.py
+src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py
+src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py
+src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py
+src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py
+src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+src/superclaude/skills/sc-issue-protocol/scripts/origin_repo.py
+src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py
+src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py
+src/superclaude/skills/sc-issue-protocol/templates/accuracy-check-comment.md
+src/superclaude/skills/sc-issue-protocol/templates/claim-comment.md
+src/superclaude/skills/sc-issue-protocol/templates/create-review-comment.md
+src/superclaude/skills/sc-issue-protocol/templates/description.md
+src/superclaude/skills/sc-issue-protocol/templates/draft-notes.md
+src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md
+src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md
+src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md
+src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md
+src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md
+src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+src/superclaude/skills/sc-issue-protocol/templates/next-steps.md
+src/superclaude/skills/sc-issue-protocol/templates/precedent.md
+src/superclaude/skills/sc-issue-protocol/templates/recommend-record.md
+src/superclaude/skills/sc-issue-protocol/templates/related-comment.md
+src/superclaude/skills/sc-issue-protocol/templates/related-issues.md
+src/superclaude/skills/sc-issue-protocol/templates/scout-report.md
+src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+src/superclaude/skills/sc-iteration-clickup-protocol/refs/apply.md
+src/superclaude/skills/sc-iteration-clickup-protocol/refs/texts.md
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/__init__.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/config.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/gh_read.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/rollover.py
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/close-comment.md
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/item-parent.md
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/item-subtask.md
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/parent-close-comment.md
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/preview.md
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/result.md
+src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+src/superclaude/skills/sc-iteration-plan-protocol/data/handoff-routes.json
+src/superclaude/skills/sc-iteration-plan-protocol/data/qa-reads.json
+src/superclaude/skills/sc-iteration-plan-protocol/data/release-pieces.json
+src/superclaude/skills/sc-iteration-plan-protocol/data/thresholds.json
+src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json
+src/superclaude/skills/sc-iteration-plan-protocol/data/vocabulary.json
+src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/__init__.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/keys.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qareads.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/render.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/tables.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/themes.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py
+src/superclaude/skills/sc-iteration-plan-protocol/templates/buckets.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/approval-brief.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/overview.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/plan-record.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/result.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/card-file.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/feature.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/owner.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/story.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/links-report.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-card.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-links.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-merge.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-qa.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/qa-checks/plan.txt
+src/superclaude/skills/sc-iteration-plan-protocol/templates/qa-report.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/record.md
+src/superclaude/skills/sc-iteration-plan-protocol/templates/team.example.json
+src/superclaude/skills/sc-pm-protocol/SKILL.md
+src/superclaude/skills/sc-post-release-protocol/SKILL.md
+src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md
+src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md
+src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md
+src/superclaude/skills/sc-post-release-protocol/refs/workstream-playbook.md
+src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py
+src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
+src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/auggie-fallback.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/detection-contract.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/finding-verify.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/loop-guard.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/review-retrigger.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/severity-routing.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/thread-reply.md
+src/superclaude/skills/sc-pr-submit-protocol/refs/troubleshoot-dispatch.md
+src/superclaude/skills/sc-pr-submit-protocol/scripts/collect-conflict-evidence.sh
+src/superclaude/skills/sc-pr-submit-protocol/scripts/finish-merge.sh
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-augment-review.sh
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh
+src/superclaude/skills/sc-pr-submit-protocol/scripts/probe-merge.sh
+src/superclaude/skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh
+src/superclaude/skills/sc-pr-submit-protocol/scripts/retrigger-review.sh
+src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh
+src/superclaude/skills/sc-recommend/SKILL.md
+src/superclaude/skills/sc-recommend/refs/delegation-vs-native-heuristics.md
+src/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md
+src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+src/superclaude/skills/sc-reflect-protocol/SKILL.md
+src/superclaude/skills/sc-reflect-protocol/__init__.py
+src/superclaude/skills/sc-reflect-protocol/refs/cost-profile.yaml
+src/superclaude/skills/sc-reflect-protocol/refs/coverage-mapping.md
+src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md
+src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md
+src/superclaude/skills/sc-reflect-protocol/refs/input-resolution.md
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md
+src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md
+src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md
+src/superclaude/skills/sc-reflect-protocol/refs/report-template.md
+src/superclaude/skills/sc-reflect-protocol/refs/reviewer-spec.md
+src/superclaude/skills/sc-reflect-protocol/refs/runtime-surface.md
+src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md
+src/superclaude/skills/sc-release-pipeline-protocol/templates/result.md
+src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md
+src/superclaude/skills/sc-release-protocol/SKILL.md
+src/superclaude/skills/sc-release-protocol/scripts/release.sh
+src/superclaude/skills/sc-release-protocol/templates/result.md
+src/superclaude/skills/sc-release-split-protocol/SKILL.md
+src/superclaude/skills/sc-release-split-protocol/__init__.py
+src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md
+src/superclaude/skills/sc-release-split-protocol/refs/phase-templates.md
+src/superclaude/skills/sc-release-split-protocol/refs/verification-protocol.md
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+src/superclaude/skills/sc-release-testing-protocol/refs/fix.md
+src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
+src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+src/superclaude/skills/sc-release-testing-protocol/refs/record.md
+src/superclaude/skills/sc-release-testing-protocol/refs/result.md
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md
+src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh
+src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
+src/superclaude/skills/sc-release-testing-protocol/templates/evidence.md
+src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md
+src/superclaude/skills/sc-release-testing-protocol/templates/record.md
+src/superclaude/skills/sc-release-testing-protocol/templates/result.md
+src/superclaude/skills/sc-release-testing-protocol/templates/test-body.md
+src/superclaude/skills/sc-release-testing-protocol/templates/waiver.md
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/cli-contract.md
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md
+src/superclaude/skills/sc-sweep-protocol/SKILL.md
+src/superclaude/skills/sc-task-protocol/SKILL.md
+src/superclaude/skills/sc-task-protocol/__init__.py
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/agent-assertions.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/calibrator-eval-cases.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/contract-enumeration.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/doc-discovery.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/effective-input-proof.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/environment-deltas.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/escalation-rubric.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hardening-output-contract.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/pipeline-hardening-closure.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/primitive-differential.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/probe-packs/read-parse.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/runtime-entrypoint-verification.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/triage-checklist.md
+src/superclaude/skills/sc-troubleshoot-protocol/refs/unmask-and-sweep.md
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+src/superclaude/skills/sc-validate-tests-protocol/__init__.py
+src/superclaude/skills/sc-validate-tests-protocol/classification-algorithm.yaml
+src/superclaude/skills/sc-workflow-protocol/SKILL.md
+src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+src/superclaude/skills/sc-workflow-protocol/refs/input-parse.md
+src/superclaude/skills/sc-workflow-protocol/refs/overlap-routing.md
+src/superclaude/skills/sc-workflow-protocol/refs/phase-templates.md
+src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md
+src/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
+src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+(kept 396 tracked files inside the skill folders, leaving out the files directly in src/superclaude/skills)
+$ uv run --no-project python .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/read-check.py .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts t2 /tmp/t6-checks.bhtt6wmj/t2.txt
+t2: expected 46 files, answered 46, incomplete 0
+$ uv run --no-project python .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/read-check.py .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts t3 /tmp/t6-checks.bhtt6wmj/t3.txt
+t3: expected 183 files, answered 183, incomplete 11
+INCOMPLETE src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py ranges reach 1186 of 1211 in t3-read-b03.md
+INCOMPLETE src/superclaude/skills/ccsession-tag/models.py ranges reach 1256 of 1289 in t3-read-b03.md
+INCOMPLETE src/superclaude/skills/sc-bare-review/SKILL.md ranges reach 80 of 81 in t3-read-b06.md
+INCOMPLETE src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md ranges reach 8 of 9 in t3-read-b09.md
+INCOMPLETE src/superclaude/skills/sc-crash-recovery/SKILL.md ranges reach 151 of 162 in t3-read-b09.md
+INCOMPLETE src/superclaude/skills/sc-crash-recovery/refs/investigators.md ranges reach 171 of 183 in t3-read-b09.md
+INCOMPLETE src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh ranges reach 177 of 345 in t3-read-b09.md
+INCOMPLETE src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py ranges reach 128 of 136 in t3-read-b09.md
+INCOMPLETE src/superclaude/skills/sc-git-protocol/refs/branch.md ranges reach 47 of 48 in t3-read-b09.md
+INCOMPLETE src/superclaude/skills/sc-issue-protocol/refs/claim.md ranges reach 231 of 233 in t3-read-b13.md
+INCOMPLETE src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md ranges reach 93 of 95 in t3-read-b19.md
+$ uv run --no-project python .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/read-check.py .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts t4 /tmp/t6-checks.bhtt6wmj/t4.txt
+t4: expected 213 files, answered 213, incomplete 4
+INCOMPLETE src/superclaude/skills/sc-pr-submit-protocol/SKILL.md ranges reach 461 of 462 in t4-read-b08.md
+INCOMPLETE src/superclaude/skills/sc-release-prep-protocol/SKILL.md ranges reach 118 of 120 in t4-read-b12.md
+INCOMPLETE src/superclaude/skills/sc-release-testing-protocol/refs/fix.md ranges reach 29 of 30 in t4-read-b13.md
+INCOMPLETE src/superclaude/skills/sc-release-testing-protocol/refs/promote.md ranges reach 71 of 73 in t4-read-b13.md
+CHECK read-record: FAIL: 442 files in scope (46 command files and 396 tracked files of the skill folders); read-check runs that report a file without a complete latest answer: 2
+
+(the plan's first command of this check also names the folder of generated copies; a shell call that names it is refused in this session, so plain 'git status --short' is read instead and filtered for the three folders)
+$ git status --short
+ M .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks.py
+ M .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/t6-line-files.tsv
+ M docs/designs/decide-call-sites.md
+?? .dev/decisions/
+?? .dev/issues/919/
+?? .dev/reflect/finalreview-TASK-WF-issueSummary-20261226-015542/
+?? .dev/reflect/pre-TASK-WF-issueSummary-20261226-004006-20261226004207/
+?? .dev/reflect/pre-TASK-WF-issueSummary-20261226-011224-20261226011700/
+?? .dev/reflect/rereview-TASK-WF-issueSummary-20261226-014623/
+?? .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/changed-since-999325cec.txt
+?? .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/changed-since.py
+?? .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/places-ledger.md
+?? .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/refresh-lines.py
+?? .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/rekey-line-table.py
+?? .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/retries/T6/attempt-3.diff
+?? .dev/tasks/done/TASK-WF-issueSummary-20261226-015542/artifacts/t6-checks-after-review.log
+$ git diff --name-only origin/integration...HEAD -- src/superclaude plugins
+CHECK nothing-changed: pass: paths under src/superclaude, plugins or the generated-copies folder in git status: []; output of the three-dot diff: ''
+
+CHECK only-delivery-file: pass: paths outside .dev/ in git status: ['docs/designs/decide-call-sites.md']
+
+CHECK file-text: pass: lines that start 'DECISION NEEDED:': 1; lines with an em or en dash: []; says 'No answer needed': False
+
+FAILED: read-record

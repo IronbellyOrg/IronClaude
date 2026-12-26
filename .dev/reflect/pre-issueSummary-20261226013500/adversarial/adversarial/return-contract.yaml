@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261226013500/adversarial/merged-card.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261226013500/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-1-original (reviewer-1, session model:analyzer advocate)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

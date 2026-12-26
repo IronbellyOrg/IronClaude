@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan01SafeSkillR-20261225-070211
+plan_path: ./TASK-WF-plan01SafeSkillR-20261225-070211.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/sub-issues/01-safe-skill-reinstall.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review, scoped to the lines changed by the Medium pass: PASS with notes; first review partial with verdict FAIL, re-review 2 of 4 PASS)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Follow-up candidate (Medium, final review F1, not repaired): the plan does not say when sub-issue 1799 is closed; in this run the coordinator closes it after the merge."
+  - "Note (re-review F2, not repaired): if git refuses the merge, the plan commits first and merges afterwards, so the changelog entry can be committed before the newest development branch is taken in."
+  - "Notes N1 and N2 of the first review were not repaired (notes are never repaired)."
+supersedes: TASK-WF-plan01SafeSkillR-20261225-065637
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 00e5d11d0126a3e19731227714548c272fc5421980ce09f0060d2ff5a5c0864e

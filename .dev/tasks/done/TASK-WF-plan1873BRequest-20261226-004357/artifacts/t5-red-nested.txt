@@ -1,0 +1,20 @@
+Failing run of the test row 'a list line nested too deeply', which the fix pass after review r1-1 added
+together with the one word of check_cases.py that makes it pass (RecursionError among the caught errors).
+The row was not run against the unchanged script before that word was written, so this run was made afterwards,
+on a private temporary copy of the folder (<copy>) in which that word is removed again; the copy is deleted.
+
+command: uv run pytest -p no:cacheprovider tests/test_check_cases_command.py -q   (in <copy>)
+exit code: 1
+last lines of output:
+        change(tmp_path / "cases")
+        result = command(*options, tmp_path / "cases")
+>       assert (result.returncode, result.stdout) == (2, "")
+E       AssertionError: assert (1, '') == (2, '')
+E         
+E         At index 0 diff: 1 != 2
+E         Use -v to get more diff
+
+tests/test_check_cases_command.py:85: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_check_cases_command.py::test_what_cannot_be_checked_exits_2_with_one_error_line[a list line nested too deeply]
+1 failed, 10 passed in 6.38s

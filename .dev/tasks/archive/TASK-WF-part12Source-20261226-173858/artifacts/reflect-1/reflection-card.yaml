@@ -1,0 +1,85 @@
+# Tier 1 reflection card, pre-execution review (UC-1) of the plan for issue 1766, part 12.
+# Paths: P = .dev/tasks/to-do/TASK-WF-part12Source-20261226-173858
+mode: pre
+spec: P/source.md
+tasklist: P/TASK-WF-part12Source-20261226-173858.md
+verdict: PASS   # no blocking finding; one Medium finding and three notes
+coverage:
+  parsed_count: 0
+  inferred_count: 29
+  matched_by_word_rule: 24
+  coverage_pct_union: 0.8276
+  not_matched_by_word_rule:
+    - id: INF-005
+      spec: "P/source.md:21"
+      where_the_plan_has_it: "P/TASK-WF-part12Source-20261226-173858.md:42 (expected_command is printed as today)"
+    - id: INF-024
+      spec: "P/source.md:58"
+      where_the_plan_has_it: "P/TASK-WF-part12Source-20261226-173858.md:20 (Constraints)"
+    - id: INF-027
+      spec: "P/source.md:61"
+      where_the_plan_has_it: "P/TASK-WF-part12Source-20261226-173858.md:23 (Constraints)"
+    - id: INF-028
+      spec: "P/source.md:65"
+      where_the_plan_has_it: "P/TASK-WF-part12Source-20261226-173858.md:24 (Constraints)"
+    - id: INF-029
+      spec: "P/source.md:69"
+      where_the_plan_has_it: "P/TASK-WF-part12Source-20261226-173858.md:25 (Constraints)"
+  after_reading: "all 29 requirement lines of the source are in a task body or in Constraints; none is dropped"
+findings:
+  - id: F1
+    grade: Medium
+    claim: >-
+      The masking rules of Task 1 cover a value only after a key-like name, in a header, or in an address.
+      A key typed as a bare argument with no name in front of it (for example a 40-character token as the last argument)
+      is still printed. The part text asks for more: the two lines never show a value that could be a key from the
+      registration's command, arguments or headers.
+    evidence:
+      - "P/TASK-WF-part12Source-20261226-173858.md:35-40 (the six rules; none covers a bare long argument)"
+      - ".dev/issues/1766/sub-issues/12-key-safe-reregister-and-binary-name.md:17 (never show a value that could be a key)"
+      - "P/source.md:19 (the source has the same narrower rule, so the plan follows its source)"
+    consequence: "A typed key in a bare argument stays on the screen and in saved install output after this part ships."
+    repair: >-
+      Add one rule to Task 1 and one case to its first test: a bare argument, or the value part of a NAME=value token
+      with any NAME, that is 20 or more characters long, holds at least one letter and one digit, has none of the
+      characters @, / and :, and does not start with a hyphen, is masked. Package names with a version
+      (tavily-mcp@0.2.22, @morphllm/morphmcp), flags, paths and addresses stay readable under that rule.
+  - id: F2
+    grade: Note
+    claim: >-
+      Task 2 reuses the server-name pattern, whose first character must be a letter or a digit, so a program given as a
+      path (with a slash or a backslash) and a name starting with a dot, an underscore or a hyphen are refused.
+      The plan does not say this in words.
+    evidence:
+      - "P/TASK-WF-part12Source-20261226-173858.md:58 (reuse of _SERVER_NAME)"
+      - "src/superclaude/cli/install_mcp.py:609 (the pattern)"
+      - "src/superclaude/cli/install_mcp.py:578-585 and :229 (the installer passes npx, npm and the auggie binary name only)"
+    consequence: "None for today's callers; the docstring of Task 2 should say that a path is refused."
+  - id: F3
+    grade: Note
+    claim: >-
+      The source's Task 4 (the affected tests pass) is not a task of its own; its check is an acceptance bullet of Task 2.
+      That follows the plan rule that forbids a task that only verifies.
+    evidence:
+      - "P/source.md:51-53"
+      - "P/TASK-WF-part12Source-20261226-173858.md:68"
+  - id: F4
+    grade: Note
+    claim: >-
+      The http test of Task 1 names the litellm server and the fixture called keyed. litellm has no key variable,
+      so the test needs its own stand-in output for the older entry; the task leaves that to the builder.
+    evidence:
+      - "P/TASK-WF-part12Source-20261226-173858.md:44 and :48"
+      - "src/superclaude/cli/install_mcp.py:111-119 (litellm: http, headers, no api_key_env)"
+      - "src/superclaude/cli/install_mcp.py:1233-1244 (the http branch that builds the printed text)"
+risks_checked:
+  - "The up-to-date comparison must keep the unmasked text: the plan says so (plan line 42) and names the tests that show it (plan line 50)."
+  - "Other places that print the older registration: a search of install_mcp.py for registered_command, registered_output and old_display finds only lines 1265 to 1272, the two lines the plan changes."
+  - "Callers of check_binary_available: four (codegraph_callers and Grep agree); every name they pass is a plain name except the one read from a file."
+  - "Start-state bullets: Tasks 1 and 2 carry the opt-out bullet that names src/superclaude/cli/main.py:331 (the mcp command function); neither task adds or changes a command or flag."
+not_checked:
+  - "Nothing was run: no test, no installer."
+  - "Whether claude mcp get prints a typed key in the Command, Args or Headers lines exactly as the tests will fake them."
+recommendations:
+  - "Apply the repair of F1 to Task 1 of the plan (file P/TASK-WF-part12Source-20261226-173858.md, rules list and first acceptance bullet)."
+  - "While building Task 2, say in the docstring of check_binary_available (src/superclaude/cli/install_mcp.py:176) that a path is refused."

@@ -1,0 +1,26 @@
+contract_version: "1.1"
+supersedes: TASK-WF-buildPart03OfThe-20261226-043628
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 4a8da7bb26f27797c2b9064c1950b00d4bc6311c254a2704d8f7db5aeae82ca1
+status: success
+slug: TASK-WF-buildPart03OfThe-20261226-044505
+plan_path: ./TASK-WF-buildPart03OfThe-20261226-044505.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/reflect/final-buildPart03OfThe-20261226045500/REPORT.md
+unresolved:
+  - "reflect_status covers the final review only (scope: the hunks changed by the Medium pass and their dependencies), verdict PASS with one note; the full review of the regenerated plan (verdict FAIL, 3 blocking, repaired) is .dev/reflect/pre-buildPart03OfThe-20261226035600/REPORT.md, review 3 of 4 (PASS, changed lines plus the prior blockers) is .dev/reflect/rereview-buildPart03OfThe-20261226044500/REPORT.md, and the review of the first plan (FAIL, 5 blocking, plan written again) is .dev/reflect/pre-buildPart03OfThe-20261226030627/REPORT.md"
+  - "Note, not repaired (final review F1): in the Constraints the words 'when a run ends' in the second departure can be read as one side's run; the rule for part 04 in the next bullet says 'When the run ends for any reason' and is the working rule"
+  - "Notes, not repaired (second full review M8 and M9): nobody sized the fixes against the aim of 400 added code lines; the dropped manifest argument of report is not named among the departures"
+  - "The exact stop rule of reachable (counts z and r) comes from the fault search of the second full review; the final reviewer worked every Task 2 test under it by hand, and no code was run"
+  - "The second reviewer seat of both full reviews was requested as haiku and served by gpt-6.1-sol; no verified independence is claimed for it"
+  - "The codegraph grounding note of this plan is .dev/tasks/archive/TASK-WF-buildPart03OfThe-20261226-034050/artifacts/codegraph-grounding.md; the repair steps did not copy it forward"

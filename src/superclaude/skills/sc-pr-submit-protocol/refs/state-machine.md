@@ -27,11 +27,11 @@ Working states:
 - `S2b_VERIFY` — verify-before-remediate content gate (FR-3.5, C3a); see §5.2.
 - `S3_DIAGNOSE` — diagnosis via `> Skill sc:troubleshoot-protocol` (verified findings only).
 - `S3_FIXING` — the skill applies the diagnosed edits in the working tree (L2+).
-- `S7_VALIDATING` — runs the §10 validation gates (VG-1..VG-6) on the working-tree edits.
+- `S7_VALIDATING` — runs the §10 validation gates (VG-1..VG-6, or the repository's declared checks) on the working-tree edits.
 - `S4_PUSHING` — the authorized push side-effect (L3, gated by the §5.3 conjunction).
 - `S4'_HALT_BEFORE_PUSH` (Python `S4_HALT_BEFORE_PUSH`) — L2 ceiling: validate, then HALT,
   leaving changes in the working tree with no commit / no push / no reply.
-- `S6_REPLYING` — reply on the finding thread citing the fix + SHA + passing validation.
+- `S6_REPLYING` — reply on the finding thread citing the fix + SHA + passing validation (or, when no check command applied, the sentence that no tests ran).
 - `RESOLVING` — resolve the thread (after the reply).
 - `S5_AWAITING_REREVIEW` — waiting for the re-review attributed to our pushed SHA.
 - `S5a_RETRIGGER_REVIEW` (Python `S5A_RETRIGGER_REVIEW`) — V1.1 (FR-8): post one re-trigger comment
@@ -221,6 +221,11 @@ The merge guard's phases (`ENGAGE_PENDING`, `HELD`, `RELEASE_PENDING`, `RELEASED
 > (the Wave 6 open check of the SKILL, and step 10(d) of the conflict publication reference before a
 > sync push) is not a push decision either: a failure appends `terminal_halted` with reason
 > `pr_not_open` and writes no `push_decision` record.
+
+Reading predicate (2): "targeted tests + lint + format all green" describes the Python default.
+Otherwise `validated` means that no selected command failed or lacks a result, and it can mean that
+no command ran (the VAL section of the SKILL records that case as `no_applicable_command: true`).
+On its own, `validated` never means tests passed.
 
 Predicate (5) closes the "announce-resolved with nothing actually changed" hole. The
 `push_decision` write-ahead record is the real safety layer (verified by **T-ZERO-EDIT-NO-PUSH**:

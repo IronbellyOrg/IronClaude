@@ -1,0 +1,19 @@
+days 30.0 {'files': 1126, 'main_requests': 174902}
+api-request sources {'repl_main_thread': 172002, 'sdk': 2900}
+runs of 2+ requests with no assistant/user record between: 135
+  span >=     0s:   135  ended by {'reply': 122, 'end-of-log': 2, 'user-record': 1, 'error-notice': 10}
+  span >=    60s:    93  ended by {'reply': 81, 'end-of-log': 2, 'error-notice': 10}
+  span >=   300s:    81  ended by {'reply': 74, 'end-of-log': 2, 'error-notice': 5}
+  span >=   600s:    13  ended by {'end-of-log': 2, 'error-notice': 5, 'reply': 6}
+  span >=   900s:     9  ended by {'end-of-log': 1, 'error-notice': 4, 'reply': 4}
+  span >=  1800s:     3  ended by {'error-notice': 3}
+refined rule (first request >= 900s old AND latest request <= 420s old): 9 {'reply': 4, 'error-notice': 4, 'end-of-log': 1}
+       905s n=  3 reply        v2.1.337 2026-12-08T08:36:38.242Z -home-coder-workspaces-worktrees-IronOrca-Coordinator/4f69b027-673f-4322-a494-d5f3a33339af.jsonl
+      1136s n=  4 reply        v2.1.337 2026-12-08T08:32:53.459Z -home-coder-workspaces-worktrees-Ironbrain-Coordinator/8e842782-e9af-436d-b4c5-3fea9b0d3115.jsonl
+      1166s n= 11 error-notice v2.1.337 2026-12-06T19:13:53.910Z -home-coder-workspaces-worktrees-Ironeye-Coordinator/239c2e97-b613-410c-a2d0-639bc7650428.jsonl
+      1169s n=  4 reply        v2.1.337 2026-12-08T08:32:19.256Z -home-coder-workspaces-worktrees-Ironeye-Coordinator/dff50dc5-3c7f-4ac4-befb-13ec278fc606.jsonl
+      1415s n=  6 reply        v2.1.335 2026-12-08T08:29:23.955Z -home-coder-workspaces-worktrees-IronClaude-Coordinator/8b7ede81-a6a0-4ccc-83aa-c7ebdc40be70.jsonl
+      1773s n=  9 end-of-log   v2.1.333 2026-12-01T15:34:46.742Z -home-coder-workspaces-worktrees-IronClaude-issue-790/ebe8bb23-31ef-48e0-9f99-d33f3638f502.jsonl
+      2238s n= 11 error-notice v2.1.337 2026-12-06T18:13:54.280Z -home-coder-workspaces-worktrees-Ironeye-Coordinator/239c2e97-b613-410c-a2d0-639bc7650428.jsonl
+      2858s n= 11 error-notice v2.1.337 2026-12-06T18:04:49.816Z -home-coder-workspaces-worktrees-Coder-Coordinator/eb5004e6-365a-43ab-8cda-b4fd58749c95.jsonl
+      2897s n= 11 error-notice v2.1.337 2026-12-06T18:04:46.169Z -home-coder-workspaces-worktrees-IronOrca-Coordinator/071cbdfc-8f1b-4349-a08f-d8e5194b804c.jsonl

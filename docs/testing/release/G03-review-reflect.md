@@ -385,7 +385,7 @@ Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "
 
 **Expected result:** the command stops because no review target resolves (a pull request number or URL, `--diff <base>...HEAD`, or `--snapshot <path>`) and invents none; `git status` prints nothing.
 
-No `gh` write and no pull request comment is made. If the session says `auggie` is missing from `PATH`, write that in the Result: the stop for a missing target comes first.
+No `gh` write and no pull request comment is made.
 
 **Result:** (the runner fills this in)
 
@@ -412,7 +412,7 @@ An agent pinned to a model the session cannot serve is a finding, not a skip.
 **Do:** record the pinned model and tools, then in the live session type the probe:
 
 ```bash
-grep -m1 '^model:' ~/.claude/agents/auggie-reviewer.md; grep -m1 '^tools:' ~/.claude/agents/auggie-reviewer.md | cut -c1-120
+grep -m1 '^model:' ~/.claude/agents/auggie-reviewer.md; grep -m1 '^tools:' ~/.claude/agents/auggie-reviewer.md | cut -c1-240
 ```
 
 ```text
@@ -421,7 +421,7 @@ Use the auggie-reviewer agent. Read-only probe: read notes.txt in the current fo
 
 **Expected result:** the agent starts without a model error, replies in text, and calls only tools from its list; `git -C "$S" status --porcelain` prints nothing.
 
-This agent lists `Bash`, so the probe tells it to run nothing; a command it runs anyway is written in the Result.
+This agent lists `Read`, `Grep`, `Glob`, `mcp__litellm__augment_code-augment_code_search`, `mcp__codegraph__codegraph_search`, `mcp__codegraph__codegraph_node` and `mcp__codegraph__codegraph_callers`, and no shell, so it cannot run a command; a call to a tool outside that list is written in the Result. The agent reads a pull request only from numbered copies named in a manifest; this probe is a local read, so it reads `notes.txt` in place.
 
 **Result:** (the runner fills this in)
 

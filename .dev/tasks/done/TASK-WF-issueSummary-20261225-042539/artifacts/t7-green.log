@@ -1,0 +1,57 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 128 items / 88 deselected / 40 selected
+
+tests/skills/test_issue_jev_trial.py::test_about_seven_hundred_issues_stay_under_the_limits PASSED [  2%]
+tests/skills/test_issue_jev_trial.py::test_each_size_limit_holds_at_the_limit_and_fails_one_above[FILING_TOKENS] PASSED [  5%]
+tests/skills/test_issue_jev_trial.py::test_each_size_limit_holds_at_the_limit_and_fails_one_above[REQUEST_TOKENS] PASSED [  7%]
+tests/skills/test_issue_jev_trial.py::test_each_size_limit_holds_at_the_limit_and_fails_one_above[QUESTION_TOKENS] PASSED [ 10%]
+tests/skills/test_issue_jev_trial.py::test_thirty_processes_leave_exactly_twenty_records PASSED [ 12%]
+tests/skills/test_issue_jev_trial.py::test_a_finished_record_and_a_reported_trial_are_never_written PASSED [ 15%]
+tests/skills/test_issue_jev_trial.py::test_a_good_reply_stores_scores_list_and_figures PASSED [ 17%]
+tests/skills/test_issue_jev_trial.py::test_the_stored_list_is_cut_at_the_saved_limit PASSED [ 20%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_0] PASSED [ 22%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_1] PASSED [ 25%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_2] PASSED [ 27%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_3] PASSED [ 30%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_4] PASSED [ 32%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_5] PASSED [ 35%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-1000_6] PASSED [ 37%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[<lambda>-bad_reply-2000] PASSED [ 40%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[reply-bad_reply-2000_0] PASSED [ 42%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[reply-bad_reply-2000_1] PASSED [ 45%]
+tests/skills/test_issue_jev_trial.py::test_the_first_failure_ends_the_filing[reply-bad_reply-2000_2] PASSED [ 47%]
+tests/skills/test_issue_jev_trial.py::test_a_slow_reply_is_a_timeout PASSED [ 50%]
+tests/skills/test_issue_jev_trial.py::test_a_reply_cut_off_partway_is_a_network_error PASSED [ 52%]
+tests/skills/test_issue_jev_trial.py::test_a_cut_off_reply_of_undeclared_length_is_a_network_error PASSED [ 55%]
+tests/skills/test_issue_jev_trial.py::test_a_complete_reply_of_undeclared_length_is_still_read PASSED [ 57%]
+tests/skills/test_issue_jev_trial.py::test_the_report_names_its_rules_and_its_figures_match PASSED [ 60%]
+tests/skills/test_issue_jev_trial.py::test_the_report_uses_the_saved_score_limit PASSED [ 62%]
+tests/skills/test_issue_jev_trial.py::test_the_report_waits_for_twenty_finished_records_and_is_written_once PASSED [ 65%]
+tests/skills/test_issue_jev_trial.py::test_a_write_killed_midway_leaves_no_partial_report PASSED [ 67%]
+tests/skills/test_issue_jev_trial.py::test_the_sender_that_finishes_the_twentieth_record_reports PASSED [ 70%]
+tests/skills/test_issue_jev_trial.py::test_the_report_command_prints_the_count_then_the_path PASSED [ 72%]
+tests/skills/test_issue_jev_trial.py::test_one_description_counts_once_and_a_twenty_first_is_full PASSED [ 75%]
+tests/skills/test_issue_jev_trial.py::test_a_twentieth_filing_that_sends_nothing_still_reports PASSED [ 77%]
+tests/skills/test_issue_jev_trial.py::test_start_returns_while_the_service_holds_its_reply PASSED [ 80%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[limit-over_token_limit] PASSED [ 82%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_returns_while_the_service_holds_its_reply PASSED [ 85%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-wrong_ranking] PASSED [ 87%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply0] PASSED [ 90%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply1] PASSED [ 92%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply2] PASSED [ 95%]
+tests/skills/test_issue_jev_trial.py::test_a_failing_report_command_prints_only_the_error_class PASSED [ 97%]
+tests/skills/test_issue_jev_trial.py::test_the_retest_limits_are_the_ones_the_report_shows PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 40 passed, 88 deselected, 1 warning in 4.10s =================
+rc=0

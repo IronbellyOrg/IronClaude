@@ -1,0 +1,82 @@
+# Written by the reflect orchestrator from the debate's merged output and return contract.
+# Every value is copied from adversarial/adversarial/return-contract.yaml, adversarial/merged-card.md,
+# adversarial/adversarial/debate-transcript.md or adversarial/adversarial/invariant-probe.md.
+merge_method: adversarial
+verdict: "the plan should not be built as written"
+verdict_counts: {blocking: 1, medium: 2, minor: 4}
+convergence_score: 1.0
+convergence_status: CONVERGED
+base_variant: "variant-1-original (reviewer-1, session model:analyzer advocate)"
+unresolved_conflicts: 0
+unaddressed_invariants: []        # HIGH-severity only; 5 MEDIUM warnings are listed below
+medium_invariant_warnings: [INV-001, INV-002, INV-003, INV-005, INV-007]
+source_cards:
+  - .dev/reflect/pre-issueSummary-20261226013500/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-issueSummary-20261226013500/reviewer-cards/reviewer-2-card.yaml
+merged_output_path: .dev/reflect/pre-issueSummary-20261226013500/adversarial/merged-card.md
+artifacts_dir: .dev/reflect/pre-issueSummary-20261226013500/adversarial/adversarial
+debate_skipped_similar: false
+merged_findings:
+  - id: F1
+    sources: ["reviewer-1:F1"]
+    severity: MAJOR
+    blocking: false
+    category: unpassable-check
+    claim: "Task 6's new skill line must read the PR head; a 'gh pr view' there fails the line-keyed write-verb audit that Tasks 7-9 run. No task adds the table row and Task 6 does not run that test."
+    refs: [REQ-1418003]
+    correction: "The note takes the branch name from --head or else the checkout's branch, also with --pr <N>; the new line holds no pull request command text; Task 6 also runs tests/skills/test_worker_contract.py."
+    condition: "regraded from blocking in the debate: the failure is conditional on the wording and shows loudly in Task 7"
+  - id: F2
+    sources: ["reviewer-1:F2"]
+    severity: MAJOR
+    blocking: false
+    category: other
+    claim: "The PR skill note checks every head branch, but release PRs have the staging or release branch as head and the allowed-name list holds neither, so each would print a false naming warning."
+    refs: [REQ-1418003, REQ-1418005]
+    correction: "The note is skipped for a protected branch (a role value of the project's .github/branch-roles.conf; with no roles file nothing is skipped), stated in the skill note, not in the guide section."
+    condition: "the guide section is at 498 of 500 tested words, so the exemption is not written there"
+  - id: F3
+    sources: ["reviewer-1:F3"]
+    severity: MINOR
+    blocking: false
+    category: contradiction
+    claim: "The launch prompt paragraph says the branch keeps its created name but only forbids renaming a pushed branch, while the guide allows a rename before push."
+    refs: [REQ-1418004]
+    correction: null
+    condition: "a reworded paragraph holds no git or gh command text"
+  - id: F4
+    sources: ["reviewer-1:F4"]
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "Task 9 gives the worker contract section as lines 311-316; it runs from 311 to 321."
+    refs: []
+    correction: null
+    condition: null
+  - id: F5
+    sources: ["reviewer-1:F5"]
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "Task 8 puts a sentence 'at' release-procedure line 255, which is inside a command block; the plan does not say the sentence goes outside it."
+    refs: [REQ-1418005]
+    correction: null
+    condition: null
+  - id: F6
+    sources: ["reviewer-1:F6"]
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "The plan goal says every other instruction file drops the old prefixes, but the README template still prescribes feature/your-feature; the issue does not list it."
+    refs: []
+    correction: null
+    condition: null
+  - id: F7
+    sources: ["reviewer-2:F1"]
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    claim: "The plan drops two pull request statements that the binding decisions require (no tool here creates auto/upstream/... branches; the documentation-index edit is outside the issue's file list); no task, check or submit step restores them."
+    refs: []
+    correction: "Constraints say that the session that submits writes both statements into the pull request text and names both in its closing report."
+    condition: "both advocates graded it blocking (a rule is lost) and named medium as the fallback"

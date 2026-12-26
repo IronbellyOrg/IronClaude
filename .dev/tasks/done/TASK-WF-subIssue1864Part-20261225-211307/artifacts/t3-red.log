@@ -1,0 +1,53 @@
+$ uv run pytest test_issues.py -q   (the final Task 3 tests against issues.py as it was at the start of Task 3, run on copies in a temporary folder; a first failing run in the experiment folder lacked the schema import in the test file and was replaced by this one)
+...............FFFF                                                      [100%]
+=================================== FAILURES ===================================
+______________ test_an_issue_that_names_only_the_file_ranks_first ______________
+
+    def test_an_issue_that_names_only_the_file_ranks_first():
+        found = finding("retry budget overflow halts ladder early", path="./src/pkg/ladder_rules.py")
+        pool = [
+            issue(1, "retry budget overflow", "halts ladder sometimes"),
+            issue(2, "unrelated", "look at ladder_rules.py please"),
+        ]
+        assert "src/pkg/ladder_rules.py" not in pool[1]["body"]
+>       assert len(issues.words(found["text"]) & issues.words("retry budget overflow\nhalts ladder sometimes")) == 5
+                   ^^^^^^^^^^^^
+E       AttributeError: module 'issues' has no attribute 'words'
+
+/tmp/ic1674-p2/red3/test_issues.py:149: AttributeError
+__________ test_without_a_path_the_order_is_shared_words_then_number ___________
+
+    def test_without_a_path_the_order_is_shared_words_then_number():
+        found = finding("alpha bravo charlie")
+        pool = [issue(4, "alpha"), issue(3, "alpha bravo"), issue(2, "alpha"), issue(1, "nothing shared")]
+>       assert numbers(issues.shortlist(found, pool)) == [3, 2, 4, 1]
+                       ^^^^^^^^^^^^^^^^
+E       AttributeError: module 'issues' has no attribute 'shortlist'
+
+/tmp/ic1674-p2/red3/test_issues.py:158: AttributeError
+______________ test_the_shortlist_is_the_same_five_on_every_call _______________
+
+    def test_the_shortlist_is_the_same_five_on_every_call():
+        found = finding("alpha bravo charlie delta")
+        pool = [issue(n, "alpha bravo" if n % 2 else "alpha", "x" * 700) for n in range(1, 9)]
+>       first = issues.shortlist(found, pool)
+                ^^^^^^^^^^^^^^^^
+E       AttributeError: module 'issues' has no attribute 'shortlist'
+
+/tmp/ic1674-p2/red3/test_issues.py:164: AttributeError
+___________ test_quote_ok_needs_the_exact_words_and_the_minimum_size ___________
+
+    def test_quote_ok_needs_the_exact_words_and_the_minimum_size():
+        target = issue(1, "a title", "abcdefghij klmnopqrst uvwxyz\ntiny row\n  padded line  \nlast")
+>       assert not issues.quote_ok("these words are nowhere in the issue", target)
+                   ^^^^^^^^^^^^^^^
+E       AttributeError: module 'issues' has no attribute 'quote_ok'
+
+/tmp/ic1674-p2/red3/test_issues.py:174: AttributeError
+=========================== short test summary info ============================
+FAILED ../../../../../../tmp/ic1674-p2/red3/test_issues.py::test_an_issue_that_names_only_the_file_ranks_first
+FAILED ../../../../../../tmp/ic1674-p2/red3/test_issues.py::test_without_a_path_the_order_is_shared_words_then_number
+FAILED ../../../../../../tmp/ic1674-p2/red3/test_issues.py::test_the_shortlist_is_the_same_five_on_every_call
+FAILED ../../../../../../tmp/ic1674-p2/red3/test_issues.py::test_quote_ok_needs_the_exact_words_and_the_minimum_size
+4 failed, 15 passed in 0.18s
+rc=1

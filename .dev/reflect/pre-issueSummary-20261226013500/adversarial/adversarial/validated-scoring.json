@@ -1,0 +1,419 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.7,
+      "variant_score": 0.75,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-1-original",
+          "evidence": "No evidence found - searched the status table (lines 10-13), findings 1 to 6, the closing lists (lines 26-34) and the findings block. The card says it checked the plan against its source and decisions (line 12) but gives no result for most of the eight numbered requirements, and it misses the two binding pull request text statements (decisions.md lines 17-18, made binding by source.md line 105).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19: 'when --pr <N> is given, even at monitor level 0 ... so the failure would first appear in Task 7'; line 20: release pull requests 'would print a false naming warning'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19: 'Task 6 does not run that test, so the failure would first appear in Task 7' and the finding 'affects the test runs of Tasks 7, 8 and 9'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-1-original",
+          "evidence": "Pass 1 cites line 13 ('Fix finding 1 in the plan's pull request skill task before the plan is carried out') and line 19 ('have Task 6 add the row and run that test'). Both are next steps and fix instructions. Neither states what result counts as success, such as the test passing or the conditions under which the plan would pass review. Pass 2 is upheld.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "variant-1-original.md line 13: 'Fix finding 1 in the plan's pull request skill task before the plan is carried out'; line 19: 'have Task 6 add the row and run that test'.",
+          "pass_2_evidence": "No evidence found - searched the verdict (line 6), status table and findings table. Fixes are given, but no condition for when the plan passes or the fixes count as done."
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1-original",
+          "evidence": "variant-1-original.md line 34: 'Not checked: the exact wording of the new sentences, which the plan does not always give, and tests/hooks/test_launch_level_observations.py.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-1-original",
+          "evidence": "variant-1-original.md lines 19-24, spot-checked on disk: test_worker_contract.py 3282-3285 and 3339-3346 (line-keyed audit), release.sh head assignments and 648-649, worker contract section ending at line 321, release-procedure.md command block 253-256, readme_template.md line 418; line 28 word count matches the 498-word draft. No false statement found in the checked claims.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19: 'have Task 6 add the row and run that test, or forbid the command text in the new line' adds a table row without weakening an assertion; line 20: exempt the branches named in .github/branch-roles.conf, an instruction-text change the plan allows.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1-original",
+          "evidence": "variant-1-original.md lines 19-24 use Blocking, Medium and Note, and lines 39-44 map them the same way each time: blocking true for the one blocker, MAJOR non-blocking for the medium, MINOR for the four notes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1-original",
+          "evidence": "variant-1-original.md line 6: '1 blocking finding, 1 medium finding and 4 notes' matches the table rows at lines 19-24 and the blocking flags at lines 39-44.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1-original",
+          "evidence": "variant-1-original.md lines 19-24 give an Evidence column with plan and repository line numbers for every finding; lines 28-29 give measured word and byte values.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1-original",
+          "evidence": "variant-1-original.md: verdict (line 6), status table (lines 10-13), findings (lines 17-24), checks found sound (lines 26-32), not checked (line 34), machine block (lines 36-45).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1-original",
+          "evidence": "variant-1-original.md uses a flat layout with one section heading at line 36 ('## Findings block'); no subsection is orphaned.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1-original",
+          "evidence": "variant-1-original.md keeps defects in the table (lines 17-24), sound checks in a list (lines 26-32), limits at line 34 and the machine block at lines 36-45.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1-original",
+          "evidence": "variant-1-original.md numbers findings 1 to 6 (lines 19-24), cross-references 'finding 1' from the NEXT row (line 13) and cites line numbers for each finding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1-original",
+          "evidence": "variant-1-original.md gives a review verdict (line 6), graded findings with evidence (lines 17-24) and a findings-v2 block (lines 38-45).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19: 'Fix: have Task 6 add the row and run that test, or forbid the command text in the new line.' No 'should consider', 'might' or 'as appropriate' found.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19 names the task, test file, lines and fix; line 29: 'The two CLAUDE.md line edits add 19 bytes, within the 61 available.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-1-original",
+          "evidence": "variant-1-original.md line 26: 'What I checked and found sound:' states the purpose of that list; the findings table and the findings block each do one job (lines 17-24, 36-45).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-1-original",
+          "evidence": "No evidence found - searched the opening lines, findings 1 to 6 and the closing lists. 'first-tier card' (line 32) and 'monitor level 0' (line 19) are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1-original",
+          "evidence": "variant-1-original.md line 13: 'NEXT | Fix finding 1 in the plan's pull request skill task before the plan is carried out.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1-original",
+          "evidence": "No evidence found - searched findings 1 to 6 (lines 19-24) and the findings block. Findings 1 and 2 state conditions and effects, but no three risks carry both a likelihood and an impact assessment.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-1-original",
+          "evidence": "No evidence found - searched findings 1 to 6 and the closing lists. Findings 1 and 2 have a Fix (lines 19-20) and finding 5 says where the sentence goes (line 23), but findings 3 and 6 (lines 21, 24) give no mitigation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19: 'the failure would first appear in Task 7 ... Fix: have Task 6 add the row and run that test'; line 20 gives the false warning and its fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in variant-1-original",
+          "evidence": "Pass 1 cites line 20, where the release script opens pull requests that would get a false naming warning. That script is a file in the same repository that is affected by the change, not an outside dependency whose failure is analysed. Line 19 is likewise about an in-repository test, and names 'gh pr view' without considering the GitHub command-line tool failing. Pass 2 is upheld.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "variant-1-original.md line 20: the release script (outside the plan's file list) uses the staging or release branch as source, so 'Those pull requests would print a false naming warning, though the run continues.'",
+          "pass_2_evidence": "No evidence found - searched the findings table, sound checks and not-checked line. Findings concern files inside the repository; no external service or tool failure is analysed."
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19: 'have Task 6 add the row and run that test', which makes the break show in the task that causes it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in variant-1-original",
+          "evidence": "variant-1-original.md line 28: 'the guide section goes from 499 to 498 words, within the 500 limit'; line 29: 19 bytes 'within the 61 available' (both maximum-size boundaries).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1-original",
+          "evidence": "variant-1-original.md line 20: the head branch value set by the release script reaches the pull request skill's naming warning, which does not allow those values.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-1-original",
+          "evidence": "variant-1-original.md line 20: 'say that the branches named in .github/branch-roles.conf are not work branches and are not checked' (missing exclusion); line 19: 'the plan neither forbids it nor warns'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in variant-1-original",
+          "evidence": "variant-1-original.md line 22: 'The worker contract section ends at line 321, not 316'; lines 28-29 compare counted words and bytes with their limits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1-original",
+          "evidence": "variant-1-original.md line 19: a new skill line combined with the repository write-command audit test; line 20: the new warning combined with the release flow.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original",
+      "subtotals": {
+        "Completeness": 2,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 17,
+      "denominator": 30,
+      "qual_score": 0.5666666666666667,
+      "quant_score": 0.7000000000000001,
+      "variant_score": 0.6333333333333333,
+      "invariant_met": 1,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in variant-2-original",
+          "evidence": "variant-2-original.md line 36: 'Audited all eight numbered requirements and eleven inferred coverage rows, plus the binding decisions'; line 37 states the plan addresses them in substance, and line 28 reports the gap in the binding decisions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2-original",
+          "evidence": "Line 17: 'Every planned task could pass while the pull request still omits required scope information.' Line 40: 'Passing the planned checks would not by itself establish that the two required pull request statements were included.' This is a concrete failure scenario in which every check succeeds and a requirement is still missed. Pass 1 is right that coverage of edge cases is thin, but the scenario is specific and cited, so Pass 2 is upheld.",
+          "verdict": "MET",
+          "pass_1_evidence": "No evidence found - searched In plain words, the Deviations row and notes, Adherence summary and the findings block. One omission scenario is given (line 17), but no edge case of the plan is examined.",
+          "pass_2_evidence": "variant-2-original.md line 17: 'Every planned task could pass while the pull request still omits required scope information.' Line 40 repeats that passing the planned checks would not show the two statements were included."
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is not met in variant-2-original",
+          "evidence": "No evidence found - searched lines 13-40 and the findings block. No task ordering, prerequisite or dependency of the plan is discussed; line 32 only assigns the statements to the submitting session.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-2-original",
+          "evidence": "Pass 1 cites line 32: 'Add both statements to the submitting session's obligations beside the existing pull request instructions, and give each a coverage entry.' This says what to change, not what condition shows the fix or the plan is complete. Line 40 says the planned checks are not enough but sets no replacement criterion. Pass 2 is upheld.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "variant-2-original.md line 32: 'Add both statements to the submitting session's obligations beside the existing pull request instructions, and give each a coverage entry.'",
+          "pass_2_evidence": "No evidence found - searched the verdict, status table, correction paragraph and adherence summary. Line 32 gives a correction but no condition for when the plan passes or the fix counts as done."
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in variant-2-original",
+          "evidence": "Pass 2 cites line 32 ('No product-code change is needed') and line 40 ('No commands or tests were run, and no files were changed'). The first states how small the correction is and the second reports what the reviewer did. Neither declares any part of the plan, source or review as out of scope. Pass 1 is upheld.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - searched lines 13-40. Line 40 says no commands or tests were run and line 32 says no product-code change is needed, but no part of the plan or source is declared outside the review.",
+          "pass_2_evidence": "variant-2-original.md line 32: 'No product-code change is needed.' Line 40: 'No commands or tests were run, and no files were changed.'"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-2-original",
+          "evidence": "variant-2-original.md line 28, checked on disk: decisions.md lines 17-18 require both pull request statements, source.md line 105 makes them binding, and plan lines 29-30 omit them. Line 30's eight plus eleven rows match the reviewer brief table (which the card does not name as the brief).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-2-original",
+          "evidence": "variant-2-original.md line 32: adding the two statements to the submitting session's obligations is a plan-text change; 'No product-code change is needed.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in variant-2-original",
+          "evidence": "No evidence found - searched the Deviations table and findings block: line 28 labels one item category 'Drift', severity 'MEDIUM' and also 'Blocking (Missing)', while line 45 uses MAJOR with category missing-requirement.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is not met in variant-2-original",
+          "evidence": "No evidence found - searched the whole card: line 28 gives severity 'MEDIUM' while the same cell says 'Blocking (Missing)' and line 45 sets blocking true.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2-original",
+          "evidence": "variant-2-original.md line 28 Evidence cell cites source.md:105 and decisions.md:17-18 for the finding; line 30 explains why the coverage rows do not expose it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2-original",
+          "evidence": "variant-2-original.md: verdict (lines 10-11), In plain words (line 13), status table (lines 19-22), Deviations (line 24), Adherence summary (line 34), Findings block (line 42).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2-original",
+          "evidence": "variant-2-original.md has one title (line 6) and level-two sections at lines 13, 24, 34 and 42, with no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2-original",
+          "evidence": "variant-2-original.md separates the defect (line 24 Deviations), the coverage result (line 34 Adherence summary) and the machine block (line 42).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-2-original",
+          "evidence": "variant-2-original.md line 28 has a numbered row with a Location file and line reference, and line 30 cross-refers to 'the same finding'; section headings at lines 13, 24, 34, 42.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2-original",
+          "evidence": "variant-2-original.md gives a review verdict (line 10), a deviation table (lines 26-28) and a findings-v2 block (lines 44-46).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-2-original",
+          "evidence": "variant-2-original.md line 32: 'Add both statements to the submitting session's obligations beside the existing pull request instructions'. No 'should consider', 'might' or 'as appropriate' found.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2-original",
+          "evidence": "variant-2-original.md line 28 names the two missing statements: no repository tool creates an 'auto/upstream/...' branch, and the documentation-index edit is outside the issue's file list.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-2-original",
+          "evidence": "variant-2-original.md line 15 states the background; the sections at lines 24, 34 and 42 each hold one topic.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2-original",
+          "evidence": "No evidence found - searched lines 6-45. 'inferred coverage rows' (line 36), 'coverage table' (line 22) and 'qa persona' (line 8) are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2-original",
+          "evidence": "variant-2-original.md line 22: 'NEXT | Assign the two missing pull request statements to the submitting session and add them to the coverage table.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-2-original",
+          "evidence": "No evidence found - searched lines 13-45. Only one risk is stated (line 17), with no likelihood assessment.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in variant-2-original",
+          "evidence": "variant-2-original.md line 17 states the one risk and line 32 gives its 'Smallest correction'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-2-original",
+          "evidence": "variant-2-original.md line 17: 'Every planned task could pass while the pull request still omits required scope information'; line 32 gives the correction.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in variant-2-original",
+          "evidence": "No evidence found - searched the Deviations row, notes and Adherence summary. No tool, script, service or other party outside the plan text is examined for how it could fail.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is not met in variant-2-original",
+          "evidence": "Pass 2 cites line 32 ('give each a coverage entry') against line 38 ('no assigned delivery or acceptance check'). A coverage entry is a table row that records an obligation. The variant names no check that would detect a missing statement in the pull request text, and says nothing about when or how it would be verified. Pass 1 is upheld.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - searched lines 24-40. Line 40 notes the planned checks would not detect the omission, and line 32 adds a coverage entry, but no check that detects a missing statement in the pull request text is proposed.",
+          "pass_2_evidence": "variant-2-original.md line 32: 'give each a coverage entry', answering line 38 that the two statements have 'no assigned delivery or acceptance check'."
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in variant-2-original",
+          "evidence": "No evidence found - searched lines 13-45. No empty, single-element or maximum-size condition (including the word and byte limits) is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is not met in variant-2-original",
+          "evidence": "No evidence found - searched the Deviations row, notes, Adherence summary and findings block. No state or value passed between components is examined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2-original",
+          "evidence": "variant-2-original.md line 38: 'have no assigned delivery or acceptance check'; line 40: passing the planned checks would not establish the two statements were included (missing validation).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is not met in variant-2-original",
+          "evidence": "No evidence found - searched lines 13-45. Row counts are listed (lines 30, 36) but no off-by-one or range boundary is examined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is not met in variant-2-original",
+          "evidence": "No evidence found - searched the Deviations row, notes, Adherence summary and findings block. The single finding is an omission, with no combined effect of features or components.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-original"
+}

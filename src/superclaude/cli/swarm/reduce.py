@@ -98,6 +98,7 @@ threads the full context through.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -262,7 +263,15 @@ def _reducer_normalize_merge(
     if workers_succeeded < policy.floor:
         return None
     callable_ = merge_callable if merge_callable is not None else _default_merge
-    return callable_(list(worker_results))
+    # A failed worker's file may be from an older run in a reused folder.
+    return callable_(
+        [
+            worker
+            if worker.status == "success"
+            else dataclasses.replace(worker, final_path="")
+            for worker in worker_results
+        ]
+    )
 
 
 _MODE_DISPATCH: dict[AmalgamationMode, Callable[..., Optional[str]]] = {

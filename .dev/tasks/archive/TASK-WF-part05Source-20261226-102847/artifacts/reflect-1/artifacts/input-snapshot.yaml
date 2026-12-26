@@ -1,0 +1,47 @@
+input_tree_sha256: 410bfecca6479ecee2c80e6fc61bd6b1726fd6100bb126137c9a6452d5c40782
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-part05Source-20261226-102847/TASK-WF-part05Source-20261226-102847.md
+    sha256: 00101fd4a14919b13e1b47dbc638944bad46801cee717103d892dc278b7e947b
+  - path: .dev/tasks/to-do/TASK-WF-part05Source-20261226-102847/artifacts/codegraph-grounding.md
+    sha256: f39e95bb9ea3ed062023afcf0ee9bd50de7eb3624f1f975ece89df9873b52ea9
+  - path: .dev/tasks/to-do/TASK-WF-part05Source-20261226-102847/source.md
+    sha256: 48be70f09591ad659c3c5d5e969d8fa2bc2fa2529b4d99ac6f21a92592be5a5f
+  - path: CHANGELOG.md
+    sha256: edaaee0411770472b67bac1407d45ef9fed33d18620eeba023381dc719e6292b
+  - path: docs/user-guide/mcp-installation.md
+    sha256: f0386ec59c451f7ecde28f154308605867ce64e62feedb51b5be2b65c0967fbc
+  - path: src/superclaude/cli/init_lite.py
+    sha256: 41c3c8739bb0aaf1bc0877309b6ec67b7bb516f802d1063271fbb01d201234ee
+  - path: src/superclaude/cli/install_mcp.py
+    sha256: f0fea2567bd84725b823182b1564c26f1a9d93c9277a1923e06a72e7c8278990
+  - path: src/superclaude/cli/main.py
+    sha256: 87257f995c999617ba239188c8288a249db5e32a18502b736f7ebc5f539a47e9
+  - path: src/superclaude/cli/recommend/plugin_eval.py
+    sha256: 7f6677961c999f0cb4288f142b9beb5b501c92605efc8a1f87ed81eee9489f48
+  - path: tests/cli/test_init_lite.py
+    sha256: 89817761be02b95c6e7be2ab69b8797fbd7394febda79f7958a01e8cfccca762
+  - path: tests/cli/test_install_codegraph.py
+    sha256: 5e8bae1c06e056fcf352418b6b5b8283f3bb04dde819ce48d2ee9653127fd8e7
+  - path: tests/cli/test_install_failures.py
+    sha256: 61a5562043b161035e8c884ff6fa14116181bdaa585fadc8e6e9e9e66aed137e
+  - path: tests/cli/test_install_hooks.py
+    sha256: 4324ed4020c6cd6d3ef4bb43dc94a966349384f547ae73b2841024008ff6bc9b
+  - path: tests/cli/test_install_keep.py
+    sha256: 10a8412e6043e27a8f697758039e13366f305c29da0eca93e02e7de3c30fdfb6
+  - path: tests/cli/test_install_mcp_cli.py
+    sha256: f268109cfc1097723e7eb59bceca389eeda0e5206c30fab4f4212272f2d49e6d
+  - path: tests/cli/test_install_mcp_registry.py
+    sha256: 6806377467abae5e9b4213a286476f2946b9d68ff3a24892abf2c4776bdbab8d
+  - path: tests/cli/test_install_mcp_tavily.py
+    sha256: b2569a0253efbe8d2328052422713890cb0c47b7e948bfb1fe7962e5b9dd9bb1
+  - path: tests/cli/test_install_retired_files.py
+    sha256: 2307e7c91e8d16c415ed25b0aa4cb989b8edace001244d932843e51321d83d0c
+  - path: tests/cli/test_install_skill_safety.py
+    sha256: 31a41434d14aeecf8788d3c363e738403db807267d32c59182f51b77909e97f7
+  - path: tests/cli/test_install_user_setup.py
+    sha256: a69b2cafb79174149032ca138eddcc66fb6a13542f8a82ed8a71a6f71314b339
+  - path: tests/cli/test_update_command.py
+    sha256: d4a0f574be3c8b9486db01c7bf915b76f6adcb534a4f7f1ba18be53ba1be7e58
+  - path: tests/unit/test_cli_install.py
+    sha256: c7000311c043d20a00580f0b8a033f0f03795ce58c0693515530206087121e18
+file_count: 22

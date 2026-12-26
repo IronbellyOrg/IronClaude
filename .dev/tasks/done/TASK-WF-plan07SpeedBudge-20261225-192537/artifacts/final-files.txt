@@ -1,0 +1,4 @@
+ M tests/ci_support/timings.json
+D  tests/cli/eval/test_panel_slots.py
+ M tests/cli/eval/test_perf_home_setup.py
+A  tests/cli/reflect/test_panel_slots.py

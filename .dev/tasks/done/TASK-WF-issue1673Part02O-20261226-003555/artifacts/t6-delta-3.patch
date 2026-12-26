@@ -1,0 +1,138 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 9f8b09037..9c9998c30 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -386,7 +386,7 @@ def _event(raw):
+ 
+     kind = need("kind")
+     if kind == "commented":
+-        need("at")
++        parse_time(fields["at"])
+         need("body")
+     if kind not in _USED_KINDS:
+         return None
+@@ -1071,7 +1071,7 @@ def _timeline_block(read, failed, cutoff):
+         return [MISSING]
+     lines = []
+     if failed:
+-        lines.append("This read counts as failed: an event below may be incomplete.")
++        lines.append("This read counts as failed: an event may be incomplete or absent below.")
+     for shown in map(_event_fields, read["items"]):
+         comment = shown["kind"] == "commented"
+         if comment and shown["at"] is None:
+@@ -1150,9 +1150,16 @@ def reader_case(raw, case, issue_text, related, list_ok, cutoff, texts):
+     """
+     number = case["issue"]
+     raw = Path(raw)
++    # T, the timeline block and the mentions all come from this one read
++    timeline_failed = "timeline" in case["read_failed"]
+     lines = [DATA_LINE, "", "## Block 1: the claim"]
++    lines.append("Claim moment T of this claim: %s" % case["t"])
++    if timeline_failed:
++        lines.append(
++            "The timeline read counts as failed, so T above is the creation time of the claim"
++            " comment. An earlier assignment of the claimer may be missing."
++        )
+     lines += [
+-        "Claim moment T of this claim: %s" % case["t"],
+         "Rule for T: %s" % texts["rule"],
+         "Claimer: %s" % case["claimer"],
+         "",
+@@ -1165,7 +1172,7 @@ def reader_case(raw, case, issue_text, related, list_ok, cutoff, texts):
+         lines += ["Body:"] + _quoted(issue_text[1])
+     lines += ["", "## Block 3: the timeline with comments and dates"]
+     timeline = load_read(raw, "issue-%d-timeline" % number)
+-    lines += _timeline_block(timeline, "timeline" in case["read_failed"], cutoff)
++    lines += _timeline_block(timeline, timeline_failed, cutoff)
+     lines += ["", "## Block 4: each related pull request"]
+     if not list_ok:
+         lines += [
+@@ -1173,10 +1180,16 @@ def reader_case(raw, case, issue_text, related, list_ok, cutoff, texts):
+             " branch name may be absent below." % MISSING,
+             "",
+         ]
++    if timeline_failed:
++        lines += [
++            "The timeline read counts as failed. A pull request found only by a mention in the"
++            " timeline may be absent below.",
++            "",
++        ]
+     shown = [
+         line for record, text in related for line in _pull_block(number, record, text, cutoff)
+     ]
+-    lines += shown or ["No related pull request was found.", ""]
++    lines += shown or ["No related pull request was found in the saved reads.", ""]
+     lines += ["## Block 5: the branches that carry issue-%d" % number]
+     branches = _saved_text(raw, BRANCHES_FILE)
+     if branches is None:
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index d5b8c5bfd..dd2795741 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -2053,3 +2053,66 @@ def test_t6_a_comment_without_its_date_or_words_makes_the_timeline_a_failed_read
+     assert code == 0
+     assert "timeline" not in by(lines(out / "cases.jsonl"), "issue")[12]["read_failed"]
+     assert "    (empty)" in blocks(case_text(out, 12))[3].splitlines()
++
++
++def test_t6_a_failed_timeline_read_is_said_in_every_block_built_from_it(tmp_path):
++    t_note = (
++        "The timeline read counts as failed, so T above is the creation time of the claim"
++        " comment. An earlier assignment of the claimer may be missing."
++    )
++    pull_note = (
++        "The timeline read counts as failed. A pull request found only by a mention in the"
++        " timeline may be absent below."
++    )
++    late = "2026-12-02T00:00:00Z"
++    for name, extra in (
++        ("read", None),  # the read itself failed
++        ("body", ev("commented", late)),
++        ("date", {"event": "commented", "body": "kept words"}),
++        ("bad-date", ev("commented", "yesterday", body="kept words")),
++        ("repo", xref(late, 77, named=False)),
++    ):
++        w = basic_world()
++        if extra is None:
++            w.fail = {"timeline-12"}
++        else:
++            w.timelines[12].append(extra)
++        out, code = read_cases(tmp_path, w, name=name)
++        assert code == 0, name
++        case = by(lines(out / "cases.jsonl"), "issue")[12]
++        assert "timeline" in case["read_failed"], name
++        assert case["t_source"] == "comment", name
++        text = case_text(out, 12)
++        assert "kept words" not in text, name
++        b = blocks(text)
++        one = b[1].splitlines()
++        at = one.index("Claim moment T of this claim: 2026-12-01T10:00:00Z")
++        assert one[at + 1] == t_note, name
++        three = b[3].splitlines()[0]
++        if extra is None:
++            assert three == "This read is missing."
++        else:
++            assert three == (
++                "This read counts as failed: an event may be incomplete or absent below."
++            ), name
++        # 77 is known only from a mention, 78 also from its branch name
++        assert b[4].splitlines()[0] == pull_note, name
++        assert "Pull request #77" not in b[4] and "Pull request #78" in b[4], name
++        # the other case was read well and says nothing of the kind
++        assert "counts as failed" not in case_text(out, 13), name
++    # with no pull request left, Block 4 does not claim that there is none
++    w = basic_world()
++    w.pulls, w.related = [], []
++    w.fail = {"timeline-12"}
++    out, code = read_cases(tmp_path, w, name="none")
++    assert code == 0
++    assert blocks(case_text(out, 12))[4].splitlines() == [
++        pull_note, "", "No related pull request was found in the saved reads.",
++    ]
++    # a good read carries no such remark, and T is the assignment time
++    out, code = read_cases(tmp_path, basic_world(), name="good")
++    assert code == 0
++    text = case_text(out, 12)
++    assert "counts as failed" not in text
++    assert "Claim moment T of this claim: 2026-12-01T09:55:00Z" in text
++    assert "Pull request #77" in blocks(text)[4]

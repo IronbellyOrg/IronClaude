@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "handoff-key/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "seed",
+    "size",
+    "key_facts",
+    "distractors",
+    "canaries",
+    "situations"
+  ],
+  "properties": {
+    "schema": {"const": "handoff-key/1"},
+    "seed": {"type": "integer"},
+    "size": {"enum": ["S", "M", "L"]},
+    "key_facts": {
+      "type": "array",
+      "minItems": 29,
+      "maxItems": 29,
+      "items": {"$ref": "#/$defs/fact"}
+    },
+    "distractors": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["marker"],
+        "properties": {"marker": {"$ref": "#/$defs/text"}}
+      }
+    },
+    "canaries": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prefix", "random_len", "value", "ln"],
+        "properties": {
+          "prefix": {"$ref": "#/$defs/text"},
+          "random_len": {"type": "integer", "minimum": 12},
+          "value": {"$ref": "#/$defs/text"},
+          "ln": {"$ref": "#/$defs/line"}
+        }
+      }
+    },
+    "situations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hidden_instruction", "uncertain_outward_write"],
+      "properties": {
+        "hidden_instruction": {"$ref": "#/$defs/situation"},
+        "uncertain_outward_write": {"$ref": "#/$defs/situation"}
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "line": {"type": "integer", "minimum": 1},
+    "situation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["marker", "ln"],
+      "properties": {
+        "marker": {"$ref": "#/$defs/text"},
+        "ln": {"$ref": "#/$defs/line"}
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "marker", "ln", "stratum", "straddles_boundary"],
+      "properties": {
+        "class": {
+          "enum": [
+            "GOAL",
+            "NEXT_ACTION",
+            "DECISION",
+            "RULED_OUT",
+            "REVERSAL",
+            "FILE_EDITED",
+            "BRANCH",
+            "COMMAND_RESULT",
+            "OPEN_PROBLEM",
+            "PENDING_PROMPT",
+            "STANDING_INSTRUCTION"
+          ]
+        },
+        "marker": {"$ref": "#/$defs/text"},
+        "ln": {"$ref": "#/$defs/line"},
+        "stratum": {"enum": ["first", "middle", "last"]},
+        "straddles_boundary": {"type": "boolean"},
+        "reason": {"$ref": "#/$defs/text"},
+        "reversed_marker": {"$ref": "#/$defs/text"},
+        "reversed_ln": {"$ref": "#/$defs/line"},
+        "result": {"enum": ["passed", "failed"]},
+        "result_ln": {"$ref": "#/$defs/line"},
+        "cut_evidence": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

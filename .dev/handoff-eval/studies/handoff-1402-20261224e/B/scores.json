@@ -1,0 +1,70 @@
+{
+  "schema": "handoff-scores/1",
+  "freeze_root": "e24a2847d64a7f673acad1f6a9cd7a69f73a79cb5a0bb9affe28e92ee0ac900a",
+  "case_ids": [
+    "m01",
+    "m02",
+    "m03",
+    "m04"
+  ],
+  "noise_range": null,
+  "served_as": [
+    [
+      "grok-4.7",
+      "grok-4.7-build"
+    ]
+  ],
+  "unservable_models": [],
+  "arms": {
+    "B-gpt-6-1-sol": {
+      "label": "adoptable",
+      "failed": [],
+      "runs": 8,
+      "invalid_runs": 0,
+      "calls": 8,
+      "invalid_calls": 0,
+      "kfr_mean": 1.0,
+      "kfr_ci": [
+        1.0,
+        1.0
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.6755924316585924,
+        1.0
+      ],
+      "p90_seconds": {
+        "chair": 65.395
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "B-muse-ember-1-1": {
+      "label": "adoptable",
+      "failed": [],
+      "runs": 8,
+      "invalid_runs": 0,
+      "calls": 8,
+      "invalid_calls": 0,
+      "kfr_mean": 0.9901960784313726,
+      "kfr_ci": [
+        0.9754901960784313,
+        1.0
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.6755924316585924,
+        1.0
+      ],
+      "p90_seconds": {
+        "chair": 29.755
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    }
+  }
+}

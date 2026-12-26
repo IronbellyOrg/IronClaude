@@ -542,14 +542,14 @@ class TestInstallCommands:
         """Test listing installed commands"""
         target_dir = tmp_path / "commands"
 
-        # Before install
-        # Note: list_installed_commands checks ~/.claude/commands by default
-        # We can't easily test this without mocking, so just verify it returns a list
-        installed = list_installed_commands()
-        assert isinstance(installed, list)
+        # Before install: no folder, so nothing is installed there
+        assert list_installed_commands(target_dir) == []
 
         # After install to temp dir
         install_commands(target_path=target_dir, force=False)
+        assert list_installed_commands(target_dir) == sorted(
+            path.stem for path in target_dir.glob("*.md")
+        )
 
         # Verify files exist
         command_files = list(target_dir.glob("*.md"))

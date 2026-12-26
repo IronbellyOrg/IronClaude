@@ -1,0 +1,86 @@
+entry	file	line	message	words	ways on	used in the entry
+P-87	src/superclaude/skills/sc-reflect-protocol/SKILL.md	1092	1	offer Tier 3 task to either (a) backfill spec to authorize, or (b) revert the drift	2 or more	quoted
+P-87	src/superclaude/skills/sc-reflect-protocol/SKILL.md	1178	1	authorize-or-revert OR consolidate	2 or more	quoted
+P-87	src/superclaude/skills/sc-reflect-protocol/refs/deviation-taxonomy.md	70	1	the same sentence as SKILL.md line 1092	2 or more	pointed to
+P-87	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	69	1	the same choice in other words	2 or more	pointed to
+P-87	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	131	1	Drift items (authorize-or-revert per item):	2 or more	quoted
+P-87	src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md	177	1	User picks per item: (a) backfill spec to authorize, or (b) revert the drift	2 or more	quoted
+P-88	src/superclaude/skills/sc-reflect-protocol/refs/report-template.md	49	1	one line per decision the report leaves to a person, saying what each answer would do	2 or more	quoted
+P-88	src/superclaude/skills/sc-reflect-protocol/SKILL.md	1001	1	`needs_human_decision: true` surfaces to user before continuing	0	pointed to
+P-88	src/superclaude/skills/sc-reflect-protocol/SKILL.md	1002	1	`needs_human_decision: true` -> surface Grounding Gaps to user	0	pointed to
+P-96	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	89	1	post the missing evidence, waive the non-safety rows one by one, or drop the candidate	2 or more	quoted
+P-96	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	89	2	drop the candidate, or waive non-safety rows one by one	2 or more	pointed to
+P-97	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	101	1	to resume it, run this command again with `--commit <X>`, or drop it	2 or more	quoted
+P-97	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	134	1	Tell the owner which parent holds which commit, as the reactions table says	0	pointed to
+P-98	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	138	1	the owner runs again with the matching option or with none	2 or more	quoted
+P-98	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	138	2	the owner drops the candidate (`refs/promote.md`) or detaches the stray sub-issue	2 or more	quoted
+P-100	src/superclaude/skills/sc-release-testing-protocol/refs/promote.md	28	1	Do not release; the owner decides	0	quoted
+P-100	src/superclaude/skills/sc-release-testing-protocol/refs/promote.md	62	1	the way out is a revert pull request into staging, which a person decides	1	quoted
+P-100	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	157	1	Do not release; the owner decides (`refs/promote.md`)	0	pointed to
+P-106	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	196	1	Offer a `--resume` (skips succeeded workers) or a retry.	2 or more	quoted
+P-106	src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md	104	1	offer `--resume` to retry only the failed ones	1	quoted
+P-110	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	119	1	re-run with `--fix` ..., or apply manually	2 or more	pointed to
+P-110	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	174	1	Apply the fix manually, or re-run with `/sc:troubleshoot --fix <args>` to generate a plan.	2 or more	quoted
+P-110	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	175	1	Re-run without `--no-escalate` (or with `--depth deep`) to enable Tier 2 fan-out.	2 or more	pointed to
+P-110	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	219	1	escalate to structural change (a different repro harness, a different test scope, or a redesign of the failing component's observability)	2 or more	quoted
+P-110	src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md	664	1	recommend rerun with `--depth deep` or different focus	2 or more	quoted
+P-116	src/superclaude/skills/sc-release-prep-protocol/SKILL.md	68	1	The pull request is still a draft that pr-submit holds (<why>); the owner decides when to make it ready for review and merges it by hand.	0	quoted
+P-116	src/superclaude/skills/sc-release-prep-protocol/SKILL.md	68	2	The pull request may still be a draft (...); the owner checks it in GitHub before the hand merge.	1	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	53	1	the Tier 3 template: the merge needs a human decision; one way to continue by hand	1	quoted
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	91	1	the section 4 template with other sentences, for the lock check	1	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	194	1	the local merge commit is named so the operator can push or drop it	2 or more	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	301	1	Commit or discard those changes yourself ..., then re-run with `--pr <N>`	2 or more	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	305	1	Finish or abort it yourself, then re-run.	2 or more	quoted
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	305	2	For a merge left by an earlier L2 run: commit and push it yourself, or abort it, then re-run.	2 or more	quoted
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	306	1	The Tier 3 template of section 4.	1	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	307	1	PR #N conflicts with `origin/<base>` ... Nothing was pushed for it.	0	left out: reports what was not pushed and what each level does
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	308	1	Re-run with a higher cap or resolve it yourself.	2 or more	quoted
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	309	1	Re-run in a few minutes.	1	left out: one instruction
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	310	1	Conflict detection could not run (reason)	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	311	1	A conflict cycle already ran in this run (at most one).	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	312	1	The message above (line 301)	2 or more	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	312	2	Inspect it, then reset the branch to `<pre_push_sha>` yourself or publish it yourself.	2 or more	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	313	1	Another operation owns the checkout. It was not touched.	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	314	1	git's own file list, or the failing command's output; the merge was aborted.	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	315	1	The guard that failed and the paths	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	316	1	commit it yourself after fixing the cause, or abort it	2 or more	quoted
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	317	1	The PR head moved or the checkout is not the PR head	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	318	1	The commit's parents are not exactly the PR head and the recorded base tip.	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	319	1	The recorded base tip is no longer on `origin/<base>`	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	320	1	the local merge commit is named so the operator can publish or drop it	2 or more	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	321	1	The Tier 3 template plus the reason	1	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	322	1	The red gate ...; the merge was aborted.	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	323	1	git's rejection verbatim; never re-driven.	0	left out: a reported fact
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	324	1	The push failed (stderr verbatim). ...	1	left out: says what a later run with the resume option does
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	325	1	If the PR head ... equals it, re-run with `--pr <N>`; otherwise push or drop it yourself, then re-run.	2 or more	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	326	1	a local merge commit is named so the operator can push or drop it	2 or more	quoted
+P-118	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md	14	1	halts `sync_tier3` with the Tier 3 template	1	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	440	1	finish or abort that operation yourself, then re-run	2 or more	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	442	1	HALT message from `refs/conflict-mechanical.md`	1	pointed to
+P-118	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	443	1	`terminal_halted` with the reason from `refs/conflict-mechanical.md`	0	pointed to
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	361	1	The fix touched files that had your own uncommitted changes ... separate them by hand (do not discard the files), then re-run with `--pr <N>`.	1	left out: one instruction; when each message is given is pointed to
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	361	2	Fix the cause, then either commit and push the fix yourself or discard it, and re-run with `--pr <N>`.	2 or more	quoted
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	361	3	PR #<N>'s head moved ... Review the new PR commits, make your checkout equal the new PR head, then re-run with `--pr <N>`.	1	left out: one path
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	361	4	This cycle's fixes are in local commit <target_sha>: drop it, or rebase it onto the new head and push it yourself.	2 or more	quoted
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	361	5	Publish those commits yourself if you want them on the PR, otherwise drop them; make your checkout equal the PR head, then re-run	2 or more	quoted
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	362	1	PR #<N> is not open ... Check the PR on GitHub, and re-run with `--pr <N>` only if it is open and its branch exists.	1	left out: one path with a condition
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	362	2	This cycle's fixes are in local commit <target_sha>: drop it, or rebase it onto the branch you want and publish it yourself.	2 or more	quoted
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	444	1	give the recovery steps from the HALT message (`pr_head_mismatch`)	0	pointed to
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	445	1	give the recovery steps from the HALT message (`pr_not_open`)	0	pointed to
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	446	1	list the other local commits and tell the operator to make the checkout equal the PR head (`push_range_mismatch`)	1	pointed to
+P-119	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	447	1	give the recovery steps from the HALT message (`fix_commit_failed`)	0	pointed to
+P-125	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	109	1	Review it, then run `git commit` yourself and push; or `git merge --abort`.	2 or more	quoted
+P-125	src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md	248	1	the merge is left in progress at L2 step 8	0	pointed to
+P-125	src/superclaude/commands/pr-submit.md	81	1	review and finish it yourself, or abort it	2 or more	quoted
+P-126	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	348	1	this skill never rewrites history, so stop for the repository owner	0	quoted
+P-126	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	439	1	a refusal from an earlier commit of the branch is the repository owner's to decide	0	quoted
+P-127	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	80	1	the owner merges the prep pull request, or fixes the leg its line names in a fix pull request into the development branch	2 or more	quoted
+P-127	src/superclaude/skills/sc-release-testing-protocol/SKILL.md	128	1	Show the line and its `next:` text in plain words; nothing is promoted	0	pointed to
+P-128	src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md	35	1	one line per decision the report leaves to a person, saying what each answer would do	2 or more	quoted
+P-62	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	353	1	a refusal would stop the run with `plan_gate_refused` for a person to decide	0	quoted
+P-129	src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md	52	1	a `needs_human_decision` finding short-circuited	0	quoted
+P-129	src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md	83	1	`needs_human_decision` => `HALT_HUMAN`, even at L3 (FR-4.4)	0	quoted
+P-129	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	455	1	`terminal_halted`; no auto-mutation (override, FR-4.4)	0	quoted
+P-130	src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md	191	1	STOP. Explain swarm isn't installed/reachable here. [...] offer to check the dir	1 (yes or no)	quoted
+P-131	src/superclaude/skills/sc-post-release-protocol/SKILL.md	399	1	STOP, list the `similar` names, never pick one	2 or more	quoted
+P-131	src/superclaude/skills/sc-post-release-protocol/SKILL.md	97	1	list those longer names that merely start with `<version>` and never pick one	2 or more	quoted

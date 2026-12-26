@@ -116,3 +116,5 @@ Every sentence about the pull request takes its words from this skill, the scrip
 - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched.
 - Write a status or escalation sentence of its own beyond the three sentences above the result line.
 - Repeat, in any sentence or in the `next:` field, a command, flag or snippet that pr-submit or another skill printed, or build one from its text; say in words what the owner does.
+
+Branch name: this skill renames and creates no branch. The prep branch it finds (for example `release-prep-<date>-<time>`, made by the release pipeline) is an exception to the work-branch form, listed under "Also allowed as named" in `~/.claude/HOW-WE-WORK.md`, section "Worktrees and branches", and this skill takes it as it is.

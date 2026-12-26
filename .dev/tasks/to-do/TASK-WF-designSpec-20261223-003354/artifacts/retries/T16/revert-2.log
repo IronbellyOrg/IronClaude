@@ -1,0 +1,8 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261223-003354/retry/T16/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/review/handoff_cmd.py
+RESTORED tests/review/test_review_handoff_accept.py
+RESTORED tests/review/test_review_handoff_assemble.py
+RESTORED tests/review/test_review_handoff_cmd.py
+DELETED tests/review/test_review_handoff_prepare.py
+DONE

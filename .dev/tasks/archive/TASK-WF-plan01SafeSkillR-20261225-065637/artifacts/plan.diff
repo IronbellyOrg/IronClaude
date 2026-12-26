@@ -1,0 +1,65 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan01SafeSkillR-20261225-061906
++slug: TASK-WF-plan01SafeSkillR-20261225-065637
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -24,12 +24,13 @@
+ - No lasting backup of a skill folder is kept, and files a user added inside a shipped skill folder are still lost on `--force`, as documented today (`docs/user-guide/flags.md:358`, `docs/getting-started/upgrading.md:68`).
+ - While building, run only the affected test files. The full test run happens once, before the commit, and belongs to the executor's regression gate, not to a task.
+ - Evidence a task owns goes under `./artifacts/` in this package. `.dev/tasks/` is staged with the change.
++- For whoever commits this work (B2): fetch and merge `origin/integration` before each commit, between tasks and never while a task is open. If git refuses the merge because of uncommitted changes, commit first and merge at once; never use `git stash`. The regression gate's full test run is made on the merged tree. The Task 5 changelog entry is committed last, and after the merge it is checked to be still one entry under `## [Unreleased]` with no conflict marker.
+ 
+ ## Phase 1: Failing-first tests
+ 
+ ## Task 1: Write the safety tests and record that they fail on today's code
+ 
+-Create `tests/cli/test_install_skill_safety.py` with the twelve tests of the source's "Failing-first tests" table. Run it once against the unchanged code and save the output.
++Create `tests/cli/test_install_skill_safety.py` with the twelve tests of the source's "Failing-first tests" table and one interrupt test (B3). Run it once against the unchanged code and save the output.
+ 
+ Every test builds its own folders under pytest's `tmp_path`, sets `HOME` and `CLAUDE_CONFIG_DIR` to a folder under `tmp_path` with `monkeypatch.setenv` before it imports or calls the code under test, and always passes `target_path` (or `--target`) under `tmp_path`. A helper takes a snapshot of every file under the temporary home (relative path, link target or bytes) so "unchanged" is one comparison.
+ 
+@@ -40,8 +41,9 @@
+ - `test_failed_copy_keeps_the_installed_skill`: replaces `shutil.copytree` as seen by `superclaude.cli.install_skill` with a function that writes one file into the destination and then raises `OSError`; asserts a failure result, the old skill's bytes unchanged, and no entry named `.install-*` left in the target folder.
+ - `test_failed_swap_puts_the_old_skill_back`: makes the rename of the new copy into place raise; asserts the old skill is back at its place with its old bytes and the result is a failure.
+ - `test_failed_put_back_keeps_and_names_the_old_copy`: makes the put-back rename raise too; asserts the old copy still exists on disk and the message contains its path.
+-- `test_linked_skill_is_refused_and_its_target_untouched`: the installed skill is a link to a folder; with `force=True` the result is a failure whose message contains "link", and link and folder are unchanged.
+-- `test_dangling_skill_link_is_refused`: parametrized over `force` true and false, and over `install_skill_command` and `install_all_skills`; asserts a failure that contains "link", the link unchanged, and nothing created at the link's target.
++- `test_interrupted_swap_keeps_the_old_skill` (B3): parametrized over the first rename (its stand-in does the real rename, then raises `KeyboardInterrupt`) and the second rename (raises `KeyboardInterrupt`); calls with `force=True` inside `pytest.raises(KeyboardInterrupt)` and asserts the old skill is at its place with its old bytes.
++- `test_linked_skill_is_refused_and_its_target_untouched`: the installed skill is a link to a folder; with `force=True` the result is a failure whose message contains `is a link or a file, not a folder` (B1), and link and folder are unchanged.
++- `test_dangling_skill_link_is_refused`: parametrized over `force` true and false, and over `install_skill_command` and `install_all_skills`; asserts a failure that contains `is a link or a file, not a folder` (B1), the link unchanged, and nothing created at the link's target.
+ - `test_plain_file_at_the_skill_place_is_refused`: with `force=True` the result is a failure and the file keeps its bytes.
+ - `test_forced_run_continues_past_a_linked_skill`: `install_all_skills(target_path=..., force=True)` with one shipped skill pre-installed as a link; asserts the result is `False`, the message names that skill as failed, and another shipped skill is installed.
+ - `test_every_skill_failing_is_a_failure`: with `install_skill_command` (as imported into `superclaude.cli.install_skills`) replaced by a function that always fails and `list_available_skills` replaced to return several names, then exactly one name; asserts `False` and that the message names each skill.
+@@ -49,7 +51,7 @@
+ - `test_skill_served_by_a_command_is_kept_and_named`: with `_has_corresponding_command` replaced to return true for one name and a folder of that name present in the target; asserts the folder is still on disk and the message contains `rm -r` and the folder's path.
+ 
+ Acceptance criteria:
+-- `tests/cli/test_install_skill_safety.py` exists and holds the twelve test functions named above; no test reads or writes outside `tmp_path`, and none uses the network.
++- `tests/cli/test_install_skill_safety.py` exists and holds the thirteen test functions named above (B3); no test reads or writes outside `tmp_path`, and none uses the network.
+ - `./artifacts/t1-failing.log` holds the output of `uv run pytest tests/cli/test_install_skill_safety.py -q` on the code before Tasks 2 to 4, and shows failures for the failing-first cases; the `../x` guard case may pass.
+ - `tests/unit/test_cli_install.py` is unchanged (`git diff --stat` does not list it).
+ 
+@@ -86,14 +88,14 @@
+ - Create the temporary folder with `tempfile.mkdtemp(prefix=".install-", dir=target_path)` after `target_path` exists.
+ - Copy the shipped skill to `<temp>/new` with today's ignore patterns (`__pycache__`, `*.pyc`). On any error, delete the temporary folder and return today's `Failed to install skill: <error>`; the installed copy has not been touched.
+ - If an installed folder exists, rename it to `<temp>/old`; then rename `<temp>/new` to the target.
+-- If that second rename fails for any reason, including `KeyboardInterrupt`, rename `<temp>/old` back to the target; an interrupt is raised again after the put-back, any other error becomes a failure result.
+-- Delete the temporary folder at the end. Exception: when the put-back itself failed, keep it and return a failure whose message ends with `The previous copy is at <temp>/old`.
++- After the temporary folder exists, any exception at either rename or between them (an ordinary error or `KeyboardInterrupt`) is handled by what is on disk: if `<temp>/old` exists and the target does not, rename `<temp>/old` back to the target. An interrupt is raised again, any other error becomes a failure result. (B3)
++- Delete the temporary folder when both renames succeeded with no exception, or when `<temp>/old` does not exist. Otherwise keep it and give `The previous copy is at <temp>/old`: at the end of the failure result for an ordinary error, on standard error before an interrupt is raised again. (B3)
+ - A failure to create the temporary folder (for example a read-only target) is a failure result, not an exception.
+ 
+ The success message and the docstring example (`tests/cli/test_help_examples.py:50` reads it) stay as they are.
+ 
+ Acceptance criteria:
+-- These tests in `tests/cli/test_install_skill_safety.py` pass: `test_failed_copy_keeps_the_installed_skill`, `test_failed_swap_puts_the_old_skill_back`, `test_failed_put_back_keeps_and_names_the_old_copy`, `test_linked_skill_is_refused_and_its_target_untouched`, `test_plain_file_at_the_skill_place_is_refused`, and the `install_skill_command` cases of `test_dangling_skill_link_is_refused`.
++- These tests in `tests/cli/test_install_skill_safety.py` pass: `test_failed_copy_keeps_the_installed_skill`, `test_failed_swap_puts_the_old_skill_back`, `test_failed_put_back_keeps_and_names_the_old_copy`, `test_interrupted_swap_keeps_the_old_skill` (B3), `test_linked_skill_is_refused_and_its_target_untouched`, `test_plain_file_at_the_skill_place_is_refused`, and the `install_skill_command` cases of `test_dangling_skill_link_is_refused`.
+ - `test_skill_install_does_not_copy_bytecode_caches` in `tests/unit/test_cli_install.py` still passes (two forced installs of a stubbed source, no `.pyc` copied), and `uv run pytest tests/unit/test_cli_install.py tests/cli/test_help_examples.py -q` passes.
+ - By-hand check with the throwaway home of the source: `HOME="$T" uv run superclaude install-skill confidence-check` succeeds, the same command with `--force` succeeds, and no entry named `.install-*` is left in `$T/.claude/skills`. The commands and their output are saved in `./artifacts/t3-by-hand.log`.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/main.py:487

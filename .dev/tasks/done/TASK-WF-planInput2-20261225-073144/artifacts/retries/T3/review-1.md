@@ -1,0 +1,13 @@
+start=30d3cae4d27d45b2842d49127387a12039f8760c tree=a0c0434ca2dfb6adcad7fdf3049530713852a21e review=r1-1
+T3.AC1 met: /home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/sweep/test_api_retry.py:348
+T3.AC2 met: /home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/coord_watch/test_observation.py:1228
+T3.AC3 met: /home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/coord_watch/test_changes.py:1873
+T3.AC4 met: /home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/sweep/test_quiet_publication.py:504
+T3.AC5 met: /home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/sweep/test_report.py:1927
+T3.AC6 met: /home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/sweep/test_api_retry.py:574
+T3.AC7 unmet (F1.1): /home/coder/workspaces/worktrees/IronClaude/issue-1264/.dev/tasks/to-do/TASK-WF-planInput2-20261225-073144/artifacts/t3-sweep-duration.md:30
+F1.1 sev=blocking trigger=B2 ac=T3.AC7 at=/home/coder/workspaces/worktrees/IronClaude/issue-1264/.dev/tasks/to-do/TASK-WF-planInput2-20261225-073144/artifacts/t3-sweep-duration.md:31 anchor=/home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/sweep/test_api_retry.py:614 chk=n,y,n,n family=artifact-fixture-size fix=Replace "The fixture logs are two records each" with "Each session log holds one record and each helper log two" first=A1 origin=new: The timing note says every test log has two records. The test writes one record into each of the 30 session logs; only the 600 helper logs have two (`test_api_retry.py:86` and `:161`).
+F1.2 sev=note trigger=none ac=scope at=/home/coder/workspaces/worktrees/IronClaude/issue-1264/src/superclaude/cli/sweep/report.py:711 anchor=none chk=n,n,n,n family=limit-wording fix=Add that only the last 64 KiB of a helper log is read first=A1 origin=new: One printed limit gives 4 MiB as the size above which a log is read from its end. Helper logs are cut at 64 KiB (`probes.py:143`).
+F1.3 sev=note trigger=none ac=scope at=/home/coder/workspaces/worktrees/IronClaude/issue-1264/src/superclaude/cli/coord_watch/changes.py:84 anchor=none chk=n,n,n,n family=wake-on-clear fix=Follow-up: decide whether clearing a mark should wake the coordinator, or print that it does first=A1 origin=new: When a marked loop ends, the mark going from `hung` back to `none` also wakes the coordinator once the change is confirmed. The plan does not forbid this and does not mention it. On this machine 4 of 9 such loops ended by themselves.
+parent: the reviewer numbered its findings F3.1 to F3.3; they are recorded here as F1.1 to F1.3 (review r1-1). F1.1 anchor Read-back passed: test_api_retry.py:614 writes one record into each session log.
+F1.1 resolved (review r2-1)

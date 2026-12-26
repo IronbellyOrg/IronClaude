@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261225-150430
+plan_path: ./TASK-WF-remediationSourc-20261225-150430.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+# reflect_status: the first full review ended partial (1 of 34 citations dropped); the last review of this package was the final review after the Medium pass, verdict PASS, scope: changed hunks and their dependencies (rereview/review-final.md beside the report below)
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/reflect/pre-TASK-WF-remediationSourc-20261225-141708-20261225142256/REPORT.md
+unresolved:
+  - "final review F1 (Medium, not repaired by rule): Task 7 leaves other statements of the technical reference (at least lines 297, 664, 709, 1036, 1080, 1484, 1512) saying only the first program name is seen; follow-up candidate"
+  - "final review F2 (Medium, not repaired by rule): the Task 7 instruction does not fit line 2033 of the technical reference, which is about missing tests; follow-up candidate"
+supersedes: TASK-WF-remediationSourc-20261225-145836
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 7d987c7bf6a05374abc81426e5d458cb9c28b2bdfce17edf688184c6ddcfd842

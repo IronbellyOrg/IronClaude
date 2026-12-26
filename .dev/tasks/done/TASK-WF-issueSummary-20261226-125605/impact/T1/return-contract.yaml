@@ -1,0 +1,35 @@
+schema_version: 1
+command: impact
+status: success
+caller: sc-implement-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1678/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-125605/impact/T1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1678/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-125605/impact/T1/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/issue-1678/.dev/tasks/to-do/TASK-WF-issueSummary-20261226-125605/impact/T1/return-contract.yaml
+input: {mode: symbols, symbols: [adopt_create], diff_base: null, changed_files: [], depth: 1, limit: 10, tests: false, test_depth: null}
+readiness:
+  access: mcp
+  index_state: fresh
+  checked_at: 2026-12-26T13:12:54Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1678
+  project_path: /home/coder/workspaces/worktrees/IronClaude/issue-1678
+  worktree_relation: own
+advisory: false
+degraded: [graph:unresolved]
+symbols:
+  - {name: adopt_create, file: src/superclaude/cli/issue_pipeline/approval_record.py, start_line: 283, end_line: 351, mapped_by: name, prod: {shown: 1, total: 1}, test: {shown: 51, total: 51}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 1}, truncated: false}
+ambiguous: []
+unmapped_files: []
+dependents:
+  - {symbol: adopt_create, caller: adopt_create_command, file: src/superclaude/cli/issue_pipeline/cli.py, def_line: 142, call_site_line: 147, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: adopt_create, caller: _approvals_without_row, file: tests/hooks/test_launch_level_guard_worker.py, def_line: 358, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: adopt_create, caller: _adopt_worker, file: tests/issue_pipeline/test_approval_concurrency.py, def_line: 39, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: adopt_create, caller: _adopt_started, file: tests/issue_pipeline/test_approval_record.py, def_line: 28, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: adopt_create, caller: populate, file: tests/issue_pipeline/test_pending_list_cli.py, def_line: 95, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+dependents_omitted: 47
+call_sites: {verified: 1, unresolved: 0, dropped: 0, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: []

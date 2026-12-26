@@ -1,0 +1,83 @@
+command: make test
+exit code: 2
+last lines of output:
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_level_pre_push.py::test_pathcheck_record_count_over_cap
+FAILED tests/hooks/test_launch_level_pre_push.py::test_runner_flags_literal_pathspecs_only_on_the_allowance
+FAILED tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+FAILED tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+FAILED tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+= 11 failed, 54132 passed, 93 skipped, 10 xfailed, 45 warnings in 6441.85s (1:47:21) =
+make: *** [Makefile:16: test] Error 1
+
+command: make lint
+exit code: 0
+last lines of output:
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+scripts/ruff.sh check .
+All checks passed!
+
+command: make verify-sync
+exit code: 0
+last lines of output:
+  ✅ modularization-template-review/qa-source-fidelity_template.md
+  ✅ modularization-template-review/qa-research-depth_report_template.md
+  ✅ modularization-template-review/web-research_template.md
+
+=== Output styles ===
+  ✅ pragmatic-helper.md
+  ✅ pragmatic.md
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+
+RESULT: make test is NOT passing (exit code 2; 11 failed, 54132 passed, 93 skipped, 10 xfailed). The check is not recorded as passing; Task 6 is not complete.
+The run was made once, in the normal environment, 2026-12-26 02:01Z to 03:49Z, while the load average of the machine was about 36.
+Nine of the eleven failures are the accepted nine (this change touches only .dev/eval-workspaces/exp-find-then-disprove/ and .dev/tasks/):
+tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+Owner, in his own words as relayed by the coordinator (chat, 2026-12-25 21:43 UTC): "Accept all open work", in answer to "Do you accept the nine named session-settings test failures in the full local test run, so the work can go on?". These nine: not passing and accepted.
+Two failures are NOT among the nine and are NOT accepted:
+tests/hooks/test_launch_level_pre_push.py::test_pathcheck_record_count_over_cap
+  reason in the run: "L2-PATHS-UNKNOWN: could not list the pushed paths (git timed out); the whole push was refused."
+tests/hooks/test_launch_level_pre_push.py::test_runner_flags_literal_pathspecs_only_on_the_allowance
+  reason in the run: "L2-PATHS-UNKNOWN: could not list the pushed paths (git failed); the whole push was refused."
+Follow-up run of these two tests alone, same checkout, 2026-12-26 03:57Z:
+command: uv run pytest "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_record_count_over_cap" "tests/hooks/test_launch_level_pre_push.py::test_runner_flags_literal_pathspecs_only_on_the_allowance" -q -p no:cacheprovider -> exit code 0, 2 passed in 83.76s
+Both passed in the full run of the first change request (2026-12-25, 9 failed, 53750 passed). Neither test reads a file of this change.
+make lint: exit code 0. make verify-sync: exit code 0.
+The executor stopped here and reported to the coordinator.
+2026-12-26 03:56Z, coordinator message msg_5b0a0b988055: the repair of the nine tests merged into integration at 03:42 UTC (pull request 1916, 704c96b4938420119ce33e05de650079d93b6001), so the acceptance has ended for runs started after that time; a full run that started before 03:42 UTC is still covered. This run started at 02:01Z, before the merge, on a tree without that repair, so the nine stay covered by the owner words above. The question on the two other failures is with the coordinator (msg_40c315514c47).
+2026-12-26 04:06Z, coordinator decision (msg_26002264b0fa, the answer to msg_40c315514c47). It is a coordinator decision of 2026-12-26 04:06 UTC; it is not a Ruling and not the owner word. Accepted: tests/hooks/test_launch_level_pre_push.py::test_pathcheck_record_count_over_cap and tests/hooks/test_launch_level_pre_push.py::test_runner_flags_literal_pathspecs_only_on_the_allowance, as load timeouts in this one full run (02:01 to 03:49 UTC, load about 36), because both passed alone right after (2 passed in 84 s), both passed in the full run of the first change request, and this change touches only .dev/eval-workspaces/exp-find-then-disprove and .dev/tasks. Conditions of the decision: both tests and the nine are named under Not covered in the report and in the pull request text, with this record; no Ruling line is written for the two.
+State: make test stays recorded as NOT passing (exit code 2). The nine: not passing, accepted by the owner words above (run started before 03:42 UTC). The two: not passing, accepted by the coordinator decision above. make lint and make verify-sync: exit code 0. The full run is not repeated.

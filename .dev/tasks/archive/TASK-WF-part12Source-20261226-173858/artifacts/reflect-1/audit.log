@@ -1,0 +1,19 @@
+{wave: 0, step: 1, timestamp: 2026-12-26T17:41Z, outcome: ok, evidence_ref: null}   # flags parsed; mode pre by --mode; --depth quick; output root pinned inside the package (artifacts/reflect-1), no overlap with an input
+{wave: 0, step: 2, timestamp: 2026-12-26T17:41Z, outcome: ok, evidence_ref: null}   # spec and tasklist read
+{wave: 0, step: 3, timestamp: 2026-12-26T17:41Z, outcome: skip, evidence_ref: null}   # adversarial merge not needed: tier 1 only
+{wave: 0, step: 4, timestamp: 2026-12-26T17:41Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree hash a6b1ae21..., 8 files
+{wave: 0, step: 5, timestamp: 2026-12-26T17:41Z, outcome: skip, evidence_ref: null}   # no reviewer panel resolved: tier 1 only
+{wave: 0, step: 6, timestamp: 2026-12-26T17:41Z, outcome: warn, evidence_ref: null}   # executor class not resolved by flag or env (the plan author session runs claude-fable-5-2)
+{wave: 0, step: 7, timestamp: 2026-12-26T17:41Z, outcome: skip, evidence_ref: null}   # memory hydrate: no last-pass file for this slug
+{wave: 0, step: 8, timestamp: 2026-12-26T18:00Z, outcome: warn, evidence_ref: audit.log}   # this log was written in one piece at Wave 5, not row by row
+{wave: 1, step: 1B, timestamp: 2026-12-26T17:42Z, outcome: warn, evidence_ref: artifacts/coverage-matrix.json}   # 0 parsed, 29 inferred, 24 matched; coverage_degraded parsed-sparse
+{wave: 1, step: 1C, timestamp: 2026-12-26T17:44Z, outcome: ok, evidence_ref: reflection-card.yaml}   # T1 card: verdict PASS, 1 medium finding, 3 notes
+{wave: 1, step: 1D, timestamp: 2026-12-26T17:48Z, outcome: warn, evidence_ref: artifacts/calibrator-reply.md}   # blind calibration C = 0.71; calibrator on the sonnet alias, not opus; it wrote that F1 is blocking and recommended to escalate
+{wave: 2, step: 1, timestamp: 2026-12-26T17:52Z, outcome: warn, evidence_ref: artifacts/tier_decision.yaml}   # tier 1 by the --depth quick pin; parsed-sparse, rule 4 and the 0.85 floor overridden; F1 regraded to Blocking (Missing) as B1
+{wave: 3, step: 0, timestamp: 2026-12-26T17:52Z, outcome: skip, evidence_ref: null}   # no tier 2
+{wave: 4, step: 0, timestamp: 2026-12-26T17:52Z, outcome: skip, evidence_ref: null}   # no adversarial merge
+{wave: 5, step: 1, timestamp: 2026-12-26T17:57Z, outcome: ok, evidence_ref: artifacts/validator-reply.md}   # evidence validator: 68 citations re-read, 0 dropped, 1 corrected in two places; nine statements corrected; B1 repair text rewritten after its reply
+{wave: 5, step: 2, timestamp: 2026-12-26T17:59Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # inputs re-hashed: no drift
+{wave: 5, step: 3, timestamp: 2026-12-26T18:00Z, outcome: ok, evidence_ref: REPORT.md}   # report published by renaming the draft; verdict FAIL, 1 blocking, 0 medium, 3 notes
+{wave: 6, step: 0, timestamp: 2026-12-26T18:00Z, outcome: skip, evidence_ref: null}   # no --remediate; the workflow's own repair route follows
+{wave: 7, step: 0, timestamp: 2026-12-26T18:00Z, outcome: skip, evidence_ref: null}   # mode pre: no promotion

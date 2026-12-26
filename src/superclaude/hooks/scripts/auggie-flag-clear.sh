@@ -18,6 +18,10 @@ TOOL_NAME=$(printf '%s' "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null || tr
 # Sentinel guard: never operate on the "unknown" bucket (collision risk per Wh-1/Wh-6).
 [ "$SESSION_ID" = "unknown" ] && exit 0
 [ -z "$SESSION_ID" ] && exit 0
+# An unsafe id (a character outside [A-Za-z0-9._-]) never names a state file.
+case "$SESSION_ID" in
+    *[!A-Za-z0-9._-]*) exit 0 ;;
+esac
 
 case "$TOOL_NAME" in
     mcp__auggie__*|mcp__auggie-mcp__*|mcp__airis-mcp-gateway__auggie_*|mcp__litellm__augment_code-*)

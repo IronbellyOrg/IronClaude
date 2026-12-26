@@ -1,0 +1,25 @@
+contract_version: "1.0"
+status: partial   # agreement 0.95 routes as PASS, but the adversarial step was blocked by fault-probe findings; all are fixed in the merge except two owner decisions
+seed_brief_path: ".dev/brainstorms/20261225-141602-exp-subtract-first/seed-brief.md"
+merged_output_path: ".dev/brainstorms/20261225-141602-exp-subtract-first/merged-requirements.md"
+convergence_score: 0.95
+adversarial_artifacts_dir: ".dev/brainstorms/20261225-141602-exp-subtract-first/adversarial/adversarial/"
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "D-PASS: the pass rule (acceptance line allowance; size counted over both-accepted pairs) needs the owner before the freeze"
+  - "D-MODELS: which model id holds each of the six seats, and whether the repair fixer is the executor's seat"
+
+telemetry:
+  token_usage:
+    wave_3: "about 2.1 million subagent tokens over 13 agents (3 drafts, 3 statements, 3 rebuttals, fault probe, 2 scorers, merge), measured from task notifications; the pre-flight estimate was about 0.5 million"
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"

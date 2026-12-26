@@ -1,0 +1,28 @@
+6c6
+< slug: TASK-WF-remediationSourc-20261225-145836
+---
+> slug: TASK-WF-remediationSourc-20261225-150430
+82c82
+< Add a second pair of dictionaries for the name `orca-ide` and parametrised tests over them, built by swapping the program word of the existing `BLOCKED` rows (every row whose command word is the literal `orca`, bare or at the end of a path; the rows whose command word is a `$` substitution or variable are not swapped). The draft `.dev/issues/1853/task1-1816-tests.patch` may be read for its `BLOCKED_IDE` and `ALLOWED_IDE` lists; its rewrite of `BLOCK_MESSAGE` is dropped.
+---
+> Add a second pair of dictionaries for the name `orca-ide` and parametrised tests over them, built by swapping the program word of the existing `BLOCKED` rows (every row whose command word is the literal `orca`, bare or at the end of a path; the rows whose command word is a `$` substitution or variable are not swapped). (M3) Each swapped row is run in both forms, bare `orca-ide` and `/opt/Orca/resources/bin/orca-ide`, under distinct dictionary keys. The draft `.dev/issues/1853/task1-1816-tests.patch` may be read for its `BLOCKED_IDE` and `ALLOWED_IDE` lists; its rewrite of `BLOCK_MESSAGE` is dropped.
+94c94
+< - `BLOCK_MESSAGE` and every existing row and test of the file are unchanged; the new blocked rows assert exit code 2, empty output and exactly `BLOCK_MESSAGE` on the error stream.
+---
+> - `BLOCK_MESSAGE` and every existing row and test of the file are unchanged; the new blocked rows assert exit code 2, empty output and exactly `BLOCK_MESSAGE` on the error stream. Every swapped `BLOCKED` row is present in both the bare and the path form (M3).
+162c162
+< Depends on: Task 4
+---
+> Depends on: Task 4, Task 5
+170c170
+< - `uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py` passes; output saved as `./artifacts/t6-four-files.log`. This is the four-file run the issue asks for; the before-fix failures are the three fail-first logs of Tasks 1 to 3.
+---
+> - `uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py` passes; output saved as `./artifacts/t6-four-files.log`. This is the four-file run the issue asks for; the before-fix failures are the three fail-first logs of Tasks 1 to 3. The worktree guard tests in this run need Task 5 (M4).
+184c184
+< - `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` line 230. In the same file the two rows that record the defect (near lines 1696 and 2044) are updated to say that `orca-ide` is now seen by both guards (issue 1853) and that `orca-dev` and `orca.cmd` are still not seen. Dated probe tables and the older row at line 208 are history and stay.
+---
+> - `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` line 230. In the same file the two rows that record the defect (near lines 1696 and 2044), and the current-state statements near lines 84, 1494 (heading and statement), 1698, 2021 and 2033 (M5), are updated to say that `orca-ide` is now seen by both guards (issue 1853) and that `orca-dev` and `orca.cmd` are still not seen. Dated probe tables and results and the older row at line 208 are history and stay.
+196c196
+< - The four documents state version 7 and what it adds; the two defect rows name `orca-ide` as seen and `orca-dev` and `orca.cmd` as still unseen; no sentence about the pre-push hook changed.
+---
+> - The four documents state version 7 and what it adds; the two defect rows and the statements listed with them (M5) name `orca-ide` as seen and `orca-dev` and `orca.cmd` as still unseen; no sentence about the pre-push hook changed.

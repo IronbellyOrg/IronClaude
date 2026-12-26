@@ -1,0 +1,14 @@
+7ab9ab6c4c813646c99ff8e655b9e9ff977ab1b3 7b716a05920f7ad9ad4f6229a1d8f257ba217753
+In the reviewer's lines, W is /home/coder/workspaces/worktrees/IronClaude/issue-1765 and P is W/.dev/tasks/to-do/TASK-WF-issue1765Part05S-20261226-042249/artifacts.
+T7.AC1 met. The pull request notes hold all five parts: `P/pr-notes.md:5`, `:14`, `:33`, `:43`, `:72`. The changed tests are named with reasons at `P/pr-notes.md:20-31`.
+T7.AC2 met. `make ci-check` passed (`P/t7-ci-check.md:2`, `:12`, `:14`), and the raw log's sha256 matches. `P/pr-notes.md:87` says no new test id is collected by two lanes and no keep row is added.
+T7.AC3 met. The long-records file exists, and its line counts and sha256 values match both listed files (`P/raw-records.md:9-10`). Nothing is staged.
+F1.1 resolved
+F1.2 resolved
+F1.3 resolved
+
+F2.1 sev=blocking trigger=B2 ac=T7.AC1 at=P/pr-notes.md:16 anchor=W/tests/swarm/test_done_sentinel.py:306 chk=n,y,n,n family=false-statement fix=Start the sentence with "Except the last two rows, each of these" first=A1 origin=late: The notes say "Each of these pinned exit 0 for a run that did not succeed, or used a fake dispatch that returned no worker". This is false for the last two table rows. The failed-transport test asserted exit 1 (`W/tests/swarm/test_done_sentinel.py:306`). The two battle-resume tests accepted 0 or 1, and their fake dispatch returns a worker (`W/tests/swarm/test_battle_resume_20261120.py:174`). Each row's own reason is correct.
+F2.2 sev=note trigger=none ac=scope at=P/pr-notes.md:70 anchor=W/.dev/issues/1765/worker-spec/handoff/15-workflow-part05.md:26 chk=n,n,n,n family=unverified-approval fix=Cite the coordinator's reply, or say the handoff note asked for this first=A1 origin=late: "which the coordinator accepted on 2026-12-26" is unverified. I found no record of an acceptance in `progress.md`, the handoff folder or the plan folder. The only record I found is that handoff note ("use ... and say so in the report").
+
+Read-back by the parent: F2.1, `tests/swarm/test_done_sentinel.py` line 306 reads `assert result.exit_code == 1, result.output`, and that assertion is not changed by this work; `tests/swarm/test_battle_resume_20261120.py` line 174 returns one worker. So the first sentence of pr-notes.md line 16 is false for the last two rows of the table: confirmed. The sentence is in the tree of review r1-1 and was not flagged there, so its origin is late; a late blocker still blocks. By the criterion rule the confirmed finding is attached to T7.AC1, so the verdict of this review is not compliant, whatever mark the reviewer gave. The three families of the first fix are all resolved, so one repair is allowed.
+F2.1 resolved (re-review r2-2 after the repair, tree c7270895e30ebe8235bb94f5d806af82f31c3098; all three criteria met; new findings F2.3, F2.4 and F2.5 are notes, all four answers no, recorded in notes.md)

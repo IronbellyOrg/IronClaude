@@ -1,0 +1,26 @@
+[Screen Reader Mode: on via flag]
+7[r8[?25h[?2004h[?2031h[?1004h]0;Claude Code]0;✳ Claude Code[>0q[?u]7501;?[cClaude Code v2.1.358
+Opus 5.6 · API Usage Billing
+/tmp/api-retry-hang-slow-z3ryafcn/work
+Auto mode is now Claude Code's default permission mode.
+Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and prompt
+ injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.
+https://code.claude.com/docs/en/permission-modes
+auto mode on (shift+tab to cycle)
+effort: medium · /effort
+$[2G(B[?2004h[2G  Reply with the single word OK.[34G]133;A;redraw=0[2K[1A[2K[1A[2K[Gyou: Reply with the single word OK.
+Perambulating…
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+effort: medium · /effort
+$[2G]0;◐ Claude Code[2K[1A[2K[G$[2G[2K[1A[2K[1A[2K[Gclaude: .
+Perambulating…
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[3A[10G.[2G[3B[3A[11G.[2G[3B[3A[12G.[2G[3B[3A[13G.[2G[3B[3A[14G.[2G[3B[3A[15G.[2G[3B[3A[16G.[2G[3B[3A[17G.[2G[3B[3A[18G.[2G[3B[3A[19G.[2G[3B[3A[20G.[2G[3B[3A[21G.[2G[3B[3A[22G.[2G[3B[3A[23G.[2G[3B[3A[24G.[2G[3B[3A[25G.[2G[3B[3A[26G.[2G[3B[3A[27G.[2G[3B[3A[28G.[2G[3B[3A[29G.[2G[3B[3A[30G.[2G[3B[3A[31G.[2G[3B[3A[32G.[2G[3B[3A[33G.[2G[3B[3A[34G.[2G[3B[3A[35G.[2G[3B[3A[36G.[2G[3B[3A[37G.[2G[3B[3A[38G.[2G[3B[3A[39G.[2G[3B[3A[40G.[2G[3B[3A[41G.[2G[3B[3A[42G.[2G[3B[3A[43G.[2G[3B[3A[44G.[2G[3B[3A[45G.[2G[3B[3A[46G.[2G[3B[3A[47G.[2G[3B[3A[48G.[2G[3B[3A[49G.[2G[3B[3A[50G.[2G[3B[3A[51G.[2G[3B[3A[52G.[2G[3B[3A[53G.[2G[3B[3A[54G.[2G[3B[3A[55G.[2G[3B[3A[56G.[2G[3B[3A[57G.[2G[3B[3A[58G.[2G[3B[3A[59G.[2G[3B[3A[60G.[2G[3B[3A[61G.[2G[3B[3A[62G.[2G[3B[3A[63G.[2G[3B[3A[64G.[2G[3B[3A[65G.[2G[3B[3A[66G.[2G[3B[3A[67G.[2G[3B[3A[68G.[2G[3B[3A[69G.[2G[3B[3A[70G.[2G[3B[3A[71G.[2G[3B[3A[72G.[2G[3B[3A[73G.[2G[3B[3A[74G.[2G[3B[3A[75G.[2G[3B[3A[76G.[2G[3B[3A[77G.[2G[3B[3A[78G.[2G[3B[3A[79G.[2G[3B[3A[80G.[2G[3B[3A[81G.[2G[3B[3A[82G.[2G[3B[3A[83G.[2G[3B[3A[84G.[2G[3B[3A[85G.[2G[3B[3A[86G.[2G[3B[3A[87G.[2G[3B[3A[88G.[2G[3B[3A[89G.[2G[3B[3A[90G.[2G[3B[3A[91G.[2G[3B[3A[92G.[2G[3B[3A[93G.[2G[3B[3A[94G.[2G[3B[3A[95G.[2G[3B[3A[96G.[2G[3B[3A[97G.[2G[3B[3A[98G.[2G[3B[3A[99G.[2G[3B[3A[100G.[2G[3B[3A[101G.[2G[3B[3A[102G.[2G[3B[3A[103G.[2G[3B[3A[104G.[2G[3B[3A[105G.[2G[3B[3A[106G.[2G[3B[3A[107G.[2G[3B[3A[108G.[2G[3B[3A[109G.[2G[3B[3A[110G.[2G[3B[3A[111G.[2G[3B[3A[112G.[2G[3B[3A[113G.[2G[3B[3A[114G.[2G[3B[3A[115G.[2G[3B[3A[116G.[2G[3B[3A[117G.[2G[3B[3A[118G.[2G[3B[3A[119G.[2G[3B[3A[120G.[2G[3B[2K[1A[2K[1A[2K[1A[2K[Gclaude:
+.................................................................................................................
+Perambulating…
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[3A[114G.[2G[3B[3A[115G.[2G[3B[3A[116G.[2G[3B[3A[117G.[2G[3B[3A[118G.[2G[3B[3A[119G.[2G[3B]133;C]133;D[2K[1A[2K[1A[2K[1A[2K[1A[2K[Gclaude: ................................................................................................................
+........OK
+Cooked for 20m 0s · done 6:01 AM
+auto mode on (shift+tab to cycle)
+$[2G]0;✳ Claude Code

@@ -1,0 +1,75 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q -rA tests/swarm/test_resume_context.py::test_resumed_run_keeps_saved_merge_mode_recipe_and_status_rule tests/swarm/test_resume_context.py::test_resumed_run_below_the_saved_floor_is_failed tests/swarm/test_resume_context.py::test_resume_mode_restores_the_saved_settings tests/swarm/test_resume_context.py::test_resume_mode_of_an_old_record_uses_the_old_values tests/swarm/test_resume_context.py::test_resume_mode_with_an_empty_saved_recipe_uses_the_lens_snapshot tests/swarm/test_resume_context.py::test_ordinary_resume_ignores_a_changed_live_lens tests/swarm/test_resume_context.py::test_force_relens_changes_only_the_lens_derived_values tests/swarm/test_resume_context.py::test_resume_gives_back_every_setting_of_the_job_file tests/swarm/test_resume_context.py::test_no_key_value_reaches_the_record_or_the_result
+FFF...FF.                                                                [100%]
+=================================== FAILURES ===================================
+________ test_resumed_run_keeps_saved_merge_mode_recipe_and_status_rule ________
+tests/swarm/test_resume_context.py:1307: in test_resumed_run_keeps_saved_merge_mode_recipe_and_status_rule
+    assert (
+E   AssertionError: assert ('normalize+m...re-review-v1') == ('normalize',...'passthrough')
+E     
+E     At index 0 diff: 'normalize+merge' != 'normalize'
+E     Use -v to get more diff
+_______________ test_resumed_run_below_the_saved_floor_is_failed _______________
+tests/swarm/test_resume_context.py:1335: in test_resumed_run_below_the_saved_floor_is_failed
+    assert resumed["status"] == "failed"
+E   AssertionError: assert 'partial' == 'failed'
+E     
+E     - failed
+E     + partial
+_________________ test_resume_mode_restores_the_saved_settings _________________
+tests/swarm/test_resume_context.py:1342: in test_resume_mode_restores_the_saved_settings
+    assert _restored_settings(job) == _NON_DEFAULT_RESTORED
+E   AssertionError: assert {'amalgamatio...hold': 2, ...} == {'amalgamatio...hold': 3, ...}
+E     
+E     Differing items:
+E     {'salvage': True} != {'salvage': False}
+E     {'recipe': 'bare-review-v1'} != {'recipe': 'passthrough'}
+E     {'api_key_env': 'T2ProxyKey'} != {'api_key_env': 'MyKey'}
+E     {'amalgamation_mode': 'normalize+merge'} != {'amalgamation_mode': 'normalize'}
+E     {'partial_threshold': 2} != {'partial_threshold': 3}...
+E     
+E     ...Full output truncated, use '-vv' to show
+____________ test_force_relens_changes_only_the_lens_derived_values ____________
+tests/swarm/test_resume_context.py:1428: in test_force_relens_changes_only_the_lens_derived_values
+    assert _restored_settings(relensed) == dict(
+E   AssertionError: assert {'amalgamatio...hold': 2, ...} == {'amalgamatio...hold': 3, ...}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'salvage': True} != {'salvage': False}
+E     {'api_key_env': 'T2ProxyKey'} != {'api_key_env': 'MyKey'}
+E     {'amalgamation_mode': 'normalize+merge'} != {'amalgamation_mode': 'normalize'}
+E     {'partial_threshold': 2} != {'partial_threshold': 3}...
+E     
+E     ...Full output truncated, use '-vv' to show
+_____________ test_resume_gives_back_every_setting_of_the_job_file _____________
+tests/swarm/test_resume_context.py:1564: in test_resume_gives_back_every_setting_of_the_job_file
+    assert _differing(accepted, resumed) == set(_NOT_RESTORED)
+E   AssertionError: assert {'amalgamatio...version', ...} == {'created', '...sidecar', ...}
+E     
+E     Extra items in the left set:
+E     'normalization.on_parse_error.salvage'
+E     'amalgamation_mode'
+E     'normalization.schema_version'
+E     'transport.api_key_env'
+E     'transport.base_url_env'...
+E     
+E     ...Full output truncated, use '-vv' to show
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/swarm/test_resume_context.py::test_resume_mode_of_an_old_record_uses_the_old_values
+PASSED tests/swarm/test_resume_context.py::test_resume_mode_with_an_empty_saved_recipe_uses_the_lens_snapshot
+PASSED tests/swarm/test_resume_context.py::test_ordinary_resume_ignores_a_changed_live_lens
+PASSED tests/swarm/test_resume_context.py::test_no_key_value_reaches_the_record_or_the_result
+FAILED tests/swarm/test_resume_context.py::test_resumed_run_keeps_saved_merge_mode_recipe_and_status_rule
+FAILED tests/swarm/test_resume_context.py::test_resumed_run_below_the_saved_floor_is_failed
+FAILED tests/swarm/test_resume_context.py::test_resume_mode_restores_the_saved_settings
+FAILED tests/swarm/test_resume_context.py::test_force_relens_changes_only_the_lens_derived_values
+FAILED tests/swarm/test_resume_context.py::test_resume_gives_back_every_setting_of_the_job_file
+5 failed, 4 passed, 1 warning in 1.28s
+rc=1

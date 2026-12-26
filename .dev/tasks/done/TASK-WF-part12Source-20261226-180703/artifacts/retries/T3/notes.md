@@ -1,0 +1,2 @@
+dad3572f0d7d0df68a7fba42a07197ee19940e98
+A3 r3-1 F3.1 note CHANGELOG.md:19 ac=T3.AC1 n,n,n,n first=A3 origin=new The general sentence says anything unrecognised is shown as three stars, but the path and query of another address are dropped rather than starred (src/superclaude/cli/install_mcp.py:755-759). The same bullet says only the scheme, host and port stay, so read as a whole it is not false, and nothing more is exposed than it says.

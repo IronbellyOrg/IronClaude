@@ -1,0 +1,24 @@
+{
+  "schema": "handoff-roles/1",
+  "version": "1.0.0",
+  "tiers_version": "1.6.0",
+  "gateway_prefix": "claude-gw-",
+  "budget": {"wall_s": 1800, "a_read": 120, "a_write": 180, "a_review": 240, "a_revise": 120, "a_retry": 120, "a_local": 140},
+  "models": {
+    "claude-haiku-5-5": {"from_tiers": ["tier4"], "class": "haiku", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31h", "date": "2026-12-25"}},
+    "muse-ember-1.1": {"from_tiers": ["tier4"], "class": "muse", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31", "date": "2026-12-23"}},
+    "muse-wonder-1.0": {"from_tiers": ["tier2", "tier2b"], "class": "muse", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31", "date": "2026-12-23"}},
+    "muse-spark-1.3": {"from_tiers": ["tier2"], "class": "muse", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31", "date": "2026-12-23"}},
+    "gpt-6-luna": {"from_tiers": ["tier4"], "class": "gpt", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31", "date": "2026-12-23"}},
+    "gpt-6.1-sol": {"from_tiers": ["tier2"], "class": "gpt", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31", "date": "2026-12-23"}},
+    "gpt-6.1-terra": {"from_tiers": ["tier2b"], "class": "gpt", "route_proof": {"passed": false, "calls": 0, "probe_id": null, "date": null}},
+    "grok-4.7": {"from_tiers": ["tier2", "tier4"], "class": "grok", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31", "date": "2026-12-23"}},
+    "qwen4-max": {"from_tiers": ["tier2", "tier2b", "tier3"], "class": "qwen", "route_proof": {"passed": true, "calls": 3, "probe_id": "t31q", "date": "2026-12-24"}}
+  },
+  "seats": {
+    "summarizer": ["claude-haiku-5-5", "muse-ember-1.1", "muse-wonder-1.0", "gpt-6-luna"],
+    "assembler": ["gpt-6.1-sol", "muse-wonder-1.0", "grok-4.7", "muse-spark-1.3"],
+    "reviewer_ra": ["muse-wonder-1.0", "muse-spark-1.3"],
+    "reviewer_rb": ["claude-haiku-5-5", "muse-ember-1.1"]
+  }
+}

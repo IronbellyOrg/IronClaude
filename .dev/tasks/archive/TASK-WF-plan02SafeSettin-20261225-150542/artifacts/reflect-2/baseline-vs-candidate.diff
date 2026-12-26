@@ -1,0 +1,20 @@
+6c6
+< slug: TASK-WF-plan02SafeSettin-20261225-140426
+---
+> slug: TASK-WF-plan02SafeSettin-20261225-150542
+76c76
+< In `src/superclaude/cli/install_hooks.py`, delete `_backup_path` (`:535-538`) and put in its place one private function, whose name does not contain `_backup_path`, that makes a private copy of a settings file at a given backup path: it creates the backup with `touch(mode=0o600, exist_ok=False)`, then runs `shutil.copy2`, and when the copy raises anything it deletes the file it created (and only that file) and raises the error again. It deletes nothing when the `touch` itself fails, so a name that is already taken, also by a dangling link, is left as it is.
+---
+> In `src/superclaude/cli/install_hooks.py`, delete `_backup_path` (`:535-538`) and put in its place one private function, whose name does not contain `_backup_path` (nor does any other new name in `src/` or `tests/`; B1), that makes a private copy of a settings file at a given backup path: it creates the backup with `touch(mode=0o600, exist_ok=False)`, then runs `shutil.copy2`, and when the copy raises anything it deletes the file it created (and only that file) and raises the error again. It deletes nothing when the `touch` itself fails, so a name that is already taken, also by a dangling link, is left as it is.
+88c88
+< - `grep -rn "_backup_path" src/ tests/` prints nothing.
+---
+> - `grep -rnI "_backup_path" src/ tests/` prints nothing. This is the source's check 3 with `-I` added, which skips compiled files: the source's command also reports stale compiled files under `__pycache__` (B1).
+165c165
+< Then run the source's acceptance checks.
+---
+> Then run the source's acceptance checks as restated in the acceptance criteria below (B1).
+169c169
+< - `grep -rn "_backup_path" src/ tests/` prints nothing (acceptance check 3).
+---
+> - `grep -rnI "_backup_path" src/ tests/` prints nothing (acceptance check 3, with `-I` as in Task 2; B1).

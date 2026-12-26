@@ -133,7 +133,7 @@ def test_a_call_gets_exactly_the_documented_arguments_and_environment(env):
     assert (
         call.env["CLAUDE_CODE_PLUGIN_DIRS"] == ""
     )  # no inline plugin of the parent loads
-    assert call.env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:41101"
+    assert call.env["ANTHROPIC_BASE_URL"] == f"http://127.0.0.1:{fk.port_for(1)}"
     for name in runner_env.MODEL_ENV:
         assert call.env[name] == "model-a"
     home = Path(call.env["HOME"])

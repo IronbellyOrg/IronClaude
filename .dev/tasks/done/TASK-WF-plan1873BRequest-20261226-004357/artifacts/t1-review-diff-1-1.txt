@@ -1,0 +1,176 @@
+start tree: 69555077fb2442fe016787c6c8dff87183781888
+reviewed tree: bce3313dccf907c0427f6bc6d94597ff75205c22
+
+ .../exp-find-then-disprove/ftd/formats.py          | 18 ++++++++--
+ .../tests/test_formats_case_list.py                | 40 ++++++++++++++++++++++
+ .../tests/test_formats_labels_checks.py            |  5 +++
+ .../tests/test_formats_rows.py                     | 10 ++++++
+ 4 files changed, 70 insertions(+), 3 deletions(-)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+index a5de8283e..80a18c4d3 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+@@ -34,7 +34,7 @@ def _int(value, where):
+ 
+ 
+ def _text(value, where):
+-    if not isinstance(value, str) or not value:
++    if not isinstance(value, str) or not value.strip():  # white space alone is no text
+         _fail(where, "must be a non-empty text")
+ 
+ 
+@@ -157,7 +157,6 @@ _DEFECT = _Obj(
+         "places": _ListOf(_PLACE, non_empty=True),  # line numbers in the new file
+     }
+ )
+-_HEADER = _record({"record": _one_of("header"), "seed": _int})
+ _CASE = _record(
+     {
+         "id": _any,
+@@ -179,6 +178,11 @@ _CASE = _record(
+     optional=("note", "defect"),
+     rule=_case_rule,
+ )
++# A header may not carry a case field: a case written into line 1 would skip every case rule.
++_HEADER = _record(
++    {"record": _one_of("header"), "seed": _int},
++    forbidden=tuple(key for key in _CASE.fields if key != "format"),
++)
+ 
+ # Finding, long form, and the short form kept in a repeat row. In both, `file` and
+ # `line` are null when the reply gave no usable place; a line number is never guessed.
+@@ -323,6 +327,14 @@ def validate(format, record, index=0):
+     return schema.order(record)
+ 
+ 
++def _no_doubled_key(pairs):
++    """Build one JSON object; a key written twice would make the line and the record disagree."""
++    record = dict(pairs)
++    if len(record) != len(pairs):  # the message never names the key: it can be any text
++        raise FormatError("a key is written twice in one object")
++    return record
++
++
+ def read_records_raw(path, format):
+     """Return, per record of the file, the validated record and the exact text of its line."""
+     _known(format)
+@@ -336,7 +348,7 @@ def read_records_raw(path, format):
+     pairs = []
+     for number, line in enumerate(lines, 1):
+         try:
+-            record = json.loads(line)
++            record = json.loads(line, object_pairs_hook=_no_doubled_key)
+             validate(format, record, number - 1)
+         except ValueError as error:  # FormatError and a JSON error are both ValueError
+             raise FormatError(f"{path}: line {number}: {error}") from None
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
+index d17c5036b..ad92c980d 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
+@@ -83,6 +83,10 @@ REFUSED_CASES = {
+     "kind outside its values": (clean, ("kind",), "other"),
+     "use outside its values": (clean, ("use",), "training"),
+     "integer field holding true": (clean, ("changed_lines",), True),
++    "text in changed_lines": (clean, ("changed_lines",), "40"),
++    "text in criteria_removed": (clean, ("criteria_removed",), "0"),
++    "text in constraints_removed": (clean, ("constraints_removed",), "1"),
++    "wrong_result of spaces only": (planted, ("defect", "wrong_result"), " \t "),
+ }
+ 
+ 
+@@ -98,6 +102,42 @@ def test_header_seed_must_be_an_integer(tmp_path):
+     refused_by_writer_and_reader(tmp_path, FMT, [bad, clean()], line=1)
+ 
+ 
++def test_header_that_carries_a_case_field_is_refused(tmp_path):
++    # a case written into line 1 would be skipped by every case rule
++    refused_by_writer_and_reader(tmp_path, FMT, [{**HEADER, "id": "c01"}, clean()], line=1)
++
++
++def test_header_keeps_an_unknown_key_that_is_no_case_field(tmp_path):
++    path = tmp_path / "1.jsonl"
++    formats.write_records(path, FMT, [{**HEADER, "zz_made": "by hand"}, clean()])
++    assert formats.read_records(path, FMT)[0]["zz_made"] == "by hand"
++
++
++def test_blank_line_between_two_records_is_refused_with_its_line_number(tmp_path):
++    path = tmp_path / "r.jsonl"
++    path.write_text(json.dumps(HEADER) + "\n\n" + json.dumps(clean()) + "\n", encoding="utf-8")
++    with pytest.raises(formats.FormatError, match="line 2:"):
++        formats.read_records(path, FMT)
++
++
++DOUBLED_KEYS = {
++    "top level": lambda line: line[:-1] + ', "task": "T9"}',
++    "inside ruling": lambda line: line.replace('"ruling": {', '"ruling": {"date": "x", '),
++    "a key that is no field": lambda line: line[:-1] + ', "zz_odd": 1, "zz_odd": 2}',
++}
++
++
++@pytest.mark.parametrize("name", sorted(DOUBLED_KEYS))
++def test_key_written_twice_in_one_line_is_refused_with_its_line_number(tmp_path, name):
++    line = DOUBLED_KEYS[name](json.dumps(clean()))
++    assert line != json.dumps(clean())
++    path = tmp_path / "r.jsonl"
++    path.write_text(json.dumps(HEADER) + "\n" + line + "\n", encoding="utf-8")
++    with pytest.raises(formats.FormatError, match="line 2:") as caught:
++        formats.read_records(path, FMT)
++    assert "zz_odd" not in str(caught.value)  # the message never names the key
++
++
+ def test_first_record_must_be_the_header(tmp_path):
+     refused_by_writer_and_reader(tmp_path, FMT, [clean(), HEADER], line=1)
+ 
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
+index 675d3b05d..1747b15b2 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
+@@ -32,6 +32,10 @@ REFUSED = {
+     "label: repeat outside its values": (label, ("repeat",), 4),
+     "label: true in repeat": (label, ("repeat",), True),
+     "label: empty finding text": (label, ("finding",), ""),
++    "label: empty study text": (label, ("study",), ""),
++    "label: empty root_hash text": (label, ("root_hash",), ""),
++    "label: empty case text": (label, ("case",), ""),
++    "label: study of spaces only": (label, ("study",), "   "),
+     "label: no reader key": (label, ("reader",), DROP),
+     "check: unknown version string": (check, ("format",), "ftd-check/2"),
+     "check: moment outside its values": (check, ("moment",), "later"),
+@@ -39,6 +43,7 @@ REFUSED = {
+     "check: failed without the file key": (failed_check, ("first_differing_file",), DROP),
+     "check: passed with a file named": (check, ("first_differing_file",), "SPEC.md"),
+     "check: passed as a string": (check, ("passed",), "true"),
++    "check: failed with a file name of spaces only": (failed_check, ("first_differing_file",), "  "),
+ }
+ 
+ 
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+index 57e5c2acd..91b164941 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+@@ -106,6 +106,8 @@ ACCEPTED = {
+     "failed row with nulls": (failed_row, None, None),
+     "row: outcome does not block": (row, ("outcome",), "does not block"),
+     "row: no call could be started": (row, ("calls",), []),
++    "failed row: no call could be started": (failed_row, ("calls",), []),
++    "row: no finding": (row, ("findings",), []),
+     "row: two calls without a reply id": (row_without_reply_ids, None, None),
+     "row: known count of invalid attempt tokens": (row, ("invalid_attempt_tokens",), 30),
+     "call: null token counter": (row, (*CALL, "tokens", "input"), None),
+@@ -166,7 +168,15 @@ REFUSED = {
+     "short finding: protected as a string": (row, (*SHORT, "protected"), "true"),
+     "short finding: grade outside its values": (row, (*SHORT, "grade"), "major"),
+     "short finding: outcome outside its values": (row, (*SHORT, "outcome"), "maybe"),
++    "finding: no file key": (finding, ("file",), DROP),
++    "row: no invalid_attempt_tokens key": (row, ("invalid_attempt_tokens",), DROP),
++    "call: requested_model of spaces only": (row, (*CALL, "requested_model"), "  "),
++    # the next two are refused by their own check only: no second rule sees them
++    "arm A row: arm outside its values": (arm_a_row, ("arm",), "C"),
++    "failed row: state outside its values": (failed_row, ("status", "state"), "broken"),
+ }
++for key in ("file", "line", "outcome"):  # a key that may hold null must still be there
++    REFUSED[f"short finding: no {key} key"] = (row, (*SHORT, key), DROP)
+ for key in ("step", "ask", "attempt", "timed_out", "requested_model", "served_model", "seconds", "reply_id"):
+     REFUSED[f"call: no {key} key"] = (row, (*CALL, key), DROP)
+ for path in FLAGS:  # a failed repeat stores null, a valid one a real true or false

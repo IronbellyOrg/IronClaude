@@ -1,0 +1,31 @@
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+11 passed, 1 warning in 1.82s
+coordinator-branch/1: 2
+contains-target: 2
+fast-forward-possible: 1
+diverged: 3
+wrong-branch: 2
+fetch-failed: 2
+not-a-checkout: 2
+updated: 6
+already-contains-target: 1
+engine-busy: 1
+ledger-busy: 1
+git-refused: 2
+start-check-unavailable: 2
+merge-interrupted: 3
+local-deletion: 3
+--state-home: 2
+--ledger: 1
+--engine-root: 5
+--python: 3
+Limits: 1
+Not switched on: 1
+Held for the owner: 2
+104:| 6 | `branch-update` only: the checkout needs a person.
+      1 docs/developer-guide/README.md
+      1 docs/developer-guide/documentation-index.md
+      3 docs/testing/v6.4.1/post-release-report.md
+      2 docs/user-guide/cli-groups.md
+      1 tests/cli/test_coordinator_standing_interface_doc.py

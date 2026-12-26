@@ -16,7 +16,9 @@ gh api --method POST repos/<owner/repo>/pulls/<N>/comments/<COMMENT_ID>/replies 
   the original Augment or Codex inline finding comment id (the thread root's `databaseId`) captured
   during polling. The wrapper identifies the thread by that root id (and optional `--thread-id`),
   never by author, so a Codex root works exactly like an Augment root.
-- The reply summarizes **fix + commit SHA + passing validation commands**.
+- The reply summarizes **fix + commit SHA + passing validation commands**. When the cycle's
+  `validation_completed` record has `no_applicable_command: true`, the reply says "No check command
+  applies to the changed paths; no tests ran." instead of listing passing validation.
 - **`applied_edits` citation rule (T-603, INV-009):** the reply MUST cite the `applied_edits` status.
   An `applied_edits == 0` / ungroundable cycle MUST say **"no code change applied"** and MUST NEVER
   say "resolved". Only a cycle that actually applied a grounded edit may describe the thread as fixed.
@@ -80,7 +82,8 @@ gh api graphql -f query='
 ## 4. Ordering, idempotency, and the single summary thread
 
 - **Reply FIRST, then resolve** (T-601 → T-602): the reply summarizes the fix + SHA + passing
-  validation, then the thread is resolved.
+  validation (or the no-check sentence of section 1 when no check command applied), then the thread
+  is resolved.
 - **Idempotency:** skip a thread already showing `isResolved: true` (the `resolved_thread_ids` set,
   §11.4) — append an `idempotency_skip` run-log event rather than re-mutating. Reply idempotency is
   the thread-scoped `reply_key` (no duplicate annotations, NFR-1).
@@ -97,7 +100,8 @@ or GraphQL resolution. Instead, it posts **exactly one** PR conversation follow-
 surface summarizing:
 
 - applied edits count and the pushed commit SHA or branch;
-- validation gates run and their pass/fail state;
+- validation gates run and their pass/fail state, or, when `no_applicable_command` is true, the
+  sentence "No check command applies to the changed paths; no tests ran.";
 - residual findings or terminal state;
 - the posted fallback `/sc:auggie-review` output URL/comment id when available.
 

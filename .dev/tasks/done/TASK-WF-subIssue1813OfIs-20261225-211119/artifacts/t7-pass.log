@@ -1,0 +1,63 @@
+sha256 of the test file and of the two code files at the time of this run:
+0b90d2f0fa84a914f1d1fa5c0dd850d85cd4599b28f844de5142d66cf537234e  tests/swarm/test_inv007_empty_pool.py
+746ffe4a1e51f036165856936e0d1e7a778e2723fde81984360beacf25b46dae  src/superclaude/cli/swarm/commands.py
+3279eadde52aed5efc3bf99ddced79eea49d064e6ba324bc882a7dee71b235ea  src/superclaude/cli/swarm/preflight.py
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -v -k test_run_with_an_empty_model_list tests/swarm/test_inv007_empty_pool.py
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 21 items / 15 deselected / 6 selected
+
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_ends_with_a_failed_result PASSED [ 16%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[True] PASSED [ 33%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_retires_an_older_completion_file[False] PASSED [ 50%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_names_no_file_of_an_older_job PASSED [ 66%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal[False] PASSED [ 83%]
+tests/swarm/test_inv007_empty_pool.py::test_run_with_an_empty_model_list_and_a_bad_recipe_stays_a_refusal[True] PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 6 passed, 15 deselected, 1 warning in 2.32s ==================
+rc=0
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -v tests/swarm/test_commands_run.py::test_completion_not_fabricated_without_terminal_reduction
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 4 items
+
+tests/swarm/test_commands_run.py::test_completion_not_fabricated_without_terminal_reduction[no-output] PASSED [ 25%]
+tests/swarm/test_commands_run.py::test_completion_not_fabricated_without_terminal_reduction[no-recipe] PASSED [ 50%]
+tests/swarm/test_commands_run.py::test_completion_not_fabricated_without_terminal_reduction[preflight] PASSED [ 75%]
+tests/swarm/test_commands_run.py::test_completion_not_fabricated_without_terminal_reduction[transport] PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================= 4 passed, 1 warning in 2.28s =========================
+rc=0
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm/test_inv007_empty_pool.py tests/swarm/test_inv_suite.py tests/swarm/test_e2e_user_guide.py tests/swarm/test_commands_run.py tests/swarm/test_preflight.py tests/swarm/test_imm6_atomic_write.py tests/swarm/test_output_confinement.py
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+........................................................................ [ 99%]
+.                                                                        [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+217 passed, 1 warning in 9.19s
+rc=0

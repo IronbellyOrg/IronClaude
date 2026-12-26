@@ -1,0 +1,34 @@
+29874800507b1832d5c25f3afcd96c1a0b8a2336 tree=5825fe0fe231b02dbd3cecfbdf8c1059fd3a0873 ref=r3-1 (passing review of attempt 3; no blocking finding)
+F3.1 resolved
+F3.2 resolved
+F3.3 resolved
+F3.5 resolved
+F3.6 resolved
+
+Basis for the status lines (live script `/home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/launch-job-identity.sh`, own runs with temporary home folders):
+- F3.1: the "session_id once, no `\u`" check is now plain pattern matching at `src/superclaude/hooks/scripts/launch-job-identity.sh:147`. A 1 MiB recorded-session event packed with near-matches (`session_i` repeated) or with backslashes ended with status 2 in 0.97 and 0.98 seconds. The timed test is at `tests/hooks/test_launch_job_identity_stdin.py:111`.
+- F3.2: the flags check at `launch-job-identity.sh:120` allows only read or read-write access that waits. Write-only and access mode 3 are refused with status 2 again (`tests/hooks/test_launch_job_identity_stdin.py:69` and `:77`, both pass).
+- F3.3: an unconnected network socket is no longer read by bash (`launch-job-identity.sh:121-128`, test at `test_launch_job_identity_stdin.py:88`). An unconnected and a listening local stream socket, which bash does read, both ended with status 2, the same as the script of commit ccba5a81e.
+- F3.5: a failed read is now told apart from the end of input (`launch-job-identity.sh:82`, `:91-96`) and handed to Python as unreadable input (`:163-165`). The six reset-socket tests at `test_launch_job_identity_stdin.py:159` and `:176` pass, including a whole event for a session without a record.
+- F3.6: bash stops after 64 NUL bytes and Python reads the rest itself (`launch-job-identity.sh:78-81`, `:710-712`). The same-result and timing tests at `test_launch_job_identity_stdin.py:245` and `:256` pass, and a recorded-session event followed by 65 NUL bytes took 0.15 seconds here.
+
+T3.AC1 met: T3.AC1@tests/hooks/test_launch_job_identity.py:1723. My own run of both test files gave 238 passed (214 plus 24). The saved `./artifacts/t3-tests.log` shows 214 passed and is newer than the script. The test file's diff against ccba5a81e equals `./artifacts/t1-diff.patch`, so it has no edit since Task 1.
+T3.AC2 met: T3.AC2@tests/hooks/test_launch_job_identity.py:1723 (session `ordinary`, stand-in not called) and T3.AC2@tests/hooks/test_launch_job_identity.py:1762 (record and broken link, stand-in called). All four cases pass in the saved log and in my run. My own trial through a local stream socket and an ordinary file gave the same.
+T3.AC3 met: T3.AC3@tests/hooks/test_launch_job_identity.py:1771. All 24 cases pass in the saved log and in my run.
+T3.AC4 met: T3.AC4@tests/hooks/test_launch_job_identity.py:1784. It passes in the saved log and in my run.
+T3.AC5 met: T3.AC5@src/superclaude/hooks/scripts/launch-job-identity.sh:174. The 535 lines from the `<<'PY'` line to the closing `PY` line (`:708`) compare byte-equal with commit ccba5a81e, and the file holds `<<'PY'` once.
+T3.AC6 met: T3.AC6@src/superclaude/hooks/hooks.json:160. `hooks.json` has no diff against ccba5a81e, and the launch line and the 5-second limit at `:161` are unchanged.
+
+F3.7 sev=minor trigger=none ac=scope at=src/superclaude/hooks/scripts/launch-job-identity.sh:22 anchor=src/superclaude/hooks/scripts/launch-job-identity.sh:163 chk=n,n,n,n family=comment-wording fix=add to the header sentence "; after a failed read it gets an unreadable input and refuses" first=A3 origin=new: the header summary says the Python code otherwise "gets exactly those bytes", but after a failed read it is given an unreadable input instead (lines 163-165). The summary is incomplete, not wrong about any tested behaviour, and the inline comment at line 164 states the real rule. Wording only.
+
+F3.8 sev=note trigger=none ac=scope at=src/superclaude/hooks/scripts/launch-job-identity.sh:711 anchor="nothing changes from Task 2: the Python start gets the kept bytes" chk=n,n,n,n family=nul-cap-hand-over fix=none needed; name it in the pull request text under the written limits first=A3 origin=new: for input with 64 or more NUL bytes the script starts Python with six extra lines in front of the unchanged Python text and hands the kept bytes over on descriptor 3. That is not literally the Task 2 command. I mark it no breach because the coordinator ordered the slow NUL case fixed, bash builtins cannot forward the unread rest any other way, the Python text in the file is byte-identical, and every comparison I ran gave the same status and output as the old script. The coordinator should know the form of the fix.
+
+F3.9 sev=note trigger=none ac=scope at=src/superclaude/hooks/scripts/launch-job-identity.sh:124 anchor=src/superclaude/hooks/scripts/launch-job-identity.sh:124 chk=n,n,n,n family=fast-path-cost fix=in Task 4, also time the ordinary call with a local stream socket as input and add the cost to the written limits first=A3 origin=new: for socket input the script reads the system's whole list of local sockets and tests each line. With 534 sockets on this machine an ordinary call took about 0.03 seconds through a socket against 0.01 through a pipe. `./artifacts/t3-rebuild-timing.md` times pipe input only, while the script's own comment (line 107-108) says a real hook call arrives on a socket. The cost grows with the number of sockets on the machine, but it would take on the order of 100000 to reach the 5-second limit (my estimate from the one measurement).
+
+What I checked and found no defect in:
+- **Old against new:** 47 made-up inputs through pipe, local stream socket and ordinary file gave the same status and output in the script of ccba5a81e and the rebuilt script. They covered byte order marks, `NaN`, invalid UTF-8, bad escapes, nested or quoted `session_id`, deep nesting, 63, 64 and 65 NUL bytes, files read from an offset and a file opened for appending.
+- **Shell settings:** seven inherited settings (POSIX mode, `nocasematch`, `nounset`, `TMOUT`, an old compatibility level, a UTF-8 locale, `BASH_ENV`) gave the same result in both scripts.
+- **Early-exit conditions:** each condition of the task text is at `launch-job-identity.sh:145-155`. I found no input where `jq` and Python read different session ids once the text holds `session_id` exactly once, no `\u` and no NUL byte.
+- **Fixed parts:** the lines before the read step and the last line are unchanged against ccba5a81e, and no outside program or temporary file appears on the new lines. `ruff check` and `ruff format --check` pass on both test files, and `bash -n` passes.
+
+Not checked: bash versions other than 5.2.37, machines without `/proc`, and what Claude Code does when the hook passes its 5-second limit. One of my trial commands was refused by the session's launch guard because it spelled the launch-store path under a temporary home; I ran that trial through the test harness instead and changed no file in the checkout.

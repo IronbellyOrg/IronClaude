@@ -1380,6 +1380,105 @@ def test_a_marker_in_an_existing_state_home_syncs_only_what_it_made(
     assert synced == [created_marker(other, home).parent]
 
 
+def test_a_failed_folder_sync_is_retried_by_the_next_mark(tmp_path, monkeypatch):
+    ledger = coordinator_ledger(tmp_path)
+    home = tmp_path / "own-home"  # not there yet: the first call makes three folders
+    marker = created_marker(ledger, home)
+    synced = []
+    calls = 0
+
+    def fail_once(folder):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise OSError(5, "folder sync failed")
+        synced.append(folder)
+
+    monkeypatch.setattr(ds, "_fsync_dir", fail_once)
+    with pytest.raises(OSError):
+        mark_created(ledger, home)
+    assert was_created(ledger, home)  # visible although nothing was synced
+    first = marker.read_bytes()
+    mark_created(ledger, home)  # owes every sync of the first call (issue 1641)
+    assert synced == [marker.parent, marker.parent.parent, home, tmp_path]
+    assert marker.read_bytes() == first
+    assert not list(marker.parent.glob("*.unsynced"))
+    mark_created(ledger, home)
+    assert len(synced) == 4  # nothing is owed any more
+
+
+def test_an_unreadable_note_syncs_every_folder_above_the_marker(tmp_path, monkeypatch):
+    ledger = coordinator_ledger(tmp_path)
+    home = tmp_path / "own-home"
+    marker = created_marker(ledger, home)
+    note = marker.with_suffix(".unsynced")
+    synced = []
+
+    def refuse(folder):
+        raise OSError(5, "folder sync failed")
+
+    monkeypatch.setattr(ds, "_fsync_dir", refuse)
+    with pytest.raises(OSError):
+        mark_created(ledger, home)
+    assert note.exists()
+    monkeypatch.setattr(ds, "_fsync_dir", synced.append)
+    read_bytes = Path.read_bytes
+
+    def unreadable(path):
+        if path == note:
+            raise PermissionError(13, "permission denied")
+        return read_bytes(path)
+
+    marker.unlink()
+    monkeypatch.setattr(Path, "read_bytes", unreadable)
+    # the note never becomes readable: the owed syncs must not wait for it
+    mark_created(ledger, home)
+    assert was_created(ledger, home)
+    assert synced == [marker.parent, *marker.parent.parents]
+    assert not note.exists()
+    mark_created(ledger, home)
+    assert len(synced) == len(
+        [marker.parent, *marker.parent.parents]
+    )  # nothing is owed
+
+
+@pytest.mark.parametrize(
+    "junk",
+    [
+        b"\xff not json",
+        b"[" * 100_000,
+        b"[]",
+        b'{"folders": []}',
+        b'{"folders": [7]}',
+        b'{"folders": ["/somewhere/else"]}',
+        b'{"folders": "/"}',
+        b'{"folders": ["/"]}',
+    ],
+    ids=["bytes", "deep", "list", "empty", "number", "outside", "string", "root-only"],
+)
+def test_a_junk_note_never_fails_the_append(tmp_path, monkeypatch, junk):
+    ledger = coordinator_ledger(tmp_path)
+    marker = created_marker(ledger)
+    note = marker.with_suffix(".unsynced")
+    note.parent.mkdir(parents=True)
+    note.write_bytes(junk)
+    synced = []
+    fsync_dir = ds._fsync_dir
+
+    def record(folder):
+        synced.append(folder)
+        fsync_dir(folder)
+
+    monkeypatch.setattr(ds, "_fsync_dir", record)
+    assert append(ledger, marker_event(0), by="engine:asks").status == "appended"
+    assert was_created(ledger) and not note.exists()
+    # junk says nothing about what is owed, so every folder above the marker is synced
+    above = [marker.parent, *marker.parent.parents]
+    assert (
+        synced[: len(above)] == above
+    )  # the append syncs the ledger folder after them
+
+
 def test_an_unreadable_marker_still_counts_as_created(tmp_path):
     ledger = coordinator_ledger(tmp_path)
     home = tmp_path / "own-home"
@@ -1433,6 +1532,39 @@ def test_a_marker_that_cannot_be_written_never_fails_the_append(tmp_path, monkey
         assert not was_created(ledger)
     assert append(ledger, marker_event(1), by="engine:asks").status == "appended"
     assert was_created(ledger)  # the next append writes the marker
+
+
+def test_a_marker_folder_sync_failure_never_fails_the_append_and_the_next_append_retries(
+    tmp_path, monkeypatch
+):
+    ledger = coordinator_ledger(tmp_path)
+    state_home = tmp_path / "state-home"  # the state home of tests/asks/conftest.py
+    fsync_dir = ds._fsync_dir
+    synced = []
+
+    def marker_side_fails(folder):
+        # only the marker's folders fail: the ledger's own folder is really synced
+        if folder == tmp_path or state_home in (folder, *folder.parents):
+            raise OSError(5, "folder sync failed")
+        fsync_dir(folder)
+
+    def record(folder):
+        synced.append(folder)
+        fsync_dir(folder)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ds, "_fsync_dir", marker_side_fails)
+        result = append(ledger, marker_event(0), by="engine:asks")
+        assert result.status == "appended" and result.ok
+        assert len(read_source(ledger).events) == 1
+        assert was_created(ledger)
+    monkeypatch.setattr(ds, "_fsync_dir", record)
+    assert append(ledger, marker_event(1), by="engine:asks").status == "appended"
+    # the retry ran through the append path, up to the parent of the state home
+    assert {created_marker(ledger).parent, tmp_path} <= set(synced)
+    synced.clear()
+    assert append(ledger, marker_event(2), by="engine:asks").status == "appended"
+    assert not [f for f in synced if state_home in (f, *f.parents)]
 
 
 # --- ``asks create-ledger`` (issue 1558) ---------------------------------------------------------

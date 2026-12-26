@@ -1,0 +1,6 @@
+ M docs/eval/runtime.md
+ M docs/eval/validation-commands.md
+ M src/superclaude/cli/eval/commands.py
+ M tests/cli/eval/conftest.py
+ M tests/cli/eval/test_eval_run.py
+ M tests/cli/eval/test_no_pty_exclusion.py

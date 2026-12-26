@@ -1,0 +1,3 @@
+e3e680f2e24a4b0bd75477ad2f4affc19e41fa5b
+A1 r1-1 F1.1 minor src/superclaude/hooks/scripts/freshness-session-start.sh:81 ac=scope chk=n,n,n,n a description written with quotes (description: "text") is shown with its quote marks; no Task 1 test covers it and the memory files here use unquoted descriptions; first=A1 origin=new
+A1 r1-1 F1.2 minor src/superclaude/hooks/scripts/freshness-session-start.sh:79 ac=scope chk=n,n,n,n when a multi-line description starts with a blank line, the code falls back to the first text line after the header instead of the description's first text line; rare, untested, and the value shown is still never "---"; first=A1 origin=new

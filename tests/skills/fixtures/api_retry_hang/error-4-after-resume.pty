@@ -1,0 +1,49 @@
+[Screen Reader Mode: on via flag]
+7[r8[?25h[?2004h[?2031h[?1004h]0;Claude Code]0;✳ Claude Code[>0q[?u]7501;?[cClaude Code v2.1.358
+Opus 5.6 · API Usage Billing
+/tmp/api-retry-hang-error-epqucrev/work
+Auto mode is now Claude Code's default permission mode.
+Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and prompt
+ injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.
+https://code.claude.com/docs/en/permission-modes
+auto mode on (shift+tab to cycle)
+effort: medium · /effort
+$[2G(B[?2004h[2G  Reply with the single word OK.[34G]133;A;redraw=0[2K[1A[2K[1A[2K[Gyou: Reply with the single word OK.
+Noodling…
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+effort: medium · /effort
+$[2G]0;◐ Claude Code[2K[1A[2K[1A[2K[1A[2K[GAPI error · retrying in 1s · attempt 1/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+effort: medium · /effort
+$[2G[2K[1A[2K[1A[2K[1A[2K[GAPI error · retrying in 2s · attempt 2/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+effort: medium · /effort
+$[2G[2K[1A[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 3s · attempt 3/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+effort: medium · /effort
+$[2G[2K[1A[2K[G$[2G[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 5s · attempt 4/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 10s · attempt 5/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 19s · attempt 6/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 33s · attempt 7/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 36s · attempt 8/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 36s · attempt 9/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G[2K[1A[2K[1A[2K[G500 Scripted retryable server error · retrying in 39s · attempt 10/10
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G]133;C]133;D[2K[1A[2K[1A[2K[Gerror: API Error: 500 Scripted retryable server error. This is a server-side issue, usually temporary — try again in a
+moment. If it persists, check your inference gateway (127.0.0.1:33771).
+auto mode on (shift+tab to cycle)
+Send a message to try again
+$[2G]0;✳ Claude Code(B[?2004h(B[?2004h[2K[1A[2K[G$  [coordinator] The model request was stuck in a retry and was interrupted. Continue the task you were doing.[111G]133;A;redraw=0[2K[1A[2K[Gyou: [coordinator] The model request was stuck in a retry and was interrupted. Continue the task you were doing.
+Transmogrifying…
+Tip: Start small, ask Claude for a plan, and check its edits
+auto mode on (shift+tab to cycle)  ·  esc to interrupt
+$[2G]0;◐ Claude Code]133;C]133;D[2K[1A[2K[1A[2K[1A[2K[Gclaude: OK
+Sautéed for 0s · done 6:21 AM
+auto mode on (shift+tab to cycle)
+$[2G]0;✳ Claude Code

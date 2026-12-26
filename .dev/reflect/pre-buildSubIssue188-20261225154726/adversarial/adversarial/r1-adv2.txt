@@ -1,0 +1,41 @@
+## Position summary
+
+Variant 2, the quality-focused card, is stronger on selection correctness and explicit coverage: **FAIL** is justified by the missing starting input and the altered eligibility rule. Variant 1, the analysis-focused card, contributes a serious archive-safety concern that must remain open pending verification.
+
+## Steelman of the opposing variant
+
+Variant 1 correctly distinguishes operational necessities from defects. Later work genuinely needs the second review and original criteria; replacements belong to the later validity check; the coordinator may perform a refused export. Its strongest contribution is questioning whether the archive check proves that file contents survive, rather than merely reproducing a snapshot identifier.
+
+## Strengths claimed
+
+1. **Variant 2 identifies an omitted named input.** The sub-issue says, “The starting list of snapshot ids is” the supplied list, not a newly reconstructed pool: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/issues/1670/sub-issues/01-cases-pin-draw-save.md:26`. The plan instead reads live ledgers and draws without reconciling that input: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/tasks/to-do/TASK-WF-buildSubIssue188-20261225-153931/TASK-WF-buildSubIssue188-20261225-153931.md:38-55`. This meets **Missing**, independently of whether today’s results happen to agree.
+
+2. **Variant 2 separates eligibility from later validity.** The specification gives four eligibility conditions, then separately requires invalid cases to be replaced “with the reason recorded”: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/brainstorms/20261225-141602-exp-subtract-first/merged-requirements.md:165-185`. Adding completion, second-review and criteria-block requirements before drawing changes the named selection behavior.
+
+3. **Variant 2 avoids requiring duplicate storage.** The plan expressly permits shared archive files while recording all three roles per case: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/tasks/to-do/TASK-WF-buildSubIssue188-20261225-153931/TASK-WF-buildSubIssue188-20261225-153931.md:89`. Identical snapshots need not occupy separate physical files.
+
+## Weaknesses identified in the opposing variant
+
+1. **“Later parts need those inputs” does not authorize changing selection.** Variant 1 uses exactly that justification: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/reflect/pre-buildSubIssue188-20261225154726/adversarial/adversarial/variant-1-original.md:20`. Missing replay material needs an explicit outcome, not silent exclusion before the ordered draw and recorded replacement process.
+
+2. **The archive mechanism is asserted, not established.** Variant 1 admits, “This comes from my knowledge of git’s source. I did not run it”: `/home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/reflect/pre-buildSubIssue188-20261225154726/adversarial/adversarial/variant-1-original.md:27`. Its safety concern warrants investigation, but its precise account of Git’s behavior is unverified evidence, not a demonstrated failure.
+
+## Concessions
+
+Variant 2’s archive PASS is too broad: specifying hashes and snapshot roles does not establish completeness. Variant 1 deserves credit for identifying that gap and addressing four disputed first-pass objections that Variant 2 leaves unanswered. A separate coverage-table row for the starting list is optional; actually using that input is not.
+
+## Position per diff point
+
+- **Verdict presentation (S-001): V2.** Its overall verdict and requirement-level results are clearer.
+- **Treatment of four earlier objections (C-001): V1.** Its explicit, source-grounded dispositions improve coverage.
+- **Shared archive storage (C-002): V2.** Sharing identical snapshot contents is not a defect.
+- **Omitted starting list (X-001): V2, Blocking (Missing).** A named source input is absent in substance.
+- **Extra eligibility restrictions (X-002): V2, Blocking (Decision).** They change selection before the specified validity-and-replacement process.
+- **Archive completeness proof (X-003): V1, Blocking (Safety), open pending verification.** Potential permanent snapshot loss cannot be dismissed, but the claimed mechanism remains unverified.
+
+## Shared assumptions
+
+- **Continued snapshot protection (A-001): QUALIFY.** Protection holds only while the relevant references and objects still exist. A historical statement is not current evidence; selected identifiers need reconciliation and save-time checking.
+- **Blocking grades without execution (A-002): QUALIFY.** Direct textual contradictions can justify blocking without execution. A tool-behavior claim requires authoritative evidence or a reproducing check; an unresolved safety claim stays open meanwhile.
+
+No commands or tests were run. The archive failure mechanism remains the outstanding verification risk.

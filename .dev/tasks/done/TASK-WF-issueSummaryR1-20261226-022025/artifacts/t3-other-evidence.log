@@ -1,0 +1,47 @@
+# Task 3: evidence for the rows that cite a script or helper line (file:line:text).
+# Collected on 2026-12-26 with the Grep and Read tools (a shell command naming these paths is refused by the session guard), copied word for word.
+
+## the mktemp row
+src/superclaude/hooks/scripts/freshness-pre-edit.sh:47:TCC_TMP=$(mktemp 2>/dev/null || echo "/tmp/tcc-$$-$RANDOM.txt")
+
+## the CLAUDE_ENV_FILE row
+src/superclaude/skills/ccsession-tag/hooks/session-start.sh:32:if [ -n "$CLAUDE_ENV_FILE" ]; then
+src/superclaude/skills/ccsession-tag/hooks/session-start.sh:35:  printf "export CLAUDE_SESSION_ID='%s'\n" "${SESSION_ID//$_apos/$_quoted_apos}" >> "$CLAUDE_ENV_FILE" 2>/dev/null || true
+
+## the memory folder row (the hook reads the folder)
+src/superclaude/hooks/scripts/freshness-session-start.sh:71:# Memory index: first line of each ~/.claude/projects/<key>/memory/[a-z]*.md (max 8, trim 80)
+src/superclaude/hooks/scripts/freshness-session-start.sh:72:MEMORY_KEY=$(printf '%s' "$CWD" | sed 's|/|-|g' 2>/dev/null || true)
+src/superclaude/hooks/scripts/freshness-session-start.sh:73:MEMORY_DIR="$HOME/.claude/projects/${MEMORY_KEY}/memory"
+
+## the helper calls made by session-name.sh
+src/superclaude/skills/ccsession-tag/hooks/session-name.sh:229:      "$_ccs" --sync-name "$SESSION_ID" "$NAME" $_check ${_opts[@]+"${_opts[@]}"}) \
+src/superclaude/skills/ccsession-tag/hooks/session-name.sh:235:      "$_ccs" --orca-tab-session "$SESSION_ID") >/dev/null 2>&1 || true
+src/superclaude/skills/ccsession-tag/hooks/session-name.sh:240:    "$_ccs" --orca-tab-clear >/dev/null 2>&1 || true
+
+## the helper destinations (one row each)
+src/superclaude/skills/ccsession-tag/ccsession:582:  dir="$PROJECTS_DIR/${CCSESSION_NAME_KEY:-$(name_key)}/topics"
+src/superclaude/skills/ccsession-tag/ccsession:583:  mkdir -p "$dir" || return 1
+src/superclaude/skills/ccsession-tag/ccsession:744:  printf '%s' "${XDG_CACHE_HOME:-$HOME/.cache}/ccsession/orca-titles/$ORCA_TERMINAL_HANDLE"
+src/superclaude/skills/ccsession-tag/ccsession:755:  mkdir -p "$(dirname "$mark")" 2>/dev/null &&
+src/superclaude/skills/ccsession-tag/ccsession:756:    printf '%s\n' "$title" > "$mark" 2>/dev/null || true
+src/superclaude/skills/ccsession-tag/ccsession:768:  rm -f "$mark"
+src/superclaude/skills/ccsession-tag/ccsession:784:ORCA_TABS_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ccsession/orca-tabs"
+src/superclaude/skills/ccsession-tag/ccsession:843:  mkdir -p "$ORCA_TABS_DIR" || return 1
+src/superclaude/skills/ccsession-tag/ccsession:847:  f=$(mktemp "$ORCA_TABS_DIR/.ccsession-tab.XXXXXX") &&
+src/superclaude/skills/ccsession-tag/ccsession:848:    printf '%s\n' "$want" > "$f" && mv -f "$f" "$file" || { rm -f "$f"; status=1; }
+
+## the state folder row: the script that builds the path from parts
+src/superclaude/hooks/scripts/launch-level-guard.sh:20:LL_S1=.claude
+src/superclaude/hooks/scripts/launch-level-guard.sh:21:LL_S2=state
+src/superclaude/hooks/scripts/launch-level-guard.sh:22:LL_S3=launch-level
+src/superclaude/hooks/scripts/launch-level-guard.sh:23:LL_STORE="${HOME:-}/$LL_S1/$LL_S2/$LL_S3"
+src/superclaude/hooks/scripts/launch-level-guard.sh:486:    mkdir -p -- "$LL_SESS" 2>/dev/null
+
+## the temporary checkouts row
+CLAUDE.md:152:- **Exception — internal temporary checkouts:** a CLI, script or test that creates and removes its own checkout keeps using `git worktree add` directly and must work without Orca. (line continues with the four cases)
+CLAUDE.md:153:- Only in a person's own session, /sc:release-pipeline may use Git directly to create its temporary prep checkout in the system temporary directory (line continues)
+
+## checks on the design file after the Task 3 edit
+names ending in .sh or .js in docs/designs/worktree-write-boundary.md: 25, all known hook files, each source path exists (names-that-are-not-known-hook-files=0)
+grep -ci serena docs/designs/worktree-write-boundary.md -> 0
+git status --short -> only .dev/ paths, docs/designs/worktree-write-boundary.md and docs/memory/reflect/deviation-patterns-issue-322.md

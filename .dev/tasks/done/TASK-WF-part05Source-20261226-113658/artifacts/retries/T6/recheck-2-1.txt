@@ -1,0 +1,4 @@
+probe wrong-stated-reason (grep -n -i 'guard'), hit locations:
+./artifacts/t4-earlier-parts.md:13
+./artifacts/t6-acceptance.md:5
+(end of list)

@@ -1,0 +1,102 @@
+contract_version: "1.9.0"
+status: partial                    # the debate ended with one HIGH invariant item unaddressed (carried into the repair text of B3); no citation dropped
+mode: pre
+tier_reached: 2
+report_path: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/REPORT.md
+audit_log_path: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.79
+escalation_rule_matched: 5
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.7273
+coverage_undefined: true
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-030, INF-033, INF-034, INF-036, INF-037, INF-038, INF-039, INF-040, INF-041, INF-042, INF-043, INF-044]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+input_sha256:
+  tasklist: cfa7ebf9a7f4f58666eb0d56b5375ec837faeeb15377fc4d407067a616c1dc9f
+  spec: 056e96f407f75e92b18b0a0294f7b0d4df27596a65f88036983629d884a2f97e
+input_tree_sha256: 37424997ca51f8089d6f6148fe30453f5ebc58e89a019dc9d44f7867d0f34fe3
+input_tree_file_count: 12
+input_tree_snapshot_path: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false        # each of the 12 files re-hashed against the snapshot before publishing
+input_drift_diff: null
+
+citations_total: 71
+citations_revalidated: 71
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+  - .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 1, medium: 3, note: 2}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+
+promotion_action: not-applicable
+
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: observed
+  identity_mismatch_suspected: true        # reviewer 2: pinned claude-haiku-5-5, session record gpt-6.1-sol, self-report claude-fable-5-2
+  judge_identity: claude-fable-5-2
+  judge_class_collision: false
+  debate_skipped_similar: false
+  cluster_agreement: 0.6242
+  calibration_coverage: "9/9"
+  anchor_replaced: false
+  manifest_path: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/panel/manifest.json
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0
+  executor_class_resolved: false
+  executor_class_source: unknown
+  degraded_components: [executor-class-unresolved, adversarial-round2-fresh-advocates, reviewer-2-identity-mismatch]
+  memory_persist_failed: false
+  memory_persist_skipped: "tracked docs/memory file not written: out of scope for this plan's change"

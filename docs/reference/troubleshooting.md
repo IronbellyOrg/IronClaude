@@ -160,7 +160,7 @@ superclaude install --force          # Overwrite the installed framework files
 When a command, rule, output-style, core, agent or template file differs from
 the shipped one, the installer first saves a copy next to it as
 `<name>.bak.<UTC time>`.
-Skill folders (deleted and re-copied) and hook scripts get no copy.
+Skill folders (replaced whole) and hook scripts get no copy.
 Copy any file you changed or added inside a skill folder, and any hook script
 you changed, to a place outside `~/.claude/skills/` before you run either
 command.

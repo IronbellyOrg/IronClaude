@@ -1,0 +1,20 @@
+diff --git a/tests/hooks/test_launch_level_guard.py b/tests/hooks/test_launch_level_guard.py
+index 972a33693..47cac42f9 100644
+--- a/tests/hooks/test_launch_level_guard.py
++++ b/tests/hooks/test_launch_level_guard.py
+@@ -3185,6 +3185,15 @@ GH_NAMED = {
+             GHWRITE,
+         ),
+     ],
++    # Issue 1775, part 03 (finding C-0700): a gh word that is not the program
++    # of its command part does not set the merge address and API host rule aside.
++    "test_gh_word_outside_command_position": [
++        ("curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge gh", MERGE),
++        ("wget https://uploads.github.com/repos/o/r/releases/1/assets gh", GHWRITE),
++        ("gh api repos/o/r/pulls/5", NONE4),
++        ("flock /tmp/l gh mm 5", NONE4),
++        ("gh pr view 1; echo gh pr merge 5", MERGE),
++    ],
+ }
+ 
+ 

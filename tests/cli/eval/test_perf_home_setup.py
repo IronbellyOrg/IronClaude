@@ -39,12 +39,11 @@ tracked evidence file by hand).
 Budget assertion
 ================
 
-The final assertion checks p50 <= ``BUDGET_SEC`` (2.0s). On a slow
-host the test xfails (``strict=False``) with the recorded p50 so the
-report is still produced. The xfail path is the documented "host
-limitation" branch the acceptance criteria allow; CI environments that
-hit it must update the host hardening plan rather than relaxing the
-budget.
+The final assertion checks p50 <= ``BUDGET_SEC`` (2.0s). An exceeded
+budget fails the test, on a slow host too; it is never reported as an
+expected failure. The report is written before the assertion, so a
+failed run still leaves the measured numbers on disk, and the failure
+message names the report path.
 
 Cross-links
 ===========
@@ -63,6 +62,7 @@ import json
 import os
 import platform
 import statistics
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -174,9 +174,8 @@ def test_home_setup_p50_p95_under_15_parallel(tmp_path: Path) -> None:
     3. Compute p50/p95/min/max/mean over the flat sample array.
     4. Write the JSON report to the path returned by
        :func:`_report_destination` (parents created on demand).
-    5. Assert ``p50 <= BUDGET_SEC``. On a slow host this raises and
-       the test xfails (the wrapper :func:`pytest.xfail` is unused —
-       see the comment below).
+    5. Assert ``p50 <= BUDGET_SEC``. An exceeded budget fails the
+       test.
 
     The report is written *before* the assertion so a failed budget
     still leaves a perf.json on disk for trend tracking and host
@@ -251,22 +250,31 @@ def test_home_setup_p50_p95_under_15_parallel(tmp_path: Path) -> None:
     )
     assert all(d >= 0.0 for d in samples), "negative duration in samples"
 
-    # NFR-PERF1 budget check. xfail (non-strict) on slow hosts so the
-    # report still lands; CI matrices that consistently xfail must
-    # update the host hardening plan, not relax BUDGET_SEC.
-    if p50 > BUDGET_SEC:
-        pytest.xfail(
-            reason=(
-                f"NFR-PERF1 budget exceeded on this host: "
-                f"p50={p50:.3f}s > {BUDGET_SEC:.3f}s "
-                f"(p95={p95:.3f}s, n={n}). "
-                f"Report at {report_path!s}."
-            )
-        )
-
+    # NFR-PERF1 budget check. The assertion decides: an exceeded budget
+    # fails the test. The report is already on disk at this point.
     assert p50 <= BUDGET_SEC, (
-        f"NFR-PERF1 budget breached: p50={p50:.3f}s > {BUDGET_SEC:.3f}s"
+        f"NFR-PERF1 budget breached: p50={p50:.3f}s > {BUDGET_SEC:.3f}s "
+        f"(p95={p95:.3f}s, n={n}). Report at {report_path!s}."
     )
+
+
+def test_exceeded_budget_is_a_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An exceeded budget fails the benchmark; it is not an expected failure."""
+
+    this_module = sys.modules[__name__]
+    monkeypatch.setattr(this_module, "BUDGET_SEC", -1.0)
+    monkeypatch.setattr(this_module, "N_ITERATIONS", 1)
+    monkeypatch.delenv("T02_15_PERF_REPORT", raising=False)
+
+    try:
+        with pytest.raises(AssertionError, match="NFR-PERF1 budget breached"):
+            test_home_setup_p50_p95_under_15_parallel(tmp_path)
+    except pytest.xfail.Exception as exc:
+        # The expected-failure signal is not an AssertionError; without this
+        # catch it would pass through and report this test as expected-failed.
+        pytest.fail(f"an exceeded budget was reported as an expected failure: {exc}")
 
 
 def test_report_destination_defaults_to_tmp_path(

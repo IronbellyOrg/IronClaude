@@ -1,0 +1,4 @@
+66ea398e7e624682795c03041e8917befa4ce575
+A1 r1-1 F1.1 note .dev/eval-workspaces/exp-claim-preflight/plan.md:431 ac=T8.AC1 n,n,n,n The answer line ends with "the records name this person as `owner`". The owner's message does not say this; the worker added it to fill the `settled_by` and `wasted_confirmed_by` fields of line 313. It sits inside the one allowed line and agrees with line 313.
+A1 r1-1 F1.2 note ./artifacts/t8-hashcheck.log:3 ac=T8.AC3 n,n,n,n The first command is logged with stand-ins for the temporary folder and the package path, so it cannot be pasted and rerun as written. The command, its output and its exit code are all there, and the reviewer's own rerun gave the same result.
+A1 r1-1 F1.3 note .dev/eval-workspaces/exp-claim-preflight/plan.md:1 ac=T8.AC4 n,n,n,n The clause "no GitHub read was made by any task of this plan" is a negative with no evidence file behind it. The reviewer found nothing that contradicts it.

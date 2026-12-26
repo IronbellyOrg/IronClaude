@@ -1,0 +1,210 @@
+diff --git a/src/superclaude/cli/coord_standing/branch.py b/src/superclaude/cli/coord_standing/branch.py
+index 1f5158f51..0c9280139 100644
+--- a/src/superclaude/cli/coord_standing/branch.py
++++ b/src/superclaude/cli/coord_standing/branch.py
+@@ -32,6 +32,10 @@ MERGE_TIMEOUT_SECONDS = 300  # the update call writes files and must not be cut
+ _TARGET_RE = re.compile(r"[A-Za-z0-9._/][A-Za-z0-9._/-]*")
+ 
+ 
++class TargetRefused(ValueError):
++    """The target is not a plain branch name (the commands answer it with a usage error)."""
++
++
+ def _git(worktree_path: str | os.PathLike, *args: str) -> subprocess.CompletedProcess:
+     """Run one allowed git command in ``worktree_path``; the caller reads the exit code.
+ 
+@@ -86,7 +90,7 @@ def branch_state(
+     the remote-tracking reference).
+     """
+     if _TARGET_RE.fullmatch(target) is None:
+-        raise ValueError(f"not a plain branch name: {target!r}")
++        raise TargetRefused(f"not a plain branch name: {target!r}")
+     answer: dict = {
+         "schema": SCHEMA,
+         "worktree_path": str(worktree_path),
+diff --git a/src/superclaude/cli/coord_standing/commands.py b/src/superclaude/cli/coord_standing/commands.py
+index 23980cd85..afa506dda 100644
+--- a/src/superclaude/cli/coord_standing/commands.py
++++ b/src/superclaude/cli/coord_standing/commands.py
+@@ -4,6 +4,9 @@
+ the lock ``${HOME}/.aidev/coordinator-ensure.lock``; they never take it. The verb never launches a session,
+ never resumes a session by id and never closes a tab.
+ 
++``branch-status`` (issue 1368) reports whether a Coordinator checkout holds everything on a target branch
++(schema ``coordinator-branch/1``); it takes no lock and writes no state file.
++
+ Exit codes (interface version 1): 0 an answer was printed, 2 usage error or refused argument, 3 internal
+ error or state directory not writable (no answer is printed), 4 ``begin-create`` found the marker already
+ spent, 5 a person-run command found the lock busy.
+@@ -22,6 +25,7 @@ import click
+ 
+ from superclaude.cli.engine.state import LockTimeout, locked
+ 
++from . import branch as branch_mod
+ from . import decide as decide_mod
+ from . import owned as owned_mod
+ from . import store, waiting
+@@ -322,3 +326,33 @@ def owned_command(repo: str) -> None:
+         _fail(EXIT_INTERNAL, f"owned report failed: {exc}")
+     click.echo(json.dumps(report))
+     sys.exit(0)
++
++
++@coordinator_standing_group.command("branch-status")
++@click.option(
++    "--worktree-path", required=True, help="Path of the Coordinator checkout."
++)
++@click.option(
++    "--target",
++    required=True,
++    help="Target branch, a plain name such as master. There is no default.",
++)
++@click.option(
++    "--no-fetch",
++    is_flag=True,
++    help="Skip the fetch of the target from origin; use the reference the clone already has.",
++)
++def branch_status_command(worktree_path: str, target: str, no_fetch: bool) -> None:
++    """Print one JSON object: does the checkout hold everything on the target (schema coordinator-branch/1)?
++
++    Exit 0 for every state. Changes nothing in the checkout except what one fetch of the target writes;
++    takes no lock and writes no state file.
++    """
++    try:
++        answer = branch_mod.branch_state(worktree_path, target, fetch=not no_fetch)
++    except branch_mod.TargetRefused as exc:
++        raise click.UsageError(str(exc)) from exc
++    except Exception as exc:  # noqa: BLE001 - no answer may be printed after an internal error
++        _fail(EXIT_INTERNAL, f"internal error: {type(exc).__name__}")
++    click.echo(json.dumps(answer))
++    sys.exit(0)
+diff --git a/tests/cli/test_coordinator_standing_branch.py b/tests/cli/test_coordinator_standing_branch.py
+index 3d8a3111c..53276bd20 100644
+--- a/tests/cli/test_coordinator_standing_branch.py
++++ b/tests/cli/test_coordinator_standing_branch.py
+@@ -6,6 +6,7 @@ local path, so no test needs the network or touches a repository outside ``tmp_p
+ 
+ from __future__ import annotations
+ 
++import json
+ import os
+ import shutil
+ import subprocess
+@@ -13,8 +14,9 @@ from pathlib import Path
+ from types import SimpleNamespace
+ 
+ import pytest
++from click.testing import CliRunner
+ 
+-from superclaude.cli.coord_standing import branch
++from superclaude.cli.coord_standing import branch, commands
+ 
+ 
+ @pytest.fixture(autouse=True)
+@@ -220,3 +222,64 @@ def test_status_leaves_the_index_bytes_unchanged(repos):
+     # control: a plain status does rewrite the index for that file
+     git(repos.clone, "status")
+     assert index.read_bytes() != before
++
++
++# --- the branch-status command -----------------------------------------------------------------
++
++
++def run_command(*args: str):
++    return CliRunner().invoke(commands.coordinator_standing_group, list(args))
++
++
++def status_command(clone: Path, *extra: str) -> dict:
++    """Run ``branch-status`` and check: exit 0, one JSON line, nothing changed in the checkout."""
++    before = snapshot(clone)
++    result = run_command(
++        "branch-status", "--worktree-path", str(clone), "--target", "master", *extra
++    )
++    assert result.exit_code == 0, result.output
++    assert snapshot(clone) == before
++    lines = result.output.splitlines()
++    assert len(lines) == 1
++    answer = json.loads(lines[0])
++    assert answer["schema"] == "coordinator-branch/1"
++    return answer
++
++
++def test_branch_status_prints_one_line_for_a_diverged_checkout(repos):
++    repos.advance({"c.txt": "new\n"})
++    commit(repos.clone, {"local.txt": "mine\n"})
++    answer = status_command(repos.clone)
++    assert (answer["state"], answer["behind"], answer["ahead"]) == ("diverged", 1, 1)
++    assert status_command(repos.clone, "--no-fetch")["state"] == "diverged"
++
++
++def test_branch_status_prints_one_line_for_a_checkout_with_a_modified_file(repos):
++    (repos.clone / "a.txt").write_text("edited here\n", encoding="utf-8")
++    answer = status_command(repos.clone)
++    assert answer["dirty"] is True and answer["state"] == "contains-target"
++
++
++def test_branch_status_refuses_a_target_that_is_not_a_plain_name(repos):
++    before = snapshot(repos.clone)
++    result = run_command(
++        "branch-status", "--worktree-path", str(repos.clone), "--target", "a b"
++    )
++    assert result.exit_code == 2 and "coordinator-branch/1" not in result.output
++    assert snapshot(repos.clone) == before
++
++
++def test_branch_status_needs_a_target(repos):
++    result = run_command("branch-status", "--worktree-path", str(repos.clone))
++    assert result.exit_code == 2 and "--target" in result.output
++
++
++def test_branch_status_prints_no_answer_after_an_internal_error(repos, monkeypatch):
++    def broken(*args, **kwargs):
++        raise RuntimeError("boom")
++
++    monkeypatch.setattr(branch, "branch_state", broken)
++    result = run_command(
++        "branch-status", "--worktree-path", str(repos.clone), "--target", "master"
++    )
++    assert result.exit_code == 3 and "coordinator-branch/1" not in result.output
+diff --git a/tests/cli/test_coordinator_standing_interface_doc.py b/tests/cli/test_coordinator_standing_interface_doc.py
+index 0401f8359..d223d31e6 100644
+--- a/tests/cli/test_coordinator_standing_interface_doc.py
++++ b/tests/cli/test_coordinator_standing_interface_doc.py
+@@ -8,7 +8,7 @@ from pathlib import Path
+ import click
+ import pytest
+ 
+-from superclaude.cli.coord_standing import commands, decide
++from superclaude.cli.coord_standing import branch, commands, decide
+ 
+ DOC = (
+     Path(__file__).resolve().parents[2]
+@@ -32,7 +32,14 @@ def test_the_document_exists_and_names_the_sub_issues_and_the_script_owner(doc):
+ 
+ def test_every_command_and_option_of_the_verb_is_quoted(doc):
+     group = commands.coordinator_standing_group
+-    assert set(group.commands) == {"decide", "begin-create", "record", "clear", "owned"}
++    assert set(group.commands) == {
++        "decide",
++        "begin-create",
++        "record",
++        "clear",
++        "owned",
++        "branch-status",
++    }
+     for name, command in group.commands.items():
+         assert f"`{name}`" in doc, name
+         for param in command.params:
+@@ -51,6 +58,12 @@ def test_every_answer_and_reason_code_is_quoted(doc):
+         assert f"`{reason}`" in doc, reason
+ 
+ 
++def test_every_branch_state_and_the_branch_schema_are_quoted(doc):
++    assert f"`{branch.SCHEMA}`" in doc
++    for state in branch.STATES:
++        assert f"`{state}`" in doc, state
++
++
+ def test_every_exit_code_is_in_the_table(doc):
+     for code in (
+         0,

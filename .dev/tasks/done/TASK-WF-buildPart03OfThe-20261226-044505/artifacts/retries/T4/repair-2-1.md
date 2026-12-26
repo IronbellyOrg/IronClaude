@@ -1,0 +1,4 @@
+5a1711e34c20d6fe2e40e5648e1bd250a2ad1aa7
+reviewed=ec5d1fb00f2dd09f80158a9602ec1cf3b879f3fc ref=r2-1
+F2.1 sev=blocking trigger=B2 ac=scope at=.dev/eval-workspaces/exp-subtract-first/score.py:332 anchor=.dev/eval-workspaces/exp-subtract-first/score.py:28 ; "for every input that `pairs` accepts, also an empty list, it returns a text" chk=n,y,n,y family=oversize-number fix=refuse in checked() a seconds or added value above a bound a float holds exactly (for example 10**15), and add a test covers="It raises only what `pairs` raises" first=A1 origin=late: a whole number of more than 308 digits in seconds or added.total passes pairs, then report() raises OverflowError (seen in a probe over two pairs, once with seconds 10**400 and once with added.total 10**400). Practical reach is close to none, since no real run yields such a figure.
+applied tree=9b9ff09bfe8b667dacd29199b6a7e3417337b5d0

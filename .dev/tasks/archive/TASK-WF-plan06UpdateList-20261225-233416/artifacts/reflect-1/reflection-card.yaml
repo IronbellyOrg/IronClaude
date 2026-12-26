@@ -1,0 +1,54 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-plan06UpdateList-20261225-233416/TASK-WF-plan06UpdateList-20261225-233416.md
+verdict: FAIL
+self_reported_confidence: 0.80
+coverage:
+  parsed_requirements: 0        # ID_REGEX (R-, REQ-, SPEC-, T-) finds no id in source.md; the C-0549 style ids do not match it
+  coverage_pct: null
+  inferred_requirements: 42     # INF-001..042, each cut verbatim from one source.md line (artifacts/inferred-requirements.md)
+  inferred_mapped: 26           # containment rule, 0.6 of the quote's content words inside one task
+  coverage_pct_union: 0.619
+  S_dev_density: 0.381
+  coverage_degraded: parsed-sparse   # 42 inferred rows against 0 parsed: Tier 1 may not stop (Step 1B.2b)
+  unmapped_requirements_union: [INF-002, INF-004, INF-005, INF-006, INF-029, INF-030, INF-031, INF-032, INF-034, INF-035, INF-036, INF-037, INF-038, INF-039, INF-041, INF-042]
+  unmapped_reading:             # the orchestrator's reading of the 16 unmapped rows; the matcher itself stays string arithmetic
+    - "INF-002, INF-004, INF-005 (source.md:19, 21, 22, three of the four audit statements): the behaviour each one names is delivered by Task 2 (tasklist line 65), Task 4 (line 99) and Task 5 (line 115); the statement ids themselves are named only in the pull request line of Constraints (tasklist line 30)."
+    - "INF-006 (source.md:26, the rule for honest success reports): the exit rule of update stays as it is (tasklist line 65) and the failing-step test asserts exit code 1 (line 41)."
+    - "INF-029, INF-030 (source.md:76, 77, nothing run by hand on the shared machine) and INF-031, INF-034, INF-035, INF-036, INF-037 (source.md:78, 80, 81, 82, 83) are stated in Constraints (tasklist lines 22, 27, 29, 30), which is not a task item; the changelog entry is also Task 6."
+    - "INF-032 (source.md:79, new tests go in new files where possible): the plan puts the six tests into the two existing files that the source's own table names (source.md:66-70) and does not say why (finding F5)."
+    - "INF-038 (source.md:87, check issues 1170 and 1786 before starting): Constraints records that both were read on 2026-12-25 (tasklist line 25)."
+    - "INF-039 (source.md:95, this work goes before deliverable 11): Constraints (tasklist line 26)."
+    - "INF-041, INF-042 (source.md:101, 102, things that belong to issues 1786 and 1773): Constraints (tasklist line 20)."
+findings:
+  - id: F1
+    severity: blocking
+    claim: "Task 2's first acceptance criterion runs tests/cli/test_update_command.py with -k 'update or install_skill or wire' and says it passes. A -k word is also matched against the file name, and the file name holds the word update, so the filter selects every test of the file (collect-only run: 32 of 32 with the filter). Two tests that Task 1 adds stay failing after Task 2: test_list_reads_commands_from_the_target_folder (until Task 3) and test_importing_the_command_line_leaves_the_import_path_alone (until Task 5). The criterion cannot pass at the end of Task 2."
+    citation: "tasklist:69, 43, 44, 85, 124; artifacts/reflect-1/artifacts/checks.sh (output: whole file 32 tests, Task 2 filter 32 tests)"
+  - id: F2
+    severity: medium
+    claim: "The failing-step test must find the text install_core_files in the output (tasklist line 41). _run_step builds its message from the name of the function it was given (src/superclaude/cli/main.py:24), and the test replaces install_core_files by its own function, so the text appears only when that replacement is itself named install_core_files. The plan does not say so; with any other name the test still fails after Task 2 and the test has to be edited in a task that names no test edit."
+    citation: "tasklist:41, 69; src/superclaude/cli/main.py:18-24; tests/cli/test_install_failures.py:155-165"
+  - id: F3
+    severity: medium
+    claim: "The by-hand command of Task 5 is described in two pieces: the prefix of the Constraints section (uv run env -u ... HOME=\"$(mktemp -d)\" ...) and uv run --project <this checkout> superclaude --version. The plan does not write the one resulting command. Read as a nested command (the prefix in front of a second uv run), the inner uv starts with the temporary home and no cache folder, so it works on a new empty cache and may fetch packages from the network or fail; that part is inferred, it was not run. The form that keeps uv on its own cache is uv run --project <this checkout> env -u ... HOME=\"$(mktemp -d)\" superclaude --version."
+    citation: "tasklist:22, 120, 125"
+  - id: F4
+    severity: note
+    claim: "test_list_reads_commands_from_the_target_folder leaves the listings unstubbed, so install --list runs the codegraph block for real: inspect_binary starts the codegraph program found on PATH with --version (src/superclaude/cli/install_codegraph.py:104-115). It is not the claude program and it writes nothing, and the existing test at tests/cli/test_update_command.py:341-350 does the same; the neighbouring test at :487-495 points PATH at an empty folder instead."
+    citation: "tasklist:23, 43; src/superclaude/cli/install_codegraph.py:104-115; tests/cli/test_update_command.py:487-495"
+  - id: F5
+    severity: note
+    claim: "source.md:79 says new tests go in new files where possible. The plan adds all six tests to the two existing files, which are the files the source's own test table names (source.md:66-70); the plan does not state that reason."
+    citation: "source.md:79, 66-70; tasklist:19, 38, 46"
+risks:
+  - "Loading the command line today changes the import path by exactly one entry at the front (run in artifacts/checks2.sh: equal False, only one front insert True), so the import-path test fails today and can pass once main.py:13 is gone."
+  - "list_installed_commands has one production caller (src/superclaude/cli/main.py:114), one stub (tests/cli/test_update_command.py:160, changed first in Task 1) and one test caller with no argument (tests/unit/test_cli_install.py:548); an optional argument breaks none of them."
+  - "The filters of Task 1 (1 of 32), Task 3 (-k list, 5 of 32 today) and Task 4 (-k 'doctor or codegraph', 9 of 32) do not select a test that is still failing at their task's end; the filter on tests/unit/test_cli_install.py selects 1 of 97 tests, so it does not end with 'no tests ran'."
+  - "A broken link named bad.md is returned by commands_dir.glob('*.md') and its read raises FileNotFoundError, an OSError; bytes that are not UTF-8 raise UnicodeDecodeError, a ValueError. Both crash _check_skills_installed today through skill_activation_targets (src/superclaude/cli/install_skills.py:36-38)."
+  - "After Task 2 a failed step of update no longer stops the retire step (main.py:436-448); install already behaves that way (main.py:189-249 followed by its own retire step)."
+recommendations:
+  - "In Task 2, replace the filter by the test names the criterion lists, or add 'and not (test_list_reads_commands_from_the_target_folder or test_importing_the_command_line_leaves_the_import_path_alone)' behind a parenthesised filter, and say that those two tests still fail until Tasks 3 and 5."
+  - "In Task 1, say that the replacement of the core step is a function named install_core_files."
+  - "In Task 5, write the by-hand command out in full with uv run --project first."

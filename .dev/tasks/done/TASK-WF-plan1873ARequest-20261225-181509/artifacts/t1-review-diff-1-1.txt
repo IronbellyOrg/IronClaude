@@ -1,0 +1,116 @@
+start tree: 731f390bac5ebac43c21b78b78933fe9dd40159d
+reviewed tree: d1f26f7b817b8e4a9fb9c971c973a5d74317bd81
+
+ .../exp-find-then-disprove/DESIGN.md               | 167 +++++++
+ .../eval-workspaces/exp-find-then-disprove/SPEC.md | 481 +++++++++++++++++++++
+ .../exp-find-then-disprove/ftd/__init__.py         |   0
+ .../exp-find-then-disprove/tests/conftest.py       |   6 +
+ .../exp-find-then-disprove/tests/test_scaffold.py  |  23 +
+ .../artifacts/t1-copies.txt                        |   5 +
+ .../artifacts/t1-green.txt                         |   5 +
+ .../artifacts/t1-red.txt                           |  18 +
+ .../artifacts/t1-start.txt                         |   4 +
+ 9 files changed, 709 insertions(+)
+
+New files not inlined below (byte copies; Read them at their paths): .dev/eval-workspaces/exp-find-then-disprove/SPEC.md, .dev/eval-workspaces/exp-find-then-disprove/DESIGN.md
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/__init__.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/__init__.py
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/conftest.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/conftest.py
+new file mode 100644
+index 000000000..5cf45d9de
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/conftest.py
+@@ -0,0 +1,6 @@
++"""Put the experiment folder on the import path so `import ftd` works when tests run by path."""
++
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py
+new file mode 100644
+index 000000000..5da560503
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py
+@@ -0,0 +1,23 @@
++"""The package imports, and the tracked specification and design are unchanged."""
++
++import hashlib
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++
++# sha256 of the two tracked documents; a silent later edit of either fails here.
++DIGESTS = {
++    "SPEC.md": "12da6dd68dd59942bccf9b97c5678de2f6f0324d784888185eb4e0613bf4017c",
++    "DESIGN.md": "995c321a7270fbb9a921b3527be0dee831c9cdcb52017ad5658d1ec33388b0e8",
++}
++
++
++def test_package_imports():
++    import ftd  # noqa: F401
++
++
++@pytest.mark.parametrize("name", sorted(DIGESTS))
++def test_tracked_document_is_unchanged(name):
++    assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == DIGESTS[name]
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-copies.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-copies.txt
+new file mode 100644
+index 000000000..fa236a9a5
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-copies.txt
+@@ -0,0 +1,5 @@
++sha256 pairs, source then copy:
++12da6dd68dd59942bccf9b97c5678de2f6f0324d784888185eb4e0613bf4017c  .dev/brainstorms/20261225-134601-exp-find-then-disprove/merged-requirements.md
++12da6dd68dd59942bccf9b97c5678de2f6f0324d784888185eb4e0613bf4017c  .dev/eval-workspaces/exp-find-then-disprove/SPEC.md
++995c321a7270fbb9a921b3527be0dee831c9cdcb52017ad5658d1ec33388b0e8  .dev/brainstorms/20261225-134601-exp-find-then-disprove/design-spec.md
++995c321a7270fbb9a921b3527be0dee831c9cdcb52017ad5658d1ec33388b0e8  .dev/eval-workspaces/exp-find-then-disprove/DESIGN.md
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-green.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-green.txt
+new file mode 100644
+index 000000000..2a52f7dcb
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-green.txt
+@@ -0,0 +1,5 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 0
++last lines of output:
++...                                                                      [100%]
++3 passed in 0.04s
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-red.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-red.txt
+new file mode 100644
+index 000000000..904f19812
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-red.txt
+@@ -0,0 +1,18 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 1
++last lines of output:
++.dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py:23: in test_tracked_document_is_unchanged
++    assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == DIGESTS[name]
++                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
++/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1050: in read_bytes
++    with self.open(mode='rb') as f:
++         ^^^^^^^^^^^^^^^^^^^^
++/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
++    return io.open(self, mode, buffering, encoding, errors, newline)
++           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/SPEC.md'
++=========================== short test summary info ============================
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py::test_package_imports
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py::test_tracked_document_is_unchanged[DESIGN.md]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py::test_tracked_document_is_unchanged[SPEC.md]
++3 failed in 0.15s
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-start.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-start.txt
+new file mode 100644
+index 000000000..2db5d0e3e
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t1-start.txt
+@@ -0,0 +1,4 @@
++starting commit id (rev-parse HEAD):
++74166bceb2780e625b227a91e27f94e844af838e
++untracked-file remainder (status --short --untracked-files=all, minus the delivery folder, .dev/tasks/, .dev/brainstorms/, .dev/decisions/, .dev/issues/1671/, .dev/reflect/):
++(end of remainder)

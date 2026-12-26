@@ -1,0 +1,7 @@
+{
+  "serious_words": [
+    "secur", "vulnerab", "inject", "bypass", "credential", "secret", "password", "privilege", "chmod",
+    "data loss", "lose data", "lost data", "lose work", "lost work", "overwrit", "corrupt", "wipe", "delet",
+    "crash", "traceback", "unhandled", "uncaught", "exception", "hang", "deadlock"
+  ]
+}

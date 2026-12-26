@@ -1,0 +1,17 @@
+$ uv run pytest tests/sweep/test_asks.py
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 88%]
+.............................                                            [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1758
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+245 passed, 1 warning in 2.75s
+$ uv run pytest tests/sweep/test_asks.py -v -k doubtful_late_result
+tests/sweep/test_asks.py::test_a_doubtful_late_result_in_the_overlapping_order_keeps_both_asks_open[receipt-only] PASSED [ 33%]
+tests/sweep/test_asks.py::test_a_doubtful_late_result_in_the_overlapping_order_keeps_both_asks_open[exit-1] PASSED [ 66%]
+tests/sweep/test_asks.py::test_a_doubtful_late_result_in_the_overlapping_order_keeps_both_asks_open[still-running] PASSED [100%]
+================= 3 passed, 242 deselected, 1 warning in 1.63s =================

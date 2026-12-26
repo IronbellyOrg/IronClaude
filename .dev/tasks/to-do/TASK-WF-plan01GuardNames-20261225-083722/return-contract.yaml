@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan01GuardNames-20261225-083722
+plan_path: ./TASK-WF-plan01GuardNames-20261225-083722.md
+source_path: ./source.md
+source_origin: .dev/issues/1775/sub-issues/01-guard-names.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review after the Medium pass: PASS, 0 blocking, 0 medium, 1 note; scope = changed lines only, not a full review of the plan
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1775/.dev/tasks/to-do/TASK-WF-plan01GuardNames-20261225-083722/artifacts/final-review.md
+unresolved:
+  - "Needs the owner's yes before Task 2: one command class that the guard refuses today becomes allowed (finding M5 of the first review, .dev/reflect/pre-plan01GuardNames-20261225072146/REPORT.md)."
+  - "Open coordinator answers: who updates the branch from origin/integration (the guard refuses a merge), and whether make sync-dev may run in this checkout."
+  - "The reviser digest check ran without its submodule part (the launch guard refuses that command) in both repair passes."
+  - "The final reviewer did not receive the diff -w output in its brief and used artifacts/plan.diff with both plan files instead."
+  - "Notes not repaired by rule: N1 of the final review, F1 to F4 of re-review 3, M8 to M11 of the first review."
+supersedes: TASK-WF-plan01GuardNames-20261225-082253
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 4}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: fe01d9efb99f373529ba4008762e1e98f7c1cba1ac71f1d2c8245b08657b9be7

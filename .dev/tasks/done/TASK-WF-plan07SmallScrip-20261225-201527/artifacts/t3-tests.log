@@ -1,0 +1,70 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 53 items
+
+tests/hooks/test_ic_launcher_args.py::test_both_start_lines_expand_the_argument_array_in_the_safe_form PASSED [  1%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args0-received0] PASSED [  3%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args1-received1] PASSED [  5%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args2-received2] PASSED [  7%]
+tests/hooks/test_ic_launcher_args.py::test_the_stand_in_claude_receives_exactly_these_arguments[args3-received3] PASSED [  9%]
+tests/cli/test_ic_launcher.py::test_help_works_when_aienv_file_fails[--help] PASSED [ 11%]
+tests/cli/test_ic_launcher.py::test_help_works_when_aienv_file_fails[-h] PASSED [ 13%]
+tests/cli/test_ic_launcher.py::test_help_works_when_aienv_file_is_missing PASSED [ 15%]
+tests/cli/test_ic_launcher.py::test_normal_launch_still_stops_on_failing_aienv_file PASSED [ 16%]
+tests/cli/test_ic_launcher.py::test_arguments_after_double_dash_are_not_help PASSED [ 18%]
+tests/cli/test_ic_launcher.py::test_option_value_named_help_is_not_help[-H-HAIKU] PASSED [ 20%]
+tests/cli/test_ic_launcher.py::test_option_value_named_help_is_not_help[--haiku-HAIKU] PASSED [ 22%]
+tests/cli/test_ic_launcher.py::test_option_value_named_help_is_not_help[-S-SONNET] PASSED [ 24%]
+tests/cli/test_ic_launcher.py::test_option_value_named_help_is_not_help[--sonnet-SONNET] PASSED [ 26%]
+tests/cli/test_ic_launcher.py::test_option_value_named_help_is_not_help[-O-OPUS] PASSED [ 28%]
+tests/cli/test_ic_launcher.py::test_option_value_named_help_is_not_help[--opus-OPUS] PASSED [ 30%]
+tests/cli/test_ic_launcher.py::test_preset_name_given_as_help_is_not_help[-p] PASSED [ 32%]
+tests/cli/test_ic_launcher.py::test_preset_name_given_as_help_is_not_help[--preset] PASSED [ 33%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[-p] PASSED [ 35%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[--preset] PASSED [ 37%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[-H] PASSED [ 39%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[--haiku] PASSED [ 41%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[-S] PASSED [ 43%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[--sonnet] PASSED [ 45%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[-O] PASSED [ 47%]
+tests/cli/test_ic_launcher.py::test_option_without_value_prints_a_clear_message[--opus] PASSED [ 49%]
+tests/cli/test_ic_launcher.py::test_option_without_value_after_other_arguments PASSED [ 50%]
+tests/cli/test_ic_launcher.py::test_preset_with_a_value_still_sets_every_slot PASSED [ 52%]
+tests/cli/test_ic_launcher.py::test_unknown_preset_still_exits_2 PASSED  [ 54%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form0-HAIKU-HOME] PASSED [ 56%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form0-HAIKU-PATH] PASSED [ 58%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form1-HAIKU-HOME] PASSED [ 60%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form1-HAIKU-PATH] PASSED [ 62%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form2-SONNET-HOME] PASSED [ 64%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form2-SONNET-PATH] PASSED [ 66%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form3-SONNET-HOME] PASSED [ 67%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form3-SONNET-PATH] PASSED [ 69%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form4-OPUS-HOME] PASSED [ 71%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form4-OPUS-PATH] PASSED [ 73%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form5-OPUS-HOME] PASSED [ 75%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form5-OPUS-PATH] PASSED [ 77%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form6-HAIKU-HOME] PASSED [ 79%]
+tests/cli/test_ic_launcher.py::test_environment_variable_names_are_not_resolved[form6-HAIKU-PATH] PASSED [ 81%]
+tests/cli/test_ic_launcher.py::test_uppercase_variable_defined_in_aienv_is_not_an_alias PASSED [ 83%]
+tests/cli/test_ic_launcher.py::test_lowercase_alias_from_aienv_still_resolves[form0-HAIKU] PASSED [ 84%]
+tests/cli/test_ic_launcher.py::test_lowercase_alias_from_aienv_still_resolves[form1-HAIKU] PASSED [ 86%]
+tests/cli/test_ic_launcher.py::test_lowercase_alias_from_aienv_still_resolves[form2-SONNET] PASSED [ 88%]
+tests/cli/test_ic_launcher.py::test_lowercase_alias_from_aienv_still_resolves[form3-SONNET] PASSED [ 90%]
+tests/cli/test_ic_launcher.py::test_lowercase_alias_from_aienv_still_resolves[form4-OPUS] PASSED [ 92%]
+tests/cli/test_ic_launcher.py::test_lowercase_alias_from_aienv_still_resolves[form5-OPUS] PASSED [ 94%]
+tests/cli/test_ic_launcher.py::test_lowercase_alias_from_aienv_still_resolves[form6-HAIKU] PASSED [ 96%]
+tests/cli/test_ic_launcher.py::test_literal_model_ids_pass_through PASSED [ 98%]
+tests/cli/test_ic_launcher.py::test_preset_values_follow_the_same_rule PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 53 passed, 1 warning in 0.46s =========================

@@ -1,0 +1,30 @@
+    _check_all_classified()
+tests/skills/test_worker_contract.py:3344: in _check_all_classified
+    assert not missing, "unclassified git/gh write-verb hits:\n" + "\n".join(
+E   AssertionError: unclassified git/gh write-verb hits:
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh api] gh api repos/<owner>/<repo>/pulls/<PR>/comments --input <output-dir>/inline-<n>.json
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - Capture the review URL from `gh pr view <PR> --repo <owner>/<repo> --json reviews -q '.reviews[-1].url'` and record it
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - Compare the head first, before both post commands: read `headRefOid` again with `gh pr view <PR> --repo <owner>/<repo>
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - PR: fetch `gh pr view <N> --repo <owner>/<repo> --json number,headRefName,baseRefName,title,body,url,headRepositoryOwn
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - Summary comment: `gh pr review <PR> --repo <owner>/<repo> --comment --body-file <output-dir>/REVIEW.md`
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] | **PR** | `<PR-num>` or `<PR-URL>` | `gh pr view <N> --repo <owner>/<repo> --json number,headRefName,baseRefName,title,
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr+gh api] allowed-tools: Read, Grep, Glob, Write, Edit, TodoWrite, Task, Skill, Bash(git rev-parse *), Bash(git remote get-url ori
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [git add] - Diff: validate that `<base>` exists (`git rev-parse <base>`). A right-hand side other than `HEAD` in `--diff <base>...
+E   assert not [('src/superclaude/skills/sc-auggie-review-protocol/SKILL.md', 'gh api', 'gh api repos/<owner>/<repo>/pulls/<PR>/comme...rl,headRepositoryOwner,headRepository,headRefOid,baseRefOid,state,mergeCommit,changedFiles,isCrossRepository` |'), ...]
+________________ test_classification_table_has_no_stale_entries ________________
+tests/skills/test_worker_contract.py:5302: in test_classification_table_has_no_stale_entries
+    assert not stale, "classified lines no longer present:\n" + "\n".join(
+E   AssertionError: classified lines no longer present:
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh api] gh api repos/<owner>/<repo>/pulls/<PR>/comments \
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - Capture the review URL from `gh pr view <PR> --json reviews -q '.reviews[-1].url'` and record it.
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - PR: `gh pr diff <id>` → `<output-dir>/diff.patch`
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - PR: fetch `gh pr view <id> --json number,headRefName,baseRefName,title,body,files,url,headRepositoryOwner,headReposito
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - PR: from the `files` field of `gh pr view`
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] - Summary comment: `gh pr review <PR> --comment --body-file <output-dir>/REVIEW.md`
+E     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md [gh pr] | **PR** | `<PR-num>` or `<PR-URL>` | `gh pr view <id> --json number,headRefName,baseRefName,headRepository,headReposito
+E   assert not [('src/superclaude/skills/sc-auggie-review-protocol/SKILL.md', 'gh api', 'gh api repos/<owner>/<repo>/pulls/<PR>/comme...otocol/SKILL.md', 'gh pr', '- Summary comment: `gh pr review <PR> --comment --body-file <output-dir>/REVIEW.md`'), ...]
+=============================== warnings summary ===============================
+=========================== short test summary info ============================
+FAILED tests/skills/test_worker_contract.py::test_every_write_verb_hit_is_classified
+FAILED tests/skills/test_worker_contract.py::test_classification_table_has_no_stale_entries
+2 failed, 1891 passed, 1 warning in 7.04s

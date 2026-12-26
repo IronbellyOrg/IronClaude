@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/adversarial/merged-card.md"
+  convergence_score: 0.875
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/adversarial/adversarial"
+  status: "partial"
+  base_variant: "variant-1-original"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: guard_conditions, assumption: "Repairing the agreed blocking findings covers every way work inside .dev can be lost once .dev is a submodule", severity: HIGH}
+    - {id: INV-002, category: guard_conditions, assumption: "Repairing the blocking findings makes the plan correct for the later phases", severity: HIGH}
+  # convergence status: BLOCKED_BY_INVARIANTS. Both items are carried into the merged card (INV-001 as finding M2, INV-002 in the verdict summary and M11).
+  # no judge is named by this run: the orchestrator scored the variants and the scoring validator checked the arithmetic.

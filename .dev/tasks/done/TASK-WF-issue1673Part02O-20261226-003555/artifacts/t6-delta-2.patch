@@ -1,0 +1,44 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 752168f50..94671ba52 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -46,7 +46,7 @@ QUERIES = {
+         " __typename"
+         " ... on Issue { number title body createdAt lastEditedAt"
+         " author { login } }"
+-        " ... on PullRequest { number }"
++        " ... on PullRequest { number title body }"
+         " } } }"
+     ),
+     "pull": (
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index f00de111e..90bd5a33a 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -1968,3 +1968,26 @@ def test_t6_derive_copies_the_collector_line_and_never_computes_it(tmp_path):
+     assert sum("collect.py" in line for line in written) == 1
+     assert derive(out / "raw", out) == 0
+     assert (out / "raw.sha256").read_text().splitlines() == written
++
++
++def test_t6_a_claimed_pull_request_is_no_failed_issue_read(tmp_path):
++    c = C()
++    asked = c.QUERIES["issue"].split("... on PullRequest {")[1].split("}")[0].split()
++    assert asked == ["number", "title", "body"]
++    w = basic_world()
++    # the reply holds only what the query asks of a pull request
++    w.issues[13] = {
++        "__typename": "PullRequest",
++        "number": 13,
++        "title": "A claimed pull request",
++        "body": "its text",
++    }
++    out, code = read_cases(tmp_path, w)
++    assert code == 0
++    case = by(lines(out / "cases.jsonl"), "issue")[13]
++    assert case["is_pull_request"] is True
++    assert case["read_failed"] == []
++    assert case["paths"] == [] and case["text_edited_after_t"] is None
++    two = blocks(case_text(out, 13))[2]
++    assert "A claimed pull request" in two and "its text" in two
++    assert "This read is missing." not in two

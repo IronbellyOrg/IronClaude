@@ -1,0 +1,112 @@
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+$ uv run pytest tests/unit/test_crash_recovery_bootstrap.py -q   (unfixed script, sha256 below)
+6476d7e10fab683bbd6995acc61e3ff266c2579875638f255ecadd08dbefba1c  src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh
+FFFFFFFFFFFFFFF.......                                                   [100%]
+=================================== FAILURES ===================================
+_____________ test_since_never_runs_a_command[PWD[$(touch MARK)]h] _____________
+tests/unit/test_crash_recovery_bootstrap.py:62: in test_since_never_runs_a_command
+    assert list(tmp_path.rglob("MARK")) == []
+E   AssertionError: assert [PosixPath('/...roject/MARK')] == []
+E     
+E     Left contains one more item: PosixPath('/tmp/pytest-of-coder/pytest-759/test_since_never_runs_a_comman0/project/MARK')
+E     Use -v to get more diff
+_____________ test_since_never_runs_a_command[PWD[$(touch MARK)]d] _____________
+tests/unit/test_crash_recovery_bootstrap.py:62: in test_since_never_runs_a_command
+    assert list(tmp_path.rglob("MARK")) == []
+E   AssertionError: assert [PosixPath('/...omman1/MARK')] == []
+E     
+E     Left contains one more item: PosixPath('/tmp/pytest-of-coder/pytest-759/test_since_never_runs_a_comman1/MARK')
+E     Use -v to get more diff
+_______________________ test_since_accepts_leading_zeros _______________________
+tests/unit/test_crash_recovery_bootstrap.py:78: in test_since_accepts_leading_zeros
+    assert result.returncode == 0, (value, result.stderr)
+E   AssertionError: ('08h', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh: line 60: 08: value too great for base (error token is "08")
+E     ')
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...ude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh: line 60: 08: value too great for base (error token is "08")\n').returncode
+_____________________ test_since_rejects_other_values[0h] ______________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+_____________________ test_since_rejects_other_values[00d] _____________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+_____________________ test_since_rejects_other_values[-5h] _____________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+_____________________ test_since_rejects_other_values[24] ______________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+____________________ test_since_rejects_other_values[1.5h] _____________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 1 == 2
+E    +  where 1 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...h-recovery/scripts/bootstrap_scan.sh: line 60: 1.5: syntax error: invalid arithmetic operator (error token is ".5")\n').returncode
+______________________ test_since_rejects_other_values[h] ______________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+_____________________ test_since_rejects_other_values[5H] ______________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+___________________ test_since_rejects_other_values[100000h] ___________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+___________________ test_since_rejects_other_values[100000d] ___________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+____________________ test_since_rejects_other_values[1h\n] _____________________
+tests/unit/test_crash_recovery_bootstrap.py:88: in test_since_rejects_other_values
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+__________________ test_since_rejects_another_second_argument __________________
+tests/unit/test_crash_recovery_bootstrap.py:97: in test_since_rejects_another_second_argument
+    assert result.returncode == 2
+E   assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+_____________________ test_project_path_is_never_a_program _____________________
+tests/unit/test_crash_recovery_bootstrap.py:109: in test_project_path_is_never_a_program
+    assert list(tmp_path.rglob("MARK")) == []
+E   AssertionError: assert [PosixPath('/...MARK #/MARK')] == []
+E     
+E     Left contains one more item: PosixPath('/tmp/pytest-of-coder/pytest-759/test_project_path_is_never_a_p0/a|b|;e touch MARK #/MARK')
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_never_runs_a_command[PWD[$(touch MARK)]h]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_never_runs_a_command[PWD[$(touch MARK)]d]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_accepts_leading_zeros
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[0h]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[00d]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[-5h]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[24]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[1.5h]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[h]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[5H]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[100000h]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[100000d]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[1h\n]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_another_second_argument
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_project_path_is_never_a_program
+15 failed, 7 passed, 1 warning in 38.49s
+rc=1

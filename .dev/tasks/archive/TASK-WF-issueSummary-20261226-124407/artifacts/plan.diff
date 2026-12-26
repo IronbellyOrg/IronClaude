@@ -1,0 +1,72 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261226-114853
++slug: TASK-WF-issueSummary-20261226-124407
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -37,7 +37,7 @@
+ First add the tests named in the acceptance criteria to `tests/issue_pipeline/test_approval_record.py` and run them to see them fail. Then change `approval_record.py`:
+ 
+ - `adopt_create` (line 283) gains three keyword-only parameters after `round`: `approval_words`, `approval_date`, `approval_source`, each `str | None` with default `None`.
+-- After the existing branch has chosen the round number `n` (so after every refusal of today) and before the time stamp and the write: when `n > MAX_ROUNDS`, each of the three must be a `str` that is not blank after `strip()`; otherwise raise `ApprovalError("approval-missing")`. A value that is present but malformed raises `ApprovalError("bad-approval")`: a date that does not fully match `[0-9]{4}-[0-9]{2}-[0-9]{2}`, words longer than 2000 characters, a source longer than 200 characters, or a character for which `str.isprintable()` is false. Both are new refusal words of this module and write nothing.
++- After the existing branch has chosen the round number `n` (so after every refusal of today) and before the time stamp and the write: when `n > MAX_ROUNDS`, each of the three must be a `str` that is not blank after `strip()`; otherwise raise `ApprovalError("approval-missing")`. A value that is present but malformed raises `ApprovalError("bad-approval")`: a date that does not fully match `[0-9]{4}-[0-9]{2}-[0-9]{2}`, words longer than 2000 characters, a source longer than 200 characters, or words with no visible character (none that is printable and not whitespace). Line breaks and other non-printable characters inside a value are kept as given (F3). Both are new refusal words of this module and write nothing.
+ - When `n > MAX_ROUNDS` the new row gets one more key, `round_approval`, a dict with exactly the keys `words`, `date` and `source` holding the stripped values. When `n <= MAX_ROUNDS` the three values are ignored and the row is built exactly as today. The name `_APPROVAL_KEYS` (line 151) already belongs to approval rows, so the new key set is a new constant, `_ROUND_APPROVAL_KEYS`.
+ - `_row_is_valid` (line 188): for an adoption row of a later round, the key `round_approval` is optional. When present, the row's round must be above `MAX_ROUNDS` and the value must be a dict with exactly the three keys and values that pass the same checks as above; otherwise the row is not valid (`row-invalid` through `_read_row`). A row of round 4 or more without the key stays valid. A round-1 file and rounds 2 and 3 with the key are not valid.
+ - Put the value checks in one small private function used by both `adopt_create` and `_row_is_valid`.
+@@ -45,14 +45,14 @@
+ 
+ `adopt_mark` (line 354) rewrites the row dict it read, so it needs no change; a test pins that the key survives.
+ 
+-Change the two existing tests that open round 4 without the values: `test_round_5_is_refused_again_after_an_approved_round_4` (line 1192) passes the three values. `test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing` (line 1114) stays as it is: `round=4` over a damaged history is still `row-invalid`, which shows today's refusal comes first.
++Change the two existing tests that open round 4 without the values: `test_round_5_is_refused_again_after_an_approved_round_4` (line 1192) passes the three values, and in `test_the_cli_refuses_round_4_and_says_a_person_decides` (line 1210) round 4 is opened with `ar.adopt_create(..., round=4)` and the three values instead of the command, because the command has no such options before Task 2 (F1). `test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing` (line 1114) stays as it is: `round=4` over a damaged history is still `row-invalid`, which shows today's refusal comes first.
+ 
+ Acceptance criteria:
+ - A call `adopt_create(..., round=MAX_ROUNDS + 1)` after three settled rounds with none of the three values, with each one missing in turn, and with each one blank or whitespace in turn, raises `approval-missing`, and the sorted directory listing is the same before and after (no `.r4.json`, no stray file): refused and writes nothing.
+-- The same call with a bad date (`2026-1-5`, `yesterday`), words of 2001 characters, a source of 201 characters, or a newline in any value raises `bad-approval` and writes nothing.
++- The same call with a bad date (`2026-1-5`, `yesterday`), words of 2001 characters, a source of 201 characters, or words with no visible character (only `\u200b`) raises `bad-approval` and writes nothing. Words holding a line break, a non-breaking space and a joined emoji inside the text are stored and read back unchanged (F3).
+ - The same call with all three values returns `created` with `round` 4, and the row read back from disk with `adopt_show` holds `round_approval` equal to the words, date and source given: the adoption row holds them. The row still holds them after `adopt_mark` to `started` and to `settled`.
+ - After that round 4 is settled, a default call is refused `round-limit` with `next_round` 5, round 5 without the values is `approval-missing`, and round 5 with them is created.
+-- Rounds 1 to 3 work as before: default and explicit calls for rounds 1, 2 and 3 create rows whose key sets are exactly the legacy seven keys (round 1) and those plus `round` (rounds 2 and 3), with or without the three values passed, and every existing test of `tests/issue_pipeline/test_approval_record.py` other than the one changed above passes unchanged.
++- Rounds 1 to 3 work as before: default and explicit calls for rounds 1, 2 and 3 create rows whose key sets are exactly the legacy seven keys (round 1) and those plus `round` (rounds 2 and 3), with or without the three values passed, and every existing test of `tests/issue_pipeline/test_approval_record.py` other than the two changed above (F1) passes unchanged.
+ - A hand-written round-4 row without `round_approval` (as `_put_adoption_row` writes it) is read by `adopt_show`, can be marked, and lets a later round be created: older rows stay readable.
+ - A round-4 row whose `round_approval` is not a dict, has a missing or extra key, a blank value or a bad date, and a round-1, round-2 or round-3 row that carries `round_approval`, are `row-invalid`.
+ - Today's refusals keep precedence over the new check: explicit round 4 over a damaged history is `row-invalid`, round 9 after three rounds is `bad-round`, round 4 while round 3 is `started` is `round-unsettled`, and round 3 named again is `already-started`, each with no values given.
+@@ -73,12 +73,12 @@
+ First add the tests named in the acceptance criteria and see them fail. Then change `cli.py`:
+ 
+ - `adopt_create_command` (line 142) gains three options, on this verb only: `--approval-words`, `--approval-date` and `--approval-source`, each a string with default `None`, passed to `approval_record.adopt_create` as `approval_words`, `approval_date` and `approval_source`. `adopt-mark` gets none of them.
+-- Add one module constant that holds the shared sentence part `the person's quoted words, their date and their source`, and build from it: the help of each new option, the `--round` help (lines 124 to 134), the `round-limit` text in `_run_record` (lines 53 to 59) and one new explanatory line printed after `refused:approval-missing` and after `refused:bad-approval`.
+-- The `--round` help adds that a round above 3 also needs `--approval-words`, `--approval-date` (`YYYY-MM-DD`) and `--approval-source`, that they are stored in the adoption row and that the call is refused as `approval-missing` when one is absent or blank. It says the values are a record and that the command cannot check that the words are real.
++- Add one module constant that holds the shared sentence part `the person's quoted words, their date and their source`, and build from it: the help of each new option, the `--round` help of `adopt-create` (F2), the `round-limit` text in `_run_record` (lines 53 to 59) and one new explanatory line printed after `refused:approval-missing` and after `refused:bad-approval`.
++- `adopt-create` gets its own `--round` option object with the same integer range; the shared `_ROUND` (lines 124 to 134) and so the `adopt-mark` help stay as they are (F2). The `--round` help of `adopt-create` adds that a round above 3 also needs `--approval-words`, `--approval-date` (`YYYY-MM-DD`) and `--approval-source`, that they are stored in the adoption row and that the call is refused as `approval-missing` when one is absent or blank. It says the values are a record and that the command cannot check that the words are real.
+ - The `round-limit` text keeps `a person must decide: <n> rounds of this issue and stage are used`, `says yes to the coordinator` and `--round <next>`, and now says the coordinator runs `adopt-create` with `--round <next>`, `--approval-words`, `--approval-date` and `--approval-source`, which store the person's quoted words, their date and their source in the adoption row, and then starts the worker. The words `which records the words` are replaced by this.
+ - The line after `refused:approval-missing` or `refused:bad-approval` says a round above 3 needs the person's quoted words, their date (`YYYY-MM-DD`) and their source, names the three options and says nothing was written. The first output line stays the closed `refused:<word>` and the exit code stays 1.
+ 
+-Change `test_the_cli_refuses_round_4_and_says_a_person_decides` (line 1210) so the `--round 4` call passes the three options; its other assertions stay.
++Change `test_the_cli_refuses_round_4_and_says_a_person_decides` (line 1210) so round 4 is opened again by the `--round 4` call, now passing the three options (F1); its other assertions stay.
+ 
+ Acceptance criteria:
+ - `adopt-create <dir> --issue 5 --round 4` after three settled rounds, with no approval option and with any one or two of the three, exits 1, prints `refused:approval-missing` as its first line followed by a line that holds `the person's quoted words, their date and their source` and the three option names, and leaves the directory listing unchanged: refused and writes nothing.
+@@ -86,7 +86,7 @@
+ - The same call with all three options exits 0 and prints JSON with `result` `created`, `round` 4 and `row.round_approval` equal to the three values; the file `adoption-5-plan.r4.json` holds them.
+ - `adopt-create --help` lists the three options, and its text, with whitespace collapsed, holds `the person's quoted words, their date and their source` and `approval-missing`. `adopt-mark --help` lists none of the three options.
+ - The `round-limit` refusal output still holds `a person must decide: 3 rounds of this issue`, `says yes to the coordinator` and `--round 4`, and now also the three option names and `the person's quoted words, their date and their source`; after round 4 is settled it names `--round 5` and not `--round 4`.
+-- The help and the refusal text say the same: one test asserts that the shared phrase `the person's quoted words, their date and their source` and the three option names appear in the `--round` help, in the `round-limit` output and in the `approval-missing` output.
++- The help and the refusal text say the same: one test asserts that the shared phrase `the person's quoted words, their date and their source` and the three option names appear in the `--round` help string of `adopt-create` (read from the option object, not the wrapped output; F2), in the `round-limit` output and in the `approval-missing` output.
+ - `adopt-create` for rounds 1 to 3, with and without `--round`, prints the same JSON as today (no `round_approval` key), and `test_the_cli_walks_round_1_then_round_2_and_prints_the_round` passes unchanged.
+ - The one production caller of `adopt_create`, `adopt_create_command`, is the only call site changed outside tests; `tests/hooks/test_launch_level_guard_worker.py` passes unchanged (the worker guard still refuses the command).
+ - `uv run pytest tests/issue_pipeline/test_approval_record.py tests/issue_pipeline/test_pending_list_cli.py tests/hooks/test_launch_level_guard_worker.py` passes; the failing run before and the passing run after are summarized in `./artifacts/t2-test.md`.
+@@ -111,7 +111,7 @@
+ 
+ Acceptance criteria:
+ - The H6 line of `src/superclaude/core/WORKER-CONTRACT.md` holds the new text and no longer names `round-approvals.md`; `git diff` of that file shows a change on that one line only.
+-- Contract step H6, the command help and the refusal text say the same: the phrase `the person's quoted words, their date and their source`, the three option names and the word `approval-missing` are each in H6, in the `--round` help and in the refusal output, and the new test ties H6 to the constant the command uses.
++- Contract step H6, the command help and the refusal text say the same: the phrase `the person's quoted words, their date and their source`, the three option names and the word `approval-missing` are each in H6, in the `--round` help of `adopt-create` (F2) and in the refusal output, and the new test ties H6 to the constant the command uses.
+ - Every phrase that `_ROUND_RULE_PHRASES["H6 Enforce and reserve"]` and `_ROUND_PINS[6]` held before this task is still pinned and still found, including `does the coordinator run `adopt-create --round <n>``, `records the quoted words, their date and their source with the adoption`, `One yes opens one round.` and `The coordinator passes `--round` on `adopt-create` in no other case`.
+ - The deletion tests cover the three new phrases (they are parametrized from the pin tuples), and putting `round-approvals.md` back fails both checks.
+ - `uv run pytest tests/skills/test_worker_contract.py tests/skills/test_issue_handoff_agreement.py` passes; the failing run before the contract edit and the passing run after are summarized in `./artifacts/t3-test.md`.

@@ -1,0 +1,296 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C3",
+    "C5"
+  ],
+  "blocking_clusters": 4,
+  "calibration_coverage": {
+    "calibrated_findings": 7,
+    "clustered_findings": 7
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 19,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.5777202072538861,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "If .claude is itself a link, a refs link straight into its real folder plus a README link leading out passes both checks, and the scaffold writes inside .claude/. The stated limit does not cover this.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.98,
+        0.98
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.98,
+          "fp": "8b955b609a6e24cfbbee69ebc9632078afee3efea59f3516abdcf9c24895a8d1",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 100,
+            "line_start": 80,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/TASK-WF-plan07SmallGuard-20261226-052357.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0525"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.98,
+          "fp": "8b955b609a6e24cfbbee69ebc9632078afee3efea59f3516abdcf9c24895a8d1",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 15,
+            "line_start": 15,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/TASK-WF-plan07SmallGuard-20261226-052357.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0525"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5077720207253886,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Note: The coverage record omits source clauses for seeded-home contents, parallel-work restrictions, helper disclosures, concrete link cases, case-specific assertions, loop behavior, reuse-call order and exact warning assertions. The plan includes them.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.78,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.78,
+          "fp": "e7c0906b26e2d9a4bb83fb405c6627b9e4561ab74de0512e69fef5b917e39077",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 26,
+            "line_start": 26,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/TASK-WF-plan07SmallGuard-20261226-052357.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "5b39bf28de891864f28737f36763db75c05e5e8704b69dab07d613ee066bbcce",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 82,
+            "line_start": 69,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/source.md",
+            "role": "spec",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.844559585492228,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "No test or criterion checks the advice in the new agent and template note (--force, superclaude update, .bak naming), so a note without it passes everything although the source requires the core note.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "d688d192805e5b0872a59796db92530b6b8aaf1e943b3f644a80cc2d68f3ec07",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 61,
+            "line_start": 61,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/TASK-WF-plan07SmallGuard-20261226-052357.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-1239"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4663212435233161,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Reuse with an already complete receipt leaves fresh false even when links move back to an older version, so cleanup can delete the newer version in the same run; the download path would keep it one run.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.96
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.96,
+          "fp": "edca3cf92f9f6a51a9bde52828ddd32f73dba389af56e328aebbd0fb3078c5ce",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 123,
+            "line_start": 123,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/TASK-WF-plan07SmallGuard-20261226-052357.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "C-0526"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.49740932642487046,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Safety): Task 4's regression run can invoke a real browser download through the read-only-folder installer test. Temporary HOME does not disable that path, so the run violates the source's no-network rule.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.95
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "975fc583ba75ce34c84472de4de5a7c669ddd88f804a887e0fef2e1bd6a6a00b",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 149,
+            "line_start": 149,
+            "path": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/TASK-WF-plan07SmallGuard-20261226-052357.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-019"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.49222797927461137,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

@@ -294,6 +294,29 @@ class TestScratchSymlinkToHome:
         assert partials == []
         assert not iso.is_set_up
 
+    def test_allowlisted_symlink_root_is_refused_before_any_write(
+        self, tmp_path: Path
+    ) -> None:
+        """The allowlist itself names a symlink (audit finding C-0423).
+
+        An allowlist entry that is a link must not allow the link's
+        target: the entry's own name is not resolved, the candidate is,
+        so the two never match and setup refuses before ``mkdtemp``.
+        """
+
+        target = tmp_path / "LINK_TARGET"
+        target.mkdir()
+        link = tmp_path / "allowed-link"
+        link.symlink_to(target)
+        config = EvalConfig(allowed_scratch_roots=(link,))
+
+        iso = _build(link)
+        with pytest.raises(HomeContainmentViolation) as exc_info:
+            iso.setup(config=config)
+
+        assert exc_info.value.check == "scratch_root_allowlist"
+        assert list(target.iterdir()) == []
+
 
 # ---------------------------------------------------------------------------
 # Attack vector 2 — per-eval HOME mkdtemp returned a symlink escape

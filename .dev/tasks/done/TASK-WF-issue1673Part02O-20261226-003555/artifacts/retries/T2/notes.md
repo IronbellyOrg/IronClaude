@@ -1,0 +1,6 @@
+4517009d33b1ae7aac5ecc1abfb9b8ff00330828
+A1 r1-1 F1.3 minor .dev/eval-workspaces/exp-claim-preflight/collect.py:444 ac=scope n,n,n,n A blocker whose only dated link event is a removal after the claim moment is left out. That follows the task's main rule, but sits awkwardly with its "a link removed after T still counts at T".
+A4 r4-1 F4.1 minor .dev/eval-workspaces/exp-claim-preflight/collect.py:405 ac=scope n,y,n,n The description of the function that walks a comment body says it yields the lines outside fenced code blocks, but blank lines are not yielded. The claim-comment result is not affected.
+A4 r4-1 F4.2 minor .dev/eval-workspaces/exp-claim-preflight/collect.py:506 ac=scope n,n,n,n The first claim comment's creation time is returned under created, while the task text and the frozen plan's case record call it claim_comment_created. The value is correct; the task that writes the records does the renaming.
+superseded A1 r1-1 F1.2 minor .dev/eval-workspaces/exp-claim-preflight/collect.py:330 ac=scope n,n,n,n Every timeline event must have created_at. Attempt 4 reads it only for the event kinds the code uses.
+superseded A3 r3-1 F3.2 minor .dev/eval-workspaces/exp-claim-preflight/collect.py:331 ac=scope n,n,n,n Every timeline event must have created_at, including kinds that are never used. Attempt 4 reads it only for the event kinds the code uses.

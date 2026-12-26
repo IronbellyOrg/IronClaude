@@ -11,11 +11,34 @@ import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.issue_pipeline import approval_record as ar
+from superclaude.cli.issue_pipeline import cli as pipeline_cli
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
 
 H1 = "0123456789abcdef" * 4
 H2 = "fedcba9876543210" * 4
 T = "2026-11-16T10:00:00Z"
+# issue 1678: a person's yes to a round above the limit, as given and as the row stores it
+_YES = {
+    "approval_words": "yes, open round 4 of issue 5",
+    "approval_date": "2026-12-26",
+    "approval_source": "chat with the coordinator",
+}
+_STORED = {
+    "words": _YES["approval_words"],
+    "date": _YES["approval_date"],
+    "source": _YES["approval_source"],
+}
+_OPTIONS = ("--approval-words", "--approval-date", "--approval-source")
+_YES_ARGS = [part for pair in zip(_OPTIONS, _YES.values()) for part in pair]
+_LEGACY_KEYS = {
+    "kind",
+    "issue",
+    "stage",
+    "state",
+    "dispatch_id",
+    "created_at",
+    "updated_at",
+}
 
 
 @pytest.fixture
@@ -1193,7 +1216,7 @@ def test_round_5_is_refused_again_after_an_approved_round_4(
     adir: Path,
 ) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
-    made = ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1)
+    made = ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1, **_YES)
     assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS + 1)
     # one approved round opens one round: the next default call is refused again
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
@@ -1216,8 +1239,12 @@ def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
     assert "a person must decide: 3 rounds of this issue" in refused.output
     assert "says yes to the coordinator" in refused.output
     assert "--round 4" in refused.output
+    for needed in (*_OPTIONS, "(YYYY-MM-DD)", pipeline_cli.ROUND_APPROVAL_PHRASE):
+        assert needed in refused.output
     # the route it names works, once, and prints the round
-    opened = _cli_json("adopt-create", str(adir), "--issue", "5", "--round", "4")
+    opened = _cli_json(
+        "adopt-create", str(adir), "--issue", "5", "--round", "4", *_YES_ARGS
+    )
     assert (opened["result"], opened["round"]) == ("created", 4)
     # after round 4 is settled too, the text names the next round (5), not always 4
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
@@ -1226,6 +1253,320 @@ def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
     assert again.output.splitlines()[0] == "refused:round-limit"
     assert "--round 5" in again.output and "--round 4" not in again.output
     assert "4 rounds of this issue" in again.output  # the real number, not the limit
+
+
+# --- issue 1678: a round above the limit needs the person's words, their date and source -------
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [dict.fromkeys(_YES)]
+    + [{key: bad} for key in _YES for bad in (None, "", " \t\n", 5)],
+)
+def test_a_round_above_the_limit_without_all_three_values_is_approval_missing(
+    adir: Path, changes: dict
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    before = _listing(adir)
+    given = {**_YES, **changes}
+    assert _reason(
+        lambda: ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1, **given)
+    ) == ("approval-missing")
+    assert _listing(adir) == before  # refused and writes nothing: no .r4.json, no stray
+
+
+def test_a_round_above_the_limit_with_no_approval_argument_is_approval_missing(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    before = _listing(adir)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=4)) == (
+        "approval-missing"
+    )
+    assert _listing(adir) == before
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"approval_date": "2026-1-5"},
+        {"approval_date": "yesterday"},
+        {"approval_date": "2026-99-99"},  # shaped like a date, not a calendar date
+        {"approval_date": "2026-02-30"},
+        {"approval_date": "0000-00-00"},
+        {"approval_date": "9999-12-31"},  # a day that has not begun anywhere
+        {"approval_words": "\u200b"},
+        {"approval_source": "\u200b"},
+    ],
+)
+def test_a_malformed_approval_value_is_bad_approval_and_writes_nothing(
+    adir: Path, changes: dict
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    before = _listing(adir)
+    given = {**_YES, **changes}
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=4, **given)) == (
+        "bad-approval"
+    )
+    assert _listing(adir) == before
+
+
+def test_round_4_with_all_three_values_stores_them_and_they_survive_the_marks(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    made = ar.adopt_create(adir, 5, "plan", T, round=4, **_YES)
+    assert (made["result"], made["round"]) == ("created", 4)
+    assert ar.adopt_show(adir, 5, "plan")["round_approval"] == _STORED
+    on_disk = json.loads((adir / "adoption-5-plan.r4.json").read_text())
+    assert on_disk["round_approval"] == _STORED
+    assert set(on_disk) == _LEGACY_KEYS | {"round", "round_approval"}
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
+    assert ar.adopt_show(adir, 5, "plan")["round_approval"] == _STORED
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
+    assert ar.adopt_show(adir, 5, "plan")["round_approval"] == _STORED
+
+
+def test_free_text_words_are_stored_and_read_back_unchanged_and_the_ends_are_stripped(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    # a line break, a non-breaking space and a joined emoji inside the text
+    words = "yes,\nopen one more\u00a0round \U0001f469\u200d\U0001f469\u200d\U0001f467"
+    ar.adopt_create(
+        adir,
+        5,
+        "plan",
+        T,
+        round=4,
+        approval_words=words,
+        approval_date=" 2026-12-26 ",
+        approval_source="  chat  ",
+    )
+    assert ar.adopt_show(adir, 5, "plan")["round_approval"] == {
+        "words": words,
+        "date": "2026-12-26",
+        "source": "chat",
+    }
+
+
+def test_after_an_approved_round_4_round_5_needs_its_own_values(adir: Path) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    ar.adopt_create(adir, 5, "plan", T, round=4, **_YES)
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
+    before = _listing(adir)
+    with pytest.raises(ar.ApprovalError) as refused:
+        ar.adopt_create(adir, 5, "plan", T)
+    assert (refused.value.reason, refused.value.next_round) == ("round-limit", 5)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=5)) == (
+        "approval-missing"
+    )
+    assert _listing(adir) == before
+    made = ar.adopt_create(adir, 5, "plan", T, round=5, **_YES)
+    assert (made["result"], made["round"]) == ("created", 5)
+
+
+@pytest.mark.parametrize("given", [{}, _YES])
+@pytest.mark.parametrize("explicit", [False, True])
+def test_rounds_1_to_3_write_the_legacy_rows_with_or_without_the_values(
+    adir: Path, given: dict, explicit: bool
+) -> None:
+    for n in (1, 2, 3):
+        made = ar.adopt_create(
+            adir, 5, "plan", T, round=n if explicit else None, **given
+        )
+        assert (made["result"], made["round"]) == ("created", n)
+        expected = _LEGACY_KEYS if n == 1 else _LEGACY_KEYS | {"round"}
+        assert set(made["row"]) == expected
+        assert set(ar.adopt_show(adir, 5, "plan")) == expected
+        ar.adopt_mark(adir, 5, "plan", "started", f"ctx_{n}", T)
+        ar.adopt_mark(adir, 5, "plan", "settled", f"ctx_{n}", T)
+
+
+def test_an_older_round_4_row_without_the_approval_stays_readable(adir: Path) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    _put_adoption_row(adir, 5, "plan", "reserved", rnd=4)
+    shown = ar.adopt_show(adir, 5, "plan")
+    assert shown["round"] == 4 and "round_approval" not in shown
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
+    assert ar.adopt_create(adir, 5, "plan", T, round=5, **_YES)["round"] == 5
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "yes",
+        ["yes", "2026-12-26", "chat"],
+        None,
+        {"words": "yes", "date": "2026-12-26"},
+        {**_STORED, "actor": "someone"},
+        {**_STORED, "words": " "},
+        {**_STORED, "source": ""},
+        {**_STORED, "words": 5},
+        {**_STORED, "date": "2026-1-5"},
+        {**_STORED, "source": "\u200b"},
+    ],
+)
+def test_a_round_4_row_with_a_malformed_round_approval_is_row_invalid(
+    adir: Path, value: object
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    _put_adoption_row(adir, 5, "plan", "reserved", rnd=4, round_approval=value)
+    assert _reason(lambda: ar.adopt_show(adir, 5, "plan")) == "row-invalid"
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_a_row_of_round_1_to_3_that_carries_round_approval_is_row_invalid(
+    adir: Path, n: int
+) -> None:
+    _settled_rounds(adir, 5, "plan", n - 1)
+    _put_adoption_row(adir, 5, "plan", "reserved", rnd=n, round_approval=_STORED)
+    assert _reason(lambda: ar.adopt_show(adir, 5, "plan")) == "row-invalid"
+
+
+def test_todays_refusals_come_before_the_approval_check(adir: Path) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=9)) == "bad-round"
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=3)) == (
+        "already-started"
+    )
+    _history(adir, 6, "plan", 3)
+    ar.adopt_mark(adir, 6, "plan", "started", "ctx_3", T)
+    before = _listing(adir)
+    assert _reason(lambda: ar.adopt_create(adir, 6, "plan", T, round=4)) == (
+        "round-unsettled"
+    )
+    assert _listing(adir) == before
+
+
+# --- issue 1678: the adopt-create verb takes the three values and says so ---------------------
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        [],
+        _YES_ARGS[0:2],
+        _YES_ARGS[2:4],
+        _YES_ARGS[4:6],
+        _YES_ARGS[0:4],
+        _YES_ARGS[2:6],
+        _YES_ARGS[0:2] + _YES_ARGS[4:6],
+        [*_YES_ARGS[0:4], "--approval-source", "  "],
+    ],
+)
+def test_the_cli_refuses_round_4_without_all_three_options_and_writes_nothing(
+    adir: Path, given: list
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    before = _listing(adir)
+    refused = _cli("adopt-create", str(adir), "--issue", "5", "--round", "4", *given)
+    assert refused.exit_code == 1
+    lines = refused.output.splitlines()
+    assert lines[0] == "refused:approval-missing" and len(lines) == 2
+    for needed in (
+        *_OPTIONS,
+        pipeline_cli.ROUND_APPROVAL_PHRASE,
+        "YYYY-MM-DD",
+        "nothing was written",
+    ):
+        assert needed in lines[1]
+    assert _listing(adir) == before
+
+
+def test_the_cli_refuses_a_bad_approval_date_and_writes_nothing(adir: Path) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    before = _listing(adir)
+    refused = _cli(
+        "adopt-create",
+        str(adir),
+        "--issue",
+        "5",
+        "--round",
+        "4",
+        *_YES_ARGS[0:2],
+        "--approval-date",
+        "26 December",
+        *_YES_ARGS[4:6],
+    )
+    assert refused.exit_code == 1
+    lines = refused.output.splitlines()
+    assert lines[0] == "refused:bad-approval"
+    assert pipeline_cli.ROUND_APPROVAL_PHRASE in lines[1] and "YYYY-MM-DD" in lines[1]
+    assert _listing(adir) == before
+
+
+def test_the_cli_opens_round_4_with_all_three_options_and_the_row_holds_them(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    opened = _cli_json(
+        "adopt-create", str(adir), "--issue", "5", "--round", "4", *_YES_ARGS
+    )
+    assert (opened["result"], opened["round"]) == ("created", 4)
+    assert opened["row"]["round_approval"] == _STORED
+    on_disk = json.loads((adir / "adoption-5-plan.r4.json").read_text())
+    assert on_disk["round_approval"] == _STORED
+
+
+def test_the_adopt_create_help_names_the_three_options_and_adopt_mark_none() -> None:
+    helped = _cli("adopt-create", "--help")
+    assert helped.exit_code == 0
+    text = " ".join(helped.output.split())
+    for needed in (
+        *_OPTIONS,
+        pipeline_cli.ROUND_APPROVAL_PHRASE,
+        "approval-missing",
+    ):
+        assert needed in text
+    mark = _cli("adopt-mark", "--help")
+    assert mark.exit_code == 0 and "--round" in mark.output
+    for option in _OPTIONS:
+        assert option not in mark.output
+
+
+def test_the_help_and_the_refusal_texts_use_the_same_words(adir: Path) -> None:
+    assert pipeline_cli.ROUND_APPROVAL_PHRASE == (
+        "the person's quoted words, their date and their source"
+    )
+    params = {p.name: p for p in pipeline_cli.adopt_create_command.params}
+    round_help = params["round_number"].help
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    limit = _cli("adopt-create", str(adir), "--issue", "5").output
+    missing = _cli("adopt-create", str(adir), "--issue", "5", "--round", "4").output
+    for text in (round_help, limit, missing):
+        for needed in (*_OPTIONS, pipeline_cli.ROUND_APPROVAL_PHRASE):
+            assert needed in text
+    assert "approval-missing" in round_help and "cannot check" in round_help
+    for name in ("approval_words", "approval_date", "approval_source"):
+        assert pipeline_cli.ROUND_APPROVAL_PHRASE in params[name].help
+    # adopt-mark keeps the shared --round help, with no approval words in it
+    mark_help = {p.name: p for p in pipeline_cli.adopt_mark_command.params}[
+        "round_number"
+    ].help
+    assert "--approval-words" not in mark_help
+
+
+@pytest.mark.parametrize("given", [[], _YES_ARGS])
+@pytest.mark.parametrize("explicit", [False, True])
+def test_the_cli_prints_no_round_approval_for_rounds_1_to_3(
+    adir: Path, given: list, explicit: bool
+) -> None:
+    base = [str(adir), "--issue", "5"]
+    for n in (1, 2, 3):
+        named = ["--round", str(n)] if explicit else []
+        made = _cli_json("adopt-create", *base, *named, *given)
+        assert (made["result"], made["round"]) == ("created", n)
+        expected = _LEGACY_KEYS if n == 1 else _LEGACY_KEYS | {"round"}
+        assert set(made["row"]) == expected
+        _cli_json(
+            "adopt-mark", *base, "--state", "started", "--dispatch-id", f"ctx_{n}"
+        )
+        _cli_json(
+            "adopt-mark", *base, "--state", "settled", "--dispatch-id", f"ctx_{n}"
+        )
 
 
 # --- issue 1626 Task 5: --round and the settled choice on the adopt verbs ----------------------

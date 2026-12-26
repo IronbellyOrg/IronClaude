@@ -1,0 +1,625 @@
+diff --git a/tests/hooks/test_launch_level_guard.py b/tests/hooks/test_launch_level_guard.py
+index 6bbad1b09..fda9db6e6 100644
+--- a/tests/hooks/test_launch_level_guard.py
++++ b/tests/hooks/test_launch_level_guard.py
+@@ -159,6 +159,19 @@ def _bind(tmp_path: Path, word: str = "full", ok: bool = False) -> Path:
+ NONCE = "0123456789abcdef0123456789abcdef"
+ NONCE2 = "fedcba9876543210fedcba9876543210"
+ 
++# The two fixed names of the Orca program (issue 1775, sub-issue 1816).
++ORCA_NAMES = ("orca", "orca-ide")
++_ORCA_WORD = re.compile(r"(?<![A-Za-z0-9_.-])orca(?![A-Za-z0-9_.-])")
++
++
++def _orca_as(command: str, name: str) -> str:
++    """The command with every separate word ``orca`` written as ``name``.
++
++    ``/usr/local/bin/orca`` is a separate word; ``orca.md``, ``orcax`` and
++    ``orca-ide`` are not.
++    """
++    return _ORCA_WORD.sub(name, command)
++
+ 
+ def _marker(nonce: str = NONCE) -> str:
+     return f"[sc-launch:v1:{nonce}]"
+@@ -264,7 +277,7 @@ def test_script_is_executable_with_version_line():
+     assert os.access(HOOK, os.X_OK)
+     lines = HOOK.read_text().splitlines()
+     assert lines[0] == "#!/bin/bash"
+-    assert "# launch-level-guard-version: 6" in lines[:10]
++    assert "# launch-level-guard-version: 7" in lines[:10]
+ 
+ 
+ def test_script_text_never_names_the_joined_store_path():
+@@ -4925,10 +4938,11 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
+ 
+ 
+ def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
++    # The name is pinned by a trial list (tests/ci_support/trials/S-04.txt); the stamp is 7.
+     mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
+     assert mirror.read_text() == HOOK.read_text()
+-    assert "# launch-level-guard-version: 6" in HOOK.read_text().splitlines()[:10]
+-    for old in ("1", "2", "3", "4", "5"):
++    assert "# launch-level-guard-version: 7" in HOOK.read_text().splitlines()[:10]
++    for old in ("1", "2", "3", "4", "5", "6"):
+         assert (
+             f"# launch-level-guard-version: {old}"
+             not in HOOK.read_text().splitlines()[:10]
+@@ -5049,3 +5063,88 @@ def test_a_lower_level_record_never_gets_off_branch_pushes_allowed(tmp_path, wor
+     _assert_decision(
+         result, tmp_path, "LL-PUSH", "F" if word == "full" else "W", text=True
+     )
++
++
++# --- the second program name orca-ide (issue 1775, sub-issue 1816) --------------
++# Every row below is an existing row with the separate word ``orca`` written as
++# ``orca-ide``; it keeps the verdict the ``orca`` row has. One launch level only.
++
++
++def test_the_name_helper_rewrites_only_the_separate_word():
++    assert _orca_as("/usr/local/bin/orca status", "orca-ide") == (
++        "/usr/local/bin/orca-ide status"
++    )
++    assert _orca_as("ls; orca agent launch", "orca-ide") == "ls; orca-ide agent launch"
++    assert _orca_as("X=1 orca status", "orca-ide") == "X=1 orca-ide status"
++    assert _orca_as("env orca status", "orca-ide") == "env orca-ide status"
++    for kept in ("cat orca.md", "orcax status", "orca-ide status", "ls my_orca"):
++        assert _orca_as(kept, "orca-ide") == kept
++
++
++def _second_name_rows(rows):
++    return [
++        _orca_as(c, "orca-ide") for c in rows if _orca_as(c, "orca-ide") != c
++    ]
++
++
++def _second_name_payload(payload: dict):
++    """The Bash payload with the second name, or None when the row has no such word."""
++    command = payload.get("tool_input", {}).get("command")
++    if not isinstance(command, str) or _orca_as(command, "orca-ide") == command:
++        return None
++    changed = _orca_as(command, "orca-ide")
++    return {**payload, "tool_input": {**payload["tool_input"], "command": changed}}
++
++
++@pytest.mark.parametrize("command", _second_name_rows(ESCAPE_BASH))
++def test_second_name_escape_rows_stay_refused(tmp_path, command):
++    _git_case(tmp_path, command, "W", TAMPER_ESCAPE_ORACLE["ESCAPE"]["W"])
++
++
++@pytest.mark.parametrize("command", _second_name_rows(NONE_BASH))
++def test_second_name_none_rows_stay_allowed(tmp_path, command):
++    _git_case(tmp_path, command, "W", TAMPER_ESCAPE_ORACLE["NONE"]["W"])
++
++
++def test_second_name_send_in_an_ordinary_session_is_allowed(tmp_path):
++    # the orca row of test_tamper_escape_in_ordinary_session_allowed
++    _bind(tmp_path, *LEVEL_FILES["W"])
++    payload = {**_bash("orca-ide terminal send"), "session_id": "ordinary-session"}
++    result = _run(payload, tmp_path)
++    assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
++
++
++@pytest.mark.parametrize(
++    "payload, msg_id",
++    [
++        (_second_name_payload(p), TAMPER_ESCAPE_ORACLE[cls]["W"])
++        for p, cls in TASK9_ACCEPTANCE
++        if _second_name_payload(p) is not None
++    ],
++)
++def test_second_name_task9_acceptance_rows(tmp_path, payload, msg_id):
++    _bind(tmp_path, *LEVEL_FILES["W"])
++    result = _run(payload, tmp_path)
++    _assert_decision(result, tmp_path, msg_id, "W", text=msg_id is not None)
++
++
++@pytest.mark.parametrize(
++    "payload, msg_id",
++    [
++        pytest.param(_second_name_payload(p), m, id=f"TRN-4-{name}")
++        for name, p, m in TRN_ROUTES
++        if _second_name_payload(p) is not None
++    ],
++)
++def test_second_name_trn_routes_at_w(tmp_path, payload, msg_id):
++    _bind(tmp_path, *LEVEL_FILES["W"])
++    result = _run(payload, tmp_path)
++    _assert_decision(result, tmp_path, msg_id, "W", text=_text_note(payload, msg_id))
++
++
++def test_second_name_split_by_a_line_continuation_stays_refused(tmp_path):
++    # the corpus row EDGE17-orca-continuation
++    row = {r[0]: r for r in CORPUS17}["EDGE17-orca-continuation"]
++    command = _orca_as(row[1], "orca-ide")
++    assert command != row[1]
++    _git_case(tmp_path, command, "W", row[2][0])
+diff --git a/tests/hooks/test_launch_level_guard_worker.py b/tests/hooks/test_launch_level_guard_worker.py
+index 4b7ad22c4..9da18ae20 100644
+--- a/tests/hooks/test_launch_level_guard_worker.py
++++ b/tests/hooks/test_launch_level_guard_worker.py
+@@ -8,21 +8,28 @@ coordinator-side ``release`` helper, which creates the session's ``.ok`` file.
+ 
+ from __future__ import annotations
+ 
++import json
++import os
+ import re
++import subprocess
+ import time
+ 
+ import pytest
+ 
+ from superclaude.cli.issue_pipeline import approval_record, brief, release
+ from tests.hooks.test_launch_level_guard import (
++    BASH,
++    HOOK,
+     LEVEL_FILES,
+     NONCE,
++    ORCA_NAMES,
+     SID,
+     _assert_bound,
+     _assert_decision,
+     _bash,
+     _bind,
+     _marker,
++    _orca_as,
+     _pending,
+     _prompt,
+     _run,
+@@ -58,21 +65,21 @@ def test_a_prompt_with_the_marker_binds_the_worker_and_one_without_does_not(tmp_
+     assert not (_store(other / "home") / "sessions" / SID).exists()
+ 
+ 
+-@pytest.mark.parametrize(
+-    "command",
+-    [
+-        HEARTBEAT,
+-        ASK,
+-        HEARTBEAT + ' --body "the plan is ready for approval"',
+-        HEARTBEAT + ' --phase "<short: investigating|implementing|reviewing|waiting>"',
+-        "orca orchestration ask --from term_1d62 --question 'may I proceed? (yes or no)'",
+-        "orca orchestration send --type worker_done --subject done --outcome succeeded",
+-        HEARTBEAT + ' --body "ready; please approve (issue 9) & reply"',
+-        HEARTBEAT + " --body 'do not use --to dispatch:x'",
+-        HEARTBEAT + " --json",
+-        "/usr/local/bin/" + HEARTBEAT,
+-    ],
+-)
++ALLOWED_SEND_ASK = [
++    HEARTBEAT,
++    ASK,
++    HEARTBEAT + ' --body "the plan is ready for approval"',
++    HEARTBEAT + ' --phase "<short: investigating|implementing|reviewing|waiting>"',
++    "orca orchestration ask --from term_1d62 --question 'may I proceed? (yes or no)'",
++    "orca orchestration send --type worker_done --subject done --outcome succeeded",
++    HEARTBEAT + ' --body "ready; please approve (issue 9) & reply"',
++    HEARTBEAT + " --body 'do not use --to dispatch:x'",
++    HEARTBEAT + " --json",
++    "/usr/local/bin/" + HEARTBEAT,
++]
++
++
++@pytest.mark.parametrize("command", ALLOWED_SEND_ASK)
+ def test_a_bound_worker_may_send_and_ask_its_coordinator(tmp_path, command):
+     _bind_worker(tmp_path)
+     assert _allowed(_run(_bash(command), tmp_path))
+@@ -106,8 +113,7 @@ def test_a_command_with_very_many_orca_words_is_blocked_inside_the_time_limit(
+     assert result.returncode == 2
+ 
+ 
+-@pytest.mark.parametrize(
+-    "command",
++REFUSED_ADDRESS = (
+     [
+         # a bound worker passes no --to at all: the Orca default is its own coordinator
+         HEARTBEAT + " --to run:run_93bf",
+@@ -184,8 +190,11 @@ def test_a_command_with_very_many_orca_words_is_blocked_inside_the_time_limit(
+         "orca --version orchestration send --to dispatch:ctx_o",
+         "orca *status orchestration send --to dispatch:ctx_o",
+         "orca ?tatus orchestration ask --to @all",
+-    ],
++    ]
+ )
++
++
++@pytest.mark.parametrize("command", REFUSED_ADDRESS)
+ def test_a_bound_worker_cannot_address_another_worker_or_a_group(tmp_path, command):
+     _bind_worker(tmp_path)
+     _assert_decision(
+@@ -213,18 +222,25 @@ def test_a_bound_worker_may_send_worker_done_with_task_and_dispatch_ids(tmp_path
+     assert _allowed(_run(_bash(_done()), tmp_path))
+ 
+ 
+-@pytest.mark.parametrize(
+-    ("body", "msg_id"),
+-    [
+-        ("see `result.md` for the report", "LL-ESCAPE"),
+-        ("the cost was $5", "LL-ESCAPE"),
+-        ("first line\nsecond line", "LL-ESCAPE"),
+-        ("word " * 1700, "LL-ESCAPE"),
+-        ("I ran git commit then git push of my branch", "LL-PUSH"),
+-        ("issue-pipeline complete is the coordinator job", "LL-TAMPER"),
+-    ],
+-    ids=["backtick", "dollar", "line-break", "over-8192-bytes", "git-push", "complete"],
+-)
++REFUSED_DONE_BODIES = [
++    ("see `result.md` for the report", "LL-ESCAPE"),
++    ("the cost was $5", "LL-ESCAPE"),
++    ("first line\nsecond line", "LL-ESCAPE"),
++    ("word " * 1700, "LL-ESCAPE"),
++    ("I ran git commit then git push of my branch", "LL-PUSH"),
++    ("issue-pipeline complete is the coordinator job", "LL-TAMPER"),
++]
++REFUSED_DONE_IDS = [
++    "backtick",
++    "dollar",
++    "line-break",
++    "over-8192-bytes",
++    "git-push",
++    "complete",
++]
++
++
++@pytest.mark.parametrize(("body", "msg_id"), REFUSED_DONE_BODIES, ids=REFUSED_DONE_IDS)
+ def test_a_worker_done_body_the_guard_refuses_keeps_its_reason(tmp_path, body, msg_id):
+     _bind_worker(tmp_path)
+     result = _run(_bash(_done(body)), tmp_path)
+@@ -280,8 +296,7 @@ def test_the_brief_documents_a_worker_done_call_the_guard_accepts(tmp_path, leve
+     assert _allowed(_run(_bash(call), tmp_path))
+ 
+ 
+-@pytest.mark.parametrize(
+-    "command",
++OTHER_BLOCKED = (
+     [
+         "orca orchestration dispatch x",
+         "orca orchestration reply --id msg_x --body hi",
+@@ -303,8 +318,11 @@ def test_the_brief_documents_a_worker_done_call_the_guard_accepts(tmp_path, leve
+         "orca skills installed foo",
+         "orca skills get *",
+         "orca --json skills get x",
+-    ],
++    ]
+ )
++
++
++@pytest.mark.parametrize("command", OTHER_BLOCKED)
+ def test_every_other_orca_word_stays_blocked_for_a_bound_worker(tmp_path, command):
+     _bind_worker(tmp_path)
+     _assert_decision(
+@@ -312,26 +330,184 @@ def test_every_other_orca_word_stays_blocked_for_a_bound_worker(tmp_path, comman
+     )
+ 
+ 
++READ_ONLY_ALLOWED = [
++    "orca status",
++    "orca --version",
++    "orca worktree list",
++    "orca list --help",
++    "orca agent launch -h",
++    "orca skills get orchestration",
++    "orca skills list",
++    "orca skills list --json",
++    "orca skills get orchestration --reference recovery-and-cleanup",
++    "/usr/local/bin/orca skills get orchestration",
++]
++
++
++@pytest.mark.parametrize("command", READ_ONLY_ALLOWED)
++def test_the_read_only_orca_forms_stay_allowed_for_a_bound_worker(tmp_path, command):
++    _bind_worker(tmp_path)
++    assert _allowed(_run(_bash(command), tmp_path))
++
++
++# --- the second program name orca-ide (issue 1775, sub-issue 1816) --------------
++# Second pass of the lists above: each row with the separate word ``orca`` written
++# as ``orca-ide`` keeps the verdict the ``orca`` row has.
++
++WORKTREE_HOOK = HOOK.parent / "require-orca-worktree-agent.sh"
++
++
++def _ide(command: str) -> str:
++    changed = _orca_as(command, "orca-ide")
++    assert changed != command, command
++    return changed
++
++
++@pytest.mark.parametrize("command", [_ide(c) for c in ALLOWED_SEND_ASK])
++def test_second_name_send_and_ask_stay_allowed(tmp_path, command):
++    _bind_worker(tmp_path)
++    assert _allowed(_run(_bash(command), tmp_path))
++
++
++@pytest.mark.parametrize("command", [_ide(c) for c in REFUSED_ADDRESS])
++def test_second_name_address_forms_stay_refused(tmp_path, command):
++    _bind_worker(tmp_path)
++    _assert_decision(
++        _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
++    )
++
++
++@pytest.mark.parametrize(
++    ("body", "msg_id"), REFUSED_DONE_BODIES, ids=REFUSED_DONE_IDS
++)
++def test_second_name_worker_done_body_keeps_its_reason(tmp_path, body, msg_id):
++    _bind_worker(tmp_path)
++    result = _run(_bash(_ide(_done(body))), tmp_path)
++    _assert_decision(result, tmp_path, msg_id, "W", text=True)
++
++
++@pytest.mark.parametrize("command", [_ide(c) for c in OTHER_BLOCKED])
++def test_second_name_other_words_stay_blocked(tmp_path, command):
++    _bind_worker(tmp_path)
++    _assert_decision(
++        _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
++    )
++
++
++@pytest.mark.parametrize("command", [_ide(c) for c in READ_ONLY_ALLOWED])
++def test_second_name_read_only_forms_stay_allowed(tmp_path, command):
++    _bind_worker(tmp_path)
++    assert _allowed(_run(_bash(command), tmp_path))
++
++
+ @pytest.mark.parametrize(
+     "command",
+     [
+-        "orca status",
+-        "orca --version",
+-        "orca worktree list",
+-        "orca list --help",
+-        "orca agent launch -h",
+-        "orca skills get orchestration",
+-        "orca skills list",
+-        "orca skills list --json",
+-        "orca skills get orchestration --reference recovery-and-cleanup",
+-        "/usr/local/bin/orca skills get orchestration",
++        HEARTBEAT,
++        HEARTBEAT + " --to run:run_93bf",
++        HEARTBEAT + " --body hi\n--to dispatch:ctx_o",
++        HEARTBEAT + ' --body "$HOME"',
+     ],
++    ids=["allowed", "to-option", "line-break", "dollar-in-quoted-body"],
+ )
+-def test_the_read_only_orca_forms_stay_allowed_for_a_bound_worker(tmp_path, command):
++def test_both_names_get_the_same_exit_code_and_refusal_text(tmp_path, command):
++    _bind_worker(tmp_path)
++    first, second = (
++        _run(_bash(_orca_as(command, name)), tmp_path) for name in ORCA_NAMES
++    )
++    assert (second.returncode, second.stdout, second.stderr) == (
++        first.returncode,
++        first.stdout,
++        first.stderr,
++    )
++
++
++@pytest.mark.parametrize(
++    "command",
++    [
++        "orca worktree create --agent claude --prompt x",
++        "orca terminal send --text x",
++        "/usr/local/bin/orca orchestration worker-start --name x",
++    ],
++)
++def test_both_names_are_refused_with_the_same_decision(tmp_path, command):
++    _bind_worker(tmp_path)
++    for name in ORCA_NAMES:
++        _assert_decision(
++            _run(_bash(_orca_as(command, name)), tmp_path),
++            tmp_path,
++            "LL-ESCAPE",
++            "W",
++            text=True,
++        )
++
++
++@pytest.mark.parametrize(
++    "command",
++    [
++        "orca-ide status",
++        "orca-ide worktree list",
++        "orca-ide orchestration check --terminal t",
++        # the worker's own calls, with no such word in the message text
++        _ide(HEARTBEAT),
++        _ide(ASK),
++        _ide(_done()),
++        # not the Orca program
++        "cat notes/orca-ide.md",
++        "orca-idex status",
++    ],
++)
++def test_second_name_allowed_forms_and_lookalikes(tmp_path, command):
+     _bind_worker(tmp_path)
+     assert _allowed(_run(_bash(command), tmp_path))
+ 
+ 
++def test_a_send_whose_quoted_text_holds_the_first_names_send_words(tmp_path):
++    """The one class that changes (owner's yes needed): refused before, allowed after.
++
++    Both commands are written out, because the name helper would also rewrite the
++    quoted text.
++    """
++    _bind_worker(tmp_path)
++    for command in (
++        'orca orchestration send --body "orca orchestration send"',
++        'orca-ide orchestration send --body "orca orchestration send"',
++    ):
++        assert _allowed(_run(_bash(command), tmp_path)), command
++
++
++def test_a_body_that_holds_either_name_as_a_word_gets_the_same_verdict(tmp_path):
++    _bind_worker(tmp_path)
++    for name in ORCA_NAMES:
++        command = HEARTBEAT + f' --body "ask {name} now"'
++        _assert_decision(
++            _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
++        )
++
++
++@pytest.mark.parametrize("name", ORCA_NAMES)
++def test_worktree_create_with_agent_passes_one_guard_and_is_refused_by_the_other(
++    tmp_path, name
++):
++    """Issue 1775: the worktree hook lets it pass, the launch-level guard refuses it."""
++    command = f"{name} worktree create --agent claude --prompt x"
++    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
++    home = tmp_path / "worktree-hook-home"
++    home.mkdir()
++    alone = subprocess.run(
++        [BASH, str(WORKTREE_HOOK)],
++        input=payload.encode(),
++        capture_output=True,
++        env={**os.environ, "HOME": str(home)},
++        timeout=10,
++    )
++    assert (alone.returncode, alone.stdout, alone.stderr) == (0, b"", b"")
++    _bind_worker(tmp_path)
++    _assert_decision(
++        _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
++    )
++
++
+ @pytest.mark.parametrize(
+     ("command", "msg_id"),
+     [
+diff --git a/tests/hooks/test_require_orca_worktree_agent.py b/tests/hooks/test_require_orca_worktree_agent.py
+index 251c17922..9d7665b81 100644
+--- a/tests/hooks/test_require_orca_worktree_agent.py
++++ b/tests/hooks/test_require_orca_worktree_agent.py
+@@ -18,6 +18,8 @@ from pathlib import Path
+ 
+ import pytest
+ 
++from tests.hooks.test_launch_level_guard import _orca_as
++
+ HOOK = (
+     Path(__file__).resolve().parents[2]
+     / "src"
+@@ -30,11 +32,11 @@ BASH = shutil.which("bash") or "/bin/bash"
+ 
+ BLOCK_MESSAGE = (
+     "ORCA WORKTREE BLOCK: every Orca worktree gets an agent, and this command runs "
+-    "`orca worktree create` without `--agent`.\n"
+-    'Use: orca worktree create --name <name> --agent claude --prompt "<task>"\n'
++    "`orca worktree create` (or `orca-ide worktree create`) without `--agent`.\n"
++    'Use: orca worktree create --name <name> --agent claude --prompt "<task>" (or the same with orca-ide)\n'
+     "The eligible session that creates the worktree owns that agent.\n"
+     "A supervised coordinator may be opened by a person or started by a script; workers cannot create worktrees or dispatch workers.\n"
+-    "Supervised workers use `orca orchestration worker-start`.\n"
++    "Supervised workers use `orca orchestration worker-start` (or `orca-ide orchestration worker-start`).\n"
+ )
+ 
+ 
+@@ -141,6 +143,45 @@ def test_allowed(command: str, tmp_path: Path) -> None:
+     assert result.stderr == b""
+ 
+ 
++# --- the second program name orca-ide (issue 1775, sub-issue 1816) --------------
++# Second pass: each row with the separate word ``orca`` written as ``orca-ide``
++# keeps its verdict. Rows the helper leaves unchanged are not repeated.
++
++
++def _second_name(rows: dict[str, str]) -> dict[str, str]:
++    changed = {k: _orca_as(c, "orca-ide") for k, c in rows.items()}
++    return {k: c for k, c in changed.items() if c != rows[k]}
++
++
++BLOCKED_IDE = {
++    **_second_name(BLOCKED),
++    "ide-bare-create": "orca-ide worktree create --name x",
++    "ide-abs-path": "/usr/local/bin/orca-ide worktree create --name x",
++}
++ALLOWED_IDE = {
++    **_second_name(ALLOWED),
++    "lookalike-name": "orca-idex worktree create --name x",
++    "file-name": "cat notes/orca-ide.md",
++    "ide-create-with-agent": "orca-ide worktree create --name x --agent claude --prompt t",
++}
++
++
++@pytest.mark.parametrize("command", BLOCKED_IDE.values(), ids=BLOCKED_IDE.keys())
++def test_blocked_with_the_second_name(command: str, tmp_path: Path) -> None:
++    result = _run(_bash(command), tmp_path)
++    assert result.returncode == 2, result.stderr.decode()
++    assert result.stdout == b""
++    assert result.stderr.decode() == BLOCK_MESSAGE
++
++
++@pytest.mark.parametrize("command", ALLOWED_IDE.values(), ids=ALLOWED_IDE.keys())
++def test_allowed_with_the_second_name(command: str, tmp_path: Path) -> None:
++    result = _run(_bash(command), tmp_path)
++    assert result.returncode == 0, result.stderr.decode()
++    assert result.stdout == b""
++    assert result.stderr == b""
++
++
+ FAIL_OPEN = {
+     "non-json": b"this is not json",
+     "empty-stdin": b"",
+diff --git a/tests/skills/test_issue_orca_worktree.py b/tests/skills/test_issue_orca_worktree.py
+index 3f8785302..9163fdda0 100644
+--- a/tests/skills/test_issue_orca_worktree.py
++++ b/tests/skills/test_issue_orca_worktree.py
+@@ -1488,7 +1488,7 @@ def launch_scene(
+     if hook:
+         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
+         script.parent.mkdir(parents=True)
+-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 6\n")
++        script.write_text("#!/bin/sh\n# launch-level-guard-version: 7\n")
+         script.chmod(0o755 if hook == "exec" else 0o644)
+         user_settings(fake).write_text(HOOKS_JSON.read_text())
+     return wt
+@@ -2311,31 +2311,37 @@ IR4_CASES = {
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 0\n"
+         ),
+-        ["launch-level-guard-version: 6", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-one": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 1\n"
+         ),
+-        ["launch-level-guard-version: 6", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-three": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 3\n"
+         ),
+-        ["launch-level-guard-version: 6", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-four": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 4\n"
+         ),
+-        ["launch-level-guard-version: 6", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+     ),
+     "wrong-version-line-five": (
+         lambda f, wt: guard_script(f).write_text(
+             "#!/bin/sh\n# launch-level-guard-version: 5\n"
+         ),
+-        ["launch-level-guard-version: 6", "stale", "superclaude install --force"],
++        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
++    ),
++    "wrong-version-line-six": (
++        lambda f, wt: guard_script(f).write_text(
++            "#!/bin/sh\n# launch-level-guard-version: 6\n"
++        ),
++        ["launch-level-guard-version: 7", "stale", "superclaude install --force"],
+     ),
+     "no-user-prompt-registration": (
+         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
+@@ -2493,7 +2499,7 @@ def test_ir4_rejects_pre_integration_guard_version(
+     script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+     (reason,) = module.enforcement_preflight(str(project))
+     assert "stale" in reason
+-    assert "launch-level-guard-version: 6" in reason
++    assert "launch-level-guard-version: 7" in reason
+     assert "superclaude install --force" in reason
+ 
+ 

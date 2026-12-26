@@ -1,0 +1,1 @@
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@./artifacts/t1-plugin-review.md:12,T1.AC2@./artifacts/t1-plugin-review.md:41,T1.AC3@./artifacts/t1-git-status.log:7,notes@./artifacts/retries/T1/notes.md:1-4 extras=lint:skip,typecheck:skip,test:skip files=./artifacts/t1-plugin-review.md

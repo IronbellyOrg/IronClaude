@@ -1,0 +1,18 @@
+# hunk -> enclosing declaration -> task (line numbers are new-side, working tree)
+- {file: src/superclaude/hooks/scripts/launch-level-guard.sh, hunks: [10, 584, 600, 628, 645], declaration: "shell script body (not indexed)", task: T4}
+- {file: plugins/superclaude/hooks/scripts/launch-level-guard.sh, hunks: [10, 584, 600, 628, 645], declaration: "byte-identical copy", task: T4}
+- {file: src/superclaude/hooks/scripts/require-orca-worktree-agent.sh, hunks: [145], declaration: "awk scanner line", task: T5}
+- {file: plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh, hunks: [145], declaration: "byte-identical copy", task: T5}
+- {file: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py, hunks: [1022], declaration: GUARD_VERSION_LINE, task: T6}
+- {file: tests/hooks/test_launch_level_guard.py, hunks: ["162-185"], declaration: "ORCA_IDE_NAMES, _ORCA_WORD, _orca_as, _second_name_rows", task: T1}
+- {file: tests/hooks/test_launch_level_guard.py, hunks: [291, "4954-4955"], declaration: "test_script_is_executable_with_version_line, test_the_guard_and_its_mirror_carry_stamp_six_and_agree", task: T3}
+- {file: tests/hooks/test_launch_level_guard.py, hunks: ["5076-5120"], declaration: "test_the_name_helper_rewrites_only_the_program_word, _REFUSED_ORCA_ROWS, test_second_name_escape_rows_are_refused", task: T1}
+- {file: tests/hooks/test_launch_level_guard_worker.py, hunks: [20, 30, "99-100", "698-808"], declaration: "imports; parametrize rows; IDE_PATH, IDE_SEND, ORCA_SEND, _rows_of and five tests", task: T1}
+- {file: tests/hooks/test_require_orca_worktree_agent.py, hunks: [14, "203-273"], declaration: "import re; IDE_PATH, _ORCA_WORD, _as_ide, BLOCKED_IDE, ALLOWED_IDE and four tests", task: T2}
+- {file: tests/skills/test_issue_orca_worktree.py, hunks: [1491, 2314, 2320, 2326, 2332, "2338-2344", 2502], declaration: "launch_scene, IR4_CASES, test_ir4_rejects_pre_integration_guard_version", task: T3}
+- {file: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md, hunks: [84, 230, 1494, 1496, 1696, 1698, 2021, 2033, 2044], declaration: "document rows", task: T7}
+- {file: docs/developer-guide/branch-protection.md, hunks: [133], declaration: "row R0", task: T7}
+- {file: docs/developer-guide/release-pipeline.md, hunks: [56], declaration: "paragraph", task: T7}
+- {file: docs/user-guide/freshness-hooks.md, hunks: ["62-64"], declaration: "list item", task: T7}
+- {file: .dev/troubleshoot/diagnosability-rounds.json, hunks: ["14-16"], declaration: "counter entry", task: unmapped}
+totals: {hunks: 44, mapped: 43, unmapped: 1, s_dev_density: 0.023}

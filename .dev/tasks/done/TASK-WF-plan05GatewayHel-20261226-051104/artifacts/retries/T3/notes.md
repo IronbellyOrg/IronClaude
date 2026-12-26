@@ -1,0 +1,3 @@
+ae0f74c3a50a1381e6468dcdabad014253aa094d
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-plan05GatewayHel-20261226-051104/artifacts/t3-test.md:1 ac=T3.AC1 n,n,n,n The passing run selected only two of the existing `_ask` tests, not all of them. The code at local-gateway-alias-proxy.py:685 and :694 leaves the valid-length path unchanged, so the outcome is not missing. The whole test file runs in Task 7's gate.
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-plan05GatewayHel-20261226-051104/TASK-WF-plan05GatewayHel-20261226-051104.md:78 ac=T3.AC4 n,n,n,n The pull request text does not exist yet, so the known-limit sentence can only be checked when the pull request is opened: carry it into the pull request body.

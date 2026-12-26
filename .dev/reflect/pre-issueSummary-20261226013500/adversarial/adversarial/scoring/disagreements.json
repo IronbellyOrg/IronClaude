@@ -1,0 +1,96 @@
+{
+  "variant-1-original": [
+    {
+      "id": "COMP-4",
+      "pass_1": {
+        "id": "COMP-4",
+        "claim": "Defines success/completion criteria is met in variant-1-original",
+        "evidence": "variant-1-original.md line 13: 'Fix finding 1 in the plan's pull request skill task before the plan is carried out'; line 19: 'have Task 6 add the row and run that test'.",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "COMP-4",
+        "claim": "Defines success/completion criteria is not met in variant-1-original",
+        "evidence": "No evidence found - searched the verdict (line 6), status table and findings table. Fixes are given, but no condition for when the plan passes or the fixes count as done.",
+        "verdict": "NOT MET"
+      }
+    },
+    {
+      "id": "RISK-4",
+      "pass_1": {
+        "id": "RISK-4",
+        "claim": "Considers external dependencies and their failure scenarios is met in variant-1-original",
+        "evidence": "variant-1-original.md line 20: the release script (outside the plan's file list) uses the staging or release branch as source, so 'Those pull requests would print a false naming warning, though the run continues.'",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "RISK-4",
+        "claim": "Considers external dependencies and their failure scenarios is not met in variant-1-original",
+        "evidence": "No evidence found - searched the findings table, sound checks and not-checked line. Findings concern files inside the repository; no external service or tool failure is analysed.",
+        "verdict": "NOT MET"
+      }
+    }
+  ],
+  "variant-2-original": [
+    {
+      "id": "COMP-2",
+      "pass_1": {
+        "id": "COMP-2",
+        "claim": "Addresses edge cases and failure scenarios is not met in variant-2-original",
+        "evidence": "No evidence found - searched In plain words, the Deviations row and notes, Adherence summary and the findings block. One omission scenario is given (line 17), but no edge case of the plan is examined.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "COMP-2",
+        "claim": "Addresses edge cases and failure scenarios is met in variant-2-original",
+        "evidence": "variant-2-original.md line 17: 'Every planned task could pass while the pull request still omits required scope information.' Line 40 repeats that passing the planned checks would not show the two statements were included.",
+        "verdict": "MET"
+      }
+    },
+    {
+      "id": "COMP-4",
+      "pass_1": {
+        "id": "COMP-4",
+        "claim": "Defines success/completion criteria is met in variant-2-original",
+        "evidence": "variant-2-original.md line 32: 'Add both statements to the submitting session's obligations beside the existing pull request instructions, and give each a coverage entry.'",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "COMP-4",
+        "claim": "Defines success/completion criteria is not met in variant-2-original",
+        "evidence": "No evidence found - searched the verdict, status table, correction paragraph and adherence summary. Line 32 gives a correction but no condition for when the plan passes or the fix counts as done.",
+        "verdict": "NOT MET"
+      }
+    },
+    {
+      "id": "COMP-5",
+      "pass_1": {
+        "id": "COMP-5",
+        "claim": "Specifies what is explicitly out of scope is not met in variant-2-original",
+        "evidence": "No evidence found - searched lines 13-40. Line 40 says no commands or tests were run and line 32 says no product-code change is needed, but no part of the plan or source is declared outside the review.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "COMP-5",
+        "claim": "Specifies what is explicitly out of scope is met in variant-2-original",
+        "evidence": "variant-2-original.md line 32: 'No product-code change is needed.' Line 40: 'No commands or tests were run, and no files were changed.'",
+        "verdict": "MET"
+      }
+    },
+    {
+      "id": "RISK-5",
+      "pass_1": {
+        "id": "RISK-5",
+        "claim": "Includes monitoring or validation mechanism for risk detection is not met in variant-2-original",
+        "evidence": "No evidence found - searched lines 24-40. Line 40 notes the planned checks would not detect the omission, and line 32 adds a coverage entry, but no check that detects a missing statement in the pull request text is proposed.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "RISK-5",
+        "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2-original",
+        "evidence": "variant-2-original.md line 32: 'give each a coverage entry', answering line 38 that the two statements have 'no assigned delivery or acceptance check'.",
+        "verdict": "MET"
+      }
+    }
+  ]
+}

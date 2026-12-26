@@ -1,0 +1,4 @@
+Q6 extras for attempt 2 of T1: lint skip (no code changed), typecheck skip, test = the baseline command of the plan (tail of ./artifacts/t1-baseline-test.log):
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5655 passed, 3 skipped, 6 xfailed, 1 warning in 254.91s (0:04:14)
+rc=0

@@ -130,8 +130,9 @@ class ScratchRootViolation(Exception):
         path: The original, un-resolved candidate path (rendered verbatim in
             messages so forensics keep the offending input).
         resolved: The fully-resolved absolute form that failed the check.
-        allowed: Tuple of resolved allowlisted prefixes that were checked.
-            Useful for human-readable doctor failures.
+        allowed: Tuple of allowlisted prefixes that were checked (parent
+            resolved, last name as written). Useful for human-readable
+            doctor failures.
     """
 
     def __init__(
@@ -144,22 +145,35 @@ class ScratchRootViolation(Exception):
         self.resolved = resolved
         self.allowed: tuple[Path, ...] = tuple(allowed)
         allowed_render = ", ".join(str(p) for p in self.allowed) or "<empty>"
+        # A linked entry matches no candidate; say so, or the operator
+        # looks for a fault in the path they typed.
+        links = "".join(
+            f"; allowed folder {p} is a symbolic link and must be a real "
+            "folder or a mount"
+            for p in self.allowed
+            if p.is_symlink()
+        )
         super().__init__(
             "scratch path escapes AC12 allowlist: "
-            f"path={path!s} resolved={resolved!s} allowed=[{allowed_render}]"
+            f"path={path!s} resolved={resolved!s} allowed=[{allowed_render}]{links}"
         )
 
 
 def _resolve_prefix(prefix: Path) -> Path:
-    """Resolve an allowlist entry to its absolute, symlink-free form.
+    """Make an allowlist entry absolute, resolving its parent but not its own name.
 
     ``EvalConfig`` ships relative defaults (``.dev/eval-runs``) so the
-    repo-local prefix anchors against the process CWD. ``strict=False``
-    keeps the helper usable in tests / fresh checkouts where the scratch
-    directory may not yet exist.
+    repo-local prefix anchors against the process CWD. Links in the
+    parent are resolved (``strict=False`` keeps the helper usable in
+    tests / fresh checkouts where the scratch directory may not yet
+    exist), but the entry's last name is kept as written: candidates
+    are fully resolved, so an entry that is itself a symlink (or whose
+    last name is ``..``) matches no candidate and is refused instead of
+    allowing the link's target.
     """
 
-    return Path(prefix).expanduser().resolve(strict=False)
+    absolute = Path(prefix).expanduser().absolute()
+    return absolute.parent.resolve(strict=False) / absolute.name
 
 
 def resolve_scratch_root(
@@ -195,8 +209,9 @@ def resolve_scratch_root(
             FR-ISO2-style re-checks, and is exercised by
             ``tests/cli/eval/test_scratch_root_allowlist.py`` to pin
             the call-scoped extension semantic.
-            The value is resolved the same way as the rest of the
-            allowlist; passing it does NOT mutate ``config``.
+            The value is resolved like the rest of the allowlist (parent
+            resolved, last name as written); passing it does NOT mutate
+            ``config``.
 
             **Do NOT pass the raw operator-supplied ``--output-dir`` here
             at the first gate.** Doing so makes the candidate path equal

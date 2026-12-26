@@ -1,0 +1,1 @@
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/t4-tests.log:30,T4.AC2@./artifacts/t4-tests.log:40,T4.AC3@src/superclaude/cli/main.py:230 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/install_hooks.py

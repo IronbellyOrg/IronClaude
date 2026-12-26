@@ -1,0 +1,28 @@
+contract_version: "1.1"
+supersedes: TASK-WF-buildSubIssue188-20261225-212851
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: c018d8184b2eee7838a69b1f71f5335b3be54b4b82898949cfa23b469c779c35
+status: success
+slug: TASK-WF-buildSubIssue188-20261225-213306
+plan_path: ./TASK-WF-buildSubIssue188-20261225-213306.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/reflect/rereview-buildSubIssue188-20261225213500/review-final.md
+unresolved:
+  - "reflect_status covers the final review only (scope: the hunks changed by the Medium pass and their dependencies), verdict PASS with notes; the full review of the regenerated plan (verdict FAIL, 1 blocking, repaired) is .dev/reflect/pre-buildSubIssue188-20261225204219/REPORT.md, review 3 of 4 (PASS, changed lines plus the prior blocker) is .dev/reflect/rereview-buildSubIssue188-20261225213500/rereview-3.md, and the review of the first plan (FAIL, 8 blocking, plan written again) is .dev/reflect/pre-buildSubIssue188-20261225194955/REPORT.md"
+  - "Follow-up candidate, not repaired (final review F1): the plan does not say what next_fix does when a file in its earlier list does not exist; the table test for a missing review-1.md forces it to be handled"
+  - "Note, not repaired (review 3 F1): the plan cites the second review's finding as M1 in four places, while source.md uses M1 for a different finding of the first review"
+  - "Seen by the final reviewer, no finding: two real status-line forms (F1.1: resolved, and - F1.1 open.) differ from the plan's definition; neither package is among the 42 listed cases"
+  - "Grade disputed in the debate and not settled: the exclude-pattern finding (second review M3) was graded Medium here and Blocking by one debater; it was repaired in the Medium pass"
+  - "Stated limit (second review M5): earlier fixes are known only from review-1.md and the second-round repair files; 6 listed cases have edits between the reviewed tree and the failed snapshot with no repair file, and nobody has read what those edits were"
+  - "The second reviewer seat of both full reviews was requested as haiku and served by gpt-6.1-sol; no verified independence is claimed for it"
+  - "The codegraph grounding note of this plan is .dev/tasks/archive/TASK-WF-buildSubIssue188-20261225-203536/artifacts/codegraph-grounding.md; the repair steps did not copy it forward"

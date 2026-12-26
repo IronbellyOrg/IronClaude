@@ -1,0 +1,2 @@
+e93224cd65671e1af3149c9cd76a4c7c55f4299e
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh:52 ac=scope n,n,n,n when python3 is missing and the project folder does not exist, the error line on stderr reads {"error":"project path not found","path":} which is not JSON; the scan still exits 2, so the rule that a missing python3 ends the scan non-zero holds. Suggested fix: assign json_str "$PROJECT" to a variable before the printf, or accept as is.

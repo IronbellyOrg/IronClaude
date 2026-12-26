@@ -1,0 +1,3 @@
+2e1aaacfd8119f9979b992553e232b52c012c865
+A2 r2-1 F2.1 minor .dev/eval-workspaces/exp-subtract-first/run.py:76 ac=scope n,n,n,n the on-disk check of kept entries runs once, before the loop; if cases.save then fails its proof on an existing archive and removes it, the old entry stays in snapshots.json until the next plain save drops it and rebuilds the archive. Needs an archive whose hash matches but whose proof fails (an environment fault). first=A2 origin=fix-induced
+A2 r2-1 F2.2 note .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:285 ac=scope n,n,n,n the test file is 285 lines, 35 over the stated aim of 250; the plan says "aims at" and the hard limit is the 1,300-line folder budget. first=A2 origin=new

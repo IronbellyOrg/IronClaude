@@ -1,0 +1,2 @@
+72f4e529f7a48ecb156ccdfabaacebad452970d0
+A1 r1-1 F1.1 note .dev/eval-workspaces/exp-subtract-first/score.py:1 ac=scope n,n,n,n The opening descriptions of score.py and of tests/test_score.py (line 1 of each) name the pass rule, the report and three commands that do not exist yet. Not counted as a false claim: they state what each file is for, and later tasks of the same plan add those parts. Fix: none needed if Tasks 2 to 5 land as planned.

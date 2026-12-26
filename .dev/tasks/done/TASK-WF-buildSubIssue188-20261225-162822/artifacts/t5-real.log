@@ -1,0 +1,23 @@
+ok   scored  TASK-WF-issueSummaryR1-20261224-202257/T2: task 2215 chars, criteria 4 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-planInputR2-20261223-041523/T10: task 2212 chars, criteria 7 lines, files 1:review 1:extras 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-designSpec-20261224-005112/T1: task 2610 chars, criteria 10 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-issueSummary-20261224-200100/T2: task 1951 chars, criteria 6 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-issueSummary-20261224-202441/T1: task 4461 chars, criteria 7 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-plan2Source-20261223-014047/T8: task 5220 chars, criteria 10 lines, files 1:review 2:review 2:extras
+ok   scored  TASK-WF-fixC4C5Brief-20261223-070222/T1: task 4076 chars, criteria 7 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-designSpecR1-20261223-034832/T15: task 1323 chars, criteria 6 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-issueSummary-20261224-063005/T1: task 1871 chars, criteria 8 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-designSpecR1-20261223-034832/T14: task 1438 chars, criteria 4 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-designSpecRev1-20261217-230307/T20: task 5034 chars, criteria 6 lines, files 1:review 2:review 2:extras 2:attempt
+ok   scored  TASK-WF-designSpec-20261223-003354/T5: task 2085 chars, criteria 6 lines, files 1:review 2:review 2:extras 2:attempt
+ok   pilot   TASK-WF-planInputR2-20261223-041523/T7: task 1468 chars, criteria 8 lines, files 1:review 2:review 2:extras 2:attempt
+ok   pilot   TASK-WF-designSpec-20261223-003354/T16: task 3366 chars, criteria 8 lines, files 1:review 2:review 2:extras
+ok   reserve TASK-WF-issueSummaryR1-20261224-202257/T4: task 2325 chars, criteria 4 lines, files 1:review 2:review 2:extras 2:attempt
+ok   reserve TASK-WF-issueSummary-20261224-064840/T1: task 1342 chars, criteria 6 lines, files 1:review 2:review 2:extras 2:attempt
+ok   reserve TASK-WF-designSpecRev1-20261217-230307/T10: task 2286 chars, criteria 4 lines, files 1:review 2:review 2:extras 2:attempt
+ok   reserve TASK-WF-designSpecR1-20261223-001711/T7: task 3167 chars, criteria 8 lines, files 1:review 2:review 2:extras 2:attempt
+ok   reserve TASK-WF-plan2Source-20261223-014047/T9: task 4381 chars, criteria 7 lines, files 1:review 2:review 2:extras
+ok   reserve TASK-WF-issueSummary-20261224-202441/T2: task 2125 chars, criteria 7 lines, files 1:review 2:review 2:extras 2:attempt
+ok   reserve TASK-WF-remediationSourc-20261222-215446/T3: task 8955 chars, criteria 10 lines, files 1:review 2:review 2:extras 2:attempt
+ok   reserve TASK-WF-issueSummary-20261224-032925/T1: task 3731 chars, criteria 4 lines, files 1:review 2:review 2:extras 2:attempt
+cases with an error: 0

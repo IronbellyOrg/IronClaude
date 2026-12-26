@@ -1,0 +1,23 @@
+Every file of .dev/eval-workspaces/exp-find-then-disprove that differs from the starting commit 1569133c924bed185b6728aa566bed51e33875de, listed once.
+Paths: git ls-files --cached --others --exclude-standard -- .dev/eval-workspaces/exp-find-then-disprove (ignored files such as __pycache__ are left out).
+Lines: added and deleted against that commit (git diff --numstat 1569133c924bed185b6728aa566bed51e33875de); all lines for a new file.
+
+ added deleted  path
+    12       5  .dev/eval-workspaces/exp-find-then-disprove/README.md
+    36       0  .dev/eval-workspaces/exp-find-then-disprove/check_cases.py
+   346       0  .dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+    82       0  .dev/eval-workspaces/exp-find-then-disprove/ftd/difflines.py
+    15       3  .dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+    93       0  .dev/eval-workspaces/exp-find-then-disprove/tests/sample.py
+   247       0  .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py
+   305       0  .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py
+    99       0  .dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py
+   117       0  .dev/eval-workspaces/exp-find-then-disprove/tests/test_difflines.py
+    40       0  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
+     5       0  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py
+    10       0  .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+
+total of added and deleted lines: 1415 (limit: under 1,500; the plan's estimate was about 1,250)
+cases/ directory in the folder: none; committed sample case files: none (the sample set is built at test time in a temporary folder)
+
+The count is taken again from the commit with git diff --numstat origin/integration...HEAD without .dev/tasks when the change is submitted, and the pull request text gives the counted lines and the task-record lines apart.

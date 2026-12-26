@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part12Source-20261226-180703
+plan_path: ./TASK-WF-part12Source-20261226-180703.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/worker-spec/part12-source.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (re-review 3 of 4, scoped to the changed lines plus the prior blocker: PASS with two notes; first review, first tier only at quick depth: FAIL with 1 blocking finding and 3 notes; re-review 2 of 4: FAIL, the first blocker resolved, 1 new blocking finding, 1 Medium finding and 2 notes; two fix cycles)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Medium pass skipped: the one Medium finding (F2 of re-review 2, .dev/tasks/archive/TASK-WF-part12Source-20261226-180016/artifacts/reflect-2/REPORT.md) is not readable by the route script (medium-ids: ids empty, unreadable 1), so it was not repaired. It says: a package under another name than the installer's is printed as ***, the known-limit item of Task 1 does not list that, and the changelog bullet of Task 3 says 'the program and its version are still shown'. To be met while building: the helper's docstring states that limit, and the part 12 changelog bullet says that only the installer's own package with its version is shown (Task 3's acceptance bullet asks that the bullets match what was built)."
+  - "Notes not repaired (notes are never repaired): N1 to N3 of the first review (a path is refused by the reused name pattern; the source's Task 4 is an acceptance bullet of Task 2; the http test needs its own stand-in output), F3 and F4 of re-review 2 (the reference test already passes on today's code; no length limit on the name before =${NAME}), G1 and G2 of re-review 3 (the new test bullet does not say the key variable must be set; a release tag other than latest is hidden)."
+  - "The first review ran at the first tier only (quick depth); its blocking grade was set by the orchestrating session after the blind calibrator disagreed with the card's Medium grade, and its repair text was rewritten after the evidence validator's reply."
+  - "The table of code places and callers stays in the archived first package: .dev/tasks/archive/TASK-WF-part12Source-20261226-173858/artifacts/codegraph-grounding.md."
+  - "The format gate on each repaired copy was checked by hand (slug, 3 tasks, 3 acceptance sections, no checkbox or numbered lines), not by a script."
+  - "Nobody ran a test or the installer in any review of this plan; every pass and fail prediction comes from reading the code."
+supersedes: TASK-WF-part12Source-20261226-180016
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 2}
+fix_cycles: 2
+reviewed_plan_sha256: b6f6e541afb5fd0d7317edbaedd1f77c51da7abd288e271cf78b267c75fe75c4

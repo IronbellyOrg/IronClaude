@@ -1,0 +1,195 @@
+--- import path after loading the command line (temporary home):
+equal: False
+added: [] len before/after: 6 7
+only one front insert: True front: /home/coder/workspaces/worktrees/IronClaude/issue-1766/src
+--- sys.path writes under src/superclaude:
+grep: src/superclaude/cli/review/decide/eval/__pycache__/freeze.cpython-311-pytest-9.2.0.pyc: binary file matches
+grep: src/superclaude/cli/review/decide/eval/__pycache__/freeze.cpython-311.pyc: binary file matches
+src/superclaude/cli/review/decide/eval/freeze.py:115:sys.path.insert(0, HERE)
+src/superclaude/cli/main.py:13:sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:94:    sys.path.insert(0, str(SCRIPT_DIR))
+src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:43:sys.path.insert(0, str(Path(__file__).resolve().parent))
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:28:sys.path.insert(0, str(Path(__file__).resolve().parent))
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:28:sys.path.insert(0, str(Path(__file__).resolve().parent))
+src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:209:sys.path.insert(
+--- inspect_binary:
+97:def inspect_binary(run: Runner) -> tuple:
+98-    """Read-only look at ``PATH`` then ``~/.local/bin``.
+99-
+100-    Returns ``("ok", realpath, version)`` for the first copy printing VERSION,
+101-    else ``("mismatch", realpath, version)`` for the first copy that runs but
+102-    prints another version, else ``("missing", None, None)``.
+103-    """
+104-    on_path = shutil.which("codegraph")
+105-    seen: set = set()
+106-    mismatch = None
+107-    for candidate in (Path(on_path) if on_path else None, local_bin_link()):
+108-        if candidate is None or not candidate.is_file():
+109-            continue
+110-        real = Path(os.path.realpath(candidate))
+111-        if real in seen or not os.access(real, os.X_OK):
+112-            continue
+113-        seen.add(real)
+114-        try:
+115-            code, out = run([str(candidate), "--version"], VERSION_TIMEOUT)
+116-        except (OSError, subprocess.SubprocessError):
+117-            continue
+118-        version = out.strip()
+119-        if code == 0 and version == VERSION:
+120-            return "ok", real, version
+121-        mismatch = mismatch or (real, version or "unknown")
+122-    return ("mismatch", *mismatch) if mismatch else ("missing", None, None)
+123-
+124-
+125-def discover(run: Runner) -> Path | None:
+126-    """The first copy that prints VERSION (realpath), or None. No network."""
+127-    state, real, _ = inspect_binary(run)
+--- codegraph_ready / ready_now:
+1023:def codegraph_ready() -> tuple[bool, str]:
+1024-    """Read-only: is codegraph registered and usable, so Serena may be retired?
+1025-
+1026-    Shared by ``install``, ``install --list`` and ``doctor``. Returns
+1027-    ``(ready, reason)``; the reason says why not when ``ready`` is false.
+1028-    """
+1029-    known, entry = read_user_mcp_entry("codegraph")
+1030-    if not known:
+1031-        return False, "cannot read the user MCP configuration"
+1032-    if entry is None:
+1033-        return False, "codegraph is not registered"
+1034-    state, path, _ = install_codegraph.inspect_binary(_run_argv)
+1035-    expected = _codegraph_entry(path or Path("/missing/codegraph"))
+1036-    kind = _codegraph_entry_kind(entry, expected)
+1037-    if kind == "equal":
+1038-        return True, ""
+1039-    command = entry.get("command")
+1040-    if kind == "owned":
+1041-        if isinstance(command, str) and install_codegraph.reports_pinned_version(
+1042-            _run_argv, Path(command)
+1043-        ):
+1044-            return True, ""
+1045-        return (
+1046-            False,
+1047-            f"the registered codegraph does not print {install_codegraph.VERSION}",
+1048-        )
+251:def _codegraph_ready_now() -> bool:
+252-    """The one readiness predicate (``install_mcp.codegraph_ready``); False on any error."""
+253-    try:
+254-        return bool(install_mcp.codegraph_ready()[0])
+255-    except Exception:
+256-        return False
+257-
+258-
+259-def classify_retired_entries(ready: bool = False) -> list[Finding]:
+260-    """Read all state once; no writes. Order: receipt, marker, codebase-memory, serena.
+261-
+262-    When ``ready`` (codegraph is registered and usable) the current-pin Serena entry,
+263-    the kind-B codebase-memory registration and every renamed Serena launcher
+--- list tests 341-364:
+def test_install_list_does_not_count_saved_template_copies(native_install):
+    home, _ = native_install
+    victim = sorted((home / ".claude/templates/workflow").glob("*"))[0]
+    victim.write_bytes(b"my own edit\n")
+    ok, message = install_templates(force=True)
+    assert ok, message
+    assert [b.read_bytes() for b in _victim_baks(victim)] == [b"my own edit\n"]
+    before = sorted(str(p) for p in home.rglob("*"))
+
+    result = CliRunner().invoke(main, ["install", "--list"])
+
+    assert result.exit_code == 0, result.output
+    line = next(
+        text for text in result.output.splitlines() if text.startswith("Templates:")
+    )
+    available, installed = (
+        int(w) for w in line.replace(",", "").split() if w.isdigit()
+    )
+    assert available == installed
+    assert (
+        sorted(str(p) for p in home.rglob("*")) == before
+    )  # the listing writes no file
+
+
+--- native_install fixture:
+tests/cli/test_update_command.py-187-
+tests/cli/test_update_command.py-188-
+tests/cli/test_update_command.py-189-@pytest.fixture
+tests/cli/test_update_command.py:190:def native_install(tmp_path, monkeypatch):
+tests/cli/test_update_command.py-191-    home = tmp_path / "home"
+tests/cli/test_update_command.py-192-    home.mkdir()
+tests/cli/test_update_command.py-193-    monkeypatch.setenv("HOME", str(home))
+tests/cli/test_update_command.py-194-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+tests/cli/test_update_command.py-195-    target = home / ".claude/commands/sc"
+tests/cli/test_update_command.py-196-    result = CliRunner().invoke(main, ["install", "--target", str(target)])
+tests/cli/test_update_command.py-197-    assert result.exit_code == 0, result.output
+tests/cli/test_update_command.py-198-    return home, target
+tests/cli/test_update_command.py-199-
+tests/cli/test_update_command.py-200-
+tests/cli/test_update_command.py-201-def test_real_install_launches_ccsession(native_install):
+tests/cli/test_update_command.py-202-    home, _ = native_install
+tests/cli/test_update_command.py-203-    skill = home / ".claude/skills/ccsession-tag"
+tests/cli/test_update_command.py-204-    binary = home / ".local/bin/ccsession"
+tests/cli/test_update_command.py-205-    assert (skill / "SKILL.md").is_file()
+tests/cli/test_update_command.py-206-    assert binary.is_symlink() and binary.resolve() == (skill / "ccsession").resolve()
+tests/cli/test_update_command.py-207-    env = home / ".claude/ccsession.env"
+tests/cli/test_update_command.py-208-    assert env.is_file() and env.stat().st_mode & 0o777 == 0o600
+tests/cli/test_update_command.py-209-    settings = json.loads((home / ".claude/settings.json").read_text())
+tests/cli/test_update_command.py-210-    commands = [
+tests/cli/test_update_command.py-211-        hook["command"]
+tests/cli/test_update_command.py-212-        for group in settings["hooks"]["SessionStart"]
+--- doctor tests 35-90:
+def test_skill_check_fails_for_unresolved_command_dependency(tmp_path):
+    skills_dir = tmp_path / "skills"
+    commands_dir = tmp_path / "commands" / "sc"
+    _write_command(commands_dir, "recommend", "sc-recommend")
+
+    result = _check_skills_installed(skills_dir=skills_dir, commands_dir=commands_dir)
+
+    assert result["passed"] is False
+    assert result["details"] == ["Missing command-required skill(s): sc-recommend"]
+
+
+def test_skill_check_resolves_direct_and_namespaced_dependencies(tmp_path):
+    skills_dir = tmp_path / "skills"
+    commands_dir = tmp_path / "commands" / "sc"
+    _write_command(commands_dir, "recommend", "sc-recommend")
+    _write_command(commands_dir, "reflect", "sc:reflect-protocol")
+    _write_skill(skills_dir, "sc-recommend")
+    _write_skill(skills_dir, "sc-reflect-protocol")
+
+    result = _check_skills_installed(skills_dir=skills_dir, commands_dir=commands_dir)
+
+    assert result["passed"] is True
+    assert result["details"][0].startswith("2 skill(s) installed:")
+
+
+def test_skill_check_remains_optional_without_installed_commands(tmp_path):
+    result = _check_skills_installed(
+        skills_dir=tmp_path / "skills",
+        commands_dir=tmp_path / "commands" / "sc",
+    )
+
+    assert result == {
+        "name": "Skills installed",
+        "passed": True,
+        "details": ["No skills installed (optional)"],
+    }
+
+
+def test_isolated_install_resolves_every_command_dependency(tmp_path):
+    commands_dir = tmp_path / "commands" / "sc"
+    skills_dir = tmp_path / "skills"
+
+    commands_ok, _ = install_commands(target_path=commands_dir, force=True)
+    skills_ok, _ = install_all_skills(target_path=skills_dir, force=True)
+    result = _check_skills_installed(skills_dir=skills_dir, commands_dir=commands_dir)
+
+    assert commands_ok is True
+    assert skills_ok is True
+    assert (skills_dir / "sc-recommend" / "SKILL.md").exists()
+    assert result["passed"] is True, result["details"]
+
+
+NAME_HOOK = "~/.claude/skills/ccsession-tag/hooks/session-name.sh"
+
+
+@pytest.fixture

@@ -183,9 +183,9 @@ uv run superclaude swarm run /tmp/job.json --output /tmp/job-out --transport stu
 swarm run: dispatched job (mode=spec-file, workers=2, results=2)
 ```
 
-Note `mode=spec-file` and `workers=2` (your override). **Always pass `--output` on the
-command line** — observability artifacts key off the `--output` flag, not the spec's
-`output.dir`. A spec-file run without `--output` dispatches but writes nothing to disk.
+Note `mode=spec-file` and `workers=2` (your override). The run files go to the folder
+named by `--output` or, when the flag is left out, by the spec's `output.dir`. A run with
+neither is refused with exit 2 before any model is called.
 
 ---
 
@@ -320,7 +320,11 @@ export T2Model02="claude-3-5-sonnet"                       # …slots are T2Mode
 export T2Model03="qwen2.5-coder"
 ```
 
-Model slots are read densely in order from `T2Model01`…`T2Model09` (max 9). Full
+Model slots are read densely in order from `T2Model01`…`T2Model09` (max 9). A job
+file whose `workers.models` list names real models uses those names in place of the
+slots; names starting with `lens-default-model-` are placeholders and leave the slots
+in use; the worker count is reduced to the number of usable names (a name that
+holds `glm` is never used). Full
 contract and resolution semantics: [Runbook](runbook.md#t2-proxy-env-contract-ac-017).
 
 ### 6b. Run
@@ -343,10 +347,11 @@ and at least one T2Model01..9 slot.
 ```
 
 The `missing:` list names exactly what's absent (e.g. just `T2Model01..9` when the URL
-and key are set but no model slots are). `manifest.json` and `.swarm-state.json` are
-written; the execution log and a return contract are **not** (the transport is
-constructed before dispatch, so the run never enters Wave 1). Fail-loud with a clear
-message, not a crash.
+and key are set but no model slots are). A new run still leaves `manifest.json`, a
+`return-contract.yaml` with `status: failed`, the final state in `.swarm-state.json`
+and, unless switched off, `done.json`; the execution log is **not** written (the
+transport is constructed before dispatch, so the run never enters Wave 1). Fail-loud
+with a clear message, not a crash.
 
 > The internal **INV-007** empty-pool contract (`return-contract.yaml`,
 > `status: failed`, `reason: env-missing`) is a *preflight* artifact for the empty
@@ -527,9 +532,10 @@ only** — no scoring, deduping, or reordering (AC-011).
 | Symptom | Cause | Fix |
 |---|---|---|
 | `preflight FAILED (1 rule(s))` / `imm4.target_too_small` (exit 1) | Target has <50 non-whitespace bytes after truncation. | Point at a real target. The output dir is **not** created on preflight failure. |
-| `validate` passes but `run` fails preflight | `validate` is schema-only; IMM-4 / INV-005 / INV-007 are preflight rules. | Run `swarm run` to exercise preflight; don't treat `validate` as a full gate. |
+| `validate` passes but `run` fails preflight | `validate` is schema-only; IMM-4 / INV-005 / INV-007 and `injection_guard.template_close_marker` are preflight rules. | Run `swarm run` to exercise preflight; don't treat `validate` as a full gate. |
+| `injection_guard.template_close_marker` (exit 1) | The prompt template has `{target_content}` but no close marker after it (checked while the guard is on). | End the target block with `<<<END TARGET>>>` or the close marker the job declares in `target.delimiters.close`. |
 | Unknown lens (exit 2) | Typo, or `--lens custom` to `scaffold` (no defaults to expand). | Use a registry name (`validate-lenses` lists them); for custom prompts, write a spec file with `"lens": "custom"` and a `custom_prompt_dir` field (§9). |
-| `run` exits 0 but no files on disk | Spec-file mode without the `--output` **flag**. | Always pass `--output <dir>`; the flag (not `spec.output.dir`) wires artifacts. |
+| `swarm run: no output folder; pass --output <dir> or set output.dir in the job file` (exit 2) | Neither the `--output` flag nor the spec's `output.dir` names a folder. | Pass `--output <dir>` or set `output.dir` in the spec; either one receives the run files. |
 | `cannot construct 'openai_compat' transport … incomplete; missing: …` (exit 1) | `openai_compat` with `T2ProxyUrl` / `T2ProxyKey` / `T2Model0*` slots unset. | Export the [env contract](#6a-set-the-env-contract); the `missing:` list names exactly what's absent. |
 | `--detached` exits 2 | tmux not installed / nested in tmux. | Install tmux, or run inline (no `--detached`). |
 | No `done.json` after a run | Completion policy disabled, no durable output, or execution failed before reduction and terminal-state persistence completed. | Check effective `runtime.on_completion.write_done_sentinel`, the output directory, `.swarm-state.json` and `return-contract.yaml`; an enabled completed reduction should publish a marker. See [README](README.md#what-a-run-emits). |

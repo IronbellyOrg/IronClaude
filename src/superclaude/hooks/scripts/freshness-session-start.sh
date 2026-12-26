@@ -10,6 +10,11 @@ LOG_DIR="$HOME/.claude/logs"
 INPUT="$(cat 2>/dev/null || true)"
 
 SESSION_ID=$(printf '%s' "$INPUT" | jq -r '.session_id // "unknown"' 2>/dev/null || echo "unknown")
+# An unsafe id (empty, or a character outside [A-Za-z0-9._-]) never names a state
+# file: its counters use "unknown" and the reminder block below is skipped.
+case "$SESSION_ID" in
+    ""|*[!A-Za-z0-9._-]*) SESSION_ID="unknown" ;;
+esac
 SOURCE=$(printf '%s' "$INPUT" | jq -r '.source // "startup"' 2>/dev/null || echo "startup")
 CWD=$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)
 [ -z "${CWD:-}" ] && CWD="$PWD"
@@ -35,18 +40,24 @@ if [ "$SOURCE" = "startup" ] && [ -f "$STATE_DIR/reads.jsonl" ]; then
         case "$lines" in ''|*[!0-9]*) lines=0 ;; esac
         if [ "$lines" -gt 5000 ]; then
             cutoff=$(( $(date +%s 2>/dev/null || echo 0) - 604800 ))
-            tmp=$(mktemp "$RF.XXXXXX" 2>/dev/null || echo "")
-            if [ -n "$tmp" ]; then
-                if command -v flock >/dev/null 2>&1; then
-                    exec 7>"$RF.lock"
-                    flock -w 5 7 2>/dev/null || true
-                fi
-                if jq -cR --argjson c "$cutoff" \
-                    'fromjson? // empty | select((.ts_unix // 0) >= $c)' "$RF" \
-                    > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
-                    mv "$tmp" "$RF" 2>/dev/null || rm -f "$tmp" 2>/dev/null || true
-                else
-                    rm -f "$tmp" 2>/dev/null || true
+            # Take reads.jsonl.lock (shared with the writer in freshness-post-read.sh)
+            # before the temporary file exists. Without the lock, never rewrite.
+            # A host without flock behaves as before: no lock, rewrite.
+            got_lock=1
+            if command -v flock >/dev/null 2>&1; then
+                exec 7>"$RF.lock"
+                flock -w 5 7 2>/dev/null || got_lock=0
+            fi
+            if [ "$got_lock" = 1 ]; then
+                tmp=$(mktemp "$RF.XXXXXX" 2>/dev/null || echo "")
+                if [ -n "$tmp" ]; then
+                    if jq -cR --argjson c "$cutoff" \
+                        'fromjson? // empty | select((.ts_unix // 0) >= $c)' "$RF" \
+                        > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+                        mv "$tmp" "$RF" 2>/dev/null || rm -f "$tmp" 2>/dev/null || true
+                    else
+                        rm -f "$tmp" 2>/dev/null || true
+                    fi
                 fi
             fi
         fi
@@ -63,7 +74,31 @@ MEMORY_DIR="$HOME/.claude/projects/${MEMORY_KEY}/memory"
 MEM_INDEX=""
 if [ -d "$MEMORY_DIR" ]; then
     MEM_INDEX=$(find "$MEMORY_DIR" -maxdepth 1 -name '[a-z]*.md' -type f 2>/dev/null | head -8 | while read -r f; do
-        head -n 1 "$f" 2>/dev/null | cut -c1-80
+        # A file with a header block (--- ... ---) shows its description, else the
+        # first text line after the header; a file with no header shows line 1.
+        awk '
+            function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+            NR == 1 && $0 != "---" { print; done = 1; exit }
+            NR == 1 { next }
+            closed {
+                if (desc != "") { print desc; done = 1; exit }
+                if ($0 !~ /^[ \t]*$/ && $0 != "---") { print; done = 1; exit }
+                next
+            }
+            $0 == "---" { closed = 1; next }
+            first == "" && $0 !~ /^[ \t]*$/ { first = $0 }
+            more { more = 0; if ($0 ~ /^[ \t]+[^ \t]/) desc = trim($0) }
+            desc == "" && /^description:/ {
+                desc = trim(substr($0, 13))
+                if (desc ~ /^[>|][+-]?$/) desc = ""
+                if (desc == "") more = 1
+            }
+            END {
+                if (done) exit
+                if (closed) { if (desc != "") print desc }
+                else if (first != "") print first
+            }
+        ' "$f" 2>/dev/null | cut -c1-80
     done | paste -sd ';' - 2>/dev/null || true)
 fi
 
@@ -132,7 +167,7 @@ if [ "${AUGGIE_FIRST_DISABLE:-0}" != "1" ]; then
     if [ "$SOURCE" = "resume" ] && [ "$SESSION_ID" != "unknown" ] && [ -n "$SESSION_ID" ]; then
         AUGGIE_REG=false
         if [ -r "$HOME/.claude.json" ] && command -v jq >/dev/null 2>&1; then
-            if jq -e '.mcpServers // {} | has("auggie")' "$HOME/.claude.json" >/dev/null 2>&1; then
+            if jq -e '.mcpServers // {} | has("auggie") or has("litellm")' "$HOME/.claude.json" >/dev/null 2>&1; then
                 AUGGIE_REG=true
             fi
         fi

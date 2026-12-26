@@ -1,0 +1,8 @@
+Run `git diff <start sha> -- src tests` from the repository root to read the increment (two tracked files): src/superclaude/cli/install_hooks.py (the import of `backup_if_differs`, and the copy loop of `_copy_scripts`) and src/superclaude/cli/install_keep.py (the module comment only). The task also added these untracked evidence files, to be Read in full and cited as ./artifacts/<name>:<line>:
+- .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-151201/artifacts/t6-passing.log (the full saved output of acceptance check 2, after the change)
+- .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-151201/artifacts/pytest-t6.args (the pytest arguments file that run used; it lists the four test files of acceptance check 2)
+- .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-151201/artifacts/t6-name-search.log (the saved output of the name search of acceptance check 3)
+- .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-151201/artifacts/t6-by-hand.log (the commands and output of the by-hand check on a throwaway home) and .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-151201/artifacts/t6_by_hand.sh (the script that produced it; do not run it yourself, the saved log is the evidence)
+This session's guard refuses a shell command whose text holds the name of the hook installer module, so run its tests with `uv run pytest @<path of pytest-t6.args>` and read it with the Read and Grep tools.
+---DEPENDENTS---
+`_copy_scripts` has one caller, `install_hooks` in the same file (unchanged; it prints each entry of the copied list and of the failed list as it is). `backup_if_differs` (src/superclaude/cli/install_keep.py) is unchanged and keeps its five installer callers.

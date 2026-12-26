@@ -1,0 +1,39 @@
+input_tree_sha256: 83114ff37e71019cac48c0ae7e275b544ec2543f264e32a3ceac6d18447fcf72
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md
+    sha256: aa100b4975221487bf924917845d6a1ed487f8a1a7523142ed85b686624acd88
+  - path: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/artifacts/codegraph-grounding.md
+    sha256: a6b4daccc865a9a885db081574d5d9b32fe56f658a41a9a72d2d3f026df816e0
+  - path: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md
+    sha256: 31d90a54c321978d472acfb5972f23950b1dd9eb25f75540c7139b1cc914b525
+  - path: CHANGELOG.md
+    sha256: 4237702fbd684c358643ea93880dba7f71d1f5d2cfe928f0fb4f4b9ea74c13e7
+  - path: README.md
+    sha256: 96c5fd23ffcf717ebaa304b8a01bf17ec3d43f404a993c64261fca1841b1c808
+  - path: src/superclaude/cli/init_lite.py
+    sha256: 9ad27bb60617efafcf69a07a7c29ecc4b98e49d67e0df69211b6da150e5da6a2
+  - path: src/superclaude/cli/install_agents.py
+    sha256: a4e2faea3da814d0a93803de76fd08992284266ca0040bfd7a0c7508a74f8b04
+  - path: src/superclaude/cli/install_codegraph.py
+    sha256: 63a9dc4607ad4b0e29f324a5c947daff3edd6e9fdb1cf58f543286bc0483d7fa
+  - path: src/superclaude/cli/install_commands.py
+    sha256: be29af21e9ac93a59c3b19c6ea30e5408f1a36b38a63ba3023c1038214f5bbca
+  - path: src/superclaude/cli/install_core.py
+    sha256: bee772154325d5ac1d913af31e5bff4c1daaace544298dbc6055e8ff65cf7e2d
+  - path: src/superclaude/cli/install_keep.py
+    sha256: 8377f1011c200b5a1a21dfe38d125bd2a7e7e197b2b7565b3d7dd3f5367ab182
+  - path: src/superclaude/cli/install_mcp.py
+    sha256: f0fea2567bd84725b823182b1564c26f1a9d93c9277a1923e06a72e7c8278990
+  - path: src/superclaude/cli/install_templates.py
+    sha256: 393c2de1a406ccebfc215f4f1bd9782e520ce719f1300f69b2c9df2b620281fd
+  - path: src/superclaude/cli/main.py
+    sha256: 87257f995c999617ba239188c8288a249db5e32a18502b736f7ebc5f539a47e9
+  - path: tests/cli/test_init_lite.py
+    sha256: ad8bcf3bc1971fb61311e0a1df22ca5c46e2e82ce1f8d7b21cb7a1a73cf4408c
+  - path: tests/cli/test_install_codegraph.py
+    sha256: f35e6b1bcb0d46fa89648202018349cf6dd2402e5b45103154807e115d5f8073
+  - path: tests/cli/test_install_keep.py
+    sha256: 00e51d26c7d9ea53e1898d4b964563a8cc318bb6f2ac3d7a43962521a0000f08
+  - path: tests/unit/test_cli_install.py
+    sha256: c7000311c043d20a00580f0b8a033f0f03795ce58c0693515530206087121e18
+file_count: 18

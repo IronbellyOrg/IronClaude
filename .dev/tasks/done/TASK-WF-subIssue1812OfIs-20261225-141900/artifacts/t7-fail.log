@@ -1,0 +1,59 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q -rA tests/swarm/test_model_pool_guard.py tests/swarm/test_tmux_detached.py -k first_checks or run_cmd_runs_the_reduced or run_cmd_refuses_a_list or model_list_with_no_usable_name
+FF.FFF                                                                   [100%]
+=================================== FAILURES ===================================
+___________ test_first_checks_reduce_the_workers_to_the_usable_names ___________
+tests/swarm/test_model_pool_guard.py:236: in test_first_checks_reduce_the_workers_to_the_usable_names
+    assert result.manifest.preflight.workers_requested == 2
+E   AssertionError: assert 3 == 2
+E    +  where 3 = PreflightSummary(target_checksum='410993916bd2694c49be6c290e1884cb908db8332e7d9f4f921ad9d322c6270f', workers_requested=3, transport_kind='openai_compat').workers_requested
+E    +    where PreflightSummary(target_checksum='410993916bd2694c49be6c290e1884cb908db8332e7d9f4f921ad9d322c6270f', workers_requested=3, transport_kind='openai_compat') = Manifest(contract_version='1.0', job_id='usable-names', resolved_lens_entry=ResolvedLensEntry(name='bare-review', syst...ted_schema_version='1.0', accepted_salvage=True, accepted_base_url_env='T2ProxyUrl', accepted_api_key_env='T2ProxyKey').preflight
+E    +      where Manifest(contract_version='1.0', job_id='usable-names', resolved_lens_entry=ResolvedLensEntry(name='bare-review', syst...ted_schema_version='1.0', accepted_salvage=True, accepted_base_url_env='T2ProxyUrl', accepted_api_key_env='T2ProxyKey') = PreflightResult(manifest=Manifest(contract_version='1.0', job_id='usable-names', resolved_lens_entry=ResolvedLensEntry...ytest-1219/test_first_checks_reduce_the_w0/out/manifest.json', caller_metadata=CallerMetadata(suspect=True, tier='T2')).manifest
+_____________ test_first_checks_refuse_a_list_with_no_usable_name ______________
+tests/swarm/test_model_pool_guard.py:245: in test_first_checks_refuse_a_list_with_no_usable_name
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+------------------------------ Captured log call -------------------------------
+WARNING  superclaude.cli.swarm.preflight:preflight.py:1890 INV-005 / OQ-007 V1 warn-with-defaults: workers.count=3 exceeds configured pool size=2; clamping workers.count to 2 for job_id=usable-names.
+_______________ test_run_cmd_runs_the_reduced_number_of_workers ________________
+tests/swarm/test_model_pool_guard.py:293: in test_run_cmd_runs_the_reduced_number_of_workers
+    assert result.exit_code == 0, result.output
+E   AssertionError: swarm run: cannot construct 'openai_compat' transport -- T2 model pool has 2 model(s) but the job requests 3 worker(s); each worker binds a distinct T2Model0N slot. Set at least 3 T2Model0N slot(s), or reduce workers.count to <= 2. GLM slots are not counted.
+E     
+E   assert 1 == 0
+E    +  where 1 = <Result SystemExit(1)>.exit_code
+_______________ test_run_cmd_refuses_a_list_with_no_usable_name ________________
+tests/swarm/test_model_pool_guard.py:301: in test_run_cmd_refuses_a_list_with_no_usable_name
+    assert not (tmp_path / "out" / "manifest.json").exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = ((PosixPath('/tmp/pytest-of-coder/pytest-1219/test_run_cmd_refuses_a_list_wi0') / 'out') / 'manifest.json').exists
+------------------------------ Captured log call -------------------------------
+WARNING  superclaude.cli.swarm.preflight:preflight.py:1890 INV-005 / OQ-007 V1 warn-with-defaults: workers.count=3 exceeds configured pool size=2; clamping workers.count to 2 for job_id=usable-names.
+________ test_detached_parent_refuses_a_model_list_with_no_usable_name _________
+tests/swarm/test_tmux_detached.py:722: in test_detached_parent_refuses_a_model_list_with_no_usable_name
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-db2d66d3c5e0 session=swarm-completion-db2d66d3c5e0 mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+------------------------------ Captured log call -------------------------------
+WARNING  superclaude.cli.swarm.preflight:preflight.py:1890 INV-005 / OQ-007 V1 warn-with-defaults: workers.count=3 exceeds configured pool size=2; clamping workers.count to 2 for job_id=completion-db2d66d3c5e0.
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/swarm/test_model_pool_guard.py::test_first_checks_keep_the_count_of_a_placeholder_list
+FAILED tests/swarm/test_model_pool_guard.py::test_first_checks_reduce_the_workers_to_the_usable_names
+FAILED tests/swarm/test_model_pool_guard.py::test_first_checks_refuse_a_list_with_no_usable_name
+FAILED tests/swarm/test_model_pool_guard.py::test_run_cmd_runs_the_reduced_number_of_workers
+FAILED tests/swarm/test_model_pool_guard.py::test_run_cmd_refuses_a_list_with_no_usable_name
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_model_list_with_no_usable_name
+5 failed, 1 passed, 56 deselected, 1 warning in 0.82s
+rc=1

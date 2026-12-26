@@ -1,0 +1,18 @@
+command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+exit code: 1
+last lines of output:
+    assert result.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1671/.venv/bin/python', '/home/coder/workspa...nClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/check_cases.py': [Errno 2] No such file or directory\n").returncode
+___________________ test_no_part_of_an_invalid_id_is_printed ___________________
+.dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py:89: in test_no_part_of_an_invalid_id_is_printed
+    assert result.returncode == 1
+E   assert 2 == 1
+E    +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1671/.venv/bin/python', '/home/coder/workspa...nClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/check_cases.py': [Errno 2] No such file or directory\n").returncode
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py::test_small_set_passes_and_prints_the_count_of_its_cases
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py::test_small_set_is_refused_as_a_full_set
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py::test_full_set_passes_as_a_full_set
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py::test_changed_byte_gives_one_line_that_starts_with_the_code_and_the_case
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_check_cases_command.py::test_no_part_of_an_invalid_id_is_printed
+5 failed, 282 passed in 5.91s

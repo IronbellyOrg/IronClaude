@@ -1,0 +1,63 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan05FailureRea-20261226-024729
++slug: TASK-WF-plan05FailureRea-20261226-030233
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -12,7 +12,7 @@
+ # A failure of the evaluation harness tells the user why
+ 
+ Source: ./source.md
+-Goal: With a corrupt settings file `superclaude eval doctor --check-coverage` and `superclaude eval run` print FAILED with the reason; the log of every evaluation that runs is written to `per-eval/<id>/logs.jsonl` in the run folder on every ending and is named in the row of that evaluation; and a failing step of the harness leaves one `harness_failure` event with its message and traceback in that log.
++Goal: With a corrupt settings file `superclaude eval doctor --check-coverage` and `superclaude eval run` print FAILED with the reason; the log of every evaluation that runs is written to `per-eval/<id>/logs.jsonl` in the run folder on every ending and is named in the row of that evaluation whenever the runner returns an outcome (M2); and a failing step of the harness leaves one `harness_failure` event with its message and traceback in that log.
+ 
+ ## Constraints
+ 
+@@ -21,8 +21,8 @@
+ - Not changed: `src/superclaude/cli/eval/coverage.py` (owned by issue 562), `src/superclaude/cli/eval/models.py`, `src/superclaude/cli/eval/run_report.py`, `src/superclaude/cli/eval/isolation.py`, `src/superclaude/cli/eval/artifact_layout.py`, the summary schema, the exit codes, `src/superclaude/cli/eval/pty/CHECKLIST.md`, `src/superclaude/cli/eval/pty/PROVENANCE.md`, `NOTICE`, and the four installed texts of the command `/sc:cli-eval` (`src/superclaude/skills/sc-cli-eval-protocol/SKILL.md`, its `refs/run-pipeline.md`, its `templates/run-report.md`, `src/superclaude/agents/eval-run-reporter.md`). No new field is added to any JSON output: the log is named through the existing `artifacts` mapping of a row.
+ - When the runner gets no log path, its behaviour is as today (the log goes to `<HOME>/.eval-logs/<id>.jsonl` and is lost when the HOME path is no longer known). The existing tests that read that location (`tests/cli/eval/test_runner_class.py`, `tests/cli/eval/test_signal_handling.py`, `tests/cli/eval/test_pty_lifecycle.py`) are not edited and keep passing.
+ - The traceback and the message of a failed step are written only to the log file in the local run folder. They are never printed on standard output or stderr and never put into `summary.json`, `summary.md` or the JUnit file.
+-- Not built: a reason for failures that are raised before the runner starts (they keep only their class name); a real executor; a link to the log in the table rows of `summary.md` (that file lists artifacts only for failed rows, as today).
+-- Known limit, stated and not fixed: when the runner repeats an evaluation (its retry-once option, which `eval run` does not switch on), the file at the log path holds the last attempt only.
++- Not built: a reason for failures that are raised before the runner starts (they keep only their class name); a real executor; a link to the log in the table rows of `summary.md` (that file lists artifacts only for failed rows, as today); a row link or a `harness_failure` event for an exception raised inside `run_eval` outside its six step blocks (the log file is still written) (M2); a `harness_failure` event for a failing teardown, which keeps only its `teardown_error` event with class and message (M4).
++- Known limit, stated and not fixed: when the runner repeats an evaluation (its retry-once option, which `eval run` does not switch on), the file at the log path holds the last attempt only. After a timeout, a step that fails later may leave no `harness_failure` event in the file (M5).
+ - No real evaluation run and no model call. Tests use substitute executors.
+ - The pull request text is written at the pull request step, not by a task: one line each for audit findings C-0419, C-0434 and C-0431 (fixed, with the commit), "Refs #1763 (part 05)", and no closing word.
+ - The machine is busy: while building, run only the test files a task names (`uv run pytest <file> -q`). The full `uv run pytest tests/cli/eval -q`, `make lint` and `uv run ruff format --check src/ tests/` run twice: before the first edit as the baseline (Task 1) and in Task 4 before the commit.
+@@ -62,9 +62,9 @@
+ 
+ ## Task 2: Add the optional argument `log_path` to `EvalRunner` in `src/superclaude/cli/eval/runner.py`, write the log there on every ending, and name the log in the outcome
+ 
+-Source item 2 (runner side); audit finding C-0434. `EvalRunner` (`runner.py:712`) collects the events of one evaluation in memory and writes them in `_flush_log` (`runner.py:1220`) to `<HOME>/.eval-logs/<id>.jsonl`. `_flush_log` is called on every ending: from `_execute_once` (`runner.py:880`) after a normal return and before an exception is raised again, from `_handle_timeout` (`runner.py:1026`) and from `_make_interrupted_outcome` (`runner.py:1152`). It asks the HOME object for its path; `HomeIsolation.teardown` (`src/superclaude/cli/eval/isolation.py:660`) clears that path on every call, also when it keeps the folder, so after a timeout, an interrupt or a failed setup the events are thrown away, and after a passed evaluation the file is deleted with the HOME.
++Source item 2 (runner side); audit finding C-0434. `EvalRunner` (`runner.py:712`) collects the events of one evaluation in memory and writes them in `_flush_log` (`runner.py:1220`) to `<HOME>/.eval-logs/<id>.jsonl`. `_flush_log` is called on every ending: from `_execute_once` (`runner.py:880`) after a normal return and before an exception is raised again, from `_handle_timeout` (`runner.py:1026`) and from `_make_interrupted_outcome` (`runner.py:1152`). It asks the HOME object for its path; `HomeIsolation.teardown` (`src/superclaude/cli/eval/isolation.py:660`) clears that path on every call, also when it keeps the folder, so after a timeout, an interrupt or a failed setup the events are thrown away, and on any ending where `run_eval` returns an outcome, a passed evaluation included, no log file is written, because the HOME is torn down first (M1).
+ 
+-First change the helper `make_runner` in `tests/cli/eval/test_runner_class.py` so that it takes two more optional keyword arguments, `log_path` and `cancellation_token` (both default `None`), and passes `cancellation_token` to `EvalRunner` always and `log_path` only when it is not `None` (B1); then add these tests to that file, run the file and save the output (the new tests must fail, every existing test must pass):
++First change the helper `make_runner` in `tests/cli/eval/test_runner_class.py` so that it takes two more optional keyword arguments, `log_path` and `cancellation_token` (both default `None`), and passes `cancellation_token` to `EvalRunner` always and `log_path` only when it is not `None` (B1); then add these tests to that file, add only the keyword argument `log_path` to `EvalRunner.__init__`, stored and not used (M3), run the file and save the output (the new tests must fail, every existing test must pass):
+ 
+ - `test_timeout_log_is_written_with_a_real_home(scratch_root, eval_config, run_paths)`: builds a real `HomeIsolation` (eval id `HangReal1`, `home_root=scratch_root`), an executor whose `observe` blocks (`RecordingExecutor(observe_blocker=...)`), a timeout of 0.05 seconds and `log_path = run_paths["run_dir"] / "per-eval" / "HangReal1" / "logs.jsonl"`. It asserts: status `TIMEOUT`; the file at `log_path` exists; its events contain `timeout_fired` and one `outcome` event with status `TIMEOUT`; `outcome.artifacts["logs.jsonl"]` equals `per-eval/HangReal1/logs.jsonl`. The test releases the blocker at the end.
+ - `test_log_path_gets_the_log_of_a_passed_run(eval_spec, home, eval_config, run_paths)`: a passing run with `log_path` set. It asserts: status `PASS`; the file at `log_path` exists and holds `setup_started` and one `outcome` event; no file exists under `home.home_path / ".eval-logs"`; `outcome.artifacts["logs.jsonl"]` is the path of the log relative to the run folder.
+@@ -79,7 +79,7 @@
+ - The class docstring of `EvalRunner` and the docstring of `_flush_log` say where the log goes with and without `log_path`, and that with a repeated evaluation the file holds the last attempt.
+ 
+ Acceptance criteria:
+-- `./artifacts/t2-red.log` holds the output of `uv run pytest tests/cli/eval/test_runner_class.py -q` taken after adding the tests and before changing `runner.py`: the four new tests fail and every other test of the file passes.
++- `./artifacts/t2-red.log` holds the output of `uv run pytest tests/cli/eval/test_runner_class.py -q` taken after adding the tests and the unused `log_path` argument, before any other change to `runner.py`: the four new tests fail because no file exists at the log path (M3), and every other test of the file passes.
+ - `./artifacts/t2-green.log` holds the output of the same command after the change: all tests of the file pass.
+ - With `log_path` set, the file exists after each of these endings: passed, failed setup, timeout with a real `HomeIsolation`, interrupt through the token, and an interrupt that is raised again. With `log_path` not set, no code path of `_flush_log` differs from before the change.
+ - The outcome that `run` returns names the log under the key `logs.jsonl` only when the file exists; the value is relative to the run folder when the log lies inside it.
+@@ -135,8 +135,8 @@
+ - `./artifacts/t4-red.log` holds the output of `uv run pytest tests/cli/eval/test_eval_run.py -q` taken after adding the tests and before changing `commands.py`: both cases of `test_run_writes_and_links_the_log` and `test_failed_step_leaves_its_reason_in_the_run_folder_log` fail, and every other test of the file passes.
+ - `./artifacts/t4-green.log` holds the output of the same command after the change: all tests of the file pass, `test_injected_executor_still_reports_pass` and `test_untagged_stand_in_executor_never_reports_pass` among them.
+ - After a run with a substitute executor, `per-eval/<id>/logs.jsonl` exists and is named in the row of the evaluation with and without `--keep-home`; the temporary HOME of a passed evaluation exists only with `--keep-home`.
+-- A row that did not run (the stand-in executor, or `--no-pty`) has no `logs.jsonl` entry and no log file, as before: `test_run_without_executor_never_reports_pass` and `test_run_no_pty_full_suite_skips_every_eval` pass unchanged.
+-- `git diff` of `src/superclaude/cli/eval/commands.py` against the state after Task 1 shows only the one new argument and the docstring sentence in `_run_one_spec`.
++- A row that did not run (the stand-in executor, or `--no-pty`) has no `logs.jsonl` entry and no log file, as before, because it returns before any `EvalRunner` is built (M6); `test_run_without_executor_never_reports_pass` and `test_run_no_pty_full_suite_skips_every_eval` pass unchanged.
++- `git diff` of `src/superclaude/cli/eval/commands.py` shows, outside `_format_coverage_summary` and `_format_coverage_missing_roster`, only the one new argument and the docstring sentence in `_run_one_spec` (M6).
+ - `./artifacts/final-checks.log` holds the output of `uv run pytest tests/cli/eval -q`, `make lint` and `uv run ruff format --check src/ tests/`, run with all tasks' changes in place; all three pass. Any failure stops the task and is reported (B2).
+ - `./artifacts/final-files.txt` holds the output of `git status --porcelain --no-renames -- . ':!.dev'`; it lists no file outside the five named in the first Constraints line.
+ - `./artifacts/final-src-refs.txt` holds the output of `git grep -n -E "log_path|on_harness_failure|harness_failure" -- src`; `log_path` is passed once in `commands.py`, and `on_harness_failure` appears only in `runner.py`.

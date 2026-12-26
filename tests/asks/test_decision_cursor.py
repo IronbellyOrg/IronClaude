@@ -1260,6 +1260,46 @@ def test_a_dispatch_ask_answered_by_a_later_check_is_settled_by_that_reply(
     assert found.settled_by == "u2"
 
 
+@pytest.mark.stand_in
+def test_a_background_check_reply_settles_the_ask_that_was_out_when_it_started(
+    world, tmp_path
+):
+    # issue 1758: the newer ask goes out between the check's start and its background result
+    ask = "orca orchestration ask --question "
+    finished = '{"_keepalive":true}\nmsg_9 status from run:r\n  Re: Question\n  Use A.\n[exited with code 0]'
+    numbered = "".join(
+        f"{n}\t{line}\n" for n, line in enumerate(finished.split("\n"), 1)
+    )
+    tape = tape_path(world, tmp_path)
+    put(
+        tape,
+        tm.uses("d1", "toolu_old", "Bash", {"command": ask + "'Use A or B?'"}, 1),
+        tm.returns("u1", "toolu_old", "Question msg_1 sent.", 2),
+        tm.uses(
+            "d2", "toolu_chk", "Bash", {"command": "orca orchestration check --wait"}, 3
+        ),
+        tm.uses("d3", "toolu_new", "Bash", {"command": ask + "'Use C or D?'"}, 4),
+        tm.returns("u3", "toolu_new", "Question msg_2 sent.", 5),
+        tm.returns(
+            "u2",
+            "toolu_chk",
+            "Command running in background with ID: b1. "
+            "Output is being written to: /tmp/x.output.",
+            6,
+        ),
+        tm.uses("d4", "toolu_read", "Read", {"file_path": "/tmp/x.output"}, 7),
+        tm.returns("u4", "toolu_read", numbered + "6\t", 8),
+    )
+
+    out = tick(world, tmp_path, tape)
+
+    settled = {found.asked["ask_id"]: found.settled_by for found in out.asks}
+    assert settled == {
+        f"ask1:{SESSION}:tu:toolu_old": "u4",
+        f"ask1:{SESSION}:tu:toolu_new": None,
+    }
+
+
 # ------------------------------------------------ where asks go, and the relay's own scan
 
 

@@ -1,0 +1,39 @@
+{
+  "schema": "handoff-past-panels/1",
+  "report": ".dev/eval-workspaces/tasklist-review-panel/20261111-a1/COMBO-REPORT.md",
+  "panels": [
+    {"arm_id": "P01", "row_label": "c1-haiku-luna", "report_line": 42, "models": ["claude-haiku-5-5", "gpt-6-luna"], "not_citable": "luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"},
+    {"arm_id": "P02", "row_label": "c2-haiku-grok", "report_line": 38, "models": ["claude-haiku-5-5", "grok-4.7"]},
+    {"arm_id": "P03", "row_label": "c3-luna-grok-src", "report_line": 120, "models": ["gpt-6-luna", "grok-4.7"]},
+    {"arm_id": "P04", "row_label": "c4-haiku-luna-grok", "report_line": 40, "models": ["claude-haiku-5-5", "gpt-6-luna", "grok-4.7"], "not_citable": "luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"},
+    {"arm_id": "P05", "row_label": "c5-glm-haiku", "report_line": 41, "models": ["glm-5.3", "claude-haiku-5-5"]},
+    {"arm_id": "P06", "row_label": "n1-muse-haiku-luna", "report_line": 37, "models": ["muse-wonder-1.0", "claude-haiku-5-5", "gpt-6-luna"], "not_citable": "luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"},
+    {"arm_id": "P07", "row_label": "n2-muse-haiku-grok", "report_line": 19, "models": ["muse-wonder-1.0", "claude-haiku-5-5", "grok-4.7"]},
+    {"arm_id": "P08", "row_label": "n3-muse-luna-grok-src", "report_line": 127, "models": ["muse-wonder-1.0", "gpt-6-luna", "grok-4.7"]},
+    {"arm_id": "P09", "row_label": "n4-muse-glm-haiku", "report_line": 18, "models": ["muse-wonder-1.0", "glm-5.3", "claude-haiku-5-5"]},
+    {"arm_id": "P10", "row_label": "n5-muse-glm-luna", "report_line": 20, "models": ["muse-wonder-1.0", "glm-5.3", "gpt-6-luna"], "not_citable": "luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"},
+    {"arm_id": "P11", "row_label": "b4-terra-muse-haiku", "report_line": 118, "models": ["gpt-6.1-terra", "muse-wonder-1.0", "claude-haiku-5-5"]},
+    {"arm_id": "P12", "row_label": "b4-terra-luna-muse", "report_line": 119, "models": ["gpt-6.1-terra", "gpt-6-luna", "muse-wonder-1.0"]},
+    {"arm_id": "P13", "row_label": "e1-grok-ember-luna", "report_line": 181, "models": ["grok-4.7", "muse-ember-1.0", "gpt-6-luna"]},
+    {"arm_id": "P14", "row_label": "e5-haiku-ember-luna", "report_line": 184, "models": ["claude-haiku-5-5", "muse-ember-1.0", "gpt-6-luna"]},
+    {"arm_id": "P15", "row_label": "haiku + ember + terra", "report_line": 216, "models": ["claude-haiku-5-5", "muse-ember-1.0", "gpt-6.1-terra"]},
+    {"arm_id": "P16", "row_label": "ember + luna (1x baseline)", "report_line": 209, "models": ["muse-ember-1.0", "gpt-6-luna"]},
+    {"arm_id": "P17", "row_label": "ember + terra", "report_line": 213, "models": ["muse-ember-1.0", "gpt-6.1-terra"]},
+    {"arm_id": "P18", "row_label": "terra-luna-muse-ember", "report_line": 158, "models": ["gpt-6.1-terra", "gpt-6-luna", "muse-ember-1.0"]},
+    {"arm_id": "P19", "row_label": "n5-muse-luna-src", "report_line": 126, "models": ["muse-wonder-1.0", "gpt-6-luna"]},
+    {"arm_id": "P20", "row_label": "n2-terra (B3)", "report_line": 28, "models": ["muse-wonder-1.0", "claude-haiku-5-5", "grok-4.7", "gpt-6.1-terra"], "note": "derived, composition only: run without the source document; terra results there are degraded (report line 431) and the row is listed as a stale merge (line 292)"},
+    {"arm_id": "P21", "row_label": "n2-sol (B3)", "report_line": 29, "models": ["muse-wonder-1.0", "claude-haiku-5-5", "grok-4.7", "gpt-6.1-sol"], "note": "derived, composition only: run without the source document; sol results there are degraded (report line 431)"}
+  ],
+  "repeat_panels": [
+    {"arm_id": "X1", "row_label": "r1-haiku-luna2-src", "report_line": 125, "models": ["claude-haiku-5-5", "gpt-6-luna", "gpt-6-luna"]},
+    {"arm_id": "X2", "row_label": "r2-haiku2-grok", "report_line": 17, "models": ["claude-haiku-5-5", "claude-haiku-5-5", "grok-4.7"]},
+    {"arm_id": "X3", "row_label": "r3-luna2-grok-src", "report_line": 121, "models": ["gpt-6-luna", "gpt-6-luna", "grok-4.7"]},
+    {"arm_id": "X4", "row_label": "r4-haiku-luna2-grok", "report_line": 43, "models": ["claude-haiku-5-5", "gpt-6-luna", "gpt-6-luna", "grok-4.7"], "note": "composition only: luna ran without the source document, the report supersedes those results (line 107) and has no -src row for this panel"},
+    {"arm_id": "X5", "row_label": "r5-glm-haiku2", "report_line": 24, "models": ["glm-5.3", "claude-haiku-5-5", "claude-haiku-5-5"]}
+  ],
+  "added": [
+    {"arm_id": "Q1", "models": ["muse-wonder-1.0", "qwen4-max", "claude-haiku-5-5"], "why": "Qwen in the place of Grok, which was too slow on a pasted log and holds only 500,000 tokens"},
+    {"arm_id": "Q2", "models": ["muse-ember-1.1", "qwen4-max", "gpt-6-luna"], "why": "Qwen beside two small models, of a different family from each"},
+    {"arm_id": "Q3", "models": ["claude-haiku-5-5", "qwen4-max", "muse-ember-1.1"], "why": "Qwen in the place of Luna, which pointed at lines and named no fact"}
+  ]
+}

@@ -1,0 +1,28 @@
+........FFFF                                                             [100%]
+=================================== FAILURES ===================================
+_______________________ test_save_and_export_round_trip ________________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:187: in test_save_and_export_round_trip
+    saved = cases.save(case_of(tree_id), tmp_path / "private", repo)
+            ^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'save'
+______________________ test_save_names_a_missing_snapshot ______________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:204: in test_save_names_a_missing_snapshot
+    cases.save({**case_of(snapshot(repo)), "accepted": gone}, tmp_path / "private", repo)
+    ^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'save'
+_______________________ test_damaged_archive_is_refused ________________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:210: in test_damaged_archive_is_refused
+    cases.save(case_of(tree_id), tmp_path / "private", repo)
+    ^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'save'
+___________________ test_archive_lacking_one_file_is_refused ___________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:231: in test_archive_lacking_one_file_is_refused
+    cases.save(case_of(tree_id), tmp_path / "private", repo)
+    ^^^^^^^^^^
+E   AttributeError: module 'cases' has no attribute 'save'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_save_and_export_round_trip
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_save_names_a_missing_snapshot
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_damaged_archive_is_refused
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_archive_lacking_one_file_is_refused
+4 failed, 8 passed in 2.19s

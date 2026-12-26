@@ -1,0 +1,267 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 340434c9e..b68744e37 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -332,6 +332,7 @@ _USED_KINDS = (
+     "unassigned",
+     "blocked_by_added",
+     "blocked_by_removed",
++    "renamed",
+ )
+ 
+ 
+@@ -598,3 +599,81 @@ def open_blockers_at_t(timeline_items, today_nodes, histories, t):
+         if _open_at(_events(history["events"]), moment)[0]:
+             listed.append(number)
+     return listed
++
++
++# Text rules of side B: paths named in an issue, closing words in a pull request.
++_PATH_BREAK = re.compile(r"[\s`\"'()\[\]<>{},;|]+")
++_LINE_NUMBER = re.compile(r"(?::\d+(?:[-:]\d+)?|#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)$")
++_EMPHASIS = ("**", "__", "~~", "*", "_")
++_CLOSING = re.compile(
++    r"(?<![A-Za-z0-9_])(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[ \t]+#(\d+)(?!\d)", re.I
++)
++_NUMBER = re.compile(r"(?:(?<!\w)|(?<=(?<![\w/-])%s))#(\d+)(?!\d)" % re.escape(REPO))
++UNREADABLE = "unreadable"
++
++
++def _bare(word):
++    """A word without its closing punctuation and without wrapping bold or italic marks."""
++    word = word.rstrip(".:!?")
++    for mark in _EMPHASIS:
++        size = len(mark)
++        if len(word) > 2 * size and word.startswith(mark) and word.endswith(mark):
++            return _bare(word[size:-size])
++    return word
++
++
++def extract_paths(title, body):
++    """The file paths written in an issue's title and body, sorted, no duplicates."""
++    paths = set()
++    for text in (title, body):
++        for word in _PATH_BREAK.split(text or ""):
++            if "://" in word or word.lower().lstrip("*_~").startswith("www."):
++                continue
++            word = _LINE_NUMBER.sub("", _bare(word))
++            if "/" not in word or word.startswith("/") or ".." in word:
++                continue
++            if "*" in word or "?" in word:
++                continue
++            paths.add(word)
++    return sorted(paths)
++
++
++def closing_and_mentions(title, body):
++    """(closing_numbers, mention_numbers) of a pull request's title and body."""
++    closing, mentions = set(), set()
++    for text in (title, body):
++        text = text or ""
++        closed_at = {m.start(1) for m in _CLOSING.finditer(text)}
++        for match in _NUMBER.finditer(text):
++            target = closing if match.start(1) in closed_at else mentions
++            target.add(int(match.group(1)))
++    return sorted(closing), sorted(mentions)
++
++
++def last_edit_value(reply):
++    """The last-edit value of a reply: a time, None (never edited) or UNREADABLE."""
++    if not isinstance(reply, dict) or "lastEditedAt" not in reply:
++        return UNREADABLE
++    return reply["lastEditedAt"]
++
++
++def title_change_times(timeline_items):
++    return [fmt_time(e["at"]) for e in _events(timeline_items) if e["kind"] == "renamed"]
++
++
++def last_text_change(last_edit, created, title_changes):
++    """The time a title and body were last changed, or None when unreadable.
++
++    ``title_changes`` is None when the event list is missing or incomplete.
++    """
++    if last_edit == UNREADABLE or title_changes is None:
++        return None
++    moments = [parse_time(last_edit or created)]
++    moments += [parse_time(at) for at in title_changes]
++    return fmt_time(max(moments))
++
++
++def text_edited_after_t(last_change, t):
++    if last_change is None:
++        return None
++    return parse_time(last_change) > parse_time(t)
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 98b424e21..20502c7b1 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -743,3 +743,168 @@ def test_t2_is_pull_request_comes_from_the_kind_of_the_claimed_item():
+     assert c.is_pull_request({"__typename": "PullRequest"}) is True
+     with pytest.raises(c.ReplyFieldMissing):
+         c.is_pull_request({})
++
++
++# --------------------------------------------------------------------------
++# Task 3: paths, closing words and edit marks read out of text
++# --------------------------------------------------------------------------
++
++
++def test_t3_only_a_path_with_a_slash_is_extracted():
++    c = C()
++    assert c.extract_paths("Fix src/a/b.py", "") == ["src/a/b.py"]
++    assert c.extract_paths("Update README.md", "see setup.py too") == []
++
++
++def test_t3_trailing_line_number_is_stripped():
++    c = C()
++    assert c.extract_paths("", "the bug is at src/a/b.py:42 here") == ["src/a/b.py"]
++    assert c.extract_paths("", "lines src/a/b.py:42-50.") == ["src/a/b.py"]
++
++
++@pytest.mark.parametrize(
++    "text",
++    [
++        "/etc/passwd",
++        "../x/y.py",
++        "src/../x/y.py",
++        "src/*.py",
++        "src/a?.py",
++        "https://example.com/a/b",
++        "http://example.com/a/b.py",
++    ],
++)
++def test_t3_absolute_dotdot_wildcard_and_web_address_are_ignored(text):
++    assert C().extract_paths("title " + text, "body " + text + " end") == []
++
++
++def test_t3_paths_are_sorted_without_duplicates_and_read_out_of_markup():
++    c = C()
++    body = (
++        "Change `tools/z.py` and [the doc](docs/guide/a.md), then tools/z.py.\n"
++        "Also (lib/m.py), \"lib/q.py\" and tools/z.py:7"
++    )
++    assert c.extract_paths("lib/m.py first", body) == [
++        "docs/guide/a.md",
++        "lib/m.py",
++        "lib/q.py",
++        "tools/z.py",
++    ]
++
++
++def test_t3_bold_and_italic_marks_around_a_path_are_removed():
++    c = C()
++    assert c.extract_paths("", "see **src/a/b.py** and _lib/m.py_.") == ["lib/m.py", "src/a/b.py"]
++    assert c.extract_paths("", "__docs/x.md__, *tools/z.py:7* and ~~old/y.py~~") == [
++        "docs/x.md",
++        "old/y.py",
++        "tools/z.py",
++    ]
++    assert c.extract_paths("", "src/* and **src/*.py** and src/__init__.py") == [
++        "src/__init__.py"
++    ]
++
++
++@pytest.mark.parametrize(
++    "text",
++    ["src/a/b.py:42:7", "src/a/b.py#L42", "src/a/b.py#L10-L20", "src/a/b.py#L10-20",
++     "src/a/b.py#L3C1-L4C9", "**src/a/b.py:42**"],
++)
++def test_t3_other_line_number_forms_are_stripped(text):
++    assert C().extract_paths("", "at " + text + ".") == ["src/a/b.py"]
++
++
++@pytest.mark.parametrize("text", ["www.example.com/a/b", "WWW.example.com/a/b.py", "**www.x.org/a**"])
++def test_t3_web_address_without_a_scheme_is_ignored(text):
++    assert C().extract_paths("see " + text, text) == []
++
++
++def test_t3_closing_word_does_not_reach_over_a_line_end():
++    c = C()
++    assert c.closing_and_mentions("", "## What this fixes\n\n#12 is related") == ([], [12])
++    assert c.closing_and_mentions("", "fixes\n#12") == ([], [12])
++    assert c.closing_and_mentions("", "fixes \t#12") == ([12], [])
++
++
++def test_t3_long_form_of_this_repository_is_a_mention_and_other_repositories_are_not():
++    c = C()
++    assert c.closing_and_mentions("", "see IronbellyOrg/IronClaude#12") == ([], [12])
++    assert c.closing_and_mentions("", "see SomeoneElse/Other#12 and abc#13") == ([], [])
++    assert c.closing_and_mentions("", "see xIronbellyOrg/IronClaude#12") == ([], [])
++
++
++@pytest.mark.parametrize(
++    "text",
++    ["Fixes #12", "closed #12", "CLOSES #12", "fix #12", "fixed #12", "close #12",
++     "resolve #12", "Resolves #12", "resolved #12", "This closes #12."],
++)
++def test_t3_closing_word_directly_before_the_number_is_a_closing_number(text):
++    c = C()
++    assert c.closing_and_mentions(text, "") == ([12], [])
++    assert c.closing_and_mentions("", text) == ([12], [])
++
++
++@pytest.mark.parametrize(
++    "text", ["see #12", "fixes the bug in #12", "prefixes #12", "fixes: #12", "#12"]
++)
++def test_t3_any_other_number_is_a_plain_mention(text):
++    assert C().closing_and_mentions("title", text) == ([], [12])
++
++
++def test_t3_a_longer_number_is_never_read_as_a_shorter_one():
++    c = C()
++    assert c.closing_and_mentions("Fixes #120", "see #1200") == ([120], [1200])
++    closing, mentions = c.closing_and_mentions("Fixes #12 and #13", "closes #14, see #12")
++    assert closing == [12, 14]
++    assert mentions == [12, 13]
++
++
++EDIT_T = "2026-12-01T10:00:00Z"
++MADE = "2026-11-20T08:00:00Z"
++
++
++def edit_marks(last_edit, title_changes=()):
++    """(text_last_edited of a pull request, text_edited_after_t of a case)."""
++    c = C()
++    changed = c.last_text_change(last_edit, MADE, title_changes)
++    return changed, c.text_edited_after_t(changed, EDIT_T)
++
++
++def test_t3_text_edited_after_t_is_true_and_at_or_before_t_is_false():
++    assert edit_marks("2026-12-01T10:00:01Z") == ("2026-12-01T10:00:01Z", True)
++    assert edit_marks(EDIT_T) == (EDIT_T, False)
++    assert edit_marks("2026-11-25T00:00:00Z") == ("2026-11-25T00:00:00Z", False)
++
++
++def test_t3_explicit_empty_last_edit_value_means_never_edited():
++    c = C()
++    reply = {"createdAt": MADE, "lastEditedAt": None}
++    assert c.last_edit_value(reply) is None
++    assert edit_marks(c.last_edit_value(reply)) == (MADE, False)
++
++
++def test_t3_reply_without_the_field_and_failed_reply_are_unreadable():
++    c = C()
++    assert c.last_edit_value({"createdAt": MADE}) == c.UNREADABLE
++    assert c.last_edit_value(None) == c.UNREADABLE
++    assert edit_marks(c.UNREADABLE) == (None, None)
++    assert edit_marks(c.UNREADABLE, ["2026-12-05T00:00:00Z"]) == (None, None)
++
++
++def test_t3_title_changed_after_t_marks_a_never_edited_text_as_edited():
++    c = C()
++    events = [
++        ev("renamed", "2026-12-03T00:00:00Z"),
++        ev("labeled", "2026-12-04T00:00:00Z"),
++    ]
++    times = c.title_change_times(events)
++    assert times == ["2026-12-03T00:00:00Z"]
++    assert edit_marks(None, times) == ("2026-12-03T00:00:00Z", True)
++    assert edit_marks("2026-11-25T00:00:00Z", times) == ("2026-12-03T00:00:00Z", True)
++    assert edit_marks("2026-12-06T00:00:00Z", times) == ("2026-12-06T00:00:00Z", True)
++    assert edit_marks(None, ["2026-11-22T00:00:00Z"]) == ("2026-11-22T00:00:00Z", False)
++
++
++def test_t3_incomplete_event_list_makes_the_last_change_unreadable():
++    assert edit_marks(None, None) == (None, None)
++    assert edit_marks("2026-11-25T00:00:00Z", None) == (None, None)

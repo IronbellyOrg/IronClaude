@@ -1,0 +1,22 @@
+$ grep -n "understand-anything@understand-anything" docs/getting-started/installation.md
+467:**Moving from the unpinned `understand-anything@understand-anything`.** Earlier
+469:`understand-anything@understand-anything` from the `Lum1104/Understand-Anything`
+$ grep -n "npx -y playwright " docs/getting-started/installation.md
+exit=1 (1 means no line)
+$ grep -n "28 entries\|understand-anything@ironclaude\|Moving from the unpinned\|playwright@1.66.1\|the pins for" docs/getting-started/installation.md
+447:`npx -y playwright@1.66.1 install chromium --no-shell` within the same 30-second
+451:**Understand-Anything.** `understand-anything@ironclaude` is Understand-Anything
+464:out, set `"understand-anything@ironclaude": false` under `enabledPlugins` in
+467:**Moving from the unpinned `understand-anything@understand-anything`.** Earlier
+471:`superclaude update` adds the pinned `understand-anything@ironclaude` beside it,
+526:**Moving from the unpinned `ponytail@ponytail`.** IronClaude master from #358
+655:`superclaude install` and `superclaude update` merge the defaults below into `~/.claude/settings.json`. A key is added only when it is absent: a value you already set is never changed. Inside `env`, `enabledPlugins`, `extraKnownMarketplaces` and `modelSett
+679:| `enabledPlugins.understand-anything@ironclaude` | `true` | Pinned; see the Understand-Anything paragraph above |
+684:Two things work differently. The `ironclaude` marketplace (the pins for Ponytail, TypeSafe and Understand-Anything) is not copied into your settings: the installer writes it to `~/.claude/ironclaude-marketplace/` and registers it with `claude plugin market
+$ grep -c "^| `enabledPlugins\." docs/getting-started/installation.md
+9
+$ grep -c "^| `extraKnownMarketplaces\." docs/getting-started/installation.md
+1
+$ git diff --stat -- docs/
+ docs/getting-started/installation.md | 39 +++++++++++++++++++++++++++++++-----
+ 1 file changed, 34 insertions(+), 5 deletions(-)

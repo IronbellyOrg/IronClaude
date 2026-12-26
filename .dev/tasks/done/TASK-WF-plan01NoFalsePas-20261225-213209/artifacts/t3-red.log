@@ -1,0 +1,16 @@
+## uv run pytest tests/cli/eval/test_eval_run.py -q (two new tests added, commands.py not yet changed)
+......................FFF                                                [100%]
+=================================== FAILURES ===================================
+E   AssertionError: {
+E           "error_class": "builtins.AssertionError"
+E           "error_class": "builtins.AssertionError"
+E           "error_class": "builtins.AssertionError"
+E   AttributeError: <module 'superclaude.cli.eval.commands' from '/home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/commands.py'> has no attribute '_NOT_RUN'
+E   AttributeError: <module 'superclaude.cli.eval.commands' from '/home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/commands.py'> has no attribute '_NOT_RUN'
+=============================== warnings summary ===============================
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_eval_run.py::test_run_without_executor_never_reports_pass
+FAILED tests/cli/eval/test_eval_run.py::test_not_run_status_is_one_switch[skipped]
+FAILED tests/cli/eval/test_eval_run.py::test_not_run_status_is_one_switch[errored]
+3 failed, 22 passed, 1 warning in 2.37s
+rc=1

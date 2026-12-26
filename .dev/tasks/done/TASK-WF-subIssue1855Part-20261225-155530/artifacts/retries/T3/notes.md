@@ -1,0 +1,2 @@
+3c5656459e099844b4e7e8a64a5b31e6942a00e9
+A1 r1-1 F1.1 note .dev/eval-workspaces/exp-claim-preflight/plan.md:174 ac=scope n,n,n,n The copied first bullet of section 4 calls the section 9 answers "the owner's answers" and calls this file "this spec", while section 9 says four of them are Decide's answers. The task orders this bullet copied word for word, and the In plain words section already tells the reader who gave each answer.

@@ -11,7 +11,9 @@
 #   3. Creates ~/.claude/ccsession.env from the template if it doesn't exist.
 #   4. Registers the SessionStart, UserPromptSubmit and SessionEnd hooks in
 #      ~/.claude/settings.json (idempotent merge — preserves existing hooks,
-#      backs up before writing, safe on invalid JSON).
+#      safe on invalid JSON). The file is replaced in one step and the old one
+#      is kept as settings.json.bak.<UTC stamp>; if that cannot be done the
+#      install stops and the file is not changed.
 #   5. Sets cleanupPeriodDays to 90 in ~/.claude/settings.json when it is
 #      absent or lower (Claude Code's default of 30 days would delete named
 #      sessions; a larger value you chose, such as 365, is kept; see
@@ -93,10 +95,15 @@ echo "[4/4] Registering SessionStart, UserPromptSubmit and SessionEnd hooks:"
 echo "      Scripts:  $HOOKS_DIR"
 echo "      Settings: $SETTINGS"
 
-python3 - "$SETTINGS" "$HOOKS_DIR" <<'PYEOF'
-import json, os, sys, shutil
+python3 - "$SETTINGS" "$HOOKS_DIR" "$TARGET_SKILL_DIR" <<'PYEOF'
+import sys
 
-settings_path, hooks_dir = sys.argv[1], sys.argv[2]
+sys.dont_write_bytecode = True  # loading retention.py below leaves no __pycache__
+
+import importlib.util, json, os
+from pathlib import Path
+
+settings_path, hooks_dir, skill_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 # (event, matcher or None, script)
 wanted = [
     ("SessionStart", "startup|resume", "session-start.sh"),
@@ -156,15 +163,21 @@ if not added:
     print("      Already registered — no change.")
     sys.exit(0)
 
-# Back up an existing file before modifying it.
-if os.path.exists(settings_path):
-    shutil.copy2(settings_path, settings_path + ".bak")
-    print("      Backed up existing settings to settings.json.bak")
-
-os.makedirs(os.path.dirname(settings_path), exist_ok=True)
-with open(settings_path, "w") as f:
-    json.dump(data, f, indent=2)
-    f.write("\n")
+# Write through write_settings of the installed retention.py: a stamped backup
+# under a name that is never reused, then one replace of the whole file. There is
+# no in-place fallback: when that cannot be done the install stops here.
+try:
+    spec = importlib.util.spec_from_file_location(
+        "ccsession_retention", os.path.join(skill_dir, "retention.py"))
+    retention = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(retention)
+    backup = retention.write_settings(Path(settings_path), data)
+except Exception as exc:
+    print("      ERROR: the hooks were not registered (%s: %s). %s was not changed."
+          % (type(exc).__name__, exc, settings_path))
+    sys.exit(1)
+if backup is not None:
+    print("      Backed up existing settings to %s" % backup.name)
 print("      Registered %s hook%s." % (", ".join(added), "s" if len(added) > 1 else ""))
 PYEOF
 echo ""

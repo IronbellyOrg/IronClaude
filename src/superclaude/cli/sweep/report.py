@@ -34,7 +34,8 @@ transcript sources). The ask relay reads it instead of the report text.
 JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
 ``links`` (``issue`` read from the branch name, ``pull_request`` always null), ``dimensions``
 (``lifecycle``, ``health``, ``result``, ``freshness``, ``progress``: issue 1599, ``advancing``,
-``quiet`` or ``unknown`` for a worker row, null for a pull request or inbox row), ``summary``, ``recommendation`` (the
+``quiet`` or ``unknown`` for a worker row, null for a pull request or inbox row; ``retry``: issue 1264,
+``none``, ``hung`` or ``helper_hung``, always ``none`` for a pull request or inbox row), ``summary``, ``recommendation`` (the
 report's own "Next inspection" sentence for the row's rule, tagged ``derived``) and
 ``source``; each ``worktrees[]`` entry also gains ``branch`` and ``origin_repo``.
 """
@@ -52,15 +53,21 @@ from superclaude.contracts import progress as progress_contract
 
 from .models import (
     CLASSES,
+    HELPER_LIST_MAX,
     INBOX_ROW_CLASS,
     INBOX_ROW_RULE,
     JSON_SCHEMA_VERSION,
     PR_ROW_CLASS,
     PR_ROW_RULE,
+    REQUEST_GAP_MAX_S,
+    REQUEST_RUN_AGE_S,
+    REQUEST_RUN_MIN,
+    RETRY_NONE,
     SCAN_CAP_REASON,
     ClassifiedRow,
     InboxMessage,
     PullRequest,
+    RequestRun,
     SourceCoverage,
     SweepContext,
     SweepResult,
@@ -677,7 +684,112 @@ def _dimension_cells(r: ClassifiedRow) -> tuple[str, ...]:
     )
 
 
+REQUEST_LOOP_HEADING = "### Sessions in a request loop ({n})"
+REQUEST_LOOP_LINE = (
+    "These sessions show a loop of repeated model requests with no reply between them "
+    f"(at least {REQUEST_RUN_MIN} requests, the first at least {REQUEST_RUN_AGE_S} seconds ago, the "
+    f"newest at most {REQUEST_GAP_MAX_S} seconds ago), in their own log or in a helper log. On this "
+    "machine 4 of 9 such loops got a reply by themselves within 24 minutes, so a mark is a "
+    "request to look and not proof that the session needs help."
+)
+REQUEST_LOOP_UNREAD = (
+    "Marked rows with a note the change watcher lists as unread (shown here only, they wake "
+    "nobody): {n}"
+)
+REQUEST_LOOP_LIMITS = (
+    "A hang that writes no second request record is not detected (one request that never ends "
+    "and is never retried).",
+    f"A loop shorter than {REQUEST_RUN_AGE_S} seconds is never marked.",
+    f"A session that died inside a loop can stay marked for up to {REQUEST_GAP_MAX_S} seconds "
+    "after its last record.",
+    "A background helper that hangs while its parent keeps working is not marked.",
+    "A second hung helper under a row already marked helper_hung causes no second wake.",
+    f"A client that retries more than {REQUEST_GAP_MAX_S} seconds apart is never marked.",
+    "A session with an open ask is never marked, however old the ask is.",
+    "A loop whose newest request is dated after the scan (a wrong clock) is not marked.",
+    f"A session whose helper folders hold more than {HELPER_LIST_MAX} entries in all has none "
+    "of its helper logs read; the scan, not the row, then gets one source row helper logs with "
+    "the reason listing failed.",
+    # 20 is HELPER_RUN_LOGS in probes.py, which this module may not import; a test pins it.
+    "At most the 20 newest helper logs of a session in the window are read. The rest, a helper "
+    "log that cannot be opened, the helper logs left when the scan's time is spent and every "
+    "helper log of a session whose own log was not read are counted in one source row helper "
+    "logs for the whole scan; that row names no session and puts no note on any row.",
+    "A mark rests only on logs that were read: a skipped helper log never causes a mark and "
+    "never stops the wake for one. A hung helper whose log is skipped is not marked, and when "
+    "its log stops being read after the watcher confirmed the mark, the watcher reports the "
+    "mark as cleared at the second scan, and the mark can return later.",
+    f"When the helper folder itself holds more than {HELPER_LIST_MAX} entries, the session's "
+    "helper activity is also not counted as a reply and an ended turn is not confirmed, so "
+    "the row can read live but silent after 45 minutes while its helpers still work.",
+    "A settled worker that was resumed and hangs is never marked.",
+    "A helper's mark can clear and return when its parent writes any record, and that can give "
+    "extra wakes.",
+    "A run whose first record lies before the bytes the sweep read (a log above 4 MiB is read "
+    "from its end) looks younger than it is.",
+    "The change watcher wakes for the mark when it appears on a row it reads in full and already "
+    "holds unmarked, and is still there at a second scan at least 240 seconds later.",
+    "A mark that clears before that second scan wakes nobody.",
+    "A row already marked when it is first recorded (the first scan of a new watcher state, a "
+    "worker row that joins silently, a held row that is promoted) gets no wake of its own for "
+    "the mark, and neither does a worker row that is still on hold when the mark appears.",
+    "A worker row that is still hung and turns live but silent after 45 minutes without a reply "
+    "wakes once more.",
+    "Rows in these cases still appear in this section.",
+)
+
+
+def _run_text(run: RequestRun, now: datetime) -> str:
+    first = _age_text(int((now - run.first_ts).total_seconds()))
+    newest = _age_text(int((now - run.newest_ts).total_seconds()))
+    return f"{run.count} requests, first {first} ago, newest {newest} ago"
+
+
+def _request_loops(result: SweepResult, ctx: SweepContext) -> list[str]:
+    """The marked rows of issue 1264, or nothing when no row is marked.
+
+    The count and the ages are report text only: the JSON holds the value alone, so an unchanged
+    incident publishes the same value from scan to scan.
+    """
+    rows = sorted(
+        (r for r in result.rows if r.row.retry != RETRY_NONE),
+        key=lambda r: r.row.row_id,
+    )
+    if not rows:
+        return []
+    now = _age_now(result, ctx)
+    body = [
+        (
+            r.row.row_id,
+            r.row.retry,
+            _run_text(r.row.request_run, now) if r.row.request_run else "",
+            "; ".join(
+                f"{h.log} ({_run_text(h, now)})" for h in r.row.helper_request_runs
+            ),
+        )
+        for r in rows
+    ]
+    unread = result.summary.get("retry_unread", ())
+    return [
+        "",
+        REQUEST_LOOP_HEADING.format(n=len(rows)),
+        "",
+        REQUEST_LOOP_LINE,
+        "",
+        _table(("ID", "Retry", "Own log", "Hung helper logs"), body),
+        "",
+        REQUEST_LOOP_UNREAD.format(n=len(unread)),  # type: ignore[arg-type]
+        "",
+        "Limits of this mark:",
+        *(f"- {line}" for line in REQUEST_LOOP_LIMITS),
+    ]
+
+
 def _sessions(result: SweepResult, ctx: SweepContext) -> str:
+    return "\n".join([_sessions_table(result, ctx), *_request_loops(result, ctx)])
+
+
+def _sessions_table(result: SweepResult, ctx: SweepContext) -> str:
     rows = sorted(
         (r for r in result.rows if r.classification.class_name != _IDLE),
         key=lambda r: r.row.row_id,
@@ -944,6 +1056,7 @@ def _row_detail(
             "result": r.row.result,
             "freshness": r.row.freshness,
             "progress": r.row.progress,
+            "retry": r.row.retry,
         },
         "summary": sanitize(
             f"{r.classification.class_name}: {r.classification.evidence}"
@@ -984,6 +1097,7 @@ def pull_request_row(pr: PullRequest) -> dict[str, object]:
                 "result": None,
                 "freshness": None,
                 "progress": None,
+                "retry": RETRY_NONE,
             },
             "summary": sanitize(f"{PR_ROW_CLASS}: #{pr.number} {pr.title}"),
         },
@@ -1018,6 +1132,7 @@ def inbox_row(msg: InboxMessage) -> dict[str, object]:
                 "result": None,
                 "freshness": None,
                 "progress": None,
+                "retry": RETRY_NONE,
             },
             "summary": sanitize(f"{INBOX_ROW_CLASS}: {msg.line}"),
         },

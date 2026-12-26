@@ -1,0 +1,2 @@
+$ grep -ci serena docs/designs/worktree-write-boundary.md
+0

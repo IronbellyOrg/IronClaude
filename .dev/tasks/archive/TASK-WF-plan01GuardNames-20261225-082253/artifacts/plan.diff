@@ -1,0 +1,104 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan01GuardNames-20261225-071659
++slug: TASK-WF-plan01GuardNames-20261225-082253
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -18,6 +18,7 @@
+ 
+ - Approval on record. The coordinator's words in the part 2 task text for issue 1775 (2026-12-25): "YES, sub-issue 01 may also change worker-brief.txt and the launch-prompt.md template, for the one forbidden-word sentence each. It only adds a warning word and makes no guard refuse less. Keep the source and plugin copies of each in step where a test requires it." Both templates are therefore approved extra files. Neither has a plugin copy.
+ - No change may make a guard refuse less. If one seems needed, stop and ask the coordinator.
++- One known exception needs a yes. Today `orca-ide orchestration send --body "orca orchestration send"` is refused, and after Task 2 it is allowed, as the `orca` form is today: guard lines 600 and 628 match the word `orca` inside the quoted text, the line 645 pattern does not match the program name `orca-ide`, and line 678 marks the call for refusal. The class is a `send` or `ask` call typed with `orca-ide` whose quoted text holds the words of a `send` or `ask` call under `orca`. The coordinator is asked, with the plan approval and with those guard lines, for the owner's own yes to exactly this class. With that yes on record, build as written. If the answer is no, or none is on record, do not start Task 2; stop and ask the coordinator. (M5)
+ - Change only the files a task names. A further file needs the coordinator's yes first; stop and ask, naming the file.
+ - Never edit, disable, move or reinstall an installed hook, and never change a real settings file. Never run `superclaude install` on this machine.
+ - Tests start hook scripts only with a temporary home folder and made-up input, and never call the real Orca program.
+@@ -29,8 +30,11 @@
+ - Saved test records under `docs/testing/` and `docs/designs/peer-coordinator-hook-feasibility-check.md` name guard version 6 as history and stay unchanged.
+ - The test `test_the_guard_and_its_mirror_carry_stamp_six_and_agree` keeps its name, because `tests/ci_support/trials/S-04.txt` lists it by name and that file is not changed.
+ - `make sync-dev` overwrites this checkout's generated hook copies under its project settings folder. Run it only if the coordinator's approval reply for this plan allows it (Task 6 says what to do otherwise).
+-- While building, run only the test files a task names. After Task 6 and before the commit the worker merges `origin/integration`, then runs the full suite once with `make test` and saves the output to `./artifacts/full-run.log`. Failures in `tests/unit/test_ccsession_tag.py` and `tests/unit/test_ccsession_tiers.py` are rerun alone with the session's own environment variables unset before they count.
+-- Handoff to the pull request: the pull request text holds the forms that become refused on a machine where the program is `orca-ide` (a message with `--to`, a line break, a dollar sign in the quoted text, verbs outside the allowed list, and any text that holds the word as a separate word); the notice that every machine needs `superclaude install --force` before its next governed launch; one outcome each for findings C-0696 and C-0702; the tests run with before and after results (from `./artifacts/t1-red.log` and `./artifacts/t6-acceptance.log`); every verdict that changed; and the two "Refs" lines for sub-issue 1816 and issue 1775. A governed worker writes this text to a file and passes the file, never the text inside a shell command.
++- While building, run only the test files a task names. After Task 6 and before the commit the worker runs the full suite once with `make test` and saves the output to `./artifacts/full-run.log`. Failures in `tests/unit/test_ccsession_tag.py` and `tests/unit/test_ccsession_tiers.py` are rerun alone with the session's own environment variables unset before they count.
++- The worker never merges, because the guard refuses a merge at every launch level. Who brings the newest `origin/integration` into this branch is the coordinator's answer to the plan approval: either the coordinator updates the branch, or the worker runs `git fetch` and then `git rebase origin/integration` while the branch is not yet on the remote. The update sits after the commit (closing step 4 of the launch text) and before closing step 5, unless the coordinator made it before Task 1. If no answer is on record at that point, stop and ask the coordinator, and do not push. (M2)
++- After any update, confirm each line this plan names by its text, and confirm that the guard's version line on `origin/integration` reads 6; if not, stop and ask. (M2)
++- After an update made later than the full run, run `make sync-dev` and `make verify-sync` again, then `make test`, saved to `./artifacts/full-run-after-update.log`. A failed repeated run means no push. (M2)
++- Handoff to the pull request: the pull request text holds the forms that become refused on a machine where the program is `orca-ide` (a message with `--to`, a line break, a dollar sign in the quoted text, verbs outside the allowed list, and any text that holds the word as a separate word); the notice that every machine needs `superclaude install --force` before its next governed launch; one outcome each for findings C-0696 and C-0702; the tests run with before and after results (from `./artifacts/t1-red.log` and `./artifacts/t6-acceptance.log`); every verdict that changed (including the class above that becomes allowed) (M5); and the two "Refs" lines for sub-issue 1816 and issue 1775. A governed worker writes this text to a file and passes the file, never the text inside a shell command.
+ - `.dev/tasks/` is staged with `git add .dev/tasks`. Nothing under the project settings folder is staged.
+ 
+ ## Phase 1: Tests first, seen failing
+@@ -42,7 +46,7 @@
+ Shared pieces, in `tests/hooks/test_launch_level_guard.py`:
+ 
+ - one tuple `ORCA_NAMES = ("orca", "orca-ide")`;
+-- one helper that returns a command with every separate word `orca` written as the given name. A separate word is `orca` with no letter, digit, underscore, dot or hyphen directly before or after it, so `/usr/local/bin/orca` is rewritten, a row where the program is not the first word (`ls; orca agent launch`, `X=1 orca ...`, `env orca ...`) is rewritten, and `orca.md`, `orcax` and `orca-ide` are left alone. The other three test files import both (if an import would start a cycle, define them in the importing file and add a test that the tuples are equal).
++- one helper that returns a command with every separate word `orca` written as the given name. A separate word is `orca` with no letter, digit, underscore, dot or hyphen directly before or after it, so `/usr/local/bin/orca` is rewritten, a row where the program is not the first word (`ls; orca agent launch`, `X=1 orca ...`, `env orca ...`) is rewritten, and `orca.md`, `orcax` and `orca-ide` are left alone. Only `tests/hooks/test_launch_level_guard_worker.py` and `tests/hooks/test_require_orca_worktree_agent.py`, which run lists a second time, import from there, and each only the names it uses (if an import would start a cycle, define them in the importing file and add a test that the tuples are equal) (M1).
+ 
+ Second pass of the existing lists, at one launch level only, each row built with the helper and asserting the verdict the row has today:
+ 
+@@ -57,6 +61,7 @@
+ - `orca-ide status`, `orca-ide worktree list` and `orca-ide orchestration check --terminal t` are allowed, as the `orca` forms are;
+ - the worker's own `send`, `ask` and `worker_done` forms with `orca-ide` are allowed when the message text does not hold the word;
+ - `cat notes/orca-ide.md` and `orca-idex status` are allowed (not treated as Orca);
++- one test of the class that the Constraints say becomes allowed: `orca-ide orchestration send --body "orca orchestration send"` and the same command typed with `orca` are both expected to be allowed. Write both as literal strings, because the helper would also rewrite the quoted text. (M5)
+ - a message whose quoted body holds `orca-ide` as a separate word gets the verdict that a body with the word `orca` gets today (assert the `orca` verdict first, then the same for the second name);
+ - the combined test that issue 1775 asks for by name: `orca-ide worktree create --agent claude --prompt x` and the `orca` form each pass `src/superclaude/hooks/scripts/require-orca-worktree-agent.sh` alone (exit code 0, empty output) and are each refused by `src/superclaude/hooks/scripts/launch-level-guard.sh` for a bound worker with the same decision code and text.
+ 
+@@ -74,9 +79,9 @@
+ Then run `uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py -q` once, before any script change, and save the output to `./artifacts/t1-red.log`.
+ 
+ Acceptance criteria:
+-- `./artifacts/t1-red.log` shows as failing: the second-pass refused rows of `ESCAPE_BASH`, of the two refused lists of the worker test file and of `BLOCKED`; the three named refused `orca-ide` forms; the body-word test for the second name; the combined two-guard test; the two new blocked worktree cases; the exact refusal text test; the version 7 expectations; and the new stale case for version 6.
++- `./artifacts/t1-red.log` shows as failing: the second-pass refused rows of `ESCAPE_BASH`, of the two refused lists of the worker test file and of `BLOCKED`; the three named refused `orca-ide` forms; the body-word test for the second name; the combined two-guard test; the two new blocked worktree cases; the exact refusal text test; the version 7 expectations; the new stale case for version 6; and the test of the newly allowed class (M5).
+ - `./artifacts/t1-red.md` lists every failing test of that run and says for each which Task 1 change makes it fail. No test fails for another reason; if one does, stop and ask.
+-- The second-pass allowed rows, the allowed `orca-ide` forms and the not-Orca cases pass in that run (they must pass before and after).
++- The second-pass allowed rows, the allowed `orca-ide` forms (all but the test of the newly allowed class) (M5) and the not-Orca cases pass in that run (they must pass before and after).
+ - `git diff --stat` shows changes only in the four test files; no existing row was removed and no expected verdict of an existing row was changed. The only edited expectations are the version number and `BLOCK_MESSAGE`.
+ 
+ ## Phase 2: The two guards know both names
+@@ -97,10 +102,10 @@
+ 
+ Then `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1022`: `GUARD_VERSION_LINE` becomes `"# launch-level-guard-version: 7"`.
+ 
+-The plugin copy of the guard is updated in Task 6, so the mirror test `test_the_guard_and_its_mirror_carry_stamp_six_and_agree` and the equality check in `tests/hooks/test_launch_level_guard_l2_tokens.py` stay failing until then.
++The plugin copy of the guard is updated in Task 6, so the mirror test `test_the_guard_and_its_mirror_carry_stamp_six_and_agree` and the equality check in `tests/hooks/test_launch_level_guard_l2_tokens.py` stay failing until then. So do the plugin tests of `tests/skills/test_release_testing_baselines.py`; do not change the saved baseline to accommodate temporary differences. (M3)
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/hooks/test_launch_level_guard_worker.py tests/skills/test_issue_orca_worktree.py tests/skills/test_release_testing_baselines.py -q` passes, and `uv run pytest tests/hooks/test_launch_level_guard.py -q` passes except the one mirror test named above; output saved to `./artifacts/t2-green.log`.
++- `uv run pytest tests/hooks/test_launch_level_guard_worker.py tests/skills/test_issue_orca_worktree.py -q` and `uv run pytest tests/skills/test_release_testing_baselines.py -k "not plugin" -q` pass (M3), and `uv run pytest tests/hooks/test_launch_level_guard.py -q` passes except the one mirror test named above; output saved to `./artifacts/t2-green.log`.
+ - The guard has the same number of lines before and after; both counts are in `./artifacts/t2-green.log`.
+ - `git diff -- src/superclaude/hooks/scripts/launch-level-guard.sh` shows changes only at the version line, the case label, the pattern, the group read and the two comment blocks.
+ - Two mutation checks are recorded in `./artifacts/t2-mutation.md`, each on a temporary edit that is undone afterwards: with only the line 645 change undone, the `orca-ide` allowed-message tests fail; with only the line 650 change undone, the existing `orca` allowed-message tests fail. A third: with only the line 600 change undone, the combined two-guard test fails.
+@@ -156,7 +161,7 @@
+ 
+ Acceptance criteria:
+ - Each of the three files names `orca-ide` at the place listed, and the technical reference holds a row with version 7.
+-- `uv run pytest tests/skills/test_release_testing_baselines.py -q` passes; output saved to `./artifacts/t5-green.log`.
++- `uv run pytest tests/skills/test_release_testing_baselines.py -k "not plugin" -q` passes (M3); output saved to `./artifacts/t5-green.log`.
+ - No file under `docs/testing/` is changed.
+ 
+ ## Phase 4: Copies and closing checks
+@@ -169,15 +174,17 @@
+ 
+ Then the closing checks, in this order:
+ 
+-- if the coordinator's approval reply for this plan allows it, run `make sync-dev` and then `make verify-sync`, saving both outputs to `./artifacts/t6-sync.log`. If the reply does not allow it, run neither, write that fact and the reply's words to `./artifacts/t6-sync.log`, and put into the pull request text that `make verify-sync` was not run locally. If either command fails for a reason outside the files this plan changes, stop and ask;
++- if the coordinator's approval reply for this plan allows it, run `make sync-dev` and then `make verify-sync`, saving both outputs to `./artifacts/t6-sync.log`. If the reply does not allow it, or says nothing about it, run neither, leave Task 6 open, and stop and ask the coordinator (M4). If either command fails for a reason outside the files this plan changes, stop and ask;
+ - `make lint`, output saved to `./artifacts/t6-lint.log`;
+ - the source's acceptance command `uv run pytest tests/hooks tests/skills/test_issue_orca_worktree.py -q`, output saved to `./artifacts/t6-acceptance.log`.
++- the whole baseline file, now that the copies are made: `uv run pytest tests/skills/test_release_testing_baselines.py -q`, output saved to `./artifacts/t6-baselines.log`. (M3)
+ 
+ Acceptance criteria:
++- `./artifacts/t6-baselines.log` shows no failure. (M3)
+ - `cmp` reports each plugin script equal to its source script; output saved to `./artifacts/t6-cmp.log`.
+ - `git status --short plugins/` lists exactly those two files.
+ - `./artifacts/t6-acceptance.log` shows no failure, including the mirror test and the equality check that Task 2 left failing.
+-- `./artifacts/t6-lint.log` shows `make lint` passing, and `./artifacts/t6-sync.log` shows either both sync commands passing or the recorded reason they were not run.
++- `./artifacts/t6-lint.log` shows `make lint` passing, and `./artifacts/t6-sync.log` shows both sync commands passing; without that, Task 6 is not done (M4).
+ - The three plugin equality tests in `tests/cli/test_install_hooks.py` are not run by this task (a governed session cannot name that file in a shell command); `./artifacts/t6-cmp.log` records that the byte equality they check is shown by `cmp`, and that CI runs them.
+ - Every test that failed in `./artifacts/t1-red.log` passes in `./artifacts/t6-acceptance.log`.
+ - Start state: none, launch path unchanged: plugins/superclaude/hooks/scripts/launch-level-guard.sh:600

@@ -1,0 +1,143 @@
+diff --git a/docs/developer-guide/coordinator-standing-interface.md b/docs/developer-guide/coordinator-standing-interface.md
+index 8381e0a0e..0a14ea10f 100644
+--- a/docs/developer-guide/coordinator-standing-interface.md
++++ b/docs/developer-guide/coordinator-standing-interface.md
+@@ -6,7 +6,7 @@ The edit of the Coder script `coordinator-ensure` belongs to the Coder coordinat
+ 
+ ## What the verb does
+ 
+-It answers one question for one project: which Claude session is the standing coordinator, and may the script create one? It reads files and writes only its own small state files. It never launches a session, never resumes a session by id, never closes a tab, and `decide` never reads `worker-list`.
++It answers one question for one project: which Claude session is the standing coordinator, and may the script create one? Its five commands `decide`, `begin-create`, `record`, `clear` and `owned` read files and write only their own small state files (the two branch commands of issue 1368 are described in their own section below). It never launches a session, never resumes a session by id, never closes a tab, and `decide` never reads `worker-list`.
+ 
+ The state folder is `${HOME}/.aidev/coordinator-ensure` (option `--state-dir`). For each repo it holds:
+ 
+@@ -101,6 +101,7 @@ Unreadable input gives `unknown` first and writes nothing. Then, with a coordina
+ | 3 | internal error, or the state folder is not writable (no answer is printed) | verb failure |
+ | 4 | `begin-create` found the marker already spent | launch nothing |
+ | 5 | `record` or `clear` found the lock busy ("busy, retry"); never seen by the script | none |
++| 6 | `branch-update` only: the checkout needs a person. The branch was updated but superclaude no longer loads (the answer was printed with `"starts": false`), or the update was interrupted (`merge-interrupted`, the answer was printed) | none: nothing calls `branch-update` yet |
+ 
+ A verb failure logs `FAIL`, sets `fail=1` and launches nothing. A missing verb, empty output, invalid JSON or an unknown schema string is also a verb failure.
+ 
+@@ -140,6 +141,121 @@ The 24-hour alert bound: `alert` turns true once the answer has been `wait` or `
+ 10. the verb prints empty output, invalid JSON or an unknown schema string: `FAIL`, no launch.
+ 11. the stub answers an unlisted value (for example `launch`): the `case` default branch launches nothing.
+ 
++## Coordinator branch status and update (issue 1368)
++
++Issue 1368 asks that the Coordinator checkout follows the `master` branch. Two commands of the same verb are built for it. `branch-status` reports whether a Coordinator checkout holds everything on a named target branch. `branch-update` moves the branch forward to that target when git can do so without a merge commit and without touching local work, and reports every other outcome.
++
++### Call lines
++
++```bash
++/home/coder/.local/bin/superclaude coordinator-standing branch-status \
++  --worktree-path "$COORD_PATH" --target master
++
++/home/coder/.local/bin/superclaude coordinator-standing branch-update \
++  --worktree-path "$COORD_PATH" --target master --engine-root "$ENGINE_ROOT"
++```
++
++| Option | Command | Meaning |
++|---|---|---|
++| `--worktree-path` (required) | both | path of the Coordinator checkout |
++| `--target` (required) | both | a plain branch name such as `master`. There is no default, because an owner question is open (see "Held for the owner"); a name that is not a plain branch name is refused (exit 2) |
++| `--no-fetch` | both | skip the fetch of the target from `origin` and use the reference the clone already has |
++| `--engine-root` (required) | `branch-update` | the folder the scheduled engine job scans. There is no default; a folder that does not exist is a usage error (exit 2) |
++| `--python` | `branch-update` | the interpreter used for the start check (default `<worktree-path>/.venv/bin/python`) |
++| `--state-home` | `branch-update` | the engine state folder, where the engine tick lock lives (default: the engine's own) |
++| `--ledger` | `branch-update` | the run-ledger file whose lock is taken (default: the sweep's own) |
++
++### Output
++
++One JSON object on one line with schema `coordinator-branch/1`.
++
++`branch-status` prints these keys:
++
++| Key | Meaning |
++|---|---|
++| `schema` | `coordinator-branch/1` |
++| `worktree_path` | the checkout that was asked about |
++| `branch` | the current branch, or null for a detached head or a path that is not a checkout |
++| `target` | the target branch as given |
++| `state` | one of the six states below |
++| `behind` | commits on `origin/<target>` that the branch does not hold, or null when not counted |
++| `ahead` | commits on the branch that `origin/<target>` does not hold, or null when not counted |
++| `dirty` | true when tracked files are modified or staged; information only |
++| `detail` | a short explanation for a state that needs one, else an empty string |
++
++`branch-update` prints the same keys and adds:
++
++| Key | Meaning |
++|---|---|
++| `updated` | true when the branch moved |
++| `reason` | one of the twelve reasons below |
++| `from` | the head commit before the update, or null when there is none |
++| `to` | the head commit after the call (equal to `from` when nothing moved), or null when it cannot be read |
++| `starts` | true or false after an update (the start check); null when no start check ran |
++| `engine_root` | the resolved `--engine-root` folder |
++
++### States (the closed set)
++
++| State | Meaning |
++|---|---|
++| `contains-target` | the branch holds every commit of `origin/<target>` (behind is 0) |
++| `fast-forward-possible` | the branch is only behind: git can move it forward without a merge commit |
++| `diverged` | the branch is both ahead and behind; moving it would need a merge commit, which is not built |
++| `wrong-branch` | the checkout is not on the `Coordinator` branch (a detached head included) |
++| `fetch-failed` | the fetch of the target failed or ran past its time limit, or with `--no-fetch` the reference `origin/<target>` is missing |
++| `not-a-checkout` | the path is not a git checkout |
++
++### Reasons of `branch-update` (the closed set)
++
++| Reason | `updated` | Meaning |
++|---|---|---|
++| `updated` | true | the branch moved forward to the target commit |
++| `already-contains-target` | false | state `contains-target`: nothing to do |
++| `diverged` | false | state `diverged`: nothing is done, no merge commit is made |
++| `wrong-branch` | false | the checkout is not on `Coordinator`, at the first look or again once the locks are held |
++| `fetch-failed` | false | state `fetch-failed` |
++| `not-a-checkout` | false | state `not-a-checkout` |
++| `engine-busy` | false | an engine tick holds the lock of the `--engine-root` folder; nothing changed |
++| `ledger-busy` | false | the run-ledger lock was not free in time; nothing changed |
++| `git-refused` | false | git refused the update and changed nothing; the first lines of its message are in `detail` |
++| `start-check-unavailable` | false | the `--python` interpreter is missing, or the `superclaude` it finds is not the checkout's; nothing changed and no lock was taken |
++| `merge-interrupted` | true or false | the update call ran past its time limit; `updated` is true only when the head commit moved |
++| `local-deletion` | false | a tracked file is deleted in the working folder and not staged; nothing changed (up to five paths in `detail`) |
++
++### What the commands change
++
++- `dirty` is information only and never blocks an update by itself. Git refuses an update that would overwrite a modified, untracked or ignored file, and that refusal is reported as `git-refused` with nothing changed. "Nothing changed" is promised only when git itself refused.
++- A deleted file is the exception. Git does not refuse to write back a tracked file that was deleted and not staged, so `branch-update` itself returns `local-deletion` with nothing changed when any tracked file is deleted in the working folder.
++- `branch-status` changes nothing in the checkout. It runs one fetch of the target from `origin` (skipped with `--no-fetch`), which writes `FETCH_HEAD`, any downloaded objects and, when the clone's fetch setting covers the target, the remote-tracking reference. Its other git calls run with optional index writes off.
++- `branch-update` only ever moves the branch forward (no merge commit). While it does, it holds the engine tick lock of the `--engine-root` folder and the run-ledger lock. It then releases the run-ledger lock and checks in a new process that superclaude still loads (`starts`), using the `--python` interpreter. When that interpreter is missing or the `superclaude` it finds is not the checkout's, nothing is changed (`start-check-unavailable`).
++- The command never resets, rebases, force pushes, stashes, cleans, commits, pushes or checks out another branch.
++
++Exit codes of the two commands: 0 an answer was printed; 2 usage error or refused argument; 3 internal error, no answer printed; 6 the checkout needs a person: the branch was updated but superclaude no longer loads (the answer was printed with `"starts": false`), or the update was interrupted (`merge-interrupted`, the answer was printed).
++
++### Limits
++
++- The engine lock only stops an update from overlapping a tick that already holds the lock for that folder. A job loads its code before it asks for a lock, so a job that starts during an update can load a mix of old and new files.
++- The state folder must be the scheduled job's own (the default, unless `--state-home` is given). A job started with `--workspace` takes one lock per project and is not covered.
++- The run-ledger rebuild holds its lock only for its final file write, so the lock does not stop a rebuild that is already working. `sweep ledger --add`, the job that runs Coordinator code, holds it for its whole read and write.
++- A failed start check is reported once (exit 6 and the `from` commit) and is not stored. The update is not undone, because the command never resets.
++- An interrupted update can leave mixed files and a leftover git lock, which later runs report. A command killed from outside prints nothing and releases both locks while git may still be writing; handing the locks to the git process is not built.
++- While an update holds the locks, engine ticks for that folder are skipped and a `sweep ledger --add` call can time out.
++- The `local-deletion` check is deliberately broader than "the update touches the file": any tracked file deleted and not staged stops the update. The command builds no list of the files an update touches, and git does not refuse to write a deleted file back.
++- Which installed copy of superclaude the scheduled jobs and other callers run was not verified.
++
++### Not switched on
++
++Nothing calls either command. Calling them from the workspace script is a change in the Coder repository, which this branch does not make. Using `branch-update` on a real Coordinator checkout waits for the owner.
++
++### Held for the owner
++
++Two questions are open, and nothing that depends on an answer is built:
++
++1. What "the Coordinator checkout follows `master`" means when the Coordinator branch is ahead of `master`.
++2. Whether an automatic update may change code that scheduled jobs run from the Coordinator checkout.
++
++Not built: a default target; any action on a diverged branch (a merge commit and the one-day wait before it); and, if the owner answers no to the second question, a separate installed copy for the scheduled jobs, which is outside this repository's work.
++
+ ## Deploy order, resume and risks
+ 
+ - Install the verb on a workspace before the changed script runs there: a missing verb fails closed with no launch and exit 1. Install `/sc:handoff` before the coordinator uses the restart rule.

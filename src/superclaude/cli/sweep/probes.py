@@ -38,9 +38,11 @@ from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
     END_OF_PATH,
+    HELPER_LIST_MAX,
     QUIET_AFTER_S,
     RECEIPT_FILE,
     RECEIPT_KEYS,
+    REQUEST_GAP_MAX_S,
     RUN_CONTRACTS_DIR,
     SCAN_CAP_REASON,
     SHOW_CAP_REASON,
@@ -50,6 +52,7 @@ from .models import (
     ContractRecord,
     OrcaObservation,
     PackageRecord,
+    RequestRun,
     SourceCoverage,
     StatusParse,
     SweepContext,
@@ -135,6 +138,13 @@ LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
 # A transcript up to 4 MiB is read whole (was 256 KiB, issue 1142): a current session starts with
 # about 1 MB of fixed records, so a smaller window cut every short session and hid its human reply.
 TRANSCRIPT_TAIL = 4 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
+# Issue 1264: helper logs read for request runs per session, the bytes read from the end of
+# each, and the one row that says some were not read.
+HELPER_RUN_LOGS = 20
+HELPER_RUN_TAIL = 64 * 1024
+HELPER_RUN_SOURCE = "helper logs"
+HELPER_RUN_UNREAD = "not all helper logs in the window were read"
+HELPER_RUN_UNLISTED = "listing failed"
 # A larger transcript is read backward from its end in chunks of this size, stopping at the first
 # chunk that holds a person's reply, at byte 0, or after TRANSCRIPT_SCAN_CAP bytes (issue 1142).
 TRANSCRIPT_CHUNK = 1 * 1024 * 1024  # proposed, to be measured
@@ -1279,6 +1289,59 @@ def _turn_end_confirmed(
     return None if pending - over else ended
 
 
+class _RequestRunTracker:
+    """The current run of request records of one log (issue 1264), fed record by record.
+
+    A rule of its own: every ``assistant`` or ``user`` record ends the run, whatever it holds.
+    Only ``type``, ``timestamp`` and ``isSidechain`` are read. In a session log a record with
+    ``isSidechain`` true ends nothing; in a helper log every such record counts.
+    """
+
+    def __init__(self, helper: bool = False) -> None:
+        self._helper = helper
+        self._first: datetime | None = None
+        self._newest: datetime | None = None
+        self._count = 0
+
+    def feed(self, record: dict) -> None:
+        kind = record.get("type")
+        if kind in ("assistant", "user"):
+            if self._helper or record.get("isSidechain") is not True:
+                self._first = self._newest = None
+                self._count = 0
+        elif kind == "api-request":
+            ts = parse_time(record.get("timestamp"))
+            if ts is None:
+                return
+            if (
+                self._newest is None
+                or (ts - self._newest).total_seconds() > REQUEST_GAP_MAX_S
+            ):
+                self._first, self._count = ts, 0
+            self._newest = ts
+            self._count += 1
+
+    def run(self, log: str) -> RequestRun | None:
+        if self._first is None or self._newest is None:
+            return None
+        return RequestRun(log, self._first, self._newest, self._count)
+
+
+def _log_pieces(text: str) -> Iterator[tuple[str, object]]:
+    """Each ``str.splitlines`` piece of ``text``; before the pieces of a cut record, that record.
+
+    The ask scan keeps ``str.splitlines`` (INV-002, ``tests/sweep/test_transcript_backward.py``),
+    which cuts a record at a raw U+2028, U+2029 or U+0085 so that no piece parses. The request
+    run rule (issue 1264) reads such a record whole: only a newline ends a record.
+    """
+    for whole in text.split("\n"):
+        pieces = whole.splitlines()
+        if len(pieces) > 1:
+            yield "", _json_or_none(whole)
+        for piece in pieces:
+            yield piece, None
+
+
 def _tail_from_bytes(
     path: Path,
     data: bytes,
@@ -1291,13 +1354,17 @@ def _tail_from_bytes(
     session_id: str | None = None
     last_ts: datetime | None = None
     reply_ts: datetime | None = None
-    for line in data.decode("utf-8", "replace").splitlines():
+    requests = _RequestRunTracker()
+    for line, cut_record in _log_pieces(data.decode("utf-8", "replace")):
+        if isinstance(cut_record, dict):
+            requests.feed(cut_record)
         if not line.strip():
             continue
         record = _json_or_none(line)
         if not isinstance(record, dict):
             continue  # a last line cut mid-object, or not an object
         parsed.append(record)
+        requests.feed(record)
         ts = parse_time(record.get("timestamp"))
         sid = record.get("sessionId")
         if ts is not None:
@@ -1331,6 +1398,7 @@ def _tail_from_bytes(
         # from the records read here only: ``_transcript`` confirms it against the whole log
         # and the helper logs
         turn_ended_ts=_turn_end(parsed)[0] if readable else None,
+        request_run=requests.run(path.name) if readable else None,
     )
 
 
@@ -1382,11 +1450,31 @@ def _read_backward(
     return b"".join(reversed(wholes)), False
 
 
+def _entry_cap() -> Callable[[Iterable[os.DirEntry]], Iterator[os.DirEntry]]:
+    """A pass-through for folder entries that fails past ``HELPER_LIST_MAX`` in all (issue 1264).
+
+    One count per call of this function: a bound on the work of one listing. It is not a
+    time limit, so the result is the same at every scan.
+    """
+    seen = 0
+
+    def counted(scan: Iterable[os.DirEntry]) -> Iterator[os.DirEntry]:
+        nonlocal seen
+        for e in scan:
+            seen += 1
+            if seen > HELPER_LIST_MAX:
+                raise ReadFailed("too many folder entries")
+            yield e
+
+    return counted
+
+
 def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
     """Newest modification time of the session's helper logs, or None (issue 1599).
 
     A session waiting on its helpers writes nothing to its own transcript. The logs are only
-    ``stat``ed, not opened here, and no symlink is followed.
+    ``stat``ed, not opened here, and no symlink is followed. None also when the folder holds
+    more than ``HELPER_LIST_MAX`` entries: the session's own last reply then stands alone.
     """
     session = path.parent / path.stem
     folder = session / "subagents"
@@ -1397,7 +1485,7 @@ def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
         with os.scandir(folder) as scan:
             times = [
                 e.stat(follow_symlinks=False).st_mtime
-                for e in scan
+                for e in _entry_cap()(scan)
                 if e.name.endswith(".jsonl") and e.is_file(follow_symlinks=False)
             ]
         return datetime.fromtimestamp(max(times), timezone.utc) if times else None
@@ -1408,7 +1496,8 @@ def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
 def _helper_logs(path: Path, root: Path | None) -> tuple[Path, ...] | None:
     """The session's helper logs (``agent-<id>.jsonl``), listed and not opened here.
 
-    None when the folder is there but cannot be listed safely (issue 1699).
+    None when the folder is there but cannot be listed safely, or holds more than
+    ``HELPER_LIST_MAX`` entries (issue 1699).
     """
     session = path.parent / path.stem
     folder = session / "subagents"
@@ -1419,13 +1508,119 @@ def _helper_logs(path: Path, root: Path | None) -> tuple[Path, ...] | None:
         with os.scandir(folder) as scan:
             return tuple(
                 folder / e.name
-                for e in scan
+                for e in _entry_cap()(scan)
                 if e.name.startswith("agent-") and e.name.endswith(".jsonl")
             )
     except FileNotFoundError:
         return ()
     except (ReadFailed, OSError, ValueError):
         return None
+
+
+def _helper_run_logs(
+    path: Path, root: Path | None, since: datetime
+) -> list[tuple[float, Path]] | None:
+    """The session's helper logs modified at or after ``since``, with their times (issue 1264).
+
+    ``agent-*.jsonl`` directly in ``subagents/`` and in each ``subagents/workflows/<name>/``:
+    one fixed level, listed and not opened here, no symlink followed. None when a folder is
+    there but cannot be listed safely, or holds more than ``HELPER_LIST_MAX`` entries in all
+    (a bound on the work of one listing; it is not a time limit, so the result is the same at
+    every scan).
+    """
+    session = path.parent / path.stem
+    folder = session / "subagents"
+    found: list[tuple[float, Path]] = []
+    counted = _entry_cap()  # one count for all the folders of this listing
+
+    def scan_into(where: Path) -> None:
+        with os.scandir(where) as scan:
+            for e in counted(scan):
+                if not (e.name.startswith("agent-") and e.name.endswith(".jsonl")):
+                    continue
+                try:
+                    if not e.is_file(follow_symlinks=False):
+                        continue
+                    mtime = e.stat(follow_symlinks=False).st_mtime
+                except FileNotFoundError:
+                    continue  # removed during the scan: the other logs are still listed
+                if mtime >= since.timestamp():
+                    found.append((mtime, where / e.name))
+
+    try:
+        if session.is_symlink() or folder.is_symlink():
+            return None
+        _check_inside(folder, root)
+        scan_into(folder)
+        workflows = folder / "workflows"
+        if workflows.is_symlink():
+            return None
+        if workflows.is_dir():
+            with os.scandir(workflows) as scan:
+                names = sorted(
+                    e.name for e in counted(scan) if e.is_dir(follow_symlinks=False)
+                )
+            for name in names:
+                try:
+                    scan_into(workflows / name)
+                except FileNotFoundError:
+                    continue  # one workflow folder removed during the scan
+    except FileNotFoundError:
+        return found
+    except (ReadFailed, OSError, ValueError, OverflowError):
+        return None
+    return found
+
+
+def _helper_request_runs(
+    path: Path,
+    root: Path | None,
+    since: datetime,
+    budget: Budget | None,
+    read: bool = True,
+) -> tuple[tuple[RequestRun, ...], int, bool]:
+    """Request runs of the session's helper logs, the count not read, and listing failed.
+
+    Of the logs modified at or after ``since`` the ``HELPER_RUN_LOGS`` newest are read (ties by
+    file name), each at most its last ``HELPER_RUN_TAIL`` bytes, until the budget is spent.
+    ``read`` False (the session log itself was not read) lists and counts them, opening none.
+    """
+    listed = _helper_run_logs(path, root, since)
+    if listed is None:
+        return (), 0, True
+    if not read:
+        return (), len(listed), False
+    ordered = sorted(listed, key=lambda item: (-item[0], item[1].name))
+    runs: list[RequestRun] = []
+    unread = max(0, len(ordered) - HELPER_RUN_LOGS)
+    for done, (_, log) in enumerate(ordered[:HELPER_RUN_LOGS]):
+        if budget is not None and budget.spent():
+            unread += min(len(ordered), HELPER_RUN_LOGS) - done
+            break
+        try:
+            with open(log, "rb", opener=_nofollow_opener) as handle:
+                info = os.fstat(handle.fileno())
+                if not stat_codes.S_ISREG(info.st_mode):
+                    raise ReadFailed("not a regular file")
+                cut = info.st_size > HELPER_RUN_TAIL
+                if cut:
+                    # one byte more: when it is a newline, the piece dropped below is empty
+                    # and the record that starts exactly at the cut is kept
+                    handle.seek(info.st_size - HELPER_RUN_TAIL - 1)
+                data = handle.read(HELPER_RUN_TAIL + 1)
+        except (ReadFailed, OSError):
+            unread += 1
+            continue
+        lines = data.decode("utf-8", "replace").split("\n")
+        tracker = _RequestRunTracker(helper=True)
+        for line in lines[1:] if cut else lines:  # the piece before the cut: no record
+            record = _json_or_none(line) if line.strip() else None
+            if isinstance(record, dict):
+                tracker.feed(record)
+        run = tracker.run(log.name)
+        if run is not None:
+            runs.append(run)
+    return tuple(runs), unread, False
 
 
 def _transcript(
@@ -2967,7 +3162,9 @@ def collect(
     transcript_paths = tuple(
         dict.fromkeys((*paths, *_worker_folders(orca_rows, scope)))
     )
-    transcripts = _read_transcripts(transcript_paths, sources, budget)
+    transcripts = _read_transcripts(
+        transcript_paths, sources, budget, since=ctx.window_start
+    )
     state_dir = Path(
         os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
     )
@@ -3331,9 +3528,12 @@ def _read_transcripts(
     paths: tuple[Path, ...],
     sources: list[SourceCoverage],
     budget: Budget | None = None,
+    since: datetime | None = None,
 ) -> tuple[TranscriptTail, ...]:
+    """``since`` (the sweep's window start) turns on the helper log read of issue 1264."""
     home = Path.home()
     tails: dict[Path, TranscriptTail] = {}
+    helpers_unread, helpers_unlisted = 0, False
     for key in dict.fromkeys(_project_key(p) for p in paths):
         folder = home / ".claude" / "projects" / key
         name = f"claude project {key}"
@@ -3379,8 +3579,21 @@ def _read_transcripts(
                         _unscanned(budget.budget_reason()),
                     )
                 )
+                if since is not None:  # its helper logs are counted, never dropped
+                    _, unread, unlisted = _helper_request_runs(
+                        path, folder, since, budget, read=False
+                    )
+                    helpers_unread += unread
+                    helpers_unlisted = helpers_unlisted or unlisted
                 continue
             tail, reason = _transcript(path, folder, budget)
+            if since is not None:
+                runs, unread, unlisted = _helper_request_runs(
+                    path, folder, since, budget, read=tail.readable
+                )
+                tail = replace(tail, helper_request_runs=runs)
+                helpers_unread += unread
+                helpers_unlisted = helpers_unlisted or unlisted
             tails[path] = tail
             if reason is not None:  # only a problem gets its own row
                 sources.append(
@@ -3402,4 +3615,17 @@ def _read_transcripts(
                         f"{SCAN_CAP_REASON}: {TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
                     )
                 )
+    if helpers_unread or helpers_unlisted:
+        # One row for the whole scan: the count is in ``coverage`` and the reason holds no
+        # number, so the watcher's fingerprint (name and reason) does not change with the count.
+        # It names no session and makes no row unread: a mark rests only on logs that were read,
+        # so a skipped log can hide a mark but never make one false (``REQUEST_LOOP_LIMITS``).
+        sources.append(
+            SourceCoverage(
+                HELPER_RUN_SOURCE,
+                f"{helpers_unread} not read",
+                None,
+                HELPER_RUN_UNLISTED if helpers_unlisted else HELPER_RUN_UNREAD,
+            )
+        )
     return tuple(tails.values())

@@ -1,0 +1,46 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md
+verdict: FAIL
+self_reported_confidence: 0.80
+coverage:
+  parsed_requirements: 0        # ID_REGEX (R-, REQ-, SPEC-, T-) finds no id in source.md; the C-0390 style ids do not match it
+  coverage_pct: null
+  inferred_requirements: 42     # INF-001..042, each cut verbatim from one source.md line (artifacts/inferred-requirements.md)
+  inferred_mapped: 30           # containment rule, 0.6 of the quote's content words inside one task
+  coverage_pct_union: 0.7143
+  S_dev_density: 0.2857
+  coverage_degraded: parsed-sparse   # 42 inferred rows against 0 parsed: Tier 1 may not stop (Step 1B.2b)
+  unmapped_requirements_union: [INF-012, INF-022, INF-031, INF-033, INF-034, INF-035, INF-036, INF-037, INF-039, INF-040, INF-041, INF-042]
+  unmapped_reading:             # the orchestrator's reading of the 12 unmapped rows; the matcher itself stays string arithmetic
+    - "INF-012 and INF-039 (source.md:43, 94, check the source form first and stop if it does not fit): the check was made before the plan was written; the result and the coordinator's decision are in Constraints (tasklist line 21) and Task 1 checks the subfolder again (tasklist line 54)."
+    - "INF-022 (source.md:66, fresh install on a throwaway workspace) is not run by any task; Constraints (tasklist line 34) has the pull request say so under a heading for what is not verified."
+    - "INF-031, INF-033, INF-034, INF-035, INF-036, INF-037 (source.md:83-89) are stated in Constraints (tasklist lines 19, 23, 31, 33, 34), which is not a task item; the changelog entry is also Task 8."
+    - "INF-040, INF-041, INF-042 (source.md:118-120, things left alone) are stated in Constraints (tasklist lines 25, 26, 27) and in Task 3 (tasklist line 92)."
+findings:
+  - id: F1
+    severity: blocking
+    claim: "Task 3's acceptance command selects tests with -k 'defaults or opt_out or pin or plugins or skill_creator'. The word pin also matches test_playwright_installer_is_version_pinned, which Task 2 adds and which fails until Task 5 changes the command. The criterion says the command passes and excepts only test_both_copies_on_prints_how_to_remove_the_unpinned_one, so it cannot pass at the end of Task 3."
+    citation: "tasklist:73, 105, 145; src/superclaude/cli/install_user_setup.py:594"
+  - id: F2
+    severity: medium
+    claim: "install_plugins calls a pinned plugin stale when the catalogue sha is not among the gitCommitSha values of its user-scope records (install_user_setup.py:462-469). Nothing on this machine shows which commit Claude Code records for a git-subdir plugin. If it records none or another one, every later run would send the catalogue update and the plugin update over the network and never answer 'already installed'. The plan's not-verified text names only that ref and sha are honoured; it does not ask the throwaway-workspace check to confirm that a second run finds the plugin at its pin."
+    citation: "tasklist:34, 72; src/superclaude/cli/install_user_setup.py:462-469; source.md:66"
+  - id: F3
+    severity: note
+    claim: "Task 7 places the new paragraph beside the TypeSafe and Ponytail paragraphs and gives lines 451-466; TypeSafe is 451-457 and the Ponytail text runs from 459 to 494 and beyond. The placement is clear from the words."
+    citation: "tasklist:188; docs/getting-started/installation.md:451-466"
+  - id: F4
+    severity: note
+    claim: "The source's table says a notice is printed when the old key is true and the new key is added. On a machine without the claude program install_plugins returns before it reads settings, so no notice appears there. The plan says so on purpose (the sentence names a claude command)."
+    citation: "source.md:36; tasklist:121; src/superclaude/cli/install_user_setup.py:434-436"
+risks:
+  - "The catalogue file is written as it stands in the defaults (install_user_setup.py:401-408), so the git-subdir entry reaches Claude Code unchanged; whether Claude Code accepts it in a directory marketplace rests on its documentation."
+  - "pinned is built with entry['source'].get('sha') for every catalogue entry (install_user_setup.py:458-461); a git-subdir entry has that key, so no code change is needed for the pin to be read."
+  - "After Task 3 the old id is no longer in the defaults, so it never enters wanted (install_user_setup.py:444) and no command can be built for it."
+  - "After Task 6 _find_orca accepts a reply whose topics list has a non-object entry before an orca-cli object, which launch.find_orca rejects (launch.py:328-329); the plan pins this one difference in the parity test."
+  - "tests/cli/test_install_user_setup.py:141-146 and :179-211 read the marketplaces from the defaults file, so removing the understand-anything marketplace needs no change there."
+recommendations:
+  - "In Task 3, add 'and not playwright' to the -k expression or name the Playwright test as a second expected failure until Task 5."
+  - "In the Constraints line on the pull request text, add to item (a) that the throwaway-workspace check should also run the installer a second time and see 'already installed'."

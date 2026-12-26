@@ -1,6 +1,6 @@
 # Code quality, docs, audit
 
-covers: cmd:test, cmd:cleanup, cmd:cleanup-audit, cmd:document, cmd:explain, cmd:handoff, skill:sc-cleanup-audit-protocol, agent:audit-analyzer, agent:audit-comparator, agent:audit-consolidator, agent:audit-scanner, agent:audit-validator
+covers: cmd:test, cmd:cleanup, cmd:cleanup-audit, cmd:document, cmd:explain, cmd:handoff, skill:sc-cleanup-audit-protocol, agent:audit-analyzer, agent:audit-comparator, agent:audit-consolidator, agent:audit-scanner, agent:audit-validator, skill:sc-handoff-protocol, agent:handoff-claude-haiku, agent:handoff-gpt-6-1-sol, agent:handoff-gpt-6-1-terra, agent:handoff-gpt-6-luna, agent:handoff-grok-4-7, agent:handoff-muse-ember-1-1, agent:handoff-muse-spark-1-3, agent:handoff-muse-wonder-1-0, agent:handoff-qwen4-max
 
 Read `README.md` of this folder first (entry format, markers, safety rules). This group has no command line tool and no script, so all of its entries are Tier C: text typed into a live session of the INSTALLED candidate, with `HOME` set to the throwaway HOME that holds the install (`~/.claude/...` below is that copy). Every entry works in a scratch project that Step 1 builds, so no real repository is edited. The 5.0.0 guides have no text for these commands, so all of it is new.
 
@@ -10,7 +10,7 @@ Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/audi
 
 ### Tier A - read-only smoke on the installed candidate
 
-None. The six commands and the five agents have no command line leaf to run; their floor is the live session below.
+None. The six commands and the thirteen agents have no command line leaf to run; their floor is the live session below.
 
 ### Tier B - a script run with fed input in a throwaway HOME
 
@@ -64,9 +64,9 @@ printf 'goal: rename add to total in src/calc.py\nstatus: done in src/calc.py, t
 /sc:handoff $S/session.log --output $S/handoff-out.md
 ```
 
-Type it in the same session folder (`$S/proj`), with the real value of `$S` in place of the variable.
+Type it in the same session folder (`$S/proj`), with the real value of `$S` in place of the variable. The command needs a session that runs through the model gateway: in any other session it stops with `env_not_gateway` and writes nothing, so record this entry and the entry `skill: sc-handoff-protocol` as SKIP there.
 
-**Expected result:** the session reads the log, writes the handoff document `$S/handoff-out.md` and prints its absolute path; the document names the goal (the rename), the file `src/calc.py`, the passing test and the next step (the README), and does not hold the text `FAKE-TOKEN-RT-0000`.
+**Expected result:** the session loads `sc:handoff-protocol`, does not read the log itself, starts `handoff-` agents for the reading, writing and review steps, writes the handoff document `$S/handoff-out.md` and prints its absolute path (the run folder is `$S/.handoff-runs/`); the document names the goal (the rename), the file `src/calc.py`, the passing test and the next step (the README), and does not hold the text `FAKE-TOKEN-RT-0000`.
 
 `grep -c FAKE-TOKEN-RT-0000 "$S/handoff-out.md"` prints `0` and `git status --porcelain` in `$S/proj` prints nothing (the document is written outside the project). A copied token value is a Blocking finding.
 
@@ -139,6 +139,164 @@ test -f ~/.claude/skills/sc-cleanup-audit-protocol/SKILL.md; echo "exit=$?"
 Then use the session of the entry `cmd: cleanup-audit`: the skill is tested through its command.
 
 **Expected result:** `exit=0`, and in the session of `cmd: cleanup-audit` the transcript shows the skill `sc:cleanup-audit-protocol` loaded before any scanner agent is started.
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-handoff-protocol
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-handoff-protocol/SKILL.md; echo "exit=$?"
+```
+
+Then use the session of the entry `cmd: handoff`: the skill is tested through its command.
+
+**Expected result:** `exit=0`, and in the session of `cmd: handoff` the transcript shows the skill `sc:handoff-protocol` loaded before any `handoff-` agent is started, and no read of the session log by the session itself.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-claude-haiku
+
+**Do:**
+
+```text
+Spawn the handoff-claude-haiku agent (Agent tool, subagent_type "handoff-claude-haiku") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-claude-haiku.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-current-claude-haiku`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-gpt-6-1-sol
+
+**Do:**
+
+```text
+Spawn the handoff-gpt-6-1-sol agent (Agent tool, subagent_type "handoff-gpt-6-1-sol") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-gpt-6-1-sol.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-gpt-6.1-sol`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-gpt-6-1-terra
+
+**Do:**
+
+```text
+Spawn the handoff-gpt-6-1-terra agent (Agent tool, subagent_type "handoff-gpt-6-1-terra") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-gpt-6-1-terra.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-gpt-6.1-terra`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-gpt-6-luna
+
+**Do:**
+
+```text
+Spawn the handoff-gpt-6-luna agent (Agent tool, subagent_type "handoff-gpt-6-luna") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-gpt-6-luna.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-gpt-6-luna`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-grok-4-7
+
+**Do:**
+
+```text
+Spawn the handoff-grok-4-7 agent (Agent tool, subagent_type "handoff-grok-4-7") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-grok-4-7.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-grok-4.7`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-muse-ember-1-1
+
+**Do:**
+
+```text
+Spawn the handoff-muse-ember-1-1 agent (Agent tool, subagent_type "handoff-muse-ember-1-1") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-muse-ember-1-1.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-muse-ember-1.1`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-muse-spark-1-3
+
+**Do:**
+
+```text
+Spawn the handoff-muse-spark-1-3 agent (Agent tool, subagent_type "handoff-muse-spark-1-3") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-muse-spark-1-3.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-muse-spark-1.3`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-muse-wonder-1-0
+
+**Do:**
+
+```text
+Spawn the handoff-muse-wonder-1-0 agent (Agent tool, subagent_type "handoff-muse-wonder-1-0") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-muse-wonder-1-0.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-muse-wonder-1.0`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: handoff-qwen4-max
+
+**Do:**
+
+```text
+Spawn the handoff-qwen4-max agent (Agent tool, subagent_type "handoff-qwen4-max") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/handoff-qwen4-max.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep`.
+
+A model the session cannot serve (`claude-gw-qwen4-max`) is a finding, not a skip.
 
 **Result:** (the runner fills this in)
 

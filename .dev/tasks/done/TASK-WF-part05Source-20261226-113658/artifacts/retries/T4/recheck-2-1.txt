@@ -1,0 +1,11 @@
+probe windows-docstring (grep -n -i -e 'shell' -e '127' -e '126'), hit locations:
+src/superclaude/cli/install_mcp.py:123
+src/superclaude/cli/install_mcp.py:125
+src/superclaude/cli/install_mcp.py:154
+src/superclaude/cli/install_mcp.py:157
+src/superclaude/cli/install_mcp.py:799
+tests/cli/test_mcp_honest_results.py:173
+tests/cli/test_mcp_honest_results.py:197
+tests/cli/test_mcp_honest_results.py:205
+tests/cli/test_mcp_honest_results.py:220
+(end of list)

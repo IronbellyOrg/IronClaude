@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part06Source-20261226-093534
+plan_path: ./TASK-WF-part06Source-20261226-093534.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1765/.dev/issues/1765/worker-spec/part06-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1765/.dev/reflect/final-TASK-WF-part06Source-20261226-0945/REPORT.md
+supersedes: TASK-WF-part06Source-20261226-093121
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 4}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: ca7b775ec26c5d2b7cea5eb7454a73fc01ab4216afeda5b9fc42c91121c2e1dc
+unresolved:
+  - "reflect_status records the final review (PASS, scope: the changed hunks of the Medium pass and their dependencies). Before it: first review FAIL with 1 blocking finding (.dev/reflect/pre-TASK-WF-part06Source-20261226085723/REPORT.md), repaired in one fix cycle; re-review PASS (.dev/reflect/rereview-TASK-WF-part06Source-20261226-0935/REPORT.md); then the one Medium pass for 5 findings."
+  - "follow-up candidate N1 of the final review (Medium, not repaired): Task 2 and Task 6 say that swarm kill typed inside a terminal multiplexer server on another socket does not find the job, but not that it then exits 0 and, with --output, records the job as killed while it still runs (src/superclaude/cli/swarm/commands.py lines 4510 to 4530)."
+  - "note N2 of the final review (not repaired): Task 2 asks for the words 'this rule was not tried' in the help text of swarm kill; that remark belongs in the pull request notes, not in help text."
+  - "note N3 of the final review (not repaired): the help-text test of Task 2 does not check the new server sentence."
+  - "notes of earlier reviews (not repaired): the evidence step of plan line 24 passes the first plan's name to --owner and writes ./artifacts/ relative to the current folder; assertions on the text 'missing: T2ProxyKey'; the attach descriptions at src/superclaude/cli/swarm/tmux.py line 24 and tests/swarm/test_attach_cmd.py lines 8 to 9 go out of date."
+  - "the terminal multiplexer rule behind first-review finding F2 (a lookup reaches only the server it is typed in) comes from knowledge and was not tried by any run."
+  - "remediate.py route counts 0 fix cycles from the supersedes chain while one surgical repair was made; fix_cycles 1 was written by mark as the true count. route with the chain's count answered none."

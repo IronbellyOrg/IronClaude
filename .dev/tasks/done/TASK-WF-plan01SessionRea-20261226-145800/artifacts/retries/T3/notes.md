@@ -1,0 +1,4 @@
+31f5e9a0e5dbfc783ee4cb5466459bdeb6082dd5
+A1 r1-1 F1.3 note .dev/eval-workspaces/exp-cost-recording/expcost/sessions.py:105 ac=scope n,n,n,n first_ts and last_ts are the smallest and largest timestamp strings of a reply's lines; the two readings agree when lines are in time order.
+A2 r2-1 F2.1 note .dev/eval-workspaces/exp-cost-recording/expcost/sessions.py:103 ac=scope n,n,n,n Same observation as F1.3: first_ts and last_ts are the smallest and largest timestamp strings; they differ from first and last line only for out-of-order lines or mixed formats.
+A2 r2-1 F2.2 note .dev/eval-workspaces/exp-cost-recording/expcost/survey.py:70 ac=scope n,n,n,n The repair removed the blank-line skip from the survey too; the saved survey result (bad_json_lines 0) predates it, and the survey still reads with errors=replace, so it does not count a line of non-UTF-8 bytes that the reader refuses.

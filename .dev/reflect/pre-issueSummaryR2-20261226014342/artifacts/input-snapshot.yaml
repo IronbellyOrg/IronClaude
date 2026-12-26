@@ -1,0 +1,19 @@
+input_tree_sha256: b665d9a65b622a82edf355b11e07affad2f12732845d9b518ee2ec7b94b853cc
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/TASK-WF-issueSummaryR2-20261226-013847.md
+    sha256: 23d06fdd58fd8e3552ff0d742cbd1947365f457f7f05678d42261a9c72c99500
+  - path: .dev/tasks/to-do/TASK-WF-issueSummaryR2-20261226-013847/source.md
+    sha256: 68c4e9c5dd7a066ed7bb62b693cf926cba8f6db20db24babc055bb511fbcc10e
+  - path: src/superclaude/agents/issue-judge-t2.md
+    sha256: 1183a13eb5f12a2844ae46d0bae169c37c64a455e3b111e02e195f134da146b8
+  - path: src/superclaude/skills/sc-issue-protocol/refs/create.md
+    sha256: ee130cf1355634b8738d57d3880589b948cc8e194afa34c10f877ae9380e80b0
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py
+    sha256: bd168c99d905e4f9da3c175dabc686abdf28d7ec52d02fc01916099c458cb802
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py
+    sha256: d1ee8e75ad77ea0fbac0e2c522a755bb7bbb3aedeec8a6853135e72dccfabb3f
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+    sha256: 5dc027fdf8bd9c17858f2004cf1b8309578796af6bf1446e5f8cc57db72ed4d7
+  - path: tests/skills/test_issue_fetch_candidates.py
+    sha256: 56bd0a5b2860dad85298e35eec7ab7be73c0bb20b9a3f7f3bc7d7932896a43c5
+file_count: 8

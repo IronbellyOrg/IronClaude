@@ -1,0 +1,55 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/pre-subIssue1855Part-20261225145915/t1-card.md
+**Rubric**: /home/coder/.claude/skills/sc-reflect-protocol/refs/reflection-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-12-25T15:12:00Z
+
+## Per-dimension scores
+
+| Dimension | Score | Justification |
+|---|---|---|
+| Citation grounding | 0.90 | Every line citation I checked in PLAN, SRC, REQ, SUB and REPORT1 supports what the card says. It is not 1.00 because one claim names no file: "The reader model ids of PLAN:79 were found in the agent files of the repository". The guess about the cutoff date is honestly marked [INFERRED]. |
+| Coverage completeness | 0.90 | All 8 source rows, all seven acceptance checks (SUB:20-26) and all 8 plan tasks are covered. It is not 1.00 because parsed coverage is "not defined (0 parsed rows)", all 8 rows are inferred, and the run is marked `parsed-sparse`. INF-008 is also marked plainly "covered", although SUB:30 checks the plan's line in `progress.md` and the plan checks `artifacts/plan.sha256`. |
+| Deviation-classification clarity | 0.55 | The rubric wants exactly one of Aligned, Refinement, Drift or Regression. D-1 is "necessary deviation" (not in the set), D-2 and D-3 are "drift risk" (a hedged Drift), and D-4 and D-5 have a grade but no class. The clear rationales keep it in the 0.40-0.69 band. |
+| Risk surface coverage | 0.75 | The main risks are there: the moved fingerprint with its reach (Tasks 1, 5, 8), the self-contradicting frozen file, the fixed cutoff date, and model ids not checked against the gateway. It misses a second pass number in the copied summary (REQ:9, see Notes) and the effect of D-1 on the failing-first test (SUB:30). |
+| Recommendation actionability | 0.80 | R-1 and R-2 name the task, the edit and a verifier, but R-1 is incomplete (see Notes). R-3 has a target but no success check. The cutoff date and model id risks get no recommendation. |
+
+## Trace
+
+| Step | Value |
+|---|---|
+| Sum of the five scores | 3.90 |
+| Arithmetic mean (calibrated) | 0.78 |
+| Gates, verdict cap, structural assertions | Not applied: not part of this rubric, and no assertions_path was given |
+| spot_check_unverifiable (remote URLs) | None cited |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.80, read but not used
+- **Calibrated**: 0.78
+- **Formula applied**: arithmetic mean of the five dimensions, rounded to 2 decimals
+- **Delta**: -0.02. Citations and coverage score above the self-report; the classification labels pull the mean below it.
+
+## Escalation recommendation
+
+- **Verdict**: ESCALATE
+- **Reason**: low_confidence
+- **Rubric rule fired**: "`C < 0.85` is an automatic ESCALATE."
+- **Also**: the card itself says its `parsed-sparse` run "may not stop at Tier 1".
+- **Execution restriction**: none (`--no-escalate` is false, depth is standard)
+
+## Notes
+
+- **Citations whose text does not match the cited line**: none found.
+- **One loose paraphrase**: D-3 says PLAN:184 has Task 8 replace "only the answer line of point 4". PLAN:184 also allows changing one of Decide's four answers, and the rules resting on it, if the same message overrules it. D-3's conclusion still holds.
+- **D-2 and R-1 are incomplete**: the "In plain words" section that Task 1 copies in substance also has "a hold limit of one quarter" at REQ:9, which is the number of pass line 5. The card names only the 6 at REQ:12, and R-1 fixes only the Risks line. An implementer who follows R-1 alone could still fail the search of PLAN:104.
+- **D-1's reason, checked beyond the card**: `/home/coder/.claude/skills/sc-implement-protocol/refs/ledger.md` lines 127 and 239-244 support it. A last line that matches no record form gives E-LEDGER-CORRUPT, and a raw `sha256sum` line matches none.
+- **D-5 checked**: REQ:292 carries the number twice, and PLAN:116 speaks of it in the singular.
+- **Arithmetic for the pass lines (SUB:25 row)**: rechecked against REQ:224-228 and REQ:233, and correct.
+- **Not verified**: where the model ids of PLAN:79 appear in the repository. The card names no file and I had no search tool.
+- **claim_class static_defect**: accepted. The claims are about text in files, not run-time behaviour.
+- **Default instructions not applied**: the six-dimension formula, the Runtime check dimension, its gates and the verdict-direction cap do not apply under this five-dimension rubric.
+- **Structural assertions**: skipped, because no assertions_path was passed. The other optional inputs (card_mtime, behaviour_definitions_path, tasklist_path, locus_path) were not passed either.
+- **Structural signals** (scope, domains, deviation density): not scored. The rubric takes them from Wave 1B, not from the calibrator.
+- **Delivery**: I tried to send this report with SendMessage, but the session's launch guard (`launch-level-guard.sh`) blocked it. This reply is the only copy, and I wrote no files.

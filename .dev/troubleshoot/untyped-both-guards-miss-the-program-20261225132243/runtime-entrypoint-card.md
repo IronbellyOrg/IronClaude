@@ -1,0 +1,16 @@
+# Runtime-entrypoint card (hardening check HC1)
+
+Status: PASS, with the positive witness taken on copies (an accepted substitute, see the last row).
+
+| Field | Value |
+|---|---|
+| producer | Claude Code, which sends each tool call (for a Bash call, the command text) as JSON on standard input to every registered pre-tool hook |
+| transformers | (1) hook registration `src/superclaude/hooks/hooks.json:67`, `:110`, `:150`, which names `~/.claude/hooks/launch-level-guard.sh` and `~/.claude/hooks/require-orca-worktree-agent.sh`; (2) launch guard: normalise block, word loop that classifies each word (`src/superclaude/hooks/scripts/launch-level-guard.sh:584-632`), check on the raw command (`:643-678`); (3) worktree guard: scanner written in awk (`src/superclaude/hooks/scripts/require-orca-worktree-agent.sh:84-153`), printed word, test of that word at `:349` |
+| consumer_or_evaluator | Claude Code reading the hook's exit code: 2 refuses the tool call and shows the message, 0 lets it run |
+| boundary_crossed | CLI/subprocess: the guard runs as its own process with the tool call on standard input |
+| replay_command | `PYTHONPATH=. uv run python .dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/probe5.py` (also probe3.py and probe4.py). Each row starts `bash <script>` with the JSON payload on standard input through the test suites' own helpers (`tests/hooks/test_launch_level_guard.py` `_run`, `_bash`, `_bind`; `tests/hooks/test_require_orca_worktree_agent.py` `_bash`, `BASH`) and records the process exit code |
+| production_boundary_reach_proof | The exit codes in probe5.out, probe4.out and probe3.out are those of the script process itself, not of a helper function or a mock. Separately, the installed copy is live in this very session: a Bash call that named a file under the hooks folder was refused at 2026-12-25T14:01Z with the message "Launch-level guard: this session was started by /sc:issue --claim at level full --submit." |
+| forbidden_interpretation | "A call of the program under its second installed name is not a call of the program" |
+| negative_witness_command / result | probe5.py against the unchanged repo scripts (the fix is not in the repo): `orca-ide agent launch` exit 0 in the launch guard; `orca-ide worktree create --name x` exit 0 in the worktree guard. Both are the forbidden interpretation in effect (probe5.out lines 1 and 9, column `old`) |
+| positive_witness_command / result | The same rows against the scratch copies carrying the chosen fix: exit 2 for both (column `new`). The first name is unchanged: Run 1 shows `orca agent launch` and `orca worktree create --name x` refused today |
+| accepted_substitute_rationale | Substitute class: isolated copy (the fix applied to copies under `scratch/`, the unchanged repo scripts as the pre-fix side). Reason: this stage may not change repo code by hand; `diff` shows the copies differ from the repo scripts in exactly five lines (launch guard 584, 600, 628, 645; worktree guard 145), so the witness pair isolates the fix. What this does not prove: the result on the repo scripts, the plugin copies and the installed copies once the fix lands. The implementation plan must repeat the pair there: the new tests fail before the edit and pass after it, the plugin copies are byte-identical, and each machine reinstalls |

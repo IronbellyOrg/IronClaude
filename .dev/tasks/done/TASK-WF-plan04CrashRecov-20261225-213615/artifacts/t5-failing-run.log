@@ -1,0 +1,33 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________________ test_parser_returns_no_turns_for_zero_or_less _________________
+tests/unit/test_crash_recovery_bootstrap.py:722: in test_parser_returns_no_turns_for_zero_or_less
+    assert out["turns"] == []
+E   AssertionError: assert [{'role': 'us...l_calls': []}] == []
+E     
+E     Left contains 2 more items, first extra item: {'role': 'user', 'ts': '', 'text': 'one', 'tool_calls': []}
+E     Use -v to get more diff
+________________ test_parser_skips_lines_that_are_not_messages _________________
+tests/unit/test_crash_recovery_bootstrap.py:747: in test_parser_skips_lines_that_are_not_messages
+    assert result.returncode == 0, result.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py", line 128, in <module>
+E         sys.exit(main())
+E                  ^^^^^^
+E       File "/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py", line 33, in main
+E         for line in f:
+E       File "<frozen codecs>", line 322, in decode
+E     UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc3 in position 0: unexpected end of data
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1779/.venv/bin/python', '-I', '/home/coder/w...e 322, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xc3 in position 0: unexpected end of data\n').returncode
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_parser_returns_no_turns_for_zero_or_less
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_parser_skips_lines_that_are_not_messages
+2 failed, 49 deselected, 1 warning in 0.58s

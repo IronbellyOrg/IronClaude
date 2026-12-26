@@ -296,6 +296,13 @@ def test_fallback_after_native_does_not_duplicate_hook(home):
 
 
 def test_fallback_does_not_claim_user_hook_mentioning_script(home):
+    # install.sh writes the settings file through the installed retention.py.
+    source = (
+        Path(__file__).resolve().parents[2] / "src/superclaude/skills/ccsession-tag"
+    )
+    shutil.copyfile(
+        source / "retention.py", home / ".claude/skills/ccsession-tag/retention.py"
+    )
     settings = home / ".claude/settings.json"
     hook = home / ".claude/skills/ccsession-tag/hooks/session-start.sh"
     user_command = f'notify --about "{hook}"'

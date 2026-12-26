@@ -1,0 +1,31 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1863Part-20261225-153000
++slug: TASK-WF-subIssue1863Part-20261225-160535
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -23,9 +23,9 @@
+ - The pool commit is the constant `74166bceb2780e625b227a91e27f94e844af838e`. The notes files are read from the git tree of that commit (`git ls-tree`, `git show`), never from the working folder.
+ - Tests are written before the code they test and build a small made-up git repository in a pytest temporary directory; they never depend on this repository's history.
+ - The test command is `uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q` and the lint command is `uv run ruff check .dev/eval-workspaces/exp-finding-followups/`. `make test` and `make lint` do not cover this folder (`pyproject.toml` sets `testpaths = ["tests"]` and excludes `.dev/` from the linter unless the folder is named).
+-- The specification files `.dev/brainstorms/20261225-140602-finding-followups-experiment/merged-requirements.md` and `.dev/brainstorms/20261225-140602-finding-followups-experiment/design-spec.md` are part of the same change as written; no task edits them.
++- The specification files `.dev/brainstorms/20261225-140602-finding-followups-experiment/merged-requirements.md` and `.dev/brainstorms/20261225-140602-finding-followups-experiment/design-spec.md` are part of the same change as written; no task edits them. No other file of that folder is part of the change: they stay untracked and untouched. This narrows the staging command of source line 10 to what acceptance check 6 of the sub-issue (GitHub issue 1863) names. (M1)
+ - No generated file in the change exceeds 1,000 lines or 200,000 bytes. Code, tests, prompts and plan of the whole experiment (all 8 parts) together stay under 2,000 changed lines (merged requirements NFR-1); Task 4 records this part's share.
+-- `.dev/tasks/` is always staged. No task of this plan commits or pushes. The commit, and `uv run superclaude evidence check --range origin/integration...HEAD` before the push, belong to the submit step that follows this plan; that step stages the same three places again and repeats the scope check of Task 4 before it commits.
++- `.dev/tasks/` is always staged. No task of this plan commits or pushes. The commit, and `uv run superclaude evidence check --range origin/integration...HEAD` before the push, belong to the submit step that follows this plan; that step stages the same paths again and repeats the scope check of Task 4 before it commits.
+ 
+ ## Phase 1: Row shapes
+ 
+@@ -143,6 +143,6 @@
+ - The pool size and the number of packages removed by the floor are recorded in `./artifacts/t4-cases-run.log` (the requirements expect a pool of about 63 packages; a pool under 33 is a blocker to report, not something to work around).
+ - Start state: none, reads no runtime id at start: .dev/eval-workspaces/exp-finding-followups/notes.py:1
+ - The new tests were run once before the code and failed (saved as `./artifacts/t4-red.log`); afterwards `uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q` and `uv run ruff check .dev/eval-workspaces/exp-finding-followups/` pass.
+-- Scope check of the change, after the tests and the lint pass: the three allowed places are staged by name with `git add .dev/eval-workspaces/exp-finding-followups/ .dev/brainstorms/20261225-140602-finding-followups-experiment/ .dev/tasks/` (never `git add -A`, never `git add .`). The output of `git -c core.quotePath=false diff --cached --merge-base origin/integration --name-only` is saved as the first part of `./artifacts/t4-scope.log`. The check passes only when that list is not empty and every line starts with `.dev/eval-workspaces/exp-finding-followups/`, `.dev/brainstorms/20261225-140602-finding-followups-experiment/` or `.dev/tasks/`. No line starts with `.dev/issues/`, `src/`, `tests/` or `.claude/`. Untracked folders that were not staged are neither read nor deleted.
++- Scope check of the change, after the tests and the lint pass: the allowed paths are staged by name with `git add .dev/eval-workspaces/exp-finding-followups/ .dev/brainstorms/20261225-140602-finding-followups-experiment/merged-requirements.md .dev/brainstorms/20261225-140602-finding-followups-experiment/design-spec.md .dev/tasks/` (never `git add -A`, never `git add .`). The output of `git -c core.quotePath=false diff --cached --merge-base origin/integration --name-only` is saved as the first part of `./artifacts/t4-scope.log`. The check passes only when that list holds both of those specification paths and every line is one of them or starts with `.dev/eval-workspaces/exp-finding-followups/` or `.dev/tasks/`. No line starts with `.dev/issues/`, `src/`, `tests/` or `.claude/`. Untracked folders that were not staged are neither read nor deleted. (M1)
+ - Size record, after the scope check: `./artifacts/t4-scope.log` also holds the output of `git diff --cached --merge-base origin/integration --numstat` and one line with the added plus removed lines of the `.py` files and the `.gitignore` under `.dev/eval-workspaces/exp-finding-followups/` plus the lines of this plan file. That sum is this part's share of the 2,000 changed-line limit of the whole experiment; a share above 2,000 is a blocker to report.
+ - Evidence check, after the size record: `uv run superclaude evidence check --staged` exits 0 and its output is saved as `./artifacts/t4-evidence.log`. Nothing is committed by this task.

@@ -1,0 +1,34 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: null
+surface_unreached: null
+composite_score: 5
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 1
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "S_domains is 4 (code, tests, docs, config), so rule 4 escalates; rule 3a also applies after the reuse audit (one confident duplicate at rung L3)."
+escalation_decision:
+  tier_reached: 2
+  rule_matched: 4
+  confidence_calibrated: 0.73
+  confidence_self_reported: 0.88
+  S_scope: 14
+  S_domains: 4
+  S_dev_density: 0.023
+  regression_candidate_count: 0
+  reason: "multi_domain_requires_ensemble"
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: "UC-2 run: the engine flag is accepted and ignored (section 4.3a)"
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+executor_class: fable
+executor_class_source: log-heuristic
+reviewers:
+  - {n: 1, persona: analyzer, model_class: sonnet, model_observed: claude-sonnet-5-6}
+  - {n: 2, persona: qa, model_class: haiku, model_observed: gpt-6.1-sol}
+  - {n: 3, persona: refactorer, model_class: opus, model_observed: claude-opus-5-6}
+note: "The haiku slot was served by gpt-6.1-sol (seen in the helper's session log), so two vendors took part although the alias names resolve to one vendor."

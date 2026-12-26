@@ -1,0 +1,4 @@
+42c66a4b65363067e6375e7e1f25cf6ab1215b07
+A1 r1-1 F1.1 minor docs/eval/validation-commands.md:229 ac=T5.AC1 chk=n,n,n,n The cross-reference for the M6 exit gate still names only B1 and B2 closure; it is not on the task's list of places and does not say exit code 0 satisfies command 4. Suggested fix: append a dated note that B3 closure is needed too.
+A1 r1-1 F1.2 note ./artifacts/t5-acceptance.md:13 ac=T5.AC3 chk=n,n,n,n UV_CACHE_DIR was set from the start without first trying the empty HOME, and PYTHONDONTWRITEBYTECODE=1 was added; the evidence file says both, which is what the AC asks to record.
+A1 r1-1 F1.3 minor ./artifacts/final-checks.log:31 ac=T5.AC5 chk=n,n,n,n The log keeps only the last 12 lines of make lint, and pytest ran with -p no:cacheprovider; the pass lines and rc=0 are present and the reviewer's rerun agrees.

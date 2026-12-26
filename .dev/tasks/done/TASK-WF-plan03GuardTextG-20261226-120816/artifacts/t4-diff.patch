@@ -1,0 +1,28 @@
+diff --git a/plugins/superclaude/hooks/scripts/launch-level-guard.sh b/plugins/superclaude/hooks/scripts/launch-level-guard.sh
+index cd9c0be3e..a6d51e9e4 100755
+--- a/plugins/superclaude/hooks/scripts/launch-level-guard.sh
++++ b/plugins/superclaude/hooks/scripts/launch-level-guard.sh
+@@ -766,7 +766,8 @@ if [ "$LL_BRANCH" = tool ]; then
+                         b=${w##*/}
+                         if [ "$b" = gh ]; then
+                             # H1: group and action, skipping -R and --repo values.
+-                            LL_SGH=1 LL_GG= LL_GA= LL_HV=0
++                            [ "$LL_CP" != "$i" ] || LL_SGH=1 # only gh as the segment's program sets H5 aside: a trailing "gh" must not hide a merge address
++                            LL_GG= LL_GA= LL_HV=0
+                             for ((j = i + 1; j < ${#ws[@]}; j++)); do
+                                 case ${ws[j]} in
+                                 -R | --repo) j=$((j + 1)) ;;
+diff --git a/src/superclaude/hooks/scripts/launch-level-guard.sh b/src/superclaude/hooks/scripts/launch-level-guard.sh
+index cd9c0be3e..a6d51e9e4 100755
+--- a/src/superclaude/hooks/scripts/launch-level-guard.sh
++++ b/src/superclaude/hooks/scripts/launch-level-guard.sh
+@@ -766,7 +766,8 @@ if [ "$LL_BRANCH" = tool ]; then
+                         b=${w##*/}
+                         if [ "$b" = gh ]; then
+                             # H1: group and action, skipping -R and --repo values.
+-                            LL_SGH=1 LL_GG= LL_GA= LL_HV=0
++                            [ "$LL_CP" != "$i" ] || LL_SGH=1 # only gh as the segment's program sets H5 aside: a trailing "gh" must not hide a merge address
++                            LL_GG= LL_GA= LL_HV=0
+                             for ((j = i + 1; j < ${#ws[@]}; j++)); do
+                                 case ${ws[j]} in
+                                 -R | --repo) j=$((j + 1)) ;;

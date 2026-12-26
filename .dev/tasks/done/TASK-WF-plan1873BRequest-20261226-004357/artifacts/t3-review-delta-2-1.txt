@@ -1,0 +1,38 @@
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+index 1c3d80c51..8b56116a7 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/casecheck.py
+@@ -106,12 +106,11 @@ def has_criterion(task):
+ 
+ 
+ def ruling_rule(ruling):
+-    empty = [key for key in ("reader", "made_by", "date", "verdict") if not _is_text(ruling[key])]
+-    if empty:
+-        return [("ruling-missing", f"the ruling has no {key}") for key in empty]
+-    if ruling["verdict"] != "confirmed":
+-        return [("ruling-not-confirmed", "the ruling's verdict is not confirmed")]
+-    return []
++    keys = ("reader", "made_by", "date", "verdict")
++    found = [("ruling-missing", f"the ruling has no {key}") for key in keys if not _is_text(ruling[key])]
++    if _is_text(ruling["verdict"]) and ruling["verdict"] != "confirmed":
++        found.append(("ruling-not-confirmed", "the ruling's verdict is not confirmed"))
++    return found
+ 
+ 
+ def _is_text(value):
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py
+index 6b3348109..594b83d1b 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_case.py
+@@ -115,6 +115,11 @@ REFUSED = {
+     "empty date": ("c02", field("ruling", "date", ""), ["ruling-missing"]),
+     "verdict of spaces only": ("c02", field("ruling", "verdict", "   "), ["ruling-missing"]),
+     "verdict other than confirmed": ("c02", field("ruling", "verdict", "rejected"), ["ruling-not-confirmed"]),
++    "empty date and a verdict other than confirmed": (
++        "c02",
++        lambda root, case: case["ruling"].update(date="", verdict="rejected"),
++        ["ruling-missing", "ruling-not-confirmed"],
++    ),
+     "place in a file that is not in the diff": ("c01", place(file="src/b.py"), ["place-outside-diff"]),
+     "place whose last line is not shown": ("c01", place(end=4), ["place-outside-diff"]),
+     "place on context lines only": ("c01", place(start=1, end=1), ["place-no-added-line"]),

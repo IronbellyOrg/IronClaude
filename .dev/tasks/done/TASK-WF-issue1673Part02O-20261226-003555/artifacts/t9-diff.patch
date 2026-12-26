@@ -1,0 +1,574 @@
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/collect.py b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+index 10baed58d..d19969add 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/collect.py
+@@ -12,6 +12,7 @@ import argparse
+ import hashlib
+ import json
+ import os
++import random
+ import re
+ import shutil
+ import subprocess
+@@ -1907,6 +1908,210 @@ def trial_unmerged(prs, raw):
+             print("pull request %d: its commits and their files did not come back" % number)
+ 
+ 
++# --------------------------------------------------------------------------
++# check-counts, check-labels and draw (read saved files only)
++# --------------------------------------------------------------------------
++
++LABELS_FILE = "labels.jsonl"
++FINAL_LABELS = (
++    "good", "wasted:already_fixed", "wasted:covered", "wasted:stopped_by_other_work", "neither",
++)  # fmt: skip
++READER_LABELS = ("good", "wasted", "neither")
++READER_FIELDS = (
++    "model", "label", "question", "kind", "evidence", "evidence_date", "delivering_pr",
++)  # fmt: skip
++UNREADABLE_GROUP, TOO_YOUNG, PRESUMED_GOOD, TO_BE_READ = GROUPS = (
++    "unreadable", "too young", "presumed good", "to be read",
++)  # fmt: skip
++
++
++def group_of(case):
++    """The one group of a first claim: the first of the four that applies."""
++    if {"issue", "timeline"} & set(case["read_failed"]):
++        return UNREADABLE_GROUP
++    if case["too_young"]:
++        return TOO_YOUNG
++    if case["presumed_good"]:
++        return PRESUMED_GOOD
++    return TO_BE_READ
++
++
++def check_counts(raw, out):
++    """Print the six counts; an error when a total is wrong."""
++    date, claims = load_collection(raw)
++    cutoff = cutoff_of(date)
++    comments = load_read(raw, "claim-comments")
++    if not _ok(comments):
++        raise CollectError("the saved read of the claim comments is not complete")
++    try:
++        # the marker rule and the claim window of round1
++        marked = sum(
++            is_claim_comment(comment["body"], comment["created"], cutoff)
++            for comment in map(_comment, comments["items"])
++        )
++        firsts = sorted(first_claims(comments["items"], cutoff))
++    except ReplyFieldMissing:
++        raise CollectError("a comment of the saved list lacks a field") from None
++    cases = _read_jsonl(Path(out) / "cases.jsonl")
++    groups = dict.fromkeys(GROUPS, 0)
++    for case in cases:
++        groups[group_of(case)] += 1
++    print("claim comments: %d" % marked)
++    print("first claims: %d" % len(firsts))
++    for name in GROUPS:
++        print("%s: %d" % (name, groups[name]))
++    wrong = []
++    if firsts != [claim["issue"] for claim in claims]:
++        wrong.append("the recounted first claims are not the claims of the collection file")
++    if firsts != sorted(case["issue"] for case in cases):
++        wrong.append("the recounted first claims are not the lines of cases.jsonl")
++    if sum(groups.values()) != len(firsts):
++        wrong.append("the four groups do not add up to the first claims")
++    if wrong:
++        raise CollectError("; ".join(wrong))
++
++
++def _labels(out):
++    """``{issue: line}`` of labels.jsonl; no file gives no line.
++
++    Two lines for one claim are an error: every line must be checked, and a
++    later line must not hide an earlier one.
++    """
++    labels, twice = {}, set()
++    for line in _read_jsonl(Path(out) / LABELS_FILE):
++        if line.get("issue") in labels:
++            twice.add(line.get("issue"))
++        labels[line.get("issue")] = line
++    if twice:
++        raise CollectError(
++            "labels.jsonl holds more than one line for: " + _numbers(sorted(twice, key=str))
++        )
++    return labels
++
++
++def _said(value):
++    return isinstance(value, str) and value.strip() != ""
++
++
++def label_faults(line):
++    """The fields that fail the check of one line of labels.jsonl (part 8.3); none when it passes."""
++    faults = []
++    for name in ("reader_1", "reader_2"):
++        reader = line.get(name)
++        whole = isinstance(reader, dict) and all(field in reader for field in READER_FIELDS)
++        if not (whole and _said(reader["model"]) and reader["label"] in READER_LABELS):
++            faults.append(name)
++    final = line.get("final_label")
++    if final not in FINAL_LABELS:
++        faults.append("final_label")
++    if final == "neither" and not _said(line.get("final_reason")):
++        faults.append("final_reason")
++    if not _said(line.get("settled_by")):
++        faults.append("settled_by")
++    if _wasted(final) and not _said(line.get("wasted_confirmed_by")):
++        faults.append("wasted_confirmed_by")
++    return faults
++
++
++def _wasted(final):
++    return isinstance(final, str) and final.startswith("wasted")
++
++
++def _named(failing):
++    return "; ".join("claim %s (%s)" % (issue, ", ".join(failing[issue])) for issue in failing)
++
++
++def check_labels(out, trial=False, all_claims=False):
++    """Check labels.jsonl; an error that names each claim that fails."""
++    labels = _labels(out)
++    if trial:
++        checked = [issue for issue, line in labels.items() if line.get("trial") is True]
++        if len(checked) < 5:
++            raise CollectError("the trial needs five lines marked trial, found %d" % len(checked))
++    else:
++        groups = (TO_BE_READ, PRESUMED_GOOD) if all_claims else (TO_BE_READ,)
++        cases = _read_jsonl(Path(out) / "cases.jsonl")
++        checked = [case["issue"] for case in cases if group_of(case) in groups]
++    failing = {}
++    for issue in checked:
++        faults = label_faults(labels[issue]) if issue in labels else ["no line"]
++        if faults:
++            failing[issue] = faults
++    if failing:
++        raise CollectError("labels.jsonl fails for: " + _named(failing))
++    print("labels checked: %d" % len(checked))
++
++
++def seeded_order(cases, seed):
++    """The issue numbers of the candidates in the random order the seed sets.
++
++    The candidates are sorted by T and then by issue number first, so the
++    order of the lines in cases.jsonl changes nothing.
++    """
++    candidates = [case for case in cases if group_of(case) in (PRESUMED_GOOD, TO_BE_READ)]
++    candidates.sort(key=lambda case: (parse_time(case["t"]), case["issue"]))
++    order = [case["issue"] for case in candidates]
++    # shortcut: the order rests on the shuffle of this Python's random module; a new
++    # Python that changes it would need the order saved after the first draw
++    random.Random(seed).shuffle(order)
++    return order
++
++
++def _numbers(issues):
++    return ", ".join(str(issue) for issue in issues)
++
++
++def draw(seed, out):
++    """Draw the scored set from the saved seed and the final labels, and mark it."""
++    path = Path(out) / "cases.jsonl"
++    _clear_marks(out)  # Clear: also when the draw then stops
++    cases = _read_jsonl(path)
++    labels = _labels(out)
++    order = seeded_order(cases, seed)  # Order
++    group = {case["issue"]: group_of(case) for case in cases}
++    held = {i: labels[i] for i in order if i in labels and labels[i].get("final_label") is not None}
++    failing = {i: label_faults(held[i]) for i in order if i in held and label_faults(held[i])}
++    if failing:  # Check
++        raise CollectError("labels.jsonl fails for: " + _named(failing))
++    final = {i: held[i]["final_label"] for i in held}
++    unread = [i for i in order if i not in final]
++    if any(group[i] == PRESUMED_GOOD and _wasted(final.get(i)) for i in order) and unread:  # Filter
++        raise CollectError(
++            "a presumed-good claim is labelled wasted, so the filter is dropped and every claim"
++            " must be read; not read yet: " + _numbers(sorted(unread))
++        )
++    missing = [i for i in unread if group[i] == TO_BE_READ]
++    if missing:  # Labels
++        raise CollectError("claims to be read with no final label: " + _numbers(sorted(missing)))
++    wasted = [i for i in order if _wasted(final.get(i))][:MAX_WASTED_CASES]  # Wasted
++    chosen, noted = set(wasted), []
++    for issue in order:  # Good
++        if len(chosen) >= TARGET_CASES:
++            break
++        if issue in chosen:
++            continue
++        if issue not in final:  # presumed good and not read: counted as if good
++            noted.append(issue)
++            chosen.add(issue)
++        elif final[issue] == "good":
++            chosen.add(issue)
++    if noted:
++        raise CollectError(
++            "both readers must read these claims before the draw can finish: "
++            + _numbers(sorted(noted))
++        )
++    position = {issue: place for place, issue in enumerate(order, 1)}
++    for case in cases:  # Mark
++        if case["issue"] in chosen:
++            case.update(scored=True, draw_order=position[case["issue"]])
++    _write_jsonl(path, cases)
++    print("scored cases: %d" % len(chosen))
++    if len(chosen) < TARGET_CASES:
++        print("shortfall: %d below %d" % (TARGET_CASES - len(chosen), TARGET_CASES))
++    minimum = " (a confirmed minimum: not every claim was read)" if unread else ""
++    print("wasted cases in the scored set: %d%s" % (len(wasted), minimum))
++
++
+ # --------------------------------------------------------------------------
+ # Command line
+ # --------------------------------------------------------------------------
+@@ -1929,6 +2134,14 @@ def main(argv=None):
+     trial = commands.add_parser("trial-unmerged", help="try the commit reads on three pull requests")
+     trial.add_argument("--prs", required=True, help="three or more numbers, separated by commas")
+     _folders(trial)
++    _folders(commands.add_parser("check-counts", help="print the six counts and check the totals"))
++    labels = commands.add_parser("check-labels", help="check the lines of labels.jsonl")
++    labels.add_argument("--trial", action="store_true", help="only the lines marked trial")
++    labels.add_argument("--all-claims", action="store_true", help="presumed-good claims too")
++    _folders(labels)
++    drawing = commands.add_parser("draw", help="draw and mark the scored set")
++    drawing.add_argument("--seed", type=int, default=SEED, help="the saved seed")
++    _folders(drawing)
+     args = parser.parse_args(argv)
+     try:
+         if args.command == "derive":
+@@ -1939,6 +2152,12 @@ def main(argv=None):
+             round2(args.raw, args.out, args.plan)
+         elif args.command == "trial-unmerged":
+             trial_unmerged(args.prs, args.raw)
++        elif args.command == "check-counts":
++            check_counts(args.raw, args.out)
++        elif args.command == "check-labels":
++            check_labels(args.out, args.trial, args.all_claims)
++        elif args.command == "draw":
++            draw(args.seed, args.out)
+     except CollectError as error:
+         print("error: %s" % error, file=sys.stderr)
+         return 1
+diff --git a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+index 8b5ad06b7..7d036b3ee 100644
+--- a/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
++++ b/.dev/eval-workspaces/exp-claim-preflight/test_collect.py
+@@ -2858,3 +2858,318 @@ def test_t8_round2_and_derive_agree_on_what_round_1_read(tmp_path, monkeypatch):
+     assert [c["sha"] for c in record["commits"]] == ["cc33cc33"]
+     cases = cases_of(out)
+     assert cases[12]["read_failed"] == [] and cases[13]["read_failed"] == []
++
++
++
++# --------------------------------------------------------------------------
++# Task 9: check-counts, check-labels and draw
++# --------------------------------------------------------------------------
++
++
++def made_case(issue, **over):
++    """One made-up line of cases.jsonl with the fields the three commands read."""
++    case = {
++        "issue": issue,
++        "t": "2026-11-%02dT%02d:00:00Z" % (5 + issue % 20, issue % 24),
++        "read_failed": [],
++        "too_young": False,
++        "presumed_good": False,
++    }
++    case.update(over)
++    return case
++
++
++def made_reader(label="good"):
++    return {
++        "model": "a-small-model", "label": label, "question": 1, "kind": "",
++        "evidence": "a line of the case file", "evidence_date": "2026-12-01",
++        "delivering_pr": "none",
++    }
++
++
++def made_label(issue, final="good", **over):
++    short = final.split(":")[0]
++    line = {
++        "issue": issue,
++        "reader_1": made_reader(short),
++        "reader_2": made_reader(short),
++        "final_label": final,
++        "final_reason": "cannot tell" if final == "neither" else None,
++        "settled_by": "agreement",
++        "wasted_confirmed_by": "A Person" if short == "wasted" else None,
++        "trial": False,
++    }
++    line.update(over)
++    return line
++
++
++def write_lines(path, records):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text("".join(json.dumps(record) + "\n" for record in records))
++
++
++def made_set(tmp_path, cases, labels, name="a"):
++    out = tmp_path / name
++    write_lines(out / "cases.jsonl", cases)
++    write_lines(out / "labels.jsonl", labels)
++    return out
++
++
++def draw(out, seed=1673):
++    return command("draw", out, extra=["--seed", seed])
++
++
++def drawn(out):
++    """``{issue: draw_order}`` of the lines marked scored; both marks stand together."""
++    marked = {}
++    for record in lines(out / "cases.jsonl"):
++        assert ("scored" in record) == ("draw_order" in record)
++        if "scored" in record:
++            assert record["scored"] is True
++            marked[record["issue"]] = record["draw_order"]
++    return marked
++
++
++def hundred(final=lambda issue: "good"):
++    cases = [made_case(issue) for issue in range(1, 101)]
++    return cases, [made_label(issue, final(issue)) for issue in range(1, 101)]
++
++
++def test_t9_check_counts_prints_the_six_counts_and_checks_the_totals(
++    tmp_path, monkeypatch, capsys
++):
++    w = three_world()
++    w.comments.append(comment(6, 12, "2026-12-03T11:00:00Z"))  # a second claim comment on 12
++    w.add_issue(16, title="Claimed too late")
++    w.comments.append(comment(9, 16, "2026-12-26T00:00:01Z"))  # a marker after the cutoff
++    stand_ins(monkeypatch, w)
++    out = tmp_path / "a"
++    assert round1(out) == 0
++    w.calls.clear()
++    capsys.readouterr()
++    assert command("check-counts", out) == 0
++    assert w.calls == []
++    assert capsys.readouterr().out.splitlines() == [
++        "claim comments: 4", "first claims: 3", "unreadable: 0", "too young: 0",
++        "presumed good: 2", "to be read: 1",
++    ]
++    # the first group that applies holds the claim
++    records = lines(out / "cases.jsonl")
++    cases = by(records, "issue")
++    assert cases[12]["presumed_good"] is True
++    cases[12]["too_young"] = True
++    cases[13].update(too_young=True, read_failed=["timeline"])
++    write_lines(out / "cases.jsonl", records)
++    assert command("check-counts", out) == 0
++    assert capsys.readouterr().out.splitlines()[2:] == [
++        "unreadable: 1", "too young: 1", "presumed good: 0", "to be read: 1",
++    ]
++    # one claim removed from cases.jsonl
++    write_lines(out / "cases.jsonl", records[1:])
++    assert command("check-counts", out) == 1
++    assert "cases.jsonl" in capsys.readouterr().err
++
++
++def test_t9_check_labels_for_the_trial_and_for_all_claims(tmp_path, capsys):
++    cases = [made_case(issue) for issue in range(1, 7)] + [made_case(7, presumed_good=True)]
++    labels = [made_label(issue, trial=issue <= 5) for issue in range(1, 7)]
++    out = made_set(tmp_path, cases, labels)
++    assert command("check-labels", out, extra=["--trial"]) == 0
++    assert command("check-labels", out) == 0  # the unread presumed-good claim is no error
++    capsys.readouterr()
++    assert command("check-labels", out, extra=["--all-claims"]) == 1
++    assert "claim 7 (no line)" in capsys.readouterr().err
++    del labels[2]["reader_2"]["label"]
++    write_lines(out / "labels.jsonl", labels)
++    assert command("check-labels", out, extra=["--trial"]) == 1
++    error = capsys.readouterr().err
++    assert "claim 3 (reader_2)" in error and "claim 4" not in error
++    # four trial lines are too few
++    write_lines(out / "labels.jsonl", [made_label(issue, trial=issue <= 4) for issue in range(1, 7)])
++    assert command("check-labels", out, extra=["--trial"]) == 1
++    # each rule of part 8.3
++    c = C()
++    assert c.label_faults(made_label(1)) == []
++    assert c.label_faults(made_label(1, "neither")) == []
++    assert c.label_faults(made_label(1, "neither", final_reason="")) == ["final_reason"]
++    assert c.label_faults(made_label(1, "wasted:covered")) == []
++    assert c.label_faults(made_label(1, "wasted:covered", wasted_confirmed_by=None)) == [
++        "wasted_confirmed_by"
++    ]
++    assert c.label_faults(made_label(1, "wasted")) == ["final_label"]
++    assert c.label_faults(made_label(1, settled_by=None)) == ["settled_by"]
++    assert c.label_faults(made_label(1, reader_1=None)) == ["reader_1"]
++
++
++def test_t9_the_seed_fixes_the_set_and_the_order(tmp_path, capsys):
++    c = C()
++    cases, labels = hundred()
++    out = made_set(tmp_path, cases, labels)
++    assert draw(out) == 0
++    first = drawn(out)
++    assert len(first) == 60
++    assert draw(out) == 0
++    assert drawn(out) == first
++    # the lines of the candidate list in another order
++    mixed = made_set(tmp_path, cases[::-1][7:] + cases[::-1][:7], labels[::-1], name="mixed")
++    assert draw(mixed) == 0
++    assert drawn(mixed) == first
++    # draw_order is the place among all candidates, not among the marked ones
++    order = c.seeded_order(cases, 1673)
++    assert sorted(order) == list(range(1, 101))
++    assert first == {issue: place for place, issue in enumerate(order[:60], 1)}
++    skipping = [made_label(i, "neither" if i == order[1] else "good") for i in range(1, 101)]
++    out = made_set(tmp_path, cases, skipping, name="skip")
++    assert draw(out) == 0
++    marked = drawn(out)
++    assert order[1] not in marked and marked[order[60]] == 61 and marked[order[2]] == 3
++    # another seed gives another order
++    other = c.seeded_order(cases, 7)
++    assert other != order and sorted(other) == sorted(order)
++    out = made_set(tmp_path, cases, labels, name="other")
++    assert draw(out, seed=7) == 0
++    assert drawn(out) == {issue: place for place, issue in enumerate(other[:60], 1)}
++    assert drawn(out) != first
++
++
++def test_t9_at_most_30_wasted_and_good_starts_up_to_60(tmp_path, capsys):
++    c = C()
++    cases, labels = hundred(lambda issue: "wasted:covered" if issue <= 40 else "good")
++    order = c.seeded_order(cases, 1673)
++    out = made_set(tmp_path, cases, labels)
++    capsys.readouterr()
++    assert draw(out) == 0
++    printed = capsys.readouterr().out
++    marked = drawn(out)
++    wasted = [issue for issue in order if issue <= 40]
++    assert sorted(i for i in marked if i <= 40) == sorted(wasted[:30])
++    assert sorted(i for i in marked if i > 40) == sorted([i for i in order if i > 40][:30])
++    assert "wasted cases in the scored set: 30" in printed and "minimum" not in printed
++    assert "shortfall" not in printed
++    # 12 wasted candidates that all stand after the 70th place
++    late = set(order[75:87])
++    cases, labels = hundred(lambda issue: "wasted:already_fixed" if issue in late else "good")
++    out = made_set(tmp_path, cases, labels, name="late")
++    assert draw(out) == 0
++    marked = drawn(out)
++    assert late <= set(marked) and len(marked) == 60
++    assert set(marked) - late == set(order[:48])
++    # a presumed-good claim labelled good is drawn as a good start; a "neither" is skipped
++    cases, labels = hundred(lambda issue: "neither" if issue == order[1] else "good")
++    by(cases, "issue")[order[0]]["presumed_good"] = True
++    # an unread presumed-good claim the walk never reaches does not stop the draw
++    by(cases, "issue")[order[99]]["presumed_good"] = True
++    labels = [line for line in labels if line["issue"] != order[99]]
++    out = made_set(tmp_path, cases, labels, name="mixed")
++    capsys.readouterr()
++    assert draw(out) == 0
++    marked = drawn(out)
++    assert set(marked) == {order[0]} | set(order[2:61])
++    assert "a confirmed minimum" in capsys.readouterr().out
++
++
++def test_t9_each_stop_of_the_draw_marks_nothing(tmp_path, capsys):
++    c = C()
++    cases = [made_case(issue) for issue in range(1, 11)]
++    order = c.seeded_order(cases, 1673)
++
++    def stopped(name, cases, labels, *words):
++        out = made_set(tmp_path, cases, labels, name=name)
++        capsys.readouterr()
++        assert draw(out) == 1, name
++        error = capsys.readouterr().err
++        for word in words:
++            assert word in error, (name, error)
++        assert drawn(out) == {}, name
++        return error
++
++    everyone = [made_label(issue) for issue in range(1, 11)]
++    # a claim to be read with no final label
++    stopped("unread", cases, [line for line in everyone if line["issue"] != 3],
++            "claims to be read with no final label: 3")
++    # a presumed-good claim labelled wasted, last in the seeded order, while a claim to be
++    # read is unlabelled: the filter message comes first (M2)
++    last = order[-1]
++    other = 3 if last != 3 else 4
++    filtered = [made_case(issue, presumed_good=issue == last) for issue in range(1, 11)]
++    assert c.seeded_order(filtered, 1673) == order
++    labels = [
++        made_label(issue, "wasted:covered" if issue == last else "good")
++        for issue in range(1, 11) if issue != other
++    ]
++    error = stopped("filter", filtered, labels, "the filter is dropped",
++                    "not read yet: %d" % other)
++    assert "claims to be read with no final label" not in error
++    # once every candidate is labelled, the same wasted presumed-good claim does not stop it
++    labels.append(made_label(other))
++    out = made_set(tmp_path, filtered, labels, name="all-read")
++    assert draw(out) == 0
++    assert sorted(drawn(out)) == list(range(1, 11))
++    # an unlabelled presumed-good claim that the walk reaches
++    reached = [line for line in everyone if line["issue"] != last]
++    stopped("reached", filtered, reached, "both readers must read these claims", str(last))
++    # a wasted label without its confirmation, although check-labels never ran (M8)
++    unconfirmed = [
++        made_label(issue, "wasted:covered", wasted_confirmed_by=None) if issue == 5 else line
++        for issue, line in zip(range(1, 11), everyone)
++    ]
++    stopped("unconfirmed", cases, unconfirmed, "claim 5 (wasted_confirmed_by)")
++
++
++def test_t9_a_draw_that_stops_leaves_no_mark_of_an_earlier_draw(tmp_path):
++    cases = [made_case(issue) for issue in range(1, 11)]
++    labels = [made_label(issue) for issue in range(1, 11)]
++    out = made_set(tmp_path, cases, labels)
++    assert draw(out) == 0
++    assert len(drawn(out)) == 10
++    write_lines(out / "labels.jsonl", labels[1:])
++    assert draw(out) == 1
++    text = (out / "cases.jsonl").read_text()
++    assert "scored" not in text and "draw_order" not in text
++    assert len(text.splitlines()) == 10
++
++
++def test_t9_some_cases_are_never_drawn_and_a_shortfall_is_printed(tmp_path, capsys):
++    def final(issue):
++        return "wasted:covered" if issue <= 33 else ("neither" if issue <= 35 else "good")
++
++    cases = [made_case(issue) for issue in range(1, 51)]
++    cases.append(made_case(51, too_young=True))
++    cases.append(made_case(52, read_failed=["timeline"]))
++    cases.append(made_case(53, read_failed=["issue"], presumed_good=True))
++    labels = [made_label(issue, final(issue)) for issue in range(1, 54)]
++    out = made_set(tmp_path, cases, labels)
++    capsys.readouterr()
++    assert draw(out) == 0
++    printed = capsys.readouterr().out.splitlines()
++    marked = drawn(out)
++    assert not {51, 52, 53} & set(marked)
++    assert set(range(36, 51)) <= set(marked)
++    assert len([i for i in marked if i <= 33]) == 30 and not {34, 35} & set(marked)
++    assert len(marked) == 45
++    assert printed == [
++        "scored cases: 45", "shortfall: 15 below 60", "wasted cases in the scored set: 30",
++    ]
++    assert sorted(C().seeded_order(cases, 1673)) == list(range(1, 51))
++
++
++def test_t9_two_lines_for_one_claim_stop_the_draw_and_the_label_check(tmp_path, capsys):
++    cases = [made_case(1), made_case(2, presumed_good=True)]
++    # a wasted line without its confirmation, then a good line for the same claim
++    labels = [
++        made_label(1),
++        made_label(2, "wasted:covered", wasted_confirmed_by=None),
++        made_label(2),
++    ]
++    # both lines carry the marks of an earlier draw
++    marked = [dict(case, scored=True, draw_order=1) for case in cases]
++    out = made_set(tmp_path, marked, labels)
++    assert draw(out) == 1
++    assert "more than one line for: 2" in capsys.readouterr().err
++    assert drawn(out) == {}
++    assert command("check-labels", out, extra=["--all-claims"]) == 1
++    assert "more than one line for: 2" in capsys.readouterr().err
++    # with one line for each claim the draw runs
++    write_lines(out / "labels.jsonl", [made_label(1), made_label(2)])
++    assert draw(out) == 0
++    assert sorted(drawn(out)) == [1, 2]

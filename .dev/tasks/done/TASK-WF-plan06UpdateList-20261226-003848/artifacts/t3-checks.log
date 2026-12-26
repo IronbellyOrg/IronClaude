@@ -1,0 +1,53 @@
+$ git diff --stat 5483abeed3776316fb85b24b58665bc117be35d0 -- src tests CHANGELOG.md
+ src/superclaude/cli/install_commands.py | 11 ++++++++---
+ src/superclaude/cli/main.py             |  2 +-
+ 2 files changed, 9 insertions(+), 4 deletions(-)
+$ git diff 5483abeed3776316fb85b24b58665bc117be35d0 -- src CHANGELOG.md
+diff --git a/src/superclaude/cli/install_commands.py b/src/superclaude/cli/install_commands.py
+index d78d75a83..f2814ea30 100644
+--- a/src/superclaude/cli/install_commands.py
++++ b/src/superclaude/cli/install_commands.py
+@@ -180,14 +180,19 @@ def list_available_commands() -> List[str]:
+     return sorted(commands)
+ 
+ 
+-def list_installed_commands() -> List[str]:
++def list_installed_commands(commands_dir: "Path | None" = None) -> List[str]:
+     """
+-    List installed commands in ~/.claude/commands/sc/
++    List installed commands in one folder
++
++    Args:
++        commands_dir: The folder to read. Without it, ~/.claude/commands/sc/
++            is read. A folder that does not exist gives an empty list.
+ 
+     Returns:
+         List of installed command names
+     """
+-    commands_dir = Path.home() / ".claude" / "commands" / "sc"
++    if commands_dir is None:
++        commands_dir = Path.home() / ".claude" / "commands" / "sc"
+ 
+     if not commands_dir.exists():
+         return []
+diff --git a/src/superclaude/cli/main.py b/src/superclaude/cli/main.py
+index 8255fdcc0..3ae1b7f58 100644
+--- a/src/superclaude/cli/main.py
++++ b/src/superclaude/cli/main.py
+@@ -111,7 +111,7 @@ def install(target: str, force: bool, list_only: bool):
+ 
+         # Commands
+         available = list_available_commands()
+-        installed = list_installed_commands()
++        installed = list_installed_commands(Path(target).expanduser())
+ 
+         click.echo("\n📋 Slash Commands:")
+         for cmd in available:
+$ git diff -- src/superclaude/cli/install_skills.py tests/unit/test_cli_install.py tests/cli/test_install_failures.py (vs HEAD)
+end of that diff (nothing between the two lines means no change)
+$ grep -n "sys.path" src/superclaude/cli/main.py
+13:sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+exit code of that grep: 0 (1 means it printed nothing)
+$ uv run ruff check src/superclaude/cli/install_commands.py src/superclaude/cli/main.py; uv run ruff format --check src/superclaude/cli/install_commands.py src/superclaude/cli/main.py
+All checks passed!
+2 files already formatted

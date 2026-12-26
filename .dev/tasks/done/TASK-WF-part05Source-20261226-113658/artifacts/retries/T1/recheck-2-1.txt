@@ -1,0 +1,4 @@
+probe outside-write, hits after the fix:
+.dev/tasks/to-do/TASK-WF-part05Source-20261226-113658/artifacts/t1-proof.md:55:After ste
+probe run-time, hits after the fix:
+(end)

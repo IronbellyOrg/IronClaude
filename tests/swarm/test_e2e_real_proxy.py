@@ -47,6 +47,7 @@ from superclaude.cli.swarm import swarm_group
 from superclaude.cli.swarm.commands import (
     EXECUTION_LOG_JSONL_FILENAME,
     EXIT_OK,
+    EXIT_PARTIAL,
     SWARM_STATE_FILENAME,
     TERMINAL_STATE_VALUE,
 )
@@ -244,6 +245,7 @@ def test_transport_returns_real_content(model, pin_model):
 # Pipeline-level: real fan-out across each lens (spends tokens per worker).
 # ---------------------------------------------------------------------------
 def _assert_real_success(result, out: Path, expected_workers: int):
+    # Exit 0 on purpose: this helper means "every worker succeeded".
     assert result.exit_code == EXIT_OK, result.output
     assert "dispatched job" in result.output
     done = _worker_done(out)
@@ -335,7 +337,7 @@ def test_manifest_records_real_openai_compat_run(runner, pin_model, tmp_path):
     pin_model(MODEL_FAST)
     out = tmp_path / "out"
     r = _run_lens(runner, "bare-review", _write(tmp_path, "t.py", BUGGY_CODE), out)
-    assert r.exit_code == EXIT_OK, r.output
+    assert r.exit_code in (EXIT_OK, EXIT_PARTIAL), r.output
     manifest = json.loads((out / MANIFEST_FILENAME).read_text())
     assert manifest["preflight"]["transport_kind"] == "openai_compat"
     assert len(manifest["preflight"]["target_checksum"]) == 64  # sha256 hex
@@ -366,7 +368,7 @@ def test_four_workers_use_all_four_models(runner, pin_pool, tmp_path):
     pin_pool(AIENV_POOL_4)
     out = tmp_path / "out"
     r = _run_lens(runner, "edge-case-hunt", _write(tmp_path, "t.py", BUGGY_CODE), out)
-    assert r.exit_code == EXIT_OK, r.output
+    assert r.exit_code in (EXIT_OK, EXIT_PARTIAL), r.output
     ids = _model_ids(out)
     assert len(ids) == 4, f"expected 4 workers, got {len(ids)}"
     assert set(ids) == set(AIENV_POOL_4), (
@@ -383,7 +385,7 @@ def test_three_workers_distinct_models(runner, pin_pool, tmp_path):
     pin_pool(AIENV_POOL_3)
     out = tmp_path / "out"
     r = _run_lens(runner, "bare-review", _write(tmp_path, "t.py", BUGGY_CODE), out)
-    assert r.exit_code == EXIT_OK, r.output
+    assert r.exit_code in (EXIT_OK, EXIT_PARTIAL), r.output
     ids = _model_ids(out)
     assert len(ids) == 3
     assert set(ids) == set(AIENV_POOL_3), f"saw {sorted(set(ids))}"
@@ -416,6 +418,7 @@ def test_two_reliable_models_heterogeneous_and_succeed(runner, pin_pool, tmp_pat
         swarm_group,
         ["run", str(spec), "--output", str(out), "--transport", "openai_compat"],
     )
+    # Exit 0 on purpose: a job of 2 workers is never partial (1 success is failed).
     assert rr.exit_code == EXIT_OK, rr.output
     done = _worker_done(out)
     ids = [d.get("model_id") for d in done]

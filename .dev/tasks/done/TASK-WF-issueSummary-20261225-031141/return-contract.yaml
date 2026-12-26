@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261225-031141
+plan_path: ./TASK-WF-issueSummary-20261225-031141.md
+source_path: ./source.md
+source_origin: .dev/issues/1247/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1247/.dev/reflect/pre-issue-1247-20261225020635/REPORT.md
+unresolved:
+  - "reflect_status is that of the first full review (FAIL, 3 blocking, repaired); review 2 of 4 (changed lines plus prior blockers) and the final review after the Medium pass both ended PASS: .dev/reflect/pre-issue-1247-20261225020635/rereview-2/card.md, .dev/reflect/pre-issue-1247-20261225020635/final-review/card.md"
+  - "Final review follow-up candidates, not repaired (Medium pass used): X1 the conflict path never prints the interim instruction in mode none; X2 and X3 wording notes"
+  - "Decide directions of 2026-12-25 queued for the build step, not in the plan text: only the choice of commands is protected from a pull request (plan line 20 says more); the guide says a new list works only after it is merged, that **/*.sh misses top-folder files, and that a non-Python repository with a stray .py file may need review fixes pushed by hand in the pull request that adds the list"
+supersedes: TASK-WF-issueSummary-20261225-024451
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 11ff46f896c0775a8eb3c4193cae48c97c9e4186ce830183ec8961d321c92f91

@@ -26,7 +26,7 @@ subcommands:
 All commands run through the project's UV environment — prefix with
 `uv run` per the [Environment Mandate](./runbook.md#environment-mandate-ac-001).
 The global exit-code convention is `0` success · `1` rule/contract failure ·
-`2` usage error; per-command specifics are in the
+`2` usage error (`swarm run` also uses `3` for a partial result); per-command specifics are in the
 [Command Reference](./command-reference.md).
 
 **Sibling OPS docs** (cross-linked where relevant):
@@ -68,8 +68,8 @@ uv run superclaude swarm run --lens bare-review --target src/foo.py --output out
 > set in a spec file (validated only for `--lens custom`). See the
 > [run reference](./command-reference.md#swarm-run).
 
-- `--output DIR` wires all observability artifacts — **without it, a spec-file
-  run dispatches but writes nothing**. It is required with `--lens` and
+- `--output DIR` names the run folder; without it a spec-file run uses the job's
+  `output.dir`; **with neither, the run is refused (exit 2)**. It is required with `--lens` and
   `--resume`.
 - `--detached` launches inside a `tmux` session `swarm-<job_id>`; exits `2` if
   tmux is unavailable (no silent inline fallback). See
@@ -251,8 +251,10 @@ uv run superclaude swarm kill lens-bare-review-ab12cd34 --output out
 **Key flags** (per the [kill reference](./command-reference.md#swarm-kill)):
 positional `JOB_ID`, optional `--output DIR`.
 
-**Exit codes:** `0` terminated cleanly OR no live session present · `2` usage
-error (tmux missing, nested tmux, illegal `JOB_ID`, or `--output` not a
+**Exit codes:** `0` terminated cleanly OR no live session present · `1` tmux
+refused the kill and the session is still running (nothing is written to
+`--output`) · `2` usage
+error (tmux missing, illegal `JOB_ID`, or `--output` not a
 directory). See [runbook.md → tmux is Optional](./runbook.md#tmux-is-optional-ac-008)
 for the tmux dependency, and
 [rollback-procedure.md](./rollback-procedure.md) (OPS-004) for disabling

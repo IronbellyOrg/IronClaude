@@ -1,0 +1,1 @@
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2 evidence=T8.AC1@CHANGELOG.md:7,T8.AC2@CHANGELOG.md:9 extras=lint:skip,typecheck:skip,test:skip files=CHANGELOG.md

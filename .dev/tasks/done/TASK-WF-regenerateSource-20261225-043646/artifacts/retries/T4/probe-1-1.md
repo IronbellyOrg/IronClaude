@@ -1,0 +1,43 @@
+fdc3429689c4dd94f5fa9c7b3f1be16e1cc56a1e
+family: missing-case-assertions
+defect form: a test of the update function reaches an updated answer without comparing the head commit with the target commit, or a refused case without asserting the unchanged head commit, branch name and file bytes
+command: grep -n -e 'setup.update(' -e 'update_command(' tests/cli/test_coordinator_standing_branch.py
+coupled sites: the update helper of the setup fixture (every call above goes through it), the helpers refused and not_attempted, and the test of the second branch check
+before:
+362:    answer = setup.update()
+377:    answer = setup.update()
+386:    answer = setup.update()
+447:    answer = setup.update()
+478:    answer = setup.update(plain)
+490:        answer = setup.update()
+498:        answer = setup.update()
+506:        answer = setup.update(lock_timeout=0.1)
+525:    answer = setup.update()
+553:    answer = setup.update()
+565:    answer = setup.update(start_check=[sys.executable, "-c", takes_the_lock])
+572:    answer = setup.update(start_check=[sys.executable, "-c", "raise SystemExit(1)"])
+581:    answer = setup.update(start_check=None)
+590:    answer = setup.update(start_check=None, python=sys.executable)
+608:    answer = setup.update(start_check=None, python=sys.executable)
+616:    answer = setup.update(start_check=None, python=sys.executable)
+635:    answer = setup.update()
+643:    setup.update()
+after:
+371:    answer = setup.update()
+386:    answer = setup.update()
+395:    answer = setup.update()
+456:    answer = setup.update()
+487:    answer = setup.update(plain)
+499:        answer = setup.update()
+507:        answer = setup.update()
+515:        answer = setup.update(lock_timeout=0.1)
+534:    answer = setup.update()
+566:    answer = setup.update()
+578:    answer = setup.update(start_check=[sys.executable, "-c", takes_the_lock])
+585:    answer = setup.update(start_check=[sys.executable, "-c", "raise SystemExit(1)"])
+594:    answer = setup.update(start_check=None)
+603:    answer = setup.update(start_check=None, python=sys.executable)
+621:    answer = setup.update(start_check=None, python=sys.executable)
+629:    answer = setup.update(start_check=None, python=sys.executable)
+648:    answer = setup.update()
+656:    setup.update()

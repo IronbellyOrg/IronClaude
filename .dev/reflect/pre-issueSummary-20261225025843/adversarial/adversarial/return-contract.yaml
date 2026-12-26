@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261225025843/adversarial/merged-reflection-card.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261225025843/adversarial/adversarial/"
+  status: "partial"   # all 11 diff points agreed, but the invariant gate blocks convergence (BLOCKED_BY_INVARIANTS); depth standard has no Round 3
+  base_variant: "variant-2-original (haiku:qa)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "the planned output has no result for git refused, a busy lock, or an update after which superclaude no longer starts", severity: HIGH}
+    - {id: INV-002, category: guard_conditions, assumption: "holding the two locks keeps the scheduled jobs out for the whole update", severity: HIGH}
+    - {id: INV-003, category: interaction_effects, assumption: "no git auto-stash setting moves local changes aside once the nothing-modified rule is dropped", severity: HIGH}
+    - {id: INV-007, category: sufficiency_challenge, assumption: "a start check after the move is enough when the new code stops superclaude from starting", severity: HIGH}

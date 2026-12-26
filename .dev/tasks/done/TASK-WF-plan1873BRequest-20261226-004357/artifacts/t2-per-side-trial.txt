@@ -1,0 +1,10 @@
+trial: a private copy of ftd/difflines.py in which a hunk line no longer needs an open count on its own side (4 lines changed)
+command: uv run pytest <copy>/tests/test_difflines.py -q   (<copy>: a temporary folder outside the repository)
+exit code: 1
+last lines of output:
+<copy>/tests/test_difflines.py:109: Failed
+=========================== short test summary info ============================
+FAILED <copy>/tests/test_difflines.py::test_diff_is_refused[extra added line before the deleted lines]
+FAILED <copy>/tests/test_difflines.py::test_diff_is_refused[extra deleted line before the added lines]
+FAILED <copy>/tests/test_difflines.py::test_diff_is_refused[extra unchanged line while one count is open]
+3 failed, 24 passed in 0.05s

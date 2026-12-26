@@ -1,0 +1,37 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part05Source-20261226-102847
++slug: TASK-WF-part05Source-20261226-112955
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -40,13 +40,14 @@
+ After the coordinator's answer (Constraints), in a scratch folder from `mktemp -d` that holds a `home` folder and a `config` folder, with `HOME` set to the first and `CLAUDE_CONFIG_DIR` set to the second for every command of this task:
+ 
+ - Write a stand-in server, a small Python script in the scratch folder. At start it writes the value it sees for the variable `SC_PROOF_VALUE`, or the word `unset`, to a file in the scratch folder named after its first argument, and then stays up long enough to count as started.
+-- Register it twice in the user's settings with the real program: once as `proof-a` with the environment pair `SC_PROOF_VALUE=${SC_PROOF_VALUE}` given as literal text (the same form as `claude mcp add --scope user <name> -e NAME=${NAME} -- <command>`, which Task 5 would send), and once as `proof-b` with no environment pair.
++- With `SC_PROOF_VALUE=made-up-proof-value` exported (the installer also adds with the variable set), register it twice in the user's settings with the real program, passing `${SC_PROOF_VALUE}` in single quotes so that the shell does not fill it in: once as `proof-a` with the environment pair `SC_PROOF_VALUE=${SC_PROOF_VALUE}` given as literal text (the same form as `claude mcp add --scope user <name> -e NAME=${NAME} -- <command>`, which Task 5 would send), and once as `proof-b` with no environment pair.
+ - Read `config/.claude.json` and note whether the stored value of `proof-a` is the literal text `${SC_PROOF_VALUE}`.
++- Start each stand-in with its own name as the first argument. Before each of the two runs, delete the files `proof-a` and `proof-b` in the scratch folder. A file that does not exist after a run means that server was not started in that run.
+ - With `SC_PROOF_VALUE=made-up-proof-value` exported, run a Claude Code command that starts the servers of the user's settings (first try the server list, which checks each server; if that starts no server, say so in the record and ask the coordinator before any command that needs a signed-in session). Note what `proof-a` wrote.
+ - With `SC_PROOF_VALUE` not set, run the same command. Note what `proof-a` wrote (the literal text, an empty value, or nothing because it was not started), what Claude Code printed about it, and whether `proof-b` was started.
+ - Note the output of `claude --version`.
+ 
+-The proof succeeded only when `proof-a` wrote `made-up-proof-value` in the run with the variable set and `proof-b` was started in the run with the variable unset.
++The proof succeeded only when the stored value of `proof-a` in `config/.claude.json`, read right after that add, is exactly the text `${SC_PROOF_VALUE}`, `proof-a` wrote `made-up-proof-value` in the run with the variable set and `proof-b` was started in the run with the variable unset.
+ 
+ Acceptance criteria:
+ - `./artifacts/t1-proof.md` exists and its first line is exactly `proof: succeeded`, `proof: failed` or `proof: not run`. With `succeeded` or `failed` it holds the Claude Code version, the stored text of the `proof-a` entry, what `proof-a` wrote in each of the two runs, whether `proof-b` was started with the variable unset, and each command that was run. With `not run` it holds the reason and the coordinator's answer in the coordinator's own words.
+@@ -163,7 +164,7 @@
+ Acceptance criteria:
+ - With `proof: succeeded`: `./artifacts/t5-failing.md` is the summary of one run of the eight tests above on the code before the fix, and shows `test_up_to_date_keyed_server_is_left_alone` passing and the others failing.
+ - With `proof: succeeded`: after the fix `uv run pytest tests/cli/test_mcp_honest_results.py tests/cli/test_install_mcp_cli.py tests/cli/test_install_mcp_tavily.py tests/cli/test_install_mcp_registry.py -q` passes. The two dry-run tests `tests/cli/test_install_mcp_cli.py:208-228` and `:231-240` pass without being edited (exit code 0 with the variable unset, and the word "re-register").
+-- With `proof: succeeded`: `grep -n "prompt_for_api_key" src/ tests/ -r` prints nothing, and no line of `src/superclaude/cli/install_mcp.py` puts the value of a key variable into a command or an echoed line.
++- With `proof: succeeded`: `grep -rn --include='*.py' "prompt_for_api_key" src/` prints nothing (the tests may name the removed function), and no line of `src/superclaude/cli/install_mcp.py` puts the value of a key variable into a command or an echoed line.
+ - With `proof: succeeded`: a keyed server whose variable was set only for the install command is registered with the reference, and the printed text tells the user to keep the variable exported wherever Claude Code starts.
+ - With `proof: failed` or `proof: not run`: `./artifacts/t5-not-built.md` exists with the content named above, and `git diff` shows no change of this task in `src/` or `tests/`.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/main.py:331

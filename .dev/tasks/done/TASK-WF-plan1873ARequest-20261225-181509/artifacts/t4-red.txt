@@ -1,0 +1,18 @@
+command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+exit code: 1
+last lines of output:
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[check: passed as a string]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[check: passed with a file named]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[check: unknown version string]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: answer outside its values]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: arm outside its values]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: empty finding text]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: no reader key]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: question outside its values]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: repeat outside its values]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: true in repeat]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_record_is_refused_by_writer_and_reader[label: unknown version string]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_write_read_write_is_byte_identical[label]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_write_read_write_is_byte_identical[check]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_labels_checks.py::test_the_table_holds_exactly_the_five_formats
+17 failed, 107 passed in 0.43s

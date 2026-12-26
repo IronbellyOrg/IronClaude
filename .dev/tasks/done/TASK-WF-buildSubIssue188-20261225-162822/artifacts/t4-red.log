@@ -1,0 +1,24 @@
+............FFF                                                          [100%]
+=================================== FAILURES ===================================
+_______________ test_save_command_writes_keeps_and_drops_entries _______________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:249: in test_save_command_writes_keeps_and_drops_entries
+    assert run.save(repo, frozen, private, [ids[2]]) == 0  # the reserve is saved only when named
+           ^^^^^^^^
+E   AttributeError: module 'run' has no attribute 'save'
+__________________ test_save_command_names_a_missing_snapshot __________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:267: in test_save_command_names_a_missing_snapshot
+    assert run.save(repo, frozen, private) != 0
+           ^^^^^^^^
+E   AttributeError: module 'run' has no attribute 'save'
+_________________________ test_help_lists_the_commands _________________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:275: in test_help_lists_the_commands
+    assert {"prepare", "save"} <= set(capsys.readouterr().out.split())
+E   assert {'prepare', 'save'} <= {'"remove', '...'1670).', ...}
+E     
+E     Extra items in the left set:
+E     'save'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_save_command_writes_keeps_and_drops_entries
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_save_command_names_a_missing_snapshot
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_help_lists_the_commands
+3 failed, 12 passed in 2.58s

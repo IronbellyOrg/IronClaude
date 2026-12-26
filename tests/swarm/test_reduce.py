@@ -35,6 +35,7 @@ emission gate fails immediately.
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 from typing import Callable
 
@@ -591,3 +592,61 @@ def test_shared_reference_capture_is_opt_in(tmp_path, monkeypatch, kind):
         assert contract.artifacts == Artifacts()
         assert not (tmp_path / CONTRACT_FILENAME).exists()
     assert not (tmp_path / MERGED_FILENAME).exists()
+
+
+# ---------------------------------------------------------------------------
+# Reused output folder -- a worker that did not succeed in this run brings no
+# text into merged.md (issue 1765).
+# ---------------------------------------------------------------------------
+
+
+def _file_worker(tmp_path: Path, index: int, text: str, status: str = "success"):
+    """A worker whose ``final_path`` names a real file that holds ``text``."""
+    final = tmp_path / f"worker-{index:02d}.final.md"
+    final.write_text(text + "\n", encoding="utf-8")
+    return dataclasses.replace(_worker(index, status=status), final_path=str(final))
+
+
+@pytest.mark.parametrize("failed_status", ["timeout", "parse_error", "proxy_error"])
+def test_merged_file_leaves_out_text_of_worker_that_did_not_succeed(
+    tmp_path: Path, failed_status: str
+) -> None:
+    """The failed worker keeps its heading; its file on disk is not copied."""
+    workers = [
+        _file_worker(tmp_path, 0, "fresh-0"),
+        _file_worker(tmp_path, 1, "OLD-REVIEW-TEXT", status=failed_status),
+        _file_worker(tmp_path, 2, "fresh-2"),
+    ]
+    old_path = workers[1].final_path
+
+    contract = reduce_wave3(workers, mode="normalize+merge", output_dir=tmp_path)
+
+    merged = (tmp_path / MERGED_FILENAME).read_text(encoding="utf-8")
+    headings = [line for line in merged.splitlines() if line.startswith("## From")]
+    assert len(headings) == 3
+    assert "fresh-0" in merged and "fresh-2" in merged
+    assert "OLD-REVIEW-TEXT" not in merged
+    # The result still names the worker's own file.
+    assert contract.output_files[1].final_path == old_path
+    assert old_path in (tmp_path / CONTRACT_FILENAME).read_text(encoding="utf-8")
+
+
+def test_injected_merge_gets_empty_path_for_worker_that_did_not_succeed(
+    tmp_path: Path,
+) -> None:
+    """The rule holds for an injected merge function; the caller's list is kept."""
+    workers = [_worker(0), _worker(1, status="timeout"), _worker(2)]
+    calls, merge = _capturing_merge()
+
+    reduce_wave3(
+        workers, mode="normalize+merge", output_dir=tmp_path, merge_callable=merge
+    )
+
+    assert len(calls) == 1
+    assert [w.index for w in calls[0]] == [0, 1, 2]
+    assert [w.final_path for w in calls[0]] == [
+        "worker-00.final.md",
+        "",
+        "worker-02.final.md",
+    ]
+    assert workers[1].final_path == "worker-01.final.md"

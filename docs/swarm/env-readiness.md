@@ -152,9 +152,12 @@ transport error.
 **Cross-reference:** the failure contract is INV-007 (Phase-2 tasklist
 `T02.11`), consumed from the structured `TransportEnvError.missing` diagnostic.
 The companion script
-[`scripts/swarm_env_readiness.sh`](../../scripts/swarm_env_readiness.sh) mirrors
-this contract by exiting non-zero with the same missing-variable enumeration
-before any worker is dispatched.
+[`scripts/swarm_env_readiness.sh`](../../scripts/swarm_env_readiness.sh) calls
+`read_env()` itself, so its verdict on these variables is the command's own.
+"Ready" covers the default variable names and the environment's model slots
+only. The script does not compare the number of usable models with the number
+of workers a run asks for; `swarm run` refuses a run that asks for more workers
+than there are usable models.
 
 ---
 

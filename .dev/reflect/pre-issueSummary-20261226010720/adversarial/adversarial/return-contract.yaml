@@ -1,0 +1,20 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261226010720/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261226010720/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "variant-2"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: INV-001
+      severity: HIGH
+      summary: "A real main session following Wave 1a re-spawns a screen per refused reply, which breaks the call limit and the one-line-per-reply-file check."
+    - id: INV-002
+      severity: HIGH
+      summary: "The marker file has one fixed name, so a second creation is invisible unless observations run one at a time with a reset."
+    - id: INV-007
+      severity: HIGH
+      summary: "The source of the observer's tool-call record is not named or verified before the run."

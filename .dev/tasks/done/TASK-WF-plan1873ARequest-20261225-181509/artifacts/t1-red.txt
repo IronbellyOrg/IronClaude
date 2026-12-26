@@ -1,0 +1,18 @@
+command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+exit code: 1
+last lines of output:
+.dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py:23: in test_tracked_document_is_unchanged
+    assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == DIGESTS[name]
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/SPEC.md'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py::test_package_imports
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py::test_tracked_document_is_unchanged[DESIGN.md]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_scaffold.py::test_tracked_document_is_unchanged[SPEC.md]
+3 failed in 0.15s

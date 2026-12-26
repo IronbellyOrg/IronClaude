@@ -65,8 +65,8 @@ your edited copy is saved first depends on the kind of file:
 | In `~/.claude/` | If your copy differs from the shipped one |
 |-----------------|-------------------------------------------|
 | Commands (`commands/sc/`), rules (`rules/`), output styles (`output-styles/`), core files (`CLAUDE.md`, `RULES.md` and the other core `.md` files), agents (`agents/`) and templates (`templates/`) | A copy is saved next to it as `<name>.bak.<UTC time>` (for example `analyze.md.bak.20261118T170151Z`) before the file is overwritten. See [Saved copies](#saved-copies-of-changed-files). Releases 6.1.0 and earlier overwrite core files, agents and templates with no copy; 6.4.0 saves them. |
-| Skill folders (`skills/`) and hook scripts (`hooks/`) | Overwritten with no copy. Each shipped skill folder is deleted and copied again, so any file you added inside one is lost. |
-| `settings.json` | Backed up as `settings.json.bak.<timestamp>` before the installer merges its entries, on every run. |
+| Skill folders (`skills/`) and hook scripts (`hooks/`) | Overwritten with no copy. Each shipped skill folder is replaced whole, so any file you added inside one is lost. One exception: a hook script that is a symbolic link stays a link, and the file it points to, when it differs, is saved next to the link as `<name>.bak.<UTC time>` before it is updated. |
+| `settings.json` | Backed up as `settings.json.bak.<timestamp>` before the installer merges its entries, on every run. When two backups fall in the same second, a number is added to the name (`-2`, `-3`). |
 
 Copy any file you changed or added inside a skill folder, and any hook script
 you changed, to a place outside `~/.claude/skills/` before you run either
@@ -455,7 +455,9 @@ example `Saved 27 changed command(s) before overwriting:` (and the same for
 - **New in 6.4.0.** The `v6.1.0` tag saves copies of commands, rules and
   output styles only; core files, agents and templates are saved from 6.4.0
   (issue 676).
-- **Not covered.** Skill folders and hook scripts get no copy (see Step 1).
+- **Not covered.** Skill folders and hook scripts get no copy (see Step 1),
+  except a hook script that is a symbolic link: the file it points to, when it
+  differs, is saved next to the link before it is updated.
   A plain `superclaude install` overwrites nothing; it names each kept file that
   differs from this version (`N kept command(s) differ from this version and
   were NOT updated`).

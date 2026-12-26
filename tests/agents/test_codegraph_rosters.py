@@ -85,6 +85,7 @@ def test_reuse_auditor_keeps_grep_floor_below_codegraph():
     )
 
 
-def test_auggie_reviewer_bars_codegraph_cli():
-    _, body = _split("auggie-reviewer")
-    assert "Do not run the `codegraph` CLI through Bash" in body
+def test_auggie_reviewer_has_no_shell_write_or_backup_search_tool():
+    tools, _ = _split("auggie-reviewer")
+    for gone in ("Bash", "Write", "Edit", "mcp__auggie__codebase-retrieval"):
+        assert gone not in tools, f"auggie-reviewer still lists {gone}"

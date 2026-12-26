@@ -1,0 +1,4 @@
+7ab9ab6c4c813646c99ff8e655b9e9ff977ab1b3
+reviewed=7b716a05920f7ad9ad4f6229a1d8f257ba217753 ref=r2-1
+F2.1 sev=blocking trigger=B2 ac=T7.AC1 at=P/pr-notes.md:16 anchor=W/tests/swarm/test_done_sentinel.py:306 chk=n,y,n,n family=false-statement fix=Start the sentence with "Except the last two rows, each of these" first=A1 origin=late: The notes say "Each of these pinned exit 0 for a run that did not succeed, or used a fake dispatch that returned no worker". This is false for the last two table rows. The failed-transport test asserted exit 1 (`W/tests/swarm/test_done_sentinel.py:306`). The two battle-resume tests accepted 0 or 1, and their fake dispatch returns a worker (`W/tests/swarm/test_battle_resume_20261120.py:174`). Each row's own reason is correct.
+applied tree=c7270895e30ebe8235bb94f5d806af82f31c3098

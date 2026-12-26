@@ -1,0 +1,91 @@
+$ git -c core.quotePath=false diff --cached --name-only
+.dev/eval-workspaces/exp-finding-followups/issues.py
+.dev/eval-workspaces/exp-finding-followups/test_issues.py
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/TASK-WF-subIssue1864Part-20261225-190900.md
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/artifacts/archive-undo.txt
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/artifacts/codegraph-grounding.md
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/return-contract.yaml
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/source.md
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/TASK-WF-subIssue1864Part-20261225-210849.md
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/archive-undo.txt
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/old-plan.md
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/plan.diff
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/prior-findings.md
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/revision-log.md
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/return-contract.yaml
+.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/source.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/TASK-WF-subIssue1864Part-20261225-211307.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/codegraph.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/old-plan.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/plan.diff
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/prior-findings.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T1/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T1/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T2/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T2/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T3/notes.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T3/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T3/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T4/q0-head
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/revision-log.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t1-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t1-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t2-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t2-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t3-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t3-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t4-green.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t4-red.log
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/progress.md
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/return-contract.yaml
+.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/source.md
+
+scope check:
+lines outside the two allowed places: 0
+under the experiment folder: .dev/eval-workspaces/exp-finding-followups/issues.py
+under the experiment folder: .dev/eval-workspaces/exp-finding-followups/test_issues.py
+lines that hold /local/: 0
+
+$ git diff --cached --numstat
+124	0	.dev/eval-workspaces/exp-finding-followups/issues.py
+219	0	.dev/eval-workspaces/exp-finding-followups/test_issues.py
+109	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/TASK-WF-subIssue1864Part-20261225-190900.md
+1	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/artifacts/archive-undo.txt
+34	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/artifacts/codegraph-grounding.md
+8	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/return-contract.yaml
+1	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-190900/source.md
+110	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/TASK-WF-subIssue1864Part-20261225-210849.md
+1	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/archive-undo.txt
+109	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/old-plan.md
+31	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/plan.diff
+168	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/prior-findings.md
+16	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/artifacts/revision-log.md
+7	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/return-contract.yaml
+7	0	.dev/tasks/archive/TASK-WF-subIssue1864Part-20261225-210849/source.md
+111	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/TASK-WF-subIssue1864Part-20261225-211307.md
+9	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/codegraph.md
+110	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/old-plan.md
+71	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/plan.diff
+59	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/prior-findings.md
+200	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T1/prompt-1-1.md
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T1/q0-head
+465	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T2/prompt-1-1.md
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T2/q0-head
+2	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T3/notes.md
+535	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T3/prompt-1-1.md
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T3/q0-head
+1	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/retries/T4/q0-head
+27	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/revision-log.md
+7	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t1-green.log
+18	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t1-red.log
+8	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t2-green.log
+43	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t2-red.log
+8	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t3-green.log
+53	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t3-red.log
+8	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t4-green.log
+31	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/artifacts/t4-red.log
+9	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/progress.md
+25	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/return-contract.yaml
+14	0	.dev/tasks/to-do/TASK-WF-subIssue1864Part-20261225-211307/source.md
+
+size record: issues.py 124 added + 0 removed, test_issues.py 219 added + 0 removed = 343 changed lines of code and tests (the plan aimed at no more than 260); this plan file has 111 lines; running total with part 1 as the plan words it: 1047 + 343 + 111 = 1501; running total by the coordinator decision of 2026-12-25 (count from 1156, which adds the 109 changed lines of the fix commit 1c3b231cd): 1156 + 343 + 111 = 1610. Both totals are under 2000: no blocker. Left for parts 3 to 8: 390 lines by the stricter count.

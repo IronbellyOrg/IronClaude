@@ -1,0 +1,25 @@
+$ git diff --stat c2267bb594eddd50d18357423ebd5f810c9a1694 -- src tests CHANGELOG.md
+ src/superclaude/cli/main.py | 3 ---
+ 1 file changed, 3 deletions(-)
+$ git diff c2267bb594eddd50d18357423ebd5f810c9a1694 -- src CHANGELOG.md
+diff --git a/src/superclaude/cli/main.py b/src/superclaude/cli/main.py
+index 3ae1b7f58..d38e2a2d4 100644
+--- a/src/superclaude/cli/main.py
++++ b/src/superclaude/cli/main.py
+@@ -9,9 +9,6 @@ from pathlib import Path
+ 
+ import click
+ 
+-# Add parent directory to path to import superclaude
+-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+-
+ from superclaude import __version__
+ 
+ 
+$ git diff -- src/superclaude/cli/install_skills.py tests/unit/test_cli_install.py tests/cli/test_install_failures.py (vs HEAD)
+end of that diff (nothing between the two lines means no change)
+$ grep -n "sys.path" src/superclaude/cli/main.py
+exit code of that grep: 1 (1 means it printed nothing)
+$ uv run ruff check src/superclaude/cli/main.py; uv run ruff format --check src/superclaude/cli/main.py
+All checks passed!
+1 file already formatted

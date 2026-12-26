@@ -1,0 +1,2 @@
+72dca74a3f1b83a268ab562fae7cfb7b12e40ff6
+A1 r1-1 F1.1 note tests/asks/test_decision_decide_commands.py:645 ac=scope n,n,n,n the test of another question and another depth makes its two setup builds in the same pinned second and moves the clock only before the build under test; the two setup folders differ by question and by depth, so their names cannot collide, and the instruction is met in substance.

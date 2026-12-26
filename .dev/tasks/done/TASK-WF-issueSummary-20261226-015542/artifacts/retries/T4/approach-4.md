@@ -1,0 +1,9 @@
+Implementer claims (attempt 4, not evidence):
+- Attempt 4 followed brief 4: it restored the text of attempt 3 from the saved diff, wrote an inventory of the messages on the lines cited by the entries that group several messages (artifacts/t4-messages.tsv), corrected eleven entries from it and added the entries P-126 to P-128 and twenty ledger rows.
+- It went beyond the brief in four places found by the inventory: the wording of P-116, the second pair of ways on in line 305 for P-118, the pointer from P-96 to P-18, and ledger rows for conflict-intent.md line 14 and merge-guard.md line 121.
+- Review r4-1 marked all nine earlier blockers resolved and all six criteria met, and found two new gaps in the pull request skill: the halt for a finding that needs a person's decision had no entry (F5.1), and the plan check of line 347 is the stop of entry P-62 but that entry did not name it (F5.2).
+- The one repair of this attempt fixed both (review r4-2 marks them resolved): new entry P-129, two sentences in entry P-62, the coverage row and four ledger rows.
+- Review r4-2 then found one more place of the same kind as F5.2: entry P-111 itself says that line 124 of the workflow skill's remediation.md "also covers the refused check of entry P-62", but entry P-62 does not name that file and the coverage row of the workflow skill lists only P-111 (F6.1).
+- The repair's probe searched for the command of the plan check by its full spelling and so missed remediation.md, which writes it in a short form.
+- A check run after r4-2 (every entry against the coverage row of each folder whose file the entry cites) finds no gap, so the remaining gaps of this kind are where one entry's text says a line holds the stop of another entry.
+- Believed met: T4.AC1 to T4.AC6 (reviews r4-1 and r4-2 mark all six met).

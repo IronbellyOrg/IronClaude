@@ -1,0 +1,57 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 121 items / 117 deselected / 4 selected
+
+tests/swarm/test_manifest.py::test_manifest_declares_every_dm016_field FAILED [ 25%]
+tests/swarm/test_manifest.py::test_manifest_round_trips_accepted_delimiters FAILED [ 50%]
+tests/swarm/test_manifest.py::test_manifest_without_accepted_delimiters_key_loads_none FAILED [ 75%]
+tests/swarm/test_resume_context.py::test_preflight_writes_the_job_delimiters_to_the_manifest FAILED [100%]
+
+=================================== FAILURES ===================================
+___________________ test_manifest_declares_every_dm016_field ___________________
+tests/swarm/test_manifest.py:125: in test_manifest_declares_every_dm016_field
+    assert declared == EXPECTED_TOP_LEVEL_FIELDS, (
+E   AssertionError: Manifest field set diverged from DM-016 row.
+E       declared: ('contract_version', 'job_id', 'resolved_lens_entry', 'preflight', 'caller_metadata', 'caller', 'target', 'lens_source', 'recommended_next_command_template', 'recommended_next_command_substitutions', 'retain_raw', 'output_filename_template', 'output_lens_name', 'accepted_workers', 'accepted_prompt', 'accepted_recipe_args')
+E       expected: ('contract_version', 'job_id', 'resolved_lens_entry', 'preflight', 'caller_metadata', 'caller', 'target', 'lens_source', 'recommended_next_command_template', 'recommended_next_command_substitutions', 'retain_raw', 'output_filename_template', 'output_lens_name', 'accepted_workers', 'accepted_prompt', 'accepted_recipe_args', 'accepted_delimiters')
+E   assert ('contract_ve...'caller', ...) == ('contract_ve...'caller', ...)
+E     
+E     Right contains one more item: 'accepted_delimiters'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E           'contract_version',
+E           'job_id',...
+E     
+E     ...Full output truncated, use '-vv' to show
+________________ test_manifest_round_trips_accepted_delimiters _________________
+tests/swarm/test_manifest.py:435: in test_manifest_round_trips_accepted_delimiters
+    manifest = Manifest(accepted_delimiters=Delimiters(open="[[T]]", close="[[END T]]"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: Manifest.__init__() got an unexpected keyword argument 'accepted_delimiters'
+___________ test_manifest_without_accepted_delimiters_key_loads_none ___________
+tests/swarm/test_manifest.py:448: in test_manifest_without_accepted_delimiters_key_loads_none
+    assert from_json(Manifest, json.dumps(payload)).accepted_delimiters is None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Manifest' object has no attribute 'accepted_delimiters'
+___________ test_preflight_writes_the_job_delimiters_to_the_manifest ___________
+tests/swarm/test_resume_context.py:206: in test_preflight_writes_the_job_delimiters_to_the_manifest
+    assert saved["accepted_delimiters"] == {"open": "[[T]]", "close": "[[END T]]"}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'accepted_delimiters'
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_manifest.py::test_manifest_declares_every_dm016_field
+FAILED tests/swarm/test_manifest.py::test_manifest_round_trips_accepted_delimiters
+FAILED tests/swarm/test_manifest.py::test_manifest_without_accepted_delimiters_key_loads_none
+FAILED tests/swarm/test_resume_context.py::test_preflight_writes_the_job_delimiters_to_the_manifest
+================= 4 failed, 117 deselected, 1 warning in 0.80s =================
