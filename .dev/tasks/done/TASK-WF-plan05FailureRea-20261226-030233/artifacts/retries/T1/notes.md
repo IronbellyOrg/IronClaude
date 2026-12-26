@@ -1,0 +1,2 @@
+1067eebaac8d07e774ff158a5805fcd7466539a2
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-plan05FailureRea-20261226-030233/artifacts/t0-baseline.log:3 ac=T1.AC1 chk=n,n,n,n The saved logs are excerpts (the baseline keeps the last lines of each command, t1-red.log keeps the error and summary lines); totals, failing test names and exit codes are all there. Reviewer fix text: save the whole command output in later evidence logs.

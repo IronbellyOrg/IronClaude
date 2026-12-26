@@ -1,0 +1,8 @@
+## dependents run, taken 2026-12-26T03:16:52Z, after the change
+$ uv run pytest tests/cli/eval/test_coverage_gate.py tests/cli/eval/test_doctor.py -q -p no:cacheprovider
+........................................................................ [ 94%]
+....                                                                     [100%]
+=============================== warnings summary ===============================
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+76 passed, 1 warning in 0.84s
+exit=0
