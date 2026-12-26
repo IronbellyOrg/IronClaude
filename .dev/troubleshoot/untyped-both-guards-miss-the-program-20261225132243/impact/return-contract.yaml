@@ -1,0 +1,31 @@
+schema_version: 1
+command: impact
+status: success
+caller: sc-troubleshoot-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853/.dev/troubleshoot/untyped-both-guards-miss-the-program-20261225132243/impact/return-contract.yaml
+input: {mode: symbols, symbols: [GUARD_VERSION_LINE], diff_base: null, changed_files: [], depth: 2, limit: 20, tests: false, test_depth: null}
+readiness:
+  access: mcp
+  index_state: fresh
+  checked_at: 2026-12-25T14:15:31Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1853
+  project_path: /home/coder/workspaces/worktrees/IronClaude/issue-1853
+  worktree_relation: own
+advisory: false
+degraded: []
+symbols:
+  - {name: GUARD_VERSION_LINE, file: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py, start_line: 1022, end_line: 1022, mapped_by: name, prod: {shown: 2, total: 2}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 2}, truncated: false}
+ambiguous: []
+unmapped_files: []
+dependents:
+  - {symbol: GUARD_VERSION_LINE, caller: check_enforcement, file: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py, def_line: 2093, call_site_line: null, resolution: def-line, partition: prod, hop: 2, source: impact}
+dependents_omitted: 0
+call_sites: {verified: 0, unresolved: 0, dropped: 1, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: []

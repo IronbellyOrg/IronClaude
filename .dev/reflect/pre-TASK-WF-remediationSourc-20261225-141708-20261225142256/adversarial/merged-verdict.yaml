@@ -1,0 +1,40 @@
+# Copied from adversarial/merged-review.md and adversarial/adversarial/return-contract.yaml. No value invented.
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "reviewer-1-card (Variant 1, sonnet:analyzer)"
+merged_output_path: adversarial/merged-review.md
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+findings:
+  - id: M1
+    severity: CRITICAL
+    blocking: true
+    grade: "Blocking (Decision)"
+    claim: "Task 1 requires swapped timing-list rows to exit 0 today, but each starts with 'git push origin x; ' and is already refused for a bound worker, so the fail-first acceptance line cannot be met."
+  - id: M2
+    severity: CRITICAL
+    blocking: true
+    grade: "Blocking (Decision)"
+    claim: "The new timing row is 80019 bytes, over the guard's 65536 cutoff, so the second-name word scan never runs and a slow branch still passes. Repair together with M1: every timing row for the second name stays under 65536 bytes in the name form it uses (bare status row 3000 repeats; path form at most 1637)."
+  - id: M3
+    severity: MAJOR
+    blocking: false
+    grade: Medium
+    claim: "Task 2 swaps existing worktree rows and adds one path example, but never requires every eligible blocked row in both bare and path forms."
+  - id: M4
+    severity: MAJOR
+    blocking: false
+    grade: Medium
+    claim: "Task 6 depends only on Task 4, but its acceptance runs the worktree guard tests, which pass only after Task 5."
+  - id: M5
+    severity: MAJOR
+    blocking: false
+    grade: Medium
+    claim: "Updating only rows 1696 and 2044 leaves stale lines in the technical reference (84, 1494, 1698, 2021, 2033)."
+  - id: N1
+    severity: MINOR
+    blocking: false
+    grade: Note
+    claim: "The send-or-ask check runs only at or under 8192 bytes and its own timing test is not re-run under the second name; follow-up candidate, not a plan defect."

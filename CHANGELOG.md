@@ -39,6 +39,12 @@ All notable changes to IronClaude are documented in this file.
 
 - `skill-creator@claude-plugins-official` is now on in the settings defaults, so the next `superclaude install` or `superclaude update` installs it. Set `"skill-creator@claude-plugins-official": false` under `enabledPlugins` in `~/.claude/settings.json` to keep it off; a `false` you already set is kept.
 
+### Fixed: both guards also see the program name `orca-ide` (issue 1853)
+
+- The launch-level guard (`launch-level-guard.sh`) is bumped from version 6 to version 7. It and the worktree gate (`require-orca-worktree-agent.sh`) now treat the command word `orca-ide`, bare or at the end of a path, like `orca`: a command either script refuses under `orca` is refused under `orca-ide` too.
+- Still not seen by either script: `orca-dev`, `orca.cmd` and a differently named link.
+- Rollout step: a host whose guard still carries version 6 fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
+
 ### Changed: the launch-level pre-push hook, changes for six open review findings of PR 1610 (issue 1622, refs only)
 
 - The pre-push hook (`launch-level-pre-push.sh`) is bumped from version 5 to version 6. This change refs issue 1622 and does not claim to fix it as a whole; the stated residuals below stay open.
@@ -455,7 +461,7 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 
 - A session launched by `/sc:issue --claim` can no longer run `gh issue create|edit|comment|close`, `gh label ...` or `gh project item-edit` at any level, Full Submit included (new class `ISSUE`, message `LL-ISSUE`). Only the coordinator writes to an issue, a label or a Project; a launched session reports through `.dev/issues/<N>/result.md`. The reads `gh issue view|list|status`, `gh project item-list` and `gh project field-list` stay allowed, and `gh pr comment` still passes at Full Submit.
 - A governed session also cannot run `issue-pipeline complete` (the verb, the module or `complete.py` by name; best effort, the grant row is the control) or touch `~/.config/superclaude` (any command whose text names that path is refused, reads included).
-- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143, then 6 for issue 1268, which added `staging` to the protected branches), and it reads 6 at tag `v6.4.0`. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
+- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143, then 6 for issue 1268, which added `staging` to the protected branches, then 7 for issue 1853, which made both guards see the program name `orca-ide`). It reads 6 at tag `v6.4.0` and 7 since issue 1853. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
 - Issue 1268 also protects the `staging` branch in the two launch-level hooks. The guard (stamp 6) classes `staging` as a protected branch next to `master`, `main` and `integration`, and the pre-push hook (`launch-level-pre-push-version: 4`, up from 3) refuses a push to `refs/heads/staging` from a governed session. `/sc:git` lists `staging` among its protected branches (`vcs preflight` refuses it as `protected-branch`). The branch roles are named once in `.github/branch-roles.conf` (development `integration`, staging `staging`, release `master`), the CI workflows `test.yml`, `boundary-guard.yml` and `contract3-generator-constraint-lint.yml` list `staging` beside `master` and `integration`, and `.github/rulesets/protect-staging.json` is the ruleset an admin applies when the `staging` branch is created.
 
 ## [6.1.0] - 2026-11-18

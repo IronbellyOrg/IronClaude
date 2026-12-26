@@ -142,7 +142,7 @@ function endword(o,   w, b, k, q) {
     if (iswrap(b)) { wrap[o] = b; return }
     need[o] = 0; cmd[o] = b
     for (k = qh; k < qt; k++) if (hqown[k] == o && hqwait[k]) { hqwait[k] = 0; hqsh[k] = isshell(b) }
-    if (b == "orca" || b ~ /^\$/) { isorca[o] = 1; nargs[o] = 0; a1[o] = ""; a2[o] = ""; hasagent[o] = 0; hashelp[o] = 0 }
+    if (b == "orca" || b ~ /^\$/ || (b == "orca-ide" && !isorca[o])) { isorca[o] = 1; nargs[o] = 0; a1[o] = ""; a2[o] = ""; hasagent[o] = 0; hashelp[o] = 0 }
 }
 function nexthdoc(   k) {
     while (qh < qt) {
