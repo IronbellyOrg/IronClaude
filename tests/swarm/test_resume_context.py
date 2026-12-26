@@ -1747,3 +1747,112 @@ def test_resume_on_the_proxy_allows_a_skipped_name_after_every_slot(
     )
     assert "cannot resume this practice record" not in result.output
     assert bound == ["real-a", "real-b"]
+
+
+# Issue 1765, part 04 -- resume makes the recipe check and the next-command
+# check before the earlier done.json is removed.
+_BAD_RECIPE = "no-such-recipe"
+_BAD_NEXT_COMMAND = "sc:reflect on {job_id"
+
+
+def _finished_practice_run(tmp_path: Path) -> Path:
+    """A finished practice run of three workers that left a done.json."""
+    spec = _settings_spec(tmp_path)
+    spec["runtime"]["on_completion"]["write_done_sentinel"] = True
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec))
+    output = tmp_path / "out"
+    result = CliRunner().invoke(run_cmd, [str(path), "--output", str(output)])
+    assert result.exit_code == 0, result.output
+    assert (output / "done.json").is_file()
+    return output
+
+
+def _edit_record(output: Path, change) -> None:
+    path = output / "manifest.json"
+    payload = json.loads(path.read_text())
+    change(payload)
+    path.write_text(json.dumps(payload, indent=3))
+
+
+def _files(output: Path) -> dict:
+    return {
+        str(p.relative_to(output)): p.read_bytes()
+        for p in sorted(output.rglob("*"))
+        if p.is_file()
+    }
+
+
+def _resume_job(output: Path, *flags: str):
+    result = CliRunner().invoke(
+        run_cmd, ["--resume", "saved-settings", "--output", str(output), *flags]
+    )
+    return result
+
+
+@pytest.mark.parametrize("force_relens", [False, True])
+@pytest.mark.parametrize(
+    ("fault", "rule"),
+    [
+        ("recipe", "normalization.recipe"),
+        ("next-command", "recommended_next_command_template"),
+    ],
+)
+def test_resume_with_a_bad_recipe_or_next_command_is_refused_and_keeps_every_file(
+    tmp_path, monkeypatch, fault, rule, force_relens
+):
+    from dataclasses import replace
+
+    from superclaude.cli.swarm.lenses import LENSES
+
+    output = _finished_practice_run(tmp_path)
+    if force_relens:
+        # With --force-relens both values come from the live lens.
+        bad = (
+            {"recipe_name": _BAD_RECIPE}
+            if fault == "recipe"
+            else {"recommended_next_command_template": _BAD_NEXT_COMMAND}
+        )
+        live = replace(LENSES["bare-review"], **bad)
+        monkeypatch.setattr(preflight_mod, "resolve_lens", lambda _name: live)
+    elif fault == "recipe":
+        _edit_record(output, lambda p: p.update(accepted_recipe=_BAD_RECIPE))
+    else:
+        _edit_record(
+            output,
+            lambda p: p.update(recommended_next_command_template=_BAD_NEXT_COMMAND),
+        )
+    _remove_slot_one(output)
+    before = _files(output)
+    assert "done.json" in before
+    result = _resume_job(output, *(["--force-relens"] if force_relens else []))
+    assert result.exit_code == 1, result.output
+    assert isinstance(result.exception, SystemExit)
+    assert rule in result.output
+    assert _files(output) == before
+
+
+def test_resume_of_a_record_with_no_recipe_at_all_is_not_refused(tmp_path):
+    """Passes before and after the change: an older record resumes as it did."""
+    output = _finished_practice_run(tmp_path)
+    _drop_saved_settings(output)
+    _edit_record(output, lambda p: p["resolved_lens_entry"].update(recipe_name=""))
+    assert (
+        preflight_mod.resume_mode(output / "manifest.json").normalization.recipe == ""
+    )
+    _remove_slot_one(output)
+    result = _resume_job(output)
+    assert result.exit_code == 0, result.output
+    assert "normalization.recipe" not in result.output
+    assert "redispatched=1" in result.output
+
+
+def test_resume_with_nothing_to_send_is_not_refused_for_its_recipe(tmp_path):
+    """Passes before and after the change: such a resume does not use the recipe."""
+    output = _finished_practice_run(tmp_path)
+    _edit_record(output, lambda p: p.update(accepted_recipe=_BAD_RECIPE))
+    result = _resume_job(output)
+    assert result.exit_code == 0, result.output
+    assert "normalization.recipe" not in result.output
+    assert "redispatched=0" in result.output
+    assert (output / "return-contract.yaml").is_file()

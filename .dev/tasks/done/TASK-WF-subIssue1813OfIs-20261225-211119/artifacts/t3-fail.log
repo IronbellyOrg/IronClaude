@@ -1,0 +1,92 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm/test_preflight.py tests/swarm/test_swarm_run_inputs.py -k filename_template or public_surface or template_leaving_the_folder
+FFFFFFFF......FFFFFF                                                     [100%]
+=================================== FAILURES ===================================
+_____________________________ test_public_surface ______________________________
+tests/swarm/test_preflight.py:251: in test_public_surface
+    assert set(preflight.__all__) == expected
+E   AssertionError: assert {'CANONICAL_F..._REASON', ...} == {'CANONICAL_F..._REASON', ...}
+E     
+E     Extra items in the right set:
+E     'RULE_FILENAME_TEMPLATE'
+E     Use -v to get more diff
+________ test_bad_filename_template_is_refused[{lens}-{model_slug}.md] _________
+tests/swarm/test_preflight.py:520: in test_bad_filename_template_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+____ test_bad_filename_template_is_refused[{lens}-{index:02d}-{job_id}.md] _____
+tests/swarm/test_preflight.py:520: in test_bad_filename_template_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_ test_bad_filename_template_is_refused[../{lens}-{index:02d}-{model_slug}.md] _
+tests/swarm/test_preflight.py:520: in test_bad_filename_template_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+__ test_bad_filename_template_is_refused[{lens}-{index!s:.0}-{model_slug}.md] __
+tests/swarm/test_preflight.py:520: in test_bad_filename_template_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_ test_bad_filename_template_is_refused[{lens}-{index:02d}/../{model_slug}.md] _
+tests/swarm/test_preflight.py:520: in test_bad_filename_template_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+__ test_bad_filename_template_is_refused[{lens}-{model_slug}-{index:02d}.md] ___
+tests/swarm/test_preflight.py:520: in test_bad_filename_template_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_ test_bad_filename_template_is_refused[./{lens}-{model_slug}-{index:02d}.md] __
+tests/swarm/test_preflight.py:520: in test_bad_filename_template_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+________ test_filename_template_is_checked_for_the_lowered_worker_count ________
+tests/swarm/test_preflight.py:557: in test_filename_template_is_checked_for_the_lowered_worker_count
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+------------------------------ Captured log call -------------------------------
+WARNING  superclaude.cli.swarm.preflight:preflight.py:2005 INV-005 / OQ-007 V1 warn-with-defaults: workers.count=11 exceeds configured pool size=3; clamping workers.count to 3 for job_id=job-preflight-001.
+_______ test_filename_template_clash_is_found_behind_extra_path_parts[] ________
+tests/swarm/test_preflight.py:570: in test_filename_template_clash_is_found_behind_extra_path_parts
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+______ test_filename_template_clash_is_found_behind_extra_path_parts[./] _______
+tests/swarm/test_preflight.py:570: in test_filename_template_clash_is_found_behind_extra_path_parts
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_____ test_filename_template_clash_is_found_behind_extra_path_parts[x/../] _____
+tests/swarm/test_preflight.py:570: in test_filename_template_clash_is_found_behind_extra_path_parts
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+__ test_filename_template_clash_is_found_behind_extra_path_parts[{index}/../] __
+tests/swarm/test_preflight.py:570: in test_filename_template_clash_is_found_behind_extra_path_parts
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+_____ test_template_leaving_the_folder_with_an_empty_lens_name_is_refused ______
+tests/swarm/test_swarm_run_inputs.py:711: in test_template_leaving_the_folder_with_an_empty_lens_name_is_refused
+    assert result.exit_code == EXIT_INVALID, result.output
+E   AssertionError: swarm run: dispatched job (mode=spec-file, workers=3, results=0)
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_preflight.py::test_public_surface - AssertionError: a...
+FAILED tests/swarm/test_preflight.py::test_bad_filename_template_is_refused[{lens}-{model_slug}.md]
+FAILED tests/swarm/test_preflight.py::test_bad_filename_template_is_refused[{lens}-{index:02d}-{job_id}.md]
+FAILED tests/swarm/test_preflight.py::test_bad_filename_template_is_refused[../{lens}-{index:02d}-{model_slug}.md]
+FAILED tests/swarm/test_preflight.py::test_bad_filename_template_is_refused[{lens}-{index!s:.0}-{model_slug}.md]
+FAILED tests/swarm/test_preflight.py::test_bad_filename_template_is_refused[{lens}-{index:02d}/../{model_slug}.md]
+FAILED tests/swarm/test_preflight.py::test_bad_filename_template_is_refused[{lens}-{model_slug}-{index:02d}.md]
+FAILED tests/swarm/test_preflight.py::test_bad_filename_template_is_refused[./{lens}-{model_slug}-{index:02d}.md]
+FAILED tests/swarm/test_preflight.py::test_filename_template_is_checked_for_the_lowered_worker_count
+FAILED tests/swarm/test_preflight.py::test_filename_template_clash_is_found_behind_extra_path_parts[]
+FAILED tests/swarm/test_preflight.py::test_filename_template_clash_is_found_behind_extra_path_parts[./]
+FAILED tests/swarm/test_preflight.py::test_filename_template_clash_is_found_behind_extra_path_parts[x/../]
+FAILED tests/swarm/test_preflight.py::test_filename_template_clash_is_found_behind_extra_path_parts[{index}/../]
+FAILED tests/swarm/test_swarm_run_inputs.py::test_template_leaving_the_folder_with_an_empty_lens_name_is_refused
+14 failed, 6 passed, 60 deselected, 1 warning in 6.09s
+rc=1
+note: this run was made with only the helper move in place (no check yet). The 6 tests that pass are the accepted-template cases of test_good_filename_template_is_accepted (3 templates x 2 lens names); they pass today, as the task says, and are their own test. The 14 failures are the new tests: no rule output.filename_template exists yet.

@@ -1,0 +1,437 @@
+diff --git a/src/superclaude/cli/swarm/commands.py b/src/superclaude/cli/swarm/commands.py
+index 0f299c61b..0f42da40a 100644
+--- a/src/superclaude/cli/swarm/commands.py
++++ b/src/superclaude/cli/swarm/commands.py
+@@ -877,6 +877,76 @@ def _finish_run(
+         )
+ 
+ 
++def _finish_failed_start(
++    *,
++    workers_requested: int,
++    mode: Any,
++    status_policy: Any,
++    output_dir: Path,
++    job_id: str,
++    lens: str,
++    lens_source: str,
++    caller: Any,
++    target: Any,
++    caller_metadata: Any,
++    on_completion: Any,
++    run_files: list[Path],
++    extra: Optional[Mapping[str, Any]] = None,
++) -> None:
++    """End a run that was accepted but can call no model (issue 1765, part 04).
++
++    Writes a ``failed`` result with one ``proxy_error`` record (0 attempts)
++    per requested worker, then the ``terminal`` state and ``done.json``
++    through :func:`_finish_run`. ``run_files`` are the files of THIS run the
++    result may name (job record, state file, logs); without the list the
++    result builder would name whatever an older job left in the folder.
++    ``extra`` adds top-level keys to the result file before the run is finished.
++    """
++    from superclaude.cli.swarm.models import Artifacts, WorkerResult
++    from superclaude.cli.swarm.reduce import _atomic_write_bytes, reduce_wave3
++
++    fields = {
++        "manifest.json": "manifest_path",
++        SWARM_STATE_FILENAME: "state_path",
++        "execution-log.jsonl": "event_log_jsonl",
++        "execution-log.md": "event_log_md",
++    }
++    contract = reduce_wave3(
++        [
++            WorkerResult(index=index, status="proxy_error", attempts=0)
++            for index in range(workers_requested)
++        ],
++        mode=mode,
++        output_dir=output_dir,
++        workers_requested=workers_requested,
++        status_policy=status_policy,
++        job_id=job_id,
++        lens=lens,
++        lens_source=lens_source,
++        caller=caller,
++        target=target,
++        caller_metadata=caller_metadata,
++        artifacts=Artifacts(
++            **{fields[path.name]: str(path.resolve()) for path in run_files}
++        ),
++        recommended_next_command_template="",
++        resume=False,
++    )
++    if extra:
++        import yaml
++
++        result_file = output_dir / RESULT_CONTRACT_FILENAME
++        payload = yaml.safe_load(result_file.read_text(encoding="utf-8"))
++        payload.update(extra)
++        _atomic_write_bytes(
++            result_file,
++            yaml.safe_dump(payload, sort_keys=False, allow_unicode=True).encode(
++                "utf-8"
++            ),
++        )
++    _finish_run(contract, output_dir, job_id, on_completion)
++
++
+ def _build_spec_from_lens(lens_name: str) -> dict[str, Any]:
+     """Expand a ``--lens NAME`` shortcut into a full JobSpec dict (FR-020).
+ 
+@@ -2043,8 +2113,13 @@ def run_cmd(
+     # ``StubTransport`` for ``stub`` and, for ``openai_compat``, transports
+     # bound to the proxy variables the job names and to the job's real model
+     # names (the ``T2Model0N`` env slots when the job names none).
++    from superclaude.cli.swarm.models import from_dict as _from_dict
+     from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
+ 
++    # Built before the transport: a start that cannot build its transport
++    # still needs the job's merge mode, status rule and completion switch.
++    inline_job = _from_dict(JobSpec, spec_dict)
++
+     resolved_transport_kind = preflight_result.manifest.preflight.transport_kind
+     workers_section = (
+         spec_dict.get("workers", {}) if isinstance(spec_dict, dict) else {}
+@@ -2086,6 +2161,28 @@ def run_cmd(
+             f"transport -- {shown}",
+             err=True,
+         )
++        # Issue 1765, part 04 -- the run was accepted, so it gets an ending:
++        # a failed result, the final state and (when the job allows it) the
++        # completion file. No worker file is written and nothing is sent.
++        if state_output_dir is not None:
++            manifest = preflight_result.manifest
++            _finish_failed_start(
++                workers_requested=manifest.preflight.workers_requested,
++                mode=inline_job.amalgamation_mode,
++                status_policy=inline_job.status_policy,
++                output_dir=state_output_dir,
++                job_id=manifest.job_id,
++                lens=manifest.resolved_lens_entry.name,
++                lens_source=manifest.lens_source or "",
++                caller=manifest.caller,
++                target=manifest.target,
++                caller_metadata=preflight_result.caller_metadata,
++                on_completion=inline_job.runtime.on_completion,
++                run_files=[
++                    Path(preflight_result.manifest_path),
++                    state_output_dir / SWARM_STATE_FILENAME,
++                ],
++            )
+         raise click.exceptions.Exit(EXIT_INVALID)
+ 
+     # F-P3-3 -- transition to ``dispatching`` before Wave 1 fans out, so a
+@@ -2104,9 +2201,6 @@ def run_cmd(
+     # worker_spec=None). For --transport stub the prompt is ignored (canned
+     # bodies); for openai_compat it carries the lens system fragment + the
+     # truncated target between the <<<TARGET>>> delimiters.
+-    from superclaude.cli.swarm.models import from_dict as _from_dict
+-
+-    inline_job = _from_dict(JobSpec, spec_dict)
+     assembled_prompt = _assemble_inline_prompt(
+         inline_job, _read_truncated_target(inline_job)
+     )
+diff --git a/tests/swarm/test_commands_run.py b/tests/swarm/test_commands_run.py
+index 410ef8db4..09cf7c516 100644
+--- a/tests/swarm/test_commands_run.py
++++ b/tests/swarm/test_commands_run.py
+@@ -1068,4 +1068,11 @@ def test_completion_not_fabricated_without_terminal_reduction(
+     ), result.output
+     if branch == "no-recipe":
+         assert "normalization.recipe" in result.output
+-    assert not (out / "done.json").exists()
++    if branch == "transport":
++        # Issue 1765, part 04: an accepted run that cannot build its
++        # transport ends with a failed result and says so in done.json.
++        marker = json.loads((out / "done.json").read_text())
++        assert marker["terminal_status"] == "failed"
++        assert Path(marker["contract_path"]).is_file()
++    else:
++        assert not (out / "done.json").exists()
+diff --git a/tests/swarm/test_done_sentinel.py b/tests/swarm/test_done_sentinel.py
+index 7ee1caab6..3e5127f2f 100644
+--- a/tests/swarm/test_done_sentinel.py
++++ b/tests/swarm/test_done_sentinel.py
+@@ -222,3 +222,180 @@ def test_emit_done_sentinel_payload_mirrors_dataclass(tmp_path: Path) -> None:
+         )
+     )
+     assert on_disk == expected
++
++
++# ---------------------------------------------------------------------------
++# Issue 1765, part 04 -- a new run whose transport cannot be built ends with
++# a failed result, the final state and the completion file.
++# ---------------------------------------------------------------------------
++
++_PROXY_NAMES = ("T2ProxyUrl", "T2ProxyKey")
++
++
++def _start_job(tmp_path: Path, monkeypatch, *, kind: str = "stub", done: bool = True):
++    """A practice job file and its (not yet created) output folder."""
++    from superclaude.cli.swarm.commands import _build_spec_from_lens
++
++    home = tmp_path / "home"
++    home.mkdir(exist_ok=True)
++    monkeypatch.setenv("HOME", str(home))
++    spec = _build_spec_from_lens("bare-review")
++    spec["job_id"] = "failed-start"
++    target = tmp_path / "target.txt"
++    target.write_text("Review this practice target for a failed start.\n" * 10)
++    spec["target"]["path"] = str(target)
++    out = tmp_path / "out"
++    spec["output"]["dir"] = str(out)
++    spec["transport"]["kind"] = kind
++    if kind == "openai_compat":
++        # Real names, so the first checks do not need the proxy variables.
++        spec["workers"]["models"] = [
++            f"practice-model-{index}" for index in range(spec["workers"]["count"])
++        ]
++    spec["runtime"]["on_completion"]["write_done_sentinel"] = done
++    return spec, out
++
++
++def _start(tmp_path: Path, spec):
++    from click.testing import CliRunner
++
++    from superclaude.cli.swarm import swarm_group
++
++    path = tmp_path / "job.json"
++    path.write_text(json.dumps(spec))
++    result = CliRunner().invoke(swarm_group, ["run", str(path)])
++    if result.exception and not isinstance(result.exception, SystemExit):
++        raise result.exception
++    return result
++
++
++def _no_dispatch(monkeypatch) -> list:
++    called: list = []
++
++    def forbidden(*args, **kwargs):
++        called.append(True)
++        return []
++
++    monkeypatch.setattr("superclaude.cli.swarm.dispatch.dispatch_wave1", forbidden)
++    return called
++
++
++def _result_file(out: Path) -> dict:
++    import yaml
++
++    return yaml.safe_load((out / "return-contract.yaml").read_text())
++
++
++@pytest.mark.parametrize("done", [True, False])
++def test_failed_transport_build_ends_with_a_failed_result(
++    tmp_path: Path, monkeypatch, done: bool
++) -> None:
++    import superclaude.cli.swarm.commands as commands
++    from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
++
++    spec, out = _start_job(tmp_path, monkeypatch, done=done)
++    count = spec["workers"]["count"]
++
++    def fail(*args, **kwargs):
++        raise TransportEnvError(("T2ProxyUrl",))
++
++    monkeypatch.setattr(commands, "_resolve_run_transport_factory", fail)
++    called = _no_dispatch(monkeypatch)
++    result = _start(tmp_path, spec)
++
++    assert result.exit_code == 1, result.output
++    assert "cannot construct" in result.output
++    assert called == []
++    contract = _result_file(out)
++    assert contract["status"] == "failed"
++    assert contract["workers_requested"] == count
++    assert contract["workers_failed"] == count
++    assert contract["workers_succeeded"] == 0
++    records = contract["output_files"]
++    assert [record["index"] for record in records] == list(range(count))
++    assert {record["status"] for record in records} == {"proxy_error"}
++    assert {record["attempts"] for record in records} == {0}
++    assert contract["recommended_next_command"] == ""
++    assert json.loads((out / ".swarm-state.json").read_text())["state"] == "terminal"
++    assert (out / DONE_SENTINEL_FILENAME).exists() is done
++    if done:
++        marker = json.loads((out / DONE_SENTINEL_FILENAME).read_text())
++        assert marker["terminal_status"] == "failed"
++        assert Path(marker["contract_path"]) == (out / "return-contract.yaml").resolve()
++
++
++def test_missing_proxy_settings_end_a_first_run_with_a_failed_result(
++    tmp_path: Path, monkeypatch
++) -> None:
++    """The real builder refuses; the run still leaves its three files."""
++    from click.testing import CliRunner
++
++    from superclaude.cli.swarm import swarm_group
++
++    spec, out = _start_job(tmp_path, monkeypatch, kind="openai_compat")
++    for name in _PROXY_NAMES:
++        monkeypatch.delenv(name, raising=False)
++    called = _no_dispatch(monkeypatch)
++    result = _start(tmp_path, spec)
++
++    assert result.exit_code == 1, result.output
++    assert "cannot construct" in result.output
++    assert called == []
++    assert _result_file(out)["status"] == "failed"
++    marker = json.loads((out / DONE_SENTINEL_FILENAME).read_text())
++    assert marker["terminal_status"] == "failed"
++    assert Path(marker["contract_path"]).is_file()
++    status = CliRunner().invoke(swarm_group, ["status", "--output", str(out)])
++    assert "phase=terminal" in status.output, status.output
++    assert "terminal_status=failed" in status.output, status.output
++
++
++def test_failed_start_in_a_reused_folder_names_no_older_log_file(
++    tmp_path: Path, monkeypatch
++) -> None:
++    spec, out = _start_job(tmp_path, monkeypatch, kind="openai_compat")
++    for name in _PROXY_NAMES:
++        monkeypatch.delenv(name, raising=False)
++    out.mkdir()
++    for name in ("execution-log.jsonl", "execution-log.md"):
++        (out / name).write_text("older-job-marker\n")
++    called = _no_dispatch(monkeypatch)
++    result = _start(tmp_path, spec)
++
++    assert result.exit_code == 1, result.output
++    assert called == []
++    contract = _result_file(out)
++    assert contract["status"] == "failed"
++    assert "execution-log" not in (out / "return-contract.yaml").read_text()
++    assert contract["artifacts"]["manifest_path"] == str(
++        (out / "manifest.json").resolve()
++    )
++    assert contract["artifacts"]["state_path"] == str(
++        (out / ".swarm-state.json").resolve()
++    )
++
++
++def test_failed_start_for_too_few_models_writes_no_key_and_no_address(
++    tmp_path: Path, monkeypatch
++) -> None:
++    """The real builder: the job names no real model and the environment
++    offers one model for several workers."""
++    spec, out = _start_job(tmp_path, monkeypatch)
++    spec["transport"]["kind"] = "openai_compat"
++    monkeypatch.setenv("T2ProxyUrl", "http://marker-address.example.test/v1")
++    monkeypatch.setenv("T2ProxyKey", "marker-key-value")
++    monkeypatch.setenv("T2Model01", "only-one-model")
++    for index in range(2, 10):
++        monkeypatch.delenv(f"T2Model0{index}", raising=False)
++    called = _no_dispatch(monkeypatch)
++    result = _start(tmp_path, spec)
++
++    assert result.exit_code == 1, result.output
++    assert "cannot construct" in result.output
++    assert "model pool has 1 model(s)" in result.output
++    assert called == []
++    assert _result_file(out)["status"] == "failed"
++    for name in ("return-contract.yaml", ".swarm-state.json", DONE_SENTINEL_FILENAME):
++        text = (out / name).read_text()
++        assert "marker-address" not in text, name
++        assert "marker-key-value" not in text, name
+diff --git a/tests/swarm/test_e2e_user_guide.py b/tests/swarm/test_e2e_user_guide.py
+index 3d848c5d4..1990684e4 100644
+--- a/tests/swarm/test_e2e_user_guide.py
++++ b/tests/swarm/test_e2e_user_guide.py
+@@ -670,7 +670,7 @@ def test_openai_compat_missing_env_fails_at_transport_construction(
+ ):
+     """User Guide §6c: openai_compat with the T2 env contract unset fails with a
+     'cannot construct transport' diagnostic naming the missing vars, exit 1.
+-    manifest + state are written; no return-contract.yaml (run never reaches Wave 1)."""
++    manifest + state are written; the result file says failed (nothing is sent)."""
+     for key in _T2_ENV_KEYS:
+         monkeypatch.delenv(key, raising=False)
+ 
+@@ -690,8 +690,8 @@ def test_openai_compat_missing_env_fails_at_transport_construction(
+     assert result.exit_code == EXIT_INVALID, result.output
+     assert "cannot construct 'openai_compat' transport" in result.output
+     assert "missing:" in result.output
+-    # forensic artifacts written, but no contract (fails before dispatch)
+-    assert not (out / RESULT_CONTRACT_FILENAME).exists()
++    # Issue 1765, part 04: the run ends with a failed result (nothing was sent).
++    assert "status: failed" in (out / RESULT_CONTRACT_FILENAME).read_text()
+ 
+ 
+ # ---------------------------------------------------------------------------
+diff --git a/tests/swarm/test_resume_crash_recovery.py b/tests/swarm/test_resume_crash_recovery.py
+index 346640a30..b3fb945cd 100644
+--- a/tests/swarm/test_resume_crash_recovery.py
++++ b/tests/swarm/test_resume_crash_recovery.py
+@@ -1318,3 +1318,56 @@ def test_resume_overlap_preservation_at_each_boundary(
+     assert result.exit_code == EXIT_OK, result.output
+     assert observed == [mode == "fresh"]
+     assert not commands._ACTIVE_OUTPUTS
++
++
++def test_resume_without_proxy_settings_is_refused_and_keeps_every_file(
++    tmp_path, monkeypatch
++):
++    """Issue 1765, part 04: the real builder on the resume path.
++
++    A resume that cannot build its transport stays a refusal that writes
++    nothing; only a new run ends with a failed result.
++    """
++    import superclaude.cli.swarm.commands as commands
++    from superclaude.cli.swarm.transports.openai_compat import OpenAICompatTransport
++
++    home = tmp_path / "home"
++    home.mkdir()
++    monkeypatch.setenv("HOME", str(home))
++    monkeypatch.setenv("T2ProxyUrl", "http://proxy.example.test/v1")
++    monkeypatch.setenv("T2ProxyKey", "test-key")
++    spec = commands._build_spec_from_lens("bare-review")
++    spec["job_id"] = "proxy-record"
++    target = tmp_path / "target.md"
++    target.write_text("A local simulated review target. " * 12)
++    spec["target"]["path"] = str(target)
++    out = tmp_path / "out"
++    spec["output"]["dir"] = str(out)
++    spec["transport"]["kind"] = "openai_compat"
++    spec["workers"]["models"] = [
++        f"practice-model-{index}" for index in range(spec["workers"]["count"])
++    ]
++    job_file = tmp_path / "job.json"
++    job_file.write_text(json.dumps(spec))
++
++    def send(self, prompt, timeout):
++        worker = WorkerResult(model_id=self.model, status="success", attempts=1)
++        worker.body = "## Verdict\nPractice review, no request was made.\n"
++        return worker
++
++    monkeypatch.setattr(OpenAICompatTransport, "send", send)
++    fresh = CliRunner().invoke(run_cmd, [str(job_file)])
++    assert fresh.exit_code == EXIT_OK, fresh.output
++    assert (out / "done.json").is_file()
++
++    _retry_one(out)
++    for name in ("T2ProxyUrl", "T2ProxyKey"):
++        monkeypatch.delenv(name)
++    before = _artifact_bytes(out)
++    result = CliRunner().invoke(
++        run_cmd, ["--resume", "proxy-record", "--output", str(out)]
++    )
++    assert result.exit_code == 1, result.output
++    assert "cannot construct" in result.output
++    assert _artifact_bytes(out) == before
++    assert not commands._ACTIVE_OUTPUTS
+diff --git a/tests/swarm/test_tmux_detached.py b/tests/swarm/test_tmux_detached.py
+index c7dd3fbd8..af28a4cec 100644
+--- a/tests/swarm/test_tmux_detached.py
++++ b/tests/swarm/test_tmux_detached.py
+@@ -827,7 +827,10 @@ def test_detached_missing_server_settings_are_seen_only_by_the_child(
+     )
+     assert child.returncode == 1, child.stdout + child.stderr
+     assert "T2 proxy env contract incomplete" in child.stdout + child.stderr
+-    assert not (Path(spec["output"]["dir"]) / "done.json").exists()
++    # Issue 1765, part 04: the child ends with a failed result, not with nothing.
++    marker = json.loads((Path(spec["output"]["dir"]) / "done.json").read_text())
++    assert marker["terminal_status"] == "failed"
++    assert Path(marker["contract_path"]).is_file()
+ 
+ 
+ @requires_tmux

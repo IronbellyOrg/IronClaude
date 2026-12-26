@@ -700,6 +700,28 @@ def test_detached_parent_refuses_a_job_the_schema_refuses(tmp_path, monkeypatch)
     _refused_before_launch(tmp_path, monkeypatch, change)
 
 
+@pytest.mark.parametrize(
+    ("key", "value", "rule"),
+    [
+        ("recipe", "no-such-recipe", "normalization.recipe"),
+        (
+            "recommended_next_command_template",
+            "sc:reflect on {job_id",
+            "recommended_next_command_template",
+        ),
+    ],
+)
+def test_detached_parent_refuses_a_bad_recipe_or_next_command_template(
+    tmp_path, monkeypatch, key, value, rule
+):
+    # Issue 1765, part 04: refused by the parent, before anything is staged.
+    def change(spec):
+        (spec["normalization"] if key == "recipe" else spec)[key] = value
+
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+    assert rule in parent.output
+
+
 def test_detached_parent_refuses_an_empty_model_list(tmp_path, monkeypatch):
     def change(spec):
         spec["transport"]["kind"] = "openai_compat"
@@ -805,7 +827,10 @@ def test_detached_missing_server_settings_are_seen_only_by_the_child(
     )
     assert child.returncode == 1, child.stdout + child.stderr
     assert "T2 proxy env contract incomplete" in child.stdout + child.stderr
-    assert not (Path(spec["output"]["dir"]) / "done.json").exists()
+    # Issue 1765, part 04: the child ends with a failed result, not with nothing.
+    marker = json.loads((Path(spec["output"]["dir"]) / "done.json").read_text())
+    assert marker["terminal_status"] == "failed"
+    assert Path(marker["contract_path"]).is_file()
 
 
 @requires_tmux

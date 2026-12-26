@@ -73,7 +73,7 @@ def _custom_lens_entry() -> LensEntry:
         ),
         user_template="Custom: {{target}}",
         output_template_path="/abs/path/to/template.j2",
-        recipe_name="custom-v1",
+        recipe_name="passthrough",
         default_workers=3,
         default_target_line_cap=4000,
         suspect=False,
@@ -368,7 +368,7 @@ def _custom_spec(
             },
         },
         "normalization": {
-            "recipe": "custom-v1",
+            "recipe": "passthrough",
             "template_path": "/abs/path/to/template.j2",
             "schema_version": "1.0",
             "recipe_args": {},

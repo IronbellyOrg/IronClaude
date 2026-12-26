@@ -183,9 +183,9 @@ uv run superclaude swarm run /tmp/job.json --output /tmp/job-out --transport stu
 swarm run: dispatched job (mode=spec-file, workers=2, results=2)
 ```
 
-Note `mode=spec-file` and `workers=2` (your override). **Always pass `--output` on the
-command line** — observability artifacts key off the `--output` flag, not the spec's
-`output.dir`. A spec-file run without `--output` dispatches but writes nothing to disk.
+Note `mode=spec-file` and `workers=2` (your override). The run files go to the folder
+named by `--output` or, when the flag is left out, by the spec's `output.dir`. A run with
+neither is refused with exit 2 before any model is called.
 
 ---
 
@@ -534,7 +534,7 @@ only** — no scoring, deduping, or reordering (AC-011).
 | `validate` passes but `run` fails preflight | `validate` is schema-only; IMM-4 / INV-005 / INV-007 and `injection_guard.template_close_marker` are preflight rules. | Run `swarm run` to exercise preflight; don't treat `validate` as a full gate. |
 | `injection_guard.template_close_marker` (exit 1) | The prompt template has `{target_content}` but no close marker after it (checked while the guard is on). | End the target block with `<<<END TARGET>>>` or the close marker the job declares in `target.delimiters.close`. |
 | Unknown lens (exit 2) | Typo, or `--lens custom` to `scaffold` (no defaults to expand). | Use a registry name (`validate-lenses` lists them); for custom prompts, write a spec file with `"lens": "custom"` and a `custom_prompt_dir` field (§9). |
-| `run` exits 0 but no files on disk | Spec-file mode without the `--output` **flag**. | Always pass `--output <dir>`; the flag (not `spec.output.dir`) wires artifacts. |
+| `swarm run: no output folder; pass --output <dir> or set output.dir in the job file` (exit 2) | Neither the `--output` flag nor the spec's `output.dir` names a folder. | Pass `--output <dir>` or set `output.dir` in the spec; either one receives the run files. |
 | `cannot construct 'openai_compat' transport … incomplete; missing: …` (exit 1) | `openai_compat` with `T2ProxyUrl` / `T2ProxyKey` / `T2Model0*` slots unset. | Export the [env contract](#6a-set-the-env-contract); the `missing:` list names exactly what's absent. |
 | `--detached` exits 2 | tmux not installed / nested in tmux. | Install tmux, or run inline (no `--detached`). |
 | No `done.json` after a run | Completion policy disabled, no durable output, or execution failed before reduction and terminal-state persistence completed. | Check effective `runtime.on_completion.write_done_sentinel`, the output directory, `.swarm-state.json` and `return-contract.yaml`; an enabled completed reduction should publish a marker. See [README](README.md#what-a-run-emits). |

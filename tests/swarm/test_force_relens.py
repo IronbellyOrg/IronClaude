@@ -85,7 +85,7 @@ MUTATED_FRAGMENT: str = (
     "MUTATED lens prompt fragment. " + CANONICAL_INJECTION_GUARD_SENTENCE
 )
 MUTATED_USER_TEMPLATE: str = "MUTATED user template: {{target}}"
-MUTATED_RECIPE: str = "verdict-only-v1"
+MUTATED_RECIPE: str = "verdict_only_v1"
 MUTATED_NEXT_CMD: str = "sc:troubleshoot {job_id}"
 
 

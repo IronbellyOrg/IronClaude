@@ -68,8 +68,8 @@ uv run superclaude swarm run --lens bare-review --target src/foo.py --output out
 > set in a spec file (validated only for `--lens custom`). See the
 > [run reference](./command-reference.md#swarm-run).
 
-- `--output DIR` wires all observability artifacts — **without it, a spec-file
-  run dispatches but writes nothing**. It is required with `--lens` and
+- `--output DIR` names the run folder; without it a spec-file run uses the job's
+  `output.dir`; **with neither, the run is refused (exit 2)**. It is required with `--lens` and
   `--resume`.
 - `--detached` launches inside a `tmux` session `swarm-<job_id>`; exits `2` if
   tmux is unavailable (no silent inline fallback). See

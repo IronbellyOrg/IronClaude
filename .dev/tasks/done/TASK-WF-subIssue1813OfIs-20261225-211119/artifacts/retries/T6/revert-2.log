@@ -1,0 +1,14 @@
+MOVED ./artifacts/t6-fail.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T6/artifacts-2/t6-fail.log
+MOVED ./artifacts/t6-pass.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T6/artifacts-2/t6-pass.log
+MOVED ./artifacts/t6-resume-today.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T6/artifacts-2/t6-resume-today.log
+MOVED ./artifacts/t6-swarm.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T6/artifacts-2/t6-swarm.log
+MOVED ./artifacts/t6-reflect.log -> .dev/tasks/to-do/TASK-WF-subIssue1813OfIs-20261225-211119/artifacts/retries/T6/artifacts-2/t6-reflect.log
+SWEEP refs/superclaude/implement/TASK-WF-subIssue1813OfIs-20261225-211119/retry/T6/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/swarm/commands.py
+RESTORED tests/swarm/test_commands_run.py
+RESTORED tests/swarm/test_done_sentinel.py
+RESTORED tests/swarm/test_e2e_user_guide.py
+RESTORED tests/swarm/test_resume_crash_recovery.py
+RESTORED tests/swarm/test_tmux_detached.py
+DONE

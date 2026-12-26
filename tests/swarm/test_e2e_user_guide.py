@@ -670,7 +670,7 @@ def test_openai_compat_missing_env_fails_at_transport_construction(
 ):
     """User Guide §6c: openai_compat with the T2 env contract unset fails with a
     'cannot construct transport' diagnostic naming the missing vars, exit 1.
-    manifest + state are written; no return-contract.yaml (run never reaches Wave 1)."""
+    manifest + state are written; the result file says failed (nothing is sent)."""
     for key in _T2_ENV_KEYS:
         monkeypatch.delenv(key, raising=False)
 
@@ -690,8 +690,8 @@ def test_openai_compat_missing_env_fails_at_transport_construction(
     assert result.exit_code == EXIT_INVALID, result.output
     assert "cannot construct 'openai_compat' transport" in result.output
     assert "missing:" in result.output
-    # forensic artifacts written, but no contract (fails before dispatch)
-    assert not (out / RESULT_CONTRACT_FILENAME).exists()
+    # Issue 1765, part 04: the run ends with a failed result (nothing was sent).
+    assert "status: failed" in (out / RESULT_CONTRACT_FILENAME).read_text()
 
 
 # ---------------------------------------------------------------------------

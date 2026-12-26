@@ -144,8 +144,8 @@ transport construction with a clear `missing: …` diagnostic and exit `1`, writ
 > [User Guide §8](user-guide.md#8-resuming-a-partial-job) and
 > [Command Ref → run artifacts](command-reference.md#run-artifacts).
 
-The `--output` **flag** is what wires these artifacts. A spec-file run *without*
-`--output` dispatches but writes nothing to disk.
+These artifacts go to the folder named by `--output` or, when the flag is left out, by
+the job's `output.dir`. A run with neither is refused with exit 2.
 
 ---
 
