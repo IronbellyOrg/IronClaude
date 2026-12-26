@@ -563,6 +563,69 @@ def test_link_search_refuses_when_the_claude_folder_itself_cannot_be_reached(
         locked.chmod(0o700)
 
 
+def test_scaffold_refuses_a_loop_of_links(runner: CliRunner, tmp_path: Path) -> None:
+    """Two links that point at each other on the way to the scaffold folder."""
+    from superclaude.cli.init_lite import _leads_into_claude
+
+    _make_project(tmp_path)
+    owned = tmp_path / ".dev" / "superclaude"
+    owned.mkdir(parents=True)
+    (owned / "project-guidance").symlink_to("loop-a")
+    (owned / "loop-a").symlink_to("loop-b")
+    (owned / "loop-b").symlink_to("loop-a")
+
+    assert _leads_into_claude(tmp_path, owned / "project-guidance") is True  # hop limit
+    result = runner.invoke(
+        main,
+        [
+            "init-lite",
+            "--context-optimized",
+            "--project-root",
+            str(tmp_path),
+            "--scaffold",
+            "--force",
+        ],
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "Refusing to write" in result.output
+    assert sorted(p.name for p in owned.iterdir()) == [
+        "loop-a",
+        "loop-b",
+        "project-guidance",
+    ]
+
+
+def test_link_walk_refuses_when_a_link_vanishes_while_it_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from superclaude.cli import init_lite
+
+    (tmp_path / "real").mkdir()
+    (tmp_path / "alias").symlink_to("real")
+
+    def gone(path):
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr(init_lite.os, "readlink", gone)
+    assert init_lite._leads_into_claude(tmp_path, tmp_path / "alias" / "x") is True
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every folder")
+def test_link_walk_refuses_when_a_step_cannot_be_examined(tmp_path: Path) -> None:
+    from superclaude.cli.init_lite import _leads_into_claude
+
+    locked = tmp_path / "locked"
+    (locked / "sub").mkdir(parents=True)
+    locked.chmod(0)
+    try:
+        assert _leads_into_claude(tmp_path, locked / "sub" / "guidance") is True
+    finally:
+        locked.chmod(0o700)
+    # a step that does not exist yet is a plain new folder, not a refusal
+    assert _leads_into_claude(tmp_path, tmp_path / "new" / "guidance") is False
+
+
 # --- CLI: --force scope + protected-path refusal --------------------------
 
 

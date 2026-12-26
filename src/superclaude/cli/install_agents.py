@@ -87,8 +87,8 @@ def install_agents(target_path: Path = None, force: bool = False) -> Tuple[bool,
         for name in skipped:
             messages.append(f"   - {name}")
 
-        # A kept agent that differs from this version's copy is stale: say so,
-        # because the run still reports success (existing files are never edited).
+        # A kept agent that differs from this version's copy is stale or edited by
+        # the user: say so, because the run still reports success (existing files are never edited).
         stale = [
             n
             for n in skipped

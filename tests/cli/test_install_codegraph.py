@@ -410,6 +410,21 @@ def test_verified_copy_is_reused_when_discovery_cannot_see_it(box, monkeypatch):
     assert os.readlink(link) == str(vdir(box.home) / "bin/codegraph")
 
 
+def test_reuse_failure_names_the_install_stage_not_extract(box, monkeypatch):
+    _, _, urls = _installed_beside_a_foreign_link(box, monkeypatch)
+
+    def cannot(receipt, new_dir):
+        raise PermissionError("links")
+
+    monkeypatch.setattr(cg, "_flip_links", cannot)
+    ok, message, launcher = cg.acquire(run)
+    assert not ok and launcher is None
+    assert len(urls) == 1  # no second download
+    assert message.startswith("codegraph install failed: PermissionError")
+    assert "extract" not in message
+    assert "rerun superclaude install" in message
+
+
 def test_broken_listed_copy_is_downloaded_again(box, monkeypatch):
     _, _, urls = _installed_beside_a_foreign_link(box, monkeypatch)
     stub(vdir(box.home) / "bin/codegraph", "1.5.0")

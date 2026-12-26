@@ -104,8 +104,8 @@ def install_templates(
         for rel in skipped:
             messages.append(f"   - {rel}")
 
-        # A kept template that differs from this version's copy is stale: say so,
-        # because the run still reports success (existing files are never edited).
+        # A kept template that differs from this version's copy is stale or edited
+        # by the user: say so, because the run still reports success (existing files are never edited).
         stale = [r for r in skipped if not same_content(source / r, target_path / r)]
         if stale:
             messages.append(

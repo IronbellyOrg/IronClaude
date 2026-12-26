@@ -314,8 +314,10 @@ def acquire(run: Runner) -> tuple:
                 receipt["fresh"] = True  # keep the previous version one more run
             _write_receipt(receipt)
         except OSError as exc:
-            return _fail(
-                "extract", f"{type(exc).__name__} while installing into {home}"
+            return _fail(  # nothing was extracted here: the links or the receipt failed
+                "install",
+                f"{type(exc).__name__} while setting the links of the existing "
+                f"copy in {home}; fix the cause, then rerun superclaude install",
             )
         real = Path(os.path.realpath(launcher))
         write_pointer(real)

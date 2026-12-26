@@ -13,6 +13,7 @@ Token weight is estimated deterministically as ``ceil(bytes / 4)``.
 """
 
 import os
+import stat
 from pathlib import Path
 from typing import List, NamedTuple
 
@@ -265,22 +266,33 @@ def _write_report(
 
 
 def _leads_into_claude(root: Path, folder: Path) -> bool:
-    """True when following ``folder`` one link at a time touches ``root/.claude`` or the folder it links to."""
+    """True when following ``folder`` one link at a time touches ``root/.claude``
+    or the folder it links to, or when a step cannot be examined."""
     claude = root / ".claude"
-    real = claude.resolve()
-    here, todo, hops = Path(folder.anchor), list(folder.parts[1:]), 0
-    while todo:
-        part = todo.pop(0)
-        here = here.parent if part == ".." else here / part
-        if here.is_relative_to(claude) or here.is_relative_to(real):
-            return True
-        if here.is_symlink():
-            hops += 1
-            if hops > 40:  # link loop: refuse
+    try:
+        real = claude.resolve()
+        here, todo, hops = Path(folder.anchor), list(folder.parts[1:]), 0
+        while todo:
+            part = todo.pop(0)
+            here = here.parent if part == ".." else here / part
+            if here.is_relative_to(claude) or here.is_relative_to(real):
                 return True
-            link = Path(os.readlink(here))
-            todo = list(link.parts[1:] if link.is_absolute() else link.parts) + todo
-            here = Path(link.anchor) if link.is_absolute() else here.parent
+            try:  # lstat, not is_symlink: is_symlink hides some read errors
+                is_link = stat.S_ISLNK(os.lstat(here).st_mode)
+            except FileNotFoundError:
+                is_link = False  # not there yet: a plain new folder
+            if is_link:
+                hops += 1
+                if hops > 40:  # link loop: refuse
+                    return True
+                link = Path(os.readlink(here))
+                todo = list(link.parts[1:] if link.is_absolute() else link.parts) + todo
+                here = Path(link.anchor) if link.is_absolute() else here.parent
+    except (
+        OSError,
+        RuntimeError,
+    ):  # a step that cannot be read, or a link loop: refuse
+        return True
     return False
 
 
@@ -311,7 +323,7 @@ def _behind_a_claude_link(root: Path, target: Path) -> bool:
     return False
 
 
-def _scaffold_targets(project_root: Path) -> tuple:
+def _scaffold_targets(project_root: Path) -> tuple[tuple[Path, str], ...]:
     """The scaffold files and their text: the one list the check and the write share."""
     guidance = project_root / SCAFFOLD_DIR_RELPATH
     return (
@@ -323,11 +335,15 @@ def _scaffold_targets(project_root: Path) -> tuple:
 def _refuse_protected_scaffold(project_root: Path) -> None:
     """Stop before any write when a scaffold file would land in a context input."""
     for path, _ in _scaffold_targets(project_root):
-        if (
-            _is_protected_context_path(project_root, path)
-            or _leads_into_claude(project_root, path.parent)
-            or _behind_a_claude_link(project_root, path)
-        ):
+        try:
+            refuse = (
+                _is_protected_context_path(project_root, path)
+                or _leads_into_claude(project_root, path.parent)
+                or _behind_a_claude_link(project_root, path)
+            )
+        except (OSError, RuntimeError):  # a check that cannot finish refuses
+            refuse = True
+        if refuse:
             raise click.ClickException(
                 f"Refusing to write {path}: target-project context inputs "
                 f"(CLAUDE.md, .mcp.json, .claude/**) are read-only."
