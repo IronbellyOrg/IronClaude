@@ -93,6 +93,7 @@ REFUSED = {
     "unreadable @@ line": ([*HEAD_B, "@@ -x +y @@", " a"], "hunk"),
     "one added line more than announced": ([*HEAD_B, "@@ -1 +1 @@", "-a", "+b", "+c"], "hunk"),
     "one deleted line more than announced": ([*HEAD_B, "@@ -1 +1 @@", "+b", "-a", "-c"], "hunk"),
+    "one unchanged line more than announced": ([*HEAD_B, "@@ -1 +1 @@", "-a", "+b", " c"], "hunk"),
     # the next three need the per-side counts: the extra line arrives while the other side is open
     "extra added line before the deleted lines": ([*HEAD_B, "@@ -1 +1 @@", "+a", "+b", "-c"], "hunk"),
     "extra deleted line before the added lines": ([*HEAD_B, "@@ -1 +1 @@", "-a", "-b", "+c"], "hunk"),
@@ -100,6 +101,13 @@ REFUSED = {
     "new-side path without b/": (["--- a/b.py", "+++ b.py", "@@ -1 +1 @@", "-x", "+y"], "path"),
     "quoted new-side path": (["--- a/b.py", '+++ "b/b\\303\\244.py"', "@@ -1 +1 @@", "-x", "+y"], "path"),
     "hunk header before any +++ line": (["@@ -1 +1 @@", "-x", "+y"], "path"),
+    # a later file must not inherit the path of the file before it
+    "later file with diff and --- lines but no +++ line": (
+        [*HEAD_A, *HUNK_A, "diff --git a/b.py b/b.py", "--- a/b.py", "@@ -10 +10 @@", "-p", "+q"],
+        "path",
+    ),
+    "later file with only a diff line": ([*HEAD_A, *HUNK_A, "diff --git a/b.py b/b.py", "@@ -10 +10 @@", "-p", "+q"], "path"),
+    "later file with only a --- line": ([*HEAD_A, *HUNK_A, "--- a/b.py", "@@ -10 +10 @@", "-p", "+q"], "path"),
 }
 
 

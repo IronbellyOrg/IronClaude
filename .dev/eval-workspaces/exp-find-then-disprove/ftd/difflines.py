@@ -66,7 +66,7 @@ def read_diff(text):
             if not header:
                 raise DiffError("hunk", "a hunk header cannot be read")
             if not seen_file:
-                raise DiffError("path", "a hunk header comes before any new-side path")
+                raise DiffError("path", "a hunk header comes before its file's new-side path")
             old_count, start, new_count = header.groups()
             old_left = 1 if old_count is None else int(old_count)
             new_left = 1 if new_count is None else int(new_count)
@@ -75,7 +75,9 @@ def read_diff(text):
             current = None if path is None else files.setdefault(path, Lines(set(), set()))
         elif line.startswith("+++ "):
             path, seen_file = _new_path(line), True
-        elif line[:1] in ("+", "-") and not line.startswith("--- "):
+        elif line.startswith(("diff --git ", "--- ")):  # a next file: its own +++ line must follow
+            path, seen_file = None, False
+        elif line[:1] in ("+", "-", " "):  # real diff output has no such line outside a hunk
             raise DiffError("hunk", "a hunk holds more lines than its header announces")
     if old_left or new_left:
         raise DiffError("hunk", "the text ends inside a hunk")
