@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1674Parts03-20261226-113222
+plan_path: ./TASK-WF-issue1674Parts03-20261226-113222.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review after the Medium pass: PASS; scope is the changed lines, not a full review of the plan
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1674/.dev/reflect/final-issue1674Parts03-20261226113600/REPORT.md
+unresolved:
+  - "final review F1 (Medium, not repaired by rule): plan line 105 says every reply value is read as text, but no stated check covers the text value true for serious or a quote_path naming a file that is not UTF-8"
+  - "final review F2 (Note): plan line 40 forbids quoting the number line of an issue file, which is the only line holding the title"
+  - "first review QN1 (Note): the review's requirement table has one row for order line 27"
+  - "first review QN2 (Note): plan wording 'its cited path'; no edit"
+  - "follow-up for the plan of parts 05 and 06: answer rows hold reply text unmasked; mask and scan before any row is written outside local/"
+supersedes: TASK-WF-issue1674Parts03-20261226-112517
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 14, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 3289958ac13ee42634089be9ccc69a64d21fabd1968b071b13c4765245f7be97
