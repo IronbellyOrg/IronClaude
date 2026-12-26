@@ -101,6 +101,15 @@ def test_variable_set_from_a_variable_or_inside_the_target_resolves(tmp_path, co
 
 
 @pytest.mark.parametrize("command", [
+    f'S=pkg-a; P=/x/$S; S=pkg-b; echo "T1: start sha={SHA}" >> $P/progress.md',
+    f'P=/x; P=$P/pkg-a; echo "T1: start sha={SHA}" >> $P/progress.md',
+])
+def test_a_variable_keeps_the_value_it_had_when_another_was_set_from_it(tmp_path, command):
+    """Review of pull request 1942: a value names the variables as they stood before its own assignment."""
+    assert bash(tmp_path, command, cwd="/x")["record_path"] == "/x/pkg-a/progress.md"
+
+
+@pytest.mark.parametrize("command", [
     f'P=$P/pkg-a; echo "T1: start sha={SHA}" >> $P/progress.md',
     f'S=$(basename x); P=/x/$S; echo "T1: start sha={SHA}" >> $P/progress.md',
     f'echo "T1: start sha={SHA}" >> /x/$slug/progress.md',
@@ -366,4 +375,12 @@ def test_a_command_that_only_names_a_written_script_gets_nothing(tmp_path, comma
 ])
 def test_a_written_file_passed_on_by_a_command_that_writes_the_record_counts(tmp_path, command):
     call = after_write(tmp_path, "/tmp/t1.line", f"T1: start sha={SHA}\n", command)
+    assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
+
+
+@pytest.mark.parametrize("joiner", ["; ", " && ", "\n"])
+def test_a_written_file_only_printed_beside_a_record_write_is_not_counted(tmp_path, joiner):
+    """Review of pull request 1942: `cat file` in one statement and a record write in another passes nothing on."""
+    command = "cat /tmp/w.sh" + joiner + WRITES_T1.strip()
+    call = after_write(tmp_path, SCRIPT, WRITES_T1, command)
     assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"

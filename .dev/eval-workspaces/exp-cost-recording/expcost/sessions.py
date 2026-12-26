@@ -198,15 +198,17 @@ def _is_record(target):
 def _expand(text, before, depth=0):
     """`text` with every `$NAME` and `${NAME}` replaced by the value the command assigns before the write.
 
-    A value may name variables assigned earlier in the same command. Raises LookupError for a variable the
-    command does not set, an empty value or a chain deeper than five.
+    A value may name variables assigned earlier in the same command; they are read as they stood before that
+    value's own assignment. Raises LookupError for a variable the command does not set, an empty value or a
+    chain deeper than five.
     """
     def value_of(variable):
         name = variable.group(1) or variable.group(2)
-        values = re.findall(r"(?:^|[\s;&|(])" + name + "=(" + _WORD + ")?", before)
-        if depth >= 5 or not values or not _unquote(values[-1]):
+        found = list(re.finditer(r"(?:^|[\s;&|(])" + name + "=(" + _WORD + ")?", before))
+        value = _unquote(found[-1].group(1) or "") if found else ""
+        if depth >= 5 or not value:
             raise LookupError(name)
-        return _expand(_unquote(values[-1]), before, depth + 1)
+        return _expand(value, before[:found[-1].start()], depth + 1)
 
     return _VARIABLE.sub(value_of, text)
 
@@ -248,15 +250,21 @@ def _uses(command, name):
     """Whether a shell command runs the file `name`, or passes its text on while writing a record itself.
 
     Runs: the file is the command word of a command part, or follows `bash`, `sh`, `zsh`, `source` or `.` there.
-    Passes on: the file is an operand of `cat` or the source of a `<`, in a command with its own record write.
+    Passes on: the file is an operand of `cat` or the source of a `<`, in the same statement as a record write
+    (statements end at `;`, `&&`, `||`, a lone `&` and line ends; a single `|` joins).
     """
     # shortcut: a run behind another word (timeout, sudo, env, then, a flag that takes a value) is not seen, so its
     # record line has no call and the package is rejected; upgrade when real packages show such a form.
     path = r"""["']?(?:\./)?""" + re.escape(name) + r"(?![\w./-])"
     if any(re.match(r"[\s(]*(?:\w+=\S*\s+)*" + _RUNNER + path, part) for part in _PART.split(command)):
         return True
-    passed = re.search(r"(?:(?<![\w./-])cat\s(?:[^<>;&|\n]*\s)?|<\s*)" + path, command)
-    return bool(passed) and _bash_write(command) is not None
+    # shortcut: a write that stands in another statement or line than the `cat` or `<` (a group, a loop fed at its
+    # end, a line continued after `|` or `\`) is not seen, so the package is rejected; upgrade when real packages show it.
+    passed = r"(?:(?<![\w./-])cat\s(?:[^<>;&|\n]*\s)?|<\s*)" + path
+    return any(
+        re.search(passed, statement) and _bash_write(statement) is not None
+        for statement in re.split(r";|&&|\|\||\n|(?<![>&])&(?![>&])", command)
+    )
 
 
 def _text(tool_input, key):
