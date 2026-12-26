@@ -1,0 +1,8 @@
+MOVED ./artifacts/t1-proof.md -> .dev/tasks/to-do/TASK-WF-part05Source-20261226-113658/artifacts/retries/T1/artifacts-3/t1-proof.md
+MOVED ./artifacts/t1-proof-step1.sh -> .dev/tasks/to-do/TASK-WF-part05Source-20261226-113658/artifacts/retries/T1/artifacts-3/t1-proof-step1.sh
+MOVED ./artifacts/t1-proof-step2.sh -> .dev/tasks/to-do/TASK-WF-part05Source-20261226-113658/artifacts/retries/T1/artifacts-3/t1-proof-step2.sh
+MOVED ./artifacts/t1-proof-step1.log -> .dev/tasks/to-do/TASK-WF-part05Source-20261226-113658/artifacts/retries/T1/artifacts-3/t1-proof-step1.log
+MOVED ./artifacts/t1-proof-step2.log -> .dev/tasks/to-do/TASK-WF-part05Source-20261226-113658/artifacts/retries/T1/artifacts-3/t1-proof-step2.log
+SWEEP refs/superclaude/implement/TASK-WF-part05Source-20261226-113658/retry/T1/sweep-3-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DONE

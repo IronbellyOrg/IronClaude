@@ -1,0 +1,50 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-part05Source-20261226-102847/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-part05Source-20261226-102847/TASK-WF-part05Source-20261226-102847.md
+verdict: PASS
+self_reported_confidence: 0.8
+coverage:
+  parsed_requirements: 0        # ID_REGEX (R-, REQ-, SPEC-, T-) finds no id in source.md; the C-0437 style ids do not match it
+  coverage_pct: null
+  inferred_requirements: 85     # INF-001..085, each cut verbatim from one source.md line (artifacts/inferred-requirements.md)
+  inferred_mapped: 66           # containment rule, 0.6 of the quote's content words inside one task
+  coverage_pct_union: 0.7765
+  S_dev_density: 0.2235
+  coverage_degraded: parsed-sparse   # 85 inferred rows against 0 parsed: Tier 1 may not stop (Step 1B.2b)
+  unmapped_requirements_union: [INF-002, INF-006, INF-007, INF-022, INF-040, INF-069, INF-071, INF-072, INF-074, INF-075, INF-076, INF-077, INF-078, INF-079, INF-080, INF-081, INF-082, INF-083, INF-084]
+  unmapped_reading:             # the orchestrator's reading of the 19 unmapped rows; the matcher itself stays string arithmetic
+    - "INF-002 (source.md:19, audit statement C-0437, the gateway reports success when unhealthy or unregistered): delivered by Task 2 (tasklist lines 58-79); the statement id is named only in the pull request line of Constraints (tasklist line 31)."
+    - "INF-006, INF-007 (source.md:23, 24, two more audit statements): the behaviour is delivered by Task 3 (tasklist lines 81-95) and Task 6 (lines 173-182); the ids are named only in Constraints (tasklist line 31)."
+    - "INF-022 (source.md:56, the rest of this work still ships when the proof fails): Constraints (tasklist line 22) and Task 5's not-built branch (line 129)."
+    - "INF-040 (source.md:95): the wording of a text the installer prints; Task 5 gives the texts (tasklist lines 149-153)."
+    - "INF-069, INF-071, INF-072, INF-074 to INF-079 (source.md:162-169, safety rules: nothing run against the real home folder, made-up key values, failing tests first, changelog, shared files): stated in Constraints (tasklist lines 24-30), which is not a task item; the changelog is also Task 8."
+    - "INF-080 (source.md:181, the folder-form acceptance command): Constraints hands it to the coordinator (tasklist line 28); no task criterion owns its result (finding F2)."
+    - "INF-081 to INF-084 (source.md:200-219, what the pull request says and what is not part of this work): Constraints (tasklist lines 31, 32)."
+findings:
+  - id: F1
+    severity: medium
+    claim: "Task 5's criterion says that seven of its eight tests fail on the code before the fix (tasklist line 164). The fresh-install case of test_dry_run_names_the_missing_variable (line 140) asserts exit code 0, that the output names the variable, and no add or remove. Today's dry run of a fresh keyed server already prints the variable's name (src/superclaude/cli/install_mcp.py:1226-1229), exits 0 and runs nothing, so that case passes today; only the older-entry case fails (:1188-1193 does not name the variable). The test cannot show that the new 'is not set' text exists, and the criterion is not met as written."
+    citation: "tasklist:140, 164; src/superclaude/cli/install_mcp.py:1188-1193, 1226-1229"
+  - id: F2
+    severity: medium
+    claim: "The source's first acceptance check is the folder-form run uv run pytest tests/cli -k 'mcp or gateway or codegraph' -q (source.md:181). The plan hands that command to the coordinator in Constraints (tasklist line 28), but no task criterion requires its result or says where it is saved; Task 6's passing run (line 182) is a list of six files. A test of another file that the -k expression selects could fail without any task noticing."
+    citation: "tasklist:28, 182; source.md:181"
+  - id: F3
+    severity: medium
+    claim: "Task 2 accepts 'already exists' only when the user's entry holds type sse and the gateway's url (tasklist lines 66, 72). No file of the repository shows how Claude Code stores an entry added with --transport sse; the tests write the same assumed shape, so they cannot catch a wrong assumption. If the stored key or value differs, every machine with a correctly registered gateway is reported as failed. Task 1 registers only stdio stand-ins and does not record the stored shape of an sse entry."
+    citation: "tasklist:43-44, 66, 72; src/superclaude/cli/install_mcp.py:455-477, 744-757"
+  - id: F4
+    severity: note
+    claim: "After Task 3 both lookups at src/superclaude/cli/install_mcp.py:1150 and :1151 are the same exact lookup, so the branch at :1152-1158 runs only when two calls in a row disagree, and its comment at :1153-1155 still speaks of a substring match. Task 3 names only the docstring :576-577 and the comment :1145-1149 for rewriting (tasklist line 89); its criterion at line 94 covers the left-over comment, the task body does not."
+    citation: "tasklist:89, 94; src/superclaude/cli/install_mcp.py:1150-1158"
+checked_and_found_right:
+  - "The two dry-run tests tests/cli/test_install_mcp_cli.py:208-228 and :231-240 stay passable after Task 5: the readiness check starts no program, so the exact process list at :240 holds."
+  - "Task 3 keeps the number of claude calls of an install: list then get becomes get then get (src/superclaude/cli/install_mcp.py:1150-1151)."
+  - "test_program_that_cannot_start_is_a_failed_result fails today (the shell runs a file without an interpreter line as a script, so the exit code is not 126) and passes after the fix (the start fails with an OSError)."
+  - "test_commands_run_without_a_shell fails today only through the spy on the shell argument; the argument text already arrives unchanged because of shlex.quote (src/superclaude/cli/install_mcp.py:140-148)."
+  - "test_missing_program_is_a_failed_result_not_an_exception passes today, as the plan says (tasklist line 116)."
+  - "The six 'fails today' gateway tests of Task 2 do fail today: install_airis_gateway returns True whatever the health check and the add answer (src/superclaude/cli/install_mcp.py:446-486)."
+  - "No existing test asserts the 'installing fresh' text of src/superclaude/cli/install_mcp.py:1152-1158, and prompt_for_api_key is replaced only at tests/cli/test_install_mcp_cli.py:153, :268 and tests/cli/test_install_mcp_tavily.py:73, :193, the four places Task 5 names (tasklist line 161)."
+  - "Outside :127-153 the installation guide does not say that the installer asks for a key (docs/user-guide/mcp-installation.md:97-106, 215-222, 250-257, 306 read)."
+  - "The caller turns a False of the gateway step into a failed run (src/superclaude/cli/install_mcp.py:1436-1457) and main.py into exit code 1."

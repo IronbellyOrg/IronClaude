@@ -1,0 +1,3 @@
+d1e45952846ad8ba32231bcdd5fd9b8844b7db26
+A1 r1-1 F1.1 minor src/superclaude/cli/install_mcp.py:76 ac=scope n,n,n,n with the key question removed nothing reads api_key_description, so installing tavily on its own no longer tells the user where to get a key; the missing-key text shows only the export line. Follow-up: add the description to the missing-key text or delete the unused fields.
+A1 r1-1 F1.2 note src/superclaude/cli/install_mcp.py:40 ac=scope n,n,n,n the comment says Claude Code 2.1.358 fills in the ${NAME} value, while the proof record does not rule out that an inherited variable of the same name simply wins; the user sees the same behaviour either way. Follow-up: word the comment as what was observed.

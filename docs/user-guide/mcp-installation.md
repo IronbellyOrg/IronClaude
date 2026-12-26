@@ -126,7 +126,7 @@ superclaude mcp --servers context7 --scope user
 
 ## API Key Management
 
-Some MCP servers require API keys for full functionality. SuperClaude will prompt you to enter these keys during installation.
+Some MCP servers require API keys for full functionality. The installer never asks for a key: you export the key's environment variable before you install.
 
 ### Getting API Keys
 
@@ -136,21 +136,17 @@ Some MCP servers require API keys for full functionality. SuperClaude will promp
 
 ### Setting API Keys
 
-During installation, you'll be prompted:
-
-```text
-🔑 MCP server 'tavily' requires an API key
-   Environment variable: TAVILY_API_KEY
-   Description: Tavily API key for web search (get from https://app.tavily.com)
-   Would you like to set TAVILY_API_KEY now? [Y/n]:
-```
-
-You can also set environment variables beforehand:
+Export the variable before you install the server:
 
 ```bash
 export TAVILY_API_KEY="your-api-key-here"
 export MORPH_API_KEY="your-api-key-here"
 ```
+
+- The installer never asks for a key and never stores one. The registration holds the text `${TAVILY_API_KEY}` (or `${MORPH_API_KEY}`), not the key.
+- Keep the variable exported wherever Claude Code starts, for example in your shell's start-up file. Claude Code reads the variable when it starts the server.
+- When the variable is not set, a server that is not already registered and up to date is not registered, an older registration of it is kept, and the command ends with exit code 1. A dry run only reports this. The other servers you selected are still installed.
+- An up-to-date registration that still holds a typed key is left alone. To replace the typed key with the reference: export the variable, run `claude mcp remove <name>`, and install the server again.
 
 ## Prerequisites
 

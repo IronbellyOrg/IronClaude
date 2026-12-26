@@ -1,0 +1,4 @@
+probe changelog-install-all-exit (grep -n -i -e 'exit code' -e 'install all' over lines 7 to 15), hit locations:
+CHANGELOG.md:9
+CHANGELOG.md:13
+(end of list)
