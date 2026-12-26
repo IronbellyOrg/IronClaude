@@ -1,0 +1,18 @@
+command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+exit code: 1
+last lines of output:
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_bad_id_is_never_used_as_a_path
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_fault_inside_a_case_comes_after_the_list_refusals
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_full_set_rules[16 planted and 14 clean]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_full_set_rules[29 scored cases]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_full_set_rules[four security or data-loss defects]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_full_set_rules[no spare pilot]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_full_set_rules[six security or data-loss defects]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_full_set_rules[two clean pilots]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_safety_count_sentence_gives_both_numbers
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_list_that_cannot_be_read_raises_and_gives_no_refusal[{broken\n-FormatError]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_list_that_cannot_be_read_raises_and_gives_no_refusal[\xff\n-UnicodeDecodeError]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_linked_list_or_cases_folder_raises_and_checks_no_case[the list]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_linked_list_or_cases_folder_raises_and_checks_no_case[the cases folder]
+FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_casecheck_list.py::test_linked_list_or_cases_folder_raises_and_checks_no_case[the cases folder, typed with a trailing slash]
+45 failed, 233 passed in 3.63s

@@ -32,6 +32,10 @@ REFUSED = {
     "label: repeat outside its values": (label, ("repeat",), 4),
     "label: true in repeat": (label, ("repeat",), True),
     "label: empty finding text": (label, ("finding",), ""),
+    "label: empty study text": (label, ("study",), ""),
+    "label: empty root_hash text": (label, ("root_hash",), ""),
+    "label: empty case text": (label, ("case",), ""),
+    "label: study of spaces only": (label, ("study",), "   "),
     "label: no reader key": (label, ("reader",), DROP),
     "check: unknown version string": (check, ("format",), "ftd-check/2"),
     "check: moment outside its values": (check, ("moment",), "later"),
@@ -39,6 +43,7 @@ REFUSED = {
     "check: failed without the file key": (failed_check, ("first_differing_file",), DROP),
     "check: passed with a file named": (check, ("first_differing_file",), "SPEC.md"),
     "check: passed as a string": (check, ("passed",), "true"),
+    "check: failed with a file name of spaces only": (failed_check, ("first_differing_file",), "  "),
 }
 
 

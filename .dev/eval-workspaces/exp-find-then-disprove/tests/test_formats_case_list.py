@@ -83,6 +83,10 @@ REFUSED_CASES = {
     "kind outside its values": (clean, ("kind",), "other"),
     "use outside its values": (clean, ("use",), "training"),
     "integer field holding true": (clean, ("changed_lines",), True),
+    "text in changed_lines": (clean, ("changed_lines",), "40"),
+    "text in criteria_removed": (clean, ("criteria_removed",), "0"),
+    "text in constraints_removed": (clean, ("constraints_removed",), "1"),
+    "wrong_result of spaces only": (planted, ("defect", "wrong_result"), " \t "),
 }
 
 
@@ -96,6 +100,42 @@ def test_bad_case_is_refused_by_writer_and_reader(tmp_path, name):
 def test_header_seed_must_be_an_integer(tmp_path):
     bad = {**HEADER, "seed": True}
     refused_by_writer_and_reader(tmp_path, FMT, [bad, clean()], line=1)
+
+
+def test_header_that_carries_a_case_field_is_refused(tmp_path):
+    # a case written into line 1 would be skipped by every case rule
+    refused_by_writer_and_reader(tmp_path, FMT, [{**HEADER, "id": "c01"}, clean()], line=1)
+
+
+def test_header_keeps_an_unknown_key_that_is_no_case_field(tmp_path):
+    path = tmp_path / "1.jsonl"
+    formats.write_records(path, FMT, [{**HEADER, "zz_made": "by hand"}, clean()])
+    assert formats.read_records(path, FMT)[0]["zz_made"] == "by hand"
+
+
+def test_blank_line_between_two_records_is_refused_with_its_line_number(tmp_path):
+    path = tmp_path / "r.jsonl"
+    path.write_text(json.dumps(HEADER) + "\n\n" + json.dumps(clean()) + "\n", encoding="utf-8")
+    with pytest.raises(formats.FormatError, match="line 2:"):
+        formats.read_records(path, FMT)
+
+
+DOUBLED_KEYS = {
+    "top level": lambda line: line[:-1] + ', "task": "T9"}',
+    "inside ruling": lambda line: line.replace('"ruling": {', '"ruling": {"date": "x", '),
+    "a key that is no field": lambda line: line[:-1] + ', "zz_odd": 1, "zz_odd": 2}',
+}
+
+
+@pytest.mark.parametrize("name", sorted(DOUBLED_KEYS))
+def test_key_written_twice_in_one_line_is_refused_with_its_line_number(tmp_path, name):
+    line = DOUBLED_KEYS[name](json.dumps(clean()))
+    assert line != json.dumps(clean())
+    path = tmp_path / "r.jsonl"
+    path.write_text(json.dumps(HEADER) + "\n" + line + "\n", encoding="utf-8")
+    with pytest.raises(formats.FormatError, match="line 2:") as caught:
+        formats.read_records(path, FMT)
+    assert "zz_odd" not in str(caught.value)  # the message never names the key
 
 
 def test_first_record_must_be_the_header(tmp_path):
