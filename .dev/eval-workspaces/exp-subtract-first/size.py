@@ -35,10 +35,14 @@ def compare(repo: Path, *ends: str) -> tuple[list[tuple[int | None, str]], dict[
     lines = iter(outs[1].decode(errors="replace").split("\n"))
     for line in lines:
         hunk = HUNK.match(line)
-        if line.startswith("diff --git "):
-            sections.append({"deleted": False, "added": []})
+        if line.startswith("diff --git "):  # "diff --git a/<path> b/<path>": both halves name the same path
+            sections.append({"deleted": False, "added": [], "path": line[11:][len(line[11:]) // 2 + 3:]})
         elif line.startswith("deleted file mode"):
             sections[-1]["deleted"] = True
+        elif line.startswith("new file mode") and len(sections) > 1 and sections[-2]["deleted"]:
+            # a file that became a link (or back) is one listed file, shown as a deletion and then a creation
+            if len(sections) - 2 < len(records) and records[len(sections) - 2][1].lstrip("/") == sections[-1]["path"]:
+                del sections[-2]
         elif hunk:  # the header says how many lines follow, so a content line such as "++ b/x" is no header
             left = sum(int(n) if n is not None else 1 for n in hunk.groups())
             while left:
