@@ -65,7 +65,13 @@ def _intake_rules() -> dict[str, Any]:
 def _safety_rules() -> dict[str, Any]:
     source = Path(safety.__file__).read_bytes()
     return {
-        "pattern_names": sorted(name for name, _pat, _shared in safety._PATTERNS),
+        "pattern_names": sorted(
+            name
+            for name, _pat, _shared in [
+                *safety._PATTERNS,
+                *safety._LAST_PASS_PATTERNS,
+            ]
+        ),
         "key_deny_name": safety.KEY_DENY_NAME,
         "key_deny_words": list(safety.KEY_DENY_WORDS),
         "max_passes": safety.MAX_PASSES,

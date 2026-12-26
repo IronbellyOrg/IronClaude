@@ -343,6 +343,34 @@ def test_scan_counts_by_pattern_name_and_exits_4_on_a_hit(tmp_path):
     assert secret not in result.stdout and "text" not in data
 
 
+def _filled_api_key() -> tuple[str, str]:
+    value = "".join(secrets.choice(ALNUM) for _ in range(40))
+    return 'api_key = "{v}"'.format(v=value), value
+
+
+def test_scan_reports_the_assignment_pattern_of_issue_1930(tmp_path):
+    text, value = _filled_api_key()
+    target = tmp_path / "reply.txt"
+    target.write_text(text + "\n", encoding="utf-8")
+    result = invoke("scan", "--path", str(target))
+    assert result.exit_code == 4
+    assert payload(result)["hits"] == {"secret_assignment": 1}
+    assert value not in result.stdout
+
+    shown = invoke("scan", "--path", str(target), "--redact")
+    assert shown.exit_code == 0 and value not in shown.stdout
+
+    target.write_text(json.dumps({"note": text}), encoding="utf-8")
+    raw = invoke("scan", "--path", str(target))
+    assert raw.exit_code == 4 and value not in raw.stdout
+
+
+@pytest.mark.parametrize("template", ["secret=\n{v}", "passphrase: \n{v}"])
+def test_safe_cleans_again_after_it_joins_the_lines(template):
+    value = "".join(secrets.choice(string.ascii_letters) for _ in range(30))
+    assert value not in handoff_cmd._safe(template.format(v=value), 400)
+
+
 def test_scan_redact_exits_0_and_reports_only_redacted_text(tmp_path):
     secret = canary()
     target = tmp_path / "reply.txt"

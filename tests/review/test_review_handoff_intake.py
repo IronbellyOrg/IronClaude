@@ -387,10 +387,27 @@ def test_canary_never_reaches_frozen_and_is_counted(tmp_path):
 
 
 def test_key_deny_list_runs_on_records_before_projection(tmp_path):
-    record = {**user("hi"), "token": "plain-looking-value"}
+    value = "plain-looking-value"
+    record = {**user("hi"), "token": value}
     _, reduced = run(tmp_path, jl(record))
-    assert "plain-looking-value" not in reduced.lines[0]
+    assert value not in reduced.lines[0]
     assert reduced.redactions["key_deny_list"] == 1
+
+
+def test_a_new_key_word_and_a_text_line_of_issue_1930(tmp_path):
+    value = "".join(secrets.choice(string.ascii_letters) for _ in range(19))
+    record = {**user("hi"), "passphrase": value}
+    _, reduced = run(tmp_path, jl(record))
+    assert value not in reduced.lines[0]
+    assert reduced.redactions["key_deny_list"] == 1
+
+    value = "".join(secrets.choice(ALNUM) for _ in range(40))
+    (tmp_path / "text").mkdir()
+    log = "note " + "secret={v}".format(v=value) + "\n"
+    _, reduced = run(tmp_path / "text", log, name="session.log")
+    assert reduced.format == "text"
+    assert value not in "".join(reduced.lines)
+    assert reduced.redactions["secret_assignment"] == 1
 
 
 def test_no_line_exceeds_line_cap_and_the_last_prompts_keep_up_to_the_cap(tmp_path):
