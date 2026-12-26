@@ -20,114 +20,45 @@ Sibling tests this module trusts (does not re-pin):
   ``DiskBudgetPoller`` library contract (side-car payload, breach
   semantics, ``--max-disk-mb 0`` disable).
 * ``tests/cli/eval/test_exit_codes.py`` (T04.19 / D-0079) — pins the
-  process-boundary exit-code surface (0/1/2/3) and contains the same
-  forward-dep probe pattern this module reuses for the
-  ``--keep-home True`` HOME-preservation case.
+  exit codes 0/1/2/3: codes 0 and 2 with a real program run, codes 1
+  and 3 inside the test process.
 * ``tests/cli/eval/test_atomic_setup.py`` (T02.13) — pins the
   NFR-ISO2 setup-failed tag contract; this module asserts the policy
   doc *documents* the tag relpath, not that the wiring works.
 
-Forward-dependency note
-=======================
+How the two command tests run
+=============================
 
-The ``--keep-home True`` end-to-end test traverses the
-``superclaude eval run`` run-loop closure, whose helpers
-(``_new_run_id``, ``_run_one_spec``, ``_compute_run_stats``,
-``RUN_CLEAN_EXIT_CODE`` …) are T04.10 deliverables. The probe pattern
-used by ``test_exit_codes.py`` skips the dependent test with a
-self-clearing diagnostic so the suite passes today; the skip evaporates
-once T04.10 lands.
-
-The four other tests in this module — doc presence, doc section
-coverage, doc/constant agreement, CLI stderr emission on a synthetic
-breach — all run today.
+The ``--keep-home True`` test is a real program run (the
+``run_eval_cli`` fixture). The disk-budget breach test runs ``eval run``
+inside the test process with a substitute executor that fills the run
+folder. The four other tests in this module read the policy doc and the
+advice constant.
 """
 
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
+import functools
+import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
+from click.testing import CliRunner
+
+from superclaude.cli.eval import commands as commands_module
+from superclaude.cli.eval.commands import eval_group
+from superclaude.cli.eval.disk_budget import (
+    DISK_BUDGET_EXCEEDED_ARTIFACT_NAME,
+    DISK_BUDGET_EXCEEDED_EXIT_CODE,
+    DISK_BUDGET_RETENTION_ADVICE,
+    DiskBudgetPoller,
+)
+from superclaude.cli.eval.runner import ObservedRun
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DOC_PATH = REPO_ROOT / "docs" / "eval" / "retention.md"
-
-
-# ---------------------------------------------------------------------------
-# subprocess + forward-dep helpers (mirrors test_exit_codes.py)
-# ---------------------------------------------------------------------------
-
-
-def _resolve_superclaude_bin() -> str:
-    """Locate the ``superclaude`` console-script in the active venv."""
-
-    venv_bin = Path(sys.executable).parent / "superclaude"
-    if venv_bin.exists():
-        return str(venv_bin)
-    import shutil
-
-    path_bin = shutil.which("superclaude")
-    if path_bin:
-        return path_bin
-    pytest.skip(
-        "superclaude console-script not found on this environment; "
-        "retention-policy CLI assertions need the operator-visible shim."
-    )
-
-
-SUPERCLAUDE_BIN = _resolve_superclaude_bin()
-
-
-def _t0410_missing() -> list[str]:
-    """Return T04.10 run-loop deliverables not yet defined in commands.py."""
-
-    from superclaude.cli.eval import commands as _commands_mod
-
-    forward_deps = (
-        "_new_run_id",
-        "_run_one_spec",
-        "_compute_run_stats",
-        "RUN_CLEAN_EXIT_CODE",
-        "RUN_FAILURES_EXIT_CODE",
-        "RUN_INTERRUPTED_EXIT_CODE",
-    )
-    return [n for n in forward_deps if not hasattr(_commands_mod, n)]
-
-
-def _skip_unless_t0410_landed() -> None:
-    missing = _t0410_missing()
-    if missing:
-        pytest.skip(
-            f"T04.10 forward dependency not yet landed: {missing!r}. "
-            "The --keep-home True end-to-end retention test traverses the "
-            "run-loop closure; the policy-doc / constant / CLI-stderr pins "
-            "this module also lands run today."
-        )
-
-
-def _run_eval(
-    *args: str,
-    timeout: float = 60.0,
-    env: dict[str, str] | None = None,
-) -> subprocess.CompletedProcess[str]:
-    """Invoke ``superclaude eval run ...`` as a real subprocess."""
-
-    cmd = [SUPERCLAUDE_BIN, "eval", "run", *args]
-    merged_env = dict(os.environ)
-    if env:
-        merged_env.update(env)
-    return subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        cwd=str(REPO_ROOT),
-        env=merged_env,
-        timeout=timeout,
-        check=False,
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -273,86 +204,73 @@ def test_retention_advice_constant_shape() -> None:
 # ---------------------------------------------------------------------------
 
 
+class _BreachingExecutor:
+    """Substitute executor whose ``observe`` step fills the run folder past the budget."""
+
+    def __init__(self, seen: list[bool]) -> None:
+        self._seen = seen
+
+    def spawn(self, ctx: Any) -> None:
+        return None
+
+    def inject(self, ctx: Any) -> None:
+        return None
+
+    def observe(self, ctx: Any) -> ObservedRun:
+        run_dir = Path(ctx.run_dir)
+        (run_dir / "filler.bin").write_bytes(b"x" * (2 * 1024 * 1024))
+        breach_file = run_dir / DISK_BUDGET_EXCEEDED_ARTIFACT_NAME
+        deadline = time.monotonic() + 10.0
+        while not breach_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self._seen.append(breach_file.exists())
+        return ObservedRun(exit_code=0, stdout="", stderr="", duration_sec=0.0)
+
+
 def test_cli_emits_retention_advice_on_disk_budget_breach(
+    inject_executor: Callable[[Callable[[], Any]], None],
     allowlisted_output_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A real ``superclaude eval run`` that breaches the disk budget must
-    emit ``DISK_BUDGET_RETENTION_ADVICE`` verbatim to stderr immediately
-    before exiting with code 2.
+    """A run that breaches the disk budget prints the advice and exits 2.
 
-    The breach is synthesised by:
-
-    1. Pre-creating the run directory under ``--output-dir`` and
-       seeding it with a >1 MB file so the very first poller tick
-       observes a >1 MB usage.
-    2. Running with ``--max-disk-mb 1`` and a fast poll cadence — but
-       even without overriding the cadence, the synthesised
-       pre-existing usage trips the budget at the first tick.
-
-    We do NOT require T04.10 here because the breach path may fire
-    *before or during* the run-loop closure (the poller runs in a
-    background thread the moment the orchestrator starts). To keep the
-    test independent of T04.10 we accept either:
-      * exit code 2 + advice on stderr (real breach path), OR
-      * the T04.10 forward-dep is missing and the closure raises
-        ``NameError`` *after* the advice would have been emitted (in
-        which case we skip with the same self-clearing diagnostic).
+    The run happens inside the test process. The substitute executor writes
+    2 MB into the run folder while the budget is 1 MB, and the disk watcher
+    is built with a 50 millisecond tick so it sees the breach while the
+    evaluation is still running.
     """
 
-    from superclaude.cli.eval.disk_budget import (
-        DISK_BUDGET_EXCEEDED_EXIT_CODE,
-        DISK_BUDGET_RETENTION_ADVICE,
+    monkeypatch.setattr(
+        commands_module,
+        "DiskBudgetPoller",
+        functools.partial(DiskBudgetPoller, tick_sec=0.05),
+    )
+    seen: list[bool] = []
+    inject_executor(lambda: _BreachingExecutor(seen))
+
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            "eval_smoke",
+            "--output-dir",
+            str(allowlisted_output_dir / "run"),
+            "--parallel",
+            "1",
+            "--max-disk-mb",
+            "1",
+        ],
+        catch_exceptions=False,
     )
 
-    if _t0410_missing():
-        pytest.skip(
-            "T04.10 forward dependency not yet landed; the breach branch "
-            "lives at the end of the run-loop closure. The doc + constant "
-            "+ advice-shape assertions in this module run today."
-        )
-
-    # The disk-budget breach path additionally needs the M5/M6 production
-    # LifecycleExecutor (ClaudeProcessAdapter + PtyDriver). Until that
-    # lands, _resolve_executor_factory returns _NullLifecycleExecutor
-    # which canned-returns exit_code=0 instantly — the whole run finishes
-    # in <1s, well before the poller can tick on the seeded 2 MB file,
-    # so the process exits 0 instead of triggering the disk-budget breach.
-    # Follow-up: T04.10-followup-K002. Un-skips when the production
-    # executor replaces the null stub.
-    from superclaude.cli.eval import commands as _commands_mod
-
-    _executor_sample = _commands_mod._resolve_executor_factory()()
-    if type(_executor_sample).__name__ == "_NullLifecycleExecutor":
-        pytest.skip(
-            "T04.10-followup-K002 production LifecycleExecutor "
-            "(ClaudeProcessAdapter + PtyDriver) not yet landed; "
-            "_NullLifecycleExecutor returns canned exit 0 instantly so the "
-            "disk-budget poller cannot tick before the run completes. "
-            "Un-skips when the production executor replaces the null stub."
-        )
-
-    # Seed the output dir so the poller observes >1 MB at tick 1.
-    output_dir = allowlisted_output_dir / "run"
-    output_dir.mkdir(parents=True)
-    seed = output_dir / "seed.bin"
-    seed.write_bytes(b"x" * (2 * 1024 * 1024))  # 2 MB > 1 MB budget
-
-    result = _run_eval(
-        "--suite",
-        "real",
-        "--no-pty",
-        "--max-disk-mb",
-        "1",
-        "--output-dir",
-        str(output_dir),
-        timeout=120.0,
+    assert seen and all(seen), (
+        f"{DISK_BUDGET_EXCEEDED_ARTIFACT_NAME} must appear in the run folder "
+        f"within 10 seconds of the breach; seen={seen!r}\n{result.output}"
     )
-
-    assert result.returncode == DISK_BUDGET_EXCEEDED_EXIT_CODE, (
-        f"disk-budget breach must exit {DISK_BUDGET_EXCEEDED_EXIT_CODE}; "
-        f"got {result.returncode}\n"
-        f"--- stdout ---\n{result.stdout}\n"
-        f"--- stderr ---\n{result.stderr}"
+    assert result.exit_code == DISK_BUDGET_EXCEEDED_EXIT_CODE == 2, (
+        f"disk-budget breach must exit {DISK_BUDGET_EXCEEDED_EXIT_CODE}, "
+        f"got {result.exit_code}\n{result.output}"
     )
     assert DISK_BUDGET_RETENTION_ADVICE in result.stderr, (
         "CLI must echo DISK_BUDGET_RETENTION_ADVICE verbatim to stderr "
@@ -362,28 +280,25 @@ def test_cli_emits_retention_advice_on_disk_budget_breach(
 
 
 # ---------------------------------------------------------------------------
-# 4. --keep-home True preserves per-eval HOMEs (forward-dep gated)
+# 4. --keep-home True preserves per-eval HOMEs (real program run)
 # ---------------------------------------------------------------------------
 
 
 def test_keep_home_true_preserves_per_eval_homes_on_pass(
+    run_eval_cli: Callable[..., Any],
     allowlisted_output_dir: Path,
 ) -> None:
     """An end-to-end run with ``--keep-home`` must preserve every PASS
     eval's HOME under the scratch root.
 
-    Requires the T04.10 run-loop closure to be wired (so a real run can
-    reach finalize). Without T04.10 the test skips with the same
-    self-clearing diagnostic the exit-code tests use.
+    This is a real program run, started by the ``run_eval_cli`` fixture.
     """
-
-    _skip_unless_t0410_landed()
 
     output_dir = allowlisted_output_dir / "run"
     scratch_root = allowlisted_output_dir / "scratch"
     scratch_root.mkdir(parents=True)
 
-    result = _run_eval(
+    result = run_eval_cli(
         "--suite",
         "real",
         "--no-pty",

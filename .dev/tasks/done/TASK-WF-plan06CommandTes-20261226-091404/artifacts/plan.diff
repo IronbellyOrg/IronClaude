@@ -1,0 +1,17 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan06CommandTes-20261226-090411
++slug: TASK-WF-plan06CommandTes-20261226-091404
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -267,4 +267,4 @@
+ - `./artifacts/t8-no-skips.md` holds the summary of the three-file run with `-rs`: no skipped test.
+ - `./artifacts/t8-no-guard.md` holds the output of the `grep` for `_t0410_missing`: nothing found (exit code 1, `lines=0`).
+ - `./artifacts/t8-diff-names.md` holds the output of `git diff --name-only HEAD -- . ':(exclude).dev/tasks'`: exactly the six files of the first constraint, and nothing under `src/` or `docs/`. Every path in `./artifacts/t8-tasks-diff.txt` is under this package or an archived earlier plan of this part (`.dev/tasks/archive/TASK-WF-plan06CommandTes-*`); an empty file is accepted (review finding B2).
+-- `./artifacts/t8-files.md` lists every new untracked line: each one is under this package's folder or a review folder this run made in `.dev/reflect/`, or is listed with who wrote it and reported to the coordinator (review finding B2).
++- `./artifacts/t8-files.md` lists every new untracked line: each one is under this package's folder or a review folder this run made in `.dev/reflect/`, or, for a path this run did not write, is listed with who wrote it and reported to the coordinator (review findings B2, F1).

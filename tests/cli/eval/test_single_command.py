@@ -25,22 +25,20 @@ that contract at the process boundary.
   ``--output-dir`` is supplied; pinning the path keeps the test
   hermetic.
 
-**Pre-E1 / pre-T04.10-body behaviour:** the phase-4 tasklist Notes
-record that ``E1 (T05.02) must exist for end-to-end validation; pre-E1
-phase smoke uses a stub eval``. Until ``suites/real.yaml`` and the E1
-spec land, the literal invocation cannot succeed (the suite resolver
-exits 2 with ``SuiteNotFound``), and until T04.10's helper functions are
-materialised the command crashes with ``NameError`` before reaching the
-suite resolver. This test detects both preconditions and emits a clear
-``pytest.skip`` with the missing-dependency reason so a runner
+**Pre-E1 behaviour:** the phase-4 tasklist Notes record that ``E1
+(T05.02) must exist for end-to-end validation; pre-E1 phase smoke uses a
+stub eval``. Until ``suites/real.yaml`` and the E1 spec land, the
+literal invocation cannot succeed (the suite resolver exits 2 with
+``SuiteNotFound``). This test detects both preconditions and emits a
+clear ``pytest.skip`` with the missing-dependency reason so a runner
 sees a green skip rather than a red failure that does not reflect this
 task's deliverable.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -130,36 +128,6 @@ def _missing_target_eval() -> bool:
     return True
 
 
-def _eval_run_body_incomplete() -> bool:
-    """Return True when T04.10's helper functions are still unwired.
-
-    The phase-4 tasklist sequences T04.10 (FR-CLI1 ``eval run`` body)
-    before T04.11 (this smoke test). The current ``commands.py``
-    references helper functions (``_new_run_id``, ``_run_one_spec``,
-    etc.) whose definitions land with T04.10's body; until those names
-    resolve, the ``eval run`` invocation raises ``NameError`` long
-    before it can produce a ``summary.{md,json}`` pair. Detecting this
-    here keeps the skip reason precise and the failure mode green.
-    """
-
-    from superclaude.cli.eval import commands as cmds
-
-    required_names = (
-        "_new_run_id",
-        "_default_output_dir",
-        "_resolve_executor_factory",
-        "_run_one_spec",
-        "_utc_iso_now",
-        "_compute_run_stats",
-        "_format_run_summary_line",
-        "_can_install_signal_handler",
-        "RUN_CLEAN_EXIT_CODE",
-        "RUN_FAILURES_EXIT_CODE",
-        "RUN_INTERRUPTED_EXIT_CODE",
-    )
-    return any(not hasattr(cmds, name) for name in required_names)
-
-
 _SKIP_REASONS: tuple[tuple[str, "callable[[], bool]"], ...] = (
     (
         "T05.01 deliverable suites/real.yaml not yet on disk; "
@@ -170,12 +138,6 @@ _SKIP_REASONS: tuple[tuple[str, "callable[[], bool]"], ...] = (
         "T05.02 deliverable eval E1 not yet present in suites/real.yaml; "
         "pre-E1 phase smoke uses a stub eval (see phase-4-tasklist.md §T04.11 Notes).",
         _missing_target_eval,
-    ),
-    (
-        "T04.10 FR-CLI1 ``eval run`` body helpers not yet defined in "
-        "src/superclaude/cli/eval/commands.py; running the literal invocation "
-        "would crash with NameError. T04.11 smoke unblocks once T04.10 lands.",
-        _eval_run_body_incomplete,
     ),
 )
 
@@ -197,7 +159,7 @@ def _resolve_skip_reason() -> str | None:
 # ---------------------------------------------------------------------------
 
 
-def test_single_command_local_runnability(tmp_path: Path) -> None:
+def test_single_command_local_runnability(allowlisted_output_dir: Path) -> None:
     """``uv run superclaude eval run --suite real --eval E1`` exits 0.
 
     Asserts the FR-G6 contract end-to-end:
@@ -218,11 +180,9 @@ def test_single_command_local_runnability(tmp_path: Path) -> None:
     if skip_reason is not None:
         pytest.skip(skip_reason)
 
-    # AC12 scratch-root allowlist: ``/tmp/eval-runs`` is the canonical
-    # tmp-prefixed root. Use a unique subdirectory so parallel pytest
-    # invocations cannot collide on the same per-run tree.
-    output_dir = Path("/tmp/eval-runs") / f"t04_11_{os.getpid()}_{id(tmp_path):x}"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    # AC12 scratch-root allowlist: the fixture gives a unique folder under
+    # ``/tmp/eval-runs`` and removes it after the test.
+    output_dir = allowlisted_output_dir
 
     cmd = [
         "uv",
@@ -283,6 +243,14 @@ def test_single_command_local_runnability(tmp_path: Path) -> None:
     assert isinstance(payload, dict), (
         f"FR-G6 AC: summary.json should be a JSON object; got {type(payload).__name__}."
     )
+
+
+def test_smoke_uses_the_self_cleaning_folder() -> None:
+    """The smoke test writes into the fixture folder that is removed afterwards."""
+
+    smoke = test_single_command_local_runnability
+    assert "allowlisted_output_dir" in inspect.signature(smoke).parameters
+    assert "t04_11_" not in inspect.getsource(smoke)
 
 
 def test_single_command_contract_is_documented() -> None:

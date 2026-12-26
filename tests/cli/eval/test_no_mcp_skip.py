@@ -25,15 +25,13 @@ Pins the four acceptance criteria from the phase-5 tasklist:
    counts.expanded_n_prime`` — i.e. ``counts.kept_plus_skipped_equals_n_prime``
    is ``True`` under the skip scenario.
 
-The end-to-end CLI test ``test_eval_run_no_mcp_skips_real_suite_end_to_end``
-mirrors ``test_no_pty_exclusion.test_eval_run_no_pty_skips_real_suite_end_to_end``:
-it patches ``_run_one_spec`` so any MCP-tagged spec that bypasses the
-closure short-circuit raises loudly, and gates itself on the T04.10
-forward-deps (``_run_one_spec``, ``_new_run_id``, ``_compute_run_stats``,
-``RUN_CLEAN_EXIT_CODE``, ``RUN_FAILURES_EXIT_CODE``) plus the
-``--no-mcp`` runtime wiring being present in ``run_one``. Per-branch
-contract tests above still pin the FR-G4 / TEST-014 contract while the
-end-to-end wiring is in flight.
+The end-to-end CLI test ``test_eval_run_no_mcp_skips_mcp_evals_end_to_end``
+runs ``eval run --no-mcp`` inside the test process on a one-evaluation
+suite with a substitute executor. It is a strict expected failure:
+``--no-mcp`` is not connected to ``eval run`` yet (audit finding C-0421,
+issue 1703), so the evaluation runs instead of being skipped. The
+per-branch contract tests in this module pin the outcome shape the connected
+feature must produce.
 
 Cross-references: ``artifacts/D-0103/spec.md`` (skip semantics),
 ``decisions.md`` FR-G4 closure, ``test_capability_classifications.py``
@@ -42,12 +40,11 @@ Cross-references: ``artifacts/D-0103/spec.md`` (skip semantics),
 
 from __future__ import annotations
 
-import inspect
 import json
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 import yaml
@@ -67,6 +64,7 @@ from superclaude.cli.eval.models import (
     RunSummary,
     RunTotals,
 )
+from superclaude.cli.eval.runner import ObservedRun
 from superclaude.cli.eval.suites import SCHEMA_PATH
 
 REAL_SUITE_PATH: Path = SCHEMA_PATH.parent / "real.yaml"
@@ -431,154 +429,125 @@ def test_run_summary_rejects_inconsistent_kept_plus_skipped_flag() -> None:
 
 
 # ---------------------------------------------------------------------------
-# End-to-end — eval run --no-mcp short-circuits MCP-tagged real-suite specs
+# End-to-end — eval run --no-mcp on a one-evaluation suite (strict expected failure)
 # ---------------------------------------------------------------------------
 
 
-def _no_mcp_runtime_wired() -> bool:
-    """Detect whether ``run_one`` honours ``--no-mcp`` at runtime.
+_NO_MCP_SUITE = """\
+name: no_mcp_probe
+version: "1.0"
+description: "One evaluation that requires an MCP server (test fixture for --no-mcp)."
 
-    The closure currently short-circuits only ``--no-pty`` (commands.py
-    1537-1548); the matching ``--no-mcp`` branch is the M3 follow-up
-    that T05.26 verifies. Source-level introspection is the cheapest
-    gate that auto-clears once the wiring lands without forcing a
-    second test author to bump a hard-coded sentinel.
+defaults:
+  per_eval_timeout_sec: 60
+  per_eval_memory_mb: 512
+  capture_tty: true
+  keep_home_on_success: false
+
+required_binaries:
+  - { name: git, failure_mode: hard }
+
+optional_capabilities:
+  - { name: mcp_server.auggie, gate_flag: "--no-mcp", failure_mode: skip }
+
+evals:
+  - id: M1
+    title: "requires the auggie MCP server"
+    category: hook-lifecycle
+    requires: [mcp_server.auggie]
+    timeout_sec: 60
+    isolation:
+      home_strategy: ephemeral
+    inputs:
+      - prompt: "Say hello."
+    expects:
+      - exit_code:
+          equals: 0
+"""
+
+
+class _PassingExecutor:
+    """Substitute executor: every step succeeds, so the evaluation really runs."""
+
+    def spawn(self, ctx: Any) -> None:
+        return None
+
+    def inject(self, ctx: Any) -> None:
+        return None
+
+    def observe(self, ctx: Any) -> ObservedRun:
+        return ObservedRun(exit_code=0, stdout="", stderr="", duration_sec=0.0)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "--no-mcp is not connected to eval run: the evaluation runs instead of "
+        "being skipped (audit finding C-0421, recorded in issue 1703)"
+    ),
+)
+def test_eval_run_no_mcp_skips_mcp_evals_end_to_end(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+    tmp_path: Path,
+) -> None:
+    """``eval run --no-mcp`` must skip an evaluation that requires an MCP server.
+
+    Strict expected failure: only the final assertion may fail. Every other
+    fault (a refused command line, a crash, a row in an unexpected state)
+    calls ``pytest.fail``, which the marker does not accept, so the test is
+    then reported as failed. When ``--no-mcp`` gets connected the assertion
+    holds and the strict marker reports the unexpected pass.
     """
+
+    suite_file = tmp_path / "no_mcp_probe.yaml"
+    suite_file.write_text(_NO_MCP_SUITE, encoding="utf-8")
+    inject_executor(_PassingExecutor)
 
     try:
-        from superclaude.cli.eval import commands as _commands_mod
-    except ImportError:
-        return False
-    # ``eval_run`` is a Click ``Command`` object (decorated via @click.command);
-    # ``inspect.getsource()`` does not handle Click Commands and raises
-    # TypeError. The underlying Python function is exposed via ``.callback`` —
-    # Click's documented attribute for the wrapped function.
-    src = inspect.getsource(_commands_mod.eval_run.callback)
-    # Trigger words for the no-mcp branch: a CapabilityGates check on
-    # ``no_mcp`` AND a skip_reason build using ``capability_gate:``.
-    has_no_mcp_branch = "no_mcp and" in src or "no_mcp:" in src
-    has_capability_skip_reason = "capability_gate:" in src
-    return has_no_mcp_branch and has_capability_skip_reason
-
-
-def test_eval_run_no_mcp_skips_mcp_evals_end_to_end(
-    allowlisted_output_dir: Path,
-) -> None:
-    """End-to-end ``eval run --suite real --no-mcp`` skips MCP-tagged evals.
-
-    Patches ``_run_one_spec`` so any MCP-tagged spec that bypasses the
-    closure short-circuit raises loudly — the patched worker NEVER runs
-    for the four MCP evals (E1, E2.1, E2.2, E2.3). Asserts:
-
-    * Exit code is the clean-run value (all evals classified as
-      SKIPPED or PASS is a clean outcome per design-spec §4).
-    * Each MCP-tagged eval ends up in ``evals[]`` with status SKIPPED
-      and a populated ``skip_reason`` (the canonical contract).
-    * ``counts.kept_plus_skipped_equals_n_prime`` is True.
-
-    T04.10 wires the run helpers (``_run_one_spec``, ``_new_run_id``,
-    ``_compute_run_stats``, ``RUN_CLEAN_EXIT_CODE``,
-    ``RUN_FAILURES_EXIT_CODE``); T04.x lands the ``--no-mcp`` runtime
-    closure branch. Until both are present this test skips cleanly and
-    the per-branch tests above still pin the FR-G4 / TEST-014 contract.
-    """
-
-    pytest.importorskip("click")
-
-    from superclaude.cli.eval import commands as _commands_mod
-
-    forward_deps = (
-        "_run_one_spec",
-        "_new_run_id",
-        "_compute_run_stats",
-        "RUN_CLEAN_EXIT_CODE",
-        "RUN_FAILURES_EXIT_CODE",
-    )
-    missing = [n for n in forward_deps if not hasattr(_commands_mod, n)]
-    if missing:
-        pytest.skip(
-            f"T04.10 forward dependency not yet landed: {missing!r}. "
-            "Per-branch closure assertions above still pin the FR-G4 / "
-            "TEST-014 contract; this end-to-end pin un-skips once T04.10 "
-            "wires the run helpers."
-        )
-
-    if not _no_mcp_runtime_wired():
-        pytest.skip(
-            "run_one closure does not yet honour --no-mcp (commands.py "
-            ":1537-1548 currently short-circuits only --no-pty). Per-branch "
-            "TEST-014 contract assertions above still pin the expected "
-            "outcome shape; this end-to-end pin un-skips once the closure "
-            "lands the capability_gate skip branch."
-        )
-
-    output_dir = allowlisted_output_dir / "run"
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    runner = CliRunner()
-
-    def _exploding_worker(spec: Any, *args: Any, **kwargs: Any) -> Any:
-        if any(r.startswith("mcp_server.") for r in spec.requires):
-            raise AssertionError(
-                f"FR-G4 / TEST-014 contract violation: --no-mcp must "
-                f"short-circuit MCP-tagged spec {spec.id!r} BEFORE "
-                f"_run_one_spec is called."
-            )
-        # Non-MCP evals would normally fall through; for this test we
-        # return a synthesised PASS outcome so the run still reaches
-        # the Reporter and the assertions below have something to read.
-        return EvalOutcome(
-            eval_id=spec.id,
-            title=spec.title,
-            status="PASS",
-            duration_sec=0.0,
-            expects=(ExpectResult(name="synthetic", passed=True, message="ok"),),
-        )
-
-    with patch(
-        "superclaude.cli.eval.commands._run_one_spec",
-        side_effect=_exploding_worker,
-    ):
-        result = runner.invoke(
+        result = CliRunner().invoke(
             eval_group,
             [
                 "run",
                 "--suite",
-                "real",
-                "--suites-dir",
-                str(REAL_SUITE_PATH.parent),
+                str(suite_file),
                 "--output-dir",
-                str(output_dir),
+                str(allowlisted_output_dir / "run"),
                 "--no-mcp",
-                "--no-pty",  # avoid PTY allocation in CI
+                "--parallel",
+                "1",
                 "--max-disk-mb",
                 "0",
                 "--json",
             ],
+            catch_exceptions=False,
+        )
+    except Exception as exc:  # noqa: BLE001 - any crash must fail, not xfail
+        pytest.fail(f"eval run --no-mcp raised {type(exc).__name__}: {exc}")
+
+    if result.exit_code not in (0, 1):
+        pytest.fail(
+            f"eval run --no-mcp exit_code={result.exit_code}\nstderr:\n{result.stderr}"
+        )
+    try:
+        payload = json.loads(result.stdout)
+    except ValueError as exc:
+        pytest.fail(f"stdout is not JSON ({exc}):\n{result.stdout}")
+    rows = [row for row in payload.get("evals", []) if row.get("eval_id") == "M1"]
+    if len(rows) != 1:
+        pytest.fail(f"summary must hold one row for M1; got {payload.get('evals')!r}")
+    row = rows[0]
+
+    status = row.get("status")
+    reason = row.get("skip_reason") or ""
+    ran = status == "PASS"
+    gated = status == "SKIPPED" and reason.startswith("capability_gate:")
+    if not (ran or gated):
+        pytest.fail(
+            f"row M1 is in an unexpected state: status={status!r} reason={reason!r}"
         )
 
-    assert result.exit_code in (0,), (
-        f"eval run --no-mcp exit_code={result.exit_code}\nstdout:\n{result.output}\n"
+    assert row["status"] == "SKIPPED" and (row.get("skip_reason") or "").startswith(
+        "capability_gate:"
     )
-
-    payload = json.loads(result.output)
-
-    by_id = {entry["eval_id"]: entry for entry in payload["evals"]}
-    for eval_id in MCP_EVAL_IDS:
-        assert eval_id in by_id, f"eval {eval_id!r} missing from --no-mcp run summary"
-        entry = by_id[eval_id]
-        assert entry["status"] == "SKIPPED", (
-            f"eval {eval_id!r} must be SKIPPED under --no-mcp; "
-            f"got status={entry['status']!r}"
-        )
-        assert entry["skip_reason"], (
-            f"eval {eval_id!r} must carry a populated skip_reason under "
-            f"--no-mcp; got {entry['skip_reason']!r}"
-        )
-
-    counts = payload["counts"]
-    assert counts["kept_plus_skipped_equals_n_prime"] is True, (
-        f"RunSummary.counts.kept_plus_skipped_equals_n_prime must be True "
-        f"under --no-mcp skip scenario; got counts={counts!r}"
-    )
-    assert counts["kept_k"] + counts["skipped_s"] == counts["expanded_n_prime"]

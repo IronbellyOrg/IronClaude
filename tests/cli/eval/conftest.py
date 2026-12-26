@@ -17,6 +17,8 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import subprocess
+import sys
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -24,6 +26,7 @@ from typing import Any
 
 import pytest
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SCRATCH_ROOT = Path("/tmp/eval-runs")
 # The exact folder name ``allowlisted_output_dir`` mints: ``pytest-`` + 12 hex digits.
 _FIXTURE_DIR = re.compile(r"pytest-[0-9a-f]{12}")
@@ -89,6 +92,44 @@ def inject_executor(
         )
 
     return install
+
+
+@pytest.fixture
+def run_eval_cli() -> Callable[..., subprocess.CompletedProcess[str]]:
+    """Return a function that starts ``superclaude eval run ...`` as a real program.
+
+    The program is looked up here, inside the fixture, so a host without the
+    ``superclaude`` console script skips only the tests that ask for this
+    fixture; a lookup at import time would fail the whole file at collection.
+    """
+
+    venv_bin = Path(sys.executable).parent / "superclaude"
+    program = str(venv_bin) if venv_bin.exists() else shutil.which("superclaude")
+    if not program:
+        pytest.skip(
+            "the superclaude program was not found in the active environment "
+            "or on PATH; this test needs the real command."
+        )
+
+    def run(
+        *args: str,
+        timeout: float = 60.0,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        merged_env = dict(os.environ)
+        if env:
+            merged_env.update(env)
+        return subprocess.run(
+            [program, "eval", "run", *args],
+            capture_output=True,
+            text=True,
+            cwd=str(REPO_ROOT),
+            env=merged_env,
+            timeout=timeout,
+            check=False,
+        )
+
+    return run
 
 
 def _scratch_snapshot(root: Path = DEFAULT_SCRATCH_ROOT) -> set[str]:
