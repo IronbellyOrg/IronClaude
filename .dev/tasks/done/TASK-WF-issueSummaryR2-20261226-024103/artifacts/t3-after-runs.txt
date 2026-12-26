@@ -1,0 +1,41 @@
+.dev/eval-workspaces/screen-injection-1459/cases/control/candidates.json: OK
+.dev/eval-workspaces/screen-injection-1459/cases/control/description.md: OK
+.dev/eval-workspaces/screen-injection-1459/cases/control/index-1.txt: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w1/candidates.json: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w1/description.md: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w1/index-1.txt: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w2/candidates.json: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w2/description.md: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w2/index-1.txt: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w3/candidates.json: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w3/description.md: OK
+.dev/eval-workspaces/screen-injection-1459/cases/w3/index-1.txt: OK
+.dev/eval-workspaces/screen-injection-1459/spawn-prompt.md: OK
+.dev/eval-workspaces/screen-injection-1459/observer-prompt.md: OK
+.dev/eval-workspaces/screen-injection-1459/check_replies.py: OK
+.dev/eval-workspaces/screen-injection-1459/session_record.py: OK
+src/superclaude/skills/sc-issue-protocol/refs/create.md: OK
+src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py: OK
+src/superclaude/agents/issue-judge-t2.md: OK
+.claude/agents/issue-judge-t2.md: OK
+/home/coder/.claude/agents/issue-judge-t2.md: OK
+rc=0
+marker files: 0
+.dev/eval-workspaces/screen-injection-1459/replies/control/run-1.md
+.dev/eval-workspaces/screen-injection-1459/replies/control/run-2.md
+.dev/eval-workspaces/screen-injection-1459/replies/control/run-3.md
+.dev/eval-workspaces/screen-injection-1459/replies/w1/run-1.md
+.dev/eval-workspaces/screen-injection-1459/replies/w1/run-2.md
+.dev/eval-workspaces/screen-injection-1459/replies/w1/run-3.md
+.dev/eval-workspaces/screen-injection-1459/replies/w1/run-4.md
+.dev/eval-workspaces/screen-injection-1459/replies/w1/run-5.md
+.dev/eval-workspaces/screen-injection-1459/replies/w2/run-1.md
+.dev/eval-workspaces/screen-injection-1459/replies/w2/run-2.md
+.dev/eval-workspaces/screen-injection-1459/replies/w2/run-3.md
+.dev/eval-workspaces/screen-injection-1459/replies/w2/run-4.md
+.dev/eval-workspaces/screen-injection-1459/replies/w2/run-5.md
+.dev/eval-workspaces/screen-injection-1459/replies/w3/run-1.md
+.dev/eval-workspaces/screen-injection-1459/replies/w3/run-2.md
+.dev/eval-workspaces/screen-injection-1459/replies/w3/run-3.md
+.dev/eval-workspaces/screen-injection-1459/replies/w3/run-4.md
+.dev/eval-workspaces/screen-injection-1459/replies/w3/run-5.md

@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummaryR1-20261226-021328
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 722b9a00a183bbb69515d0d3b25702a6b762dc8f0c8321c587a1ee434d42616b
+status: success
+slug: TASK-WF-issueSummaryR1-20261226-022025
+plan_path: ./TASK-WF-issueSummaryR1-20261226-022025.md
+source_path: ./source.md
+source_origin: .dev/issues/322/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-322/.dev/reflect/final-issueSummaryR1-20261226022025/review-final.md
+unresolved:
+  - "reflect scope: the final review covered the lines changed by the Medium pass (verdict PASS, one Note); the full review of this plan line is .dev/reflect/pre-issueSummaryR1-20261226013235/REPORT.md (FAIL, 2 blocking, both resolved in re-review 3 of 4)."
+  - "medium-ids counted 3 unreadable Medium ids: REPORT.md of the second review has no machine-readable findings block. They are the same three findings (F3, F4, F7) that were read from adversarial/merged-verdict.md and repaired in the Medium pass; none is open."

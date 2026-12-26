@@ -1005,3 +1005,119 @@ def test_json_run_prints_the_warning_on_stderr(
     assert result.stdout.lstrip().startswith("{")
     assert "WARNING" not in result.stdout
     json.loads(result.stdout)
+
+
+# ---------------------------------------------------------------------------
+# Issue 1763 part 05: the log of every evaluation that runs stays in the run
+# folder and is named in its row
+# ---------------------------------------------------------------------------
+
+
+_SMOKE_IDS = ("ES1", "ES2", "ES3")
+
+
+class _PassingExecutor:
+    def spawn(self, ctx: Any) -> None:
+        return None
+
+    def inject(self, ctx: Any) -> None:
+        return None
+
+    def observe(self, ctx: Any) -> Any:
+        return commands_module.ObservedRun(
+            exit_code=0, stdout="", stderr="", duration_sec=0.0
+        )
+
+
+class _SpawnFailsExecutor(_PassingExecutor):
+    def spawn(self, ctx: Any) -> None:
+        raise RuntimeError("spawn died")
+
+
+def _run_smoke_with_executor(output_dir: Path, *extra_args: str) -> Any:
+    return CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            "eval_smoke",
+            "--output-dir",
+            str(output_dir),
+            "--parallel",
+            "1",
+            "--json",
+            *extra_args,
+        ],
+        catch_exceptions=False,
+    )
+
+
+def _read_log(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+@pytest.mark.parametrize("keep_home", [False, True], ids=["no-keep", "keep-home"])
+def test_run_writes_and_links_the_log(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+    keep_home: bool,
+) -> None:
+    """Every evaluation that runs leaves ``per-eval/<id>/logs.jsonl`` and its row names it."""
+    inject_executor(_PassingExecutor)
+    output_dir = allowlisted_output_dir / "log-link"
+    result = _run_smoke_with_executor(
+        output_dir, *(("--keep-home",) if keep_home else ())
+    )
+
+    assert result.exit_code == RUN_CLEAN_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    run_dir = _find_run_dir(output_dir)
+    on_disk = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    for payload in (json.loads(result.stdout), on_disk):
+        assert [row["eval_id"] for row in payload["evals"]] == list(_SMOKE_IDS)
+        assert [row["status"] for row in payload["evals"]] == ["PASS"] * 3
+        for row in payload["evals"]:
+            expected = f"per-eval/{row['eval_id']}/logs.jsonl"
+            assert row["artifacts"]["logs.jsonl"] == expected
+    for eval_id in _SMOKE_IDS:
+        events = _read_log(run_dir / "per-eval" / eval_id / "logs.jsonl")
+        outcome_events = [e for e in events if e["event"] == "outcome"]
+        assert len(outcome_events) == 1
+        assert outcome_events[0]["extra"]["status"] == "PASS"
+
+    kept = [p.name for p in (run_dir / "homes").iterdir()]
+    for eval_id in _SMOKE_IDS:
+        homes_of_eval = [name for name in kept if name.startswith(f"{eval_id}-")]
+        assert len(homes_of_eval) == (1 if keep_home else 0)
+
+
+def test_failed_step_leaves_its_reason_in_the_run_folder_log(
+    inject_executor: Callable[[Callable[[], Any]], None],
+    allowlisted_output_dir: Path,
+) -> None:
+    """The reason of a failed step is in the local log and nowhere else."""
+    inject_executor(_SpawnFailsExecutor)
+    output_dir = allowlisted_output_dir / "failed-step"
+    result = _run_smoke_with_executor(output_dir)
+
+    assert result.exit_code == RUN_FAILURES_EXIT_CODE, result.stdout + (
+        result.stderr or ""
+    )
+    payload = json.loads(result.stdout)
+    assert [row["status"] for row in payload["evals"]] == ["ERRORED"] * 3
+    for row in payload["evals"]:
+        assert row["error_class"] == "builtins.RuntimeError"
+
+    run_dir = _find_run_dir(output_dir)
+    events = _read_log(run_dir / "per-eval" / "ES1" / "logs.jsonl")
+    failures = [e for e in events if e["event"] == "harness_failure"]
+    assert len(failures) == 1
+    assert failures[0]["extra"]["message"] == "spawn died"
+    assert failures[0]["extra"]["traceback"]
+
+    summary_md = (run_dir / "summary.md").read_text(encoding="utf-8")
+    summary_json = (run_dir / "summary.json").read_text(encoding="utf-8")
+    assert "per-eval/ES1/logs.jsonl" in summary_md
+    for text in (result.stdout, result.stderr or "", summary_json, summary_md):
+        assert "spawn died" not in text
