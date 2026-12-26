@@ -121,11 +121,20 @@ def session_name(job_id: str) -> str:
     return f"{SESSION_PREFIX}{job_id}"
 
 
+def _exact_target(job_id: str) -> str:
+    """Return the ``-t`` value that matches only ``swarm-<job_id>``.
+
+    Without the leading ``=`` tmux falls back to a match by the start of the
+    name, so ``swarm-job1`` would reach a live ``swarm-job10``.
+    """
+    return "=" + session_name(job_id)
+
+
 def has_session(job_id: str) -> bool:
     """Return True if a live tmux session named ``swarm-<job_id>`` exists."""
     if shutil.which("tmux") is None:
         return False
-    target = session_name(job_id)
+    target = _exact_target(job_id)
     result = subprocess.run(
         ["tmux", "has-session", "-t", target],
         check=False,
@@ -192,7 +201,7 @@ def attach(job_id: str) -> int:
             f"(looked for {session_name(job_id)!r})"
         )
     return subprocess.run(
-        ["tmux", "attach-session", "-t", session_name(job_id)],
+        ["tmux", "attach-session", "-t", _exact_target(job_id)],
         check=False,
     ).returncode
 
@@ -210,7 +219,7 @@ def kill(job_id: str) -> bool:
     if not has_session(job_id):
         return False
     subprocess.run(
-        ["tmux", "kill-session", "-t", session_name(job_id)],
+        ["tmux", "kill-session", "-t", _exact_target(job_id)],
         check=False,
     )
     return True
