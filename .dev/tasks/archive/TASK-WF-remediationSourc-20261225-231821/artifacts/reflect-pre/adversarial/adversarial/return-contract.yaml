@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-remediationSourc-20261225-231821/artifacts/reflect-pre/adversarial/merged-card.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-remediationSourc-20261225-231821/artifacts/reflect-pre/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-1 (reviewer-1, sonnet:analyzer)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

@@ -36,6 +36,13 @@ runner = _load("issue1104_run", RESEARCH / "run.py")
 def default_config_dir(monkeypatch):
     """The runner reads the fake home unless a test moves the settings itself."""
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    before = sys.modules.get("models")
+    yield
+    # The frozen runner registers models.py by bare name and never removes it.
+    if before is None:
+        sys.modules.pop("models", None)
+    else:
+        sys.modules["models"] = before
 
 
 @pytest.fixture
@@ -1744,3 +1751,14 @@ def test_finishing_counts_what_the_arms_wrote(scored_run, monkeypatch):
         "s1k": [1, 2],
         "s10k": [1, 2],
     }
+
+
+def test_no_runner_test_leaves_a_copy_of_models_behind():
+    """Issue 1903: a leaked temporary models module breaks the session tool tests."""
+    leaked = sys.modules.get("models")
+    path = getattr(leaked, "__file__", None)
+    assert leaked is None or (
+        path is not None
+        and Path(path).resolve()
+        == ROOT / "src/superclaude/skills/ccsession-tag/models.py"
+    )

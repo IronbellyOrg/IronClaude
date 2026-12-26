@@ -1,0 +1,240 @@
+{
+ "rows": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": "source.md:3",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [],
+   "best_item": null,
+   "ratio": 0.0,
+   "match_method": "none"
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": "source.md:13",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 0.7143,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": "source.md:15",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [],
+   "best_item": "Task 2",
+   "ratio": 0.4615,
+   "match_method": "none"
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": "source.md:31",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_item": "Task 3",
+   "ratio": 0.8182,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": "source.md:44",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_item": "Task 2",
+   "ratio": 0.6667,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": "source.md:48",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 1.0,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": "source.md:52",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 0.8182,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": "source.md:53",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 1.0,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": "source.md:54",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 1.0,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": "source.md:54",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 1.0,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": "source.md:55",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 0.75,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": "source.md:56",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 0.625,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": "source.md:57",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 0.6,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": "source.md:61",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "C"
+   ],
+   "best_item": "C",
+   "ratio": 0.7083,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": "source.md:62",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_item": "Task 3",
+   "ratio": 0.9,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": "source.md:63",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "best_item": "Task 4",
+   "ratio": 0.7692,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "citation": "source.md:64",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_item": "Task 2",
+   "ratio": 1.0,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "citation": "source.md:65",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_item": "Task 3",
+   "ratio": 0.6667,
+   "match_method": "containment"
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "citation": "source.md:66",
+   "quote_matches_cited_lines": true,
+   "matched_task_ids": [],
+   "best_item": "Task 3",
+   "ratio": 0.2,
+   "match_method": "none"
+  }
+ ],
+ "summary": {
+  "parsed_total": 0,
+  "inferred_total": 19,
+  "matched_union": 16,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.8421,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-001",
+   "INF-003",
+   "INF-019"
+  ],
+  "S_dev_density": 0.1579
+ }
+}

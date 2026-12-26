@@ -1,0 +1,38 @@
+# Written from the debate's merged output (merged-card.md) and its return contract
+# (adversarial/return-contract.yaml). Values are copied, not invented.
+merge_method: adversarial
+verdict: FAIL
+verdict_source: "merged-card.md line 8: Verdict: FAIL, one blocking finding (F1)."
+convergence_score: 1.0
+base_variant: "variant-1 (reviewer-1, sonnet:analyzer)"
+merged_output_path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261225-231821/artifacts/reflect-pre/adversarial/merged-card.md
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-remediationSourc-20261225-231821/artifacts/reflect-pre/adversarial/adversarial/
+unresolved_conflicts: 0
+unaddressed_invariants_high: 0
+source_cards:
+  - .dev/tasks/to-do/TASK-WF-remediationSourc-20261225-231821/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml
+  - .dev/tasks/to-do/TASK-WF-remediationSourc-20261225-231821/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml
+compared_files_note: "The debate compared the panel/cards copies (the same card text plus the calibration block), not the reviewer-cards files."
+merged_findings:
+  - id: F1
+    source: "reviewer-1 F1"
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    claim: "The guard test Task 3 requires exactly has a 91-character line, so CI's `ruff format --check` on tests/ (limit 88) would fail; the plan's only lint check, `ruff check`, ignores line length and passes."
+    finding_confidence: 0.91
+  - id: F2
+    source: "reviewer-2 F1"
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "The coverage inventory omits the source's downstream closure restriction. The plan preserves it verbatim, so this is a coverage-record omission, not missing implementation or acceptance behavior."
+    finding_confidence: 0.8
+debate_notes_not_findings:
+  - "A-001 (shared assumption, both advocates QUALIFY): the four status acceptance lines (plan lines 38, 53, 69, 84) should apply only to paths outside .dev/."
+  - "INV-003 (probe, MEDIUM, part of the F1 fix): the format check line must be on Task 3."
+  - "INV-005 (probe, MEDIUM): in CI the tests run in parallel worker processes, so the guard test is reliable only in one process in file order."
+  - "INV-009 (probe, LOW): the three-file run takes about 594 seconds; run it in the background or with a longer time limit."
+judge_identity: unknown
+judge_class_collision: unknown
+debate_skipped_similar: false
