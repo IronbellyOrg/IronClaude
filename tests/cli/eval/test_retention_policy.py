@@ -25,15 +25,16 @@ Sibling tests this module trusts (does not re-pin):
 * ``tests/cli/eval/test_atomic_setup.py`` (T02.13) — pins the
   NFR-ISO2 setup-failed tag contract; this module asserts the policy
   doc *documents* the tag relpath, not that the wiring works.
+* ``tests/cli/eval/test_eval_run.py`` — its test
+  ``test_run_writes_and_links_the_log`` pins that ``--keep-home`` keeps
+  the HOME of a passing evaluation and that the default removes it.
 
-How the two command tests run
-=============================
+How the command test runs
+=========================
 
-The ``--keep-home True`` test is a real program run (the
-``run_eval_cli`` fixture). The disk-budget breach test runs ``eval run``
-inside the test process with a substitute executor that fills the run
-folder. The four other tests in this module read the policy doc and the
-advice constant.
+The disk-budget breach test runs ``eval run`` inside the test process
+with a substitute executor that fills the run folder. The four other
+tests in this module read the policy doc and the advice constant.
 """
 
 from __future__ import annotations
@@ -277,57 +278,3 @@ def test_cli_emits_retention_advice_on_disk_budget_breach(
         "immediately before exiting on a disk-budget breach. Stderr was:\n"
         f"---\n{result.stderr}\n---"
     )
-
-
-# ---------------------------------------------------------------------------
-# 4. --keep-home True preserves per-eval HOMEs (real program run)
-# ---------------------------------------------------------------------------
-
-
-def test_keep_home_true_preserves_per_eval_homes_on_pass(
-    run_eval_cli: Callable[..., Any],
-    allowlisted_output_dir: Path,
-) -> None:
-    """An end-to-end run with ``--keep-home`` must preserve every PASS
-    eval's HOME under the scratch root.
-
-    This is a real program run, started by the ``run_eval_cli`` fixture.
-    """
-
-    output_dir = allowlisted_output_dir / "run"
-    scratch_root = allowlisted_output_dir / "scratch"
-    scratch_root.mkdir(parents=True)
-
-    result = run_eval_cli(
-        "--suite",
-        "real",
-        "--no-pty",
-        "--keep-home",
-        "--output-dir",
-        str(output_dir),
-        timeout=120.0,
-        env={"SUPERCLAUDE_EVAL_SCRATCH_ROOT": str(scratch_root)},
-    )
-
-    # The --no-pty exclusion in real.yaml short-circuits every eval to
-    # SKIPPED, so the run is clean (exit 0). SKIPPED outcomes never
-    # allocate a HOME, so the assertion is structural: with --keep-home
-    # set, the scratch root MUST NOT have been cleared by the harness on
-    # exit, and any HOME that *did* materialise must still be on disk.
-    assert result.returncode == 0, (
-        f"clean (--no-pty) run with --keep-home must exit 0; got "
-        f"{result.returncode}\n"
-        f"--- stdout ---\n{result.stdout}\n--- stderr ---\n{result.stderr}"
-    )
-    # Scratch root remains writable / inspectable for the operator.
-    assert scratch_root.is_dir(), (
-        f"--keep-home must not delete the scratch root; missing {scratch_root}"
-    )
-    # If any HOME materialised under scratch_root, every one must survive.
-    materialised_homes = [
-        p for p in scratch_root.rglob("*") if p.is_dir() and (p / ".eval-meta").is_dir()
-    ]
-    for home in materialised_homes:
-        assert home.exists(), (
-            f"--keep-home True must preserve HOME {home}; it was removed"
-        )
