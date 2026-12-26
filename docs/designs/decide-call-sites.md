@@ -9,7 +9,7 @@ status: list for the owner, nothing wired
 
 ## In plain words
 
-Background: This is a ranked list of every place where a command or a skill of this repository stops to ask a person a question or puts a set of decisions to them, written for issue 919 (the request to review all commands and skills and say where a call to Decide, the tool behind `/sc:decide` that recommends an answer to an open decision, would be worth adding). Nothing is wired by this file: no command, skill or agent was changed.
+Background: This is a ranked list of the places found where a command or a skill of this repository stops to ask a person a question or puts a set of decisions to them (the list can miss a place; "Limits of the method" below says why), written for issue 919 (the request to review all commands and skills and say where a call to Decide, the tool behind `/sc:decide` that recommends an answer to an open decision, would be worth adding). Nothing is wired by this file: no command, skill or agent was changed.
 
 What each answer does:
 
@@ -23,6 +23,8 @@ Risks: This list could be read as permission to call Decide everywhere. It is no
 ## How this list was made
 
 **What was reviewed.** The review was made at commit `999325cec71b486caba0a71ac728a7588c369e22` of this repository. It covers the 46 command files under `src/superclaude/commands` (every `.md` file there except `README.md`) and the 38 skill folders under `src/superclaude/skills`. Agent files were not reviewed.
+
+**Which commit the line numbers hold for.** The branch of this file was moved forward after the list was made, and 19 files of the command and skill folders changed on the way (step 5 below). Every line number cited in this file was refreshed afterwards and holds at commit `311c111e66124e433fe343f2abf19196cf3833e6`, the commit this file's branch starts from. The command files and the skill folders are the same at that commit and at commit `b6d0f06aac1e1cf10b9a57390b69ee64c83028cd` of the `integration` branch, the latest one checked, so the numbers and the list hold there too. A later change to a cited file can move its lines again.
 
 **What counts as an asking place.** An asking place is a step that does one of two things. It stops and waits for a person's answer to a question (also when the question goes to the coordinator, the session that stands in for the owner). Or it puts a set of decisions to the user: it shows a person two or more open decisions, options or findings to choose among, approve or rule on, whether or not the text words a question or says to wait. A prompt inside a script counts, and so does a printed message that puts a question or a decision to a person. These do not count: a rule that says a step must not ask, an example, quoted text, a message to another agent that no person answers, and a notice that only reports waiting.
 
@@ -38,7 +40,9 @@ Risks: This list could be read as permission to call Decide everywhere. It is no
 
 **Step 4: a search for wordings that leave an act or a choice with a person.** The reviews of this list found places that put no question but name ways on for a person. Two scripts therefore searched the 46 command files and the 38 skill folders for the wordings of such places (for example "by hand", "yourself", "offer", "as advice" and "a person decides"). The session read every hit (the matched words and the text around them, and the whole step where a place could be meant) and gave it an entry or a recorded reason for leaving it out. Entries P-132 to P-145 come from the last run of this search; both scripts, their output and the reasons are kept with the ledger.
 
-**Limits of the method.** The read record is the helpers' own report: each helper states which line ranges it read, and no tool measured that independently. A place that no search term matches and no helper lists still passes the checks, so the list can miss a place.
+**Step 5: the changes made after the review commit.** A review of the pull request for this file found that the branch had been moved forward from the review commit to `311c111e66124e433fe343f2abf19196cf3833e6`, that some cited text had moved by a line or two, and that the crash recovery skill had gained two asking places. Two scripts, kept with the ledger, answered this. The first (`refresh-lines.py`) found the text of every cited line again in the newer tree and rewrote its number: 58 of the 674 numbers moved, in 6 files, and no cited line had been rewritten or removed. The second (`changed-since.py`) searched every line added to the command files and the skill folders between the review commit and commit `b6d0f06aac1e1cf10b9a57390b69ee64c83028cd` of the `integration` branch with every search term of steps 1 and 4: 19 files had changed, with 391 added lines and 6 hits. The session read the six hits and every other added line of the Markdown files, and searched the changed scripts for prompts. Two hits are asking places and became entries P-146 and P-147; the other four are rules for the session itself or a note that never asks, and their reasons are kept with the ledger. The helpers of step 2 did not read the changed files again.
+
+**Limits of the method.** The read record is the helpers' own report: each helper states which line ranges it read, and no tool measured that independently. A place that no search term matches and no helper lists still passes the checks, so the list can miss a place. The two places of step 5 were missed in just this way until a review found them: they entered the repository while the list was being made. The list is complete only up to commit `b6d0f06aac1e1cf10b9a57390b69ee64c83028cd` of the `integration` branch, and for the lines added after the review commit it rests on the searches of step 5 and one session's reading, not on a second full read by helpers.
 
 **Where the evidence is kept.** The ledger of candidate places (one row per candidate, with its entry id or the reason it was ruled out), the three files of search hits and the helpers' read records are kept in the task package `TASK-WF-issueSummary-20261226-015542` under `.dev/tasks/`, in its `artifacts` folder.
 
@@ -241,6 +245,8 @@ Other names in the table: `/sc:cleanup-audit` is a read-only audit of the reposi
 | 143 | P-135 | `/sc:git` | push a submodule commit first or fetch, when the commit is not known to be published | a matter of fact | none is suitable | 7 |
 | 144 | P-138 | `/sc:git` | the two ways to undo a commit, printed after it | a choice between options | none is suitable | 7 |
 | 145 | P-141 | `/sc:closeout` | run the closeout again or close the issue by hand when closing failed | a choice between options | none is suitable | 7 |
+| 146 | P-146 | the skill `sc-crash-recovery` | which folder to sweep when `--all` names none | a matter of fact | quick mode (issue 1140) | 7 |
+| 147 | P-147 | the skill `sc-crash-recovery` | a time window that is not a valid value | a matter of fact | quick mode (issue 1140) | 7 |
 
 ### The five to do first
 
@@ -634,7 +640,7 @@ Several command files state a stop that the skill they hand over to carries out.
 ### P-33: "fix these?" after the reviews of a pull request
 
 - Command: `/sc:pr-submit`, which opens a pull request and handles the automatic reviewers' findings.
-- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Wave / Phase Structure (refs are LAZY-loaded per wave, never pre-loaded)", the Wave 4 bullet, line 359. The command file names the same question at `src/superclaude/commands/pr-submit.md`, line 58, where it says what replaces the question on a pull request whose commits must not change (the option `--frozen-head`).
+- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Wave / Phase Structure (refs are LAZY-loaded per wave, never pre-loaded)", the Wave 4 bullet, line 360. The command file names the same question at `src/superclaude/commands/pr-submit.md`, line 58, where it says what replaces the question on a pull request whose commits must not change (the option `--frozen-head`).
 - What is asked: at `--monitor 1`, once the findings are verified, the run must `PROPOSE "fix these? y/n" and apply NO edits`.
 - Kind of answer: a choice between stated options (yes or no).
 - Gain: high. The findings are already verified, so a recommendation can carry that evidence.
@@ -667,7 +673,7 @@ One row per skill folder. The second column lists every entry with a stop writte
 | `src/superclaude/skills/sc-cli-eval-protocol` | P-8, P-9, P-43, P-44 |
 | `src/superclaude/skills/sc-closeout-protocol` | P-45, P-140, P-141 |
 | `src/superclaude/skills/sc-coordinator-protocol` | P-10, P-46, P-47, P-48, P-49, P-50. The watch step in `refs/watch.md` already calls Decide (see "Decide today"); that call is not a new entry. |
-| `src/superclaude/skills/sc-crash-recovery` | P-51, P-52, P-53, P-54, P-55, P-61, P-65 |
+| `src/superclaude/skills/sc-crash-recovery` | P-51, P-52, P-53, P-54, P-55, P-61, P-65, P-146, P-147 |
 | `src/superclaude/skills/sc-decide-protocol` | P-56 |
 | `src/superclaude/skills/sc-git-protocol` | P-57, P-58, P-59, P-64, P-132, P-133, P-134, P-135, P-136, P-137, P-138 |
 | `src/superclaude/skills/sc-graph-protocol` | never asks the user anything |
@@ -842,8 +848,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-46: approve a worker's plan
 
 - Command: `/sc:issue` (the prompt it writes for a worker) and `/sc:coordinator`.
-- File and step: `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md`, the paragraph that starts "For stages other than", line 37. The coordinator's side is `src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md`, "Wave 3: Plan approval", line 8.
-- What is asked: at the level `worktree` (line 35), "For stages other than `plan` and `implement`, and for a claim with no stage block below, when the plan exists", the worker prints the path of its plan, ends its message with "DECISION NEEDED: approve the plan at <path>?" and waits (line 37). When the coordinator sends the worker on by itself and when the person is asked is in line 8 of the coordinator's file, which calls itself a placeholder (line 3).
+- File and step: `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md`, the paragraph that starts "For stages other than", line 39. The coordinator's side is `src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md`, "Wave 3: Plan approval", line 8.
+- What is asked: at the level `worktree` (line 37), "For stages other than `plan` and `implement`, and for a claim with no stage block below, when the plan exists", the worker prints the path of its plan, ends its message with "DECISION NEEDED: approve the plan at <path>?" and waits (line 39). When the coordinator sends the worker on by itself and when the person is asked is in line 8 of the coordinator's file, which calls itself a placeholder (line 3).
 - Kind of answer: something only the owner may settle.
 - Gain: a summary of the plan and of its review could shorten the person's reading.
 - Cost: a Decide answer cannot be the approval: line 34 of the watch file (entry P-49) keeps a plan approval with the person.
@@ -891,9 +897,9 @@ Each entry is one stop and has the same fields as the entries of the command sec
 
 ### P-51: a project path that does not exist
 
-- Command: none. The stop belongs to the skill `sc-crash-recovery`, which calls itself diagnostic (line 95).
-- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Input validation (STOP conditions)", line 35.
-- What is asked: when a project path was given that "does not resolve to an existing directory", the skill is to "Tell the user the path is invalid and ask them to clarify" (line 35).
+- Command: none. The stop belongs to the skill `sc-crash-recovery`, which calls itself diagnostic (line 105).
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Input validation (STOP conditions)", line 37.
+- What is asked: when a project path was given that "does not resolve to an existing directory", the skill is to "Tell the user the path is invalid and ask them to clarify" (line 37).
 - Kind of answer: a matter of fact (the right path).
 - Gain: small. Decide could suggest a nearby folder name.
 - Cost: one model run for a path the person can correct.
@@ -902,8 +908,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-52: go on with a project that looks untouched
 
 - Command: none (the skill of entry P-51).
-- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Input validation (STOP conditions)", line 37.
-- What is asked: the line is a warning, not a stop: when the resolved path "has no `.dev/`, no `.git/`, no `.superclaude/`, and no recent session logs", the skill is to "Tell the user the project looks untouched; ask whether they want to continue anyway" (line 37).
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Input validation (STOP conditions)", line 39.
+- What is asked: the line is a warning, not a stop: when the resolved path "has no `.dev/`, no `.git/`, no `.superclaude/`, and no recent session logs", the skill is to "Tell the user the project looks untouched; ask whether they want to continue anyway" (line 39).
 - Kind of answer: a choice between stated options (yes or no).
 - Gain: none. The person knows whether the path was meant.
 - Cost: one model run for a yes or no.
@@ -912,8 +918,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-53: confirm a sweep of more than six projects
 
 - Command: none (the skill of entry P-51).
-- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Step 1: Resolve scope (sequential, fast)", line 56.
-- What is asked: with `--all` the skill is to "Confirm before launching if there are more than 6 projects" (line 56).
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Step 1: Resolve scope (sequential, fast)", line 58.
+- What is asked: with `--all` the skill is to "Confirm before launching if there are more than 6 projects" (line 58).
 - Kind of answer: a choice between stated options (yes or no).
 - Gain: none. The question is about what the person is willing to spend.
 - Cost: one model run for a yes or no.
@@ -922,8 +928,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-54: conflicting signals left for the person
 
 - Command: none (the skill of entry P-51).
-- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Edge cases (data-level)", line 129.
-- What is asked: for conflicting signals the skill is to "surface the conflict explicitly. Do not pick a side; the user will decide" (line 129).
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Edge cases (data-level)", line 139.
+- What is asked: for conflicting signals the skill is to "surface the conflict explicitly. Do not pick a side; the user will decide" (line 139).
 - Kind of answer: a matter of fact (which record is right).
 - Gain: high. Decide could check the conflicting records against the files and the history and cite what it finds.
 - Cost: one model run per conflict.
@@ -932,8 +938,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-55: the offer of a plain text search when the code search is down
 
 - Command: none (the skill of entry P-51).
-- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Tool-failure fallbacks", line 141.
-- What is asked: when the codebase search is unreachable, the skill is to "offer the user the option to run a Grep-based fallback" (line 141).
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Tool-failure fallbacks", line 151.
+- What is asked: when the codebase search is unreachable, the skill is to "offer the user the option to run a Grep-based fallback" (line 151).
 - Kind of answer: a choice between stated options (yes or no).
 - Gain: none. The offer is a yes or no.
 - Cost: one model run for a yes or no.
@@ -1002,8 +1008,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-62: the open blockers when the plan check refuses a push
 
 - Command: `/sc:issue` (the prompt it writes for a worker).
-- File and step: `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md`, step 5 of the block for `--submit`, line 54. The pull request skill runs the same check at `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the bullet "Wave 0 plan gate", line 347. The workflow skill holds the stop definition for the refused check at `src/superclaude/skills/sc-workflow-protocol/refs/remediation.md`, "6. Cap, verdict and `mark`", line 124.
-- What is asked: in the block for a claim made with `--submit` (line 48), step 5 runs a check of "the plan packages this branch touches"; "If it exits 1, do not push", and the worker is to end its final message "with a `DECISION NEEDED:` line that names the open blocker ids" (line 54). In a pull request run a refusal of the same check halts the run before anything is created (line 347 of that file); line 353 says that such a refusal "would stop the run with `plan_gate_refused` for a person to decide".
+- File and step: `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md`, step 5 of the block for `--submit`, line 56. The pull request skill runs the same check at `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the bullet "Wave 0 plan gate", line 348. The workflow skill holds the stop definition for the refused check at `src/superclaude/skills/sc-workflow-protocol/refs/remediation.md`, "6. Cap, verdict and `mark`", line 124.
+- What is asked: in the block for a claim made with `--submit` (line 50), step 5 runs a check of "the plan packages this branch touches"; "If it exits 1, do not push", and the worker is to end its final message "with a `DECISION NEEDED:` line that names the open blocker ids" (line 56). In a pull request run a refusal of the same check halts the run before anything is created (line 348 of that file); line 354 says that such a refusal "would stop the run with `plan_gate_refused` for a person to decide".
 - Kind of answer: something only the owner may settle (what to do about the open blockers).
 - Gain: Decide could read the open findings and say whether each still holds.
 - Cost: a Decide answer must not open a push that the check refused.
@@ -1022,18 +1028,18 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-64: the clean-up lines a person may choose from
 
 - Command: `/sc:git` (the `cleanup` step of its branch file).
-- File and step: `src/superclaude/skills/sc-git-protocol/refs/branch.md`, "cleanup", line 36 (the table follows on lines 38 to 43).
-- What is asked: when the checkout has the clean-up script (lines 34 and 35), the step is to "print this route and stop. The person chooses and types the line; this command types none of them" (line 36). The route is a table of four `/sc:worktrees` lines, each with what it does (lines 40 to 43).
+- File and step: `src/superclaude/skills/sc-git-protocol/refs/branch.md`, "cleanup", line 37 (the table follows on lines 39 to 44).
+- What is asked: when the checkout has the clean-up script (lines 35 and 36), the step is to "print this route and stop. The person chooses and types the line; this command types none of them" (line 37). The route is a table of four `/sc:worktrees` lines, each with what it does (lines 41 to 44).
 - Kind of answer: a choice between stated options.
 - Gain: Decide could recommend one of the four lines.
-- Cost: one model run; two of the lines remove worktrees (lines 42 and 43).
+- Cost: one model run; two of the lines remove worktrees (lines 43 and 44).
 - Decide setting: the basic setting, as advice only.
 
 ### P-65: the work found after a crash and the next commands to choose from
 
 - Command: none (the skill of entry P-51).
-- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Step 4: Synthesize the report (sequential)", line 91 (also lines 19 and 95).
-- What is asked: the report is to end with a block of "Suggested next actions": "numbered, copy-pasteable shell commands", each marked `SAFE` or `REVIEW` (line 91). "The user picks where to focus" (line 19), and "the user decides what to fire" (line 95). The skill is not to run the commands itself (line 95); line 97 says what happens when the person names one.
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "Step 4: Synthesize the report (sequential)", line 101 (also lines 19 and 105).
+- What is asked: the report is to end with a block of "Suggested next actions": "numbered, copy-pasteable shell commands", each marked `SAFE` or `REVIEW` (line 101). "The user picks where to focus" (line 19), and "the user decides what to fire" (line 105). The skill is not to run the commands itself (line 105); line 107 says what happens when the person names one.
 - Kind of answer: a choice between stated options.
 - Gain: small. The report already sorts the commands in a recommended order ("diagnose-then-act, lowest-risk-first", `src/superclaude/skills/sc-crash-recovery/refs/report-template.md`, line 98); a call could add only a reason for each place in that order.
 - Cost: one model run per report; a recommendation must never run a command marked `REVIEW`.
@@ -1382,8 +1388,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-100: what to do when the merged release does not match the tested commit
 
 - Command: `/sc:release-testing` (its promotion step).
-- File and step: `src/superclaude/skills/sc-release-testing-protocol/refs/promote.md`, "Reactions of `run` and `merge`", line 28 (also line 62). The script's messages are in `src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh`, lines 470 and 472. The error table of `src/superclaude/skills/sc-release-testing-protocol/SKILL.md` says the same in line 157.
-- What is asked: for `REFUSE tree_differs` the table says: "Do not release; the owner decides" (line 28). Line 62 adds: "the way out is a revert pull request into staging, which a person decides".
+- File and step: `src/superclaude/skills/sc-release-testing-protocol/refs/promote.md`, "Reactions of `run` and `merge`", line 28 (also line 64). The script's messages are in `src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh`, lines 470 and 472. The error table of `src/superclaude/skills/sc-release-testing-protocol/SKILL.md` says the same in line 157.
+- What is asked: for `REFUSE tree_differs` the table says: "Do not release; the owner decides" (line 28). Line 64 adds: "the way out is a revert pull request into staging, which a person decides".
 - Kind of answer: something only the owner may settle.
 - Gain: Decide could set out what differs between the two commits.
 - Cost: the stop guards a release, so the answer must stay a person's.
@@ -1562,7 +1568,7 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-118: the ways on when the conflict handling of a pull request halts
 
 - Command: `/sc:pr-submit` (see entry P-33).
-- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md`, "12. Halt reasons and messages", lines 301 to 326 (also line 194), and "4. Tier 3 HALT message (FR-10, R-210, R-212, J-13)", line 53 (also line 91); the four codes in that heading are requirement numbers of the same design. The error table of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` covers these halts in lines 440, 442 and 443. `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md`, line 14, halts with the message of section 4 as well.
+- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md`, "12. Halt reasons and messages", lines 301 to 326 (also line 194), and "4. Tier 3 HALT message (FR-10, R-210, R-212, J-13)", line 53 (also line 91); the four codes in that heading are requirement numbers of the same design. The error table of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` covers these halts in lines 441, 443 and 444. `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md`, line 14, halts with the message of section 4 as well.
 - What is asked: the halt messages name ways on for the operator: "Finish or abort it yourself, then re-run" and, for a merge left by an earlier run of level L2, "commit and push it yourself, or abort it" (line 305; that merge is the one of entry P-125); "Re-run with a higher cap or resolve it yourself" (line 308); "commit it yourself after fixing the cause, or abort it" (line 316); "a local merge commit is named so the operator can push or drop it" (line 326). Lines 301, 312, 320 and 325 hold further messages of this form; when each message is printed is in lines 299 to 326 and is not repeated here. The message of the halt for a conflict that the run does not resolve says that the merge "needs a human decision" and that "Nothing was changed and nothing was pushed." (line 53); how to continue by hand is in line 53 and is not repeated here, lines 306 and 321 point to this message, line 14 of `refs/conflict-intent.md` halts with it, and line 91 uses it again for the halt of the lock check. None of them puts a question.
 - Kind of answer: a choice between stated options.
 - Gain: Decide could read the state of the merge.
@@ -1572,8 +1578,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-119: what to do with a fix that was not pushed
 
 - Command: `/sc:pr-submit` (see entry P-33).
-- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the list of waves (its heading starts "Wave / Phase Structure"), the bullet "Wave 6 (L3 only)", line 361, and the bullet that starts "Wave 6 open check", line 362. The error table of the same file covers these halts in lines 444 to 447.
-- What is asked: these messages to the operator each name two ways on: "either commit and push the fix yourself or discard it" (line 361); "drop it, or rebase it onto the new head and push it yourself" (line 361); "Publish those commits yourself if you want them on the PR, otherwise drop them" (line 361); "drop it, or rebase it onto the branch you want and publish it yourself" (line 362). When each message is given is in those two lines and is not repeated here. None of them puts a question.
+- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the list of waves (its heading starts "Wave / Phase Structure"), the bullet "Wave 6 (L3 only)", line 362, and the bullet that starts "Wave 6 open check", line 363. The error table of the same file covers these halts in lines 445 to 448.
+- What is asked: these messages to the operator each name two ways on: "either commit and push the fix yourself or discard it" (line 362); "drop it, or rebase it onto the new head and push it yourself" (line 362); "Publish those commits yourself if you want them on the PR, otherwise drop them" (line 362); "drop it, or rebase it onto the branch you want and publish it yourself" (line 363). When each message is given is in those two lines and is not repeated here. None of them puts a question.
 - Kind of answer: a choice between stated options.
 - Gain: Decide could compare the fix with the new commits.
 - Cost: a wrong drop loses the fix or the other local commits, so the act stays with the person.
@@ -1602,7 +1608,7 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-122: the folder given to a pull request run is not a checkout of this repository
 
 - Command: `/sc:pr-submit` (see entry P-33).
-- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Worktree binding (--worktree <path>)", line 282 (also line 441).
+- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Worktree binding (--worktree <path>)", line 282 (also line 442).
 - What is asked: on the halt `worktree_invalid` the operator is told: "Pass the folder where the PR branch is checked out, or run the command from that folder." (line 282). The checks that lead to the halt are in line 282 and are not repeated here. The message puts no question; it names two ways on.
 - Kind of answer: a choice between stated options.
 - Gain: none. Both ways lead to the same folder.
@@ -1642,8 +1648,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-126: a commit that the evidence check of a pull request run refuses
 
 - Command: `/sc:pr-submit` (see entry P-33).
-- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Error Handling", line 439 (also line 348, the bullet "Wave 0 evidence range check" of the list of waves).
-- What is asked: when the check refuses, the error table says: "a refusal from an earlier commit of the branch is the repository owner's to decide" (line 439). The bullet of the check says: "this skill never rewrites history, so stop for the repository owner" (line 348). The text puts no question and names no ways on; it leaves the decision to the repository owner.
+- File and step: `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, "Error Handling", line 440 (also line 349, the bullet "Wave 0 evidence range check" of the list of waves).
+- What is asked: when the check refuses, the error table says: "a refusal from an earlier commit of the branch is the repository owner's to decide" (line 440). The bullet of the check says: "this skill never rewrites history, so stop for the repository owner" (line 349). The text puts no question and names no ways on; it leaves the decision to the repository owner.
 - Kind of answer: something only the owner may settle.
 - Gain: Decide could say what the refused file holds.
 - Cost: the way out can mean rewriting history, so the act stays with the owner.
@@ -1672,8 +1678,8 @@ Each entry is one stop and has the same fields as the entries of the command sec
 ### P-129: a review finding that needs a person's decision in a pull request run
 
 - Command: `/sc:pr-submit` (see entry P-33).
-- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md`, "5.1 States and terminals", line 52, and "5.2 The ordinal as a capability ceiling (transition table, NOT nested ifs)", line 83. The error table of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` has the halt in line 455.
-- What is asked: the run ends in the state `HALT_HUMAN` when "a `needs_human_decision` finding short-circuited" (line 52). The rule holds "even at L3 (FR-4.4)" (line 83); FR-4.4 is a requirement number of the design of `/sc:pr-submit`. The error table says of it: "`terminal_halted`; no auto-mutation (override, FR-4.4)" (`SKILL.md`, line 455). The text puts no question and names no ways on; it leaves the finding to a person.
+- File and step: `src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md`, "5.1 States and terminals", line 52, and "5.2 The ordinal as a capability ceiling (transition table, NOT nested ifs)", line 83. The error table of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` has the halt in line 456.
+- What is asked: the run ends in the state `HALT_HUMAN` when "a `needs_human_decision` finding short-circuited" (line 52). The rule holds "even at L3 (FR-4.4)" (line 83); FR-4.4 is a requirement number of the design of `/sc:pr-submit`. The error table says of it: "`terminal_halted`; no auto-mutation (override, FR-4.4)" (`SKILL.md`, line 456). The text puts no question and names no ways on; it leaves the finding to a person.
 - Kind of answer: something only the owner may settle.
 - Gain: Decide could read the finding and say what speaks for each answer.
 - Cost: the skill lets no level of the run pass this halt, so a Decide answer can only be advice.
@@ -1833,17 +1839,37 @@ Each entry is one stop and has the same fields as the entries of the command sec
 
 - Command: `/sc:issue`.
 - File and step: `src/superclaude/commands/issue.md`, "Outputs", line 100. The skill holds the same paragraph at `src/superclaude/skills/sc-issue-protocol/SKILL.md`, "Return contract", line 172, and at `src/superclaude/skills/sc-issue-protocol/refs/claim.md`, line 160.
-- What is asked: the paragraph on the hand-over to the coordinator leaves three things to a person. When the coordinator stopped before a worker started, "with no worker the row stays for a person to resolve". "A person sees such a worktree in `orca worktree ps` with an empty `agents` list and can start the coordinator or remove the worktree with `orca worktree rm`." A new round of the same issue is opened "at most 3 rounds of one issue and stage; beyond that a person decides" (line 100). The text puts no question; it names two ways on in the second case and leaves the others open. The final output of a claim that no coordinator will adopt names a launch by hand and says that a later claim "is blocked with `handoff-open` until the owner decides what to do with it" (`src/superclaude/skills/sc-issue-protocol/refs/claim.md`, line 222).
+- What is asked: the paragraph on the hand-over to the coordinator leaves three things to a person. When the coordinator stopped before a worker started, "with no worker the row stays for a person to resolve". "A person sees such a worktree in `orca worktree ps` with an empty `agents` list and can start the coordinator or remove the worktree with `orca worktree rm`." A new round of the same issue is opened "at most 3 rounds of one issue and stage; beyond that a person decides" (line 100). The text puts no question; it names two ways on in the second case and leaves the others open. The final output of a claim that no coordinator will adopt names a launch by hand and says that a later claim "is blocked with `handoff-open` until the owner decides what to do with it" (`src/superclaude/skills/sc-issue-protocol/refs/claim.md`, line 224).
 - Kind of answer: something only the owner may settle.
 - Gain: Decide could read the state of the worktree and of the earlier rounds.
 - Cost: one model run; one of the ways removes a worktree, so a call can only be advice.
 - Decide setting: the basic setting, as advice only.
 
+### P-146: which folder to sweep when `--all` names none
+
+- Command: none (the skill of entry P-51).
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "When the user invokes this skill", line 25.
+- What is asked: the argument `--all <folder>` sweeps every project folder directly under the folder named. "When `--all` comes without a folder, ask the user which folder to sweep" (line 25). This place entered the file after the review commit (step 5 of "How this list was made").
+- Kind of answer: a matter of fact (the folder the person means).
+- Gain: none. Only the person knows which folder holds their projects.
+- Cost: one model run for a folder name the person can type.
+- Decide setting: the quick mode of issue 1140, if any.
+
+### P-147: a time window that is not a valid value
+
+- Command: none (the skill of entry P-51).
+- File and step: `src/superclaude/skills/sc-crash-recovery/SKILL.md`, "When the user invokes this skill", line 26.
+- What is asked: the value of `--since` must be "a whole number from 1 to 99999 followed by lower-case `h` or `d`; for anything else, or if the scan prints its bad-value message, stop and ask the user. End that question with a line that starts `DECISION NEEDED:`" (line 26). This place entered the file after the review commit (step 5 of "How this list was made").
+- Kind of answer: a matter of fact (the time window the person means).
+- Gain: none. The person knows the window they meant, and the skill already states the valid form.
+- Cost: one model run for a value the person can correct.
+- Decide setting: the quick mode of issue 1140, if any.
+
 ## The question for the owner
 
 DECISION NEEDED: Which of the places listed in this file get a Decide call, and does that call run automatically or only when a person asks for it?
 Category: owner-only
-Context: This file lists 145 places where a command or a skill of this repository stops to ask a person a question or puts decisions to them, ranked by how much a recommendation from Decide (the tool behind `/sc:decide`) would help there. Nothing is wired by this file, and it is not permission to call Decide anywhere. Only Decide's basic single-model setting runs today.
+Context: This file lists 147 places where a command or a skill of this repository stops to ask a person a question or puts decisions to them, ranked by how much a recommendation from Decide (the tool behind `/sc:decide`) would help there. Nothing is wired by this file, and it is not permission to call Decide anywhere. Only Decide's basic single-model setting runs today.
 Options:
 - Top five, automatic: each of the five places named under "The five to do first" becomes its own issue to add a Decide call that runs without being asked; nothing is wired by this file.
 - Top five, on request: the same five issues are opened, but each call runs only when a person asks for it; nothing is wired by this file.

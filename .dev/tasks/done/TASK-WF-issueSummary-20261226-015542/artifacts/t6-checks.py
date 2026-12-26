@@ -11,7 +11,8 @@ import subprocess
 import sys
 import tempfile
 
-ART = pathlib.Path(".dev/tasks/to-do/TASK-WF-issueSummary-20261226-015542/artifacts")
+# The package was archived from to-do/ to done/ after Task 6; the folder is the first one of the two that exists.
+ART = next(p for p in (pathlib.Path(f".dev/tasks/{d}/TASK-WF-issueSummary-20261226-015542/artifacts") for d in ("to-do", "done")) if p.is_dir())
 DOC = pathlib.Path("docs/designs/decide-call-sites.md")
 T4 = "sc-iteration-clickup-protocol sc-iteration-plan-protocol sc-pm-protocol sc-post-release-protocol sc-pr-submit-protocol sc-recommend sc-reflect-protocol sc-release-pipeline-protocol sc-release-prep-protocol sc-release-protocol sc-release-split-protocol sc-release-testing-protocol sc-spec-panel-stoprule-protocol sc-swarm-wizard-protocol sc-sweep-protocol sc-task-protocol sc-troubleshoot-protocol sc-validate-tests-protocol sc-workflow-protocol".split()
 fails = []

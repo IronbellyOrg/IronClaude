@@ -1,0 +1,28 @@
+range 999325cec71b486caba0a71ac728a7588c369e22 .. b6d0f06aac1e1cf10b9a57390b69ee64c83028cd
+changed files under src/superclaude/commands and src/superclaude/skills: 19
+M	src/superclaude/commands/git.md	added lines: 2
+M	src/superclaude/commands/pr-submit.md	added lines: 6
+M	src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py	added lines: 39
+M	src/superclaude/skills/ccsession-tag/models.py	added lines: 39
+M	src/superclaude/skills/sc-bare-review/SKILL.md	added lines: 5
+M	src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md	added lines: 1
+M	src/superclaude/skills/sc-crash-recovery/SKILL.md	added lines: 19
+  HIT	src/superclaude/skills/sc-crash-recovery/SKILL.md:25	[ask the user]	- `--all <folder>` — sweep every project folder directly under `<folder>`. When `--all` comes without a folder, ask the user which folder to sweep. Default is current cwd only.
+  HIT	src/superclaude/skills/sc-crash-recovery/SKILL.md:26	[stop and ask]	- `--since <duration>` — limit signals to last N hours/days (e.g. `--since 24h`). Default: last 72 hours of activity. The time value is a whole number from 1 to 99999 followed by lower-case `h` or `d`; for anything else, or if the scan prints its bad-value message, stop and ask the user. End that question with a line that starts `DECISION NEEDED:`.
+  HIT	src/superclaude/skills/sc-crash-recovery/SKILL.md:75	[yourself]	One exception to "its investigator is still started". When a `could not fully check:` line ends with `a git filter program may be set`, do not start git-state for that project and run no git command there yourself: git status and git diff would start that program. List the project's git state under "What I could not determine" as not checked, with that reason.
+  HIT	src/superclaude/skills/sc-crash-recovery/SKILL.md:152	[yourself]	| `bootstrap_scan.sh` exits 0 with messages on stderr | List and route by every place that any message on stderr names, `find` and git messages included: `~/.claude` paths go to claude-sessions, `.superclaude` paths to project-memory, whatever is about git to git-state, everything else to pipeline-artifacts. Mark each such place `unscanned: could_not_check` and still start its investigator; a zero
+M	src/superclaude/skills/sc-crash-recovery/refs/investigators.md	added lines: 18
+  HIT	src/superclaude/skills/sc-crash-recovery/refs/investigators.md:61	[yourself]	Read only the session files listed above and never list the folder yourself: it can hold the sessions of another project.
+M	src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh	added lines: 233
+M	src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py	added lines: 13
+M	src/superclaude/skills/sc-git-protocol/refs/branch.md	added lines: 4
+M	src/superclaude/skills/sc-issue-protocol/refs/claim.md	added lines: 2
+M	src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md	added lines: 2
+M	src/superclaude/skills/sc-post-release-protocol/SKILL.md	added lines: 1
+M	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md	added lines: 1
+  HIT	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:347	[plan gate]	- **Wave 0 branch-name note (every ordinal, before the PR is opened or attached):** a warning, never a refusal. At L0 it runs too, before the open-and-return step of the bullet above, as the evidence range check below does; unlike that check it never stops the run, and it leaves the create command, its arguments and the returned PR as they are: it adds at most one printed line and, with `--pr <N>`
+M	src/superclaude/skills/sc-release-prep-protocol/SKILL.md	added lines: 2
+M	src/superclaude/skills/sc-release-testing-protocol/refs/fix.md	added lines: 1
+M	src/superclaude/skills/sc-release-testing-protocol/refs/promote.md	added lines: 2
+M	src/superclaude/skills/sc-swarm-wizard-protocol/refs/cli-contract.md	added lines: 1
+added lines searched: 391; hits: 6
