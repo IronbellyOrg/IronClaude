@@ -604,6 +604,8 @@ def test_install_skill_reports_a_failing_copy(monkeypatch, tmp_path):
     assert isinstance(result.exception, SystemExit)
     failure_line = next(text for text in result.output.splitlines() if "failed" in text)
     assert failure_line.count("❌") == 1
+    assert "Installing skill 'confidence-check' failed" in failure_line
+    assert "install_skill_command" not in result.output
 
 
 def test_list_reads_commands_from_the_target_folder(monkeypatch, tmp_path):

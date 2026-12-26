@@ -36,7 +36,10 @@ def main():
 @click.option(
     "--target",
     default="~/.claude/commands/sc",
-    help="Installation directory (default: ~/.claude/commands/sc)",
+    help=(
+        "Installation directory (default: ~/.claude/commands/sc). "
+        "With --list, only the command count reads this folder"
+    ),
 )
 @click.option(
     "--force",
@@ -513,6 +516,10 @@ def install_skill(skill_name: str, target: str, force: bool):
         # returns itself does not.
         if not message.startswith("❌"):
             message = f"❌ {message}"
+        # Name what the user was doing, not the function that raised.
+        message = message.replace(
+            "install_skill_command failed", f"Installing skill '{skill_name}' failed"
+        )
         click.echo(message, err=True)
         sys.exit(1)
 

@@ -287,7 +287,7 @@ From a source checkout, `superclaude` lives in `.venv`. Prefix it with `uv run`
 
 | Option | Command | Description |
 |--------|---------|-------------|
-| `--target <dir>` | `superclaude install --target <dir>` | Where to install commands (default: `~/.claude/commands/sc`); the retire step cleans this folder |
+| `--target <dir>` | `superclaude install --target <dir>` | Where to install commands (default: `~/.claude/commands/sc`); the retire step cleans this folder. With `--list`, only the command count reads this folder; the other four counts read `~/.claude` |
 | `--force` | `superclaude install --force` | Overwrite existing files |
 | `--list` | `superclaude install --list` | List available and installed components |
 
