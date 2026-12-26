@@ -25,24 +25,29 @@ _BRANCH_RE = re.compile(
     r"^([A-Za-z0-9]+(-[A-Za-z0-9]+)*/)?issue-[1-9][0-9]*(-[a-z0-9]+)*$"
 )
 _ISSUE_PART_RE = re.compile(r"issue-[1-9][0-9]*")
-# Work with no issue: `<login>/<words>`. The login is required here, and words that
-# start with `issue-<digit>` are a (possibly broken) issue form, never this one.
+# Work with no issue: `<login>/<words>`, or `<words>` alone when the login is left
+# out. Words that start with `issue-<digit>` are a (possibly broken) issue form.
+# shortcut: any bare lowercase name passes (`main` too), because the checker cannot
+# know the login; add a login argument if production code ever uses it.
 _NO_ISSUE_RE = re.compile(
-    r"^[A-Za-z0-9]+(-[A-Za-z0-9]+)*/(?!issue-[0-9])[a-z0-9]+(-[a-z0-9]+)*$"
+    r"^([A-Za-z0-9]+(-[A-Za-z0-9]+)*/)?(?!issue-[0-9])[a-z0-9]+(-[a-z0-9]+)*$"
 )
 _MAX_LENGTH = 24
 
 
 def _no_issue_errors(branch: str) -> list[str]:
-    """Reasons a `<login>/<words>` name breaks the rule (same limits as the issue form)."""
-    login, _, words = branch.partition("/")
+    """Reasons a `[<login>/]<words>` name breaks the rule (limits of the issue form)."""
+    login, _, words = branch.rpartition("/")  # login is "" when the name has none
     errors = []
     if len(branch) > _MAX_LENGTH:
         errors.append(f"{len(branch)} characters, at most {_MAX_LENGTH}")
     if _NUMBER_RUN.search(words):
         errors.append("the words hold a run of 2 to 4 digits that cleanup reads")
     if _NUMBER_RUN.search(login):
-        errors.append("the login holds a run of 2 to 4 digits that cleanup reads")
+        errors.append(
+            "the login holds a run of 2 to 4 digits that cleanup reads: "
+            "leave the login out and use <words>"
+        )
     return errors
 
 
@@ -52,7 +57,7 @@ def branch_errors(branch: str) -> list[str]:
         if _NO_ISSUE_RE.match(branch):
             return _no_issue_errors(branch)
         return [
-            "does not match [<login>/]issue-<N>[-<words>] or <login>/<words>, no spaces"
+            "does not match [<login>/]issue-<N>[-<words>] or [<login>/]<words>, no spaces"
         ]
     login, _, rest = branch.rpartition("/")  # login is "" when the name has none
     issue_part = _ISSUE_PART_RE.match(rest).group(0)
@@ -102,6 +107,9 @@ def max_words_length(login: str, digits: int) -> int:
         "ironbelly/prep-notes",  # 20; no issue
         "clayphi/eval-race",  # 17; no issue
         "clayphi/issue-tracker",  # 21; no issue: words may start with `issue-`
+        "no-login-words",  # no issue, login left out (a login with a digit run)
+        "fix-prep",  # the same
+        "issue-289-r2",  # a hand-back round branch of the worker contract
     ],
 )
 def test_checker_accepts(branch):
@@ -131,7 +139,8 @@ def test_checker_accepts(branch):
         "clayphi/Fix-prep",  # no issue: an upper-case letter in the words
         "clayphi/prep-6-4-2026",  # no issue: a 4 digit run in the words
         "clayphi/a-name-that-is-far-too-long",  # no issue: 35 characters
-        "no-login-words",  # no issue: the login is required
+        "dev42/fix-prep",  # no issue: a 2 digit run in the login, leave it out
+        "prep-2026",  # no issue, no login: a 4 digit run in the words
         "clayphi/",  # no words
     ],
 )

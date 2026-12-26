@@ -129,7 +129,7 @@ A plugin that makes an eval workspace beside the skill (for example `skill-creat
 
 **Standard workflow**:
 
-1. Work on the branch that came with your Orca worktree (see **Names** below)
+1. Work on your Orca worktree's branch (see **Names** below)
 2. Develop with tests: `uv run pytest`
 3. Commit: `git commit -m "feat: description"` (conventional commits)
 4. Merge to development after 1 approval (`docs/developer-guide/branch-protection.md`) → validate. Release: a person merges development to release by PR (merge commit), tags it, merges release back by PR (`docs/developer-guide/release-procedure.md`)
