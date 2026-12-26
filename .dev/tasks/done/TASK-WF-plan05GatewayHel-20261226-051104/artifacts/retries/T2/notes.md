@@ -1,0 +1,2 @@
+303a663cf2dfedbc45c75b6e4a2d7e55f7980592
+A1 r1-1 F1.1 minor tests/unit/test_ccsession_tiers.py:5200 ac=T2.AC2 n,n,n,n The kept failing run was made four seconds before the last edit of the test file: the test server gained a three-line try / except OSError / pass that only silences a broken-pipe message in the test process. The log's line numbers 5203 and 5229 are 5204 and 5232 now. The test function's checks are unchanged, so the failures stand for the stated reasons. Form only.
