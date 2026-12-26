@@ -212,6 +212,39 @@ def test_start_call_with_no_helper_file_raises_missing_helper(tmp_path):
         record.rows(*package)
 
 
+def test_naming_a_written_script_before_running_it_does_not_reject_the_package(tmp_path):
+    """Review of pull request 1942: chmod and ls on a script that writes the start line are not runs of it."""
+    def shell(call_id, command):
+        return b.call(call_id, "Bash", {"command": command})
+
+    package = p.build(tmp_path, [
+        *p.turn("m1", 0, 1, b.call("w1", "Write", {"file_path": "/tmp/w.sh", "content": f'echo "{p.start(1)}" >> {p.REC}\n'})),
+        *p.turn("m2", 5, 1, shell("c1", "chmod +x /tmp/w.sh")),
+        *p.turn("m3", 6, 1, shell("c2", "ls -l /tmp/w.sh")),
+        *p.turn("m4", 10, 1, shell("c3", "bash /tmp/w.sh")),
+        *p.turn("m5", 20, 1, p.bash("c4", p.done(1))),
+    ], {}, [p.start(1), p.done(1)])
+    assert [call["record_lines"] for call in sessions.tool_calls(package[1][0])[1:4]] == [[], [], [("1", "start")]]
+    assert of_kind(record.rows(*package), "task")[0]["tokens_in"] == 1
+
+
+def test_a_helper_file_under_two_sessions_is_linked_whatever_the_order(tmp_path):
+    """Review of pull request 1942: the copy of a helper that has its start call wins over the copy that has none."""
+    helper = p.turn("x1", 15, 40)
+    without = b.write_session(tmp_path, "s1", p.turn("n1", 5, 1))
+    b.write_helper(tmp_path, "s1", "h", helper)
+    linked = b.write_session(tmp_path, "s2", [
+        *p.turn("m1", 0, 1, p.bash("c1", p.start(1))),
+        *p.turn("m2", 10, 1, b.agent("a1", subagent_type="reflect-reviewer"), helpers={"a1": "h"}),
+        *p.turn("m3", 30, 1, p.bash("c2", p.done(1))),
+    ])
+    b.write_helper(tmp_path, "s2", "h", helper)
+    b.write_record(tmp_path / p.PKG, [p.start(1), p.done(1)])
+    one, two = (record.rows(tmp_path / p.PKG, order) for order in ([without, linked], [linked, without]))
+    assert [found["tokens_in"] for found in of_kind(one, "review")] == [40]
+    assert sorted(map(json.dumps, one)) == sorted(map(json.dumps, two))
+
+
 def test_totals_check_says_none_when_neither_sum_matches(tmp_path):
     rows = record.rows(*p.build(tmp_path, [
         *p.turn("m1", 0, 1, p.bash("c1", p.start(1))),

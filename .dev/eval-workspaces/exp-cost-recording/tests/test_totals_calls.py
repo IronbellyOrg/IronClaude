@@ -326,3 +326,44 @@ def test_a_refused_write_or_edit_of_a_written_file_is_not_applied(tmp_path, edit
         b.result("b1", at=4),
     ]
     assert sessions.tool_calls(b.write_session(tmp_path, "s1", records))[-1]["record_lines"] == lines
+
+
+WRITES_T1 = f'echo "T1: start sha={SHA}" >> /x/pkg-a/progress.md\n'
+
+
+@pytest.mark.parametrize("file_path, command", [
+    (SCRIPT, "chmod +x /tmp/w.sh && /tmp/w.sh"),
+    (SCRIPT, "cd /x && bash /tmp/w.sh"),
+    (SCRIPT, "VAR=1 bash /tmp/w.sh"),
+    (SCRIPT, "VAR=1 /tmp/w.sh"),
+    (SCRIPT, "bash -x /tmp/w.sh"),
+    (SCRIPT, 'bash "/tmp/w.sh"'),
+    (SCRIPT, "(sh /tmp/w.sh)"),
+    (SCRIPT, "echo go; source /tmp/w.sh"),
+    (SCRIPT, ". /tmp/w.sh"),
+    ("/x/tools/w.sh", "./tools/w.sh"),
+    ("/x/tools/w.sh", "ls tools | wc -l\nbash ./tools/w.sh now"),
+])
+def test_a_command_that_runs_a_written_script_gets_its_record_line(tmp_path, file_path, command):
+    call = after_write(tmp_path, file_path, WRITES_T1, command)
+    assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"
+
+
+@pytest.mark.parametrize("command", [
+    "chmod +x /tmp/w.sh", "ls -l /tmp/w.sh", "cat /tmp/w.sh", "grep -n bash /tmp/w.sh", "echo bash /tmp/w.sh",
+    "bash /tmp/w.sh.bak", "bash /var/tmp/w.sh", "wc -l < /tmp/w.sh",
+])
+def test_a_command_that_only_names_a_written_script_gets_nothing(tmp_path, command):
+    """Review of pull request 1942: naming a script (chmod, ls, cat, grep) is not running it."""
+    call = after_write(tmp_path, SCRIPT, WRITES_T1, command)
+    assert call["record_path"] is None and call["record_lines"] == []
+
+
+@pytest.mark.parametrize("command", [
+    "cat /tmp/head.line /tmp/t1.line >> /x/pkg-a/progress.md",
+    "cat /tmp/t1.line | tee -a /x/pkg-a/progress.md",
+    "tee -a /x/pkg-a/progress.md < /tmp/t1.line",
+])
+def test_a_written_file_passed_on_by_a_command_that_writes_the_record_counts(tmp_path, command):
+    call = after_write(tmp_path, "/tmp/t1.line", f"T1: start sha={SHA}\n", command)
+    assert call["record_lines"] == [("1", "start")] and call["record_path"] == "/x/pkg-a/progress.md"

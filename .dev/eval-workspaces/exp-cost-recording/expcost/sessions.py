@@ -241,6 +241,24 @@ def _bash_write(command):
     return min(found) if found else None
 
 
+_RUNNER = r"(?:(?:bash|sh|zsh|source|\.)(?:\s+-\S+)*\s+)?"
+
+
+def _uses(command, name):
+    """Whether a shell command runs the file `name`, or passes its text on while writing a record itself.
+
+    Runs: the file is the command word of a command part, or follows `bash`, `sh`, `zsh`, `source` or `.` there.
+    Passes on: the file is an operand of `cat` or the source of a `<`, in a command with its own record write.
+    """
+    # shortcut: a run behind another word (timeout, sudo, env, then, a flag that takes a value) is not seen, so its
+    # record line has no call and the package is rejected; upgrade when real packages show such a form.
+    path = r"""["']?(?:\./)?""" + re.escape(name) + r"(?![\w./-])"
+    if any(re.match(r"[\s(]*(?:\w+=\S*\s+)*" + _RUNNER + path, part) for part in _PART.split(command)):
+        return True
+    passed = re.search(r"(?:(?<![\w./-])cat\s(?:[^<>;&|\n]*\s)?|<\s*)" + path, command)
+    return bool(passed) and _bash_write(command) is not None
+
+
 def _text(tool_input, key):
     value = tool_input.get(key)
     return value if isinstance(value, str) else ""
@@ -249,7 +267,7 @@ def _text(tool_input, key):
 def _derive(tool, tool_input, cwd, named_files=""):
     """The derived values of one tool call: where and which record lines it writes, and whether it starts a client.
 
-    `named_files` is the text of the files the session wrote earlier and this shell command names; a write or a
+    `named_files` is the text of the files the session wrote earlier and this shell command uses (`_uses`); a write or a
     record line in it counts as if it stood in the command. A client start is looked for in the command only.
     """
     derived = {"record_path": None, "record_lines": [], "whole_file": False, "removes_lines": False, "starts_client": False}
@@ -323,8 +341,8 @@ def _raw_calls(path):
                     # upgrade to deriving shell calls after all results if real files show that case.
                     named_files = "".join(
                         "\n" + (text_of(written_path) or "") for written_path in written
-                        if written_path in command
-                        or (folder and written_path.startswith(folder) and written_path[len(folder):] in command)
+                        if _uses(command, written_path)
+                        or (folder and written_path.startswith(folder) and _uses(command, written_path[len(folder):]))
                     )
                 elif item["name"] == "Write" and file_path and not _is_record(file_path):
                     written.setdefault(file_path, []).append((call_id, None, _text(tool_input, "content")))

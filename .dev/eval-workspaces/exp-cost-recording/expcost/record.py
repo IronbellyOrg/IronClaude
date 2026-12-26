@@ -198,6 +198,11 @@ def _totals_check(session_path, own, with_helpers):
     }
 
 
+def _copy_rank(helper):
+    """Sort key of the copies of one helper row: started before unlinked, a start in a main session before one in a helper file."""
+    return helper["parent"] == "unlinked", helper["parent"] is not None, helper["start_reply_id"] or "", helper["parent"] or ""
+
+
 def rows(package_dir, session_paths):
     """The rows of one package: per task, round and review, the work outside tasks, other work and the totals checks."""
     package_dir = Path(package_dir)
@@ -205,7 +210,8 @@ def rows(package_dir, session_paths):
     reply_lists, call_lists, helpers, checks = [], [], {}, []
     for session_path in session_paths:
         for helper in sessions.helper_calls(session_path):  # raises MissingHelper
-            helpers.setdefault(helper["call_id"], helper)
+            # A helper file can sit under several session files: the copy with a start call wins, whatever the order.
+            helpers[helper["call_id"]] = min(helpers.get(helper["call_id"], helper), helper, key=_copy_rank)
         main = sessions.replies(session_path)
         reply_lists.append(main)
         call_lists.append(sessions.tool_calls(session_path))
