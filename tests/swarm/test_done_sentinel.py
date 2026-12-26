@@ -325,6 +325,35 @@ def test_failed_transport_build_ends_with_a_failed_result(
         marker = json.loads((out / DONE_SENTINEL_FILENAME).read_text())
         assert marker["terminal_status"] == "failed"
         assert Path(marker["contract_path"]) == (out / "return-contract.yaml").resolve()
+    _assert_failed_status_line(result, out, count)
+
+
+def _assert_failed_status_line(result, out: Path, count: int) -> None:
+    """Issue 1765, part 05: a failed start prints the one status line after
+    its own message, and the result file the line names was written."""
+    path = (out / "return-contract.yaml").resolve()
+    line = f"swarm run: status=failed succeeded=0/{count}; see {path}"
+    assert result.stderr.splitlines()[-1] == line, result.stderr
+    assert result.stderr.count("status=") == 1
+    assert path.is_file()
+
+
+def test_empty_model_list_ends_with_a_failed_result_and_the_status_line(
+    tmp_path: Path, monkeypatch
+) -> None:
+    spec, out = _start_job(tmp_path, monkeypatch)
+    spec["workers"]["models"] = []
+    count = spec["workers"]["count"]
+    called = _no_dispatch(monkeypatch)
+    result = _start(tmp_path, spec)
+
+    assert result.exit_code == 1, result.output
+    assert called == []
+    contract = _result_file(out)
+    assert contract["status"] == "failed"
+    assert contract["workers_requested"] == count
+    assert contract["workers_succeeded"] == 0
+    _assert_failed_status_line(result, out, count)
 
 
 def test_missing_proxy_settings_end_a_first_run_with_a_failed_result(
@@ -501,3 +530,53 @@ def test_older_completion_file_that_is_a_folder_refuses_before_any_write(
         assert (out / name).read_bytes() == content, name
     assert (out / DONE_SENTINEL_FILENAME).is_dir()
     assert not (out / ".swarm-state.json").exists()
+
+
+# Issue 1765, part 05 -- a run that did not succeed still writes its three
+# files in order, and only then exits with the code of its status.
+
+
+@pytest.mark.parametrize("successes,code", [(2, 3), (0, 1)])
+def test_partial_or_failed_run_writes_result_state_done_in_order_then_exits(
+    tmp_path: Path, monkeypatch, successes: int, code: int
+) -> None:
+    import superclaude.cli.swarm.commands as commands
+    import superclaude.cli.swarm.dispatch as dispatch
+    import superclaude.cli.swarm.reduce as reducer
+
+    spec, out = _start_job(tmp_path, monkeypatch)
+    real_dispatch = dispatch.dispatch_wave1
+
+    def workers(*args, **kwargs):
+        results = real_dispatch(*args, **kwargs)
+        for worker in results[successes:]:
+            worker.status = "timeout"
+            worker.body = ""  # as the proxy transport reports a timeout
+        return results
+
+    monkeypatch.setattr(dispatch, "dispatch_wave1", workers)
+    events: list = []
+    real_result = reducer.emit_contract
+    real_state = commands._write_swarm_state
+    real_done = reducer.emit_done_sentinel
+
+    def result_file(*args, **kwargs):
+        events.append("result")
+        return real_result(*args, **kwargs)
+
+    def state(root, value, job_id):
+        if value == "terminal":
+            events.append("terminal")
+        return real_state(root, value, job_id)
+
+    def done(*args, **kwargs):
+        events.append("done")
+        return real_done(*args, **kwargs)
+
+    monkeypatch.setattr(reducer, "emit_contract", result_file)
+    monkeypatch.setattr(commands, "_write_swarm_state", state)
+    monkeypatch.setattr(reducer, "emit_done_sentinel", done)
+    result = _start(tmp_path, spec)
+
+    assert events == ["result", "terminal", "done"]
+    assert result.exit_code == code, result.output

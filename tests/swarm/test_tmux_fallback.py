@@ -33,6 +33,8 @@ from click.testing import CliRunner
 from superclaude.cli.swarm import tmux as swarm_tmux
 from superclaude.cli.swarm.commands import EXIT_OK, EXIT_USAGE, run_cmd
 
+from .test_commands_run import _successful_workers
+
 # ---------------------------------------------------------------------------
 # Shared minimal spec -- mirrors test_commands_run._minimal_valid_spec but
 # kept local so the fallback contract test is self-contained.
@@ -225,7 +227,7 @@ def test_run_cmd_inline_default_succeeds_without_tmux(
         preflight_result: Any, transport: Any = None, **kwargs: Any
     ) -> list[Any]:
         captured["preflight_result"] = preflight_result
-        return []
+        return _successful_workers(preflight_result)
 
     import superclaude.cli.swarm.dispatch as dispatch_mod
 

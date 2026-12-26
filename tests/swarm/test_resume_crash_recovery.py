@@ -690,7 +690,10 @@ def test_resume_completion_policy_status_and_order(
     monkeypatch.setattr(reducer, "emit_contract", contract)
     monkeypatch.setattr(reducer, "emit_done_sentinel", marker)
     result = CliRunner().invoke(run_cmd, ["--resume", job_id, "--output", str(out)])
-    assert result.exit_code == EXIT_OK, result.output
+    # Issue 1765, part 05: the exit code follows the resumed result's status.
+    assert result.exit_code == (
+        EXIT_OK if skip_all else {0: 1, 2: 3, 3: EXIT_OK}[successes]
+    ), result.output
     assert calls == ([] if skip_all else [3])
     assert events == (
         ["accepted", "contract", "terminal", "marker"]
@@ -1376,3 +1379,79 @@ def test_resume_without_proxy_settings_is_refused_and_keeps_every_file(
     assert "cannot construct" in result.output
     assert _artifact_bytes(out) == before
     assert not commands._ACTIVE_OUTPUTS
+
+
+# ---------------------------------------------------------------------------
+# Issue 1765, part 05 -- a resumed run reports its status in the exit code.
+# ---------------------------------------------------------------------------
+
+
+def _resume_with_successes(tmp_path, monkeypatch, successes):
+    """Resume a finished 3-worker job whose workers must all run again."""
+    import superclaude.cli.swarm.dispatch as dispatch
+    import superclaude.cli.swarm.normalize as normalize
+
+    out, job_id = _completed_stub_run(tmp_path, monkeypatch)
+    for meta in out.glob("*.meta.json"):
+        data = json.loads(meta.read_text())
+        data["status"] = "timeout"
+        meta.write_text(json.dumps(data))
+
+    def workers(pf, **kwargs):
+        return [
+            WorkerResult(index=i, status="success" if i < successes else "timeout")
+            for i in range(3)
+        ]
+
+    monkeypatch.setattr(dispatch, "dispatch_wave1", workers)
+    monkeypatch.setattr(normalize, "normalize_wave2", lambda workers, **kwargs: workers)
+    result = CliRunner().invoke(run_cmd, ["--resume", job_id, "--output", str(out)])
+    return result, out, job_id
+
+
+def test_resume_with_every_worker_succeeded_exits_0_without_a_status_line(
+    tmp_path, monkeypatch
+):
+    result, out, job_id = _resume_with_successes(tmp_path, monkeypatch, 3)
+    assert result.exit_code == 0, result.output
+    assert "status=" not in result.stderr
+    assert f"swarm run --resume: job_id={job_id}" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("successes", "status", "code"),
+    [(2, "partial", 3), (1, "failed", 1), (0, "failed", 1)],
+)
+def test_resume_that_did_not_succeed_exits_non_zero_with_one_status_line(
+    tmp_path, monkeypatch, successes, status, code
+):
+    import yaml
+
+    result, out, job_id = _resume_with_successes(tmp_path, monkeypatch, successes)
+    assert result.exit_code == code, result.output
+    # The line on the standard output stays as it was.
+    assert f"swarm run --resume: job_id={job_id}" in result.stdout
+    contract_path = (out / "return-contract.yaml").resolve()
+    line = f"swarm run: status={status} succeeded={successes}/3; see {contract_path}"
+    assert line in result.stderr.splitlines(), result.stderr
+    assert result.stderr.count("status=") == 1
+    # The file the line names is the one this resume wrote.
+    contract = yaml.safe_load(contract_path.read_text())
+    assert contract["job_id"] == job_id
+    assert contract["status"] == status
+
+
+@pytest.mark.parametrize("refusal", ["missing", "mismatch"])
+def test_refused_resume_prints_no_status_line(tmp_path, refusal):
+    out = tmp_path / "out"
+    manifest = _write_manifest(out, workers_requested=3)
+    if refusal == "missing":
+        manifest.unlink()
+    else:
+        data = json.loads(manifest.read_text())
+        data["job_id"] = "different-job"
+        manifest.write_text(json.dumps(data))
+    result = CliRunner().invoke(run_cmd, ["--resume", JOB_ID, "--output", str(out)])
+    assert result.exit_code in (1, 2), result.output
+    assert "status=" not in result.stderr
+    assert not (out / "return-contract.yaml").exists()

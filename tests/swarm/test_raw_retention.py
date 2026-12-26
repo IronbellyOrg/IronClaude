@@ -86,9 +86,11 @@ def test_fresh_run_raw_retention_at_contract_emission(
     result = CliRunner().invoke(
         run_cmd, ["--stdin", "--output", str(output)], input=json.dumps(spec)
     )
-    if result.exception is not None:
+    if result.exception is not None and not isinstance(result.exception, SystemExit):
         raise result.exception
-    assert result.exit_code == 0, result.output
+    # Issue 1765, part 05: the one worker of a parse-error case fails, so the
+    # run is ``failed`` and exits 1.
+    assert result.exit_code == (1 if status == "parse_error" else 0), result.output
     assert len(observed) == 1
 
 
