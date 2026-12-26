@@ -544,6 +544,25 @@ def test_link_search_refuses_when_a_folder_under_claude_cannot_be_read(
         hidden.chmod(0o700)
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every folder")
+def test_link_search_refuses_when_the_claude_folder_itself_cannot_be_reached(
+    tmp_path: Path,
+) -> None:
+    """``.claude`` is a link to a place that cannot be reached: refuse, never skip."""
+    from superclaude.cli.init_lite import _behind_a_claude_link
+
+    locked = tmp_path / "locked"
+    (locked / "real-claude").mkdir(parents=True)
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".claude").symlink_to(locked / "real-claude")
+    locked.chmod(0)
+    try:
+        assert _behind_a_claude_link(project, project / "x") is True
+    finally:
+        locked.chmod(0o700)
+
+
 # --- CLI: --force scope + protected-path refusal --------------------------
 
 

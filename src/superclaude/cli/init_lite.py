@@ -290,7 +290,8 @@ def _behind_a_claude_link(root: Path, target: Path) -> bool:
     shortcut: a link's own target is not searched for further links, upgrade if
     links behind links must be covered.
     """
-    if not (root / ".claude").is_dir():
+    # lexists, not is_dir: a .claude that exists but cannot be reached must reach the walk and refuse
+    if not os.path.lexists(root / ".claude"):
         return False
 
     def _stop(
