@@ -288,7 +288,7 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 7" in lines[:10]
+    assert "# launch-level-guard-version: 8" in lines[:10]
 
 
 def test_script_text_never_names_the_joined_store_path():
@@ -3185,6 +3185,15 @@ GH_NAMED = {
             GHWRITE,
         ),
     ],
+    # Issue 1775, part 03 (finding C-0700): a gh word that is not the program
+    # of its command part does not set the merge address and API host rule aside.
+    "test_gh_word_outside_command_position": [
+        ("curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge gh", MERGE),
+        ("wget https://uploads.github.com/repos/o/r/releases/1/assets gh", GHWRITE),
+        ("gh api repos/o/r/pulls/5", NONE4),
+        ("flock /tmp/l gh mm 5", NONE4),
+        ("gh pr view 1; echo gh pr merge 5", MERGE),
+    ],
 }
 
 
@@ -4951,8 +4960,8 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
 def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
     mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
     assert mirror.read_text() == HOOK.read_text()
-    assert "# launch-level-guard-version: 7" in HOOK.read_text().splitlines()[:10]
-    for old in ("1", "2", "3", "4", "5", "6"):
+    assert "# launch-level-guard-version: 8" in HOOK.read_text().splitlines()[:10]
+    for old in ("1", "2", "3", "4", "5", "6", "7"):
         assert (
             f"# launch-level-guard-version: {old}"
             not in HOOK.read_text().splitlines()[:10]

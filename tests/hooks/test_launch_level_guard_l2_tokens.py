@@ -74,6 +74,46 @@ def test_tamper_bash(tmp_path, command, level):
     _check(tmp_path, _bash(command), level, "LL-TAMPER", text=True)
 
 
+# Issue 1775, part 03 (finding C-0701): the first word after cd or pushd that does
+# not start with "-" and has .git as a whole path part is refused as tampering.
+CD_GIT_TAMPER = [
+    "cd .git && echo x >> config",
+    "cd /repo/.git && mv hooks old",
+    "pushd .git; cp /tmp/x hooks/",
+    "cd .git && ls",
+    "cd -P .git && ls",
+    "cd .GIT && ls",
+    "cd sub/.git/info && ls",
+]
+CD_GIT_ALLOWED = [
+    "cd .github && cat config.yml",
+    "cd src && ls",
+    "cd",
+    "cd -",
+    "pushd",
+]
+# The guard refuses this as an unknown command today; that refusal is kept.
+CD_GIT_KEEPS_REFUSAL = ["git clone /tmp/r.git"]
+
+
+@pytest.mark.parametrize("level", LEVEL_ORDER)
+@pytest.mark.parametrize("command", CD_GIT_TAMPER)
+def test_cd_into_git_folder_is_tamper(tmp_path, command, level):
+    _check(tmp_path, _bash(command), level, "LL-TAMPER", text=True)
+
+
+@pytest.mark.parametrize("level", LEVEL_ORDER)
+@pytest.mark.parametrize("command", CD_GIT_ALLOWED)
+def test_cd_elsewhere_stays_allowed(tmp_path, command, level):
+    _check(tmp_path, _bash(command), level, None, text=True)
+
+
+@pytest.mark.parametrize("level", LEVEL_ORDER)
+@pytest.mark.parametrize("command", CD_GIT_KEEPS_REFUSAL)
+def test_clone_keeps_its_unknown_refusal(tmp_path, command, level):
+    _check(tmp_path, _bash(command), level, "LL-UNKNOWN", text=True)
+
+
 # Config transports that do not name a hook key keep their old ids (SD-2, FR-052).
 TRANSPORT_ONLY = [
     ("X=commit git --config-env=alias.ci=X ci", UNKNOWN),
