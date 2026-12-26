@@ -31,9 +31,12 @@ from typing import Tuple
 
 from .install_keep import _backup_target, backup_if_differs
 
-# Paths matched here are the script names that get deposited at ~/.claude/hooks/.
-# session-init.sh lives in src/superclaude/scripts/ (pre-existing single-script);
-# all freshness-*.sh live in src/superclaude/hooks/scripts/.
+# This list holds every shipped hook script under src/superclaude/hooks/scripts/
+# that the installer copies to ~/.claude/hooks/. Its name is historical: the list
+# began with the freshness scripts and now holds the guards and other hooks too.
+# `make verify-sync` requires every script under src/superclaude/hooks/scripts/
+# to be listed here. session-init.sh lives in src/superclaude/scripts/
+# (pre-existing single-script) and is copied from there.
 #
 # NOTE on freshness-file-changed.sh: this script is intentionally still copied
 # even though the `FileChanged` event is NOT registered in v1's hooks.json. The
@@ -645,18 +648,3 @@ def _get_legacy_scripts_source() -> Path | None:
     if candidate.exists():
         return candidate
     return None
-
-
-_SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
-
-
-def validate_session_id(session_id: str) -> bool:
-    """
-    Validate a session_id is filesystem-safe (used by hook scripts to interpolate
-    into ~/.claude/state/<bucket>/<session_id>.txt paths).
-
-    This is a defense-in-depth helper exposed for hook-author convenience; the
-    hooks themselves do not currently sanitize. Phase 4 follow-up F7 in
-    CP-P02-END.md tracks adding this to the hook bodies if needed.
-    """
-    return bool(_SESSION_ID_PATTERN.match(session_id or ""))

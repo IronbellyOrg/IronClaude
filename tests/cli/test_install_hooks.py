@@ -32,7 +32,6 @@ import pytest
 from superclaude.cli.install_hooks import (
     _atomic_write_json,
     install_hooks,
-    validate_session_id,
 )
 from superclaude.cli.install_keep import _backup_target
 
@@ -537,20 +536,6 @@ def test_settings_backup_name_format(tmp_path):
     # Has the .bak. prefix and a Zulu timestamp suffix
     assert ".bak." in b1.name
     assert b1.name.endswith("Z")
-
-
-# ---------------------------------------------------------------------------
-# Bonus: session_id sanitization helper
-# ---------------------------------------------------------------------------
-
-
-def test_session_id_validator():
-    assert validate_session_id("abc123")
-    assert validate_session_id("session_id-42")
-    assert not validate_session_id("../etc/passwd")
-    assert not validate_session_id("a b")
-    assert not validate_session_id("")
-    assert not validate_session_id(None)  # type: ignore[arg-type]
 
 
 # ---------------------------------------------------------------------------

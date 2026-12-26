@@ -90,7 +90,7 @@
     "cli": {
       "path": "src/superclaude/cli/",
       "installers": ["install_core.py", "install_commands.py", "install_agents.py", "install_skills.py", "install_skill.py", "install_hooks.py", "install_mcp.py", "install_templates.py", "install_user_setup.py", "install_ccsession.py"],
-      "other_files": ["main.py", "ic.py", "doctor.py", "init_lite.py", "prompt_policy.py", "vocabulary.py"],
+      "other_files": ["main.py", "ic.py", "doctor.py", "init_lite.py", "vocabulary.py"],
       "subpackages": ["audit", "eval", "swarm", "recommend", "reflect", "pipeline"]
     },
     "pr_submit": {

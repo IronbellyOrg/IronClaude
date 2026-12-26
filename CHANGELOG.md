@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Removed: unused installer code (issue 1766, part 10)
+
+- The unused session id check `validate_session_id` was removed from the hook installer. Nothing called it except its own test, and the hook scripts that put the session id into a file name check it themselves.
+- The unused module `src/superclaude/cli/prompt_policy.py` was removed; its test now reads the policy file `src/superclaude/core/BASH_INSPECTION_POLICY.md` directly.
+- The comment above the hook script list `_FRESHNESS_SCRIPTS` now says that the list holds every shipped hook script and that the name is historical.
+- Nothing a user can see changes.
+
 ### Changed: the MCP installer reports the gateway and installed servers honestly, starts programs without a shell, and registers a server's key by reference (issue 1766, part 05)
 
 - The gateway step of `superclaude mcp` now fails, with exit code 1, when the AIRIS gateway is not healthy or is not registered in the user's settings with the gateway's address and transport, and it says what is missing.
