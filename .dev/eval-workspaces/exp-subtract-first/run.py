@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 import cases
+import counter
+import size
 
 from superclaude.cli.review.decide.eval.runner_env import (
     atomic_write,
@@ -20,6 +22,16 @@ ROLES = cases.ROLES
 HERE = Path(__file__).resolve().parent
 SEED = "exp-subtract-first"
 LIST = ".dev/issues/1670/worker-spec/snapshot-list.tsv"
+UNKNOWN = counter.UNKNOWN
+# records the building run of a past case wrote itself: not work the task delivered, so not counted as added lines
+PAST = (".dev/tasks/*/*/progress.md", ".dev/tasks/*/*/artifacts/retries/**", ".dev/tasks/*/*/artifacts/diffs/**",
+        ".dev/tasks/*/*/artifacts/review-diffs/**", ".dev/tasks/*/*/artifacts/superseded-prompts/**",
+        ".dev/tasks/*/*/artifacts/codegraph.md", ".dev/decisions/**")
+COLUMNS = ("case", "drawn", "after the failed second attempt", "accepted version", "same place", "due",
+           "past third", "file only", "note")
+LIMIT = ("Limit: earlier fixes are only those recorded in review-1.md and the second-round repair files, so an edit "
+         "with no repair file is not counted, and the next fix is read from review-2.md, not from the third "
+         "attempt's brief.")
 
 
 def prepare(root: Path = cases.ROOT, frozen: Path = HERE / "frozen", snapshot_list: Path | None = None) -> int:
@@ -96,6 +108,62 @@ def save(root: Path = cases.ROOT, frozen: Path = HERE / "frozen", private: Path 
     return 1 if failed else 0
 
 
+def counts(root: Path = cases.ROOT, frozen: Path = HERE / "frozen") -> int:
+    """Print, for every listed past case, the lines it added and the earlier fixes to the same place."""
+    listed, drawn = frozen / "snapshot-list.tsv", frozen / "cases.json"
+    absent = [str(path) for path in (listed, drawn) if not path.is_file()]
+    rows = [] if absent else [line.split("\t") for line in listed.read_text().splitlines()[1:]]
+    if absent or any(len(row) != 5 for row in rows):
+        fault = f"{' and '.join(absent)} absent" if absent else f"a line of {listed} does not have five fields"
+        print(f"error: {fault}; no table printed", file=sys.stderr)
+        return 2
+    marked = json.loads(drawn.read_text())["cases"]
+    types = cases.kinds(root, [tree for row in rows for tree in row[2:]])
+
+    def added(start: str | None, final: str | None) -> str:
+        if not (start and final):
+            return "missing"
+        got = size.added_between(root, start, final, list(PAST))
+        return f"{got['total']} ({got['code']}/{got['tests']})"
+
+    out, dues = ["\t".join(COLUMNS)], {True: [], False: []}
+    for package, task, *ids in rows:
+        trees = [tree if types.get(tree) == "tree" else None for tree in ids]
+        why = [f"{role} snapshot {'none' if tree == 'none' else 'missing'}"
+               for role, tree, ok in zip(ROLES, ids, trees, strict=True) if not ok]
+        homes = [root / ".dev/tasks" / where / package for where in ("done", "to-do", "archive")]
+        home = next((path for path in homes if path.is_dir()), None)
+        folder = (home or homes[0]) / "artifacts/retries" / f"T{task}"
+        # the replayed third attempt saw only the first review and the repairs of the second round
+        repairs = sorted((p for p in folder.glob("repair-2-*.md") if p.stem[9:].isdigit()), key=lambda p: int(p.stem[9:]))
+        sent, second = [folder / "review-1.md", *repairs], folder / "review-2.md"
+        why += [f"{p.name} missing" for p in (sent[0], second) if not p.is_file()] if home else ["no review folder"]
+        cells = {}
+        for family in (True, False):
+            got, coming = counter.same_place(sent, trees, family), counter.next_fix(second, sent, family)
+            if UNKNOWN in got.values():
+                cells[family] = [UNKNOWN] * 3
+                continue
+            due = UNKNOWN if coming == UNKNOWN else len(set(counter.due(got)) & coming)
+            cells[family] = [max(got.values(), default=0), due, sum(n >= 3 for n in got.values())]
+            dues[family].append(due)
+        # each unknown gets its own reason: a cause named above does not hide a second one
+        if cells[True][0] == UNKNOWN and all(trees) and sent[0].is_file():
+            why.append("finding without family=" if cells[False][0] != UNKNOWN else "finding without a usable at=")
+        if second.is_file() and any(c[0] != UNKNOWN and c[1] == UNKNOWN for c in cells.values()):
+            why.append("the next fix cannot be read from review-2.md")
+        case_id, only = f"{package}/T{task}", cells[False]
+        out.append("\t".join(map(str, [
+            case_id, "drawn" if case_id in marked else "-", added(trees[0], trees[1]), added(trees[0], trees[2]),
+            *cells[True], UNKNOWN if only[0] == UNKNOWN else f"{only[0]}/{only[1]}", ", ".join(why)])))
+
+    def tally(known: list) -> str:
+        return f"known in {len(known)}, due in {sum(d != UNKNOWN and d >= 1 for d in known)} of them"
+
+    print("\n".join([*out, f"{len(rows)} rows; same place {tally(dues[True])}; file only: {tally(dues[False])}.", LIMIT]))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -103,7 +171,10 @@ def main(argv: list[str] | None = None) -> int:
     one.add_argument("--snapshot-list", type=Path, help=f"list of protected snapshot ids (default: {LIST})")
     two = commands.add_parser("save", help="save the snapshot archives, write frozen/snapshots.json")
     two.add_argument("--case", action="append", help="also save this case id (a reserve that replaces a case)")
+    commands.add_parser("counts", help="print added lines and earlier same-place fixes of the past cases; writes nothing")
     args = parser.parse_args(argv)
+    if args.command == "counts":
+        return counts()
     if args.command == "save":
         return save(extra=args.case)
     return prepare(snapshot_list=args.snapshot_list)

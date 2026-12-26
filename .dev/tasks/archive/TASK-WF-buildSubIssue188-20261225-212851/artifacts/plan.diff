@@ -1,0 +1,41 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-buildSubIssue188-20261225-203536
++slug: TASK-WF-buildSubIssue188-20261225-212851
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -101,9 +101,9 @@
+ 
+ `due(counts: dict) -> list[tuple]` returns, sorted, the places whose count is exactly 2: the next fix to such a place would be its third. A place with a count of 3 or more has already had its third fix and is not returned; a place whose value is `"unknown"` is never returned.
+ 
+-`next_fix(review: Path, repairs: list[Path], family: bool = True)` (an addition, named in the plan approval) returns the set of places that the next round of fixes names, or the word `"unknown"`. `review` is the review file whose open blocking findings are about to be sent; `repairs` are the repair files of the same round. A status line in `review` settles a finding by its id, inside this one round only:
++`next_fix(review: Path, repairs: list[Path], family: bool = True)` (an addition, named in the plan approval) returns the set of places that the next round of fixes names, or the word `"unknown"`. `review` is the review file whose open blocking findings are about to be sent; `repairs` are the repair files of the same round. A status line in `review` settles a repair-file finding (M1) by its id, inside this one round only:
+ 
+-- a blocking finding line in `review` belongs to the next fix unless `review` also holds the status line `<id> resolved` for its id;
++- every blocking finding line in `review` belongs to the next fix, whatever status lines the file holds (finding M1: a `resolved` line may have been appended after the replayed moment);
+ - a blocking finding line in one of `repairs` belongs to the next fix only when `review` holds the status line `<id> open` for its id.
+ 
+ The result is `"unknown"` when `review` does not exist, or when a line that belongs to the next fix has no `at=` field or (with `family=True`) no `family=` field.
+@@ -117,7 +117,7 @@
+ - A test shows `"unknown"`: for a finding without `family=` (another place in the same file is `"unknown"` too, and a place in a different file keeps its number); for a path that does not exist; for an empty `reviews` list; and for a `None` in `trees`. In each case `due` returns nothing for the unknown places, also when one of them would have a count of 2.
+ - A test shows that the line number is not part of the place: `at=a.py:10`, `at=a.py:99` and `at=a.py:128-134` with the same family are one place.
+ - A test shows `family=False`: two files that name `a.py` with two different families give `{("a.py", ""): 2}`, and a finding without `family=` does not give `"unknown"`.
+-- Tests show `next_fix` for the three shapes of a second round. A failed repair: the repair file holds finding `F3.1` for a place and the review holds `F3.1 open`; the place is in the result. A repair that passed: the review holds the finding line of `F2.1` and the line `F2.1 resolved`; the place is not in the result. Two open findings in one review for two places: both places are in the result. A missing review file gives `"unknown"`.
++- Tests show `next_fix` for the three shapes of a second round. A failed repair: the repair file holds finding `F3.1` for a place and the review holds `F3.1 open`; the place is in the result. A repair that passed: the repair file holds finding `F2.1` and the review holds only the status line `F2.1 resolved`; the place is not in the result. An appended status (finding M1): the review holds the finding line of `F4.1` and then the line `F4.1 resolved`; the place is in the result. Two open findings in one review for two places: both places are in the result. A missing review file gives `"unknown"`.
+ - A test reads the source text of `counter.py` and shows it holds no `import subprocess`, no `import os`, no `open(` and no `write_text`; and a test shows that calls of `same_place`, `due` and `next_fix` write nothing, by the content comparison over the whole `tmp_path` that the Constraints describe.
+ - `uv run pytest .dev/eval-workspaces/exp-subtract-first/ -q` passes; the failing-first run is saved as `./artifacts/t3-red.log`, the passing run as `./artifacts/t3-green.log`.
+ 
+@@ -169,7 +169,7 @@
+ - A test shows the exclude list at work: the accepted snapshot of the case adds lines to `.dev/tasks/to-do/<package>/progress.md`, to a file under `.dev/tasks/to-do/<package>/artifacts/retries/`, to the brief `.dev/tasks/to-do/<package>/artifacts/retries/T1_brief-3.md` and to a delivered file `.dev/issues/9/note.md`; only the lines of the delivered file are in the printed total.
+ - A test shows that a row whose accepted snapshot is the word `none` prints `missing` for that figure and `unknown` for the counter figures, names the reason in the note column, and that the command still returns 0 and prints the other rows.
+ - A test shows a missing earlier review: the folder holds `review-2.md` but no `review-1.md`; the same-place figure is `unknown`, not a number, and the note names `review-1.md`. A second case of the same test has no `review-2.md`: the due figure is `unknown`.
+-- A test shows the repair shapes in the table. A failed repair (`review-1.md` and `repair-2-1.md` name one place, `review-2.md` holds the status line `open` for the repaired finding): same place 2, due 1. A repair that passed (the same files, but `review-2.md` holds the finding line and its `resolved` line and no other blocking finding): same place 2, due 0.
++- A test shows the repair shapes in the table. A failed repair (`review-1.md` and `repair-2-1.md` name one place, `review-2.md` holds the status line `open` for the repaired finding): same place 2, due 1. A repair that passed (finding M1: the same files, but `review-2.md` holds only the `resolved` status line for the repaired finding and no blocking finding line): same place 2, due 0.
+ - A test shows that files of other names and of later rounds change nothing: adding `prompt-1-1.md`, `review-3.md` and `repair-3-1.md`, each with a blocking finding line for the same place, leaves the row exactly as it was.
+ - A test shows that an absent `snapshot-list.tsv`, and likewise an absent `cases.json`, gives the return value 2, a message on the error stream and no table.
+ - A test shows that `run.counts` writes nothing, by the content comparison over the whole `tmp_path` that the Constraints describe; the throwaway repository with its `.git` folder is inside the compared area.

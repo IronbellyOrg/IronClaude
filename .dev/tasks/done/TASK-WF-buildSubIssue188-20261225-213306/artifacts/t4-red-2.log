@@ -1,0 +1,12 @@
+...................................F..............                       [100%]
+=================================== FAILURES ===================================
+________________ test_a_missing_review_gives_unknown_and_a_note ________________
+.dev/eval-workspaces/exp-subtract-first/tests/test_counter.py:218: in test_a_missing_review_gives_unknown_and_a_note
+    assert table(capsys, repo, frozen)[1][7:9] == ["2/unknown", "review-2.md missing, finding without family="]
+E   AssertionError: assert ['2/unknown',...2.md missing'] == ['2/unknown',...hout family=']
+E     
+E     At index 1 diff: 'review-2.md missing' != 'review-2.md missing, finding without family='
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_counter.py::test_a_missing_review_gives_unknown_and_a_note
+1 failed, 49 passed in 94.48s (0:01:34)

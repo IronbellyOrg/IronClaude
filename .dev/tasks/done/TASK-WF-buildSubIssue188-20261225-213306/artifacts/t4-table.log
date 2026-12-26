@@ -1,0 +1,45 @@
+case	drawn	after the failed second attempt	accepted version	same place	due	past third	file only	note
+TASK-WF-designSpec-20261217-230952/T22	-	168 (0/168)	172 (0/172)	1	0	0	1/0	
+TASK-WF-designSpec-20261217-230952/T4	-	4628 (490/0)	11005 (914/0)	1	0	0	2/1	
+TASK-WF-designSpec-20261222-030233/T4	-	96 (0/96)	91 (0/91)	1	0	0	1/0	
+TASK-WF-designSpec-20261222-222717/T3	-	88 (0/86)	130 (0/128)	1	0	0	1/0	
+TASK-WF-designSpec-20261223-003354/T16	drawn	789 (208/581)	807 (208/599)	1	0	0	1/0	
+TASK-WF-designSpec-20261223-003354/T28	-	357 (0/156)	499 (0/289)	1	0	0	1/0	
+TASK-WF-designSpec-20261223-003354/T5	drawn	948 (442/506)	1126 (485/641)	1	0	0	1/0	
+TASK-WF-designSpec-20261224-005112/T1	drawn	283 (36/144)	312 (36/173)	1	0	0	1/0	
+TASK-WF-designSpecR1-20261212-013003/T6	-	219 (0/208)	242 (0/231)	1	0	0	1/0	
+TASK-WF-designSpecR1-20261223-001711/T7	drawn	436 (106/246)	460 (106/270)	1	0	0	1/0	
+TASK-WF-designSpecR1-20261223-034832/T11	-	294 (0/206)	431 (1/288)	1	0	0	1/0	
+TASK-WF-designSpecR1-20261223-034832/T14	drawn	187 (76/93)	190 (76/93)	1	0	0	1/0	
+TASK-WF-designSpecR1-20261223-034832/T15	drawn	206 (33/145)	213 (34/148)	1	0	0	1/0	
+TASK-WF-designSpecR1-20261223-034832/T17	-	144 (1/107)	661 (118/480)	1	0	0	1/0	
+TASK-WF-designSpecR1-20261223-034832/T5	-	1566 (804/742)	2093 (912/1136)	2	1	0	2/1	
+TASK-WF-designSpecRev1-20261217-230307/T10	drawn	1362 (293/810)	1756 (293/879)	1	0	0	1/0	
+TASK-WF-designSpecRev1-20261217-230307/T20	drawn	1761 (416/877)	1788 (418/891)	1	0	0	1/0	
+TASK-WF-fixC4C5Brief-20261223-070222/T1	drawn	995 (122/147)	1104 (135/174)	2	0	0	2/1	
+TASK-WF-issue1438HashFre-20261222-201200/T16	-	153 (0/71)	175 (0/80)	1	0	0	1/0	
+TASK-WF-issue1438HashFre-20261222-201200/T17	-	198 (0/183)	missing	unknown	unknown	unknown	unknown	accepted snapshot none
+TASK-WF-issueSummary-20261224-032925/T1	drawn	367 (179/188)	387 (182/205)	1	0	0	1/0	
+TASK-WF-issueSummary-20261224-063005/T1	drawn	130 (57/63)	146 (63/73)	1	0	0	1/0	
+TASK-WF-issueSummary-20261224-064144/T5	-	72 (0/48)	351 (0/78)	1	0	0	1/0	
+TASK-WF-issueSummary-20261224-064840/T1	drawn	80 (30/47)	87 (26/58)	1	0	0	1/0	
+TASK-WF-issueSummary-20261224-064840/T4	-	39 (6/3)	missing	unknown	unknown	unknown	unknown	accepted snapshot none
+TASK-WF-issueSummary-20261224-200100/T2	drawn	200 (65/76)	268 (72/108)	1	0	0	1/0	
+TASK-WF-issueSummary-20261224-202441/T1	drawn	193 (78/79)	216 (90/87)	1	0	0	1/0	
+TASK-WF-issueSummary-20261224-202441/T2	drawn	125 (39/73)	138 (37/85)	1	0	0	1/0	
+TASK-WF-issueSummaryR1-20261224-202257/T2	drawn	391 (134/231)	393 (135/231)	1	0	0	1/0	
+TASK-WF-issueSummaryR1-20261224-202257/T4	drawn	437 (212/223)	560 (240/317)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T15	-	873 (438/393)	1225 (583/595)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T16	-	786 (423/287)	1092 (490/451)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T17	-	634 (367/230)	949 (424/418)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T18	-	1537 (810/580)	2127 (1037/862)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T6	-	1240 (679/561)	1348 (685/654)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T7	-	372 (0/325)	443 (0/396)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T8	drawn	1424 (775/466)	1463 (778/502)	1	0	0	1/0	
+TASK-WF-plan2Source-20261223-014047/T9	drawn	1566 (817/702)	1804 (898/852)	2	0	0	2/1	
+TASK-WF-planInputR2-20261223-041523/T10	drawn	674 (496/178)	919 (638/281)	1	0	0	1/0	
+TASK-WF-planInputR2-20261223-041523/T7	drawn	276 (171/105)	348 (190/158)	1	0	0	1/0	
+TASK-WF-planTheResearchI-20261217-062949/T8	-	1657 (442/0)	2240 (812/0)	1	0	0	1/0	
+TASK-WF-remediationSourc-20261222-215446/T3	drawn	1313 (467/484)	1538 (494/484)	1	0	0	1/0	
+42 rows; same place known in 40, due in 1 of them; file only: known in 40, due in 4 of them.
+Limit: earlier fixes are only those recorded in review-1.md and the second-round repair files, so an edit with no repair file is not counted, and the next fix is read from review-2.md, not from the third attempt's brief.
