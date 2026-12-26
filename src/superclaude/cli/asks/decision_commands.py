@@ -588,7 +588,8 @@ def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
                 later = lines[k]
                 if later.rstrip("\r") == "---":
                     break
-                size += len(later.encode("utf-8")) + 1  # bytes, not code points
+                # bytes, not code points; the last line of the text has no newline after it
+                size += len(later.encode("utf-8")) + (k < len(lines) - 1)
                 if size > MAX_RELAY_REGION_BYTES:
                     cut = True  # the rest of this region is unread: the caller refuses
                     break

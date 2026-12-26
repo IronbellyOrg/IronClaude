@@ -7,10 +7,9 @@ These tests pin the T02.19 acceptance criteria as executable assertions:
    stderr written to separate files. Verified via a fake ``claude``
    shim on PATH so the test is host-portable.
 2. ``scripts/ruff.sh check src/superclaude/cli/eval/`` flags any
-   ``anthropic`` SDK import under that subtree. Verified by writing a
-   throwaway probe module under ``cli/eval/`` and running ruff
-   programmatically; the probe is removed before the test returns
-   regardless of outcome.
+   ``anthropic`` SDK import under that subtree. Verified by sending
+   the probe text to ruff on standard input, with ``--stdin-filename``
+   naming a file under ``cli/eval/``; no file is written.
 3. No ``from anthropic`` / ``import anthropic`` import exists anywhere
    under ``src/superclaude/cli/eval/``. Verified by grep over the
    subtree on disk.

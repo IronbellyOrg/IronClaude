@@ -4066,14 +4066,16 @@ def test_medium_ids_counts_regraded_pair(mkroot, tmp_path):
     assert (out["medium"], out["ids"]) == (1, ["R1:M1"])
 
 
-# ------------------------------------------- issue 1454: rule 3 stays an open owner decision
-def test_remediation_ref_records_rule_3_as_an_open_owner_decision():
+# ------------------------------------------- issue 1454: rule 3 is decided, the stop stays
+def test_remediation_ref_records_the_owner_decision_to_keep_the_stop():
     sec2 = _between(_ref(), "## 2. ", "## 2a.")
-    assert "**Open owner decision (issue 1454, rule 3).**" in sec2
-    assert "the routing of review 3" in sec2
-    assert 'The ten remediation fields are additive" in `return-contract.md`' in sec2
-    assert "keep the stop in place if it runs into the same block or twice" in sec2
-    assert "The handoff is a separate option, switched off and not built." in sec2
+    assert "**Owner decision (issue 1454, rule 3): the stop stays.**" in sec2
+    assert '"everything approved except 10 - hold until 80%"' in sec2
+    assert '"keep the stop in place if it runs into the same block or twice"' in sec2
+    assert "written by the coordinator and not by the owner" in sec2
+    assert "That handoff was dropped and is not built." in sec2
+    assert "Open owner decision" not in _ref()
+    assert "Until the owner answers" not in _ref()
 
 
 def test_route_r0_and_mark_fail_unchanged_after_issue_1454(repo):
@@ -4116,16 +4118,6 @@ def test_repeat_handoff_preconditions_hold(croot, capsys):
     assert rc == 0
     assert json.loads(out)["route"] == "escalate"
     assert not hasattr(rm, "REPEAT_OUTCOME")
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="issue 1454 rule 3: owner decision D-1 open; the stop of 2026-12-14 stays",
-)
-def test_repeat_handoff_option_is_recorded_not_built(croot, capsys, monkeypatch):
-    monkeypatch.setattr(rm, "REPEAT_OUTCOME", "handoff", raising=False)
-    _, out = _repeat_route(croot, capsys)
-    assert json.loads(out)["route"] == "handoff"
 
 
 # ------------------------------------- issue 1454: the hunk surface and the Simple plan line
