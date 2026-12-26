@@ -14,6 +14,7 @@ from __future__ import annotations
 import errno
 import os
 from datetime import datetime, timezone
+from itertools import takewhile
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -312,7 +313,7 @@ _ROWS = {
             victims=lambda t: sorted(t.glob("*.md")),
             noun="agent",
             key=lambda v, t: v.stem,
-            kept_note=False,
+            kept_note=True,
         ),
         _Row(
             id="templates",
@@ -325,10 +326,15 @@ _ROWS = {
             ),
             noun="template",
             key=lambda v, t: str(v.relative_to(t)),
-            kept_note=False,
+            kept_note=True,
         ),
     )
 }
+
+
+@pytest.fixture(autouse=True)
+def _temporary_home(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
 
 @pytest.fixture(params=list(_ROWS), ids=list(_ROWS))
@@ -424,7 +430,9 @@ def test_a_second_forced_run_makes_no_further_backup(row, tmp_path):
 
 def test_plain_install_keeps_the_edit_and_makes_no_backup(row, tmp_path):
     target, victim = _installed_target(row, tmp_path)
+    other = row.victims(target)[-1]
     _edit(victim)
+    _edit(other)
     ok, message = row.install(target, False)
     assert ok, message
     assert victim.read_bytes() == b"my own edit\n"
@@ -432,6 +440,23 @@ def test_plain_install_keeps_the_edit_and_makes_no_backup(row, tmp_path):
     assert ("differ from this version" in message) == row.kept_note
     if not row.kept_note:
         assert "differ" not in message
+    if row.kept_note:
+        after = message.split("differ from this version", 1)[1].splitlines()[1:]
+        assert list(takewhile(lambda line: line.startswith("   - "), after)) == [
+            f"   - {row.key(f, target)}" for f in (victim, other)
+        ]
+        assert "  2 kept " in message
+        assert (
+            "(run with --force or `superclaude update` to refresh; a differing "
+            "file is saved as <name>.bak.<time> first):" in message
+        )
+
+
+def test_plain_install_of_unedited_files_prints_no_note(row, tmp_path):
+    target, _ = _installed_target(row, tmp_path)
+    ok, message = row.install(target, False)
+    assert ok, message
+    assert "differ" not in message
 
 
 def test_core_kept_note_names_the_bak_naming(tmp_path):

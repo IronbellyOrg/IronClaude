@@ -360,6 +360,66 @@ def test_u22_non_owned_link_is_left_alone(box, monkeypatch):
     assert os.readlink(box.home / ".codegraph/current") == str(vdir(box.home))
 
 
+def _installed_beside_a_foreign_link(box, monkeypatch):
+    """First install while ``~/.local/bin/codegraph`` is another program's link."""
+    elsewhere = stub(box.tmp / "elsewhere" / "codegraph", "1.5.0")
+    link = box.home / ".local/bin/codegraph"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(elsewhere)
+    urls = serve(monkeypatch, tarball())
+    ok, message, _ = cg.acquire(run)
+    assert ok, message
+    assert len(urls) == 1
+    return elsewhere, link, urls
+
+
+def _set_receipt(**marks) -> None:
+    receipt = cg.read_receipt()
+    receipt.update(marks)
+    cg.receipt_path().write_text(json.dumps(receipt), encoding="utf-8")
+
+
+def test_verified_copy_is_reused_when_discovery_cannot_see_it(box, monkeypatch):
+    elsewhere, link, urls = _installed_beside_a_foreign_link(box, monkeypatch)
+    current = box.home / ".codegraph/current"
+    os.unlink(current)
+    cg.pointer_path().unlink()
+    _set_receipt(complete=False, fresh=False)
+
+    ok, message, launcher = cg.acquire(run)
+    assert ok, message
+    assert len(urls) == 1
+    assert launcher == (vdir(box.home) / "bin/codegraph").resolve()
+    assert os.readlink(link) == str(elsewhere)
+    receipt = cg.read_receipt()
+    assert receipt["complete"] is True and receipt["fresh"] is True
+    assert os.readlink(current) == str(vdir(box.home))
+    assert cg.pointer_path().read_text() == f"{launcher}\n"
+
+    ok, message, _ = cg.acquire(run)  # nothing changed: the mark stays
+    assert ok, message
+    assert len(urls) == 1
+    assert cg.read_receipt()["fresh"] is True
+
+    _set_receipt(fresh=False)
+    os.unlink(link)
+    ok, message, _ = cg.acquire(run)
+    assert ok, message
+    assert len(urls) == 1
+    assert cg.read_receipt()["fresh"] is False
+    assert os.readlink(link) == str(vdir(box.home) / "bin/codegraph")
+
+
+def test_broken_listed_copy_is_downloaded_again(box, monkeypatch):
+    _, _, urls = _installed_beside_a_foreign_link(box, monkeypatch)
+    stub(vdir(box.home) / "bin/codegraph", "1.5.0")
+
+    ok, message, launcher = cg.acquire(run)
+    assert ok, message
+    assert len(urls) == 2
+    assert run([str(launcher), "--version"], 5) == (0, f"{cg.VERSION}\n")
+
+
 # --- U24: pointer file and PATH warning ------------------------------------------------------
 
 

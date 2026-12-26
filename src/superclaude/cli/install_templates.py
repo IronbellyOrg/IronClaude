@@ -21,7 +21,7 @@ import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs
+from .install_keep import backup_if_differs, same_content
 
 # Files we refuse to ever write into the target directory (defensive —
 # the source tree shouldn't contain these names, but if it did, we
@@ -103,6 +103,18 @@ def install_templates(
         )
         for rel in skipped:
             messages.append(f"   - {rel}")
+
+        # A kept template that differs from this version's copy is stale: say so,
+        # because the run still reports success (existing files are never edited).
+        stale = [r for r in skipped if not same_content(source / r, target_path / r)]
+        if stale:
+            messages.append(
+                f"\n⚠️  {len(stale)} kept template(s) differ from this version and were "
+                "NOT updated (run with --force or `superclaude update` to refresh; "
+                "a differing file is saved as <name>.bak.<time> first):"
+            )
+            for rel in stale:
+                messages.append(f"   - {rel}")
     if backed_up:
         messages.append(
             f"\n💾 Saved {len(backed_up)} changed template(s) before overwriting:"

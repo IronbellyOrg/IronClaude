@@ -1,0 +1,392 @@
+{
+ "summary": {
+  "parsed_ids": [],
+  "parsed_count": 0,
+  "inferred_count": 30,
+  "total_tasks": 5,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.5,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-003",
+   "INF-004",
+   "INF-008",
+   "INF-017",
+   "INF-018",
+   "INF-020",
+   "INF-021",
+   "INF-023",
+   "INF-024",
+   "INF-025",
+   "INF-026",
+   "INF-027",
+   "INF-028",
+   "INF-029",
+   "INF-030"
+  ],
+  "S_dev_density": 0.5,
+  "coverage_degraded": "parsed-sparse"
+ },
+ "rows": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:15",
+   "quote": "`init-lite --scaffold` can no longer write into `.claude/` through a link, a valid codegraph copy is not downloaded again on every install, and agents and templates that were kept but are out of date are named.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.71,
+   "constraints_ratio": 0.57
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:19",
+   "quote": "- C-0525: the scaffold write skips the check for protected paths. This matters when the scaffold folder is a link into `.claude/`.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.62,
+   "constraints_ratio": 0.46
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:20",
+   "quote": "- C-0526: a listed codegraph folder is deleted and downloaded again when the installer fails to find the program.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 5",
+   "best_ratio": 0.54,
+   "constraints_ratio": 0.77
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:21",
+   "quote": "- C-1239: two warnings are missing. The agent and template installers do not say that a kept file differs from the shipped one. (The repeated copy code behind this is a separate statement, handled by deliverable 11.)",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 4",
+   "best_ratio": 0.39,
+   "constraints_ratio": 0.52
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:25",
+   "quote": "- **Scaffold (`init_lite.py:267-282`):** before writing anything, check every target with `_is_protected_context_path` (`:200`) and refuse with the wording of `_write_report` (`:247-251`).",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.83,
+   "constraints_ratio": 0.22
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:26",
+   "quote": "- **Codegraph (`install_codegraph.py:295-306`):** when the receipt (the installer's record of what it installed) lists the version folder and its program prints the pinned version (the one exact version that IronClaude names), reuse it. Set the links again with `_flip_links` (`:248`), mark the receipt complete and return without a download. If it does not print the pinned version, download again as today.",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 3",
+   "best_ratio": 0.76,
+   "constraints_ratio": 0.47
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:27",
+   "quote": "- **Warnings (`install_agents.py:54-56`, `install_templates.py:74-76`):** collect kept files that differ, using `same_content`, and print the note the core installer prints (`install_core.py:111-123`).",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.64,
+   "constraints_ratio": 0.32
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:29",
+   "quote": "The missing warnings are a mandatory part of this deliverable, not an extra. The plan for issue 1766 counts on them when it says which faults are fixed once deliverables 1, 2, 3, 5, 6 and 7 are done.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 5",
+   "best_ratio": 0.32,
+   "constraints_ratio": 0.6
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:45",
+   "quote": "1. `uv run pytest tests/cli/test_init_lite.py tests/cli/test_install_codegraph.py tests/cli/test_install_keep.py -q` passes.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.83
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:46",
+   "quote": "2. By hand: in a scratch project whose `.dev/superclaude/project-guidance` is a link to its `.claude/skills`, `uv run superclaude init-lite --context-optimized --scaffold --project-root <project>` refuses with exit 1 and `.claude/` is unchanged.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.96,
+   "constraints_ratio": 0.57
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:54",
+   "quote": "| `tests/cli/test_init_lite.py` | `test_scaffold_refuses_a_link_into_the_claude_folder` (link at `project-guidance`, link at `refs`) | Exit is not 0, `.claude/` is unchanged and no scaffold file was written |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 1.0,
+   "constraints_ratio": 0.62
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:55",
+   "quote": "| `tests/cli/test_install_codegraph.py` | `test_verified_copy_is_reused_when_discovery_cannot_see_it` | `~/.local/bin/codegraph` is a link the user owns; after one install, a second run makes no download and succeeds |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.89,
+   "constraints_ratio": 0.63
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:56",
+   "quote": "| same | `test_broken_listed_copy_is_downloaded_again` (guard) | The program in the folder prints another version: one download happens |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.82,
+   "constraints_ratio": 0.64
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:57",
+   "quote": "| `tests/cli/test_install_keep.py` | `test_plain_install_keeps_the_edit_and_makes_no_backup` (existing, `:397`) | Set `kept_note=True` for agents and templates (`:287`, `:300`); it then fails until the note exists |",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.61,
+   "constraints_ratio": 0.44
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:61",
+   "quote": "Never run the installer, `install-skill`, `update` or `doctor --fix` against the real home folder or the real `~/.claude`.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.69,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:61",
+   "quote": "Every run and every test uses a temporary HOME under the test's temporary folder, and sets every other path override the code reads (`CLAUDE_CONFIG_DIR` and the like) before the code under test is imported.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.61,
+   "constraints_ratio": 0.67
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:61",
+   "quote": "Never run `superclaude install` on the shared development machine at all.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.5,
+   "constraints_ratio": 0.75
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:62",
+   "quote": "`superclaude install`, `update` and `doctor` are never run by hand on this machine.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.38,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:62",
+   "quote": "No test uses the network, Docker or the real `claude` program.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.86,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:63",
+   "quote": "run the new tests before the fix and paste the failing lines into the pull request.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.5,
+   "constraints_ratio": 0.9
+  },
+  {
+   "requirement_id": "INF-021",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:64",
+   "quote": "New tests go in new files where possible.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.5,
+   "constraints_ratio": 0.33
+  },
+  {
+   "requirement_id": "INF-022",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:64",
+   "quote": "Nobody edits `tests/unit/test_cli_install.py`",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.67,
+   "constraints_ratio": 0.83
+  },
+  {
+   "requirement_id": "INF-023",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:65",
+   "quote": "- When a later deliverable edits a shared file writer or the shared function that starts programs, the safety tests of the earlier deliverables are run again and named in the pull request.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.32,
+   "constraints_ratio": 0.89
+  },
+  {
+   "requirement_id": "INF-024",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:66",
+   "quote": "Merge `origin/integration` (the development branch) before each commit",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.25,
+   "constraints_ratio": 0.62
+  },
+  {
+   "requirement_id": "INF-025",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:67",
+   "quote": "- Write this deliverable's own entry in `CHANGELOG.md` (at the repository root), as its last commit, after taking in the newest development branch.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.31,
+   "constraints_ratio": 0.69
+  },
+  {
+   "requirement_id": "INF-026",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:68",
+   "quote": "- Closing evidence: this issue closes with three things: the failing lines from before the fix, the passing run after it, and the result of the by-hand check.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.44,
+   "constraints_ratio": 0.81
+  },
+  {
+   "requirement_id": "INF-027",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:69",
+   "quote": "- By-hand checks use this throwaway home first:",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.33,
+   "constraints_ratio": 0.5
+  },
+  {
+   "requirement_id": "INF-028",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:78",
+   "quote": "Issue 1785 also changes `install_templates.py`, so check whether it has a pull request open.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 4",
+   "best_ratio": 0.27,
+   "constraints_ratio": 0.73
+  },
+  {
+   "requirement_id": "INF-029",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:94",
+   "quote": "This deliverable goes first and deliverable 11 after it.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.4,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-030",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md:98",
+   "quote": "Here each installer only gains its missing warning.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 1",
+   "best_ratio": 0.43,
+   "constraints_ratio": 0.57
+  }
+ ]
+}

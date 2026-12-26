@@ -1,0 +1,1 @@
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@tests/cli/test_init_lite.py:361,T1.AC2@./artifacts/t1-failing.md:94,T1.AC3@./artifacts/t1-all.md:94,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:pass,typecheck:skip,test:skip files=tests/cli/test_init_lite.py,tests/cli/test_install_codegraph.py,tests/cli/test_install_keep.py

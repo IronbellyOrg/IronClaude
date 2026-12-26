@@ -1,0 +1,20 @@
+# Return contract written by sc:adversarial-protocol (Mode A), 2026-12-26.
+# Judge and orchestrator: the calling session (claude-fable-5-2). Advocates, fault-finder and merge executor: alias sonnet.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/adversarial/adversarial/merged-verdict.yaml"
+  convergence_score: 0.92  # 12 of 13 diff points by agreement of both advocates; the grade and repair of C-004 were settled by the judge and accepted by both in Round 3
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-052357/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"  # 13 of 13 diff points resolved; the one HIGH unaddressed invariant of Round 2.5 was settled in Round 3; merge done and the scoring validator passed
+  base_variant: "reviewer-1-card"  # persona analyzer; 26 of 30 against 24 of 30 on the rubric, combined 0.8972 against 0.7750, no tiebreaker
+  unresolved_conflicts: 0
+  fallback_mode: true  # a follow-up message to an advocate is refused by the launch-level guard; Rounds 2 and 3 used a fresh sonnet advocate per side
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []  # after Round 3; before it: INV-001 (HIGH), see invariant-probe.md
+  # Context for the caller (not part of the schema):
+  # merged verdict: FAIL. Blocking after the debate: B1 (reviewer-1-card F1, linked .claude; with INV-005, INV-006),
+  # B2 (reviewer-1-card F2, nested uv run), B3 (reviewer-2-card F1, real outside programs; with INV-001, INV-002, INV-003, INV-009).
+  # Medium: M1 (reviewer-1-card F3, lowered; with INV-008), M2 (reviewer-1-card F4; with INV-004), M3 (reviewer-1-card F5).
+  # Note: N1 (INV-007).
+  # The caller parses merged-verdict.yaml with a YAML parser afterwards (artifacts/check_verdict.py).
+  # The copies of the cards keep their persona and model header lines: the comparison was not strictly blind.

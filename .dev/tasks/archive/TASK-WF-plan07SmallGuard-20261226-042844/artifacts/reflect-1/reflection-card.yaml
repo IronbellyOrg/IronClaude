@@ -1,0 +1,52 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-plan07SmallGuard-20261226-042844/TASK-WF-plan07SmallGuard-20261226-042844.md
+verdict: PASS
+self_reported_confidence: 0.85
+coverage:
+  parsed_requirements: 0        # ID_REGEX (R-, REQ-, SPEC-, T-) finds no id in source.md; the C-0525 style ids do not match it
+  coverage_pct: null
+  inferred_requirements: 30     # INF-001..030, each cut verbatim from one source.md line (artifacts/inferred-requirements.md)
+  inferred_mapped: 15           # containment rule, 0.6 of the quote's content words inside one task
+  coverage_pct_union: 0.5
+  S_dev_density: 0.5
+  coverage_degraded: parsed-sparse   # 30 inferred rows against 0 parsed: Tier 1 may not stop (Step 1B.2b)
+  unmapped_requirements_union: [INF-003, INF-004, INF-008, INF-017, INF-018, INF-020, INF-021, INF-023, INF-024, INF-025, INF-026, INF-027, INF-028, INF-029, INF-030]
+  unmapped_reading:             # the orchestrator's reading of the 15 unmapped rows; the matcher itself stays string arithmetic
+    - "INF-003, INF-004 (source.md:20, 21, two of the three audit statements): the behaviour each one names is delivered by Task 3 (tasklist lines 84-88) and Task 4 (lines 102-104); the statement ids are named only in the pull request line of Constraints (tasklist line 28)."
+    - "INF-008 (source.md:29, the missing warnings are mandatory): Task 4 delivers both notes (tasklist lines 102-103)."
+    - "INF-017, INF-018 (source.md:61, 62, nothing run by hand on the shared machine), INF-020 (source.md:63, failing lines into the pull request), INF-023 (source.md:65), INF-024 (source.md:66), INF-025 (source.md:67), INF-026 (source.md:68) are stated in Constraints (tasklist lines 22, 25, 27, 28), which is not a task item; the changelog entry is also Task 5 and the failing run is Task 1's evidence file."
+    - "INF-021 (source.md:64, new tests go in new files where possible): the plan puts the tests into the three existing files that the source's own table names (source.md:54-57)."
+    - "INF-027 (source.md:69-74, by-hand checks use the seeded throwaway home first): Task 2's by-hand check uses an empty temporary home from the Constraints prefix (tasklist lines 22, 69), not the seeded one (finding F2)."
+    - "INF-028 (source.md:78, check issue 1785): Constraints records that it was read on 2026-12-26 (tasklist line 24)."
+    - "INF-029, INF-030 (source.md:94, 98, this work goes before deliverable 11 and adds only the notes): Constraints (tasklist line 20)."
+findings:
+  - id: F1
+    severity: medium
+    claim: "Task 2 requires that a refused run writes nothing, the report file included (tasklist lines 64, 73; source.md:25 says before writing anything). The test Task 1 adds asserts the exit code, the refusal text, the unchanged .claude folder, no Scaffold line and no scaffold file (tasklist line 38), but not that the report file is absent. Today's code writes the report before the scaffold (src/superclaude/cli/init_lite.py:354, 359), so a build that keeps that order and refuses only inside the scaffold step passes every listed test while it still writes the report."
+    citation: "tasklist:38, 64, 73; source.md:25; src/superclaude/cli/init_lite.py:354-359"
+  - id: F2
+    severity: medium
+    claim: "The source says by-hand checks use a seeded throwaway home first (source.md:69-74: a temporary folder holding .claude/skills, .claude/hooks/mine.sh and .claude/settings.json). Task 2's by-hand check starts the command with the prefix of the Constraints section, whose home is an empty mktemp folder (tasklist lines 22, 69). init-lite reads no home folder file, so the result is the same, but the saved evidence cannot show that the seeded home stayed untouched."
+    citation: "tasklist:22, 69; source.md:69-74"
+  - id: F3
+    severity: note
+    claim: "Task 2 leaves a --dry-run run unchecked on purpose (tasklist line 64) and no test fixes what --dry-run --scaffold prints when a scaffold target leads into .claude. A dry run writes nothing (src/superclaude/cli/init_lite.py:348-352), so no file is at risk."
+    citation: "tasklist:64, 72; src/superclaude/cli/init_lite.py:348-352"
+  - id: F4
+    severity: note
+    claim: "The check runs before the write, and the scaffold write itself follows links in the parent folders (src/superclaude/cli/init_lite.py:222-241 replaces only the last path entry). A link put in place between the check and the write is not caught. The source asks for a check before writing (source.md:25), not for more."
+    citation: "source.md:25; src/superclaude/cli/init_lite.py:222-241"
+  - id: F5
+    severity: note
+    claim: "Task 3 reuses a listed folder also when the receipt says the earlier run was not complete (tasklist line 86). The folder gets its final name only through one rename of a tree that already printed the pinned version (src/superclaude/cli/install_codegraph.py:340-350), so a listed folder is whole; the plan does not say this reasoning."
+    citation: "tasklist:86; src/superclaude/cli/install_codegraph.py:340-352"
+checked_and_found_right:
+  - "Both scaffold link cases fail on today's code: _write_scaffold (src/superclaude/cli/init_lite.py:267-282) writes without a call of _is_protected_context_path, and _make_project creates .claude/skills (tests/cli/test_init_lite.py:44-46)."
+  - "test_scaffold_partial_failure_prints_written_file stays as it is: its refs is a plain file under .dev (tests/cli/test_init_lite.py:245-247), which resolves outside .claude."
+  - "The reuse test fails today: with a user-owned link that prints 1.5.0, discovery finds no copy (src/superclaude/cli/install_codegraph.py:97-122), the folder is listed, and acquire goes on to the download (:295-308), so the second run downloads again."
+  - "The guard test passes today and after Task 3: a listed folder whose program prints another version is downloaded again (:348-349)."
+  - "No existing codegraph test relies on a second download of a listed, valid folder (tests/cli/test_install_codegraph.py:261-360, 579-584 read)."
+  - "The kept-note rows are at tests/cli/test_install_keep.py:315 and :328; skipped holds agent stems (src/superclaude/cli/install_agents.py:52-56) and relative template paths (src/superclaude/cli/install_templates.py:73-76); the core note is at src/superclaude/cli/install_core.py:113-123."
+  - "superclaude evidence capture exists with --kind, --out and --owner and exits with the exit code of the command it ran (help text read on 2026-12-26)."

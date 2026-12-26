@@ -264,15 +264,51 @@ def _write_report(
     _atomic_write(out_path, content)
 
 
-def _write_scaffold(project_root: Path, force: bool) -> List[str]:
-    """Create advisory project-guidance scaffold files; idempotent unless ``force``."""
+def _leads_into_claude(root: Path, folder: Path) -> bool:
+    """True when following ``folder`` one link at a time touches ``root/.claude`` or the folder it links to."""
+    claude = root / ".claude"
+    real = claude.resolve()
+    here, todo, hops = Path(folder.anchor), list(folder.parts[1:]), 0
+    while todo:
+        part = todo.pop(0)
+        here = here.parent if part == ".." else here / part
+        if here.is_relative_to(claude) or here.is_relative_to(real):
+            return True
+        if here.is_symlink():
+            hops += 1
+            if hops > 40:  # link loop: refuse
+                return True
+            link = Path(os.readlink(here))
+            todo = list(link.parts[1:] if link.is_absolute() else link.parts) + todo
+            here = Path(link.anchor) if link.is_absolute() else here.parent
+    return False
+
+
+def _scaffold_targets(project_root: Path) -> tuple:
+    """The scaffold files and their text: the one list the check and the write share."""
     guidance = project_root / SCAFFOLD_DIR_RELPATH
-    targets = (
+    return (
         (guidance / "SKILL.md", _SCAFFOLD_SKILL),
         (guidance / "refs" / "README.md", _SCAFFOLD_REFS_README),
     )
+
+
+def _refuse_protected_scaffold(project_root: Path) -> None:
+    """Stop before any write when a scaffold file would land in a context input."""
+    for path, _ in _scaffold_targets(project_root):
+        if _is_protected_context_path(project_root, path) or _leads_into_claude(
+            project_root, path.parent
+        ):
+            raise click.ClickException(
+                f"Refusing to write {path}: target-project context inputs "
+                f"(CLAUDE.md, .mcp.json, .claude/**) are read-only."
+            )
+
+
+def _write_scaffold(project_root: Path, force: bool) -> List[str]:
+    """Create advisory project-guidance scaffold files; idempotent unless ``force``."""
     created: List[str] = []
-    for path, body in targets:
+    for path, body in _scaffold_targets(project_root):
         if path.exists() and not force:
             continue
         _atomic_write(path, body)
@@ -351,6 +387,8 @@ def init_lite_command(
         click.echo("[dry-run] No files written; .dev/superclaude/ not created.")
         return
 
+    if scaffold:
+        _refuse_protected_scaffold(root)
     _write_report(root, out_path, report, force)
     click.echo(f"Context audit written to {out_path}")
     click.echo(f"Surfaces: {len(surfaces)}; estimated tokens: {total_tokens}")

@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.8877083333333333,
+      "variant_score": 0.8605208333333334,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "'Spec units audited: 18 (3 rules, 2 acceptance checks, 4 tests, 9 safety rules)' with 'Fully adherent: 14' and no finding on test homes: the per-test home rule of source line 61 and the criterion of plan line 52 were missed; conceded in round1-variant-1 (Concessions, items 1 and 3).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "Finding 1: 'Link inside `.claude/`' and 'Linked skills folder'; finding 5: an upgrade that stops 'between renaming the new folder into place and the final receipt write'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "Finding 2: 'no other listed test reaches this path'; finding 3: 'plan:49 (\"Nothing else in the file changes\") must allow this'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-1-card",
+          "evidence": "'Verdict: FAIL (4 blocking, 1 medium, 2 notes)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'Not checked: nothing was run, so the pass and fail predictions come from reading the code. I did not look up open pull requests (plan:24).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-1-card",
+          "evidence": "Finding 4: 'the review rule names a missing \"no output written\" check as blocking': no such wording exists; finding 5's scenario is wider than the code allows (install_codegraph.py:273-278 returns early). Both conceded in round1-variant-1 (Concessions, items 4 and 6).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-card",
+          "evidence": "The card states that limit itself ('The parent check does not catch this. Either handle it, or say in the plan and changelog that it is not covered'), so no fix it offers is unworkable or presented as more than it is.",
+          "verdict": "MET",
+          "pass_1_evidence": "The fixes of findings 2, 3, 4 and 5 are the repairs both Round 2 advocates agreed.",
+          "pass_2_evidence": "Finding 1's fix ('also run the same unchanged check on `path.parent`') closes only the first layout; the debate replaced it."
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-1-card",
+          "evidence": "Rows 2, 3 and 4 say 'Blocking (Decision)' in the text and MEDIUM in the Severity column; finding 5 is graded Medium although plan line 86 states the behaviour (raised to blocking by both Round 2 advocates).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "The header ('4 blocking, 1 medium, 2 notes'), the table text and the blocking flags of the findings block name the same four blocking findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Every row has an Evidence cell, for example '`init_lite.py:206` follows the whole path; `init_lite.py:233` replaces the last entry itself'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Header, Deviations with one numbered write-up per finding, Adherence summary, Notes, Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "Four H2 sections, no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-card",
+          "evidence": "Deviations hold the defects and their fixes; Notes hold what was checked and what was not.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-1-card",
+          "evidence": "The write-ups are numbered like the table rows (1 to 5) and the block ids F1 to F7 follow the same order.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-1-card",
+          "evidence": "Header block, deviation table, adherence summary, fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'The check asks where the full target path ends up after following every link. The write does not follow the last link; it replaces that directory entry.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: plan:64, plan:42, plan:110, plan:86; `install_codegraph.py:343, 375-380`; `tests/cli/test_install_keep.py:432-434`.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Each numbered write-up has one defect, its consequence and one fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-1-card",
+          "evidence": "Terms are explained in place: 'the receipt, the installer's record'; '`fresh` is the flag that keeps the previous version for one more run'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-card",
+          "evidence": "Each of the five write-ups ends with a line that starts 'Fix:'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - a severity per row, no likelihood for any risk (finding 5 says only 'possibly while a session still uses it').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in reviewer-1-card",
+          "evidence": "A 'Fix:' line for each of findings 1 to 5.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "Finding 4: 'A build can keep today's order (report first) and refuse only inside the scaffold step. It passes every check while writing the report'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - nothing on the download or the network the codegraph installer depends on (searched Deviations and Notes).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "Finding 2: 'delete `current` and set `complete` to false, then assert both are restored'; finding 4: 'assert that `.dev/superclaude/context-audit.md` does not exist'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in reviewer-1-card",
+          "evidence": "Finding 1: 'With `--force`, or without it if that link is broken, scaffold text replaces the entry inside `.claude/`'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "Finding 5: 'The receipt then holds `complete=false, fresh=false`' and what the next run does with it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-card",
+          "evidence": "Finding 1: the check follows the last link while the write replaces it; finding 4: the refusal placed after the report write.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "Finding 3: a build that 'lists every skipped file once one differs' against a list that must hold 'exactly the edited file'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "Finding 2: the first install combined with the reuse test ('the `~/.codegraph/current` link already points at the version folder, and the receipt already says complete').",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.775,
+      "variant_score": 0.7375,
+      "invariant_met": 2,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-2-card",
+          "evidence": "A pass over the rows that counts 28 as 'Fully covered in substance' while four required behaviours have no working check does not cover the source; conceded in round1-variant-2 (Concessions, items 1 and 2).",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "'Source requirement rows audited: **30**, including the complete source body behind those rows.'",
+          "pass_2_evidence": "It did not see that 'before writing anything' (source line 25) and the link and receipt steps of source line 26 have no check that can fail."
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no link layout, interrupted run or other edge case is examined (searched Deviations and Notes).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F3: 'The plan also forbids other test changes'; F1: 'satisfies both the before-import requirement and the required folder location'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'Verdict: **FAIL**, with three blocking findings.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'Nothing was edited or executed. Runtime results and external issue or pull-request status were not independently checked.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-2-card",
+          "evidence": "'The scaffold checks, verified-copy reuse, broken-copy download guard, missing notes, and changelog work otherwise have explicit delivery instructions' does not hold for findings C-001 to C-005; conceded in round1-variant-2 (Concessions, item 2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-2-card",
+          "evidence": "Each correction is workable: 'Use the seeded home specified by the source'; 'distinguish permitted reads of shipped resources from prohibited access to real user data' is the reworded plan line 52 both sides agreed.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "Rows F1 to F3 say 'Blocking' in the text and MEDIUM in the Severity column; F1 and F2 are filed 'Blocking (Missing)' and both were settled as Medium (conceded, round1-variant-2 Concessions, items 3 to 5).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "The opening table ('three blocking findings'), 'Total deviations: 3' and the three blocking flags of the findings block agree.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Every row cites full paths with line numbers, for example `tests/cli/test_install_keep.py:309-311` and `src/superclaude/cli/install_agents.py:31-39`.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Opening table, header, In plain words, Deviations, Adherence summary, Notes, Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "Five H2 sections, no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-2-card",
+          "evidence": "Deviations hold the defects with their corrections; Notes hold the method and the recommendation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "The ids F1 to F3 link the table rows to the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Header block, deviation table, adherence summary, fenced findings-v2 block and a self-report line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'The first task cannot meet its acceptance criterion that no test reads outside its temporary folder.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: plan lines 22, 34-49, 52 and 69; `source.md:61`, `source.md:69-74`.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each row has one subject, one consequence and one correction.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in reviewer-2-card",
+          "evidence": "The 'In plain words' section states the result without special terms.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-2-card",
+          "evidence": "Every row ends with a correction, for example 'Use the seeded home specified by the source.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no likelihood for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in reviewer-2-card",
+          "evidence": "A correction for each of the three findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-2-card",
+          "evidence": "'Risks: Following the plan would omit two required setup steps and leave one acceptance criterion impossible to satisfy.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - nothing on a program or service outside the repository (searched Deviations and Notes).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F3: 'Correct this acceptance criterion to distinguish permitted reads of shipped resources from prohibited access to real user data.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no boundary input is examined (searched Deviations).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - nothing on the receipt, the links or any other state between runs.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F3: the line between 'permitted reads of shipped resources' and 'prohibited access to real user data'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - the counts it gives (30 rows, 28 covered) are not checked against anything.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-card",
+          "evidence": "F3: the criterion of plan line 52 combined with the required kept-file tests and 'The plan also forbids other test changes'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "reviewer-1-card"
+}

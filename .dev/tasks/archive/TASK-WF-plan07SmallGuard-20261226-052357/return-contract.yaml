@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-plan07SmallGuard-20261226-052357
+supersedes: TASK-WF-plan07SmallGuard-20261226-042844
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 1, "medium": 3, "note": 2}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-plan07SmallGuard-20261226-062049: do not run /sc:implement on this package."
+superseded_by: TASK-WF-plan07SmallGuard-20261226-062049

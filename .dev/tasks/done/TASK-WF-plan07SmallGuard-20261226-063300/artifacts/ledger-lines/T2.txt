@@ -1,0 +1,1 @@
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@./artifacts/t2-tests.md:8,T2.AC2@src/superclaude/cli/init_lite.py:390,T2.AC3@./artifacts/t2-byhand.md:8,T2.AC4@src/superclaude/cli/init_lite.py:200,T2.AC5@src/superclaude/cli/init_lite.py:360 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/init_lite.py

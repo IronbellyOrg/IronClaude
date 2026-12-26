@@ -14,6 +14,7 @@ imports the focused helpers directly for unit-level assertions.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,11 @@ CLAUDE_MD_CONTENT = "# CLAUDE.md\n\nProject instructions that must never be muta
 @pytest.fixture
 def runner() -> CliRunner:
     return CliRunner()
+
+
+@pytest.fixture(autouse=True)
+def _temporary_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
 
 def _make_project(root: Path) -> None:
@@ -350,6 +356,109 @@ def test_existing_claude_dir_is_not_written(runner: CliRunner, tmp_path: Path) -
     assert result.exit_code == 0, result.output
     after = {p: p.read_bytes() for p in claude.rglob("*") if p.is_file()}
     assert after == before  # no .claude/ file created, removed, or modified
+
+
+def _record(folder: Path) -> dict:
+    """Every path under ``folder``: a plain file's bytes, None for anything else.
+
+    ``os.walk`` lists a link to a folder and does not enter it.
+    """
+    seen = {}
+    for base, dirs, files in os.walk(folder):
+        for name in dirs + files:
+            path = Path(base) / name
+            plain = path.is_file() and not path.is_symlink()
+            seen[path] = path.read_bytes() if plain else None
+    return seen
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "project-guidance",
+        "refs",
+        "entry-link",
+        "linked-skill",
+        "linked-claude",
+        "claude-md-link",
+    ],
+)
+def test_scaffold_refuses_a_link_into_the_claude_folder(
+    runner: CliRunner, tmp_path: Path, case: str
+) -> None:
+    _make_project(tmp_path)
+    claude = tmp_path / ".claude"
+    owned = tmp_path / ".dev" / "superclaude"
+    guidance = owned / "project-guidance"
+    recorded = claude
+    shared = tmp_path / "shared-x"
+    args = [
+        "init-lite",
+        "--context-optimized",
+        "--project-root",
+        str(tmp_path),
+        "--scaffold",
+    ]
+    if case == "project-guidance":
+        owned.mkdir(parents=True)
+        guidance.symlink_to(claude / "skills")
+    elif case == "refs":
+        guidance.mkdir(parents=True)
+        (guidance / "refs").symlink_to(claude / "skills")
+    elif case == "entry-link":
+        guidance.mkdir(parents=True)
+        (claude / "skills" / "x").mkdir()
+        (guidance / "refs").symlink_to(claude / "skills" / "x")
+        (claude / "skills" / "x" / "README.md").symlink_to(tmp_path / "missing.md")
+    elif case == "linked-skill":
+        owned.mkdir(parents=True)
+        guidance.symlink_to("../alias")
+        (tmp_path / ".dev" / "alias").symlink_to("../.claude/skills/x")
+        shared.mkdir()
+        (shared / "SKILL.md").write_bytes(b"my own skill\n")
+        (claude / "skills" / "x").symlink_to(shared)
+        args.append("--force")
+    elif case == "linked-claude":
+        recorded = tmp_path / "real-claude"
+        claude.rename(recorded)
+        claude.symlink_to(recorded)
+        guidance.mkdir(parents=True)
+        (recorded / "skills" / "x").mkdir()
+        (guidance / "refs").symlink_to(recorded / "skills" / "x")
+        (recorded / "skills" / "x" / "README.md").symlink_to(tmp_path / "missing.md")
+    else:  # claude-md-link: pins the older check, which refuses this one
+        guidance.mkdir(parents=True)
+        (guidance / "SKILL.md").symlink_to(tmp_path / "CLAUDE.md")
+    before = _record(recorded)
+
+    result = runner.invoke(main, args)
+
+    assert result.exit_code == 1, result.output
+    assert "Refusing to write" in result.output
+    assert "are read-only" in result.output
+    assert _record(recorded) == before
+    assert not [
+        line for line in result.output.splitlines() if line.startswith("Scaffold: ")
+    ]
+    assert not (owned / "context-audit.md").exists()
+    if case in ("project-guidance", "refs", "entry-link", "linked-claude"):
+        assert not (guidance / "SKILL.md").exists()
+        assert not (guidance / "refs" / "README.md").exists()
+    if case == "entry-link":
+        assert (claude / "skills" / "x" / "README.md").is_symlink()
+    if case == "linked-skill":
+        assert [p.name for p in shared.iterdir()] == ["SKILL.md"]
+        assert (shared / "SKILL.md").read_bytes() == b"my own skill\n"
+    if case == "linked-claude":
+        assert (recorded / "skills" / "x" / "README.md").is_symlink()
+    if case == "claude-md-link":
+        assert not (guidance / "refs" / "README.md").exists()
+        assert (tmp_path / "CLAUDE.md").read_text(encoding="utf-8") == CLAUDE_MD_CONTENT
+    if case == "project-guidance":
+        # the refusal belongs to the scaffold step alone
+        plain = runner.invoke(main, args[:-1])
+        assert plain.exit_code == 0, plain.output
+        assert (owned / "context-audit.md").exists()
 
 
 # --- CLI: --force scope + protected-path refusal --------------------------
