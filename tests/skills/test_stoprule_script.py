@@ -839,14 +839,94 @@ def test_bad_grader_reply_and_wrong_canary_are_rejected(review1, tmp_path):
     )
 
 
-def test_over_25_word_why_is_rejected(review1, tmp_path):
+WHY_26 = " ".join(f"w{i}" for i in range(1, 27))
+WHY_25 = " ".join(f"w{i}" for i in range(1, 26))
+
+
+def test_over_25_word_why_is_accepted_and_cut(review1, tmp_path):
     spec, report = review1
     records = sealed(report, spec, many_claims(1))
     batch = sr.build_batches(records, CANARIES)[0]
-    code, out = apply(
-        report, tmp_path, batch, reply_for(batch, why=" ".join(["word"] * 26))
-    )
-    assert code == 3 and "25 words" in out
+    text = reply_for(batch, blocking=True, why=WHY_26)
+    code, out = apply(report, tmp_path, batch, text)
+    assert code == 0, out
+    assert "accepted" in out and "1 reason(s) cut to 25 words" in out
+    statuses = sr.claim_statuses(sr.load_ledger(report.read_text()))
+    assert {s["status"] for s in statuses.values()} == {"confirmed"}
+    (grade,) = records_of(report, "grade")
+    assert grade["blocking"] is True and grade["q2"] == "na"
+    assert grade["why"] == WHY_25 and len(grade["why"].split()) == 25
+    assert grade["why_cut"] is True and grade["why_words"] == 26
+    (raw,) = records_of(report, "grade-raw")
+    assert raw["text"] == text and raw["sha256"] == sr.sha256_text(text)
+    assert not records_of(report, "grade-reject")
+
+
+def test_25_word_why_is_stored_unchanged_and_unmarked(review1, tmp_path):
+    spec, report = review1
+    records = sealed(report, spec, many_claims(1))
+    batch = sr.build_batches(records, CANARIES)[0]
+    code, out = apply(report, tmp_path, batch, reply_for(batch, why=WHY_25))
+    assert code == 0, out
+    assert "cut" not in out
+    (grade,) = records_of(report, "grade")
+    assert grade["why"] == WHY_25
+    assert "why_cut" not in grade and "why_words" not in grade
+
+
+def faulty_reply(batch, fault, why):
+    """A reply that is valid except for one named fault; every reason is `why`."""
+    recs = [json.loads(x) for x in reply_for(batch, why=why).splitlines()]
+    canary = next(n for n, r in enumerate(recs) if "canary" in batch["map"][r["cid"]])
+    if fault == "wrong-keys":
+        recs[0].pop("q2")
+    elif fault == "unknown-cid":
+        recs[0]["cid"] = "C99"
+    elif fault == "repeated-cid":
+        recs.append(dict(recs[0]))
+    elif fault == "blocking-not-boolean":
+        recs[0]["blocking"] = "yes"
+    elif fault == "bad-q2":
+        recs[0]["q2"] = "maybe"
+    elif fault == "why-not-a-string":
+        recs[0]["why"] = 7
+    elif fault == "missing-line":
+        recs.pop()
+    elif fault == "wrong-canary":
+        recs[canary]["blocking"] = not recs[canary]["blocking"]
+    lines = [json.dumps(r) for r in recs]
+    if fault == "not-json":
+        lines[0] = "the claims look fine to me"
+    return "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize("why", ["a short reason", WHY_26], ids=["short", "overlong"])
+@pytest.mark.parametrize(
+    "fault, reason",
+    [
+        ("not-json", "not a JSON line"),
+        ("wrong-keys", "wrong keys"),
+        ("unknown-cid", "unknown or repeated cid"),
+        ("repeated-cid", "unknown or repeated cid"),
+        ("blocking-not-boolean", "bad blocking or q2"),
+        ("bad-q2", "bad blocking or q2"),
+        ("why-not-a-string", "why missing or not a string"),
+        ("missing-line", "no line for"),
+        ("wrong-canary", "wrong canary answer"),
+    ],
+)
+def test_every_other_fault_still_rejects_the_reply(
+    review1, tmp_path, fault, reason, why
+):
+    """An overlong reason is the only fault that no longer rejects; with another fault it still does."""
+    spec, report = review1
+    records = sealed(report, spec, many_claims(1))
+    batch = sr.build_batches(records, CANARIES)[0]
+    code, out = apply(report, tmp_path, batch, faulty_reply(batch, fault, why))
+    assert code == 3 and "rejected" in out, out
+    (reject,) = records_of(report, "grade-reject")
+    assert reason in reject["reason"]
+    assert not records_of(report, "grade")
 
 
 def test_two_bad_replies_leave_claims_unconfirmed(review1, tmp_path):
@@ -1288,6 +1368,129 @@ def test_grade_raw_changed_after_apply_grades_makes_check_exit_6(review1, tmp_pa
     )
     code, out = run("check", "--report", report)
     assert code == 6 and "grade-raw" in out
+
+
+@pytest.mark.parametrize("extra", [(), ("--reviewer-model", "claude-sonnet-5-6")])
+def test_finalize_without_a_grader_model_records_unknown(review1, tmp_path, extra):
+    spec, report = review1
+    sealed(report, spec, many_claims(1))
+    grade_all(report, tmp_path, lambda cid: True)
+    text = finalize(report, *extra)
+    assert sr.parse_sentinel(text)["grader_model"] == "unknown"
+    assert records_of(report, "verdict")[0]["grader_model"] == "unknown"
+    code, out = run("check", "--report", report, "--spec", spec)
+    assert code == 0, out
+
+
+@pytest.mark.parametrize(
+    "extra, recorded",
+    [
+        ((), "claude-haiku-5-5"),
+        (("--reviewer-model", "claude-haiku-5-5"), "claude-haiku-5-5,same-class"),
+        (("--reviewer-model", "claude-sonnet-5-6"), "claude-haiku-5-5"),
+    ],
+)
+def test_finalize_records_the_grader_model_it_is_passed(
+    review1, tmp_path, extra, recorded
+):
+    spec, report = review1
+    sealed(report, spec, many_claims(1))
+    grade_all(report, tmp_path, lambda cid: True)
+    text = finalize(report, "--grader-model", "claude-haiku-5-5", *extra)
+    assert sr.parse_sentinel(text)["grader_model"] == recorded
+    assert records_of(report, "verdict")[0]["grader_model"] == recorded
+    assert run("check", "--report", report)[0] == 0
+
+
+def test_finalize_has_no_default_grader_model():
+    """The script cannot know which model graded, so it must never name one on its own."""
+    args = sr.build_parser().parse_args(["finalize", "--report", "report.md"])
+    assert args.grader_model is None
+    assert "sonnet" not in _SCRIPT.read_text(encoding="utf-8")
+
+
+def old_rule_reject(report, batch, text, reason=None):
+    """Append the two records the script wrote, before the change, for a reply with an overlong reason."""
+    records = sr.load_ledger(report.read_text(encoding="utf-8"))
+    attempt = 1 + sum(
+        1 for r in sr.of_kind(records, "grade-raw") if r["batch"] == batch["batch"]
+    )
+    ids = [i["claim"] for i in batch["map"].values() if "claim" in i]
+    cid = next(iter(batch["map"]))
+    sr.append_records(
+        report,
+        [
+            {
+                "k": "grade-raw",
+                "batch": batch["batch"],
+                "attempt": attempt,
+                "sha256": sr.sha256_text(text),
+                "text": text,
+                "ids": ids,
+            },
+            {
+                "k": "grade-reject",
+                "batch": batch["batch"],
+                "attempt": attempt,
+                "reason": reason or f"why missing or over 25 words for {cid}",
+                "ids": ids,
+            },
+        ],
+    )
+
+
+def test_check_passes_on_a_report_that_rejected_an_overlong_why_before_the_change(
+    review1, tmp_path
+):
+    spec, report = review1
+    records = sealed(report, spec, many_claims(1))
+    batch = sr.build_batches(records, CANARIES)[0]
+    long_reply = reply_for(batch, blocking=True, why=WHY_26)
+    twice = tmp_path / "twice.md"
+    twice.write_text(report.read_text(encoding="utf-8"), encoding="utf-8")
+    other = tmp_path / "other-reason.md"
+    other.write_text(report.read_text(encoding="utf-8"), encoding="utf-8")
+
+    # attempt 1 rejected by the old rule, attempt 2 accepted: verdict PASS
+    old_rule_reject(report, batch, long_reply)
+    code, out = apply(report, tmp_path, batch, reply_by(batch, lambda cid: False))
+    assert code == 0, out
+    audit_none_real(report, tmp_path)
+    assert finalize(report).rstrip().endswith("verdict: PASS")
+    code, out = run("check", "--report", report, "--spec", spec)
+    assert code == 0, out
+
+    # both attempts rejected by the old rule: the claims stay unconfirmed
+    old_rule_reject(twice, batch, long_reply)
+    old_rule_reject(twice, batch, long_reply)
+    statuses = sr.claim_statuses(sr.load_ledger(twice.read_text()))
+    assert {s["status"] for s in statuses.values()} == {"unconfirmed"}
+    assert finalize(twice).rstrip().endswith("verdict: FAIL")
+    code, out = run("check", "--report", twice, "--spec", spec)
+    assert code == 0, out
+
+    # only the old overlong-reason text is excused: any other reject of a valid reply is tamper
+    old_rule_reject(other, batch, long_reply, reason="wrong keys: {}")
+    old_rule_reject(other, batch, long_reply, reason="wrong keys: {}")
+    finalize(other)
+    code, out = run("check", "--report", other)
+    assert code == 6 and "grade records do not follow" in out
+
+
+def test_check_passes_on_a_report_that_accepted_an_overlong_why(review1, tmp_path):
+    spec, report = review1
+    records = sealed(report, spec, many_claims(1))
+    batch = sr.build_batches(records, CANARIES)[0]
+    code, out = apply(
+        report, tmp_path, batch, reply_for(batch, blocking=True, why=WHY_26)
+    )
+    assert code == 0, out
+    text = finalize(report)
+    assert text.rstrip().endswith("verdict: FAIL")
+    code, out = run("check", "--report", report, "--spec", spec)
+    assert code == 0, out
+    edit_ledger(report, "grade", lambda r: dict(r, blocking=False))
+    assert run("check", "--report", report)[0] == 6
 
 
 def test_hand_typed_verdict_or_missing_sentinel_fails(review1, tmp_path):

@@ -786,6 +786,10 @@ def cmd_grade_prep(args):
     return EXIT_OK
 
 
+WHY_WORDS = 25
+OLD_WHY_REJECT = "why missing or over 25 words"
+
+
 def parse_grader_reply(text, cids):
     """Return (grades by cid, error)."""
     got = {}
@@ -807,8 +811,14 @@ def parse_grader_reply(text, cids):
             "na",
         ):
             return None, f"bad blocking or q2 for {rec['cid']}"
-        if not isinstance(rec["why"], str) or len(rec["why"].split()) > 25:
-            return None, f"why missing or over 25 words for {rec['cid']}"
+        if not isinstance(rec["why"], str):
+            return None, f"why missing or not a string for {rec['cid']}"
+        words = rec["why"].split()
+        if len(words) > WHY_WORDS:
+            # A long reason is a format fault only: the verdict is kept, the stored reason is cut.
+            rec = dict(
+                rec, why=" ".join(words[:WHY_WORDS]), why_cut=True, why_words=len(words)
+            )
         got[rec["cid"]] = rec
     missing = [c for c in cids if c not in got]
     if missing:
@@ -880,22 +890,28 @@ def cmd_apply_grades(args):
         return EXIT_OK
     late = {m["id"] for m in of_kind(records, "mark") if m.get("late")}
     out = [raw]
+    cut = 0
     for c, item in batch["map"].items():
         if "claim" in item:
             g = grades[c]
-            out.append(
-                {
-                    "k": "grade",
-                    "id": item["claim"],
-                    "batch": args.batch,
-                    "blocking": g["blocking"],
-                    "q2": g["q2"],
-                    "why": g["why"],
-                    "late": item["claim"] in late,
-                }
-            )
+            rec = {
+                "k": "grade",
+                "id": item["claim"],
+                "batch": args.batch,
+                "blocking": g["blocking"],
+                "q2": g["q2"],
+                "why": g["why"],
+                "late": item["claim"] in late,
+            }
+            if g.get("why_cut"):
+                rec.update(why_cut=True, why_words=g["why_words"])
+                cut += 1
+            out.append(rec)
     append_records(args.report, out)
-    print(f"apply-grades: batch {args.batch} accepted, {len(out) - 1} claims graded")
+    note = f", {cut} reason(s) cut to {WHY_WORDS} words" if cut else ""
+    print(
+        f"apply-grades: batch {args.batch} accepted, {len(out) - 1} claims graded{note}"
+    )
     return EXIT_OK
 
 
@@ -1566,11 +1582,14 @@ def cmd_finalize(args):
     seal_record(records)
     if of_kind(records, "final") or of_kind(records, "verdict"):
         raise Stop(EXIT_STOP, "finalize refuses: the ledger is already finalized")
-    model = args.grader_model + (
-        ",same-class"
-        if args.reviewer_model and args.grader_model in args.reviewer_model
-        else ""
-    )
+    # The script cannot know which model graded: it records one only when the caller passes it.
+    model = "unknown"
+    if args.grader_model:
+        model = args.grader_model + (
+            ",same-class"
+            if args.reviewer_model and args.grader_model in args.reviewer_model
+            else ""
+        )
     new = final_records(records) + [verdict_record(records, text, model)]
     lines = text.splitlines()
     a, b = ledger_bounds(lines)
@@ -1626,13 +1645,19 @@ def cmd_check(args):
     if any(k not in REVIEWER_KINDS for k in tail_kinds):
         tamper("a script-written record follows the last ledger link")
     batches = {b["batch"]: b for b in build_batches(records, args.canaries)}
+    # A report written before a long reason was accepted holds a reject for such a reply.
+    old_rejects = {
+        (r.get("batch"), r.get("attempt"))
+        for r in of_kind(records, "grade-reject")
+        if str(r.get("reason", "")).startswith(OLD_WHY_REJECT)
+    }
     expected = []
     for raw in of_kind(records, "grade-raw"):
         batch = batches.get(raw.get("batch"))
         if not batch:
             tamper(f"grade-raw for unknown batch {raw.get('batch')}")
         grades, error = evaluate_reply(batch, raw["text"])
-        if error:
+        if error or (raw["batch"], raw["attempt"]) in old_rejects:
             expected.append(("reject", raw["batch"], raw["attempt"]))
         else:
             expected += [
@@ -2010,7 +2035,7 @@ def build_parser():
         cmd_finalize,
         "S9: write the computed result, brief or escalation, sentinel and verdict",
         report,
-        ("--grader-model", {"default": "sonnet"}),
+        ("--grader-model", {}),
         ("--reviewer-model", {}),
     )
     add(
