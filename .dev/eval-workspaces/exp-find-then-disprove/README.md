@@ -71,11 +71,19 @@ then tries to disprove them.
   - `ftd/run.py` runs every repeat of every scored case through both review methods and writes the repeat
     rows and check records the scorer reads. It calls a model. Start it with
     `uv run python .dev/eval-workspaces/exp-find-then-disprove/run_study.py --study <name> --model <model>
-    --effort <effort> [--upstream <url>]`. Exit code 0: done. 1: refused, stopped by a model program that
-    did not start, or a failed check. 2: wrong usage or any other error. The same command goes on after a
-    stop. Run a study from one checkout only.
-  - `run_study.py` starts it. There is no pilot command yet.
+    --effort <effort> --pilot <pilot study> [--upstream <url>]`. Exit code 0: done. 1: refused, stopped by
+    a model program that did not start, or a failed check. 2: wrong usage or any other error. The same
+    command goes on after a stop. Run a study from one checkout only.
+  - `run_study.py` starts it.
   - Its tests are `tests/test_run.py`. They use a made-up process and proxy; no model is called.
+- The pilot run, issue 1671, part 10, third change, second piece.
+  - `ftd/pilot.py` makes a few unscored calls over the pilot cases and writes the pilot report with its
+    forecast. It calls a model. Start it with
+    `uv run python .dev/eval-workspaces/exp-find-then-disprove/run_pilot.py --study <name starting with
+    pilot> --model <model> --effort <effort> [--upstream <url>]`. Exit code 0: done. 1: refused, stopped,
+    or a report that is not usable. 2: wrong usage or any other error.
+  - `run_pilot.py` starts it.
+  - Its tests are `tests/test_pilot.py`. They use a made-up process and proxy; no model is called.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

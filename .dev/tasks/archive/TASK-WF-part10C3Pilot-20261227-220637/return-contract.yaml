@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part10C3Pilot-20261227-220237
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 0078fda1c4e6980592d4f248ba3af76698750ce80d08bbd3165b903aa4f4947a
+status: success
+slug: TASK-WF-part10C3Pilot-20261227-220637
+plan_path: ./TASK-WF-part10C3Pilot-20261227-220637.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/rereview-part10C3Pilot-20261227220800/REPORT.md
+handoff_status: none
+unresolved:
+  - "Notes, not repaired, handled while building: check the pilot report after the freeze start check; the input hash accepts missing pilot files; add a test for a pilot with no disprove call."
+  - "SUPERSEDED by TASK-WF-part10C3Pilot-20261227-221332: do not run /sc:implement on this package."
+superseded_by: TASK-WF-part10C3Pilot-20261227-221332

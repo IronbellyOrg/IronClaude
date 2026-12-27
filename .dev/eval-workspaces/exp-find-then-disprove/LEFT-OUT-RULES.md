@@ -240,3 +240,26 @@ Known limits:
 - A proxy that never starts marks every repeat failed and leaves every case out, as SPEC.md says.
 - A deleted reply file of a finished call stops a later run with exit code 2, and no call is launched.
 - The run does not read `plan/arms.json`, so it does not compare `--model` with it.
+
+## The pilot run
+
+These are the decisions P1 to P10 of the plan of part 10, third change, second piece. They are not owner rulings.
+
+- P1: A pilot study name starts with `pilot` and has no marker, and any other name is refused.
+- P2: The pilot reads one clean and one planted case with `use` `pilot` and one case with `use` `spare-pilot` from `cases/pilot/<id>/`. Any other set is refused before a call.
+- P3: The pilot needs no freeze and its rows are unscored. Its input hash covers the prompts, the word list, the pilot cases and their case-list records, the Python files of `ftd/`, `run_pilot.py` and the files of `src/` they import. A pilot run again after one of them changed is refused.
+- P4: The pilot runs both methods on the clean case, then on the planted case, then one fixed-cost call, then today's review of the clean case again. It runs the spare case when no disprove call was made. It prints the planned calls (8, at most 11) and the worst case (66) before its first call. Before its first call it also writes the prompt sizes of the thirty scored cases to `sizes.json`. Any other number of scored cases is refused.
+- P5: A model program that does not start stops the pilot with exit code 1 and no report. So do two replies of the identical prompt without two different identifiers.
+- P6: Any other failed call leaves a report marked not usable with its reason, and exit code 1.
+- P7: The report holds the token ratio, the share of replies read at the first ask, the share of protected findings, the tokens of failed attempts and of the fixed-cost call, the two reply identifiers, the model, the effort, the input hash and the forecast. A report that misses a limit says which one, and missing a limit alone does not change the exit code.
+- P8: The forecast takes the mean tokens and seconds of the first pilot repeat of each case, for each method, times 3 repeats times 30 cases.
+- P9: The scored run needs `--pilot <study>`. It refuses, with nothing written, a report that is missing, not usable, made for another model, effort or input hash, over a token ratio of 1.5, or under 90 percent read at the first ask. It prints the forecast before its first call.
+- P10: The pilot keeps its model and effort, makes only the missing calls when run again, and has one call in flight at a time. Both commands refuse the model that decision 7 of `SPEC.md` rules out, before anything is written.
+
+Known limits:
+
+- The time forecast leaves out failed attempts and the waits between them.
+- A find, then disprove row whose disprove call was lost to an outside fault enters the ratio with its find tokens only, and that report is marked not usable.
+- The spare case is decided by the disprove call folder, so a disprove attempt that sent no request still counts as a call made.
+- A first ask that hit the time limit counts as read at the first ask, and that report is marked not usable.
+- The scored run trusts the report as written and does not recompute it from the saved calls.
