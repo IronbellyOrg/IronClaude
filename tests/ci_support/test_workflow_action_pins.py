@@ -84,3 +84,11 @@ def test_summary_step_and_comments_do_not_mislead():
     text = (WORKFLOWS[0].parent / "test.yml").read_text(encoding="utf-8")
     assert "'${{ toJSON(needs) }}'" not in text
     assert "uv.lock-resolved" not in text
+
+
+def test_fixture_step_fails_when_pytest_fails(tmp_path):
+    listing = "".join(f"{n} -- x.py:1\n" for n in FIXTURES)
+    status = _run_with_fake_pytest(
+        tmp_path, "Check available fixtures", listing, code=1
+    )
+    assert status != 0
