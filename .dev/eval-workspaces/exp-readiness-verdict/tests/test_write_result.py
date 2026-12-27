@@ -47,6 +47,8 @@ def test_the_result_states_the_counted_wrong_readies(tmp_path, monkeypatch):
 
 def test_no_fail_is_written_when_the_first_line_could_be_met(tmp_path, monkeypatch):
     prepared(tmp_path, monkeypatch, wrong_pulls=5)
+    # An earlier run's FAIL must not survive a run that does not fail.
+    (tmp_path / "result.md").write_text("FAIL\n")
     with pytest.raises(ValueError, match="could be met"):
         write_result.main()
     assert not (tmp_path / "result.md").exists()

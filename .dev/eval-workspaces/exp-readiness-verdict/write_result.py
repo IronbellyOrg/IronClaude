@@ -50,6 +50,7 @@ def main() -> None:
     main_table, main_totals = table(drawn["cases"], found)
     extra_table, extra = table(drawn["extra"], found)
     if main_totals[2] >= 5:
+        Path("result.md").unlink(missing_ok=True)
         raise ValueError("the first pass line could be met: no FAIL is written")
 
     pool = [measure(*v) for k, v in found.items() if k[0] not in draw.EXTRA]
