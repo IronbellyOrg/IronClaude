@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan06ScanGitHar-20261226-220906
+plan_path: ./TASK-WF-plan06ScanGitHar-20261226-220906.md
+source_path: ./source.md
+source_origin: .dev/issues/1779/sub-issues/06-scan-git-hardening.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success (re-review 2 of 4, scoped to changed lines and prior blockers H8, H9, H2, H10; verdict PASS with notes)
+reflect_report_path: .dev/reflect/pre-TASK-WF-plan06ScanGitHar-20261226-220906-review/REPORT.md
+unresolved:
+  - "Medium findings F1 to F3 and notes N1 to N3 of the last review, not repaired (the Medium pass is used); F1 is a case of the cost the owner accepted on 2026-12-26"
+  - "Medium findings H3 to H7 of the final review of package TASK-WF-plan06ScanGitHar-20261226-115247, not repaired"
+supersedes: TASK-WF-plan06ScanGitHar-20261226-121059
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 0, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 401ec650a075ad2b90b17d9fb029f32b2d7621a2c5bc52fe11ae9aaa34737db5

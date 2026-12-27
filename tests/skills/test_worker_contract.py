@@ -3822,11 +3822,6 @@ WRITE_VERB_CLASSIFICATION = {
         "false match: prose naming the last git commit as a timestamp source",
     ),
     (
-        "src/superclaude/skills/sc-crash-recovery/refs/investigators.md",
-        "git stash",
-        "- git -C <PROJECT_PATH> stash list",
-    ): ("read-only", "git stash list only reads the stash"),
-    (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git stash",
         "Else snapshot HEAD + tracked diffs + untracked (non-ignored) files **without** staging in the user index (`git stash create` omits untracked):",
