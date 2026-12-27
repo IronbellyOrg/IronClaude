@@ -95,9 +95,20 @@ def _entries(data: bytes) -> dict[str, tuple[str, str]]:
 def _same_on_disk(root: Path, path: str, entry: tuple[str, str]) -> bool:
     """Compare the file itself: ``git diff`` skips assume-unchanged files."""
     mode, oid = entry
-    if mode in (_LINK, _SUBMODULE):
+    full = root / path
+    if mode == _SUBMODULE:
         return True
-    if not (root / path).is_file():
+    if mode == _LINK:
+        # A link's blob is its target. With core.symlinks off it is checked out
+        # as a plain file holding that target.
+        target = git_bytes(root, "cat-file", "blob", oid)
+        if full.is_symlink():
+            return os.fsencode(os.readlink(full)) == target
+        plain = git_bytes(
+            root, "config", "--default", "true", "--bool", "core.symlinks"
+        ).strip()
+        return plain == b"false" and full.is_file() and full.read_bytes() == target
+    if full.is_symlink() or not full.is_file():
         return False
     return git_bytes(root, "hash-object", "--", path).strip().decode() == oid
 
@@ -238,12 +249,14 @@ def _collect(config: ReflectConfig) -> ReviewInput:
             result.left_out.append((_printable(path), reason))
     # ``diff`` says nothing about edits to a file flagged assume-unchanged (a
     # lowercase tag) or skip-worktree (``S``), so compare those files themselves.
-    # An absent one is a sparse checkout, not an edit.
+    # An absent skip-worktree file is a sparse checkout, not an edit.
     for record in _names(git_bytes(root, "ls-files", "-v", "-z", "--", ":/")):
         tag, path = record[0], record[2:]
         if not (tag.islower() or tag == "S") or path == task_rel or is_secret(path):
             continue
-        if (root / path).is_file() and not _same_on_disk(root, path, in_index[path]):
+        if tag in ("S", "s") and not os.path.lexists(root / path):
+            continue
+        if not _same_on_disk(root, path, in_index[path]):
             result.left_out.append(
                 (_printable(path), "edit hidden from git by an index flag")
             )

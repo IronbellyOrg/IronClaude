@@ -461,3 +461,74 @@ def test_code_in_a_reflect_folder_is_reviewed(repo, state, name) -> None:
         repo.commit()
 
     assert "new-code" in repo.collect().text
+
+
+def _with_link(repo: Repo) -> Path:
+    repo.write("one.txt")
+    repo.write("two.txt")
+    link = repo.path / "link"
+    link.symlink_to("one.txt")
+    repo.base = repo.commit()
+    return link
+
+
+def _retarget(link: Path) -> None:
+    link.unlink()
+    link.symlink_to("two.txt")
+
+
+def _dangle(link: Path) -> None:
+    link.unlink()
+    link.symlink_to("nowhere")
+
+
+def _to_file(link: Path) -> None:
+    link.unlink()
+    link.write_text("now a file", encoding="utf-8")
+
+
+@pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
+@pytest.mark.parametrize("change", [_retarget, _dangle, _to_file])
+def test_a_hidden_link_edit_is_incomplete(repo, flag, change) -> None:
+    link = _with_link(repo)
+    repo.git("update-index", flag, "link")
+    assert not repo.collect().incomplete
+    change(link)
+
+    got = repo.collect()
+
+    assert got.incomplete
+    assert "link" in [p for p, _ in got.left_out]
+
+
+@pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
+def test_a_file_hidden_behind_a_new_link_is_incomplete(repo, flag) -> None:
+    repo.git("update-index", flag, "edited.py")
+    (repo.path / "edited.py").unlink()
+    (repo.path / "edited.py").symlink_to("committed.py")  # same content
+
+    assert repo.collect().incomplete
+
+
+def test_a_deletion_hidden_by_assume_unchanged_is_incomplete(repo) -> None:
+    repo.git("update-index", "--assume-unchanged", "edited.py")
+    (repo.path / "edited.py").unlink()
+
+    assert repo.collect().incomplete
+
+
+def test_an_absent_skip_worktree_file_is_a_sparse_checkout(repo) -> None:
+    repo.git("update-index", "--skip-worktree", "edited.py")
+    (repo.path / "edited.py").unlink()
+
+    assert not repo.collect().incomplete
+
+
+def test_a_link_checked_out_as_a_plain_file_is_not_an_edit(repo) -> None:
+    link = _with_link(repo)
+    repo.git("config", "core.symlinks", "false")
+    repo.git("update-index", "--assume-unchanged", "link")
+    link.unlink()
+    link.write_text("one.txt", encoding="utf-8")
+
+    assert not repo.collect().incomplete
