@@ -1,0 +1,3 @@
+a88126e794d457db7263d4f5a529a0b75f51ba51 841eaad82079fe024ba163bf40d0c3e8db5a79a6
+T5.AC1 met manifest.json:94 PLAN.md:47 artifacts/t5-verify.md:2; T5.AC2 met freeze.py:93; T5.AC3 met freeze.py:69 tests/test_freeze.py:89; T5.AC4 met artifacts/t5-size.md:5
+F1.1 sev=blocking trigger=B2 ac=scope at=.dev/eval-workspaces/exp-autonomy-suite/tests/test_freeze.py:89 anchor="each new or changed test is seen failing before the change it covers" chk=n,n,n,y family=tests-first fix=record the failing run covers="each new or changed test is seen failing before the change it covers" first=A1 origin=new: no saved failing run of the lock file test
