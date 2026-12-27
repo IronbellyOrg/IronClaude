@@ -492,8 +492,7 @@ def test_signal_cancellation_cleans_ordinary_descendants_only(job, tmp_path, sig
     outsider = subprocess.Popen(["sleep", "30"])
     process = job.start(f"sleep 30 & printf '%s' $! > {ready}; wait")
     try:
-        wait_for(ready.exists)
-        child = int(ready.read_text())
+        child = int(wait_for(lambda: ready.exists() and ready.read_text()))
         supervisor = json.loads(job.live_record().read_text())["pid"]
         os.kill(supervisor, signum)
         process.communicate(timeout=6)
