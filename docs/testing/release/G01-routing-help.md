@@ -112,7 +112,7 @@ Run it in the shell of this tier. The fixtures stay for the Tier C row. Remove `
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D16-init-lite-recommend-ic.md Steps 17 to 19 (Do blocks)
+reuse: docs/testing/release/guides/D16-init-lite-recommend-ic.md Steps 17 to 19 (Do blocks)
 
 **Expected result:** `cache put` refuses a row with no `source_path` (exit 1) and a missing file (exit 1), commits a good row (exit 0), `cache get` prints it with a `source_hash`, and `dispatch` ends with a `miss_validation_stale` line after `src.md` changed.
 
