@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 8
+# launch-level-guard-version: 9
 
 # 1. Settings
 export LC_ALL=C
@@ -532,7 +532,8 @@ if [ "$LL_BRANCH" = tool ]; then
     elif [ "$LL_TOOL" = Bash ] || [ "$LL_TOOL" = Monitor ]; then
         # FR-L-22 to FR-L-27: cmd is the decoded tool_input.command, kept raw; a
         # Monitor call with only ws has no text and stays NONE. No ${s//...}
-        # substitution runs over the text (fact T5); one sed and four tr.
+        # substitution runs over the text (fact T5); one sed and four tr. The one
+        # exception is the login-command check below, which builds its own copy.
         cmd=$LL_TEXT
         if [ "${#cmd}" -gt 65536 ]; then
             LL_CLASSES+='BIG ' # NM1: bytes under LC_ALL=C; nothing else is checked
@@ -699,6 +700,21 @@ if [ "$LL_BRANCH" = tool ]; then
             # H5 can only fire when G (lower case) holds one of these texts.
             LL_URL=0
             case $G in *repos/* | *api.github.com* | *uploads.github.com*) LL_URL=1 ;; esac
+            # A redirection, a brace or a line continuation right after gh hides
+            # the group word from H3 (gh <<<search auth token reads as search).
+            # Judged on a copy of cmd with continuations marked and quotes,
+            # backslashes and dollar signs removed. Two steps, the second on a
+            # captured group: one pattern, or a ${s#...} cut, is too slow on 64 KB.
+            if [ "$LL_GH" = 1 ]; then
+                LL_CC=${cmd//$'\\\n'/ < }
+                LL_CC=${LL_CC//[\"\'\\\$]/}
+                LL_RE='(^|[^[:alnum:]_.-])gh[[:space:]]*([0-9]*[<>]|&>|[{])(.*)'
+                if [[ $LL_CC == *gh* && $LL_CC == *auth* && $LL_CC =~ $LL_RE ]]; then
+                    LL_REST=${BASH_REMATCH[3]}
+                    LL_RE='[[:space:]<>{},]auth($|[^[:alnum:]_-])'
+                    [[ $LL_REST =~ $LL_RE ]] && LL_CLASSES+='UNKNOWN '
+                fi
+            fi
             if [ "$LL_GH" = 1 ] && [[ $G == *' api '* ]]; then
                 # H2: a gh word and the word api anywhere is GHWRITE unless the
                 # raw cmd is one plain GET: the anchored form, no method, field
@@ -743,6 +759,12 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_RE_NAME='^[A-Za-z_][A-Za-z0-9_]*='
                 LL_RE_NUM='^[0-9]+(\.[0-9]+)?[smhd]?$'
                 LL_RE_DASH='^git-[a-z][a-z-]*$'
+                # Of the login commands only the plain status check is allowed,
+                # judged on the whole raw cmd. Matched once here: a match per gh
+                # word in the loop is too slow on a long command.
+                LL_AUTH_OK=0
+                LL_RE='^[[:space:]]*gh auth status( +(-a|--active|--help|(-h +|--hostname( +|=))[A-Za-z0-9][A-Za-z0-9.-]*))*( +(2>&1|>&2|2>/dev/null|>/dev/null))*( *\| *head( +-n +[0-9]+| +-[0-9]+)?)?[[:space:]]*$'
+                [[ $G == *auth* ]] && [[ $cmd =~ $LL_RE ]] && LL_AUTH_OK=1
                 LL_SN=-1 # index of the segment, the same index in tsegs
                 for seg in "${segs[@]}"; do
                     LL_SN=$((LL_SN + 1))
@@ -800,7 +822,8 @@ if [ "$LL_BRANCH" = tool ]; then
                             ' ') [ "$LL_HV" = 1 ] || [ "$LL_CP" != "$i" ] || LL_CLASSES+='UNKNOWN ' ;;
                             *' merge' | *' update-branch' | *' sync') LL_CLASSES+='MERGE ' ;;
                             'alias '* | 'extension '* | *'$'*) LL_CLASSES+='UNKNOWN ' ;;
-                            'search '* | 'status '* | 'auth '* | 'browse '* | 'help '* | 'completion '*) ;;
+                            'auth '*) [ "$LL_AUTH_OK" = 1 ] || LL_CLASSES+='UNKNOWN ' ;;
+                            'search '* | 'status '* | 'browse '* | 'help '* | 'completion '*) ;;
                             *' view' | *' list' | *' status' | *' diff' | *' checks' | *' watch' | *' checkout') ;;
                             'project item-list' | 'project field-list') ;;
                             'issue '* | 'label '* | 'project '*) LL_CLASSES+='ISSUE ' ;;
