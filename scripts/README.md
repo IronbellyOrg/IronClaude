@@ -23,7 +23,6 @@ This fork is not published to PyPI, so there is no publishing script or workflow
 | `precommit_block_claude_mirrors.sh` | Pre-commit hook: refuses staged `.claude/` copies |
 | `precommit_dev_evidence_guard.sh` | Pre-commit hook: refuses bulky evidence among the staged files |
 | `precommit_verify_bare_review_sync.sh` | Pre-commit hook: checks the bare-review mirror matches its source |
-| `build_superclaude_plugin.py` | Builds the plugin distribution from the sources; currently broken because `plugins/superclaude/manifest/` is missing |
 
 ## Repository upkeep
 

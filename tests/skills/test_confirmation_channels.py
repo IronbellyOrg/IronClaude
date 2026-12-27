@@ -23,10 +23,6 @@ _CONTRACT = _REPO / "src" / "superclaude" / "core" / "WORKER-CONTRACT.md"
 _IMPL = _REPO / "src" / "superclaude" / "skills" / "sc-implement-protocol" / "refs"
 _QA = _IMPL / "qa.md"
 _LEDGER = _IMPL / "ledger.md"
-_PLUGIN_IMPL = (
-    _REPO / "plugins" / "superclaude" / "skills" / "sc-implement-protocol" / "refs"
-)
-
 CHANNELS = (
     "(a) chat, the person's own chat message in the current conversation",
     "(b) dashboard, a dashboard response, meaning an answer row created through the "
@@ -311,13 +307,6 @@ def test_the_ledger_relay_example_names_the_task_and_carries_a_date():
     assert scope and scope.group(1) in quoted.group(1), line
 
 
-def test_the_plugin_copies_of_ledger_and_qa_equal_their_sources_in_full():
-    for name in ("ledger.md", "qa.md"):
-        source = (_IMPL / name).read_bytes()
-        assert source, name
-        assert (_PLUGIN_IMPL / name).read_bytes() == source, name
-
-
 def test_the_installed_primitives_never_name_a_checkout_path():
     for path in (_QA, _LEDGER):
         assert "src/superclaude" not in path.read_text(encoding="utf-8"), path.name
@@ -355,17 +344,7 @@ def _ruling_paragraph(path: Path) -> str:
 
 
 def test_the_ruling_paragraph_keeps_the_three_channels_and_the_commit_boundary():
-    plugin_qa = (
-        _REPO
-        / "plugins"
-        / "superclaude"
-        / "skills"
-        / "sc-implement-protocol"
-        / "refs"
-        / "qa.md"
-    )
     paragraph = _ruling_paragraph(_QA)
-    assert _ruling_paragraph(plugin_qa) == paragraph
     # the definition, the release timing and the never-counts reference
     assert (
         "the three channels that `~/.claude/WORKER-CONTRACT.md` (WC-3) defines once"

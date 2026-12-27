@@ -13,15 +13,11 @@ import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 _SRC = _REPO / "src" / "superclaude"
-_PLUGIN = _REPO / "plugins" / "superclaude"
-
 _BS_SKILL = _SRC / "skills" / "sc-brainstorm-protocol" / "SKILL.md"
 _BS_ROUTING = _SRC / "skills" / "sc-brainstorm-protocol" / "refs" / "handoff-routing.md"
 _BS_CMD = _SRC / "commands" / "brainstorm.md"
-_BS_PLUGIN_CMD = _PLUGIN / "commands" / "brainstorm.md"
 _TASK_SKILL = _SRC / "skills" / "sc-task-protocol" / "SKILL.md"
 _TASK_CMD = _SRC / "commands" / "task.md"
-_TASK_PLUGIN_CMD = _PLUGIN / "commands" / "task.md"
 _CA_SKILL = _SRC / "skills" / "sc-cleanup-audit-protocol" / "SKILL.md"
 _CA_CMD = _SRC / "commands" / "cleanup-audit.md"
 _AR_SKILL = _SRC / "skills" / "sc-auggie-review-protocol" / "SKILL.md"
@@ -31,10 +27,8 @@ _ALL = [
     _BS_SKILL,
     _BS_ROUTING,
     _BS_CMD,
-    _BS_PLUGIN_CMD,
     _TASK_SKILL,
     _TASK_CMD,
-    _TASK_PLUGIN_CMD,
     _CA_SKILL,
     _CA_CMD,
     _AR_SKILL,
@@ -94,7 +88,6 @@ def test_auggie_review_deep_pass_brief_passes_run_state():
     "path",
     [
         _BS_CMD,
-        _BS_PLUGIN_CMD,
         _BS_SKILL,
         _CA_CMD,
         _CA_SKILL,
@@ -108,7 +101,7 @@ def test_mcp_servers_gain_codegraph(path):
     assert "codegraph" in line, f"{_rel(path)} mcp-servers lacks codegraph"
 
 
-@pytest.mark.parametrize("path", [_TASK_CMD, _TASK_PLUGIN_CMD], ids=_rel)
+@pytest.mark.parametrize("path", [_TASK_CMD], ids=_rel)
 def test_task_command_mcp_servers_unchanged(path):
     line = next(ln for ln in _text(path).splitlines() if ln.startswith("mcp-servers:"))
     assert "serena" not in line and "codegraph" not in line
@@ -134,7 +127,7 @@ _RF_REFS = [
         "cost-profile.yaml",
     )
 ]
-_RF_CMDS = [_SRC / "commands" / "reflect.md", _PLUGIN / "commands" / "reflect.md"]
+_RF_CMDS = [_SRC / "commands" / "reflect.md"]
 _RF_FILES = [_RF_SKILL, *_RF_REFS, *_RF_CMDS]
 _RF_TOOLS = [
     f"mcp__codegraph__codegraph_{t}"
@@ -280,11 +273,6 @@ def test_issue_504_skills_allow_the_codegraph_tools_and_pass_run_state(path):
         )
     for field in _STATE_FIELDS:
         assert field in text, f"{_rel(path)} does not mention {field}"
-
-
-def test_workflow_command_plugin_mirror_matches_src():
-    src = _SRC / "commands" / "workflow.md"
-    assert _text(src) == _text(_PLUGIN / "commands" / "workflow.md")
 
 
 def test_analyze_gates_codegraph_on_access_as_well_as_index_state():

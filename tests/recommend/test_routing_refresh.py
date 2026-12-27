@@ -625,7 +625,6 @@ def test_retired_identities_have_no_shipped_command():
     assert retired == _RETIRED
     for name in retired:
         assert not (_COMMANDS / f"{name}.md").exists(), name
-        assert not (_REPO / "plugins/superclaude/commands" / f"{name}.md").exists()
     tokens = set(_TOKEN_RE.findall(_GUIDE.read_text(encoding="utf-8")))
     assert not {f"sc:{name}" for name in retired} & tokens
 

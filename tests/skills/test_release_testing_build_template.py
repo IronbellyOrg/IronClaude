@@ -1795,20 +1795,11 @@ def test_the_release_test_readme_says_the_build_helper_is_tested_with_fake_answe
 
 
 # ---------------------------------------------------------------------------
-# Task 11: the user guide, the routing guide (with its plugin copy) and the changelog
+# Task 11: the user guide, the routing guide and the changelog
 # ---------------------------------------------------------------------------
 
 USER_GUIDE = REPO_ROOT / "docs" / "user-guide" / "commands.md"
 GUIDE = REPO_ROOT / "src" / "superclaude" / "core" / "HOW-WE-WORK.md"
-GUIDE_COPY = (
-    REPO_ROOT
-    / "plugins"
-    / "superclaude"
-    / "skills"
-    / "sc-recommend"
-    / "refs"
-    / "HOW-WE-WORK.md"
-)
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
 NEW_OPTIONS = ("--coder-repo <owner/repo>", "--coder-workflow <file>")
 
@@ -1849,9 +1840,7 @@ def test_the_user_guide_no_longer_says_the_command_writes_nothing_to_the_coder_r
     )
 
 
-def test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose_and_the_plugin_copy_is_identical() -> (
-    None
-):
+def test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose() -> None:
     text = GUIDE.read_text(encoding="utf-8")
     row = next(
         ln for ln in text.splitlines() if ln.startswith("| Release candidate testing |")
@@ -1861,7 +1850,6 @@ def test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose_and_th
     )
     for line in (row, prose):
         assert all(opt in line for opt in NEW_OPTIONS), line[:80]
-    assert GUIDE.read_bytes() == GUIDE_COPY.read_bytes()
 
 
 BUILD_ENTRY_HEADING = (

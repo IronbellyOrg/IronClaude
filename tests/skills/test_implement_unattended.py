@@ -2,7 +2,7 @@
 
 Enforcement type: STATIC. These checks read the text of the command file, the protocol
 skill, the on-demand reference ``refs/unattended.md`` and the helper script, and compare
-them with each other, with the plugin copies and with the merge base. Style follows
+them with each other and with the merge base. Style follows
 ``tests/skills/test_worker_contract.py``: every check is a function over a path, and every
 pinned phrase has a negative test that removes it from a ``tmp_path`` copy and expects the
 check to fail.
@@ -15,7 +15,6 @@ from __future__ import annotations
 import ast
 import importlib.util
 import re
-import shutil
 import subprocess
 import types
 from collections import Counter
@@ -29,7 +28,6 @@ from tests.skills.test_worker_contract import _ORCA_NAME_RE, WRITE_VERB_RE
 
 _REPO = Path(__file__).resolve().parents[2]
 _SRC = _REPO / "src/superclaude"
-_PLUG = _REPO / "plugins/superclaude"
 COMMAND = _SRC / "commands/implement.md"
 SKILL_DIR = _SRC / "skills/sc-implement-protocol"
 SKILL = SKILL_DIR / "SKILL.md"
@@ -820,17 +818,10 @@ _EDITS = {
         ),
     ),
 }
-_EDITS["plugins/superclaude/commands/implement.md"] = _EDITS[
-    "src/superclaude/commands/implement.md"
-]
-_EDITS["plugins/superclaude/skills/sc-implement-protocol/SKILL.md"] = _EDITS[
-    "src/superclaude/skills/sc-implement-protocol/SKILL.md"
-]
 # Touched tracked files with no removal at all.
 _NO_REMOVAL = (
     "docs/user-guide/orchestrator-mode.md",
     "src/superclaude/core/HOW-WE-WORK.md",
-    "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md",
 )
 
 
@@ -997,78 +988,3 @@ def test_pre_change_check_tolerates_only_the_listed_edit():
         _check_pre_change(
             rel, old, "4. On skill return, print the ledger path (plus)\n"
         )
-
-
-# --- Group G: plugin mirrors (UI-34) ------------------------------------------------
-
-_MIRRORS = (
-    (COMMAND, _PLUG / "commands/implement.md"),
-    (SKILL, _PLUG / "skills/sc-implement-protocol/SKILL.md"),
-    (REF, _PLUG / "skills/sc-implement-protocol/refs/unattended.md"),
-    (HELPER, _PLUG / "skills/sc-implement-protocol/scripts/unattended_report.py"),
-    (
-        _SRC / "core/HOW-WE-WORK.md",
-        _PLUG / "skills/sc-recommend/refs/HOW-WE-WORK.md",
-    ),
-)
-_PLUG_SKILL_DIR = _PLUG / "skills/sc-implement-protocol"
-
-
-def _tree(root: Path) -> set:
-    return {
-        p.relative_to(root).as_posix()
-        for p in root.rglob("*")
-        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
-    }
-
-
-def _check_mirror(src: Path, plug: Path) -> None:
-    assert plug.is_file(), f"missing plugin copy {plug}"
-    assert plug.read_bytes() == src.read_bytes(), f"{plug} differs from {src}"
-
-
-def _check_file_sets(src_dir: Path, plug_dir: Path) -> None:
-    left, right = _tree(src_dir), _tree(plug_dir)
-    assert left == right, f"file sets differ: {sorted(left ^ right)}"
-
-
-@pytest.mark.parametrize(("src", "plug"), _MIRRORS, ids=lambda p: p.name)
-def test_plugin_copy_equals_its_source_byte_for_byte(src, plug):
-    _check_mirror(src, plug)
-
-
-def test_the_skill_folder_and_its_plugin_copy_hold_the_same_files():
-    _check_file_sets(SKILL_DIR, _PLUG_SKILL_DIR)
-    assert {"SKILL.md", "refs/unattended.md", "scripts/unattended_report.py"} <= _tree(
-        SKILL_DIR
-    )
-
-
-@pytest.mark.parametrize(("src", "plug"), _MIRRORS, ids=lambda p: p.name)
-def test_mirror_check_fails_when_a_copy_differs_by_one_byte(src, plug, tmp_path):
-    copy = tmp_path / plug.name
-    copy.write_bytes(src.read_bytes() + b" ")
-    with pytest.raises(AssertionError):
-        _check_mirror(src, copy)
-    flipped = bytearray(src.read_bytes())
-    flipped[0] ^= 1
-    copy.write_bytes(bytes(flipped))
-    with pytest.raises(AssertionError):
-        _check_mirror(src, copy)
-    with pytest.raises(AssertionError):
-        _check_mirror(src, tmp_path / "absent.md")
-
-
-def test_file_set_check_fails_on_an_extra_or_missing_file(tmp_path):
-    ignore = shutil.ignore_patterns("__pycache__")
-    left, right = tmp_path / "src", tmp_path / "plug"
-    shutil.copytree(SKILL_DIR, left, ignore=ignore)
-    shutil.copytree(SKILL_DIR, right, ignore=ignore)
-    _check_file_sets(left, right)
-    (right / "refs/extra.md").write_text("x", encoding="utf-8")
-    with pytest.raises(AssertionError):
-        _check_file_sets(left, right)
-    (right / "refs/extra.md").unlink()
-    (right / "refs/unattended.md").unlink()
-    with pytest.raises(AssertionError):
-        _check_file_sets(left, right)

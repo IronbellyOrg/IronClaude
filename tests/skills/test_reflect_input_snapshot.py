@@ -3,7 +3,7 @@
 What this proves:
   * TEXT GUARDS: the shipped Markdown protocol states the pinned, exact-subtree
     output exclusion and the fail-closed overlap/symlink guards, and the managed
-    delegate ref points at it (src == existing plugin mirror).
+    delegate ref points at it (in the source tree).
   * DIAGNOSTIC MODEL (not production code): a small model of the documented
     policy shows the policy is self-consistent (own writes stable, real edits
     detected, prefix collision safe, overlap/symlink fatal).
@@ -58,13 +58,11 @@ def test_input_resolution_carries_output_guard():
     assert "never string prefix" in t
 
 
-def test_managed_delegate_ref_points_at_reflect_policy_and_mirror_matches():
+def test_managed_delegate_ref_points_at_reflect_policy():
     src = _REPO / "src/superclaude" / _MANAGED
     t = _read(src)
     assert "fresh dedicated per-run `--output` directory" in t
     assert "REFLECT_OUTPUT_ROOT" in t and "do not restate or reimplement" in t
-    mirror = _REPO / "plugins/superclaude" / _MANAGED
-    assert _read(mirror) == t
 
 
 # ----------------- diagnostic model of the documented policy --------------

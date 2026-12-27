@@ -3,8 +3,7 @@
 This file covers the subcommands ``parse`` (the executable argument grammar),
 ``check-dir`` (the report-directory check), ``gate`` (the stoprule panel report check)
 and the ``write`` core (the ledger read and the atomic contract write), plus the
-script's own hygiene (stdlib imports only, no git or gh call, byte-identical plugin
-copy).
+script's own hygiene (stdlib imports only, no git or gh call).
 """
 
 from __future__ import annotations
@@ -26,8 +25,6 @@ import yaml
 _REPO = Path(__file__).resolve().parents[2]
 _REL = "skills/sc-implement-protocol/scripts/unattended_report.py"
 _SCRIPT = _REPO / "src/superclaude" / _REL
-_PLUGIN = _REPO / "plugins/superclaude" / _REL
-
 _spec = importlib.util.spec_from_file_location("unattended_report_t", _SCRIPT)
 ur = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ur)
@@ -3101,7 +3098,3 @@ def test_script_docstring_lists_subcommands_and_the_run_form():
     for name in ("parse", "check-dir", "gate", "write"):
         assert f"  {name} " in doc or f"  {name}\n" in doc
     assert "exit" in doc.lower()
-
-
-def test_plugin_copy_is_byte_identical():
-    assert _PLUGIN.read_bytes() == _SCRIPT.read_bytes()
