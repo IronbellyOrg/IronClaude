@@ -29,6 +29,16 @@ def answered(card: dict) -> bool:
     return False
 
 
+def _prerequisite(g: ghmod.Gh, prefix: str, number: int) -> dict:
+    """The issue a card names, or {} when GitHub does not hold it: 404 (none) or 410 (deleted)."""
+    try:
+        return g.api_json_optional(f"repos/{g.repos[prefix]}/issues/{number}") or {}
+    except ghmod.GhError as exc:
+        if "HTTP 410" not in exc.message:
+            raise
+        return {}
+
+
 def run_reads(run: state.Run, cfg: dict, g: ghmod.Gh) -> list[str]:
     """Write `qa/live/plan/reads.md` (what `data/qa-reads.json` lists): state and assignees
     of each planned story, access of each owner, the state of each pull request a card
@@ -82,7 +92,7 @@ def run_reads(run: state.Run, cfg: dict, g: ghmod.Gh) -> list[str]:
         for d in re.split(r"[,\s]+", found[key].get("hard-depends-on", "none")):
             if keymod.RE_KEY.fullmatch(d) and d not in stories and d not in seen:
                 seen.add(d)
-                issue = g.issue(*keymod.parse_key(d))
+                issue = _prerequisite(g, *keymod.parse_key(d))
                 out.append(
                     f"- {d} (needed by {key}): {issue.get('state', 'not-found')}"
                 )

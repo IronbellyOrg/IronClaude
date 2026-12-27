@@ -74,3 +74,38 @@ def test_a_wrong_schema_a_token_and_a_bad_login_are_refused():
     )
     refused(lambda c: c["people"][0].update(login="not a login!"), "people[0].login")
     refused(lambda c: c.update(surprise=1), "surprise")
+
+
+def _person(field, value):
+    return lambda c: c["people"][1].update({field: value})
+
+
+@pytest.mark.parametrize(
+    "mut, path",
+    [
+        (_person("access", {"WEB": "admin", "DOCS": "none"}), "people[1].access.WEB"),
+        (_person("share", 0), "people[1].share"),
+        (_person("share", "2"), "people[1].share"),
+        (lambda c: c.update(project_number=0), "project_number"),
+        (lambda c: c["release"].update(status_word="done"), "release.status_word"),
+        (_person("status", "gone"), "people[1].status"),
+        (_person("launch", "robot"), "people[1].launch"),
+        (_person("load", "heavy"), "people[1].load"),
+        (_person("role", ""), "people[1].role"),
+        (_person("role", 3), "people[1].role"),
+        (_person("id", "kim"), "people[1].id"),
+        (lambda c: c["repositories"][1].update(key="WEB"), "repositories[1].key"),
+        (
+            lambda c: c["repositories"][1].update(repo="sample-org"),
+            "repositories[1].repo",
+        ),
+    ],
+)
+def test_a_value_a_later_step_cannot_use_is_refused(mut, path):
+    refused(mut, path)
+
+
+def test_the_share_of_a_person_who_is_not_active_is_not_judged():
+    cfg = sample()
+    cfg["people"][1].update(status="left", share=0)
+    assert config.validate(cfg)["people"][1]["share"] == 0
