@@ -265,13 +265,16 @@ def tidy(work: Path) -> None:
 def working(work: Path | None):
     """The work folder of one start of `run` or `trial`, for one process at a time: its `xsf-` entries are
     removed at the start and at the end, also after an error, an interruption or a terminate signal."""
-    work = (work or Path(tempfile.gettempdir()) / "exp-subtract-first-work").resolve()
+    named = work or Path(tempfile.gettempdir()) / "exp-subtract-first-work"
+    work = named.resolve()
     root, home = cases.ROOT.resolve(), Path.home().resolve()
     if root in (work, *work.parents) or work in (home, *root.parents, *home.parents):
         raise ValueError(f"the work folder {work} lies inside this checkout, or is or contains it or the home folder")
+    if named.is_symlink():  # asked of the name as given: resolve() has already followed the link
+        raise ValueError(f"the work folder {named} is a link; name the folder itself with --work")
     work.mkdir(parents=True, exist_ok=True, mode=0o700)
     made = work.stat()  # the default name lies in the shared temporary folder, where any user can make it first
-    if work.is_symlink() or made.st_uid != os.getuid() or made.st_mode & 0o022:
+    if work.is_symlink() or made.st_uid != os.getuid() or made.st_mode & 0o022:  # also a link made just now
         raise ValueError(f"the work folder {work} belongs to another user or others may write to it; name your own with --work")
     work.chmod(0o700)
     lock = work / "xsf-run.lock"

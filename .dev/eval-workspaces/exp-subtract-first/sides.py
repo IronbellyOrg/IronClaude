@@ -409,7 +409,7 @@ def call_model(process_cls=CleanProcess, **spec) -> dict:
 STEPS_A = ["advise", "pick", "brief", "execute"]
 STEPS_B = ["remove_first"] + STEPS_A
 JUNK = (".replay", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", ".tox")
-EXCLUDE = [pattern for name in JUNK for pattern in (f"{name}/**", f"**/{name}/**")] + ["*.pyc", "**/*.pyc", *run.PAST]
+EXCLUDE = [pattern for name in JUNK for pattern in (f"{name}/**", f"**/{name}/**")] + ["*.pyc", "**/*.pyc", ".replay", *run.PAST]
 READ = "Read,Grep,Glob"
 OLD = "The old text of removed lines is in `.replay/attempt-2.md`."
 REPLAY = [(kind, n) for kind in ("review", "attempt", "extras") for n in ("1", "2")]
@@ -434,7 +434,10 @@ def archive(run: dict, role: str) -> tuple[Path, str]:
 def replay(run: dict, export: Path) -> list[str]:
     """Write the records of attempts 1 and 2 the case has under `.replay/` of an export; return their names."""
     texts = {f"{kind}-{n}.md": run["case"]["inputs"]["attempts"][n][kind] for kind, n in REPLAY}
-    (export / ".replay").mkdir(exist_ok=True)
+    folder = export / ".replay"  # a snapshot may hold this name, also with links that lead out of the export
+    shutil.rmtree(folder, ignore_errors=True)  # it does not follow a link, and refuses one as its argument
+    folder.unlink(missing_ok=True)  # what is left is a link or a file
+    folder.mkdir()
     for name, text in texts.items():
         if text is not None:
             (export / ".replay" / name).write_text(text)
@@ -518,8 +521,8 @@ def remove_first(run: dict) -> None:
         lines, refused = rulings(ask(run, ("helper", "helper", text + again, READ, failed))[0]["text"],
                                  len(listed), run["numbers"])
         if not refused:
-            run["rulings"] = lines
-            atomic_write(run["saved"] / "rulings.txt", "\n".join(lines) + "\n")
+            run["rulings"] = [f"{line} | block {listed[int(line.split()[0][1:]) - 1]}" for line in lines]
+            atomic_write(run["saved"] / "rulings.txt", "\n".join(run["rulings"]) + "\n")  # later calls have no block list
             return
     raise Halt("rulings")
 
