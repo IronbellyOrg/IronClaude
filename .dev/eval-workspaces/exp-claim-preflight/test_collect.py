@@ -700,7 +700,43 @@ OWN = {"full_name": "IronbellyOrg/IronClaude"}
 
 def link(kind, at, number, repo=None):
     blocking = {"number": number, "repository": repo or OWN}
-    return ev("blocked_by_" + kind, at, blocking_issue=blocking)
+    return ev("blocked_by_" + kind, at, blocked_by=blocking)
+
+
+def link_reply(**blocked_by):
+    """A made-up blocker link event with exactly the top-level keys GitHub sends."""
+    return {
+        "actor": {"login": "someone"},
+        "commit_id": None,
+        "commit_url": None,
+        "created_at": T,
+        "event": "blocked_by_added",
+        "id": 1,
+        "node_id": "n",
+        "performed_via_github_app": None,
+        "url": "u",
+        **blocked_by,
+    }
+
+
+def test_t2_blocker_link_event_names_its_issue_under_blocked_by():
+    event = C()._event(link_reply(blocked_by={"number": 50, "repository": OWN}))
+    assert (event["number"], event["repo"]) == (50, "IronbellyOrg/IronClaude")
+
+
+@pytest.mark.parametrize(
+    "named",
+    [
+        {"blocking_issue": {"number": 50, "repository": OWN}},
+        {"blocked_by": {"repository": OWN}},
+        {"blocked_by": {"number": 50}},
+    ],
+    ids=["old key only", "no number", "no repository"],
+)
+def test_t2_blocker_link_event_of_another_shape_is_a_failed_read(named):
+    c = C()
+    with pytest.raises(c.ReplyFieldMissing):
+        c._event(link_reply(**named))
 
 
 def today(number, repo="IronbellyOrg/IronClaude"):
@@ -1217,7 +1253,7 @@ def test_t4_address_that_names_no_repository_fails_the_timeline(address):
 def test_t2_blocker_named_only_by_its_repository_address_counts():
     def added(url):
         blocking = {"number": 50, "repository_url": url}
-        return ev("blocked_by_added", "2026-11-20T00:00:00Z", blocking_issue=blocking)
+        return ev("blocked_by_added", "2026-11-20T00:00:00Z", blocked_by=blocking)
 
     assert blockers([added(API + "IronbellyOrg/IronClaude")], [today(50)], {50: history()}) == [50]
     assert blockers([added(API + "SomeoneElse/Other")], [], {}) == []

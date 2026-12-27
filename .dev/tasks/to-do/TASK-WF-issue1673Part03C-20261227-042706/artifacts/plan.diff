@@ -1,0 +1,50 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1673Part03C-20261227-041929
++slug: TASK-WF-issue1673Part03C-20261227-042706
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -39,11 +39,11 @@
+ 
+ Before the first edit, record the sha256 of `collect.py` and of `test_collect.py` in `./artifacts/t1-test.md` (expected: `f363a9693dc03870aa3b826a5ab517ac437051b4dd87e012b65d6e234fecedfb` and `18cbb269e9ce5ddf97e4d107d49ffa3a2bcc736958d5e0ad9860567cf4e608b7`).
+ 
+-`./artifacts/replay.py`: run with `uv run python`, it reads every saved read folder `raw/issue-<N>-timeline` and `raw/blocker-<N>-timeline` of the experiment folder with the collector's own `load_read`, runs `_event` over every event, and prints per folder family the number of folders, the number of events and the refused events by kind and missing field. It prints no text of an issue. It writes nothing.
++`./artifacts/replay.py`: run with `uv run python`, it reads every saved read folder `raw/issue-<N>-timeline`, `raw/blocker-<N>-timeline` and `raw/pr-<N>-timeline` (M1) of the experiment folder with the collector's own `load_read`, runs `_event` over every event, and prints per folder family the number of folders, the number of events and the refused events by kind and missing field. It prints no text of an issue. It writes nothing.
+ 
+ What to change, in this order:
+ 
+-- Run `./artifacts/replay.py` on the unchanged collector. Expected: 380 `issue` folders, 57 refused events (45 `blocked_by_added`, 12 `blocked_by_removed`, missing field `blocker`), and 0 `blocker` folders.
++- Run `./artifacts/replay.py` on the unchanged collector. Expected: 380 `issue` folders, 57 refused events (45 `blocked_by_added`, 12 `blocked_by_removed`, missing field `blocker`), and 0 `blocker` folders; no refused event in the `pr` folders (M1).
+ - `test_collect.py`: the helper `link` (lines 701 to 703) and the helper inside `test_t2_blocker_named_only_by_its_repository_address_counts` (lines 1217 to 1223) build the event with the key `blocked_by` in place of `blocking_issue`. No other existing test changes and none is removed or weakened.
+ - `test_collect.py`, new tests: (a) one event with exactly the ten top-level keys listed above and made-up values is accepted by `_event` and gives the number and the repository; (b) an event that has only the old key `blocking_issue` is refused with `ReplyFieldMissing`; (c) an event whose `blocked_by` has no `number` is refused; (d) an event whose `blocked_by` names no repository is refused.
+ - Run the tests with `collect.py` unchanged. Tests (a) and (b) and the tests that use the two changed helpers fail. Tests (c) and (d) pass before and after the change, because the unchanged collector refuses every event without `blocking_issue`. Record that run.
+@@ -85,7 +85,7 @@
+ 
+ Write `./artifacts/plan.sha256` (one line in the form of `sha256sum`, the hash of `.dev/eval-workspaces/exp-claim-preflight/plan.md` and that repo-relative path) and `./artifacts/change-list.md`.
+ 
+-`./artifacts/change-list.md` opens with a section `## In plain words` (Background, What each answer does, Risks) and then holds: two labelled tables of sha256 values for `plan.md`, `collect.py` and `test_collect.py`, "before" (the files of the last commit, `git show HEAD:<path> | sha256sum`) and "after" (the files on disk); the two changed lines of `collect.py`; the path of `./artifacts/t2-plan.diff.md`, which holds the old and new wording of `plan.md`; the list of changed and new tests; the replay numbers; the check of the other event kinds made before the change (380 saved timelines; `assigned` 436, `unassigned` 45, `closed` 328, `reopened` 4, `renamed` 16, `cross-referenced` 2689, `commented` 1903, `labeled` 445, `unlabeled` 19 events, each with every key the collector reads for its kind; no `merged` event occurs in the saved issue timelines, so that kind is not checked); and the reading of the coordinator's condition "An event whose shape is neither form stays flagged unreadable" as written in the Constraints.
++`./artifacts/change-list.md` opens with a section `## In plain words` (Background, What each answer does, Risks) and then holds: two labelled tables of sha256 values for `plan.md`, `collect.py` and `test_collect.py`, "before" (the files of the last commit, `git show HEAD:<path> | sha256sum`) and "after" (the files on disk); the two changed lines of `collect.py`; the path of `./artifacts/t2-plan.diff.md`, which holds the old and new wording of `plan.md`; the list of changed and new tests; the replay numbers; the check of the other event kinds made before the change (380 saved timelines; `assigned` 436, `unassigned` 45, `closed` 328, `reopened` 4, `renamed` 16, `cross-referenced` 2689, `commented` 1903, `labeled` 445, `unlabeled` 19 events, each with every key the collector reads for its kind; no `merged` event occurs in the saved issue timelines; the `raw/pr-<N>-timeline` folders: 561 `merged` events checked, no event refused (M1)); and the reading of the coordinator's condition "An event whose shape is neither form stays flagged unreadable" as written in the Constraints.
+ 
+ Acceptance criteria:
+ - `sha256sum -c` on `./artifacts/plan.sha256`, run from the repository root, reports OK, and reports FAILED on a copy of `plan.md` with one character changed; both runs are in `./artifacts/t3-checks.md`.
+@@ -134,13 +134,13 @@
+ 
+ Run, locally: `uv run python .dev/eval-workspaces/exp-claim-preflight/collect.py check-counts`, `uv run python .dev/eval-workspaces/exp-claim-preflight/collect.py check-sample` and `./artifacts/replay.py`. The blocking issues of the 33 claims are read for the first time in the rerun, so the replay now also covers their `raw/blocker-<N>-timeline` folders. Count the lines of `cases.jsonl` with a non-empty `read_failed` by flag and by group, as `artifacts/t9-counts.md` of the package `TASK-WF-part3Of8OfIssue-20261227-011934` did for the first round 1.
+ 
+-Write `./artifacts/t6-counts-again.md`, opening with `## In plain words`: the six counts with the exit code and the sum check; the table of failed reads by flag and group; the replay output; every claim that still carries a flag, with its flags and its `is_pull_request`; for each of the 33 claims unreadable in the first round 1 (339, 590, 611, 695, 753, 757, 773, 774, 792, 799, 917, 998, 1000, 1001, 1002, 1003, 1004, 1006, 1007, 1009, 1010, 1011, 1041, 1077, 1188, 1402, 1469, 1470, 1471, 1472, 1476, 1479, 1554) its new group and flags; the count line and the 30 numbers of `check-sample`; the number of claims that now have no line in `reader-cases.sha256` (the rerun removes the line of every claim whose reader file changed; no line is restored); and the lines, bytes and sha256 of `cases.jsonl`, `prs.jsonl`, `raw.sha256` and `reader-cases.sha256` with "may enter git" or "stays out" by the rule of section 4 of `plan.md` (at most 1000 lines and at most 200000 bytes).
++Write `./artifacts/t6-counts-again.md`, opening with `## In plain words`: the six counts with the exit code and the sum check; the table of failed reads by flag and group; the replay output; every claim that still carries a flag, with its flags and its `is_pull_request`; for each of the 33 claims unreadable in the first round 1 (339, 590, 611, 695, 753, 757, 773, 774, 792, 799, 917, 998, 1000, 1001, 1002, 1003, 1004, 1006, 1007, 1009, 1010, 1011, 1041, 1077, 1188, 1402, 1469, 1470, 1471, 1472, 1476, 1479, 1554) its new group and flags; the count line and the 30 numbers of `check-sample`; the number of claims that now have no line in `reader-cases.sha256` (the rerun removes the line of every claim whose reader file changed; no line is restored) and their claim numbers (M2); and the lines, bytes and sha256 of `cases.jsonl`, `prs.jsonl`, `raw.sha256` and `reader-cases.sha256` with "may enter git" or "stays out" by the rule of section 4 of `plan.md` (at most 1000 lines and at most 200000 bytes).
+ 
+ Rule for flags that are left: a flag on a line whose `is_pull_request` is true and whose flag is `blockers` is counted and listed and needs no decision (the coordinator's approval recorded in `artifacts/approval-freeze.md` of the package `TASK-WF-part3Of8OfIssue-20261227-011934`). Any other flag goes to the coordinator with the claim numbers, and this task is complete only when the record quotes the coordinator's decision on them. The collector is not changed for it.
+ 
+ Acceptance criteria:
+ - `check-counts` exits 0 and the four groups add up to the first claims (380).
+-- The replay counts 0 refused events in the `issue` and in the `blocker` folders, and the number of `blocker` folders is in the record. A refused event is reported to the coordinator with its kind and missing field.
++- The replay counts 0 refused events in the `issue`, `blocker` and `pr` folders (M1), and the number of `blocker` folders is in the record. A refused event is reported to the coordinator with its kind and missing field.
+ - None of the 33 listed claims carries a `timeline` or `blockers` flag without the coordinator's decision on it quoted word for word with its message id, except a `blockers` flag on a line whose `is_pull_request` is true.
+ - Every claim that still carries a flag is listed with its flags; when any flag outside the pull-request rule is left, the coordinator's decision is quoted.
+ - The four generated files are listed with lines, bytes and sha256, and none of them is in the git index.
