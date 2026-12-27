@@ -35,7 +35,8 @@ Input grammar (every other line, such as a heading or prose, is ignored):
     - <id> | <kind> | <hours> hours | <predicted paths, comma separated> | <text>
     - Total: <hours> hours
 Fields are separated by ``|`` with optional spaces around it. ``<id>`` and
-``<kind>`` are non-empty tokens without ``|`` or spaces. ``<hours>`` is a
+``<kind>`` are non-empty tokens without ``|`` or spaces; ``<id>`` also has no
+``:``, so it cannot forge a ``- <label>:`` line of the summary. ``<hours>`` is a
 decimal number (digits, optionally one ``.`` and more digits) followed by the
 word ``hours``. The text is the rest of the line. A file holds exactly one
 ``Total`` line.
@@ -376,6 +377,8 @@ def parse_piece(line: str, number: int) -> tuple[dict | None, str | None]:
     piece_id, kind, hours_field, paths_field, text = fields
     if not _TOKEN.match(piece_id) or not _TOKEN.match(kind):
         return None, f"line {number}: piece id and kind must be non-empty tokens"
+    if ":" in piece_id:
+        return None, f"line {number}: a piece id must not contain ':'"
     hours, reason = parse_hours(hours_field)
     if hours is None:
         return None, (
