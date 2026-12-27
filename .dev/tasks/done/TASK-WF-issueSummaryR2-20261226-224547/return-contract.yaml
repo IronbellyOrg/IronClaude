@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummaryR2-20261226-224547
+plan_path: ./TASK-WF-issueSummaryR2-20261226-224547.md
+source_path: ./source.md
+source_origin: .dev/issues/1413/worker-plan/issue-summary-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success; first review FAIL (3 blocking, 1 Note), one surgical fix cycle, re-review 2 of 4: PASS, scope = changed lines plus prior blockers, not a full review of the plan"
+reflect_report_path: .dev/reflect/rereview2-issueSummaryR2-20261226-224547/re-review-2.md
+unresolved:
+  - "Follow-up candidate (Note, re-review G1): no search or required row of Task 2 catches 'cap two rounds' at src/superclaude/skills/sc-troubleshoot-protocol/refs/primitive-differential.md:34, a troubleshoot-only cap."
+  - "Follow-up candidate (Note, first review F4): the plan does not carry the pull request text requirements (user guide paragraph at line 1099 already says 3; the line Refs IronbellyOrg/IronClaude#1413); the worker's submit step carries them."
+  - "Not counted in the first review (cut-off first replies): folder counts instead of per-hit rows for .dev, CHANGELOG.md and docs/testing; the plan names the coordinator's word for the pull request where REQ-1413005 names the owner's typed go."
+supersedes: TASK-WF-issueSummaryR2-20261226-220944
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 0, "note": 1}
+fix_cycles: 1
+reviewed_plan_sha256: 9faae472179bdc3e7250e487c6033eb802ed565b3fe6e1ca04fbeb1ad0504ee4

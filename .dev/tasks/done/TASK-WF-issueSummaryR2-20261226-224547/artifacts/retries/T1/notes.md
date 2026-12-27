@@ -1,0 +1,2 @@
+bd8b1616d409246065506abd583b37945de336d9
+A1 r1-1 F1.1 minor ./artifacts/t1-approval.md:5 ac=T1.AC1 n,n,n,n The coordinator's reply msg_bdf4b13a02c5 is not on disk under .dev/issues/1413, so the reviewer could not confirm the message id, its 23:00Z time, the quoted coordinator sentence (line 8) and the order of work (line 9); the AC only asks that the file hold the line text, id and hash, which it does, and the line passes the approval check tool.

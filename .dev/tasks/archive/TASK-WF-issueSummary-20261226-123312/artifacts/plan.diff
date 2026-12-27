@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261226-120028
++slug: TASK-WF-issueSummary-20261226-123312
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -31,7 +31,7 @@
+ 
+ ## Task 1: Record the owner's wording choice and agent-file yes
+ 
+-Write `./artifacts/t1-owner-answers.md` from the coordinator's approval reply to this plan. For each of the two answers named in the Constraints it holds: the owner's words quoted exactly as relayed, the date, the channel (chat, relayed by the coordinator) and the coordinator's name. Quote only; never paraphrase and never write an answer the reply does not contain.
++Write `./artifacts/t1-owner-answers.md` from the coordinator's reply. If the two answers are not yet on record, send the coordinator one `DECISION NEEDED:` question naming both and wait; the build starts only after the reply is recorded in that file (R1:F1). For each of the two answers named in the Constraints it holds: the owner's words quoted exactly as relayed, the date, the channel (chat, relayed by the coordinator) and the coordinator's name. Quote only; never paraphrase and never write an answer the reply does not contain.
+ 
+ Stop the plan here, changing no source file, when either answer is missing from the reply, when the wording answer is not D1-a, or when the answer on the three agent files is not a yes: report which one, because Tasks 2 to 5 are written for D1-a with all three agent files.
+ 

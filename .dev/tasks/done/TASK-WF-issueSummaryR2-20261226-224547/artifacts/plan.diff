@@ -1,0 +1,73 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR2-20261226-220944
++slug: TASK-WF-issueSummaryR2-20261226-224547
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -31,11 +31,14 @@
+ 
+ ## Task 1: Record the owner's wording choice, agent-file yes and order to confirm
+ 
++Before anything else, write `./artifacts/t1-approval.md`: the coordinator's approval line for this plan revision (the line text, its message id and the plan hash it names), which the worker checked with `superclaude issue-pipeline check-approval` before the build started. Without that line, stop and change no file under `src`, `tests` or `docs`. A plan revised after a stop needs a new approval line naming its own hash, recorded the same way.
++
+ Write `./artifacts/t1-owner-answers.md` from `./source.md`, section "Owner answers and coordinator order of 2026-12-26". The file holds: the owner's words quoted exactly as that section quotes them, their date and time (2026-12-26 22:03 UTC), the channel (chat, relayed by the coordinator), the relaying message id (`msg_009c5f23e064`), and, under the quote, the three things the coordinator's relay reads from it: wording D1-b ("outside the fix-cycle cap", no number); yes to changing `rf-qa.md`, `rf-qa-qualitative.md` and `reflect-reviewer.md` with their pins refreshed; the order to confirm that these are the only places where the cap was still listed as two. Quote only; never paraphrase the owner and never write an answer the section does not contain.
+ 
+ Stop the plan here, changing no source file, when that section of `./source.md` does not hold the quoted owner words: report it, because Tasks 3 to 6 are written for D1-b with all three agent files.
+ 
+ Acceptance criteria:
++- `./artifacts/t1-approval.md` holds the approval line text, its message id and the plan hash it names.
+ - `./artifacts/t1-owner-answers.md` exists and holds the owner's quoted words byte for byte as in `./source.md`, with the date, the channel and the relaying message id.
+ - The file states the three readings (D1-b, yes to the three agent files with their pins, the order to confirm) as the coordinator's relay, each on its own line, separate from the quote.
+ - `git status --short -- src tests docs` prints nothing at the end of this task.
+@@ -46,26 +49,29 @@
+ 
+ Depends on: Task 1
+ 
+-Write `./artifacts/t2-two-cycle-census.md`. Run these two searches from the repository root on the unchanged tree and record each command with its number of hit lines and hit files:
++Write `./artifacts/t2-two-cycle-census.md`. Run these three searches from the repository root on the unchanged tree and record each command with its number of hit lines and hit files:
+ 
+ - `git grep -n -i -E "(2|two) fix[- ]cycles?|fix[- ]cycles? (cap|limit) of (2|two)|cap of (2|two) fix"`
+ - `git grep -n -i -E "(max(imum)?|at most|cap of|capped at|limit of|after) (2|two) (fix |review |repair )?(cycles|rounds|iterations)|(2|two)[- ]cycle (cap|limit)|N of 3|3-review cap|2nd fix cycle"`
++- `git grep -n -i -E "correction (loops?|attempts?)|CORRECTION_ATTEMPTS|refactor cycles?|max[-_]fix[-_]iterations|cap(ped)? at (2|two)|after (2|two) ((failed|fix) )*(attempts|repairs|rounds)"`
+ 
+-For every hit outside `.dev/`, `CHANGELOG.md` and `docs/testing/`, the artifact holds one table row: `path:line`, the matched words, exactly one class and a reason of one sentence. A hit that is not a statement of a cap (for example "PASS after 2 fix cycles" in a log table, or a test comment that describes a state after two cycles) is listed with the class "not a cap statement". Hits under `.dev/` (task records, reviews and transcripts), in `CHANGELOG.md` and under `docs/testing/` are class (c) by folder: the artifact gives their file count per top-level folder, not one row per line, and says so.
++Whether or not a search matches it, each of these places also gets a row, found by its text: `src/superclaude/rules/core/ib_agent_core.md` lines 552, 611, 886 and 906; `src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:100`; the default of 2 for `--max-fix-iterations` (`src/superclaude/cli/reflect/commands.py:302-305`, `src/superclaude/cli/reflect/config.py:297`); `src/superclaude/commands/release-prep.md:48`; `src/superclaude/skills/sc-release-prep-protocol/SKILL.md:90`; `docs/user-guide/commands.md` lines 486 and 868; the two hard-coded repair attempts at `src/superclaude/cli/pipeline/trailing_gate.py:457`. So does every row of `tests/skills/fixtures/review_severity_cap_edits.yaml` whose `new:` value states a limit of two, found by its text in the file the row names, not by line number. The `ib_agent_core.md` rows wait for the coordinator's ruling: `tests/skills/test_review_severity_rule.py` (lines 289-293) pins them, so an edit of the rule file alone should fail it.
++
++For every hit outside `.dev/`, `CHANGELOG.md` and `docs/testing/`, the artifact holds one table row: `path:line`, the matched words, exactly one class (or the waiting mark described below) and a reason of one sentence. A hit that is not a statement of a cap (for example "PASS after 2 fix cycles" in a log table, or a test comment that describes a state after two cycles) is listed with the class "not a cap statement". Hits under `.dev/` (task records, reviews and transcripts), in `CHANGELOG.md` and under `docs/testing/` are class (c) by folder: the artifact gives their file count per top-level folder, not one row per line, and says so.
+ 
+ The classes, from the source: (a) the sentence in scope; (b) a cap that is two on purpose; (c) history that stays (release notes, changelog, test transcripts, dated design records, before-and-after tables, `old:` fixture values, frozen test bases, guards that assert the old words are absent); (d) a stale statement of the general review cap that should say 3 or carry no number.
+ 
+-The first reading in `./source.md` is the starting point and is checked row by row, not copied: class (a) is the 11 instruction files and `tests/skills/test_workflow_remediation.py:3115`; class (b) is the release-testing command, skill, script, tests and guide lines; class (c) includes `docs/releases/v5.0.0.md`, `docs/getting-started/upgrading.md:575`, `docs/developer-guide/review-severity-rule.md` and `docs/designs/orchestrator-mode.md:9`. Three groups are judgment calls and are marked "judgment call, reported to the coordinator" in their rows, with class (c) and the stated reason: `docs/designs/surgical-remediation.md` lines 14, 67, 83, 140 and 159 (a proposed design dated 2026-11-17, a dated design record); `docs/designs/sc-release-testing.md` lines 445, 538, 549 and 552 (the design record's reason for decision D6.6); the comment at `tests/audit/test_severity_floor_unweakened.py:50` (a dated note of a re-pin on 2026-11-02).
++The first reading in `./source.md` is the starting point and is checked row by row, not copied: class (a) is the 11 instruction files and `tests/skills/test_workflow_remediation.py:3115`; class (b) is the release-testing command, skill, script, tests and guide lines; class (c) includes `docs/releases/v5.0.0.md`, `docs/getting-started/upgrading.md:575`, `docs/developer-guide/review-severity-rule.md` and `docs/designs/orchestrator-mode.md:9`. The coordinator, not the worker, classes the following. List each with the mark "waiting for the coordinator's ruling" and no class: `docs/designs/surgical-remediation.md` lines 14, 67, 83, 140 and 159 (a proposed design dated 2026-11-17); `docs/designs/sc-release-testing.md` lines 445, 538, 549 and 552 (the design record's reason for decision D6.6); the comment at `tests/audit/test_severity_floor_unweakened.py:50` (a dated note of a re-pin on 2026-11-02); `src/superclaude/skills/sc-auggie-review-protocol/refs/remediation-handoff.md:87`; and every other hit whose class is unclear, including doubt whether it is a cap statement at all.
+ 
+-The artifact ends with a section "Answer to the owner's question" of at most five lines: whether the 11 instruction files and the one test literal are the only class (a) and class (d) places, the count per class, and the judgment calls.
++The artifact ends with a section "Answer to the owner's question" of at most five lines: whether the 11 instruction files and the one test literal are the only class (a) and class (d) places, the count per class, and the rows that wait or waited for a ruling. It also says that the answer covers only what the recorded searches and checks found, and names what they cannot see.
+ 
+-Stop the plan here, changing no source file, when a hit is class (d): report the path and line to the coordinator and wait, because Tasks 3 to 6 change only the class (a) places. Also stop when a class (a) hit is found that Tasks 3 to 6 do not name.
++Finish the whole list first. Then stop before Task 3, changing no source file, when a row waits for a ruling, a row is class (d), or a class (a) hit is not named by Tasks 3 to 6: report each path and line to the coordinator and wait. Record each ruling, with its message id, in the artifact and give the row its class before Task 3 starts. A place that is class (a) or (d) and that Tasks 3 to 6 do not name is not edited by this plan: the plan stays stopped and is revised through the planning command (`/sc:workflow`), which is how such work and its changed-path check are added.
+ 
+ Acceptance criteria:
+-- `./artifacts/t2-two-cycle-census.md` exists, records both commands with their counts, and has one row with exactly one class for every hit line outside `.dev/`, `CHANGELOG.md` and `docs/testing/`; the number of rows equals the number of those hit lines (a line matched by both commands counts once).
++- `./artifacts/t2-two-cycle-census.md` exists, records all three commands with their counts, and has one row with exactly one class (or the waiting mark) for every hit line outside `.dev/`, `CHANGELOG.md` and `docs/testing/`; the number of rows equals the number of those hit lines plus the required rows no command matched (a line matched by more than one command counts once).
+ - The file count of the first search outside those three areas is stated and compared with the coordinator's count of 31 files; a difference is explained in one sentence.
+-- The class (a) rows are exactly the 11 instruction files of Tasks 3 to 6 and `tests/skills/test_workflow_remediation.py:3115`; no row is class (d), or the plan stopped and reported it.
+-- The three judgment-call groups are marked as such, and the closing section answers the owner's question in plain words.
++- The class (a) rows are exactly the 11 instruction files of Tasks 3 to 6 and `tests/skills/test_workflow_remediation.py:3115`; before Task 3 starts no row waits for a ruling and no row is class (d); otherwise the plan is stopped and reported.
++- Each row the coordinator classes is marked, with its ruling once given, and the closing section answers the owner's question in plain words.
+ - `git status --short -- src tests docs plugins` prints nothing at the end of this task.
+ 
+ ## Phase 3: Correct the canonical sentence and its test pin
+@@ -75,6 +81,8 @@
+ Depends on: Task 2
+ 
+ Covers: REQ-1413003
++
++Do not start this task unless `./artifacts/t1-approval.md` holds the approval line whose plan hash is this plan revision's; until then no file under `src`, `tests` or `docs` changes.
+ 
+ In `src/superclaude/output-styles/pragmatic.md` line 356 (the bullet that opens "Minor findings never fail a review"), change "one final review outside the cap of 2 fix cycles." to "one final review outside the fix-cycle cap.". This file is the source of truth that the other ten copies follow.
+ 

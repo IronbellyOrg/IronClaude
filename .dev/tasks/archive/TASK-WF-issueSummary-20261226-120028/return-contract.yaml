@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261226-120028
+plan_path: ./TASK-WF-issueSummary-20261226-120028.md
+source_path: ./source.md
+source_origin: .dev/issues/1413/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1413/.dev/reflect/pre-issueSummary1413-20261226120424/REPORT.md
+unresolved:
+  - "Medium pass skipped: the review found 1 Medium finding (F1: Task 1 reads a coordinator approval reply that no step of the plan asks for), but remediate.py medium-ids could read no finding id from .dev/reflect/pre-issueSummary1413-20261226120424/REPORT.md (it holds no findings block), so the plan is unchanged and medium_pass is unset. Follow-up candidate."
+  - "SUPERSEDED by TASK-WF-issueSummary-20261226-123312: do not run /sc:implement on this package."
+reviewed_plan_sha256: 1ea625c7ba0ad1dab6a4e32ee5d0c8c4a628ae2ed345333a99c1285d9eda3072
+superseded_by: TASK-WF-issueSummary-20261226-123312
