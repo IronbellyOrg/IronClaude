@@ -6,7 +6,8 @@ import re
 
 import iterplan  # noqa: E402
 import pytest
-from lib import qa, state, tables  # noqa: E402
+from lib import gh as ghmod  # noqa: E402
+from lib import qa, qareads, state, tables  # noqa: E402
 
 from .snapworld import pr  # noqa: E402
 from .test_ongoing_live import world  # noqa: E402,F401
@@ -210,3 +211,40 @@ def test_a_change_in_the_plan_text_after_the_review_voids_it(plan_box, capsys):
     )
     with pytest.raises(qa.QaRefused):
         qa.gate(plan_box.run)
+
+
+def _reads(tmp_path, team_config, answer):
+    class Hub:
+        def run(self, args):
+            number = args[-1].rsplit("/", 1)[1]
+            if number == "13":
+                return ghmod.Result(0, json.dumps({"state": "closed"}), "")
+            return ghmod.Result(1, "", answer)
+
+    run = state.create_run(tmp_path / "runs", "Iteration 4", state.utc_now())
+    run.p("cards").mkdir(exist_ok=True)
+    card = card_text("WEB-12", **{"hard-depends-on": "WEB-999, WEB-13"})
+    run.p("cards", "batch-01.md").write_text(card, encoding="utf-8")
+    run.p("plan").mkdir(exist_ok=True)
+    run.p("plan", "map.json").write_text('{"stories": {}}', encoding="utf-8")
+    g = ghmod.Gh(team_config, transport=Hub(), sleep=lambda s: None)
+    qareads.run_reads(run, team_config, g)
+    return run.p("qa", "live", "plan", "reads.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["gh: Not Found (HTTP 404)", "gh: This issue was deleted (HTTP 410)"],
+)
+def test_a_prerequisite_github_does_not_hold_is_not_found(
+    tmp_path, team_config, answer
+):
+    text = _reads(tmp_path, team_config, answer)
+    assert "- WEB-999 (needed by WEB-12): not-found" in text
+    assert "- WEB-13 (needed by WEB-12): closed" in text
+
+
+def test_another_failed_prerequisite_read_still_stops(tmp_path, team_config):
+    with pytest.raises(ghmod.GhError) as caught:
+        _reads(tmp_path, team_config, "gh: Server Error (HTTP 502)")
+    assert caught.value.code == "E-ITER-GH-READ"

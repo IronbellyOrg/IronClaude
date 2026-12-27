@@ -797,3 +797,9 @@ def regenerate(inp):
             for p in ("lou", "max")
         },
     )
+
+
+def test_a_value_is_never_read_as_a_field():
+    values = {"ONE": "see {{TWO}} and {{NOBODY}}", "TWO": "x"}
+    out = planrecord.fill("a {{ONE}} b {{TWO}}", values)
+    assert out == "a see {{TWO}} and {{NOBODY}} b x"

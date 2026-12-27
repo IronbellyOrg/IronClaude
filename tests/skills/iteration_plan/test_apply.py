@@ -824,3 +824,18 @@ def test_an_approval_whose_call_landed_and_whose_read_back_failed_is_settled_on_
     assert verb(capsys, planned, "apply", "--approved", "A1")[0] == 0
     assert final_of(planned, "WEB-12", "approved") == "written"
     assert shapes(world).count(APPROVED12) == calls  # nothing was sent again
+
+
+def test_a_recorded_approval_time_without_a_zone_is_refused_with_no_write(
+    planned, capsys
+):
+    approve(planned, at="2099-01-01")
+    refused(capsys, planned, "E-ITER-APPROVAL-REFUSED")
+
+
+def test_the_apply_notes_get_one_heading(tmp_path):
+    run = types.SimpleNamespace(p=lambda name: tmp_path / name)
+    applymod.notes(run, "first")
+    applymod.notes(run, "second")
+    text = (tmp_path / "apply-notes.md").read_text(encoding="utf-8")
+    assert text == "# Apply notes\nfirst\nsecond\n"

@@ -88,8 +88,9 @@ def board_counts(run: state.Run) -> dict:
 def notes(run: state.Run, text: str) -> None:
     """Append to `apply-notes.md` (never rewritten)."""
     p = run.p(NOTES)
+    head = "" if p.exists() else "# Apply notes\n"  # asked before open() makes the file
     with open(p, "a", encoding="utf-8") as fh:
-        fh.write(("" if p.exists() else "# Apply notes\n") + text.rstrip("\n") + "\n")
+        fh.write(head + text.rstrip("\n") + "\n")
 
 
 # ---------------------------------------------------------------- the refusals
@@ -108,7 +109,11 @@ def check_approved(run: state.Run, cfg: dict, g, approval_id: str) -> dict:
     if stale:
         raise brief.BriefError("E-ITER-LIVE-STALE", stale, 4)
     newest = json.loads(live.reads_in_order(run)[-1].read_text(encoding="utf-8"))
-    if not _time(newest.get("read_at", "1970-01-01T00:00:00Z")) > _time(row["time"]):
+    approved_at = _time(row["time"])
+    if approved_at.tzinfo is None:  # which moment it was cannot be known
+        msg = f"approval {approval_id} holds a time without Z or an offset: record it again"
+        raise brief.BriefError("E-ITER-APPROVAL-REFUSED", msg, 4)
+    if not _time(newest.get("read_at", "1970-01-01T00:00:00Z")) > approved_at:
         msg = f"the newest live read is not later than approval {approval_id}"
         raise brief.BriefError("E-ITER-LIVE-STALE", msg, 4)
     intake.read_writer(g, cfg)  # E-ITER-WRITER, exit 4
