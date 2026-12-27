@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-ruleCheck-20261227-074647
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 6}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: b5f77537aaf9f42da18a3ee42565d818a72b7ccc77b7244e08650d4348fd4f5f
+slug: TASK-WF-ruleCheck-20261227-080425
+plan_path: ./TASK-WF-ruleCheck-20261227-080425.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+status: success
+reflect_status: success   # final review after the Medium pass: PASS, one Medium finding not repaired
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1666/.dev/reflect/final-ruleCheck-20261227080600/card.md
+unresolved:
+  - "final review R1 (Medium, not repaired): the re-freeze window ends at the first scored call; the part says first scored row"
