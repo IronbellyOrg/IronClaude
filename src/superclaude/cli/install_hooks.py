@@ -37,20 +37,11 @@ from .install_keep import _backup_target, backup_if_differs
 # `make verify-sync` requires every script under src/superclaude/hooks/scripts/
 # to be listed here. session-init.sh lives in src/superclaude/scripts/
 # (pre-existing single-script) and is copied from there.
-#
-# NOTE on freshness-file-changed.sh: this script is intentionally still copied
-# even though the `FileChanged` event is NOT registered in v1's hooks.json. The
-# T02.05 probe (2026-05-13) revealed Claude Code's FileChanged matcher accepts
-# only |-separated literal filenames, not regex — design's matcher ".*" never
-# matched anything. The script stays as a v1.5 starting point; CHANGELOG has
-# the redesign options. A future `--no-orphans` flag (CHANGELOG v1.5 work
-# items) will let strict deployments skip orphan scripts.
 _FRESHNESS_SCRIPTS = [
     "freshness-session-start.sh",
     "freshness-user-prompt.sh",
     "freshness-pre-edit.sh",
     "freshness-post-read.sh",
-    "freshness-file-changed.sh",  # v1: NOT registered. Kept on disk for v1.5.
     "freshness-subagent-start.sh",
     "freshness-subagent-stop.sh",
     # auggie-first PostToolUse hook (auggie-first-hook-proposal-v2.1.md).

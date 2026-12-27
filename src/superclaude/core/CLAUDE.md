@@ -137,6 +137,6 @@ Pick the refresh tool by the content type of the claim:
 ### Session context envelope
 
 Every user prompt is prefixed with a `<session-context>` block injected
-by the UserPromptSubmit hook. Fields like `turn=`, `Δ=`, `git=dirty=...`,
-`changed_since_last_turn=...` are factual and current as of that prompt.
+by the UserPromptSubmit hook. Fields like `turn=`, `Δ=` and `git=dirty=...`
+are factual and current as of that prompt.
 Treat as ground truth for that turn; do not override from older context.

@@ -8,16 +8,16 @@ inspection batching policy used by main sessions, subagents, and tasklists.
 
 The six are registered for these events: `SessionStart`, `UserPromptSubmit`,
 `PreToolUse` (`Edit` and `Write`), `PostToolUse` (`Read`), `SubagentStart` and
-`SubagentStop`. A seventh freshness script, `freshness-file-changed.sh`, is copied
-but not registered (see the table). The same install also registers hooks that are
+`SubagentStop`. The same install also registers hooks that are
 not freshness hooks; the whole list is under "What gets installed".
 
 **Counts (version wording).** In 6.4.0 (and unchanged since the untagged commit
 `51f0c9a1`) the shipped `hooks.json` registers **19 hook entries
 across 8 events** (`SessionStart` 4, `UserPromptSubmit` 3, `SessionEnd` 1,
 `PreToolUse` 5, `PostToolUse` 2, `SubagentStart` 2, `SubagentStop` 1, `Stop` 1), and
-the installer copies **20 hook scripts** to `~/.claude/hooks/`, plus the older
-`session-init.sh` (21 files in all). The `v6.1.0` tag and `v6.0.0` shipped 17 scripts and
+the installer copied **20 hook scripts** to `~/.claude/hooks/`, plus the older
+`session-init.sh` (21 files in all). A later change (issue 1775) removed one of
+them, the never-registered `freshness-file-changed.sh`. The `v6.1.0` tag and `v6.0.0` shipped 17 scripts and
 18 entries across 7 events: the `Stop` event and three scripts
 (`worker-stop-guard.sh`, `run-ledger-record.sh`, `estimate-agent-guard.sh`) came
 in 6.4.0.
@@ -36,7 +36,6 @@ After `superclaude install --force`:
 | `~/.claude/hooks/freshness-subagent-start.sh` | Synchronous SubagentStart hook: increments the background-agent counter and injects `BASH_INSPECTION_POLICY.md` before the agent's first action, unless the subagent already gets it through `CLAUDE.md` (see step 5). Fails open if policy injection is unavailable. |
 | `~/.claude/hooks/freshness-subagent-stop.sh` | Async background-agent counter decrement feeding `bg=N` in the per-turn envelope. |
 | `~/.claude/BASH_INSPECTION_POLICY.md` | Global behavioral policy: five or more known, independent serial Bash inspections become one bounded `/tmp` batch call. Imported by `~/.claude/CLAUDE.md`; no hard Bash counter is installed. |
-| `~/.claude/hooks/freshness-file-changed.sh` | **NOT registered in v1.** Script is copied to disk but the design's `FileChanged` registration was removed after live probing revealed Claude Code's matcher only accepts literal filenames, not regex. See "Known limitations" below. |
 
 The same `hooks.json` also registers hooks that are not part of the freshness
 set. Leave them in place when you remove freshness entries:
@@ -167,7 +166,6 @@ State files appear under `~/.claude/state/`:
 ```text
 ~/.claude/state/
 ├── reads.jsonl           # every successful Read
-├── changes.jsonl         # FileChanged events for files we Read
 ├── turns/<session>.txt
 ├── last-prompt-ts/<session>.txt
 ├── bg-agents/<session>.txt
@@ -180,7 +178,7 @@ State files appear under `~/.claude/state/`:
 
 Telemetry appears at `~/.claude/logs/freshness-hook.jsonl` (one row per gate
 decision; `decision` ∈ `allow`/`block`; `reason` ∈ `recent_read` / `no_prior_read` /
-`read_too_old` / `external_change` / `create_allowed`).
+`read_too_old` / `create_allowed`).
 
 ## Behavioral changes you'll see
 
@@ -193,7 +191,7 @@ decision; `decision` ∈ `allow`/`block`; `reason` ∈ `recent_read` / `no_prior
    the file is re-Read:
    > `You last Read \`/path/to/file.go\` 4500s ago, beyond the 30-minute freshness horizon. Re-Read before editing.`
 
-3. ~~If you (or another process) modifies a file between the assistant's Read and Edit, the Edit is blocked.~~ **Not active in v1** — see Known limitations.
+3. A change to a file between the assistant's Read and Edit is not detected by this gate (see Known limitations).
 
 4. Every user prompt is preceded (internally) by a `<session-context>` block
    with current turn number and conditional state. The assistant treats this
@@ -219,32 +217,15 @@ decision; `decision` ∈ `allow`/`block`; `reason` ∈ `recent_read` / `no_prior
 
 ### No external-modification detection
 
-The original design (`phase5.1-context-refresh-design.md` §3.5) called for a
-`FileChanged` hook to detect when a file on disk is modified between Claude's
-last Read and the next Edit — populating an `external_change` block reason in
-the gate.
+The gate blocks two stale-fact paths: `no_prior_read` (the file was never read
+in this session) and `read_too_old` (last Read more than 30 minutes ago). A file
+changed on disk between Read and Edit is not detected by this gate.
 
-**Live probing during T05.01 revealed:**
-
-- Claude Code's `FileChanged` matcher accepts only `|`-separated **literal
-  filenames** in the working directory — not regex, not globs, not `*` as
-  "match all". Our design used `matcher: ".*"` which silently watched a file
-  literally named `.*` (which doesn't exist).
-- `FileChanged` hooks have **no decision control** (cannot block anything);
-  they exist for reactive side effects like reloading `.env`.
-- Dynamic watch updates are possible via `hookSpecificOutput.watchPaths`, but
-  the official examples only show this returned from `CwdChanged` and
-  `FileChanged` events themselves.
-
-**v1 decision:** strip the FileChanged registration. The gate still blocks
-the two most common stale-fact paths — `no_prior_read` (Claude never opened
-this file in the session) and `read_too_old` (last Read >30 min ago). The
-external-edit-between-Read-and-Edit scenario is not caught in v1.
-
-**v1.5 work item:** redesign the FileChanged piece — either pre-register
-specific watched filenames per project, or test whether `watchPaths` output
-is accepted from `PostToolUse(Read)` (which would let us watch every file
-Claude has Read). Both approaches need a fresh probe to verify.
+A `FileChanged` hook for this was designed but never registered, because Claude
+Code's matcher for that event takes only literal file names. Its script and the
+code that read its output were removed (issue 1775). An installed copy left over
+from an earlier version is not used by the gate or the prompt hook, even if it
+was registered by hand.
 
 ### ~~`Write` to nonexistent files is blocked~~ — resolved
 
