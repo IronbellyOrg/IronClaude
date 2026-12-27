@@ -89,5 +89,6 @@ These are the decisions D1 to D12 of the plan of part 03, which the coordinator 
 - A renamed file cited by its old name selects no block, unless the change also has a file now under that name.
 - A `disproved` quote is only looked up. Nothing checks that it contradicts the finding, and two characters such as `==` are enough when they are found.
 - A `kept` ruling needs a non-blank `trigger=`, `path=` and `wrong=`, and a line the change added. A path without a line, or whose line or range holds no added line, is `unproven`. Nothing else about the words of `trigger=` and `wrong=` is checked.
+- The added line a `kept` ruling names may be any line the change added, also one in a block the disprove step was not shown (SPEC.md FR-18 asks only for a line the change added). Arm B can therefore block on a line the model guessed.
 - A `kept` line that lacks a field and holds a quote mark inside `trigger=` or `wrong=` makes the reply unreadable instead of `unproven`.
 - In `path=`, code marks around the file name alone (the name in backticks, then `:2`) make a disprove reply unreadable.
