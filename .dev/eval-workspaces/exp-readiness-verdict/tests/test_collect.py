@@ -96,6 +96,14 @@ def test_saved_replies_carry_their_sha256(tmp_path):
         )
 
 
+def test_saving_a_name_again_replaces_its_hash_line(tmp_path):
+    collect.save(tmp_path, "pr-1.json", {"number": 1})
+    collect.save(tmp_path, "pr-1.json", {"number": 2})
+    sums = (tmp_path / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    digest = hashlib.sha256((tmp_path / "pr-1.json").read_bytes()).hexdigest()
+    assert sums == [f"{digest}  pr-1.json"]
+
+
 def test_raw_replies_are_ignored_by_git():
     done = subprocess.run(
         ["git", "check-ignore", "-q", "raw/pr-1.json"], cwd=ROOT, check=False

@@ -205,6 +205,23 @@ def test_a_commit_github_no_longer_has_is_listed(tmp_path):
     assert pull["missingCommits"] == ["replaced"]
 
 
+def test_the_second_search_page_is_read_and_counted():
+    cursors = []
+
+    def github(argv, **kwargs):
+        values = dict(v.split("=", 1) for v in argv[4::2])
+        cursors.append(values.get("after"))
+        more = "after" not in values
+        page = {**conn({"number": 1 if more else 2}, more=more), "issueCount": 2}
+        return subprocess.CompletedProcess(
+            argv, 0, json.dumps({"data": {"search": page}}), ""
+        )
+
+    found = collect.merged_numbers(github, "o/r", "2026-11-01", "2026-12-25")
+    assert found == [1, 2]
+    assert cursors == [None, "c1"]
+
+
 def test_window_mode_counts_what_it_found_and_saved(tmp_path, capsys):
     args = ["--repo", "o/r", "--since", "2026-11-01", "--until", "2026-12-25"]
     assert collect.main([*args, "--out", str(tmp_path)], GitHub()) == 0

@@ -74,8 +74,12 @@ def save(out: Path, name: str, data: dict) -> None:
     out.mkdir(parents=True, exist_ok=True)
     body = json.dumps(data, sort_keys=True, indent=1).encode("utf-8")
     (out / name).write_bytes(body)
-    with (out / "SHA256SUMS").open("a", encoding="utf-8") as sums:
-        sums.write(f"{hashlib.sha256(body).hexdigest()}  {name}\n")
+    sums = out / "SHA256SUMS"
+    old = sums.read_text("utf-8").splitlines() if sums.exists() else []
+    # One line per name: a re-collection replaces the old hash.
+    kept = [line for line in old if line.partition("  ")[2] != name]
+    kept.append(f"{hashlib.sha256(body).hexdigest()}  {name}")
+    sums.write_text("\n".join(kept) + "\n", "utf-8")
 
 
 # What is read, per GraphQL type: plain fields, then the lists (field -> item type).

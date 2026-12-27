@@ -16,6 +16,12 @@ def main(argv: list[str], root: Path | None = None) -> int:
     root = root or Path(__file__).parent
     record = root / NAME
     if len(argv) > 1 and argv[0] == "write":
+        outside = [
+            n for n in argv[1:] if Path(n).is_absolute() or ".." in Path(n).parts
+        ]
+        if outside:
+            print("not a relative path inside this folder: " + ", ".join(outside))
+            return 1
         missing = [n for n in argv[1:] if not (root / n).is_file()]
         if missing:
             print("missing: " + ", ".join(missing))

@@ -48,6 +48,12 @@ def test_write_refuses_a_missing_file_and_records_nothing(root):
     assert not (root / "freeze.json").exists()
 
 
+@pytest.mark.parametrize("name", ["../plan.md", "{root}/plan.md"])
+def test_write_refuses_a_name_outside_the_folder(root, name):
+    assert run(root, "write", name.format(root=root)) != 0
+    assert not (root / "freeze.json").exists()
+
+
 def test_record_holds_relative_paths(root):
     run(root, "write", "plan.md")
     record = json.loads((root / "freeze.json").read_text(encoding="utf-8"))
