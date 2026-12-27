@@ -52,6 +52,29 @@ def spy(plan, monkeypatch):
     return calls
 
 
+def test_calls_that_read_the_whole_tree_get_the_longer_limit(plan, repo, spy):
+    runner = plan.GitRunner(repo.work)
+    with runner.private_index() as idx:
+        runner.run(["read-tree", "HEAD"], index_file=idx)
+        runner.run(["add", "-A"], index_file=idx)
+    runner.run(["status", "--porcelain=v1"])
+    runner.run(["ls-tree", "-r", "-z", "HEAD"])
+    runner.run(["rev-parse", "HEAD"])
+    assert [kw["timeout"] for _, kw in spy] == [120, 120, 120, 120, 10]
+
+
+def test_a_call_that_timed_out_says_so(plan, repo, monkeypatch):
+    def slow(cmd, **kw):
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+
+    runner = plan.GitRunner(repo.work)
+    monkeypatch.setattr(plan.subprocess, "run", slow)
+    with pytest.raises(plan.LookupFailed, match="timeout"):
+        plan._read(runner, ["ls-files", "--stage", "-z"])
+    with pytest.raises(plan.LookupFailed, match="timeout"):
+        plan._snapshot(runner, "HEAD")
+
+
 def test_every_argv_carries_the_prefix(plan, repo):
     runner = plan.GitRunner(repo.work, record=True)
     runner.run(["rev-parse", "--show-toplevel"])

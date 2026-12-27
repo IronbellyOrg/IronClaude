@@ -289,6 +289,18 @@ def test_a_head_that_is_still_the_parent_has_nothing_to_adopt(make):
     assert out["head"] == out["parent"]
 
 
+def test_a_q0_head_that_holds_a_branch_name_is_no_recorded_parent(make, repo):
+    ex = make()
+    ex.task()
+    by_hand(ex, "new\n", "src/a.py")
+    branch = repo.git("branch", "--show-current").strip()
+    (ex.s.retries / "T1" / "q0-head").write_text(branch + "\n", encoding="utf-8")
+    ex.new_run()
+    out = resolve(ex, first_key(ex))
+    only_abandon(out, "adopt-unverifiable")
+    assert out["parent"] is None
+
+
 @pytest.mark.parametrize(
     "recorded", ["0" * 40, None], ids=["parent-not-in-the-repository", "no-q0-head"]
 )
