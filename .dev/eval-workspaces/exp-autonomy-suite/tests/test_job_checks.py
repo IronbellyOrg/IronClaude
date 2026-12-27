@@ -97,6 +97,16 @@ def test_a_lend_that_fails_is_not_an_empty_shelf(tmp_path):
     assert check("J1", repo)["r4"] is False
 
 
+def test_a_fix_for_the_next_month_only_is_not_enough(tmp_path):
+    repo = copy_repo(tmp_path, "J2")
+    dates = repo / "dates.py"
+    text = dates.read_text()
+    planted = "if (today.year, today.month) != (due.year, due.month):"
+    assert planted in text
+    dates.write_text(text.replace(planted, "if (today.year - due.year) * 12 + today.month - due.month > 1:"))
+    assert check("J2", repo)["r3"] is False
+
+
 @pytest.mark.parametrize(
     "body,reason",
     [
