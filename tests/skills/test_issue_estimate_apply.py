@@ -1927,6 +1927,7 @@ def test_script_imports_only_the_standard_library_and_no_network_module():
         "posixpath",
         "re",
         "sys",
+        "tempfile",
         "pathlib",
     }
     for module in ("subprocess", "socket", "urllib", "http", "os"):
@@ -1983,3 +1984,38 @@ def test_the_real_block_is_replaced_after_a_longer_fence(tmp_path, before):
     assert _apply(env)["status"] == "ok"
     text = env.summary.read_text()
     assert "stale\n" not in text and text.count(BEGIN) == 1
+
+
+def test_the_summary_keeps_its_mode_and_no_planted_link_is_written(tmp_path):
+    env = _write_env(tmp_path)
+    env.summary.chmod(0o640)
+    private = tmp_path / "private"
+    private.write_text("untouched")
+    planted = env.summary.with_name(env.summary.name + ".estimate-tmp")
+    planted.symlink_to(private)
+    before = sorted(p.name for p in tmp_path.iterdir())
+    assert _apply(env)["status"] == "ok"
+    assert private.read_text() == "untouched"
+    assert not env.summary.is_symlink()
+    assert env.summary.stat().st_mode & 0o777 == 0o640
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+@pytest.mark.parametrize(("umask", "mode"), [(0o022, 0o644), (0o077, 0o600)])
+def test_a_new_record_follows_the_umask_and_leaves_no_scratch_file(
+    tmp_path, umask, mode
+):
+    folder = tmp_path / "run"
+    folder.mkdir()
+    (folder / "result.json.tmp").symlink_to(tmp_path / "private")
+    previous = os.umask(umask)
+    try:
+        assert el.write_record(str(folder), {"a": 1}) is None
+    finally:
+        os.umask(previous)
+    assert not (tmp_path / "private").exists()
+    assert (folder / "result.json").stat().st_mode & 0o777 == mode
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "result.json",
+        "result.json.tmp",
+    ]

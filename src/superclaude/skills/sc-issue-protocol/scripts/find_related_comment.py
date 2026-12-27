@@ -38,7 +38,13 @@ def run_gh(args: list[str]) -> tuple[int, str]:
     """The only process start: the GitHub CLI with a list of arguments, no shell."""
     try:
         done = subprocess.run(
-            ["gh", *args], capture_output=True, text=True, timeout=TIMEOUT, check=False
+            ["gh", *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=TIMEOUT,
+            check=False,
         )
     except FileNotFoundError:
         return 127, ""

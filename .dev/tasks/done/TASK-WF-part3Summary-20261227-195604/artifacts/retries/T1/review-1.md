@@ -1,0 +1,3 @@
+45234a331d229ed822e365d57a8cad05624b1fce 432144ac847742c4eb7ea8e5cae6d1305bafa64b
+T1.AC1 met: estimate_lookup.py:1640. T1.AC2 met: estimate_lookup.py:1967. T1.AC3 met: estimate_lookup.py:1919. T1.AC4 met: estimate_lookup.py:1919.
+F1.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:12 anchor=src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1967 chk=n,y,n,n family=stale-docstring fix=say the shipped source counts only in this project's checkout first=A1 origin=new: the opening description still says a project copy identical to the shipped source lets the agent run anywhere
