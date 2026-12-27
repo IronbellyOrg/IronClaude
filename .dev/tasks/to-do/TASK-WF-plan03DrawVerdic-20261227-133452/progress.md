@@ -1,0 +1,4 @@
+# implement ledger — source: ./TASK-WF-plan03DrawVerdic-20261227-133452.md — created: 2026-12-27T13:45:41Z
+PLAN: sha256=c8b42f92a8c377a94c44d2285539a6c2857d878a9dcf52f9f455f4f371b5ed4f source_sha256=55061aca77892149e13236bbb9b3c7e05c99214fdd54e05cc096a74ba955e339
+T1: start sha=9f13bddc7a06bcf8d0e34564f9497210f53c24c3
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@.dev/eval-workspaces/exp-readiness-verdict/tests/test_draw.py:25,T1.AC2@.dev/eval-workspaces/exp-readiness-verdict/draw.py:194,T1.AC3@.dev/eval-workspaces/exp-readiness-verdict/draw.py:121 extras=lint:pass,typecheck:skip,test:pass files=.dev/eval-workspaces/exp-readiness-verdict/draw.py,.dev/eval-workspaces/exp-readiness-verdict/tests/test_draw.py,.dev/eval-workspaces/exp-readiness-verdict/freeze.json,.dev/eval-workspaces/exp-readiness-verdict/draw/eligible.txt,.dev/eval-workspaces/exp-readiness-verdict/draw/raw.sha256
