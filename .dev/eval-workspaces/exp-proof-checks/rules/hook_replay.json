@@ -1,0 +1,16 @@
+{
+  "since": "2026-10-28 00:00:00 +0000",
+  "hooks": [
+    "src/superclaude/hooks/scripts/launch-level-guard.sh",
+    "src/superclaude/hooks/scripts/block-bare-python.sh",
+    "src/superclaude/hooks/scripts/require-orca-worktree-agent.sh",
+    "src/superclaude/hooks/scripts/block-detached-background.sh",
+    "src/superclaude/hooks/scripts/launch-job-identity.sh"
+  ],
+  "levels": ["worktree", "worktree (approved)", "full", "full --submit"],
+  "timeout_seconds": 10,
+  "frozen_extra": [
+    "src/superclaude/cli/evidence/secrets.py",
+    "src/superclaude/cli/review/decide/eval/runner_env.py"
+  ]
+}

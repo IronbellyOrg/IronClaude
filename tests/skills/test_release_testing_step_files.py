@@ -518,7 +518,6 @@ def test_the_old_g07_line_reads_exit_0_for_the_same_failure(tmp_path):
 
 
 def test_reuse_lines_name_existing_files_and_prefer_the_maintained_copy():
-    copies = {path.name for path in (STEP_DIR / "guides").glob("*.md")}
     targets = [
         target
         for step_file in STEP_DIR.glob("*.md")
@@ -528,7 +527,7 @@ def test_reuse_lines_name_existing_files_and_prefer_the_maintained_copy():
     ]
     assert targets
     assert [t for t in targets if not (REPO_ROOT / t).is_file()] == []
-    assert [t for t in targets if "/v5.0.0/" in t and Path(t).name in copies] == []
+    assert [t for t in targets if "/v5.0.0/" in t] == []
 
 
 @pytest.mark.parametrize(("name", "exit_code"), [("audit.log", 1), ("other.log", 0)])

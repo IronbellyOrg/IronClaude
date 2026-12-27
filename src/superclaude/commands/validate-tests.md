@@ -19,7 +19,7 @@ Validate tier classification behavior against YAML test specifications.
 
 ## Arguments
 
-- `target`: Test file or directory (required; with none, report that a target is required and stop)
+- `target`: Test file or directory (required; there is no default). With no target, say that a target is required and stop.
 
 ## Flags
 
@@ -36,16 +36,16 @@ Validate tier classification behavior against YAML test specifications.
 
 ```bash
 # Run all tests
-/sc:validate-tests path/to/tier-tests/ --all
+/sc:validate-tests <test-dir> --all
 
 # Run specific category
-/sc:validate-tests path/to/tier-tests/ --category classification
+/sc:validate-tests <test-dir> --category classification
 
 # Verbose output for debugging
-/sc:validate-tests path/to/tier-tests/compound.yaml --verbose
+/sc:validate-tests <test-dir>/test_compound_phrases.yaml --verbose
 
 # Save report
-/sc:validate-tests path/to/tier-tests/ --all --report claudedocs/validation-report.md
+/sc:validate-tests <test-dir> --all --report claudedocs/validation-report.md
 ```
 
 ## Behavior

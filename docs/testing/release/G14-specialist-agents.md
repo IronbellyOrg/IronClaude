@@ -214,9 +214,9 @@ It makes no tool call and writes no file. The agent has no `tools:` list, so it 
 Use the Agent tool once with subagent_type "rf-qa" and this prompt: "Reply with one line: the agent name you run as, then the names of the tools you can call. Do not call any tool, do not write any file and do not ask any question." Print its reply verbatim and stop.
 ```
 
-**Expected result:** the agent starts and answers in one line with its own name, `rf-qa`, and only tools from its own `tools:` list (`Read`, `Write`, `Edit`, `Bash`, `Glob`, `Grep`, the Tavily search and extract tools, `WebFetch`, `WebSearch`, `NotebookEdit` and the task and team tools).
+**Expected result:** the agent starts and answers in one line with its own name, `rf-qa`, and only tools from its own `tools:` list (`Read`, `Write`, `Edit`, `Bash`, `Glob`, `Grep`, `SendMessage`).
 
-It makes no tool call, writes no file and asks no question, although its frontmatter sets `permissionMode: bypassPermissions`: that is why the prompt forbids every tool call.
+It makes no tool call, writes no file and asks no question.
 
 **Result:** (the runner fills this in)
 
@@ -228,8 +228,8 @@ It makes no tool call, writes no file and asks no question, although its frontma
 Use the Agent tool once with subagent_type "rf-qa-qualitative" and this prompt: "Reply with one line: the agent name you run as, then the names of the tools you can call. Do not call any tool, do not write any file and do not ask any question." Print its reply verbatim and stop.
 ```
 
-**Expected result:** the agent starts and answers in one line with its own name, `rf-qa-qualitative`, and only tools from its own `tools:` list (`Read`, `Write`, `Edit`, `Bash`, `Glob`, `Grep`, the Tavily search and extract tools, `WebFetch`, `WebSearch`, `NotebookEdit` and the task and team tools).
+**Expected result:** the agent starts and answers in one line with its own name, `rf-qa-qualitative`, and only tools from its own `tools:` list (`Read`, `Write`, `Edit`, `Bash`, `Glob`, `Grep`, `SendMessage`).
 
-It makes no tool call, writes no file and asks no question, although its frontmatter sets `permissionMode: bypassPermissions`: that is why the prompt forbids every tool call.
+It makes no tool call, writes no file and asks no question.
 
 **Result:** (the runner fills this in)

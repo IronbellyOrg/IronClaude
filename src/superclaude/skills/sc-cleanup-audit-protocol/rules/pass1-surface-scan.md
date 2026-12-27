@@ -91,7 +91,4 @@ Before classifying any file as DELETE, verify it is not dynamically loaded. See 
 
 ## Incremental Save Protocol
 
-1. Create output file with header template before auditing any files
-2. Work in batches of 5-10 files
-3. After each mini-batch, immediately save/update the output file
-4. Never accumulate more than 10 unwritten results
+You cannot write files. Audit in mini-batches of 5-10 files and return your complete report, header first, as your final message; the orchestrator saves it. Name any assigned file you did not audit.

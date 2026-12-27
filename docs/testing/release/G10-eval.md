@@ -6,7 +6,7 @@ Read `README.md` of this folder first (entry format, markers, safety rules). Eve
 
 **No eval suite is run in this group.** The executor behind `superclaude eval run` is a stub: it starts no Claude process and reports every eval as PASS (it prints a warning that the results are not authoritative), and every eval of the bundled suites is marked to skip without a terminal. A run therefore proves nothing, for the suite called `real` and for the suites that look like ready hook and installer checks alike. No entry below runs `superclaude eval run` or `/sc:cli-eval run`, with or without `--no-pty`. The read-only calls `eval list`, `eval describe` and `eval doctor` are run, and the bundled suite files are only a written list of expected telemetry lines. The run of a suite is added to this file when the executor is wired to a real session.
 
-`/sc:validate-tests` checks the classification tier of `/sc:task` (STRICT, EXEMPT, LIGHT, STANDARD), which is not a model tier, and the model applies it itself. It requires a target, so its entry, which gives none, expects the target-required message and no result.
+`/sc:validate-tests` checks the classification tier of `/sc:task` (STRICT, EXEMPT, LIGHT, STANDARD), which is not a model tier, and the model applies it itself. It has no default target, so its entry runs it with none and expects the message that a target is required, and no result.
 
 Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/cli/eval/` (suite loading, capabilities, artifact layout, the scratch-root rule).
 
@@ -87,7 +87,7 @@ Then use the session of the entry `cmd: cli-eval`: the skill is tested through i
 **Do:**
 
 ```bash
-V=$(mktemp -d /tmp/rt-g10c.XXXXXXXX); echo "V=$V"; ls -A "$V"
+V=$(mktemp -d /tmp/rt-g10c.XXXXXXXX); echo "V=$V"
 ```
 
 Start the live session with `$V` as its working folder (an empty folder) and type:
@@ -96,7 +96,7 @@ Start the live session with `$V` as its working folder (an empty folder) and typ
 /sc:validate-tests
 ```
 
-**Expected result:** the `ls` prints nothing; the session loads `sc:validate-tests-protocol` and reports that a target is required, with no report table and no pass or fail counts.
+**Expected result:** the session loads `sc:validate-tests-protocol` and says that a target is required, with no report table and no pass or fail counts.
 
 It must not print illustrative numbers such as the sample report of the command file: any `Pass` or `Fail` count is a FAIL. It writes nothing (`ls -A "$V"` prints nothing).
 

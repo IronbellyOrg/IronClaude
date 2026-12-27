@@ -21,10 +21,12 @@ Self-validation skill that enables Claude to test its own tier classification an
 
 ### Explicit Invocation
 
+The target is required; there is no default. With no target, say that a target is required and stop.
+
 ```bash
-/sc:validate-tests path/to/tier-tests/
-/sc:validate-tests path/to/tier-tests/classification.yaml
-/sc:validate-tests path/to/tier-tests/ --all
+/sc:validate-tests <test-dir>
+/sc:validate-tests <test-dir>/test_tier_classification.yaml
+/sc:validate-tests <test-dir> --all
 ```
 
 ### Auto-Suggest
@@ -309,7 +311,7 @@ rules:
   /sc:validate-tests Report
 ═══════════════════════════════════════════════════════════
 
-Test Suite: path/to/tier-tests/
+Test Suite: <test-dir>
 Timestamp:  2025-01-23 14:30:00
 
 RESULTS
@@ -385,7 +387,7 @@ Recommendation:
 ### Run All Tests
 
 ```bash
-/sc:validate-tests path/to/tier-tests/ --all
+/sc:validate-tests <test-dir> --all
 
 # Output: Summary of all 300 tests
 ```
@@ -393,7 +395,7 @@ Recommendation:
 ### Run Specific Category
 
 ```bash
-/sc:validate-tests path/to/tier-tests/ --category classification
+/sc:validate-tests <test-dir> --category classification
 
 # Output: 100 tier classification tests
 ```
@@ -401,7 +403,7 @@ Recommendation:
 ### Verbose Single File
 
 ```bash
-/sc:validate-tests path/to/tier-tests/compound.yaml --verbose
+/sc:validate-tests <test-dir>/test_compound_phrases.yaml --verbose
 
 # Output: Detailed trace for each of 30 compound phrase tests
 ```
@@ -409,7 +411,7 @@ Recommendation:
 ### Save Report
 
 ```bash
-/sc:validate-tests path/to/tier-tests/ --all --report claudedocs/validation-report.md
+/sc:validate-tests <test-dir> --all --report claudedocs/validation-report.md
 
 # Output: Full report saved to file
 ```
@@ -417,7 +419,7 @@ Recommendation:
 ### Stop on First Failure
 
 ```bash
-/sc:validate-tests path/to/tier-tests/ --all --stop-on-fail
+/sc:validate-tests <test-dir> --all --stop-on-fail
 
 # Output: Stops and shows detail at first failure
 ```

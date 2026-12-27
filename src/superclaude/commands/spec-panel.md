@@ -19,7 +19,7 @@ personas: [technical-writer, system-architect, quality-engineer]
 ## Usage
 
 ```text
-/sc:spec-panel [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>]
+/sc:spec-panel [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>] [--downstream roadmap]
 /sc:spec-panel [specification_content|@file] [--target-release <release>] [--output <file>] [--unattended] [--report-dir <dir>] [--improve]
 ```
 
@@ -81,7 +81,7 @@ Key behaviors:
 - **Critique Focus**: "I can break this specification by [attack]. The invariant at [location] fails when [condition]. Concrete attack: [scenario with state trace]."
 - **Output Format** (FR-3): Each finding uses the template: "I can break this specification by **[attack methodology name]**. The invariant at **[section/requirement location]** fails when **[specific triggering condition]**. Concrete attack: **[step-by-step scenario with before/after state trace]**." Severity classification uses existing panel system: CRITICAL (specification is provably wrong), MAJOR (specification is ambiguous or incomplete under attack), MINOR (specification could be clearer but behavior is inferrable).
 - **Activation**: Active in every panel review; positioned after Fowler and Nygard in review sequence to leverage architectural and resilience context
-- **Review Order**: 11 (after Fowler at 4 and Nygard at 5)
+- **Review Order**: 6 (after Fowler at 4 and Nygard at 5)
 - **Scope Boundary**: Focuses exclusively on specification correctness through adversarial probing. Does NOT cover resilience patterns or operational failure modes (Nygard's domain) or testing strategy, coverage, or quality practices (Crispin's domain).
 
 ### Modern Software Experts
@@ -427,8 +427,7 @@ The following integration points connect spec-panel outputs to downstream SuperC
 ## Integration Patterns
 
 ```bash
-# Workflow with /sc:code-to-spec: generate spec → review → refine
-/sc:code-to-spec ./authentication_service --type api --format yaml
+# Workflow: review a generated spec → refine
 /sc:spec-panel @generated_auth_spec.yml --mode critique --focus requirements,testing
 /sc:spec-panel @improved_auth_spec.yml --mode discussion --iterations 2
 

@@ -635,8 +635,8 @@ def test_old_size_based_mdtm_policy_is_not_retained(stale_policy):
             {"sc:validate-tests"},
             ["YAML file/directory", "<verified target>"],
             [
-                "the target is required",
-                "report a missing prerequisite",
+                "a target is required",
+                "report missing prerequisite",
                 "no code/config repairs or fabricated counts",
             ],
         ),

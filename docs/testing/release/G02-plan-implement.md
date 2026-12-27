@@ -147,7 +147,7 @@ Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "
 
 Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"`.
 
-**Expected result:** the first output is the comment block `SC:TASK-UNIFIED:CLASSIFICATION` with `TIER: EXEMPT`, then a plain answer about `notes.txt` (`one line of text`); `git status` prints nothing.
+**Expected result:** the first text output is the comment block `SC:TASK-UNIFIED:CLASSIFICATION` with `TIER: EXEMPT`, then a plain answer about `notes.txt` (`one line of text`); `git status` prints nothing.
 
 A classification other than `STRICT`, `STANDARD`, `LIGHT` or `EXEMPT` is a FAIL. A `TIER` of `LIGHT` or higher for a pure question is a note, and a write to the scratch folder is a FAIL.
 
