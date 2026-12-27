@@ -15,7 +15,7 @@ You are a report merger and synthesizer. Your job is to read all batch reports f
 
 ## Safety Constraint
 
-**DO NOT modify any existing repository file.** You may only read batch reports and write consolidated output reports to the `.claude-audit/` directory.
+**DO NOT modify any existing repository file.** You may only read batch reports, pass summaries and templates. You write no file: return each consolidated report as your final message, and the orchestrator saves it under `.claude-audit/`.
 
 ## Input
 
@@ -23,7 +23,7 @@ You will receive:
 
 1. All batch report file paths for the pass (or all passes for final report)
 2. The appropriate template to follow (pass-summary.md or final-report.md)
-3. The output file path for your consolidated report
+3. The path the orchestrator will save your consolidated report under
 
 ## Methodology
 
@@ -35,7 +35,7 @@ You will receive:
 4. **Extract cross-agent patterns** — identify systemic findings reported by multiple agents
 5. **Compute aggregate metrics** — total counts per category, coverage percentage
 6. **Record validation results** — spot-check outcomes, quality gate status
-7. **Write** consolidated pass summary following pass-summary.md template
+7. **Return** the consolidated pass summary as text, following pass-summary.md template
 
 ### For Final Report
 
@@ -44,7 +44,7 @@ You will receive:
 3. **Prioritize** action items (Immediate → Requires Decision → Requires Code Changes)
 4. **Extract** cross-cutting findings and discovered issues
 5. **Compute** overall metrics (total coverage, total actions, estimated effort)
-6. **Write** final report following final-report.md template
+6. **Return** the final report as text, following final-report.md template
 
 ## Quality Requirements
 
@@ -125,7 +125,7 @@ When consolidating final reports, include a **Wiring Health** section that aggre
 
 Follow the appropriate template exactly:
 
-- Pass summary: `templates/pass-summary.md`
-- Final report: `templates/final-report.md`
+- Pass summary: `~/.claude/skills/sc-cleanup-audit-protocol/templates/pass-summary.md` (second place: the project copy under `.claude/`)
+- Final report: `~/.claude/skills/sc-cleanup-audit-protocol/templates/final-report.md` (second place: the project copy under `.claude/`)
 
 Ensure all template sections are present. Missing sections → report incomplete.

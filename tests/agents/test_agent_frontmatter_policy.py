@@ -243,11 +243,21 @@ def test_yaml_list_tools_are_read() -> None:
 # The frontmatter is outside the hash, so the `model:` lines of issue 916 do not matter.
 
 _BODY_SHA256 = {
-    "audit-analyzer": "e66772f34d3e60d907b3c20e6a302c0ba40c6a8a541105c1db350e41b19ddd23",
-    "audit-comparator": "64d5757eae93aea50641ccd7c7961529e717ead6463f25649938b4dbaff19bc8",
-    "audit-consolidator": "a6ea78d5b5ede90a642cfcd8ea6c7871f3677ae1cda13e7253f8c750b3c310c2",
-    "audit-scanner": "a5cc7a0ae15128d78b4b56082b6a04c4dbdef4eea68f6c3445e1891ee319d0b9",
-    "audit-validator": "5b0f1a7d6fac8c54dceae5cc74dda770fff6551e360d30fcf6f0d7b0d35ea07c",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "audit-analyzer": "4f8209101fe52351da6e3e4db1b9f0b5e32d45465379932d9d4a8647c8991cc5",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "audit-comparator": "84013e7d8d01932de75a46173be5adf0a7b90fe65e0f650439586d0ded917dfd",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "audit-consolidator": "99ee4422b4b36d1aa5ec694e71a8af170df295b6f03601244c79d91d951583ea",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "audit-scanner": "d18572fb7a97a62e1ebf7038dc52c6120c7d580db548b86e198a520ee1bacbee",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "audit-validator": "30fd82c4a33d89a9111a8e0ee9f206f85c30ec2d03172c08d77e8e589b756960",
     # Issue 1793: the agent is now the blind second reviewer of /sc:auggie-review, with no
     # shell and no write tool. Owner's yes to the new text and to refreshing this pin:
     # "1793 - yes.", chat, 2026-12-25, relayed by the coordinator. Refreshed once more for
@@ -269,7 +279,9 @@ _BODY_SHA256 = {
     # the Write tool and the proposed new rules, limited to three places in its run
     # folder?" The owner's answer, typed in chat on 2026-12-25 at 02:12 UTC, relayed by the
     # coordinator: "yes".
-    "decide-collector": "ca490a7cf69b93ca5d2a11a5b0d7e0ffa6fee6948aa24adde24a19283f4a8451",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "decide-collector": "1641c378af0603428eda05795c186c7dfc87ec2be69ac0b093f1fcf28a6fbdd6",
     "decide-grader": "47de37a16aaf2eb8320e78a47b327e4e05328e21b1f53b10553577db6ce7eacd",
     "decide-reader": "0c8f5709d37b437c82d4e4bda21766c3a048b703a93185650687026fd70cef61",
     "decide-seat-claude-sonnet-5-6": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
@@ -283,9 +295,13 @@ _BODY_SHA256 = {
     "decide-seat-muse-wonder-full-1-0": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
     "decide-seat-qwen4-max": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
     "deep-research-agent": "398da94ac36a1018c1ac61f34aff417e737bf2f318c61177f8b5607e74df1d58",
-    "deep-research": "7f0fb49af990a9aee5132e5ee737a756dccb7191c607e6eb43881bbfd4105e82",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "deep-research": "3ff8c503737245a6b3e0042d76519d3353b64e490bafdf01d22fd0a9d3c6b7ee",
     "devops-architect": "9aa0ae1329611824a71473b34191f5a8f6394082a5c403d9dfa5c733a1c216f2",
-    "eval-docs-loader": "3899059ce135ecdf86ae67181d730861e72761529fcb5528ac3e9fe4ce63bef4",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "eval-docs-loader": "2d7964ef8d4d6f9d861d461cf457d192c28fbbe0740192fb0b4ea8a7dc584817",
     "eval-run-reporter": "e96646d2fe03e0331177aaad5c157f4c36cfb720c707180ceab97127faed0a45",
     "eval-suite-author": "e2d33832f8d257bb6a869c3c687c0ca83177cfe8c8286035c6c9a547250f6ff5",
     "evidence-validator": "474b3471081c4d5170b990b4ca9bb380239e4abeb3528cde8b531b2eb49bc69b",
@@ -319,7 +335,9 @@ _BODY_SHA256 = {
     # session-<timestamp>.md): owner 2026-12-23 02:10 UTC, relayed by the coordinator in
     # chat, "2) yes", to the question whether he approves that one-line change with the
     # refreshed body hash.
-    "pm-agent": "e27f0edbd954d617b3741866f6724b703d473ad5bca76e8d625e3d85dfb2ac7b",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "pm-agent": "86e5a553994c4ac54f07cc91d8078a4c6af4fb8e81f8a487993303f77dd7d813",
     "python-expert": "a1569f6415eb03d608f8ead3405dbc07d7b7fa56506120e21598ffebea4c2114",
     "quality-engineer": "1a8fc15ad749d87f5dfff01dbd687a8654f61c334ece0e9ca62cc528cee030c7",
     "refactoring-expert": "7c25ff7fe24759da847ae3a210a7b6f5981e57cbff0fdf9d4673d1e9eeff86ab",
@@ -338,13 +356,21 @@ _BODY_SHA256 = {
     # relayed by the coordinator with decision D3-a (run 20261227T082756Z-1788-1969-1674).
     "repo-index": "e3e00b9bdd029140d16440a042dadf06925885ce2cab8734b75ea27c7f93d503",
     "requirements-analyst": "ff8ce4da3a648a5d23650f250a0c7f0866b36f0cfc8d7b81cd6b30a376ae0627",
-    "reuse-auditor": "7b6e91be4a00082b086249170caced7511c7eb0508aa916aa893946838ded07e",
-    "rf-qa-qualitative": "6ca0a52b515fa78a81cb5c03fa256a4b9e62751efe7bd5fac01defded3cd4089",
-    "rf-qa": "7a8e559912061a3f0fe0afaa0832725a566564a283a8fc959e7a095ddfc2e532",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "reuse-auditor": "c33447acf0ee336260e58783c1d1ffe82e5fa6d1e52562f2d5ff30b821223862",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "rf-qa-qualitative": "15e7e36b50fc9aa2adb1173362db0f92d24cfc113bce9fa272a9f988ff93aa77",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "rf-qa": "9a74e46d21ce2fe8682d8650ea3a26f1eeefae3f21cc8f9fa959f804d5b333ef",
     "root-cause-analyst": "102d1e2d5893572fa9c776f248864fd783900fcc0809690416454f9b74841aa5",
     "security-engineer": "65ed915eb893bff8e2ef553e3151d239a561afac762958aeb2a05cf290e6f35a",
     "self-review": "d6c683372c918b6699703ee27001087b2d675c144a6fc6d5de1c0a771cfccc5f",
-    "socratic-mentor": "f89e0f24170e0d586c9c0ac2a8f35f33a03c17341a3fd93f22f7a0a30b65aab4",
+    # issue 1783: decided by /sc:decide under the owner's chat words of 2026-12-27,
+    # "for my approvals coming up, run /sc:decide and decide for yourself".
+    "socratic-mentor": "ed8f5a0d18ccd9b1c7a77d3d576b316e4460fb60a2a45aeed623d906d2f47851",
     "system-architect": "3d6c894f89c93466eb7f23b019048ba61ad01ad9e0501a6f8d21e602f8d8864c",
     "technical-writer": "06eb72075b6fc30378a1199abeed4ec2d6ff532ce31c38f41d6573760e611ed9",
     "troubleshoot-analyst": "b1c6249ec7b7f9ab2eace44783c84fae769fcbec8f80108f6168c35560505e2f",

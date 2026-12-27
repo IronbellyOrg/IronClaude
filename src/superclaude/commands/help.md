@@ -1,6 +1,6 @@
 ---
 name: help
-description: "List the SuperClaude commands and skills installed here, show the six process levels, and point to the routing guide"
+description: "List the SuperClaude commands and skills installed here, show the three process levels, and point to the routing guide"
 category: utility
 complexity: low
 allowed-tools: Read, Glob, Grep, Bash(find:*), Bash(ls:*), Bash(grep:*), Bash(echo:*), Bash(test:*), Bash(basename:*), Bash(dirname:*), Bash(sed:*), Bash(while:*), Bash(read:*), Bash([:*), Bash(case:*), Bash(continue:*), Bash(git rev-parse:*)
@@ -62,7 +62,7 @@ Output rules:
 - If the Commands, Skills, and Project-local groups are all empty (and Plugin is empty or skipped), print only this message instead of the per-group lines:
   `No SuperClaude commands or skills found. If you installed SuperClaude with pipx or pip, run superclaude install. If you installed it as a Claude Code plugin, its commands are in the Claude Code slash-command menu.`
 
-### 2. Show the six process levels
+### 2. Show the three process levels
 
 Find the routing guide. Try these in order and use the first that exists. Inside an IronClaude checkout (`src/superclaude/commands/` exists under `git rev-parse --show-toplevel`), try location 3 first, then the others in order, because the installed copy may be older:
 
@@ -70,7 +70,7 @@ Find the routing guide. Try these in order and use the first that exists. Inside
 2. `${CLAUDE_PLUGIN_ROOT}/skills/sc-recommend/refs/HOW-WE-WORK.md` (plugin installs; skip if the variable is unexpanded or empty)
 3. `src/superclaude/core/HOW-WE-WORK.md` under the repository root (`git rev-parse --show-toplevel`; inside an IronClaude checkout)
 
-Print, verbatim, the text between the markers `<!-- level-table:v1 -->` and `<!-- /level-table -->`: the six-level table and the hard limit. Do not retype or shorten it.
+Print, verbatim, the text between the markers `<!-- level-table:v1 -->` and `<!-- /level-table -->`: the three-level table and the hard limit. Do not retype or shorten it.
 
 If the guide is found but either marker is missing, print exactly this line, with `<path>` replaced by the guide's path, and skip the table:
 
@@ -100,7 +100,7 @@ Print these three lines:
 /sc:help
 ```
 
-Prints the installed commands and skills with their descriptions, then the six-level table and the hard limit, then the built-ins and the pointers.
+Prints the installed commands and skills with their descriptions, then the three-level table and the hard limit, then the built-ins and the pointers.
 
 ### In a project with its own commands
 

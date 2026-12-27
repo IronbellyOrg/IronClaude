@@ -174,3 +174,10 @@ def test_closeout_plugin_mirror_is_a_byte_copy_of_src():
     assert (ROOT / "plugins/superclaude/commands/closeout.md").read_bytes() == (
         COMMAND.read_bytes()
     )
+
+
+def test_no_nonexistent_issue_plan_flag():
+    for tree in ("src/superclaude", "plugins/superclaude"):
+        for name in ("commands/closeout.md", "skills/sc-closeout-protocol/refs/settle.md"):
+            text = (Path(__file__).resolve().parents[2] / tree / name).read_text(encoding="utf-8")
+            assert "sc:issue --plan" not in text, f"{tree}/{name}"
