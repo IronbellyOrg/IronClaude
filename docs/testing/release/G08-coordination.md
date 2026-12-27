@@ -93,6 +93,18 @@ find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
 
 **Result:** (the runner fills this in)
 
+#### cli: coordinator
+
+**Do:**
+
+```bash
+superclaude coordinator plan-check --help; echo "help exit=$?"
+```
+
+**Expected result:** the help text names `--plan`, `--review` and `--plan-sha256`, says that all sessions run under one user account, and the last line is `help exit=0`.
+
+**Result:** (the runner fills this in)
+
 #### cli: coordinator-standing
 
 **Do:**

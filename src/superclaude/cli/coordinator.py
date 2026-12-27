@@ -1,0 +1,160 @@
+"""`superclaude coordinator`: checks the coordinator runs itself.
+
+`plan-check` answers one question: may the build of a plan start under
+standing order O1. It passes only the result of a plan review that was run in
+the caller's own checkout, for the plan text as it stands. A result file that
+lies in the plan's worktree, or anywhere outside the caller's checkout, never
+passes, because the worker can write such a file.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import click
+import yaml
+
+_HEX64 = re.compile(r"[0-9a-fA-F]{64}")
+_PERSON_FLAGS = (
+    "needs_human_decision",
+    "user_decision_required",
+    "cannot_validate_without_user_input",
+    "input_drift_detected",
+    "blocked_by_low_confidence",
+)
+
+
+def _top(folder: Path) -> Path | None:
+    """The git top level of `folder`, symbolic links resolved, or None."""
+    done = subprocess.run(
+        ["git", "-C", str(folder), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        check=False,
+    )
+    if done.returncode or not done.stdout.strip():
+        return None
+    # Bytes, not text: a path need not be valid UTF-8 or free of end spaces.
+    return Path(os.fsdecode(done.stdout.removesuffix(b"\n"))).resolve()
+
+
+def _beside(value: object, folder: Path) -> bool:
+    """True when `value` is a path whose resolved parent is `folder`."""
+    if not isinstance(value, str) or not value:
+        return False
+    return (folder / value).resolve().parent == folder
+
+
+def _is_count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _word(plan: str, review: str, plan_sha256: str | None) -> str:
+    # The word of the step in progress: any error, foreseen or not, prints it.
+    on_error = "plan-unreadable"
+    try:
+        plan_file = Path(plan).resolve()
+        plan_bytes = plan_file.read_bytes()
+        plan_tree = _top(plan_file.parent)
+        if plan_tree is None:
+            return "plan-unreadable"
+        if plan_sha256 is None or not _HEX64.fullmatch(plan_sha256):
+            return "plan-hash-invalid"
+        recorded = plan_sha256.lower()
+
+        on_error = "review-not-own-run"
+        own_tree = _top(Path.cwd())
+        if own_tree is None or own_tree == plan_tree:
+            return "review-not-own-run"
+
+        on_error = "review-unreadable"
+        # Components, never a string prefix: /a/tree-2 is not inside /a/tree.
+        result = Path(review).resolve()
+        if result.is_relative_to(plan_tree):
+            return "review-in-plan-worktree"
+        if not result.exists():
+            return "review-missing"
+        if not result.is_relative_to(own_tree):
+            return "review-not-own-run"
+        data = yaml.safe_load(result.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return "review-unreadable"
+
+        on_error = "review-not-own-run"
+        # A result copied from another run's folder still names that run's files.
+        folder = result.parent
+        if not _beside(data.get("report_path"), folder):
+            return "review-not-own-run"
+        audit = data.get("audit_log_path")
+        if audit is not None and not _beside(audit, folder):
+            return "review-not-own-run"
+
+        on_error = "review-broken"
+        counts = data.get("finding_counts")
+        blocking = counts.get("blocking") if isinstance(counts, dict) else None
+        status = data.get("status")
+        if (
+            data.get("mode") != "pre"
+            or status not in ("success", "partial")
+            or data.get("evidence_validator_ran") is not True
+            or not _is_count(blocking)
+        ):
+            return "review-broken"
+        if blocking >= 1:
+            return "review-not-pass"
+
+        if hashlib.sha256(plan_bytes).hexdigest() != recorded:
+            return "plan-changed"
+        hashes = data.get("input_sha256")
+        tasklist = hashes.get("tasklist") if isinstance(hashes, dict) else None
+        if (
+            isinstance(tasklist, str)
+            and _HEX64.fullmatch(tasklist)
+            and tasklist.lower() != recorded
+        ):
+            return "plan-changed"
+
+        # Unknown is not no: only the boolean false clears a flag.
+        if any(data.get(flag) is not False for flag in _PERSON_FLAGS):
+            return "review-needs-person"
+        dropped = data.get("citations_dropped")
+        if status == "partial" and not (_is_count(dropped) and dropped == 0):
+            return "review-needs-person"
+        return "pass"
+    except Exception:  # never a traceback, never a pass
+        return on_error
+
+
+@click.group("coordinator")
+def coordinator_group() -> None:
+    """Checks the coordinator runs itself."""
+
+
+@coordinator_group.command("plan-check")
+@click.option("--plan", required=True, help="The plan file whose build would start.")
+@click.option(
+    "--review",
+    required=True,
+    help="The return-contract.yaml of the plan review you ran yourself.",
+)
+@click.option(
+    "--plan-sha256",
+    default=None,
+    help="The plan's sha256 as you recorded it before that review run.",
+)
+def plan_check(plan: str, review: str, plan_sha256: str | None) -> None:
+    """May the build of this plan start under standing order O1?
+
+    Run it from your own checkout, right after your own plan review. It prints
+    one word and exits 0 only for `pass`; every other word exits 1.
+
+    Limit: all sessions run under one user account, so the command makes a
+    forged pass harder, not impossible.
+    """
+    word = _word(plan, review, plan_sha256)
+    click.echo(word)
+    sys.exit(0 if word == "pass" else 1)
