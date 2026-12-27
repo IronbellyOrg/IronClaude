@@ -142,7 +142,7 @@ If no: the report at <report_path> is the final deliverable.
 
 ## Headless auto-accept under `--print` (FR-9)
 
-**One route.** `superclaude reflect run --fix` (`src/superclaude/cli/reflect/runner.py`) passes `--depth <d> --remediate`. At every depth reflect authors a plan and emits `remediation_plan_path`; the wrapper's auto-fix loop runs `/sc:implement <remediation_plan_path>` on the final placed package (the one Phase A step 4 resolved after any `superseded_by` hop) and fails closed on a non-zero apply rc. `/sc:implement` refuses an archived plan and a plan with `review_verdict: FAIL`; that refusal is a non-zero apply, which the wrapper already handles fail-closed (no re-audit, terminal HALT), so no wrapper code change is needed.
+**One route.** On the current review route (every CLI run) the check does not yet fail on reviewer findings, so `--fix` has nothing to apply and has no effect. What follows is the route the loop takes once it can halt. `superclaude reflect run --fix` (`src/superclaude/cli/reflect/runner.py`) passes `--depth <d> --remediate`. At every depth reflect authors a plan and emits `remediation_plan_path`; the wrapper's auto-fix loop runs `/sc:implement <remediation_plan_path>` on the final placed package (the one Phase A step 4 resolved after any `superseded_by` hop) and fails closed on a non-zero apply rc. `/sc:implement` refuses an archived plan and a plan with `review_verdict: FAIL`; that refusal is a non-zero apply, which the wrapper already handles fail-closed (no re-audit, terminal HALT), so no wrapper code change is needed.
 
 The opt-in prompt above is for **interactive** runs. When reflect runs **non-interactively**
 (the reflect-wrapper launches it as `claude --print`, with **no TTY** — `--print` mode is the

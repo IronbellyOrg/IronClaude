@@ -15,10 +15,7 @@ from pathlib import Path
 import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
-SPEC_PANELS = (
-    "src/superclaude/commands/spec-panel.md",
-    "plugins/superclaude/commands/spec-panel.md",
-)
+SPEC_PANELS = ("src/superclaude/commands/spec-panel.md",)
 spec_panel = pytest.mark.parametrize("rel", SPEC_PANELS)
 
 

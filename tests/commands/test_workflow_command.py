@@ -5,7 +5,6 @@ in the refs; these are STATIC protocol guards. Executable archive behavior is in
 tests/skills/test_workflow_archive.py.
 """
 
-import filecmp
 import re
 from pathlib import Path
 
@@ -88,19 +87,6 @@ def test_workflow_template_is_bundled_and_installed(tmp_path):
     installed = tmp_path / "skills" / "sc-workflow-protocol"
     assert (installed / "refs" / _TPL00.name).read_bytes() == _TPL00.read_bytes()
     assert f"refs/{_TPL00.name}" in (installed / "SKILL.md").read_text(encoding="utf-8")
-
-
-def test_plugin_mirror_matches_src():
-    plugin = _REPO / "plugins" / "superclaude" / "skills" / "sc-workflow-protocol"
-    src_rels = {str(p.relative_to(_SKILL)) for p in _SKILL.rglob("*.md")}
-    plugin_rels = {str(p.relative_to(plugin)) for p in plugin.rglob("*.md")}
-    assert src_rels == plugin_rels, src_rels ^ plugin_rels
-    _, mismatch, errors = filecmp.cmpfiles(
-        _SKILL, plugin, sorted(src_rels), shallow=False
-    )
-    assert not mismatch and not errors, mismatch + errors
-    plugin_cmd = _REPO / "plugins" / "superclaude" / "commands" / "workflow.md"
-    assert filecmp.cmp(_CMD, plugin_cmd, shallow=False)
 
 
 # --- managed package policy (design R1-R2) ---------------------------------------
@@ -199,25 +185,6 @@ def test_template_00_authoring_contract():
     assert not re.search(r"^## Task \d+:.*\b(verify|verification)\b", body, re.M | re.I)
     for key in ("version:", "priority:", "created_date:"):
         assert re.search(rf"^{key}", text, re.M), key
-
-
-def test_plugin_ships_managed_implement_protocol_and_helper():
-    root = _CMD.parents[3]
-    canonical = root / "src/superclaude/skills/sc-implement-protocol"
-    plugin = root / "plugins/superclaude/skills/sc-implement-protocol"
-    expected = {
-        path.relative_to(canonical)
-        for path in canonical.rglob("*")
-        if path.suffix in (".md", ".py")
-    }
-    actual = {
-        path.relative_to(plugin)
-        for path in plugin.rglob("*")
-        if path.suffix in (".md", ".py")
-    }
-    assert expected == actual
-    for path in expected:
-        assert (plugin / path).read_bytes() == (canonical / path).read_bytes()
 
 
 def test_digit_prefix_precedes_final_subject_truncation():

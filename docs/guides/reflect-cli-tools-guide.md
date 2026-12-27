@@ -120,6 +120,7 @@ The exact option set and defaults below are read from
 
 - `--fix` / `--no-fix` — run the bounded audit→apply→re-verify auto-fix loop.
   **Default: `--no-fix`** (audit-only). O1/O2 gate callers pass `--fix`.
+  On the current review route (every CLI run) the check does not yet fail on reviewer findings, so `--fix` has nothing to apply and has no effect.
 - `--max-fix-iterations N` — max apply→verify cycles before terminal HALT.
   **Default: `2`.**
 - `--base <ref>` — explicit audit base ref (a single ref vs the working tree).
@@ -159,17 +160,20 @@ The exact option set and defaults below are read from
   `t2_fallback` contract block only explains *why* it could not help. See the
   subsection below.
 - `--tmux` — run inside a detached tmux window so you can watch the run live.
+  A preview (`--dry-run` or `--print-command`) never opens a window.
 - `--resume` — skip the launch when the prior `reflect_post` is a `pass` on the
-  current HEAD (clean-HEAD short-circuit).
+  current HEAD and nothing changed since: the task file text is the same (its
+  `reflect_post` block aside) and there is no other uncommitted or untracked
+  change, apart from untracked files in the output folder.
 - `--dry-run` — derive + preflight + print the plan of the route that would run
   (same text as `--print-command`), but do **not** launch the subprocess or edit
-  the task file.
+  the task file. A preview that finds a startup blocker exits 2.
 - `--print-command` — print the plan of the route that would run and exit without
   launching. For `--depth standard|deep` (every CLI run) that is the Tier-2
   reviewer brief plus the conditional scorer: its `claude` argv and its
   `/sc:adversarial` stdin, with symbolic reviewer paths. The Tier-1
-  `/sc:reflect --mode post` prompt is printed only on the legacy route, which
-  tests reach by replacing the process class.
+  `/sc:reflect --mode post` prompt is printed only on the single-process route,
+  which no CLI run takes.
 - `--output <dir>` — pinned output directory.
   **Default: `<task-dir>/reflect/post/<short-sha>/`** (the short SHA is `HEAD[:12]`,
   the 12-char prefix of the resolved HEAD). It must **not** resolve under

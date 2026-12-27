@@ -568,7 +568,7 @@ A bad version, an unknown flag or a repeated flag prints the usage only, with no
 
 ### `/sc:coordinator` - Project Coordinator Session (Skeleton)
 
-**Status:** Operator only, and a skeleton. It is new in 6.4.0, so a machine installed from the `v6.1.0` tag does not have it. Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built; the other steps are placeholders. The command file says: "The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users, and it is not part of the plugin copy.
+**Status:** Operator only, and a skeleton. It is new in 6.4.0, so a machine installed from the `v6.1.0` tag does not have it. Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built; the other steps are placeholders. The command file says: "The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users.
 
 **When to use:** You run the long-lived coordinator session of one project: the session that plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report. A person types it, or a script starts it on the person's recorded authorization. It is never a worker, and an assignment, a wake file or a message from another session does not start it.
 
@@ -1734,7 +1734,7 @@ That is 17 options besides `--help`, all listed by `superclaude reflect run --he
 
 | Flag | Default | Purpose |
 |------|---------|---------|
-| `--fix` / `--no-fix` | `--no-fix` | Run the bounded audit → apply → re-verify auto-fix loop. By default the wrapper reads the skill's `remediation_plan_path` and applies `/sc:implement <remediation_plan_path>`, at every `--depth`. |
+| `--fix` / `--no-fix` | `--no-fix` | Run the bounded audit → apply → re-verify auto-fix loop. By default the wrapper reads the skill's `remediation_plan_path` and applies `/sc:implement <remediation_plan_path>`, at every `--depth`. On the current review route (every CLI run) the check does not yet fail on reviewer findings, so `--fix` has nothing to apply and has no effect. |
 | `--max-fix-iterations N` | `2` | Max apply → verify cycles before a terminal HALT. |
 | `--base <ref>` | (none) | Explicit audit base ref (single ref vs. working tree). Highest precedence — overrides frontmatter `start_commit` + merge-base. |
 | `--promote` / `--no-promote` | `--promote` | Allow reflect's gated Wave-7 promotion. The default is now **on**; pass `--no-promote` to suppress it. |

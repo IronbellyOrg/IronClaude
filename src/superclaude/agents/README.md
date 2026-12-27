@@ -9,8 +9,7 @@ This directory contains agent definition files for specialized AI agents.
 When updating an agent:
 
 1. Edit the file in `src/superclaude/agents/`
-2. Copy the change to `plugins/superclaude/agents/` when a copy of that agent exists there
-3. Run `make sync-dev`
+2. Run `make sync-dev`
 
 ## Paths inside agent files
 

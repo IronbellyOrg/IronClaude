@@ -33,8 +33,8 @@ styles, core files, agents and templates). The full lists of changes are in the
 
 From 4.x you also get the 5.0.0 changes: codegraph replaces
 codebase-memory-mcp and Serena, session memory moves to plain files, and the
-upgrade installs codegraph and removes the old MCP registrations IronClaude
-wrote (see the [5.0.0 release notes](../releases/v5.0.0.md)). The 4.x steps
+upgrade installs codegraph and removes old MCP registrations of known
+shapes (see the [5.0.0 release notes](../releases/v5.0.0.md)). The 4.x steps
 below were tested for 5.0.0 and were not re-run since; the upgrades from 5.0.0,
 from 6.1.0 and from 6.4.0 to the `v6.4.1` tag were run for this page (see
 [the end-to-end record](../testing/v6.0.0/post-release-report.md) for 6.0.0,
@@ -140,8 +140,13 @@ and installed 27 packages (`docs/testing/v6.4.1/c-e2e-transcript.txt`, scenario 
 2. Installs codegraph 1.6.2: downloads the release for your platform, checks its
    SHA-256, extracts it under `~/.codegraph/`, links `~/.local/bin/codegraph`
    and registers it as a user-scope MCP server.
-3. Retires old MCP registrations at user scope. It removes the
-   `codebase-memory-mcp` and `serena` entries IronClaude can prove it wrote.
+3. Retires old MCP registrations at user scope. It removes a
+   `codebase-memory-mcp` entry by its shape, also when you added it by hand: an
+   absolute path to a file of that name, stdio (or no type), no arguments and no
+   `env` or `headers`. It keeps that entry while the path is
+   `~/.local/bin/codebase-memory-mcp`, the binary exists and codegraph is not
+   ready, or when the path ends in `/.local/bin/codebase-memory-mcp` under a
+   different home folder. It removes the `serena` entries only IronClaude wrote.
    Once codegraph is ready it also removes the `codebase-memory-mcp` entry that
    points at `~/.local/bin/codebase-memory-mcp` and any uncustomised Serena
    launcher (a stdio entry that runs `start-mcp-server` with no `env` or

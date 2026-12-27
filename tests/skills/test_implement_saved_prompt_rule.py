@@ -5,7 +5,6 @@ Rule A: the comparison of a saved prompt with the reviewer template is stated on
         whitespace is a note.
 Rule B: a defective saved prompt is recovered by a template-exact re-review and an
         unchanged move to superseded-prompts/, started from step 6 of the archive gate.
-The plugin copy of each ref must stay byte-identical to the source copy.
 """
 
 from __future__ import annotations
@@ -20,17 +19,15 @@ from tests.evidence.cli_repo import repo_fixture  # noqa: F401  (``repo``)
 
 _REPO = Path(__file__).resolve().parents[2]
 _SRC = _REPO / "src/superclaude/skills/sc-implement-protocol/refs"
-_PLUGIN = _REPO / "plugins/superclaude/skills/sc-implement-protocol/refs"
-_REFS = ("qa.md", "ledger.md", "managed-workspace.md", "retry.md")
 
 
 def _read(root: Path, name: str) -> str:
     return (root / name).read_text(encoding="utf-8")
 
 
-@pytest.fixture(params=[_SRC, _PLUGIN], ids=["src", "plugin"])
-def root(request) -> Path:
-    return request.param
+@pytest.fixture
+def root() -> Path:
+    return _SRC
 
 
 def test_old_when_they_differ_wording_is_gone(root):
@@ -93,17 +90,6 @@ def test_managed_workspace_says_the_helper_refuses_a_symlinked_folder(root):
         "the folder must be a real directory: the helper refuses a symlink there"
         in text
     )
-
-
-def test_archive_helper_plugin_copy_is_byte_identical_to_source():
-    src = _SRC.parent / "scripts/archive_workspace.py"
-    plugin = _PLUGIN.parent / "scripts/archive_workspace.py"
-    assert src.read_bytes() == plugin.read_bytes()
-
-
-@pytest.mark.parametrize("name", _REFS)
-def test_plugin_copy_is_byte_identical_to_source(name):
-    assert (_SRC / name).read_bytes() == (_PLUGIN / name).read_bytes(), name
 
 
 SHA = "0123456789abcdef0123456789abcdef01234567"

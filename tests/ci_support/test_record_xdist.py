@@ -3,8 +3,8 @@
 A real ``pytest -n 2 --ci-record <folder>`` runs on a small generated tree in a subprocess. The tree's own
 ``conftest.py`` loads the real hooks of ``tests/conftest.py`` (Task 5) with ``pytest_plugins``, and the child
 gets the repository root in ``PYTHONPATH``, so the option is known and no stand-in is tested. The test is
-skipped when xdist is missing: xdist is not in the ``dev`` extra, so run it locally with
-``uv run --with pytest-xdist pytest tests/ci_support/test_record_xdist.py``; the big CI job installs xdist.
+skipped when xdist is missing: xdist is in the ``dev`` extra, so run it locally with
+``uv run --extra dev pytest tests/ci_support/test_record_xdist.py``.
 """
 
 from __future__ import annotations

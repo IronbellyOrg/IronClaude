@@ -9,11 +9,10 @@ import sys
 
 import pytest
 
-from .conftest import ROOT, SCRIPTS
+from .conftest import SCRIPTS
 
 TASK = ".dev/tasks/to-do/pkg"
 MODULE = SCRIPTS / "vcs_evidence.py"
-MIRROR = ROOT / "plugins/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py"
 LONG = "a line\n" * 3000
 
 
@@ -326,7 +325,3 @@ def test_module_loads_by_file_path():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)  # not added to sys.modules, on purpose
     assert module.decide(module.Fact("a.py", "", 0)) == module.Allow()
-
-
-def test_plugin_copy_is_byte_identical():
-    assert MIRROR.read_bytes() == MODULE.read_bytes()

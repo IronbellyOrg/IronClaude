@@ -33,6 +33,9 @@ from .models import ReflectConfig
 # NFR-5: default subprocess timeout (ClaudeProcess default is 6300 -- override).
 _DEFAULT_TIMEOUT_SECONDS = 3600
 
+# A snapshot checkout or removal takes far longer than a ref lookup on a large tree.
+_SNAPSHOT_GIT_TIMEOUT_SECONDS = 600
+
 # G1 / OQ6: per-process turn ceiling sized for a Tier-2 reflect run
 # (heterogeneous reviewers + adversarial merge + evidence-validator +
 # promotion gate plausibly exceed the ClaudeProcess default of 100 top-level
@@ -59,8 +62,8 @@ _EXECUTOR_MODEL_ENV = "EXECUTOR_MODEL_CLASS"
 # ---------------------------------------------------------------------------
 
 
-def _git(cwd: Path, *args: str) -> str:
-    """Run ``git -C <cwd> <args>`` and return stripped stdout.
+def _git(cwd: Path, *args: str, timeout: int = 10) -> str:
+    """Run ``git -C <cwd> <args>``; return stdout without trailing whitespace.
 
     Models the ``drift.py`` ``_git`` subprocess shape. Raises
     ``subprocess.SubprocessError`` (via ``check=True``) or ``OSError`` on
@@ -71,9 +74,10 @@ def _git(cwd: Path, *args: str) -> str:
         capture_output=True,
         check=True,
         text=True,
-        timeout=10,
+        timeout=timeout,
     )
-    return result.stdout.strip()
+    # Leading space is data: ``status --porcelain`` starts with a status column.
+    return result.stdout.rstrip()
 
 
 def _development_branch(cwd: Path) -> str:
@@ -103,6 +107,13 @@ def _development_branch(cwd: Path) -> str:
     return branch
 
 
+def _refuse_option(ref: str, source: str) -> str:
+    """Refuse a base that git would read as an option rather than a ref."""
+    if ref.startswith("-"):
+        raise ValueError(f"base-unresolved: {source} {ref!r} starts with '-'")
+    return ref
+
+
 def _resolve_base(
     cwd: Path,
     frontmatter: dict[str, str],
@@ -124,10 +135,10 @@ def _resolve_base(
     diff against this ref is the working-tree diff reflect computes downstream.
     """
     if base_override is not None and base_override.strip():
-        return base_override.strip()
+        return _refuse_option(base_override.strip(), "--base")
     start_commit = frontmatter.get(_FRONTMATTER_START_COMMIT_KEY, "").strip()
     if start_commit:
-        return start_commit
+        return _refuse_option(start_commit, "frontmatter start_commit")
     try:
         branch = base_branch or _development_branch(cwd)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
@@ -187,6 +198,30 @@ def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
         return True
 
 
+def tree_unchanged_since_head(config) -> bool:
+    """True when nothing but the task file and the run's own output differs from HEAD.
+
+    The task file is compared by digest in ``runner``. Only untracked files are
+    excused under the output folder, and only when that folder is inside the
+    repository and does not contain the task file. Any git error means changed.
+    """
+    cwd = config.tasklist_path.parent
+    try:
+        root = Path(_git(cwd, "rev-parse", "--show-toplevel"))
+        skip = [f":(exclude,literal){config.tasklist_path.name}"]
+        # ``--no-relative``: ``diff.relative`` would hide changes outside ``cwd``.
+        if _git(cwd, "diff", "--no-relative", "--name-only", "HEAD", "--", ":/", *skip):
+            return False
+        out = config.output_dir
+        if out.is_relative_to(root) and not cwd.is_relative_to(out):
+            skip.append(f":(exclude,literal){os.path.relpath(out, cwd)}")
+        return not _git(
+            cwd, "ls-files", "--others", "--exclude-standard", "--", ":/", *skip
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def create_review_snapshot(config) -> tuple[Path | None, str | None]:
     """L2 (COR-2/A-2/A-3): create an isolated ``git worktree`` snapshot of the audit ref.
 
@@ -214,7 +249,14 @@ def create_review_snapshot(config) -> tuple[Path | None, str | None]:
     # (1) Pre-clean a leftover snapshot from a crashed prior run.
     if snapshot.exists():
         try:
-            _git(git_cwd, "worktree", "remove", "--force", str(snapshot))
+            _git(
+                git_cwd,
+                "worktree",
+                "remove",
+                "--force",
+                str(snapshot),
+                timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+            )
         except (OSError, subprocess.SubprocessError):
             return (None, "snapshot-precleanup-failed")
     # (2a) COR-1 base-resolves check: the committability predicate requires
@@ -236,7 +278,15 @@ def create_review_snapshot(config) -> tuple[Path | None, str | None]:
     # and codegraph reach it.
     config.output_dir.mkdir(parents=True, exist_ok=True)
     try:
-        _git(git_cwd, "worktree", "add", "--detach", str(snapshot), current_head)
+        _git(
+            git_cwd,
+            "worktree",
+            "add",
+            "--detach",
+            str(snapshot),
+            current_head,
+            timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+        )
     except subprocess.CalledProcessError as exc:
         stderr = (exc.stderr or "").strip().replace("\n", " ")[:200]
         return (None, f"worktree-add-failed: {stderr}")
@@ -256,7 +306,14 @@ def teardown_review_snapshot(config, snapshot: Path) -> None:
     """
     git_cwd = config.tasklist_path.parent
     try:
-        _git(git_cwd, "worktree", "remove", "--force", str(snapshot))
+        _git(
+            git_cwd,
+            "worktree",
+            "remove",
+            "--force",
+            str(snapshot),
+            timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+        )
     except (OSError, subprocess.SubprocessError):
         pass
 

@@ -54,7 +54,6 @@ def test_core_documents_name_no_retired_tool_or_unimplemented_setting():
         ),
         ("BUSINESS_SYMBOLS.md", ("business_panel_config", "Expert Caching")),
     ):
-        for base in (SRC, ROOT / "plugins" / "superclaude"):
-            text = _read(base / "core" / name)
-            for token in gone:
-                assert token not in text, f"{base.name}/{name}: {token}"
+        text = _read(SRC / "core" / name)
+        for token in gone:
+            assert token not in text, f"{name}: {token}"

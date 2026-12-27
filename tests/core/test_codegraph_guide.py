@@ -3,12 +3,11 @@
 The guide is installed to `~/.claude/CODEGRAPH.md` and is the one place that holds
 the codegraph usage rules; primitives carry a single lookup line. These tests pin
 its size, its closed vocabulary, the version pin shared with the Phase 2
-installer, the confinement of banned verbs to its "Never" section, its byte-identical
-plugin copy, and that no other primitive copies its rules (sentinel sentence).
+installer, the confinement of banned verbs to its "Never" section,
+and that no other primitive copies its rules (sentinel sentence).
 CI-safe: pure file-content assertions, no network, no codegraph binary.
 """
 
-import filecmp
 import re
 from pathlib import Path
 
@@ -16,8 +15,6 @@ from superclaude.cli.install_codegraph import VERSION
 
 _REPO = Path(__file__).resolve().parents[2]
 _GUIDE = _REPO / "src" / "superclaude" / "core" / "CODEGRAPH.md"
-_PLUGIN_GUIDE = _REPO / "plugins" / "superclaude" / "core" / "CODEGRAPH.md"
-
 _TOOLS = ["node", "search", "callers", "callees", "impact", "files", "status"]
 _TOKENS = [
     "graph:absent",
@@ -130,11 +127,6 @@ def test_not_initialized_message_names_graph_status():
     )
 
 
-def test_plugin_copy_is_byte_identical():
-    assert _PLUGIN_GUIDE.is_file(), "plugins/superclaude/core/CODEGRAPH.md is missing"
-    assert filecmp.cmp(_GUIDE, _PLUGIN_GUIDE, shallow=False)
-
-
 _CORE_CLAUDE = _REPO / "src" / "superclaude" / "core" / "CLAUDE.md"
 _BEGIN = "<!-- SUPERCLAUDE_CODEGRAPH_BEGIN -->"
 _END = "<!-- SUPERCLAUDE_CODEGRAPH_END -->"
@@ -213,8 +205,8 @@ def test_sentinel_only_in_the_guide():
     roots = [
         _REPO / "src" / "superclaude" / d
         for d in ("commands", "skills", "agents", "core", "modes")
-    ] + [_REPO / "plugins" / "superclaude"]
-    allowed = {_GUIDE.resolve(), _PLUGIN_GUIDE.resolve()}
+    ]
+    allowed = {_GUIDE.resolve()}
     offenders = [
         str(p.relative_to(_REPO))
         for root in roots

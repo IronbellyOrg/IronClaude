@@ -8,7 +8,6 @@ _REPO = Path(__file__).resolve().parents[2]
 def test_chrome_devtools_mcp_docs_removed():
     gone = [
         _REPO / "src/superclaude/mcp/MCP_Chrome-DevTools.md",
-        _REPO / "plugins/superclaude/mcp/MCP_Chrome-DevTools.md",
     ]
     still_present = [str(p.relative_to(_REPO)) for p in gone if p.exists()]
     assert still_present == [], (

@@ -696,7 +696,7 @@ SKILL_NAME_EXCEPTIONS = (
     "sc-recommend",
 )
 ACTIVATION_LINE = "**MANDATORY**: Before executing any protocol steps, invoke:"
-REPO_PATH_PREFIXES = ("src/superclaude/", "tests/", "docs/", "plugins/")
+REPO_PATH_PREFIXES = ("src/superclaude/", "tests/", "docs/")
 
 
 def _labelled_blocks(kinds):

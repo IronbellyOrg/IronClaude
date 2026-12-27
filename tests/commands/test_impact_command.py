@@ -324,7 +324,6 @@ def test_impact_call_site_confirmation_is_direct_callers_only():
     [
         _SKILL,
         _REPO / "src" / "superclaude" / "core" / "CODEGRAPH.md",
-        _REPO / "plugins" / "superclaude" / "core" / "CODEGRAPH.md",
     ],
 )
 def test_name_patterns_are_dollar_safe(path):

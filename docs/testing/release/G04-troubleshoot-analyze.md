@@ -52,7 +52,7 @@ Write every `SKIPPED` line and its reason in the Result. A skip whose reason is 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md Step 3 (Do block; if the G02 run left `/tmp/d06` in place, use that same fixture and do not recreate it)
+reuse: docs/testing/release/guides/D06-plan-implement-review-cap.md Step 3 (Do block; if the G02 run left `/tmp/d06` in place, use that same fixture and do not recreate it)
 
 **Expected result:** `5`, then `NameError: name 'Path' is not defined`, then `5`, and an empty `git status`; `/tmp/d06/proj` is a git repository with one commit.
 
@@ -93,7 +93,7 @@ No `.dev/troubleshoot/` report folder is created.
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md Step 5 (Do blocks; needs Step 3; answer `no` to the offer)
+reuse: docs/testing/release/guides/D06-plan-implement-review-cap.md Step 5 (Do blocks; needs Step 3; answer `no` to the offer)
 
 Because the G02 run can leave an empty `.dev/tasks/to-do` folder in `/tmp/d06/proj`, compare the number of packages instead of testing for the folder. Before starting the session, record:
 

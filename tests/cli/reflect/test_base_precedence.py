@@ -13,9 +13,10 @@ from unittest.mock import patch
 import pytest
 
 import superclaude.cli.reflect.config as config_mod
+from superclaude.cli.reflect.commands import reflect_group
 from superclaude.cli.reflect.config import resolve_config
 from superclaude.cli.reflect.models import Verdict
-from superclaude.cli.reflect.runner import ReflectRunner
+from superclaude.cli.reflect.runner import ReflectRunner, _tasklist_digest
 
 from .conftest import _FAKE_BASE, _FAKE_HEAD
 
@@ -268,6 +269,15 @@ def test_base_override_range_value_stored_verbatim_not_split(
     assert config.base == rangelike
 
 
+def _record_digest(path) -> None:
+    """Give the hand-written prior pass the digest a real write-back stores."""
+    line = f'  task_sha256: "{_tasklist_digest(path)}"\n'
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("  head:", line + "  head:"),
+        encoding="utf-8",
+    )
+
+
 def test_base_with_resume_still_short_circuits_clean_head(
     tmp_path, patch_git, patch_runner_env, make_claude_process_stub
 ) -> None:
@@ -278,6 +288,7 @@ def test_base_with_resume_still_short_circuits_clean_head(
     """
     path = tmp_path / "TASK-RESUME-BASE-0001.md"
     path.write_text(_RESUME_TASKLIST.format(head=_FAKE_HEAD), encoding="utf-8")
+    _record_digest(path)
     config = _config(path, resume=True, base_override=_EXPLICIT)
     factory = make_claude_process_stub("pass.yaml", rc=0)
     with patch(
@@ -287,3 +298,35 @@ def test_base_with_resume_still_short_circuits_clean_head(
     assert result.verdict is Verdict.PASS
     assert result.verdict.exit_code == 0
     mock_cls.assert_not_called()  # resume short-circuit fired despite --base
+
+
+@pytest.mark.parametrize("source", ["--base", "frontmatter"])
+def test_option_like_base_is_refused(
+    temp_tasklist, patch_git, monkeypatch, cli_runner, source
+) -> None:
+    """Exit 2, and git never sees the value."""
+    import superclaude.cli.reflect.config as config_mod
+
+    seen: list = []
+    fake = config_mod._git
+
+    def spy(cwd, *args, **kwargs):
+        seen.extend(args)
+        return fake(cwd, *args, **kwargs)
+
+    monkeypatch.setattr(config_mod, "_git", spy)
+    argv = ["run", str(temp_tasklist), "--dry-run"]
+    if source == "--base":
+        argv += ["--base", "--output=/tmp/x"]
+    else:
+        text = temp_tasklist.read_text(encoding="utf-8")
+        temp_tasklist.write_text(
+            text.replace(f'start_commit: "{_FAKE_BASE}"', 'start_commit: "-x"'),
+            encoding="utf-8",
+        )
+
+    result = cli_runner.invoke(reflect_group, argv)
+
+    assert result.exit_code == 2
+    assert "starts with '-'" in result.output
+    assert not {"--output=/tmp/x", "-x"} & set(seen)

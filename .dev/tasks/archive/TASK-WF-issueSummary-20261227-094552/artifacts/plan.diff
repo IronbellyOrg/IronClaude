@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-094300
++slug: TASK-WF-issueSummary-20261227-094552
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -102,7 +102,7 @@
+ 
+ Depends on: Task 6
+ 
+-In src/superclaude/cli/observe/view.py (key handling) and src/superclaude/cli/observe/render.py add a view toggled by the unused key `v`, listed in the help line: one line per session with `#<issue>`, `PR#<number>`, lifecycle, phase (the matched package's `phase`, `unknown` when none or several differ) and one state word, coloured by that state. The state is the first that applies: `blocked` (waiting on a person, a blocked plan task, or lifecycle `settled` with a failed or stopped result), `stuck` (`retry` is the hung value or the helper-hung value defined in src/superclaude/cli/sweep/models.py), `at-pr` (an open pull request is linked), `done` (lifecycle `settled` with a succeeded or partial result), `running` (lifecycle `running`), else `unknown`. Numbers stand for the links here because two full addresses do not fit 80 columns; the full addresses are in the row detail. Missing values print `unknown`, or `-` where the column is under 9 cells.
++In src/superclaude/cli/observe/view.py (key handling) and src/superclaude/cli/observe/render.py add a view toggled by the unused key `v`, listed in the help line: one line per session with `#<issue>`, `PR#<number>`, lifecycle, phase (the matched package's `phase`, `unknown` when none or several differ) and one state word, coloured by that state. The state is the first that applies: `blocked` (waiting on a person, a blocked plan task, or a `failed` or `stopped` Orca outcome on the observer row itself, not the sweep's `result`; B1), `stuck` (`retry` is the hung value or the helper-hung value defined in src/superclaude/cli/sweep/models.py), `at-pr` (an open pull request is linked), `done` (lifecycle `settled` with a succeeded or partial result), `running` (lifecycle `running`), else `unknown`. Numbers stand for the links here because two full addresses do not fit 80 columns; the full addresses are in the row detail. Missing values print `unknown`, or `-` where the column is under 9 cells.
+ 
+ Covers: REQ-1173002
+ 

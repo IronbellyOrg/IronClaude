@@ -1,4 +1,4 @@
-"""Registration of the launch-level guard in both hooks.json files (issue #394, Task 12).
+"""Registration of the launch-level guard in hooks.json (issue #394, Task 12).
 
 The guard is registered once on UserPromptSubmit and once on PreToolUse, each with a
 5 second timeout, and no onFailure key. The PreToolUse matcher is the string printed in
@@ -16,7 +16,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 FILES = {
     "src": ROOT / "src/superclaude/hooks/hooks.json",
-    "plugin": ROOT / "plugins/superclaude/hooks/hooks.json",
 }
 GUARD = "~/.claude/hooks/launch-level-guard.sh"
 DESIGN = ROOT / "docs/designs/sc-issue-launch-level-hook.md"
@@ -108,9 +107,8 @@ def test_existing_bash_registrations_stay_and_identity_hook_stays_last(name):
         "~/.claude/hooks/block-bare-python.sh",
         "~/.claude/hooks/require-orca-worktree-agent.sh",
         "~/.claude/hooks/launch-job-identity.sh",
+        "~/.claude/hooks/block-detached-background.sh",
     }
-    if name == "src":  # the plugin copy is a hand-kept partial copy (issue 1599)
-        expected.add("~/.claude/hooks/block-detached-background.sh")
     assert commands == expected
     assert (
         pre_tool[-1]["hooks"][0]["command"] == "~/.claude/hooks/launch-job-identity.sh"
@@ -119,12 +117,3 @@ def test_existing_bash_registrations_stay_and_identity_hook_stays_last(name):
         pre_tool.index(_guard_entries(_hooks(name), "PreToolUse")[0])
         == len(pre_tool) - 2
     )
-
-
-def test_guard_registrations_are_the_same_in_both_trees():
-    # The two files differ in other, older entries (the plugin copy is a subset);
-    # only the guard entries must be identical.
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        assert _guard_entries(_hooks("src"), event) == _guard_entries(
-            _hooks("plugin"), event
-        )

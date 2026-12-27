@@ -63,7 +63,7 @@ IronClaude's commands, skills and agents use codegraph above a Grep/Read fallbac
 
 `superclaude install` installs framework files, commands, agents, skills, ccsession wiring, hooks, templates and user setup, then the codegraph phase above. It installs no other MCP server: use `superclaude mcp` for those (see below).
 
-At the end of the run it performs one short cleanup step for old user-level MCP registrations: it removes only entries (and IronClaude's own leftover receipt files) that IronClaude can prove it wrote, keeps any entry it cannot prove and prints the reason (and, for a legacy launcher registration, the exact `claude mcp remove ... --scope user` command to remove it by hand). The step is bounded in time, never changes the exit code of `superclaude install`, and never touches binaries, indexes, caches or memories. See the [CHANGELOG](../../CHANGELOG.md) for the full list of what it covers.
+At the end of the run it performs one short cleanup step for old user-level MCP registrations: it removes IronClaude's own leftover receipt files, and only entries of the shapes it knows. A user-scope `codebase-memory-mcp` entry is removed by its shape, also when you added it by hand: its command is an absolute path to a file of that name, its type is stdio (or absent), and it has no arguments and no `env` or `headers`. It is kept when the path is `~/.local/bin/codebase-memory-mcp`, the binary exists and codegraph is not ready, or when the path ends in `/.local/bin/codebase-memory-mcp` under a different home folder. A `serena` entry is removed when its command is one only IronClaude wrote; once codegraph is ready, any plain Serena launcher except `serena-local` is removed too. For an entry it keeps under either name it prints the reason (and, for a legacy Serena registration, the exact `claude mcp remove ... --scope user` command to remove it by hand). The step is bounded in time, never changes the exit code of `superclaude install`, and never touches binaries, indexes, caches or memories. See the [CHANGELOG](../../CHANGELOG.md) for the full list of what it covers.
 
 - `superclaude install --list` is read-only. It reports what the cleanup step would do, one line per name, without changing anything.
 - `superclaude doctor` warns (never fails) when the cleanup step still has something to remove.
@@ -86,7 +86,7 @@ superclaude mcp --servers tavily --servers context7
 superclaude mcp --servers context7 --servers playwright --servers morphllm-fast-apply --servers tavily --servers auggie
 ```
 
-With no selection on a terminal, the action menu offers **1. Install MCP servers** (default) and **2. Cancel**. The install branch then offers the gateway first (default `g`); option `0` installs all individual registry servers except opt-in ones such as `litellm`, not the gateway.
+With no selection on a terminal, the action menu offers **1. Install MCP servers** (default) and **2. Cancel**. The install branch then asks for a selection and has no default; choice `g` only reports that the gateway setup is off; option `0` installs all individual registry servers except opt-in ones such as `litellm`, not the gateway.
 
 Without a terminal, installation requires explicit `--servers` selections.
 
@@ -97,7 +97,7 @@ Without a terminal, installation requires explicit `--servers` selections.
 | Server | Description | Requires API Key |
 |--------|-------------|------------------|
 | **codegraph** | Code graph: symbols, callers, impact, file outlines; installed by `superclaude install` (see Default setup above) | No |
-| **airis-mcp-gateway** | Unified gateway; separate Docker-based installation | No (some hosted tools need keys) |
+| **airis-mcp-gateway** | Unified gateway; setup is off until it is rebuilt against a reviewed version | No |
 | **context7** | Official library documentation and code examples | No |
 | **playwright** | Cross-browser E2E testing and automation | No |
 | **morphllm-fast-apply** | Fast Apply for context-aware code modifications | Yes (`MORPH_API_KEY`) |
@@ -158,7 +158,6 @@ Prerequisites are checked for the selected servers, not every server in the regi
 
 - **Claude CLI**: Required for MCP registration.
 - **npm-based servers**: Node.js 18+ and npx/npm; Auggie `0.36.0` requires Node.js 20+.
-- **AIRIS Gateway**: Running Docker and curl.
 
 Check prerequisites:
 

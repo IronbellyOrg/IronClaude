@@ -19,7 +19,14 @@ from jsonschema import Draft7Validator
 from superclaude.cli.observe.terminal import make_console, resolve_policy
 
 BASE_TIME = datetime(2026, 11, 8, 12, 0, 0, tzinfo=timezone.utc)
-WORKER_LIST_BASE = ["orchestration", "worker-list", "--json", "--limit", "100"]
+WORKER_LIST_BASE = [
+    "orchestration",
+    "worker-list",
+    "--json",
+    "--limit",
+    "100",
+    "--full",
+]
 DISCOVERY_TAIL = ["skills", "list", "--json"]
 QUESTION_BASE = ["orchestration", "check", "--all", "--types", "question"]
 
@@ -117,9 +124,9 @@ def argv_allowed(argv) -> bool:
             and not tail[6].startswith("-")
             and tail[7] == "--json"
         )
-    if tail[:5] != WORKER_LIST_BASE:
+    if tail[: len(WORKER_LIST_BASE)] != WORKER_LIST_BASE:
         return False
-    rest = tail[5:]
+    rest = tail[len(WORKER_LIST_BASE) :]
     if rest[:1] == ["--run"] and len(rest) >= 2 and not rest[1].startswith("-"):
         rest = rest[2:]
     if rest[:1] == ["--cursor"] and len(rest) >= 2 and not rest[1].startswith("-"):

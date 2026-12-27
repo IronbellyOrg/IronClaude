@@ -1,0 +1,5 @@
+{wave: 1, step: 1B, timestamp: 2026-12-27T09:32:00Z, outcome: ok, evidence_ref: t1-card.md, note: "graph:stale; Grep and Read"}
+{wave: 1, step: 1D, timestamp: 2026-12-27T09:32:33Z, outcome: warn, evidence_ref: t1-card.md, note: "calibrated 0.45; two blocking and two Medium gaps, fixed in the plan in place before the verdict"}
+{wave: 1, step: 1D, timestamp: 2026-12-27T09:33:57Z, outcome: ok, evidence_ref: t1-card-2.md, note: "second calibrator 0.84; one unused import, fixed"}
+{wave: 2, step: 1, timestamp: 2026-12-27T09:34:00Z, outcome: ok, evidence_ref: null, note: "tier 1 pinned by --depth quick"}
+{wave: 5, step: 1, timestamp: 2026-12-27T09:34:19Z, outcome: ok, evidence_ref: REPORT.md, note: "evidence validator 6 citations, 0 dropped"}
