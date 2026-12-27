@@ -271,14 +271,20 @@ def test_setup_refuses_when_the_settings_file_cannot_be_written(live: Live) -> N
 
 
 def test_setup_refuses_when_the_save_cannot_write(live: Live) -> None:
-    # a folder where the env file's temporary file must go: the write fails
+    # a folder where the env file must go: the save fails and leaves no temporary file
     res = live.setup(
-        f'S=$(mktemp -d {live.scratch}.XXXXXX)\nmkdir "$S.rt-env.tmp"\ncd "$S"\n'
+        f'S=$(mktemp -d {live.scratch}.XXXXXX)\nmkdir "$S.rt-env"\ncd "$S"\n'
     )
     assert res.returncode == 1
     assert last(res).startswith("LIVE refuse ssh_failed: ")
     assert "__RT_SAVE_FAILED" in last(res)
     assert live.calls("orca") == []
+    assert list(Path("/tmp").glob(f"{live.scratch.name}.*.rt-env.*")) == []
+    assert [
+        f
+        for d in Path("/tmp").glob(f"{live.scratch.name}.*.rt-env")
+        for f in d.iterdir()
+    ] == []
 
 
 def test_setup_refuses_a_folder_outside_tmp(live: Live) -> None:
@@ -377,3 +383,74 @@ def test_close_drops_the_handle_only_when_the_terminal_is_proved_gone(
     assert res.returncode == 0, res.stdout
     assert last(res) == "LIVE closed terminal=term_a"
     assert live.run_file().read_text() == ""
+
+
+@pytest.mark.parametrize(
+    "verb,flag,value",
+    [
+        ("ready", "--workspace", "-x"),
+        ("ready", "--workspace", "a/b/c"),
+        ("ready", "--workspace", "a b"),
+        ("ready", "--version", "-x"),
+        ("ready", "--version", "v1;ls"),
+        ("ready", "--version", "v1\nv2"),
+        ("open", "--folder", "-x"),
+        ("open", "--folder", "/tmp/a\tb"),
+        ("send", "--terminal", "-x"),
+        ("close", "--terminal", "term\x1b"),
+    ],
+)
+def test_a_value_that_could_be_read_as_an_option_is_a_usage_error(
+    live: Live, verb: str, flag: str, value: str
+) -> None:
+    flags = {
+        "ready": {"--workspace": WS, "--head": HEAD, "--version": "stg-v2"},
+        "open": {"--folder": "/tmp/rt-x", "--line": "x", "--out": "s.txt"},
+        "send": {"--terminal": "term_a", "--line": "x", "--out": "s.txt"},
+        "close": {"--terminal": "term_a"},
+    }[verb]
+    flags = {"--environment": "rt-env", **flags, flag: value}
+    res = live.run(verb, *[word for pair in flags.items() for word in pair])
+    assert res.returncode == 2, (res.stdout, res.stderr)
+    assert live.log.read_text() == ""
+
+
+def test_the_workspace_the_skill_names_is_still_accepted(live: Live) -> None:
+    block = live.tmp / "check.sh"
+    block.write_text("true\n", encoding="utf-8")
+    res = live.run("check", "--workspace", "clay/rt-staging-1478", "--file", str(block))
+    assert res.returncode == 0, (res.stdout, res.stderr)
+
+
+def test_setup_keeps_both_saved_files_to_their_owner(live: Live) -> None:
+    res = live.setup(
+        f'umask 022\nS=$(mktemp -d {live.scratch}.XXXXXX)\nexport G_A=1\ncd "$S"\n'
+    )
+    assert res.returncode == 0, res.stdout
+    folder = last(res).split()[2].removeprefix("folder=")
+    for path in (
+        Path(f"{folder}.rt-env"),
+        Path(folder, ".claude", "settings.local.json"),
+    ):
+        assert path.stat().st_mode & 0o077 == 0, path
+
+
+def test_setup_never_writes_through_a_link_at_a_guessable_name(live: Live) -> None:
+    res = live.setup(
+        f'S=$(mktemp -d {live.scratch}.XXXXXX)\nmkdir "$S/.claude"\n'
+        'ln -s "$S/seen-env" "$S.rt-env.tmp"\n'
+        'ln -s "$S/seen-settings" "$S/.claude/settings.local.json.tmp"\n'
+        'export G_A=1\ncd "$S"\n'
+    )
+    assert res.returncode == 0, res.stdout
+    folder = Path(last(res).split()[2].removeprefix("folder="))
+    assert not (folder / "seen-env").exists()
+    assert not (folder / "seen-settings").exists()
+
+
+def test_the_site_specific_file_and_port_are_named(live: Live) -> None:
+    header = SCRIPT.read_text().split("\nset -f", 1)[0]
+    assert "/etc/aidev02/ironclaude-provenance" in header and "6768" in header
+    res = live.ready(RELEASE_TESTING_LIVE_READY_BOUND="0")  # no provenance file
+    assert res.returncode == 1
+    assert "could not read /etc/aidev02/ironclaude-provenance" in last(res)
