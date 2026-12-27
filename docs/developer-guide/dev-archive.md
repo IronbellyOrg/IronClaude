@@ -113,6 +113,7 @@ sha256sum .dev/runs/r1/out.log                       # equals the sha256 of the 
 |---|---|
 | `younger than N days`, `no commit added a file at this path` | The item is not old enough by the date of the commit that added it, or has no such commit |
 | `a name holds a tab or a line break` | The name would break a row of the index |
+| `a name ends in a dot or a space` | `restore` refuses such a name, so the item is not packed |
 | `holds a file git does not track`, `holds an ignored file` | The history could not bring that file back |
 | `holds a tracked file that differs from the index` | The item has changes that are not staged |
 | `holds a symbolic link or another entry that is not a regular file or folder` | Only regular files and folders are packed |

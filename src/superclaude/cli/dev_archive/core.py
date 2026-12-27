@@ -264,10 +264,27 @@ def _refuse_linked_archive(root: Path) -> None:
             raise Refused(f"{index.name} is a symbolic link; nothing was written")
 
 
+def write_output(root: Path, target: Path, text: str, errors: str = "strict") -> None:
+    """Write a list file, never through a symbolic link a checkout may hold."""
+    base, full = Path(os.path.abspath(root)), Path(os.path.abspath(target))
+    linked = [full]
+    if full.is_relative_to(base):
+        linked += [p for p in full.parents if p != base and p.is_relative_to(base)]
+    if any(p.is_symlink() for p in linked):
+        raise Refused(f"{target}: a symbolic link is on the way; nothing was written")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
+    with os.fdopen(
+        os.open(full, flags, 0o666), "w", encoding="utf-8", errors=errors
+    ) as out:
+        out.write(text)
+
+
 def index_rows(root: Path) -> dict[str, list[str]]:
     """Item path -> its latest index row (as fields)."""
     rows: dict[str, list[str]] = {}
     for index in sorted(archive_dir(root).glob("*.index.tsv")):
+        if index.is_symlink():  # a link to a device would be read without end
+            raise Refused(f"{index.name} is a symbolic link; nothing was read")
         for line in index.read_text(encoding="utf-8").splitlines()[1:]:
             cells = line.split("\t")
             if len(cells) == 7:
@@ -475,6 +492,10 @@ def _skip_reason(
     path = item.path
     if any(c in name for name in (path, *item.paths) for c in "\t\n\r"):
         return "a name holds a tab or a line break"  # it would break a row
+    if any(
+        part != part.rstrip(". ") for name in item.paths for part in name.split("/")
+    ):
+        return "a name ends in a dot or a space"  # restore would refuse the item
     if git(root, "ls-files", "-o", "--exclude-standard", "-z", "--", _lit(path)):
         return "holds a file git does not track"
     if git(root, "ls-files", "-o", "-i", "--exclude-standard", "-z", "--", _lit(path)):
@@ -609,7 +630,7 @@ def write_list(root: Path, result: Plan, target: Path) -> None:
             )
             lines.append("\t".join(str(c) for c in cells) + "\n")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("".join(lines), encoding="utf-8")
+    write_output(root, target, "".join(lines))
 
 
 def read_list(
@@ -836,10 +857,10 @@ def stage(
     spool.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     listing = spool / f"{label}-changed-{stamp}.paths"
-    listing.write_text("".join(f"{p}\n" for p in staged), encoding="utf-8")
+    write_output(root, listing, "".join(f"{p}\n" for p in staged))
     if held:
         unstaged = spool / f"{label}-unstaged-{stamp}.paths"
-        unstaged.write_text("".join(f"{p}\n" for p in held), encoding="utf-8")
+        write_output(root, unstaged, "".join(f"{p}\n" for p in held))
     if staged:
         git(root, "--literal-pathspecs", "add", f"--pathspec-from-file={listing}")
     return staged, held, listing

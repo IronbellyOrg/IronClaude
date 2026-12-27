@@ -58,3 +58,36 @@ def test_a_linked_archive_folder_is_refused(repo: Repo, tmp_path):
     folder.symlink_to(tmp_path / "elsewhere")
     with pytest.raises(core.Refused, match="symbolic link"):
         core._refuse_linked_archive(repo.root)
+
+
+def test_plan_refuses_a_linked_index_before_reading_it(repo: Repo):
+    repo.item("old-item", {"a.md": "a\n"})
+    folder = core.archive_dir(repo.root)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "2026-W01.index.tsv").symlink_to("/dev/zero")
+    with pytest.raises(core.Refused, match="symbolic link"):
+        core.index_rows(repo.root)
+
+
+@pytest.mark.parametrize("name", ["report.", "notes ", "dir./a.md"])
+def test_an_item_restore_would_refuse_is_skipped(repo: Repo, name: str):
+    path = repo.item("old-item", {"a.md": "a\n", name: "x\n"})
+    found = core.plan(repo.root, ".dev/tasks/done", 7, today=TODAY)
+    item = next(i for i in found.items if i.path == path)
+    assert item.reason == "a name ends in a dot or a space"
+
+
+@pytest.mark.parametrize("linked", ["out.list", "sub/out.list"])
+def test_a_linked_output_path_is_not_followed(repo: Repo, tmp_path, linked: str):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "out.list").write_text("keep\n")
+    target = repo.root / ".dev/x" / linked
+    (repo.root / ".dev/x").mkdir(parents=True)
+    if linked == "out.list":
+        target.symlink_to(outside / "out.list")
+    else:
+        target.parent.symlink_to(outside)
+    with pytest.raises(core.Refused, match="symbolic link"):
+        core.write_output(repo.root, target, "new\n")
+    assert (outside / "out.list").read_text() == "keep\n"

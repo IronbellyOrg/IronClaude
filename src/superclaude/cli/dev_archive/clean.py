@@ -524,7 +524,7 @@ def plan_clean(
     if list_out is not None:
         write_list(root, plan, list_out)
     if hits_out is not None:
-        write_hits(plan, hits_out)
+        write_hits(root, plan, hits_out)
     return plan
 
 
@@ -543,10 +543,10 @@ def write_list(root: Path, plan: CleanPlan, target: Path) -> None:
         cells = (item.cls, item.path, item.bytes, item.sha256, item.commit)
         lines.append("\t".join(str(c) for c in cells) + "\n")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("".join(lines), encoding="utf-8")
+    core.write_output(root, target, "".join(lines))
 
 
-def write_hits(plan: CleanPlan, target: Path) -> None:
+def write_hits(root: Path, plan: CleanPlan, target: Path) -> None:
     """Every hit of the reference search, counted and ignored, one row each, no cap."""
     lines = [HITS_HEAD]
     for hit in plan.hits:
@@ -561,7 +561,7 @@ def write_hits(plan: CleanPlan, target: Path) -> None:
         )
         lines.append("\t".join(str(c).replace("\t", " ") for c in cells) + "\n")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("".join(lines), encoding="utf-8", errors="surrogateescape")
+    core.write_output(root, target, "".join(lines), errors="surrogateescape")
 
 
 # ------------------------------------------------------------------ the real run
