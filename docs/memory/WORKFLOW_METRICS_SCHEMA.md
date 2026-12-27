@@ -4,7 +4,7 @@
 
 **File**: `docs/memory/workflow_metrics.jsonl` (append-only log)
 
-> **Status (read first)**: this is a *documented* schema from the 2025-10-17 design, not a record of measured results. No tracked code in this repository writes the file (the two analysis scripts, `scripts/analyze_workflow_metrics.py` and `scripts/ab_test_workflows.py`, only read it), nothing validates the fields, and none of the figures below was measured. Workflow metrics are a separate data flow from error learning: error records live in `solutions_learned.jsonl` (see [docs/user-guide/memory-system.md](../user-guide/memory-system.md)).
+> **Status (read first)**: this is a *documented* schema from the 2025-10-17 design, not a record of measured results. No tracked code in this repository writes or reads the file (the two analysis scripts, `scripts/analyze_workflow_metrics.py` and `scripts/ab_test_workflows.py`, were removed in issue 1789), nothing validates the fields, and none of the figures below was measured. Workflow metrics are a separate data flow from error learning: error records live in `solutions_learned.jsonl` (see [docs/user-guide/memory-system.md](../user-guide/memory-system.md)).
 
 ## Data Structure (JSONL Format)
 
@@ -194,43 +194,7 @@ with open("docs/memory/workflow_metrics.jsonl", "a") as f:
 
 ## Analysis Scripts
 
-The outputs shown below are illustrative examples, not real results.
-
-### Weekly Analysis
-
-```bash
-# Group by task type and calculate averages
-python scripts/analyze_workflow_metrics.py --period week
-
-# Output:
-# Task Type: typo_fix
-#   Count: 12
-#   Avg Tokens: 680
-#   Avg Time: 1,850ms
-#   Success Rate: 100%
-```
-
-### A/B Testing Analysis
-
-```bash
-# Compare workflow variants
-python scripts/ab_test_workflows.py \
-  --variant-a progressive_v3_layer2 \
-  --variant-b experimental_eager_layer3 \
-  --metric tokens_used
-
-# Output:
-# Variant A (progressive_v3_layer2):
-#   Avg Tokens: 1,250
-#   Success Rate: 95%
-#
-# Variant B (experimental_eager_layer3):
-#   Avg Tokens: 2,100
-#   Success Rate: 98%
-#
-# Statistical Significance: p = 0.03 (significant)
-# Recommendation: Keep Variant A (better efficiency)
-```
+The two analysis scripts, `scripts/analyze_workflow_metrics.py` and `scripts/ab_test_workflows.py`, were removed in issue 1789: nothing wrote the data they read. No tool in this repository analyzes the file.
 
 ## Usage (Continuous Optimization)
 
@@ -238,7 +202,7 @@ python scripts/ab_test_workflows.py \
 
 ```yaml
 every_monday_morning:
-  1. Run analysis: python scripts/analyze_workflow_metrics.py --period week
+  1. Read the recorded entries
   2. Identify patterns:
      - Best-performing workflows per task type
      - Inefficient patterns (high tokens, low success)

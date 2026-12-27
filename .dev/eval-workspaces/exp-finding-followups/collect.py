@@ -14,6 +14,8 @@ import schema
 TOKENS = {"input": "input_tokens", "cache_read": "cache_read_input_tokens",
           "cache_write": "cache_creation_input_tokens", "output": "output_tokens"}
 PATTERN_KEY = {"Glob": "pattern", "Grep": "glob"}  # a Grep's own `pattern` is its search text and names no place
+NO_RECORD = {"reply": "", "calls": [], "requested": "", "models": [], "tokens": dict.fromkeys(TOKENS, "missing"),
+             "first_ts": "", "last_ts": ""}  # what a call that left no session record is collected from
 
 
 def read_record(path):
@@ -83,9 +85,10 @@ def collect_call(record_path, packet, export, out_dir, call_id, stage, role, mod
     """Check one call and write its reply file: (usage row, parsed reply or None). A failed call is recorded once."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", call_id) or "local" not in pathlib.PurePath(os.path.normpath(out_dir)).parts:
         raise ValueError(f"refused: call id {call_id!r} (letters, digits, . _ -) or reply folder {out_dir} (below `local`)")
-    record = read_record(record_path)
+    record = read_record(record_path) if record_path else NO_RECORD
     reply, parsed, reason = record["reply"], None, leak(record["calls"], export, packet)
-    status = ("failed:no reply" if not reply else "failed:served model" if record["models"] != [model]
+    status = ("failed:no record" if not record_path else "failed:no reply" if not reply
+              else "failed:served model" if record["models"] != [model]
               else f"failed:leak {reason}" if reason else "valid")
     if status == "valid":
         try:
@@ -101,8 +104,12 @@ def collect_call(record_path, packet, export, out_dir, call_id, stage, role, mod
     if reply:  # always from the record, never from an argument
         out = pathlib.Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / f"{call_id}.json.part").write_bytes(reply.encode("utf-8"))
-        (out / f"{call_id}.json.part").replace(out / f"{call_id}.json")
+        part = out / f"{call_id}.json.part"
+        try:
+            part.write_bytes(reply.encode("utf-8"))
+            part.replace(out / f"{call_id}.json")
+        finally:
+            part.unlink(missing_ok=True)
     row = schema.make_row(
         "usage", call_id=call_id, stage=stage, role=role, packet=pathlib.Path(packet).name, status=status,
         requested_model=record["requested"], served_model=",".join(record["models"]),

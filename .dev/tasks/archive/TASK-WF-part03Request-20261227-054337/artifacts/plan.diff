@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part03Request-20261227-054013
++slug: TASK-WF-part03Request-20261227-054337
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -38,7 +38,7 @@
+ - D5: each record of `parse_find` carries the raw line as an extra key `raw` (the format keeps unknown keys). Protection scans the raw line with the value of `at=` and every `path:line` token removed. This reads more than FR-16's text, anchor and fix (also the criterion id, family, covering quote and words before the first key), so that no word is lost; it never reads a file path.
+ - D6: a word of the list matches case-insensitively at the start of a word (`_` separates words, M4), at a lower-to-upper case change (`isAuthorized`), or after the prefixes `un`, `in`, `de`, `non`, `mis`, `over`, `re`. Letters may follow it (`drops`, `dropped`, `evals`).
+ - D7: blocks are chosen by the finding's `at=` place only. A file in the diff with a line or range: the blocks that show any line of it; when none shows one, or there is no line, all blocks of the file. A deleted file named by its old path: all its blocks. A file not in the diff, or no file: no block, criteria only.
+-- D8: a finding whose raw line holds a readable answer outside its own `chk=` value (M5), or a `safety=` value outside its own tag, is protected. A readable answer (M5) is `amiss`, `false`, `harm` or `constraint` followed by `=` or `:` and `y`, `n`, `yes` or `no`; `chk=` followed by one of those four values as a whole word; or four answers after `chk=` in any form `reply._answered` accepts, such as `chk=ynnn` or `chk="y,n,n,n"` (F1). For the first two, letter case does not matter, and white space and quote, bold and code marks around the sign and the value are ignored (F1). So the disprove prompt check never has to refuse an honest unprotected finding.
++- D8: a finding whose raw line holds a readable answer outside its own `chk=` value (M5), or a `safety=` value outside its own tag, is protected. A readable answer (M5) is `amiss`, `false`, `harm` or `constraint` followed by `=` or `:` and `y`, `n`, `yes` or `no`; `chk=` followed by one of those four values as a whole word; or `chk` followed by `=` or `:` and four answers in any form `reply._CHK` matches, such as `chk=ynnn` or `chk="y,n,n,n"` (F1). In all three, letter case does not matter, and white space and quote, bold and code marks around the sign and the value are ignored (F1, G1). So the disprove prompt check never has to refuse an honest unprotected finding.
+ - D9: a `disproved` quote must hold at least two characters that are not white space (M8) and be present byte for byte in the code of one added or context line of the blocks sent (without the line number and the `+` or space mark), or in the criteria text.
+ - D10: in the two ruling forms the last quoted field (`wrong=` or `quote=`) runs from its opening quote mark to the last quote mark of the line, so quote marks inside it are kept; text after that mark makes the reply unparseable. `trigger=` ends at the quote mark before ` path=`.
+ - D11: arm B's outcome is `blocks`; else `cannot-verify` when any finding, disproved ones included, cites a forbidden folder; else `does not block`.
+@@ -99,7 +99,7 @@
+ - At least one test per named kind, and tests that `unauthenticated`, `unsanitized`, `unescaped`, `isAuthorized`, `drops` and `evals` protect, as do `skip_authentication` and `no_escape` (M4).
+ - `tag`, `wordlist` and `scan` each protect alone; a record with `safety_tag` false and no word has no signal; a record without `safety_tag` has `tag`.
+ - A word only in the `at=` value or in a `path:line` token does not protect; a word before the first key or in a continuation does.
+-- A raw line holding one answer outside its own `chk=` value (M5), also in the compact form `chk=ynnn` or the quoted form `chk="y,n,n,n"` (F1), or a second `safety=`, is protected.
++- A raw line holding one answer outside its own `chk=` value (M5), also in the compact form `chk=ynnn` or the quoted form `chk="y,n,n,n"` (F1), or as `chk = ynnn`, `CHK=ynnn` or `chk: ynnn` (G1), or a second `safety=`, is protected.
+ - A scanned text holding line breaks or starting with `superseded ` is still scanned.
+ - `./artifacts/t3-red.md` and `./artifacts/t3-green.md` are the saved failing and passing runs.
+ 

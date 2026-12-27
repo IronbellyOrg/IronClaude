@@ -793,6 +793,34 @@ def test_writer_twice_passes_prep_check(writer_repo):
     assert _writer_state(w) == done
 
 
+def test_writer_edit_refuses_the_origin_before_it_reads_tags(writer_repo, monkeypatch):
+    w = writer_repo
+    before = _edit_files(w)
+    monkeypatch.setattr(rp, "_origin", lambda: None)
+    monkeypatch.setattr(rp, "_tags", lambda: pytest.fail("the tags were read"))
+    assert w.run("edit", "6.2.0") == 1
+    assert _edit_files(w) == before
+
+
+@pytest.mark.parametrize(
+    "path, text",
+    [
+        ("CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n## [6.1.0] - x\n- old\n"),
+        ("src/superclaude/__init__.py", "# no version here\n"),
+    ],
+)
+def test_writer_edit_refusal_leaves_the_version_files(writer_repo, path, text):
+    w = writer_repo
+    w.put(path, text)
+    before = _edit_files(w)
+    assert w.run("edit", "6.2.0") == 1
+    assert _edit_files(w) == before
+
+
+def _edit_files(w):
+    return [(w.repo / path).read_bytes() for path in rp.PREP_PATHS]
+
+
 def test_writer_prep_commit_stays_in_scope(writer_repo):
     w = writer_repo
     assert w.run("edit", "6.2.0") == 0

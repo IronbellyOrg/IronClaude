@@ -84,6 +84,8 @@ logs/
 # .dev/tasks/ is always staged (owner rule): the log rules above must not hide package evidence.
 !.dev/tasks/**/logs/
 !.dev/tasks/**/*.log
+# The post-release record includes audit.log, so it is tracked for every release.
+!docs/testing/**/audit.log
 # Raw output spooled by `superclaude evidence capture`; only its summaries are committed.
 .dev/evidence/
 npm-debug.log*
