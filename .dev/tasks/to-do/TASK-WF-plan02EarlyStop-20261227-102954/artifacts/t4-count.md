@@ -15,6 +15,10 @@
 
 `events.py` changed (a later request no longer hides an automatic start), new hashes were recorded and the census was replayed over the same saved data: 8 again, the same 8 commits, same left-out counts. `count-before-review.json` is the first count file.
 
+## Third replay, after the second review finding
+
+`replay.py` changed (a Codex with no activity is absent at Augment's end or at 300 seconds, whichever is first), new hashes were recorded and both the census and the 10-pull-request sample were replayed: census 8 again, the same commits and left-out counts; sample 0, no verdict. `count-after-review1.json` is the previous count file.
+
 ## What the count rests on (read by hand from the 8 timelines)
 
 - Pull requests 1012, 1068 and 1070: the Augment request came more than 600 seconds after the push, so today's flow was taken not to wait for it (`plan.md`: a later start counts only before the wait ends). Read the other way, these three would drop out and 5 would remain, which still continues. That variant was not replayed.

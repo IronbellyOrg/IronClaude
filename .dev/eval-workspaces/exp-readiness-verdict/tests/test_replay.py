@@ -159,6 +159,13 @@ def test_a_request_after_an_answer_is_unanswered_until_answered_again():
     assert again["unanswered"] == {}
 
 
+def test_a_codex_silent_at_five_minutes_stays_absent():
+    asked = [TRIGGER, comment("@codex review", 0.2)]
+    asked.append(comment("working", 1, "augmentcode"))
+    said = [review("chatgpt-codex-connector", 8)]
+    assert judged(comments=asked, reviews=said)["reason"] == "held"
+
+
 def test_the_simulated_record_releases():
     assert replay.release(HEAD, unanswered=1, security="unobservable").name == "RELEASE"
 

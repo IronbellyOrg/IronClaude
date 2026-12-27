@@ -166,8 +166,10 @@ def waits(found: list, pushed: datetime) -> dict:
     codex = out.get("codex")
     if codex:
         augment = out.get("augment")
-        other = augment["end"] if augment else None
-        settled = other if other else pushed + timedelta(seconds=SILENCE)
+        # A silent Codex is recorded absent when Augment settles or at the silence
+        # deadline, whichever comes first, and stays absent.
+        deadline = pushed + timedelta(seconds=SILENCE)
+        settled = min(augment["end"], deadline) if augment else deadline
         # The live wait counts anything Codex posted on the pull request by then.
         active = any(
             e["kind"] == "activity"
@@ -181,9 +183,9 @@ def waits(found: list, pushed: datetime) -> dict:
             elapsed=int((settled - pushed).total_seconds()),
             timeout=int(WAIT.total_seconds()),
             silence_timeout=SILENCE,
-            other_settled=other is not None,
+            other_settled=augment is not None and augment["end"] <= deadline,
         )
-        # An answer that comes after Augment settled cannot lengthen the wait.
+        # An answer that comes after that moment cannot lengthen the wait.
         silent = codex["answer"] is None or codex["answer"] > settled
         if outcome == WAIT_ABSENT and silent:
             codex["end"] = min(codex["end"], settled)
