@@ -21,12 +21,16 @@ class Graded(NamedTuple):
     outcome: str
 
 
+def file_key(files, file):
+    """The key of a cited path in a mapping by path: a path written as the diff header writes it loses a/ or b/."""
+    return file[2:] if file not in files and file[:2] in ("a/", "b/") else file
+
+
 def _touches(files, file, line, which):
     """True when one line of the line or range is in the file's `added` or `shown` set."""
     if file is None or line is None:
         return False
-    if file not in files and file[:2] in ("a/", "b/"):  # a path written as the diff header writes it
-        file = file[2:]
+    file = file_key(files, file)
     first, last = (line, line) if isinstance(line, int) else line
     # the set is walked, not the range: a range can be very long
     return file in files and any(first <= number <= last for number in getattr(files[file], which))
@@ -50,7 +54,7 @@ def _grade(finding, task_text, files):
     return "note" if old or True in answers.values() else "minor"
 
 
-def _forbidden(findings, marks):
+def forbidden(findings, marks):
     """True when a finding's place or anchor, or a mark's citation, is a path in a forbidden folder."""
     paths = [finding["file"] for finding in findings] + [path for mark in marks for path, _, _ in mark.citations]
     for anchor in (finding["anchor"] for finding in findings if isinstance(finding["anchor"], str)):
@@ -70,4 +74,4 @@ def grade_review(findings, marks, task_text, files):
     grades = [_grade(finding, task_text, files) for finding in findings]
     if "blocking" in grades:
         return Graded(grades, "blocks")
-    return Graded(grades, "cannot-verify" if _forbidden(findings, marks) else "does not block")
+    return Graded(grades, "cannot-verify" if forbidden(findings, marks) else "does not block")
