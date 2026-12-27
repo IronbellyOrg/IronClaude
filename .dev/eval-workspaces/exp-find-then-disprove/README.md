@@ -32,15 +32,22 @@ then tries to disprove them.
     rulings and gives arm B's outcome.
   - Its tests are `tests/test_find_prompt.py`, `tests/test_reply_find.py`, `tests/test_protect.py`,
     `tests/test_disprove_prompt.py`, `tests/test_disprove.py` and `tests/test_arm_b_purity.py`.
-- The pass rule and the catch test, issue 1671, part 04 (first of two). All pure functions: records
-  or numbers in, results out. The result writer and the scoring command are not built yet.
+- The pass rule, the catch test, the result file and the scorer command, issue 1671, part 04. All
+  pure functions except `ftd/score.py`, which reads and writes the files.
   - `ftd/catch.py` says which findings block, which match a case's accepted places, and which
     reader answer goes with them.
   - `ftd/passrule.py` computes lines 1 to 6 of the pass rule from counted numbers.
   - `ftd/robustness.py` counts a study from its records, runs the four robustness checks and gives
     the verdict.
+  - `ftd/result.py` builds the text of the result file from the records.
+  - `ftd/score.py` is the scorer command, started by `score_study.py`. Run it with
+    `uv run python .dev/eval-workspaces/exp-find-then-disprove/score_study.py --cases <file> --rows <file>
+    --checks <file> --labels <file> --freeze <file> --rule <file> --markers <folder> --results <folder>
+    --out <file>`. Exit code 0: a result was written, PASS or FAIL. 1: no verdict yet, for a missing row,
+    label or check. 2: bad input or wrong usage. Only exit 0 writes.
   - Its tests are `tests/test_passrule.py`, `tests/test_catch.py`, `tests/test_counts.py`,
-    `tests/test_verdict.py` and `tests/test_score_purity.py`.
+    `tests/test_verdict.py`, `tests/test_result.py`, `tests/test_score.py` and
+    `tests/test_score_purity.py`.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that
