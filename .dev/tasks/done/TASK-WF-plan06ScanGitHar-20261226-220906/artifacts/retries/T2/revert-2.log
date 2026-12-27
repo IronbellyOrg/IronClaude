@@ -1,0 +1,6 @@
+SWEEP refs/superclaude/implement/TASK-WF-plan06ScanGitHar-20261226-220906/retry/T2/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED src/superclaude/skills/sc-crash-recovery/scripts/guarded_git.sh
+RESTORED tests/unit/test_cli_install.py
+RESTORED tests/unit/test_crash_recovery_bootstrap.py
+DONE

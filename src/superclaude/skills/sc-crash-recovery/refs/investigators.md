@@ -113,19 +113,17 @@ Return as a markdown list. For each relevant memory: filename, mtime, 2-3 senten
 ```
 You are inspecting git state for project <PROJECT_PATH>. The user just survived a crash and unstaged changes likely represent the work they had in progress.
 
-First run this one command, which only reads the git settings:
-- git -c core.fsmonitor=false -C '<PROJECT_PATH>' config --name-only --get-regexp '^filter\..*\.(clean|process)$'
-If it prints anything, or exits with a status other than 1, a git filter program may be set, and git status and git diff would start it: run no other git command, and return only "git state not checked: a git filter program may be set".
+`<SCRIPTS_DIR>` is the folder the skill started its scan from, given to you as an absolute path. The script '<SCRIPTS_DIR>/guarded_git.sh' asks git one question about the project without loading the project's own git settings. Run git only through this script. Never run git yourself, in this project or in a folder inside it, and never ask for a signature to be shown or checked. When the file '<SCRIPTS_DIR>/guarded_git.sh' does not exist, run no command and return only "git state not checked: guarded_git.sh is not installed".
 
-Otherwise run these commands (read-only, no modifications):
-- git -C <PROJECT_PATH> status --short --ignore-submodules=all
-- git -C <PROJECT_PATH> diff --stat --ignore-submodules=all
-- git -C <PROJECT_PATH> diff --stat --staged --ignore-submodules=all
-- git -C <PROJECT_PATH> log -10 --oneline
-- git -C <PROJECT_PATH> stash list
-- git -C <PROJECT_PATH> branch --show-current
+Run these commands (read-only, no modifications):
+- '<SCRIPTS_DIR>/guarded_git.sh' '<PROJECT_PATH>' status --short
+- '<SCRIPTS_DIR>/guarded_git.sh' '<PROJECT_PATH>' diff --stat
+- '<SCRIPTS_DIR>/guarded_git.sh' '<PROJECT_PATH>' diff --stat --staged
+- '<SCRIPTS_DIR>/guarded_git.sh' '<PROJECT_PATH>' log -10 --oneline
+- '<SCRIPTS_DIR>/guarded_git.sh' '<PROJECT_PATH>' stash list
+- '<SCRIPTS_DIR>/guarded_git.sh' '<PROJECT_PATH>' branch --show-current
 
-Pass `-c core.fsmonitor=false` to every git command you run. Set `GIT_NO_LAZY_FETCH=1` and `GIT_OPTIONAL_LOCKS=0` in the environment of every git command you run, and pass `-c core.hooksPath=/dev/null -c diff.autoRefreshIndex=false` to each. Pass `-c submodule.recurse=false -c log.showSignature=false` to each as well. A nested repository (a submodule) has git settings of its own, and a signature check starts the program those settings name: never run a git command inside a submodule, and never ask git to show or check a signature. In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
+Run the first command alone. If any command prints a line that starts with `guarded_git.sh: not checked:`, run no other command, and return only "git state not checked: " followed by the reason that line gives; for a filter that is "git state not checked: a git filter program may be set". When the first command ends with status 3 and prints nothing, run no other command and return only "not a git repository". When git itself fails on one question, name that question as not checked, never as clean, and go on with the others. In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
 
 Return:
 - current branch

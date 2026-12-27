@@ -2,8 +2,9 @@
 # bootstrap_scan.sh — fast read-only signal inventory for one project.
 # Usage: bootstrap_scan.sh <project-path> [--since <1-99999>h|<1-99999>d]   (default 72h)
 #
-# Outputs JSON to stdout. No network, no writes. Designed to run in <2s
-# so the orchestrator can decide which investigators to spawn.
+# Outputs JSON to stdout. No network, and nothing is written in the project: git is asked
+# only through guarded_git.sh, which uses a private temporary folder that it removes.
+# Designed to run in <2s so the orchestrator can decide which investigators to spawn.
 # stderr: for each place that could not be read, the failing program's own message
 # and one line "could not fully check: <place>"; the scan goes on and still exits 0.
 
@@ -58,6 +59,14 @@ if [[ ! -d "$PROJECT" ]]; then
   printf '{"error":"project path not found","path":%s}\n' "$(json_str "$PROJECT")" >&2
   exit 2
 fi
+
+# The guarded call beside this script, as an absolute path taken before the scan changes
+# into the project: a file of that name in the project is never the one that runs.
+case "${BASH_SOURCE[0]}" in
+  /*) GUARDED="${BASH_SOURCE[0]}" ;;
+  *) GUARDED="$PWD/${BASH_SOURCE[0]}" ;;
+esac
+GUARDED="${GUARDED%/*}/guarded_git.sh"
 
 cd "$PROJECT"
 ABS_PROJECT="$(pwd)"
@@ -177,66 +186,83 @@ recent_sessions() {
   (( status[1] == 0 && status[2] == 0 && status[3] == 0 ))
 }
 
-# Git state, if repo. Every git call turns core.fsmonitor off: that setting names a program
-# that git status would run. No hook is run (core.hooksPath), and git diff does not rewrite
-# the index (diff.autoRefreshIndex; GIT_OPTIONAL_LOCKS above does not stop that one).
-# A nested repository (a submodule) has settings of its own, which the filter check below
-# does not read: no call goes into one (submodule.recurse, --ignore-submodules=all), so a
-# change inside a submodule is not counted. git diff starts no external diff program and no
-# text conversion program, and git log checks no signature (log.showSignature would start
-# the program named by gpg.program). The counts cover the scanned folder only (-- .).
+# ask <question> [option ...]: one question to the guarded call about the project.
+# ASK_OUT holds its stdout, ASK_STATUS its exit status, ASK_MESSAGE its stderr.
+ask() {
+  ASK_OUT='' ASK_STATUS=1 ASK_MESSAGE=''
+  {
+    IFS= read -r -d '' ASK_OUT
+    IFS= read -r -d '' ASK_STATUS
+    IFS= read -r -d '' ASK_MESSAGE
+  } < <(
+    {
+      message=$(bash "$GUARDED" "$ABS_PROJECT" "$@" 2>&1 >&3) && status=0 || status=$?
+      printf '\0%s\0%s\0' "$status" "$message"
+    } 3>&1
+  ) || true
+  [[ "$ASK_STATUS" == 0 ]]
+}
+
+# Keep a failed question's own message on stderr and name the place.
+ask_failed() {
+  [[ -z "$ASK_MESSAGE" ]] || printf '%s\n' "$ASK_MESSAGE" >&2
+  could_not_check "$1"
+}
+
+# Git state, if repo. git is started only by guarded_git.sh (see refs/git-guard.md): it
+# finds the repository without git, refuses a repository it cannot check with a line
+# "not checked: <reason>", and asks git through a private git folder, so that no setting
+# stored in the scanned repository is loaded and no program named there can start. It
+# enters no nested repository (a submodule), so a change inside one is not counted, and it
+# refuses git status and git diff when a filter program may be set. The counts cover the
+# scanned folder only (-- .).
 git_state() {
-  local g=(git -c core.fsmonitor=false -c core.hooksPath=/dev/null
-    -c diff.autoRefreshIndex=false -c submodule.recurse=false -c log.showSignature=false
-    -C "$ABS_PROJECT")
-  local answer message dirty unstaged untracked last_commit unstaged_json last_commit_json
-  local filter_status
-  if [[ ! -e "$ABS_PROJECT/.git" ]]; then
-    # A subfolder of a repository has no .git of its own: ask git. The answer is read from
-    # stdout alone, so a warning beside it does not hide a repository.
-    if ! answer=$("${g[@]}" rev-parse --is-inside-work-tree 2>/dev/null); then
-      message=$("${g[@]}" rev-parse --is-inside-work-tree 2>&1 >/dev/null) || true
-      case "$message" in
-        'fatal: not a git repository (or any of the parent directories): .git') ;;
-        'fatal: not a git repository (or any parent up to mount point '*) ;;
-        *)
-          printf '%s\n' "$message" >&2
-          could_not_check "git repository check in $ABS_PROJECT"
-          ;;
-      esac
-      printf '{"is_repo":false}'
-      return 0
-    fi
-    if [[ "$answer" != true ]]; then
-      printf '{"is_repo":false}'
-      return 0
-    fi
+  local dirty=0 unstaged="" untracked=0 last_commit="" unstaged_json last_commit_json
+  local filter_line="guarded_git.sh: not checked: a git filter program may be set"
+  # The answer is read from stdout alone, so a warning beside it does not hide a repository.
+  if ! ask is-repo || [[ "$ASK_OUT" != true$'\n' ]]; then
+    # "false" with status 0 is a folder outside any repository: nothing to name.
+    [[ "$ASK_STATUS" == 0 && "$ASK_OUT" == false$'\n' ]] \
+      || ask_failed "git repository check in $ABS_PROJECT"
+    printf '{"is_repo":false}'
+    return 0
   fi
-  # A git filter (filter.<name>.clean or .process) names a program that git status and
-  # git diff run for a changed file. Reading the settings runs nothing: status 1 means no
-  # filter is set; any other status (a filter, or settings that cannot be read) skips both.
-  # shortcut: a filter set anywhere (git-lfs in the user's settings) skips both, also when
-  # no file here uses it; upgrade to a check of the tracked paths' attributes if that hurts.
-  filter_status=0
-  "${g[@]}" config --name-only --get-regexp '^filter\..*\.(clean|process)$' >/dev/null \
-    || filter_status=$?
-  if (( filter_status != 1 )); then
+  if ask status --porcelain -- .; then
+    dirty=$(printf '%s' "$ASK_OUT" | wc -l)
+    if ask diff --shortstat -- .; then
+      unstaged=${ASK_OUT//$'\n'/}
+    elif [[ "$ASK_STATUS" != 4 || "$ASK_MESSAGE" != *"$filter_line"* ]]; then
+      ask_failed "git diff in $ABS_PROJECT"
+    fi
+  elif [[ "$ASK_STATUS" != 4 || "$ASK_MESSAGE" != *"$filter_line"* ]]; then
+    # The question's own message stays on stderr; the added line says the count is not known.
+    ask_failed "git status in $ABS_PROJECT"
+    ask diff --shortstat -- . && unstaged=${ASK_OUT//$'\n'/}
+    [[ "$ASK_STATUS" == 0 || ( "$ASK_STATUS" == 4 && "$ASK_MESSAGE" == *"$filter_line"* ) ]] \
+      || ask_failed "git diff in $ABS_PROJECT"
+  fi
+  if [[ "$ASK_STATUS" == 4 && "$ASK_MESSAGE" == *"$filter_line"* ]]; then
+    # A filter (filter.<name>.clean or .process) names a program that git status and git
+    # diff would run for a changed file, so neither is asked. The words after the colon
+    # tell the skill not to start its git investigator here.
+    # shortcut: a filter set anywhere (git-lfs in the user's settings) skips both, also when
+    # no file here uses it; upgrade to a check of the tracked paths' attributes if that hurts.
     dirty=0
     unstaged=""
-    # The words after the colon tell the skill not to start its git investigator here.
     could_not_check "git status in $ABS_PROJECT: a git filter program may be set"
     could_not_check "git diff in $ABS_PROJECT: a git filter program may be set"
-  else
-    # git's own message stays on stderr; the added line says the count is not known.
-    dirty=$("${g[@]}" status --porcelain --ignore-submodules=all -- . | wc -l
-      exit "${PIPESTATUS[0]}") || could_not_check "git status in $ABS_PROJECT"
-    unstaged=$("${g[@]}" diff --shortstat --ignore-submodules=all --no-ext-diff --no-textconv \
-      -- . | tr -d '\n'; exit "${PIPESTATUS[0]}") \
-      || could_not_check "git diff in $ABS_PROJECT"
   fi
-  untracked=$("${g[@]}" ls-files --others --exclude-standard 2>/dev/null | wc -l) || true
-  # No commits yet is normal, so this one stays silent.
-  last_commit=$("${g[@]}" log -1 --format='%ci %h %s' 2>/dev/null | sed -n '1p') || true
+  if ask ls-files --others --exclude-standard; then
+    untracked=$(printf '%s' "$ASK_OUT" | wc -l)
+  else
+    ask_failed "git untracked files in $ABS_PROJECT"
+  fi
+  if ask log -1 '--format=%ci %h %s'; then
+    last_commit=${ASK_OUT%%$'\n'*}
+  elif [[ "$ASK_MESSAGE" != *'does not have any commits yet'* ]]; then
+    # No commits yet is normal, so that one stays silent.
+    ask_failed "git last commit in $ABS_PROJECT"
+  fi
   unstaged_json=$(json_str "$unstaged") || return 1
   last_commit_json=$(json_str "$last_commit") || return 1
   printf '{"is_repo":true,"dirty_files":%s,"untracked":%s,"unstaged":%s,"last_commit":%s}' \

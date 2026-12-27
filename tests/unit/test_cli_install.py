@@ -207,9 +207,11 @@ sc-cli-eval-protocol/refs/integration-map.md
 sc-cli-eval-protocol/refs/run-pipeline.md
 sc-cli-eval-protocol/templates/run-report.md
 sc-cli-eval-protocol/templates/suite-manifest.yaml sc-crash-recovery/SKILL.md
+sc-crash-recovery/refs/git-guard.md
 sc-crash-recovery/refs/investigators.md sc-crash-recovery/refs/pipelines.md
 sc-crash-recovery/refs/report-template.md
 sc-crash-recovery/scripts/bootstrap_scan.sh
+sc-crash-recovery/scripts/guarded_git.sh
 sc-crash-recovery/scripts/parse_session_log.py sc-impact-protocol/SKILL.md
 sc-implement-protocol/SKILL.md sc-implement-protocol/refs/ledger.md
 sc-implement-protocol/refs/managed-workspace.md sc-implement-protocol/refs/qa.md

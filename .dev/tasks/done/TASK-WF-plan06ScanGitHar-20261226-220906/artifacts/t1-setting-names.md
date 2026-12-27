@@ -1,0 +1,107 @@
+# Setting names of the installed git, classed
+
+Source: `git help --config` of git 2.47.3, run on 2026-12-26 from a new folder under `/tmp` (outside any repository) with HOME set to an empty scratch folder.
+
+- Setting names printed: 901
+- Sections (the part of a name before the first dot): 96
+
+Classes: names a program; reaches the network; sends git into another repository or file; none of these. A section gets the class of its most serious name. The row named is an entry of `## The list` of `src/superclaude/skills/sc-crash-recovery/refs/git-guard.md`.
+
+Names that the list holds and this command does not print: `filter.<driver>.process` (gitattributes(5)), `extensions.partialClone` (gitrepository-layout(5)), `tar.<format>.command` (git-archive(1)).
+
+- add (1): none of these
+- advice (45): none of these
+- alias (1): names a program; covered by the row `alias.<name>`
+- am (2): none of these
+- apply (2): none of these
+- attr (1): none of these (attr.tree names a tree stored in this repository, which is data)
+- author (2): none of these
+- bitmapPseudoMerge (7): none of these
+- blame (8): sends git into another repository or file; covered by the row `blame.ignoreRevsFile`
+- branch (9): none of these
+- browser (2): names a program; covered by the row `browser.<tool>.cmd`
+- bundle (6): reaches the network; covered by the row `bundle.<id>.uri`
+- checkout (4): none of these
+- clean (1): none of these
+- color (83): none of these
+- column (5): none of these
+- commit (5): sends git into another repository or file; covered by the row `commit.template` (commit.gpgSign starts the signing program of the row `gpg.program`)
+- commitGraph (4): none of these
+- committer (2): none of these
+- completion (1): none of these
+- core (62): names a program; covered by the row `core.fsmonitor` (also the rows core.hooksPath, core.pager, core.sshCommand, core.gitProxy, core.askPass, core.editor, core.alternateRefsCommand, core.attributesFile, core.excludesFile)
+- credential (7): names a program; covered by the row `credential.helper`
+- credentialCache (1): none of these (tunes the credential cache program of the row credential.helper)
+- credentialStore (1): none of these (tunes the credential store program of the row credential.helper)
+- diff (34): names a program; covered by the row `diff.external` (also the rows diff.<name>.command, diff.<name>.textconv, diff.tool, diff.guitool, diff.orderFile; diff.submodule is in the nested repository row)
+- difftool (5): names a program; covered by the row `difftool.<tool>.cmd` (also the row difftool.<tool>.path)
+- extensions (4): sends git into another repository or file; covered by the row `extensions.worktreeConfig` (extensions.partialClone is in the partial copy row; any other extension is reported as not checked)
+- fastimport (1): none of these
+- feature (3): none of these
+- fetch (15): reaches the network; covered by the row `fetch.bundleURI` (every other name acts only during a fetch)
+- filter (2): names a program; covered by the row `filter.<name>.clean` (also the rows for .process and .smudge)
+- format (23): names a program; covered by the row `format.pretty` (through a format that asks for a signature)
+- fsck (61): sends git into another repository or file; covered by the row `fsck.skipList`
+- fsmonitor (2): names a program; covered by the row `core.fsmonitor` (these two names only tune the file monitor that core.fsmonitor starts)
+- gc (22): names a program; covered by the row `gc.recentObjectsHook`
+- gitcvs (10): sends git into another repository or file; covered by the row `gitcvs.logFile`
+- gitweb (13): none of these (read only by the gitweb web program, which the guarded call never runs)
+- gpg (7): names a program; covered by the row `gpg.program` (also the rows gpg.<format>.program and gpg.ssh.defaultKeyCommand)
+- grep (7): none of these
+- gui (12): none of these (read only by the graphical tool; guitool has its own row)
+- guitool (10): names a program; covered by the row `guitool.<name>.cmd`
+- help (4): names a program; covered by the row `help.browser`
+- http (36): reaches the network; covered by the row `http.proxy`
+- i18n (2): none of these
+- imap (9): names a program; covered by the row `imap.tunnel`
+- include (1): sends git into another repository or file; covered by the row `include.path`
+- includeIf (1): sends git into another repository or file; covered by the row `includeIf.<condition>.path`
+- index (6): none of these
+- instaweb (5): names a program; covered by the row `instaweb.httpd` (also the row instaweb.browser)
+- interactive (2): names a program; covered by the row `interactive.diffFilter`
+- log (11): names a program; covered by the row `gpg.program` (log.showSignature, in that row)
+- lsrefs (1): none of these
+- mailinfo (1): none of these
+- mailmap (2): sends git into another repository or file; covered by the row `mailmap.file`
+- maintenance (8): none of these
+- man (3): names a program; covered by the row `man.<tool>.cmd` (also the rows man.<tool>.path and man.viewer)
+- merge (19): names a program; covered by the row `merge.<name>.driver` (also the rows merge.tool and merge.guitool)
+- mergetool (13): names a program; covered by the row `mergetool.<tool>.cmd` (also the row mergetool.<tool>.path)
+- notes (6): none of these (names references of this repository, which are data)
+- pack (20): none of these
+- pager (1): names a program; covered by the row `pager.<cmd>`
+- pretty (1): names a program; covered by the row `pretty.<name>` (through a format that asks for a signature)
+- promisor (1): none of these (promisor.quiet only silences output of the partial copy row)
+- protocol (3): reaches the network; covered by the row `protocol.<name>.allow` (in the partial copy row)
+- pull (4): none of these
+- push (9): names a program; covered by the row `gpg.program` (push.gpgSign starts that signing program)
+- rebase (12): none of these
+- receive (78): sends git into another repository or file; covered by the row `receive.fsck.skipList`
+- reftable (5): none of these
+- remote (18): names a program; covered by the row `remote.<name>.vcs` (also the rows remote.<name>.uploadpack, .receivepack, .proxy, .pushurl; remote.<name>.url and .promisor are in the partial copy row)
+- remotes (1): none of these
+- repack (9): none of these
+- rerere (2): none of these
+- revert (1): none of these
+- safe (2): none of these (git reads these only from the user's and the system's settings)
+- sendemail (37): names a program; covered by the row `sendemail.smtpServer` (also the rows sendemail.toCmd, sendemail.ccCmd, sendemail.headerCmd)
+- sequence (1): names a program; covered by the row `sequence.editor`
+- showBranch (1): none of these
+- sparse (1): none of these
+- splitIndex (2): none of these
+- ssh (1): none of these (ssh.variant describes the ssh program; the program is named by core.sshCommand)
+- stash (3): none of these
+- status (10): sends git into another repository or file; covered by the row `status.submoduleSummary` (in the nested repository row)
+- submodule (12): sends git into another repository or file; covered by the row `submodule.recurse` (in the nested repository row; also the rows submodule.<name>.update and submodule.<name>.url)
+- tag (3): names a program; covered by the row `gpg.program` (tag.gpgSign starts that signing program)
+- tar (1): names a program; covered by the row `tar.<format>.command` (that name is in git-archive(1); the one name printed here, tar.umask, names no program)
+- trace2 (11): none of these (names files to write, but git-config(1) says: 'Trace2 config settings are only read from the system and global config files; repository local and worktree config files and -c command line arguments are not respected.')
+- transfer (7): reaches the network; covered by the row `fetch.bundleURI` (transfer.bundleURI, in that row)
+- uploadarchive (1): none of these
+- uploadpack (8): names a program; covered by the row `uploadpack.packObjectsHook`
+- uploadpackfilter (3): none of these
+- url (2): reaches the network; covered by the row `url.<base>.insteadOf`
+- user (4): none of these
+- versionsort (1): none of these
+- web (1): names a program; covered by the row `web.browser`
+- worktree (1): none of these

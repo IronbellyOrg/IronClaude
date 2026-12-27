@@ -1,0 +1,27 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-plan06ScanGitHar-20261226-121059
+plan_path: ./TASK-WF-plan06ScanGitHar-20261226-121059.md
+source_path: ./source.md
+source_origin: .dev/issues/1779/sub-issues/06-scan-git-hardening.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success (re-review 2 of 4, scoped to changed lines and prior blocker H1; verdict FAIL, four blocking findings)
+reflect_report_path: .dev/reflect/pre-TASK-WF-plan06ScanGitHar-20261226-121059-review/REPORT.md
+unresolved:
+  - "Open blockers H8, H9, H2, H10: the planned guard answers where plain git stops (confirmed for H8, H9, H10 by artifacts/probe7-output.txt of the review folder); no further repair by the coordinator's order"
+  - "Design-level case of the same kind: a bad value of a setting the guard never loads (for example core.compression = abc) stops plain git but not the guard (artifacts/probe8-output.txt); needs the owner's word"
+  - "Medium findings H3 to H7 of the final review of the superseded package, not repaired; Note N1 of this review"
+  - "SUPERSEDED by TASK-WF-plan06ScanGitHar-20261226-220906: do not run /sc:implement on this package."
+supersedes: TASK-WF-plan06ScanGitHar-20261226-115247
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 6, "note": 0}
+regenerations: 1
+medium_pass: used
+review_verdict: FAIL
+open_blockers: ["H8", "H9", "H2", "H10"]
+fix_cycles: 1
+reviewed_plan_sha256: 08bb885e94ac7d452414fa1f430ed5da511c12fd606bdb73de5e449a905361ba
+superseded_by: TASK-WF-plan06ScanGitHar-20261226-220906

@@ -1,0 +1,3 @@
+17a01e76dc34c32977e069ed23a59ed13867ec28
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-crash-recovery/refs/git-guard.md:25 ac=T1.AC4 n,n,n,n The last cost bullet uses three sentences where the brief asks for one sentence per point; nothing required is missing and no value changes.
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-crash-recovery/refs/git-guard.md:144 ac=scope n,n,n,n The Limits sentence says "complete against the manual of git 2.47.3" where the check behind it is the setting names that `git help --config` prints; that command prints no `trailer` section and no `sendemail.sendmailCmd`. The guarded call runs neither command and loads no repository setting, so no protection changes.
