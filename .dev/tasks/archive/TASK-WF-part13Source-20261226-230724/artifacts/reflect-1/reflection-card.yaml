@@ -1,0 +1,116 @@
+# Tier 1 reflection card, pre-execution review (UC-1) of the plan for issue 1766, part 13.
+# Paths: P = .dev/tasks/to-do/TASK-WF-part13Source-20261226-230724 ; PLAN = P/TASK-WF-part13Source-20261226-230724.md
+# INSTALLER = src/superclaude/cli/install_user_setup.py ; TESTS = tests/cli/test_install_user_setup.py
+mode: pre
+spec: P/source.md
+tasklist: PLAN
+verdict: FAIL   # one blocking finding (an acceptance check of Task 1 that cannot pass as the plan orders the work); three Medium; four notes
+coverage:
+  parsed_count: 0
+  inferred_count: 12
+  matched_by_word_rule: 11
+  coverage_pct_union: 0.9167
+  not_matched_by_word_rule:
+    - id: INF-001
+      spec: "P/source.md:9"
+      where_the_plan_has_it: "PLAN:20 (Constraints: never deletes or switches off a copy), PLAN:22 (the browser pin stays) and Task 3 (PLAN:83-105)"
+  after_reading: "all 12 requirement lines of the source are in a task body or in Constraints; none is dropped. Source line 33 (not in parallel) is an order to the coordinator, not to the plan."
+classification:   # Aligned, Refinement, Drift, Regression
+  aligned: "Tasks 1, 2, 4 and 5 against deliverables 1 to 5 and the five acceptance checks of the source"
+  refinement:
+    - "Task 3 (keep an on-disk catalog entry while the settings name the plugin) is not one of the five deliverables; the plan derives it from the risk line (P/source.md:9) and acceptance check 2 (P/source.md:22) and marks it as an open point for the coordinator (PLAN:21)."
+    - "N3: the new changelog entry is under Unreleased (deliverable 4, P/source.md:16), while acceptance check 3 says 'released changelog lines' (P/source.md:23)."
+  drift: []
+  regression: []
+findings:
+  - id: F1
+    grade: Blocking   # Decision: correcting the text changes a named acceptance check and the order of two removals
+    claim: >-
+      Task 1 leaves the test test_both_copies_on_prints_how_to_remove_the_unpinned_one untouched (PLAN:45) but requires that
+      every test of the file passes after the defaults edit (PLAN:53). That test cannot pass at the end of Task 1.
+      With the plugin gone from the defaults, the list `wanted` no longer holds it, so `stale` stays empty; once the test
+      records the pinned copy at another commit, the installer's `both_on` condition is true and the advice is printed,
+      and the test's assertion that the advice is absent fails. Task 1 also removes the constant UNDERSTAND_ANYTHING_SHA
+      (PLAN:41), which this test still uses.
+    evidence:
+      - "PLAN:45 (the test is not touched in Task 1)"
+      - "PLAN:53 (every test passes after Task 1)"
+      - "PLAN:41 (the constant at test line 173 is replaced)"
+      - "INSTALLER:460 (wanted comes from the shipped defaults), INSTALLER:478-485 (stale only from wanted), INSTALLER:492-497 (both_on condition)"
+      - "TESTS:942-944 (pinned copy recorded at another commit, then the advice must be absent), TESTS:956 (use of the constant)"
+    consequence: "A builder who follows Task 1 cannot meet its acceptance check; the task ends red or the builder changes a test the plan says not to touch."
+    repair: >-
+      Move the removal of that test from Task 2 to Task 1 (with its saved reference search), so that Task 2 removes only the
+      installer code; or make Tasks 1 and 2 one task. Adjust PLAN:45, PLAN:65, PLAN:71 and PLAN:76 to match.
+  - id: F2
+    grade: Medium
+    claim: >-
+      The saved reference search of Task 1 (PLAN:37) and the closing search of Task 5 (PLAN:140) look for the text
+      'understand-anything' with a hyphen. They do not find the underscore names that Task 1 removes: the constant
+      UNDERSTAND_ANYTHING_SHA and three test names. The plan's own rule (PLAN:23) asks for a search for the name of each
+      removed thing. A search for both spellings would have shown the use at TESTS:956 that causes F1.
+    evidence:
+      - "PLAN:23, PLAN:37, PLAN:140"
+      - "TESTS:173, TESTS:178, TESTS:357, TESTS:870, TESTS:896, TESTS:956 (underscore names; no hyphen form on these lines)"
+    consequence: "A leftover use of a removed name is not seen before the edit; the closing search can pass while an underscore name or the word Lum1104 remains under tests/."
+    repair: "Use `git grep -n -i -E 'understand[-_]anything|Lum1104' -- . ':!.dev' ':!.claude-audit'` at PLAN:37 and PLAN:140."
+  - id: F3
+    grade: Medium
+    claim: >-
+      The tests of Task 3 do not name the start state they need. The installer writes the catalog only when a shipped
+      pinned plugin is switched on (INSTALLER:509). With settings that hold only `legacy-tool@ironclaude`, the catalog is
+      never rewritten, the two keep tests pass before the product edit, and the acceptance check that they fail first
+      (PLAN:100) cannot be met. 'A second run runs no command' (PLAN:93) also holds only when the shipped plugin is
+      recorded as installed at its pin and the marketplace is registered, as the existing helper _pinned_home sets up.
+    evidence:
+      - "PLAN:93-95, PLAN:100"
+      - "INSTALLER:509-513 (the catalog is written only inside this condition), INSTALLER:525-531 (add or update commands)"
+      - "TESTS:968-986 (_pinned_home: Ponytail on, installed, marketplace registered, catalog on disk)"
+    consequence: "The builder writes tests that cannot be red, or loses time finding the missing setup."
+    repair: "Say at PLAN:91 that each Task 3 test starts from the _pinned_home shape (Ponytail on and installed at its pin, the ironclaude marketplace registered from the catalog folder) and adds the legacy entry to the catalog file and the settings."
+  - id: F4
+    grade: Medium
+    claim: >-
+      Acceptance check 2 of the source says an install over settings that hold the entry 'says nothing false about it'
+      (P/source.md:22). The tests of Task 1 (PLAN:43) and Task 3 (PLAN:93) check only that no command names the plugin;
+      none checks the text the installer returns. Task 2 removes the only text about the plugin and checks the three
+      return texts (PLAN:78), so the behaviour is covered, but no test would fail if a later change printed a line about it.
+    evidence:
+      - "P/source.md:22"
+      - "PLAN:43, PLAN:78, PLAN:93"
+    consequence: "One half of a source acceptance check rests on a reading of the code, not on a test."
+    repair: "Add to the test of PLAN:43: the message `install_plugins` returns does not contain the id or the plugin's name."
+  - id: F5
+    grade: Note
+    claim: "TESTS:774 asserts that no command holds the text 'Lum1104'. After the change the assertion stays true but names the removed plugin's source, and the closing search of Task 5 does not look for that word; no task names the line."
+    evidence: ["TESTS:774", "PLAN:44", "PLAN:140"]
+    consequence: "A leftover line about the plugin in the tests; no wrong result."
+  - id: F6
+    grade: Note
+    claim: "The rule that changed tests must fail first (PLAN:24) does not fit the keep-as-is test of Task 1 (PLAN:43), which passes on today's code for the made-up id; the acceptance check (PLAN:51) rightly asks for only two failing tests."
+    evidence: ["PLAN:24", "PLAN:43", "PLAN:51"]
+    consequence: "Wording only."
+  - id: F7
+    grade: Note
+    claim: "The source's check 3 allows 'released changelog lines' and 'release test transcripts' (P/source.md:23). The plan's closing check allows the new Unreleased entry and 'a release test record under docs/testing/' (PLAN:140), which also covers the two files docs/testing/*/user/D01-install-upgrade-doctor.md that are records, not transcripts. The plan's reading is the one that can be met (deliverable 4 requires the Unreleased entry)."
+    evidence: ["P/source.md:16", "P/source.md:23", "PLAN:140"]
+    consequence: "None for the build; the pull request text should say that the two readings differ."
+  - id: F8
+    grade: Note
+    claim: "Task 3 rests on a statement of the Claude Code documentation that was not checked on a machine (PLAN:21), and the worker chose it without the coordinator's answer. The plan says so itself and asks for the approval with the plan."
+    evidence: ["PLAN:21", "PLAN:89"]
+    consequence: "If the coordinator answers otherwise, Task 3 is dropped or changed before approval."
+risks_checked:
+  - "The eight ids and the two catalog names of PLAN:41 equal the defaults file without the plugin (read of src/superclaude/cli/user_settings_defaults.json)."
+  - "_RENAMED_PLUGINS stays read after Task 2: INSTALLER:274 and TESTS:168."
+  - "A kept catalog entry never enters `pinned` or `wanted` (both are built from the shipped defaults, INSTALLER:460 and INSTALLER:474-477), so the installer runs no install or update command for it."
+  - "No other file reads the defaults' enabledPlugins except tests/hooks/fixtures/launch_level/live_probe.py:189 (an empty mapping) and tests/unit/test_cli_install.py:92 (a file list)."
+  - "The part 03 items named at PLAN:22 exist: _PLAYWRIGHT_VERSION (INSTALLER:79), _find_orca (INSTALLER:315), configure_playwright_browser (INSTALLER:653)."
+  - "Removing TESTS:341 removes a whole statement."
+not_checked:
+  - "Nothing was run except read-only searches: no test, no lint, no sync."
+  - "Whether Claude Code really refuses to load a plugin its marketplace lists no more (the basis of Task 3)."
+  - "The line numbers the plan gives for docs/getting-started/installation.md and CHANGELOG.md were read once while the plan was written and not again for this card."
+recommendations:
+  - "Apply the repair of F1 to PLAN:45, :65, :71 and :76."
+  - "Apply the repairs of F2, F3 and F4 in the Medium pass."

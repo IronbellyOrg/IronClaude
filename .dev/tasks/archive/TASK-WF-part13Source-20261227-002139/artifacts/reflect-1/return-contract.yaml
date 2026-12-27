@@ -1,0 +1,102 @@
+contract_version: "1.9.0"
+status: success                    # the debate converged (7 of 7 points with the same grade from both sides, no serious open item from the fault-finder) and the evidence validator ran; the verdict on the plan is PASS
+mode: pre
+tier_reached: 2
+report_path: .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/REPORT.md
+audit_log_path: .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.82
+escalation_rule_matched: 6         # blind calibration under 0.85; the parsed-sparse pre-filter also forbids a Tier 1 stop
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.875
+coverage_undefined: true
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-015]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+input_sha256:
+  tasklist: 00d1c5714810cfbba9f51b97f1a7dad042fbf92d436ee82496e9f43ed6df0c26
+  spec: 5f2971b3bf1bc264a782d9472a40d60b34e4be4d6aea3c6b4f8ebda3e0584d39
+input_tree_sha256: b8cd617e17e9bdd1cc85365e39c15b045e511e523089711978a8401cf574f562
+input_tree_file_count: 7
+input_tree_snapshot_path: .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false        # each of the 7 files is re-hashed against the snapshot by the publish script before publishing
+input_drift_diff: null
+
+citations_total: 47
+citations_revalidated: 47          # all by the evidence validator: 31 finding citations and 16 inferred rows
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+  - .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded # neither reviewer card names its pinned model about itself
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded     # the opus alias was not used (owner's word of 2026-12-25 on Opus 5.6); all three calibrators ran on the sonnet alias
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 3, note: 8}   # medium M1 to M3; notes N1 to N8; no findings-v2 severity is CRITICAL and no label is HIGH
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+
+promotion_action: not-applicable
+
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true        # pinned claude-sonnet-5-6 and claude-haiku-5-5; card 1 reports claude-gw-tier1b[1m] and card 2 reports claude-fable-5-2 about themselves; the helper session records were not read
+  judge_identity: claude-fable-5-2
+  judge_class_collision: false
+  debate_skipped_similar: false
+  cluster_agreement: 1.0
+  calibration_coverage: "3/3"
+  anchor_replaced: false
+  manifest_path: .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/panel/manifest.json
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0
+  executor_class_resolved: false
+  executor_class_source: unknown
+  degraded_components: [executor-class-unresolved, adversarial-fresh-advocates-round-2, adversarial-not-strictly-blind, reviewer-identity-mismatch, calibrator-not-on-opus, audit-log-written-at-wave-5]
+  memory_persist_failed: false
+  memory_persist_skipped: "tracked docs/memory file not written: out of scope for this plan's change"

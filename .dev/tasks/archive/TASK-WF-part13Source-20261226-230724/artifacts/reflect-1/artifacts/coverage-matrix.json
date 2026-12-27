@@ -1,0 +1,172 @@
+{
+ "summary": {
+  "parsed_ids": [],
+  "parsed_count": 0,
+  "inferred_count": 12,
+  "total_tasks": 5,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.9167,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-001"
+  ],
+  "S_dev_density": 0.0833,
+  "coverage_degraded": "parsed-sparse"
+ },
+ "rows": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:9",
+   "quote": "Risks: a machine that already has the plugin keeps it until its user removes it; the installer must not delete a plugin a user may want. The pin of the browser download from part 03 is a different thing and stays.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 5",
+   "best_ratio": 0.42,
+   "constraints_ratio": 0.53
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:13",
+   "quote": "1. The default-on entry `understand-anything@ironclaude` and its marketplace pin are removed from `src/superclaude/cli/user_settings_defaults.json`.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.93,
+   "constraints_ratio": 0.93
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:14",
+   "quote": "2. Code in `src/superclaude/cli/install_user_setup.py` that exists only for this plugin is removed, each removal with its saved reference search.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.94,
+   "constraints_ratio": 0.88
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:15",
+   "quote": "3. `docs/getting-started/installation.md` no longer describes the plugin as a default; it keeps the commands a user needs to remove a copy an earlier install added.",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.89,
+   "constraints_ratio": 0.53
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:16",
+   "quote": "4. The tests in `tests/cli/test_install_user_setup.py` follow, and a changelog entry under Unreleased says the plugin is no longer installed by default.",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 5",
+   "best_ratio": 0.93,
+   "constraints_ratio": 0.64
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:17",
+   "quote": "5. No separate issue asked for this default (a title search found none), so there is no issue to close; acceptance check 4 of part 03 (fresh install of the plugin on a throwaway workspace) lapses with this part.",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 5",
+   "best_ratio": 0.73,
+   "constraints_ratio": 0.36
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:21",
+   "quote": "- An install into an empty temporary home folder writes no Understand-Anything entry to the settings and installs no such plugin.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.85,
+   "constraints_ratio": 0.69
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:22",
+   "quote": "- An install over settings that already hold the entry leaves that entry as the user has it, and says nothing false about it.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.73,
+   "constraints_ratio": 0.82
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:23",
+   "quote": "- A search for the plugin name finds only released changelog lines, release test transcripts and the removal advice in the installation guide.",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 5",
+   "best_ratio": 0.67,
+   "constraints_ratio": 0.73
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:24",
+   "quote": "- The pin of the browser download and the Orca output handling of part 03 are unchanged, shown by their tests.",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 5",
+   "best_ratio": 0.67,
+   "constraints_ratio": 1.0
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:25",
+   "quote": "- The installer tests pass with a temporary home folder; nothing is installed on a real home folder.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.78,
+   "constraints_ratio": 0.89
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md:29",
+   "quote": "Part 10 merged (same files in `src/superclaude/cli/`).",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.62,
+   "constraints_ratio": 0.75
+  }
+ ]
+}

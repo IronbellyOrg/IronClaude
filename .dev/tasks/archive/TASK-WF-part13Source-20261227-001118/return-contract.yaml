@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part13Source-20261227-001118
+plan_path: ./TASK-WF-part13Source-20261227-001118.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/worker-spec/part13-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review PASS after the one Medium pass; scope: changed sections plus addressed blockers (blocking stays with the changed hunks of those sections), not a full review of the plan. First review FAIL (2 blocking, 6 medium, 4 notes); re-review 2 of 4 PASS
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261227-001118/artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Open point for the coordinator: Task 3 (the installer keeps a catalog entry already on disk while the user's settings still name the plugin) was decided by the worker without an answer; plan line 21 states what it gives up."
+  - "Notes not repaired (first review N1 to N4; re-review F1, F2; final review F1, F2): the changelog wording against source line 23; plan line 24 'fail first' wording and the legacy-tool test that already passes; the counting recipe at the Task 4 check; the installer description at lines 17 to 20; Task 1 check 'the search output' for two searches; Task 2 still lists the test file; the guide's older sentence that every install writes the catalog."
+  - "The checkout fingerprint of the reviser check was taken with standard commands because the launch guard refused the prescribed one; in the blocking pass it differed by one file written by the session's own decision-record hook. Record: .dev/issues/1766/worker-spec/part13-guard-refusals.md"
+  - "SUPERSEDED by TASK-WF-part13Source-20261227-005919: do not run /sc:implement on this package."
+supersedes: TASK-WF-part13Source-20261227-000244
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: fd99f2cfec6e10e0d3522a735cc7f16d1433b57c5f66869ce753404ced6f2856
+superseded_by: TASK-WF-part13Source-20261227-005919

@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part13Source-20261227-005919
+plan_path: ./TASK-WF-part13Source-20261227-005919.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/worker-spec/part13-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review PASS (0 blocking, 0 medium, 1 note) after the one Medium pass; scope of the final review: the changed lines 46, 111 and 119 and what they depend on, not a full review of the plan. First review PASS (0 blocking, 3 medium, 8 notes), a full panel review
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261227-005919/artifacts/reflect-2/REPORT.md
+unresolved:
+  - "Open point for the coordinator: the installer's work list must also hold every plugin of the shipped catalog that the user's settings switch on (plan line 23); without it a user's switched-on pinned copy would no longer be installed at its pin. This is a change to how the list is built, not to the catalog writer or its caller."
+  - "Open point for the coordinator: the description of the shipped catalog (line 58 of src/superclaude/cli/user_settings_defaults.json) still says its plugins are installed by default, while the amendment allows only line 41 of that file to change (first review N1)."
+  - "Open point for the coordinator: that the real Claude Code program honours the pin for a plugin switched on by hand is not tested by anything in this plan, and part 03's real-install check lapses (first review N4)."
+  - "Notes not repaired (first review N2, N3, N5 to N8; final review F1): the review's coverage table omits source lines 42 to 48; plan line 140 expects a coordinator answer; the plugin is the last catalog install and may need a second run when the time limit cuts it; the installer description lines 15 and 16 are not reworded; no baseline test run is saved; two older installer behaviours stay; plan line 111 calls guide lines 488 to 490 'the sentence after it' although another sentence stands between."
+  - "The first review report is at .dev/tasks/archive/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/REPORT.md. The submodule part of the reviser fingerprint was not taken (the launch guard refuses that git subcommand); the per-file fingerprint was identical before and after. Record: .dev/issues/1766/worker-spec/part13-guard-refusals.md"
+supersedes: TASK-WF-part13Source-20261227-002139
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 8}
+medium_pass: used
+fix_cycles: 0
+reviewed_plan_sha256: 920ed47b8e92cec0c3564a47f35e9e5fec2d0f24da66f59f42b79684683c03a2

@@ -1,0 +1,223 @@
+{
+ "summary": {
+  "parsed_ids": [],
+  "parsed_count": 0,
+  "inferred_count": 16,
+  "total_tasks": 4,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.875,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-001",
+   "INF-015"
+  ],
+  "S_dev_density": 0.125,
+  "coverage_degraded": "parsed-sparse"
+ },
+ "rows": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:9",
+   "quote": "Risks: a machine that already has the plugin keeps it until its user removes it; the installer must not delete a plugin a user may want. The pin of the browser download from part 03 is a different thing and stays.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 4",
+   "best_ratio": 0.58,
+   "constraints_ratio": 0.63
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:13",
+   "quote": "1. Replaced by the section \"Coordinator amendment of 2026-12-26 23:09 UTC\" below: only the default-on entry `understand-anything@ironclaude` is removed from `src/superclaude/cli/user_settings_defaults.json`; the pinned catalog entry stays.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.63,
+   "constraints_ratio": 0.93
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:14",
+   "quote": "2. Code in `src/superclaude/cli/install_user_setup.py` that exists only for this plugin is removed, each removal with its saved reference search.",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.81,
+   "constraints_ratio": 0.75
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:15",
+   "quote": "3. `docs/getting-started/installation.md` no longer describes the plugin as a default; it keeps the commands a user needs to remove a copy an earlier install added.",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.79,
+   "constraints_ratio": 0.74
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:16",
+   "quote": "4. The tests in `tests/cli/test_install_user_setup.py` follow, and a changelog entry under Unreleased says the plugin is no longer installed by default.",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.93,
+   "constraints_ratio": 0.71
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:17",
+   "quote": "5. No separate issue asked for this default (a title search found none), so there is no issue to close; acceptance check 4 of part 03 (fresh install of the plugin on a throwaway workspace) lapses with this part.",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.77,
+   "constraints_ratio": 0.36
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:21",
+   "quote": "- An install into an empty temporary home folder writes no Understand-Anything entry to the settings and installs no such plugin.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.85,
+   "constraints_ratio": 0.77
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:22",
+   "quote": "- An install over settings that already hold the entry leaves that entry as the user has it, and says nothing false about it.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.82,
+   "constraints_ratio": 0.73
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:24",
+   "quote": "- The pin of the browser download and the Orca output handling of part 03 are unchanged, shown by their tests.",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.75,
+   "constraints_ratio": 0.92
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:25",
+   "quote": "- The installer tests pass with a temporary home folder; nothing is installed on a real home folder.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.78,
+   "constraints_ratio": 0.89
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:33",
+   "quote": "- Point 1: \"Task 1: delete only line 41 of src/superclaude/cli/user_settings_defaults.json (the default-on entry). The third catalog entry (lines 80 to 90, name, ref and sha) stays byte for byte. The exact-set test then says: eight ids under enabledPlugins; three catalog entries (ponytail, typesafe and the pinned one); every enabledPlugins id of the ironclaude marketplace has a catalog entry (one direction only). The fresh-home test stays as you wrote it (no settings entry, no install command for that plugin).\"",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.84,
+   "constraints_ratio": 0.74
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:34",
+   "quote": "- Point 2: \"Task 3 is dropped whole. `_write_catalog` and its caller are not changed. No new mechanism.\" (Task 3 of the earlier plan made the installer keep catalog entries that the shipped catalog no longer lists.)",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.71,
+   "constraints_ratio": 0.67
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:35",
+   "quote": "- Point 3: \"Task 2: read again what an existing pinned copy needs. With the pinned entry still shipped, a user whose settings hold `understand-anything@ironclaude` keeps being moved to the pin as today; show with an existing or new test that this still holds (true stays true and is installed at the pin; false stays false and nothing is installed). Remove only code that exists to switch the plugin on by default or that has no effect once the default is gone, each with its saved reference search, and say for every line you keep why it stays.\"",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 2",
+   "best_ratio": 0.76,
+   "constraints_ratio": 0.65
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:36",
+   "quote": "- Point 4: \"Tasks 4 and 5: the guide says the plugin is no longer installed by default, that its pinned entry stays in IronClaude's catalog so a user can switch it on by hand, and how to remove a copy. The changelog says the same. The closing search may find the plugin name in: the pinned catalog entry of the defaults file, the lines kept on purpose (each named with its reason), released changelog lines, the new changelog entry, release test records, and the guide paragraph.\"",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 4",
+   "best_ratio": 0.79,
+   "constraints_ratio": 0.67
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:38",
+   "quote": "Also from the coordinator: \"The claim that a plugin missing from its catalog cannot load stays unverified and nothing rests on it now.\"",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_task": "Task 2",
+   "best_ratio": 0.38,
+   "constraints_ratio": 0.92
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md:40",
+   "quote": "Fact found by the worker in the code, which the plan must handle for point 3: `install_plugins` in `src/superclaude/cli/install_user_setup.py` builds its work list `wanted` (line 460) only from the ids under `enabledPlugins` of the shipped defaults. Once line 41 of the defaults is deleted, a user's `understand-anything@ironclaude: true` is no longer in that list, so the plugin would be neither installed nor moved to its pin, and the catalog would not be written for it. To keep \"true stays true and is installed at the pin\", the work list must also hold every id of the shipped catalog that the user's settings switch on. This is a change to how `wanted` is built, not to `_write_catalog` or its caller.",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "best_task": "Task 1",
+   "best_ratio": 0.71,
+   "constraints_ratio": 0.73
+  }
+ ]
+}
