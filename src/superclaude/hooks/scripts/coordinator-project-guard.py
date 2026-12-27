@@ -715,28 +715,31 @@ class Guard:
             if re.search(r"orca|\bgh\b|\.claude", command):
                 raise Refuse("the command could not be read")
             return
-        stack: list[str | None] = []
+        stack: list[tuple[str | None, dict]] = []
         if inherited is None:  # the outermost shell starts with the session's own
             inherited = {k: v for k, v in self.env.items() if k == "GH_REPO" and v}
         exported: dict[str, str] = dict(inherited)
         piped: list[str] = []  # the words of the earlier commands of this pipeline
         current: list[str] = []
         before, moved = cwd, False  # the folder before the last command; any cd so far
+        held = dict(exported)  # the variables before the last command
         for kind, words in parsed:
             if kind == "|":
                 piped, current = piped + current, []
-                cwd = before
+                cwd, exported = before, dict(held)
                 continue
             if kind == "&":
-                cwd = before
+                cwd, exported = before, dict(held)
             if kind in (";", "&"):
                 piped, current = [], []
                 continue
             if kind == "(":
-                stack.append(cwd)
+                stack.append((cwd, dict(exported)))
                 continue
             if kind == ")":
-                cwd = stack.pop() if stack else cwd
+                if stack:
+                    cwd, exported = stack.pop()
+                    before, held = cwd, dict(exported)
                 continue
             for word in words:
                 for index in SUB.findall(word):
@@ -748,9 +751,12 @@ class Guard:
             if kind == "here":
                 fed.append(words[0])
                 continue
+            held = dict(exported)
             local = self.command(words, cwd, exported)
             current, before = words, cwd
             self.wrapped(words, cwd, piped, fed, subs, depth, local)
+            if piped:  # a later stage of a pipeline keeps nothing either
+                exported = dict(held)
             if words[0] in ("}", "done", "fi", "esac") and moved:
                 before = None  # a piped group undoes a cd; which one is not tracked
             while words and (words[0] in CD_PREFIXES or "=" in words[0]):
@@ -952,10 +958,10 @@ class Guard:
             return None
         if not named or not writes:
             return
+        # gh fills a {owner}/{repo} placeholder from GH_REPO, unless a flag names one.
+        if not repos and "GH_REPO" in exported and any("{" in o + r for o, r in named):
+            repos = [exported["GH_REPO"]]
         repos = repos + [f"{o}/{r}" for o, r in named if "{" not in o + r]
-        # gh fills a {owner}/{repo} placeholder from GH_REPO.
-        if "GH_REPO" in exported and any("{" in o + r for o, r in named):
-            repos.append(exported["GH_REPO"])
         for before, word in zip([""] + args, args):
             host = word[11:] if word.startswith("--hostname=") else None
             if before == "--hostname":

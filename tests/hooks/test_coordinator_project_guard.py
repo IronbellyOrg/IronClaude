@@ -636,6 +636,16 @@ def test_github_com_is_another_host_for_a_single_label_origin(world):
     assert_allowed(world.bash("gh issue close 1 --repo acme/Alpha"))
 
 
+def test_a_variable_set_in_a_subshell_or_pipeline_does_not_leak(world):
+    own = "gh issue comment 1 -b x"
+    assert_allowed(world.bash(f"(export GH_REPO=acme/Beta; true); {own}"))
+    assert_refused(world.bash(f"cd <foreign>; (export GH_REPO=acme/Alpha); {own}"))
+    assert_refused(world.bash(f"cd <foreign>; export GH_REPO=acme/Alpha | true; {own}"))
+    assert_refused(world.bash(f"cd <foreign>; true | export GH_REPO=acme/Alpha; {own}"))
+    call = "gh api --repo acme/Alpha repos/{owner}/{repo}/issues -f title=x"
+    assert_allowed(world.bash(call, env={"GH_REPO": "acme/Beta"}))
+
+
 def test_an_explicit_repository_overrides_the_variable(world):
     env = {"GH_REPO": "acme/Beta"}
     assert_allowed(world.bash("gh issue comment 1 --repo acme/Alpha -b x", env=env))
