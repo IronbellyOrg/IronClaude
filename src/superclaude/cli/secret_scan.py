@@ -31,6 +31,7 @@ _EXIT["incomplete"] = INCOMPLETE
 _MAX_BYTES = 16 * 1024 * 1024
 _SEARCH_LIMIT = 256 * 1024
 _BATCH_BYTES = 64 * 1024 * 1024
+_SWEEP_BYTES = 1024 * 1024 * 1024
 _NAME = re.compile(r"[A-Za-z0-9._/@+ -]+")
 _MASK = b"[REDACTED]"
 _UNSCANNED = b"[NOT SCANNED]"
@@ -209,7 +210,7 @@ def _committed_blobs(specs: list[str]):
         return
     asked = "".join(f"{s}\n" for s in specs).encode("utf-8", "surrogateescape")
     batches: list[list[bytes | None]] = [[]]
-    total = 0
+    total = swept = 0
     for row in _git("cat-file", "--batch-check", data=asked).split(b"\n")[: len(specs)]:
         fields = row.split()
         oid = None
@@ -221,7 +222,12 @@ def _committed_blobs(specs: list[str]):
                     batches.append([])
                     total = 0
                 oid, total = fields[0], total + size
+                swept += size
         batches[-1].append(oid)
+    # Every path counts, so one file repeated under many names cannot run for ever.
+    if swept > _SWEEP_BYTES:
+        click.echo("secret-scan: the reviewed version is too large to scan", err=True)
+        raise SystemExit(FAILED_GIT)
     for batch in batches:
         wanted = b"".join(oid + b"\n" for oid in batch if oid)
         raw = _git("cat-file", "--batch", data=wanted) if wanted else b""
@@ -320,18 +326,21 @@ class _Run:
             and (under_dev or path in changed or not path.startswith(".dev/"))
         ]
         blobs = self._blobs(wanted)
+        done: dict[str, list] = {}  # the same content under another name
         for (side, path), data in zip(wanted, blobs):
             key = f"{side}:{path}"
             if data is None or key in self.fingerprints:
                 continue
+            digest = hashlib.sha256(data).hexdigest()
             try:
-                found = self.scan(data)
+                if digest not in done:
+                    done[digest] = self.scan(data)
             except Exception as error:
                 click.echo(f"secret-scan: {path}: {type(error).__name__}", err=True)
                 self.states.add("failed")
                 continue
-            if found:
-                self.fingerprints[key] = hashlib.sha256(data).hexdigest()
+            if found := done[digest]:
+                self.fingerprints[key] = digest
                 self._learn(data, side, path, found)
 
     def _blobs(self, wanted):

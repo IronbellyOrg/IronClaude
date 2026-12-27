@@ -491,3 +491,26 @@ def test_a_patch_over_the_limit_is_refused_and_nothing_is_saved(
     result = repo.collect("diff")
     assert result.exit_code == secret_scan.FAILED_GIT, result.output
     assert "too large" in result.output and repo.saved() == before
+
+
+def test_a_repeated_file_is_scanned_once_and_the_total_is_capped(
+    repo, scanner, monkeypatch
+):
+    seen = []
+
+    def scan(data: bytes):
+        seen.append(data)
+        return stand_in()(data)
+
+    scanner(scan)
+    for name in ("r1.txt", "r2.txt", "r3.txt"):
+        repo.write(name, "same words\n")
+    repo.head = repo.save()
+    assert repo.collect("diff").exit_code == 0
+    assert seen.count(b"same words\n") < 3 * 2  # once in the sweep, once as saved
+    repo.report.unlink()
+    monkeypatch.setattr(secret_scan, "_SWEEP_BYTES", 30)
+    before = repo.saved()
+    result = repo.collect("diff")
+    assert result.exit_code == secret_scan.FAILED_GIT, result.output
+    assert "too large to scan" in result.output and repo.saved() == before
