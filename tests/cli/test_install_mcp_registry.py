@@ -49,10 +49,7 @@ def test_distributable_mcp_templates_match_pinned_registry_commands():
         "morphllm.json": "morphllm-fast-apply",
     }
 
-    for base in (
-        root / "src/superclaude/mcp/configs",
-        root / "plugins/superclaude/mcp/configs",
-    ):
+    for base in (root / "src/superclaude/mcp/configs",):
         for filename, args in expected.items():
             template = json.loads((base / filename).read_text())
             server_name = server_names[filename]

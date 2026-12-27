@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-080254
++slug: TASK-WF-issueSummary-20261227-080645
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -56,7 +56,7 @@
+ Copy `docs/testing/v5.0.0/user/D07-pr-submit.md` and `D12-reflect.md` byte for byte to `docs/testing/release/guides/` under the same names, leaving the originals. Repoint the `reuse:` line at line 64 of `docs/testing/release/G06-pr-git-closeout.md` and the three at lines 19, 341 and 448 of `G03-review-reflect.md`, keeping the step numbers and the rest of each line. In `tests/skills/test_model_alias_policy.py`, make `test_d12_manual_test_does_not_pin_the_old_reflect_model` check the original and the copy. Add a test to `tests/skills/test_release_testing_step_files.py` for the reuse targets. Before editing, save the output of `git grep -n -F '<file name>' -- . ':!.dev' ':!.claude-audit'` for both names to `./artifacts/t3-references.md`.
+ 
+ Acceptance criteria:
+-- `cmp` reports no difference between each copy and its original, and (R1:R5) `cmp` must still report no difference after the change is committed.
++- `cmp` reports no difference between each copy and its original.
+ - `grep -rn 'reuse:' docs/testing/release | grep -c 'v5.0.0'` prints 37.
+ - A new test asserts that every path on a `reuse:` line under `docs/testing/release/*.md` exists and that no such line names the `v5.0.0` file of a guide present in `release/guides/`; it fails when one of the four lines is reverted.
+ - The model alias test fails if the D12 copy names `claude-opus-4-8`.

@@ -25,7 +25,7 @@ _REPO = Path(__file__).resolve().parents[2]
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 STYLE = _REPO / "src/superclaude/output-styles/pragmatic.md"
 
-_SCAN_TREES = ("src", "plugins", "commands", "agents", "skills")
+_SCAN_TREES = ("src",)
 
 
 def _flat(text: str) -> str:
@@ -170,9 +170,7 @@ def test_a_matcher_ignores_the_new_rule_text():
 
 
 def test_a_no_any_severity_wording_in_tracked_primitives():
-    hits = _scan_phrases(
-        _files_under("src", "plugins", "commands", "agents"), BANNED_SEVERITY_PHRASES
-    )
+    hits = _scan_phrases(_files_under("src"), BANNED_SEVERITY_PHRASES)
     assert not hits, "any-severity wording survives:\n" + "\n".join(hits)
 
 
@@ -339,9 +337,7 @@ def test_f_regression_matcher_fires(scratch):
 
 def test_f_no_old_cap_numbers_outside_implement_protocol():
     files = {
-        p: t
-        for p, t in _files_under("src", "plugins").items()
-        if "sc-implement-protocol" not in p
+        p: t for p, t in _files_under("src").items() if "sc-implement-protocol" not in p
     }
     hits, used = [], set()
     for path, text in sorted(files.items()):
@@ -357,26 +353,6 @@ def test_f_no_old_cap_numbers_outside_implement_protocol():
     assert used == CAP_REGRESSION_ALLOW, (
         f"stale allowlist entries: {CAP_REGRESSION_ALLOW - used}"
     )
-
-
-# --- (h) sc-implement-protocol plugin twins ---------------------------------
-
-
-def test_h_implement_protocol_plugin_twins_byte_equal():
-    plugin_root = "plugins/superclaude/skills/sc-implement-protocol/"
-    files = sorted(p for p in _tracked_text() if p.startswith(plugin_root))
-    assert files, "no plugin sc-implement-protocol files tracked"
-    diff = [
-        p
-        for p in files
-        if (_REPO / p).read_bytes()
-        != (
-            _REPO
-            / "src/superclaude/skills/sc-implement-protocol"
-            / p[len(plugin_root) :]
-        ).read_bytes()
-    ]
-    assert not diff, f"plugin twins differ from src: {diff}"
 
 
 # --- (i) site-sweep wordings -------------------------------------------------
@@ -401,15 +377,7 @@ _FIX_LOOP_RES = {k: re.compile(p, re.IGNORECASE) for k, p in FIX_LOOP_PATTERNS.i
 _PM_EXAMPLE_REASON = "pm-agent example: describes the PM agent's self-improvement doc update after a mistake, not a review fix loop"
 SWEEP_ALLOW = {
     (
-        "agents/sc-pm-agent.md",
-        "- Adds prevention checklist if issues found",
-    ): _PM_EXAMPLE_REASON,
-    (
         "src/superclaude/agents/pm-agent.md",
-        "- Adds prevention checklist if issues found",
-    ): _PM_EXAMPLE_REASON,
-    (
-        "plugins/superclaude/agents/pm-agent.md",
         "- Adds prevention checklist if issues found",
     ): _PM_EXAMPLE_REASON,
 }

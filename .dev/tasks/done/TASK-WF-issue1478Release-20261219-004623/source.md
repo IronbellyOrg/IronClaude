@@ -1,1 +1,0 @@
-issue 1478: Release testing: set up the Coder test workspace and prove one live test on it; read gh issue 1478 on IronbellyOrg/IronClaude

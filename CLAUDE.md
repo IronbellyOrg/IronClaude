@@ -106,14 +106,14 @@ Python package in `src/superclaude/` (`core/`, `commands/`, `agents/`, `skills/`
 ## 🔧 Development Workflow
 
 ```bash
-make install       # editable install with dev dependencies (ruff included)
+make install       # editable install with dev dependencies
 make test          # full suite; one file: uv run pytest tests/test_file.py -v
 make lint          # ruff check (make format runs ruff format)
 make sync-dev      # copy src/superclaude/{skills,agents,commands,hooks,templates} → .claude/
 make verify-sync   # check src/ and .claude/ agree (run before committing)
 ```
 
-Other targets (`make verify`, `doctor`, `build-plugin`, `clean`) are in the Makefile; the rest of the command list is in the archive.
+Other targets (`make verify`, `doctor`, `clean`) are in the Makefile; the rest of the command list is in the archive.
 
 ## 🔄 Component Sync
 
@@ -183,7 +183,7 @@ orca worktree rm --worktree name:issue-289-wtrule
 
 ## 📝 Key Documentation Files
 
-**`src/superclaude/core/HOW-WE-WORK.md`** - the routing guide: which command or skill to use for each kind of work, in what order, with which required flags. Edit it here; it installs to `~/.claude/HOW-WE-WORK.md`. After editing, copy it byte-for-byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` and re-run the level-table copy into `src/superclaude/core/CLAUDE.md` (tests check both). Never add it as an `@` import.
+**`src/superclaude/core/HOW-WE-WORK.md`** - the routing guide: which command or skill to use for each kind of work, in what order, with which required flags. Edit it here; it installs to `~/.claude/HOW-WE-WORK.md`. After editing, re-run the level-table copy into `src/superclaude/core/CLAUDE.md` (a test checks it). Never add it as an `@` import.
 
 **KNOWLEDGE.md** - accumulated insights and troubleshooting. More docs: `docs/user-guide/`, `docs/developer-guide/`, `docs/reference/`.
 

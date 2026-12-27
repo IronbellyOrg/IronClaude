@@ -1,0 +1,18 @@
+{
+  "base_commit": "a4953a948d",
+  "seed": "1672",
+  "problems_min": 3,
+  "false_alarm_max_percent": 10,
+  "unread_max_percent": 10,
+  "left_out_max_percent": 10,
+  "readers": {
+    "first": "claude-sonnet-5-6",
+    "second": "gpt-6-luna",
+    "third": "muse-ember-1.1",
+    "stand_in": "claude-haiku-5-5",
+    "flags_per_packet": 6,
+    "controls_per_packet": 2,
+    "calls_max": 40,
+    "usd_max": 10
+  }
+}

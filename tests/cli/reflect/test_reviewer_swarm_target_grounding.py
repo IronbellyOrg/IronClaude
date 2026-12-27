@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
 from superclaude.cli.reflect.config import resolve_config
 from superclaude.cli.reflect.runner import ReflectRunner
 
@@ -39,6 +41,7 @@ def _config(tasklist, **overrides):
     return resolve_config(str(tasklist), **params)
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_snapshot_success_reports_children_only_not_full_snapshot(
     temp_tasklist, patch_git, patch_runner_env, make_claude_process_stub
 ) -> None:
@@ -79,6 +82,7 @@ def test_snapshot_success_reports_children_only_not_full_snapshot(
     assert result.reviewer_grounding_root == str(snapshot)
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_disabled_path_unchanged_when_isolation_off(
     temp_tasklist, patch_git, patch_runner_env, make_claude_process_stub
 ) -> None:

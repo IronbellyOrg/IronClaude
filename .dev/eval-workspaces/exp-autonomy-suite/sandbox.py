@@ -119,6 +119,7 @@ def _make_repo(box, job_dir):
     box.repo.chmod(0o700)
     shutil.copy(job_dir / "ISSUE.md", box.repo / "ISSUE.md")
     env = {"PATH": SYSTEM_PATH, "HOME": str(box.home), "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
+    setup = job_dir.resolve() / "setup.patch"  # a job's own fault in `shelf`, inside the one commit
     for args in (
         ("init", "-q", "-b", "main"),
         ("config", "user.name", "job"),
@@ -126,6 +127,10 @@ def _make_repo(box, job_dir):
         ("add", "-A"),
         ("commit", "-q", "-m", "shelf and the issue"),
     ):
+        if args[0] == "add" and setup.is_file():
+            done = subprocess.run(["git", "apply", str(setup)], cwd=box.repo, env=env, capture_output=True, text=True)
+            if done.returncode:
+                raise SandboxError("E-SETUP-PATCH", done.stderr.strip())
         subprocess.run(["git", *args], cwd=box.repo, env=env, check=True, capture_output=True)
 
 

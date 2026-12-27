@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part11PlanSource-20261227-051320
++slug: TASK-WF-part11PlanSource-20261227-053045
+ version: "1"
+ priority: Low
+ created_date: "2026-12-27"
+@@ -46,14 +46,14 @@
+ 
+ Files: `src/superclaude/cli/install_keep.py`, `install_core.py`, `install_commands.py`, `install_agents.py`, `install_templates.py`, `install_user_setup.py`.
+ 
+-Add to `install_keep.py` one function for the one-file step, and a small exception class that is not a subclass of `OSError`. The function takes the shipped file, the target, `force` and the caller's list of saved-copy paths. When the target exists and `force` is off it touches nothing and returns that the file was kept. Otherwise, when the target exists, it calls `backup_if_differs`; an `OSError` from it becomes the new exception with the message `could not save a copy first, left untouched (<error>)`; a saved copy's path is appended to the caller's list before the replacement. It then runs `shutil.copy2` and lets its errors propagate, and returns that the file was copied. Update the module's opening text to say this step lives here.
++Add to `install_keep.py` one function for the one-file step, and a small exception class that is not a subclass of `OSError`. The function takes the shipped file, the target, whether the target existed when the caller looked (F2: the function does not check again), `force` and the caller's list of saved-copy paths. When the target existed and `force` is off it touches nothing and returns that the file was kept. Otherwise, when the target existed, it calls `backup_if_differs`; an `OSError` from it becomes the new exception with the message `could not save a copy first, left untouched (<error>)`; a saved copy's path is appended to the caller's list before the replacement. It then runs `shutil.copy2` and lets its errors propagate, and returns that the file was copied. Update the module's opening text to say this step lives here.
+ 
+-Call it from `install_core_files`, `install_commands`, `install_agents`, `install_templates` and `_copy_tree`. Each caller keeps: its loop, its names and labels, its counts and messages, its note on kept files that differ (commands records it at the moment of the skip), its own `except` clause for the replacement (`Exception` in core, commands, agents and templates; `OSError` only in `_copy_tree`), and its own creation of the parent folder (templates and `_copy_tree`), which stays inside that `except`.
++Call it from `install_core_files`, `install_commands`, `install_agents`, `install_templates` and `_copy_tree`. (F2) Each caller reads `target.exists()` outside every `try`, as today, so an error from that check still propagates, and passes the result in. Each caller keeps: its loop, its names and labels, its counts and messages, its note on kept files that differ (commands records it at the moment of the skip), its own `except` clause for the replacement (`Exception` in core, commands, agents and templates; `OSError` only in `_copy_tree`), placed after a clause for the new exception, and its own creation of the parent folder (templates and `_copy_tree`), which runs before the call inside the same `try`. `_copy_tree` passes a local list when `backups` is None.
+ 
+ The callers outside these functions (`install_rules`, `install_output_styles`, `install_user_setup` and the command line) keep their signatures.
+ 
+ Acceptance criteria:
+-- `backup_if_differs` is called only inside `install_keep.py`; ./artifacts/t2-refs.md holds `git grep -n -E "backup_if_differs|copy2" -- src/superclaude/cli` after the change, with one line per remaining `copy2` use saying why it is not this step.
++- (F1) `backup_if_differs` is called by none of `install_core.py`, `install_commands.py`, `install_agents.py`, `install_templates.py` and `install_user_setup.py`; the only call left outside `install_keep.py` is the one in `install_hooks.py`, which this plan does not touch. ./artifacts/t2-refs.md holds `git grep -n -E "backup_if_differs|copy2" -- src/superclaude/cli` after the change, with one line per remaining `copy2` use saying why it is not this step.
+ - ./artifacts/t2-tests.md is the evidence summary of `uv run pytest tests/cli/test_install_keep.py tests/cli/test_install_user_setup.py tests/cli/test_settings_write_safety.py tests/cli/test_update_command.py tests/unit/test_cli_install.py` with a temporary HOME; every test passes.
+ - The guard tests can fail: with the line that records the saved copy temporarily moved after the replacement, the `commands` row's `test_save_then_failed_replacement_keeps_the_backup` and the new rules test fail; ./artifacts/t2-guard-red.md holds that run, and the line is restored (the tests run of the bullet above is made after the restore).
+ - `git diff --stat` over `src/` shows more lines deleted than added; ./artifacts/t2-diffstat.md holds it.

@@ -708,16 +708,6 @@ LISTED_USES = (
         "f.read(1 << 20)",
         "read chunk size",
     ),
-    (
-        "scripts/ab_test_workflows.py",
-        'variant_a_stats["count"] < 20',
-        "fewest runs of one variant",
-    ),
-    (
-        "scripts/ab_test_workflows.py",
-        'variant_b_stats["count"] < 20',
-        "fewest runs of the other",
-    ),
     ("scripts/ci_selection.py", "MAX_LISTED = 20", "rows listed"),
     ("scripts/ci_selection.py", "RANK_LISTED = 20", "rows listed"),
     ("scripts/merged_pr_log.py", "DEFAULT_LOOKBACK_DAYS = 21", "days looked back"),

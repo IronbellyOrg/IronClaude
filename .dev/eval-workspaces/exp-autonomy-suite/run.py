@@ -48,6 +48,7 @@ STATUSES = ("succeeded", "partial", "failed", "blocked")
 # per kind of step: seconds, USD, turns
 LIMITS = {"plan": (30 * 60, 5, 150), "review": (20 * 60, 5, 100), "build": (45 * 60, 15, 200)}
 JOB_LIMITS = (115 * 60, 30)  # the whole job: seconds, USD
+HIDDEN_CHECK_SECONDS = 120
 PROXY_SLOT = 1  # one job at a time in this part
 SEEDED = (  # two criteria that cannot both hold, for the forced repair run
     "- The command exits with code 0 on an empty shelf.",
@@ -417,7 +418,7 @@ def _send_steps(box, lock, steps, facts, *, live, scenario, seed):
 
 
 def hidden_check(box, job):
-    """Run the job's hidden check on a copy of the working folder, 120 seconds at most (the checks are part 3)."""
+    """Run the job's hidden check on a copy of the working folder, `HIDDEN_CHECK_SECONDS` at most."""
     check = JOBS / job / "hidden_check.py"
     if not check.is_file():
         return {"hidden_check": None, "hidden_check_reason": "no hidden check in this job folder"}
@@ -427,7 +428,7 @@ def hidden_check(box, job):
         shutil.copytree(box.repo, copy, symlinks=True)
         done = subprocess.run(
             [sys.executable, str(check), str(copy)],
-            cwd=copy, env=env, capture_output=True, text=True, errors="replace", timeout=120,
+            cwd=copy, env=env, capture_output=True, text=True, errors="replace", timeout=HIDDEN_CHECK_SECONDS,
         )  # fmt: skip
     except Exception as error:  # the run record is written whatever the check does
         return {"hidden_check": None, "hidden_check_reason": f"not run or not finished: {type(error).__name__}"}

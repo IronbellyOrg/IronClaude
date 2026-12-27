@@ -33,7 +33,7 @@ from tests.observe.conftest import (
 )
 
 ORCA = "/opt/fake/orca"
-TEMPLATE = [ORCA, "orchestration", "worker-list", "--json", "--limit", "100"]
+TEMPLATE = [ORCA, "orchestration", "worker-list", "--json", "--limit", "100", "--full"]
 
 
 def reply(n=1, has_more=False, cursor=None, total=None, rows=None):
@@ -76,7 +76,7 @@ def test_every_argv_across_all_adapter_paths_is_a_template(argv_log, fake_clock)
     assert argv_log
     for argv in argv_log:
         assert argv_allowed(argv)
-        assert argv == [ORCA, "skills", "list", "--json"] or argv[:6] == TEMPLATE
+        assert argv == [ORCA, "skills", "list", "--json"] or argv[:7] == TEMPLATE
     assert sum(1 for a in argv_log if a[1] == "skills") == len(
         scenarios
     )  # discovery once per source
@@ -104,12 +104,13 @@ def test_real_find_orca_probes_with_the_discovery_argv_only(
     assert len(probes) <= 2 and all(
         p[1:] == ["skills", "list", "--json"] for p in probes
     )
-    assert runner.log[-1][1:6] == [
+    assert runner.log[-1][1:7] == [
         "orchestration",
         "worker-list",
         "--json",
         "--limit",
         "100",
+        "--full",
     ]
     assert source.namespace == os.path.realpath(probes[0][0])
 
@@ -254,7 +255,7 @@ def test_good_values_are_separate_argv_items_and_the_cursor_is_unchanged():
         [*TEMPLATE, "--retry-request"],
         [*TEMPLATE, "--include-remote"],
         [ORCA, "orchestration", "worker-list", "--json"],
-        [ORCA, "orchestration", "worker-stop", "--json", "--limit", "100"],
+        [ORCA, "orchestration", "worker-stop", "--json", "--limit", "100", "--full"],
         [ORCA, "skills", "install"],
         [ORCA, "skills", "list"],
         [*TEMPLATE, "--cursor", "-x"],
@@ -364,8 +365,8 @@ def test_a_finished_traversal_is_ok_and_follows_next_cursor(argv_log, fake_clock
         2,
     )
     worker_calls = [a for a in argv_log if a[1] == "orchestration"]
-    assert worker_calls[0][6:] == ["--run", "run-a"]
-    assert worker_calls[1][6:] == ["--run", "run-a", "--cursor", "c1"]
+    assert worker_calls[0][7:] == ["--run", "run-a"]
+    assert worker_calls[1][7:] == ["--run", "run-a", "--cursor", "c1"]
 
 
 @pytest.mark.parametrize(
@@ -756,7 +757,7 @@ def test_the_question_diagnostic_is_sanitized_and_bounded(argv_log, fake_clock):
 
 def test_allowed_shapes_forbidden_prefixes_and_call_cap_are_the_stored_copy():
     assert adapter.WORKER_LIST_TEMPLATE == (
-        "orchestration", "worker-list", "--json", "--limit", "100",
+        "orchestration", "worker-list", "--json", "--limit", "100", "--full",
     )  # fmt: skip
     assert adapter.DISCOVERY_TEMPLATE == ("skills", "list", "--json")
     assert adapter.QUESTION_TEMPLATE == (

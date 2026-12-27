@@ -1,0 +1,56 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-030935
++slug: TASK-WF-issueSummary-20261227-045122
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -19,7 +19,7 @@
+ - Policy for an incomplete description. The source says the issue leaves this choice open. It is settled here by a coordinator decision of 2026-12-27, recorded in `.dev/issues/1576/next-steps.md`; it is not the owner's own answer. The decision: build the description from `.github/PULL_REQUEST_TEMPLATE.md` and refuse to open the pull request when required headings are still missing. Its stated basis is that the issue asks to "use and enforce" the template.
+ - Attaching to an existing pull request (`--pr <N>`) or resuming a run (`--resume`) never reads, checks or rewrites that pull request's description.
+ - `.github/PULL_REQUEST_TEMPLATE.md` is read-only input. Do not edit it.
+-- Changed files are limited to `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the new `src/superclaude/skills/sc-pr-submit-protocol/scripts/check-pr-body.sh`, `src/superclaude/commands/pr-submit.md` and the new `tests/pr_submit/test_pr_submit_template.py`, with fewer than 150 changed lines in total. `src/superclaude/pr_submit/fsm.py` and every existing test file stay unchanged.
++- Changed files are limited to `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the new `src/superclaude/skills/sc-pr-submit-protocol/scripts/check-pr-body.sh`, `src/superclaude/commands/pr-submit.md`, the new `tests/pr_submit/test_pr_submit_template.py` and (R1) `tests/skills/test_worker_contract.py` (one entry, Task 2), with fewer than 150 changed lines in total. `src/superclaude/pr_submit/fsm.py` and every other existing test file stay unchanged.
+ - Required headings are every line of the template that starts with `## `. The check compares heading lines only; it does not judge what is written under a heading. Say so wherever the check is described, and do not describe it as checking section content. (R2:M5) This is a superset of the seven headings the source names (those `tests/core/test_pr_template_headings.py` pins), read from the template so the installed skill works in other repositories.
+ - A repository with no `.github/PULL_REQUEST_TEMPLATE.md` keeps today's behaviour: the supplied description is used as given.
+ - The existing sentences of the first Wave 0 bullet of SKILL.md stay byte for byte as they are, including "Then open the PR with" and "return, byte-for-byte identical to today (AC-1)."; existing tests quote them.
+@@ -75,6 +75,8 @@
+ 
+ Append static tests to `tests/pr_submit/test_pr_submit_template.py` that read SKILL.md the way `tests/pr_submit/test_pre_pr_checks.py:371-403` reads it.
+ 
++(R1) Add exactly one entry to `WRITE_VERB_CLASSIFICATION` in `tests/skills/test_worker_contract.py`: the new SKILL.md line, word for word, classified `never-worker` like the neighbouring pr-submit lines; change no other line of that list. Reason: the test exists so that every skill line naming `gh pr create` is classified, and rewording the bullet so the test no longer sees it would dodge that check.
++
+ Acceptance criteria:
+ - SKILL.md holds exactly one line starting `- **Wave 0 PR body template`, placed after the `- **Wave 0 (all ordinals):**` bullet and before the `- **Wave 0 head binding` bullet; the new tests assert that count and that order.
+ - That bullet holds `.github/PULL_REQUEST_TEMPLATE.md`, `scripts/check-pr-body.sh`, "before `gh pr create`", `terminal_halted`, reason `pr_body_template`, a sentence that a description lacking a template heading is refused before anything is created, and a sentence that `--pr <N>` and `--resume` never read, check or rewrite an existing description; the new tests assert each of these.
+@@ -83,7 +85,7 @@
+ - The `## Error Handling` table holds one row with reason `pr_body_template`.
+ - `git diff` of SKILL.md shows added lines only: no existing line is changed or removed, so the L0 sentence and "Then open the PR with" stay verbatim.
+ - The bullet names no `src/superclaude/` path.
+-- `uv run pytest tests/pr_submit tests/skills/test_worker_contract.py -q` passes with every existing test file unchanged, including `tests/pr_submit/test_pre_pr_checks.py`, `tests/pr_submit/test_static_grep.py` and `tests/pr_submit/test_worktree_protocol.py`, which pin Wave 0 wording.
++- `uv run pytest tests/pr_submit tests/skills/test_worker_contract.py -q` passes with every other existing test file unchanged (R1), including `tests/pr_submit/test_pre_pr_checks.py`, `tests/pr_submit/test_static_grep.py` and `tests/pr_submit/test_worktree_protocol.py`, which pin Wave 0 wording.
+ - Start state: none, launch path unchanged: src/superclaude/commands/pr-submit.md:110
+ 
+ ## Phase 3: Command description
+@@ -100,7 +102,7 @@
+ - The `--title` / `--body` row of `src/superclaude/commands/pr-submit.md` names `.github/PULL_REQUEST_TEMPLATE.md`, the reason `pr_body_template` and the rule that `--pr <N>` leaves an existing description untouched; the new test asserts all three on that one row.
+ - The `## Activation` section still holds "Skill sc:pr-submit-protocol" and the file names no `src/superclaude/` path.
+ - `git diff --stat` of the command file shows one changed line.
+-- `uv run pytest tests/pr_submit -q` passes with every existing test file unchanged.
++- `uv run pytest tests/pr_submit -q` passes with every other existing test file unchanged (R1).
+ - Start state: none, launch path unchanged: src/superclaude/commands/pr-submit.md:110
+ 
+ ## Phase 4: Delivery evidence
+@@ -123,7 +125,7 @@
+ Acceptance criteria:
+ - `./artifacts/t4-body-check.md` shows exit code 0 and `pr_body_template: ok` for `./artifacts/t4-pr-body.md`.
+ - `./artifacts/t4-lint.md`, `./artifacts/t4-sync.md` and `./artifacts/t4-tests.md` each show exit code 0; a non-zero exit is reported as a failure, never edited away.
+-- `./artifacts/t4-scope.md` lists only the four files named in the Constraints and a total under 150 changed lines; any other path is named with its reason in one line.
++- `./artifacts/t4-scope.md` lists only the five (R1) files named in the Constraints and a total under 150 changed lines; any other path is named with its reason in one line.
+ - `./artifacts/t4-pr-body.md` names the issue on exactly one line and its acceptance-criteria table has one row for each criterion of the source's criteria block, with Met `yes`, `partly` or `no` matching the captured evidence.
+ - No file outside `./artifacts/` and the ignored `.claude/` copies differs from its state after Task 3.
+ - Start state: none, launch path unchanged: src/superclaude/commands/pr-submit.md:110

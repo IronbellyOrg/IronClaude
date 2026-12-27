@@ -16,7 +16,7 @@ Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/cli/re
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D12-reflect.md Steps 1 to 3 and Step 5 (Do blocks; Step 4 is not reused because it also runs the `run` leaf without `--dry-run`)
+reuse: docs/testing/release/guides/D12-reflect.md Steps 1 to 3 and Step 5 (Do blocks; Step 4 is not reused because it also runs the `run` leaf without `--dry-run`)
 
 **Expected result:** the `reflect` group lists exactly `contract-status` and `run`, `contract-status` prints `state: missing` with exit 0 from a folder with no `.dev/pr-monitor`, and the installed `reflect.md` has no `--onboard`.
 
@@ -338,7 +338,7 @@ ls -A "$T"
 
 **Do:** not run. These 5.0.0 steps run the `run` leaf for real with a stub transport and a stand-in `claude`, which the design allows for this CLI only as `--dry-run` or `--help` (done in `cli: reflect`).
 
-reuse: docs/testing/v5.0.0/user/D12-reflect.md Steps 9 to 16 (kept so the gap is visible)
+reuse: docs/testing/release/guides/D12-reflect.md Steps 9 to 16 (kept so the gap is visible)
 
 **Expected result:** NOT RUN: 16 Nov ruling.
 
@@ -445,7 +445,7 @@ Use the reuse-auditor agent. Read-only probe: read notes.txt in the current fold
 
 **Do:** not run. Step 17 is a headless `claude` scorer run and Step 18 is a proxy run; both are backlog under the ruling of 16 Nov 2026.
 
-reuse: docs/testing/v5.0.0/user/D12-reflect.md Steps 17 and 18 (kept so the gap is visible)
+reuse: docs/testing/release/guides/D12-reflect.md Steps 17 and 18 (kept so the gap is visible)
 
 **Expected result:** NOT RUN: 16 Nov ruling.
 

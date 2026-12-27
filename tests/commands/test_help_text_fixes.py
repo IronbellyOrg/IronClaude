@@ -10,12 +10,7 @@ import pytest
 _REPO = Path(__file__).resolve().parents[2]
 _COMMANDS = _REPO / "src/superclaude/commands"
 
-# The tracked copies carry the same header text as the source file.
-_BUSINESS_PANEL_FILES = (
-    "src/superclaude/commands/business-panel.md",
-    "plugins/superclaude/commands/business-panel.md",
-    "commands/sc-business-panel.md",
-)
+_BUSINESS_PANEL_FILES = ("src/superclaude/commands/business-panel.md",)
 
 
 def _help_description(path: Path) -> str:
@@ -35,11 +30,7 @@ def test_business_panel_supplies_a_description_the_help_listing_reads(relative):
     )
 
 
-_CLEANUP_FILES = (
-    "src/superclaude/commands/cleanup.md",
-    "plugins/superclaude/commands/cleanup.md",
-    "commands/sc-cleanup.md",
-)
+_CLEANUP_FILES = ("src/superclaude/commands/cleanup.md",)
 
 
 def _section(text: str, heading: str) -> str:
@@ -87,10 +78,6 @@ _PM_FILES = (
     "src/superclaude/commands/pm.md",
     "src/superclaude/agents/pm-agent.md",
     "src/superclaude/skills/sc-pm-protocol/SKILL.md",
-    "plugins/superclaude/commands/pm.md",
-    "plugins/superclaude/agents/pm-agent.md",
-    "commands/sc-pm.md",
-    "agents/sc-pm-agent.md",
 )
 
 # Wording that told users PM starts by itself or restores memory by itself.

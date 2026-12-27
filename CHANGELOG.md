@@ -4,6 +4,29 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the guides say which codebase-memory-mcp entry the install step removes (issue 1766, part 09)
+
+- The install step removes a user-scope `codebase-memory-mcp` entry by its shape, also one you added by hand. The guides and the install help text said it removes only what it can prove IronClaude wrote; they now state the rule. What the step does is unchanged.
+
+### Changed: the AIRIS gateway setup is off until rebuilt against a reviewed version (issue 1766, part 04)
+
+- Choosing the gateway in `superclaude mcp` now says the setup is off and downloads, writes and starts nothing. The command reports it as failed; other servers you chose are still installed. It asks for neither Docker nor curl.
+- The menu no longer defaults to the gateway or calls it recommended.
+- An install made earlier is left as it is. To stop it, run `docker compose down` in `~/.superclaude/airis-mcp-gateway/`.
+
+### Changed: the installer says when it switches off the permission prompt (issue 1766, part 08)
+
+- The default `skipDangerousModePermissionPrompt: true` is unchanged. A run that adds it now says that this switches off the safety question Claude Code asks before the mode that skips permission prompts, and how to get the question back: set it to `false` in your settings file, unless another settings file sets it to `true`. Deleting the key does not work, because the next run adds it again.
+
+### Removed: the old top-level `agents/`, `commands/` and `skills/` folders (issue 1787)
+
+- The repository root no longer holds its old copies of agents, commands and skills, or the root `.claude-plugin/plugin.json`. Loading the repository root itself as a Claude Code plugin no longer works; the maintained files are under `src/superclaude/`.
+- `superclaude install-skill` no longer looks in a source checkout's root `skills/` folder.
+
+### Changed: the installers share one copy step (issue 1766, part 11)
+
+- The step that keeps your file, or saves a copy of it and replaces it, is now written once instead of five times in the installers. Nothing you can see changes.
+
 ### Changed: Understand-Anything is no longer installed by default (issue 1766, part 13)
 
 - The settings defaults no longer switch the Understand-Anything plugin on, so a fresh install neither writes its `enabledPlugins` entry nor installs it.

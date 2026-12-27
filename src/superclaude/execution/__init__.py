@@ -11,7 +11,7 @@ Usage:
 
     result = intelligent_execute(
         task="Create user authentication system",
-        context={"project_index": "...", "git_status": "..."},
+        context={"current_branch": "...", "git_status": "..."},
         operations=[op1, op2, op3]
     )
 """
@@ -57,7 +57,7 @@ def intelligent_execute(
     Args:
         task: Task description
         operations: List of callables to execute
-        context: Optional context (project index, git status, etc.)
+        context: Optional context (current branch, git status, etc.)
         repo_path: Repository path (defaults to cwd)
         auto_correct: Enable automatic self-correction
 

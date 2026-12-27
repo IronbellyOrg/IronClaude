@@ -2,7 +2,7 @@
 
 covers: cmd:swarm-wizard, skill:sc-swarm-wizard-protocol, cli:swarm
 
-Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. No step here calls a model: every `swarm run` uses the built-in `stub` transport (a fixed one-line answer per worker), which proves the plumbing and not a review. The steps taken from the 5.0.0 guide are in `docs/testing/v5.0.0/user/D14-swarm.md`; its `5.0.0` strings, source citations and the expected output of its Steps 8 to 10, 12, 14 and 15 are stale (for example a fresh run now also writes `done.json`), so each reuse line below carries a new expected result.
+Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. No step here calls a model: every `swarm run` uses the built-in `stub` transport (a fixed one-line answer per worker), which proves the plumbing and not a review. The steps taken from the 5.0.0 guide are in `docs/testing/release/guides/D14-swarm.md`; its `5.0.0` strings, source citations and the expected output of its Steps 8 to 10, 12, 14 and 15 are stale (for example a fresh run now also writes `done.json`), so each reuse line below carries a new expected result.
 
 Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/swarm/` (registration, dispatch, resume, contract, TUI, attach and kill, raw retention, injection guards).
 
@@ -96,7 +96,7 @@ The flag `--custom-prompt-dir` does not exist (custom prompts go in a job file a
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 11 (Do block; read `/tmp/d14` as `$T` of Step 4)
+reuse: docs/testing/release/guides/D14-swarm.md Step 11 (Do block; read `/tmp/d14` as `$T` of Step 4)
 
 **Expected result:** every call exits 0; `validate` prints `OK`, the file run prints `(mode=spec-file, workers=3, results=3)`, the stdin run with `--reviewers 2` prints `(mode=stdin, workers=2, results=2)`, and the last `ls | grep -c` prints `2`.
 
@@ -106,7 +106,7 @@ reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 11 (Do block; read `/tmp/d14` 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D14-swarm.md Steps 14 and 15 (Do blocks; read `/tmp/d14` as `$T` of Step 4)
+reuse: docs/testing/release/guides/D14-swarm.md Steps 14 and 15 (Do blocks; read `/tmp/d14` as `$T` of Step 4)
 
 **Expected result:** with `tmux` installed and outside a tmux session: `swarm run --detached` prints `swarm run: detached job_id=<id> session=swarm-<id>` and exits 0.
 
@@ -120,7 +120,7 @@ Write in the Result what the detached output folder holds: the 5.0.0 guide recor
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 16 (Do block; read `/tmp/d14` as `$T` of Step 4)
+reuse: docs/testing/release/guides/D14-swarm.md Step 16 (Do block; read `/tmp/d14` as `$T` of Step 4)
 
 **Expected result:** `swarm run: cannot construct 'openai_compat' transport -- T2 proxy env contract incomplete` with exit 1; the output folder holds only `.swarm-state.json` and `manifest.json`; `status` prints `phase=preflight_ok` and exits 0. No call leaves the machine.
 
@@ -132,7 +132,7 @@ reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 16 (Do block; read `/tmp/d14` 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 18 (Do blocks: the scratch project, the prompt, the shell check; read `/tmp/d14` as a new folder from `mktemp -d`)
+reuse: docs/testing/release/guides/D14-swarm.md Step 18 (Do blocks: the scratch project, the prompt, the shell check; read `/tmp/d14` as a new folder from `mktemp -d`)
 
 **Expected result:** the session loads `sc:swarm-wizard-protocol`, asks short plain-language questions, runs one stub practice run into `.dev/swarm-runs/<lens>-<timestamp>/` under the scratch project, and asks for an explicit go-ahead before any real run; when you decline it reports `status: cancelled`.
 
@@ -158,7 +158,7 @@ Then use the session of the entry `cmd: swarm-wizard`: the skill is tested throu
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 13 (Do block, in a real terminal; read `/tmp/d14` as a new folder from `mktemp -d` that holds a `target.md` of at least 50 characters)
+reuse: docs/testing/release/guides/D14-swarm.md Step 13 (Do block, in a real terminal; read `/tmp/d14` as a new folder from `mktemp -d` that holds a `target.md` of at least 50 characters)
 
 **Expected result:** on a terminal a `SUPERCLAUDE SWARM` box with a worker table draws for under a second, then `swarm run: dispatched job (mode=lens, workers=3, results=3)` and `exit=0`; through `| cat` no box is drawn, only the `dispatched job` line, `exit=0`.
 
@@ -168,7 +168,7 @@ reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 13 (Do block, in a real termin
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D14-swarm.md Step 17 (not run)
+reuse: docs/testing/release/guides/D14-swarm.md Step 17 (not run)
 
 **Expected result:** not run: a proxy run that calls real models is backlog by the owner's ruling of 16 Nov 2026. The runner writes `NOT RUN: 16 Nov ruling` as the Result; it is not a failure.
 

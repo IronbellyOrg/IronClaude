@@ -2487,7 +2487,6 @@ REQUIREMENT_ROWS = [
     (
         ("R16", "R19"),
         (
-            "test_closeout_plugin_mirror_is_a_byte_copy_of_src",
             # the rest of the row is prose in section 5, so these names are not in its list:
             "test_command_is_at_most_100_lines",
             "test_boundaries_match_the_skill_will_do_and_will_not_do",
@@ -2498,6 +2497,8 @@ REQUIREMENT_ROWS = [
 ]
 # R18 is met by the acceptance pair of section 7 and by no test in CI.
 ACCEPTANCE_RUN_ONLY = ("R18",)
+# Section 5 still names this test; it went with the plugin copy (issue 1786).
+RETIRED_NAMES = {"test_closeout_plugin_mirror_is_a_byte_copy_of_src"}
 NOT_NAMED_IN_SECTION_5 = {
     "test_command_is_at_most_100_lines",
     "test_boundaries_match_the_skill_will_do_and_will_not_do",
@@ -2524,7 +2525,7 @@ def test_each_requirement_has_a_named_test():
     section = spec[spec.index("## 5. Traceability") :]
     section = section[: section.index("\n## ", 5)]
     listed = set(re.findall(r"`(test_\w+)`", section))
-    assert table - NOT_NAMED_IN_SECTION_5 == listed
+    assert table - NOT_NAMED_IN_SECTION_5 == listed - RETIRED_NAMES
     # R18 is named as an acceptance run, and no CI test claims the create criterion
     assert (
         "| R18 (004) | owner decision 1 | none in CI; the acceptance pair of section 7 |"

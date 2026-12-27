@@ -292,6 +292,7 @@ class _Row(NamedTuple):
     noun: str  # as in "Saved N changed <noun>(s)"
     key: Callable  # (victim, target) -> name the failure line starts with
     kept_note: bool  # a plain install names a kept file that differs
+    prefix: str = ""  # put before the name on a report line ("/" for commands)
 
 
 _ROWS = {
@@ -327,6 +328,16 @@ _ROWS = {
             noun="template",
             key=lambda v, t: str(v.relative_to(t)),
             kept_note=True,
+        ),
+        _Row(
+            id="commands",
+            install=lambda t, f: install_commands(target_path=t, force=f),
+            target=lambda tmp: tmp / "commands",
+            victims=lambda t: sorted(t.glob("*.md")),
+            noun="command",
+            key=lambda v, t: v.stem,
+            kept_note=True,
+            prefix="/",
         ),
     )
 }
@@ -387,11 +398,65 @@ def _freeze_clock(monkeypatch) -> None:
     monkeypatch.setattr(install_keep, "datetime", _Frozen)
 
 
+# --- the copies the table below does not drive --------------------------------
+
+
+def test_rules_save_then_failed_replacement_keeps_the_backup(tmp_path, monkeypatch):
+    assert setup.install_rules(home=tmp_path)[0]
+    victim = sorted((tmp_path / ".claude" / "rules").rglob("*.md"))[0]
+    _edit(victim)
+    _wrap_copy(monkeypatch, _replacement_only(victim), OSError("boom"))
+    ok, message = setup.install_rules(home=tmp_path, force=True)
+    assert not ok
+    baks = _victim_baks(victim)
+    assert [b.read_bytes() for b in baks] == [b"my own edit\n"]
+    assert "Saved 1 changed rule file(s)" in message and str(baks[0]) in message
+    assert f"{victim}: boom" in message
+
+
+def test_rules_replacement_error_other_than_oserror_propagates(tmp_path, monkeypatch):
+    assert setup.install_rules(home=tmp_path)[0]
+    victim = sorted((tmp_path / ".claude" / "rules").rglob("*.md"))[0]
+    _edit(victim)
+    _wrap_copy(monkeypatch, _replacement_only(victim), RuntimeError("boom"))
+    with pytest.raises(RuntimeError, match="boom"):
+        setup.install_rules(home=tmp_path, force=True)
+
+
+def test_save_step_error_other_than_oserror_propagates(tmp_path, monkeypatch):
+    target = tmp_path / ".claude"
+    assert install_core_files(target_path=target)[0]
+    victim = sorted(target.glob("*.md"))[0]
+    _edit(victim)
+    _wrap_copy(monkeypatch, _backup_only(victim), RuntimeError("boom"))
+    with pytest.raises(RuntimeError, match="boom"):
+        install_core_files(target_path=target, force=True)
+    assert victim.read_bytes() == b"my own edit\n"
+
+
 def _installed_target(row: _Row, tmp_path: Path) -> tuple[Path, Path]:
     target = row.target(tmp_path)
     ok, message = row.install(target, False)
     assert ok, message
     return target, row.victims(target)[0]
+
+
+def test_file_created_after_the_first_check_is_still_saved(row, tmp_path, monkeypatch):
+    target, victim = _installed_target(row, tmp_path)
+    _edit(victim)
+    real, late = Path.exists, [victim]
+
+    def exists(path, *args, **kwargs):
+        if path in late:  # the installer's first look: the file is not there yet
+            late.remove(path)
+            return False
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", exists)
+    ok, message = row.install(target, False)
+    assert ok, message
+    assert not late
+    assert [b.read_bytes() for b in _victim_baks(victim)] == [b"my own edit\n"]
 
 
 def test_forced_install_saves_a_differing_file_then_replaces_it(row, tmp_path):
@@ -404,7 +469,7 @@ def test_forced_install_saves_a_differing_file_then_replaces_it(row, tmp_path):
     assert [b.read_bytes() for b in baks] == [b"my own edit\n"]
     assert f"Saved 1 changed {row.noun}" in message and str(baks[0]) in message
     # a saved file still counts as installed (FR-042)
-    assert f"   - {row.key(victim, target)}" in message.split("💾")[0]
+    assert f"   - {row.prefix}{row.key(victim, target)}" in message.split("💾")[0]
 
 
 def test_forced_install_of_a_matching_or_missing_file_makes_no_backup(row, tmp_path):
@@ -443,7 +508,7 @@ def test_plain_install_keeps_the_edit_and_makes_no_backup(row, tmp_path):
     if row.kept_note:
         after = message.split("differ from this version", 1)[1].splitlines()[1:]
         assert list(takewhile(lambda line: line.startswith("   - "), after)) == [
-            f"   - {row.key(f, target)}" for f in (victim, other)
+            f"   - {row.prefix}{row.key(f, target)}" for f in (victim, other)
         ]
         assert "  2 kept " in message
         assert (

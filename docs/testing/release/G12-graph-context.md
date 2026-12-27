@@ -2,7 +2,7 @@
 
 covers: cmd:graph, cmd:impact, cmd:init-lite, skill:sc-graph-protocol, skill:sc-impact-protocol, skill:sc-init-lite-protocol, agent:repo-index, cli:init-lite
 
-Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` and `codegraph` are its commands. The steps taken from the 5.0.0 guides are in `docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md` and `docs/testing/v5.0.0/user/D16-init-lite-recommend-ic.md`; their `5.0.0` strings, source citations and the exact `codegraph` version in them are stale, so each reuse line carries a new expected result and reads the version from the installed guide (`~/.claude/CODEGRAPH.md`) instead. The session-start hook of D03 (Steps 5 to 8, 17, 18) belongs to row G17, not here.
+Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` and `codegraph` are its commands. The steps taken from the 5.0.0 guides are in `docs/testing/release/guides/D03-codegraph-graph-impact.md` and `docs/testing/release/guides/D16-init-lite-recommend-ic.md`; their `5.0.0` strings, source citations and the exact `codegraph` version in them are stale, so each reuse line carries a new expected result and reads the version from the installed guide (`~/.claude/CODEGRAPH.md`) instead. The session-start hook of D03 (Steps 5 to 8, 17, 18) belongs to row G17, not here.
 
 **The token measurement is not run.** The 5.0.0 item that measured what the code graph adds to the input of a session (six headless model calls) is backlog by the owner's ruling of 16 Nov 2026, so the codegraph token cost is not measured in this group. The index cost (time, peak memory, size per file) is measured below without any model call.
 
@@ -44,7 +44,7 @@ ls ~/.claude/commands/sc/graph.md ~/.claude/commands/sc/impact.md ~/.claude/comm
 
 **Expected result:** the version printed by `codegraph --version` equals the version on the `Pinned codegraph version:` line, `command -v` prints a path, and the `ls` ends `exit=0`.
 
-reuse: docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md Steps 1 and 3 (Do blocks; the hook line of Step 3 belongs to G17)
+reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Steps 1 and 3 (Do blocks; the hook line of Step 3 belongs to G17)
 
 A missing `codegraph` (the installer only warns when `~/.local/bin` is not on `PATH`) makes the Tier B index step and the Tier C `graph` and `impact` entries SKIP with that reason, never PASS.
 
@@ -56,7 +56,7 @@ A missing `codegraph` (the installer only warns when `~/.local/bin` is not on `P
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D16-init-lite-recommend-ic.md Steps 6 to 11 (Do blocks; read `/tmp/d16` as a new folder from `mktemp -d`)
+reuse: docs/testing/release/guides/D16-init-lite-recommend-ic.md Steps 6 to 11 (Do blocks; read `/tmp/d16` as a new folder from `mktemp -d`)
 
 **Expected result:** the seeded project has 10 files and `init-lite` counts 7 surfaces (`Surfaces discovered: 7`, `Estimated total tokens: 10111`).
 
@@ -91,7 +91,7 @@ Run it from the root of a checkout that holds `<head>`. The clone is a copy in t
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md Step 4 (Do block; read `/tmp/d03` as a new folder from `mktemp -d`)
+reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Step 4 (Do block; read `/tmp/d03` as a new folder from `mktemp -d`)
 
 **Expected result:** `1` (one commit); the fixture has `parse_config` in `pkg/config.py`, its caller `load_settings`, that caller's caller (the entry function of `pkg/cli.py`), and a test `test_parse_config` in the fixture's test folder.
 
@@ -103,7 +103,7 @@ Start the live session in the fixture's `repo` folder with `SUPERCLAUDE_CODEGRAP
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md Steps 9 to 12 (the prompts `/sc:graph`, `/sc:graph init --output-dir <out>/init1`, the same again with `init2`, and `/sc:graph bogus`)
+reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Steps 9 to 12 (the prompts `/sc:graph`, `/sc:graph init --output-dir <out>/init1`, the same again with `init2`, and `/sc:graph bogus`)
 
 **Expected result:** `/sc:graph` loads `sc:graph-protocol` and prints the 8-line report with `index: not_initialized` and the next action `type /sc:graph init to index this worktree`.
 
@@ -131,7 +131,7 @@ Then use the session of the entry `cmd: graph`: the skill is tested through its 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md Steps 13 to 16 (the prompts `/sc:impact parse_config`, `/sc:impact --diff`, `/sc:impact parse_config --tests` and `/sc:impact parse_config --diff`, each with an `--output-dir`)
+reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Steps 13 to 16 (the prompts `/sc:impact parse_config`, `/sc:impact --diff`, `/sc:impact parse_config --tests` and `/sc:impact parse_config --diff`, each with an `--output-dir`)
 
 **Expected result:** `/sc:impact parse_config` loads `sc:impact-protocol`, prints a summary and writes `impact.md` and `return-contract.yaml`.
 

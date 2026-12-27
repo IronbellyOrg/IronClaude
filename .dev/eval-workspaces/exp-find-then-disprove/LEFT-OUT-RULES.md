@@ -63,3 +63,56 @@ These are coordinator decisions (message msg_dba541805178, 2026-12-27), not owne
 - A finding that points nowhere (no file or no line) is not capped and can block a clean case in either arm; it can never count as a catch.
 
 The rebuilt review is a first review by a reviewer without repository tools and is weaker than the live review.
+
+## Arm B: find, then disprove
+
+These are the decisions D1 to D12 of the plan of part 03, which the coordinator approved (message msg_9b2993f57cc1). They are not owner rulings.
+
+- D1: the find prompt has three slots (task brief with criterion ids, constraints, numbered diff). It has no start-snapshot slot.
+- D2: the find prompt asks for today's finding line with `safety=y` or `safety=n` directly after the `chk=` value. The record keeps a `safety_tag` only when the raw lines hold exactly one `safety=`, its value is `y` or `n`, and it is the next key after the first `chk=` on the finding's first line (a `chk=` after white space counts, also inside a quoted value). A record without it counts as tagged for protection; no true is stored for it.
+- D3: "no findings" is one line, `NO FINDINGS`, alone apart from blank lines and code-fence lines.
+- D4: blank lines and bare code-fence lines (three backticks, alone or followed by letters) are skipped. After a finding line, a further line that is no finding line is that finding's continuation, added to its raw lines and its text, unless it makes the reply unreadable. Unreadable are, among others: a line before the first finding (for a lone `NO FINDINGS` see D3); a continuation that starts with a finding id, or with a criterion id followed by a finding id, or that holds `chk=` followed by four readable answers; a repeated finding id; an empty reply; and `NO FINDINGS` with a finding.
+- D5: each find record carries its raw lines. Protection scans them with two kinds of text taken out: the path that opens the `at=` value (a name with a slash or a dot in it, or `name:line`), and every `name:line` whose name holds a slash or a dot.
+- D6: a word of the list matches, in either case: at the start of a word (`_` separates words); at a change from a small to a capital letter; directly after a capital letter when the word there starts with a capital followed by a small letter (`HTTPToken`); or directly after one of the prefixes `un`, `in`, `de`, `non`, `mis`, `over`, `re`, where the prefix starts a word (in either case) or is written `Un`, `In`, `De`, `Non`, `Mis`, `Over`, `Re` directly after a letter (`isUnauthorized`, `HTTPUnauthorized`). Letters may follow it. The words of a phrase may be joined by `_`, `-` or nothing. The joined spellings and the two cases after a run of capitals were added after the plan: the coordinator asked for `access_control` and `HTTPUnauthorized` (message msg_d42d1224ac39), and the same change added the others.
+- D7: blocks are chosen by a finding's `at=` place only. A line or range picks the blocks that show it; when none does, or there is no line, all blocks of the file. A deleted file named by its old path gives all its blocks. A file outside the change gives none.
+- D8: a finding whose raw lines hold a readable answer outside its own `chk=` value, or a second safety tag, is protected.
+- D9: a `disproved` quote needs at least two characters that are not white space, and must be present in the code of an added or unchanged line of the blocks sent, or in the criteria.
+- D10: a `kept` line with all three fields in order may hold quote marks inside `trigger=` and `wrong=`; a `disproved` quote may hold them too. A `kept` line with a missing field is read only when no value holds a quote mark.
+- D11: arm B's outcome is `blocks` when a finding is `kept` or a protected finding is graded `blocking`; else `cannot-verify` when any finding, disproved ones included, cites a forbidden folder; else `does not block`.
+- D12: the grading function's path lookup and forbidden-folder check are public (`file_key`, `forbidden`). Grading behaves as before.
+
+## Known limits of the find and disprove readers
+
+- In a find reply, a line before the first finding that is not blank and not a bare code-fence line makes the reply unreadable, except a `NO FINDINGS` that is the only such line in the reply. In a disprove reply, every line that is not blank and not a bare code-fence line must be a readable ruling line; one that is not, for example an opening sentence, makes the reply unreadable.
+- A safety tag written directly after the finding's own `chk=` value is dropped when an earlier quoted value holds `chk=` after white space. The finding is then protected.
+- The word list is English. A wording with no listed word, in English or another language, is not matched; neither is `DBPASSWORD` or `DBpassword`. A finding with no match is not protected unless the safety scan or the tag rules of D2 and D8 protect it.
+- A renamed file cited by its old name selects no block, unless the change also has a file now under that name.
+- A `disproved` quote is only looked up. Nothing checks that it contradicts the finding, and two characters such as `==` are enough when they are found.
+- A `kept` ruling needs a non-blank `trigger=`, `path=` and `wrong=`, and a line the change added. A path without a line, or whose line or range holds no added line, is `unproven`. Nothing else about the words of `trigger=` and `wrong=` is checked.
+- The added line a `kept` ruling names may be any line the change added, also one in a block the disprove step was not shown (SPEC.md FR-18 asks only for a line the change added). Arm B can therefore block on a line the model guessed.
+- A `kept` line that lacks a field and holds a quote mark inside `trigger=` or `wrong=` makes the reply unreadable instead of `unproven`.
+- In `path=`, code marks around the file name alone (the name in backticks, then `:2`) make a disprove reply unreadable.
+
+## The pass rule and the catch test
+
+These are the decisions D1 to D10 of the first plan of part 04, which the coordinator approved (message msg_eaae042cb1d3). They are not owner rulings.
+
+- D1: the blocking findings of a repeat are, for arm A, those graded `blocking`; for arm B, those with outcome `kept`, or protected and graded `blocking`; for B-today, those graded `blocking` whose outcome is not `disproved`.
+- D2: a label names a finding by case, arm, repeat and finding id. `catch` and `dismissed-security` are one question, answered once per case and claim hash, across arms and repeats; `clean-block` is answered the same way. Blocking findings of a clean case need a label in failed rows too, and any `yes` among them makes the case a confirmed defective one. Two different answers for one key, a label that names no finding of the scored rows, and a label whose finding id names two claims in one row stop the count.
+- D3: `E` counts cases. A dismissed security finding is one at an accepted place of a planted security case that is `disproved` or `unproven`, in any repeat, failed rows and left-out cases included. The case counts in `E` only when the reader answers `yes` to the defect question for such a finding.
+- D4: the token sum of a counted case adds every entry of its rows' `calls`. `invalid_attempt_tokens` is not added. A negative counter in a call of a scored row stops the count. R1 leaves out arm A's stand-ins and the tokens of its second asks.
+- D5: in a counted case, a timed-out call with an unknown counter takes a stand-in: the largest token sum of a call of the same arm and step, in a scored row, that did not time out, has all four counters and was served by the requested model. Without one, line 3 is not met in a computation that counts that call. An unknown counter of a call that did not time out stops the count when its case is counted.
+- D6: a row not marked scored is ignored. A missing row gives no verdict. A doubled row, a row of no scored case, or a row, label or check record of another study or root hash stops the count.
+- D7: in a valid row, the count stops when a stored `place_match` (also the one under `b_today`) or `blocked` does not follow from the row's findings, when `outcome` is `blocks` with no blocking finding or another word with one, and when an unprotected arm B finding has no outcome. Which other word `outcome` holds is not checked. `b_today.blocked` is not compared, and nothing is compared in a failed row.
+- D8: the pass rule's numbers are data (`passrule.RULE`).
+- D9: the reason word is `incomplete`, `protection` or `no signal` when only the lines for that word fail; else the reason lists the failed lines. The verdict's reason starts with the first computation that fails, in the order main, R1, R2, R3, R4. A failed check record gives the reason `integrity` alone, before any row or label is read.
+- D10: R3 and R4 remove only the tokens and stand-ins that the computation had added. A left-out case adds none, also when R2 counts it.
+
+## Known limits of the scoring functions
+
+- `count` and `verdict` do not check record formats; `ftd/formats.py` does.
+- In a failed arm B row, an unprotected finding with no stored outcome is not in the blocking set, so on a clean case it needs no label and cannot show the case defective.
+- No `catch` or `clean-block` label is asked for a finding that only B-today would count. An `unproven` one at an accepted place of a planted security case still needs its `dismissed-security` label. The B-today numbers are not computed yet.
+- A missing stand-in gives the word `incomplete`, as more than 3 stand-ins of arm B do.
+- A missing label or row gives no verdict; the message names every missing row, but one missing label.
+- `verdict` asks for a passing check record of the moment `after-last-call`. It does not ask for one of the other moments.

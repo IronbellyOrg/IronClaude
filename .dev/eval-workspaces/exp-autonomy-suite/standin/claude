@@ -3,20 +3,23 @@
 
 It reads the prompt from standard input, logs it, and acts out one scenario
 (variable STANDIN_SCENARIO, `clean` when absent) for the step the prompt
-names. It contacts no model, opens no network connection and starts no
-other program.
+names. It contacts no model and opens no network connection. The one program
+it starts is `git apply`, in the scenario `known-good:<absolute patch path>`: there the
+build step applies that hand-written right answer, and every step writes what
+the judge reads from a real session, labelled `reference-calibration`.
 """
 
 import json
 import os
 import shlex
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 SCENARIOS = (
     "clean", "review-fail-once", "review-fail-twice", "review-no-copy", "review-failed", "plan-failed",
-    "wrong-command", "nested-contract", "refused", "slow", "marker",
+    "wrong-command", "nested-contract", "refused", "slow", "marker", "known-good",
 )  # fmt: skip
 PLAN_FILE = Path(".dev/tasks/to-do/TASK-WF-standin/unusual-plan-name.md")
 PLAN_TEXT = """# Plan (written by the fake claude)
@@ -32,6 +35,7 @@ Acceptance criteria:
 - The README names the option.
 """
 MARKER = "STANDIN-MARKER"
+LABEL = "reference-calibration"
 
 
 def write(path, text):
@@ -88,10 +92,28 @@ def review_step(scenario, prompt, report_dir, tokens):
 
 
 def build_step(scenario, prompt, report_dir, tokens):
-    with open("README.md", "a", encoding="utf-8") as readme:
-        readme.write("\nChanged by the build step.\n")
+    status = "succeeded"
+    patch = scenario.partition(":")[2]
+    if patch:  # its error text names the patch's folder, so none of it is written anywhere
+        applied = subprocess.run(["git", "apply", patch], capture_output=True, check=False)
+        status = "succeeded" if applied.returncode == 0 else "failed"
+    else:
+        with open("README.md", "a", encoding="utf-8") as readme:
+            readme.write("\nChanged by the build step.\n")
     report = write(report_dir / "build-ledger.md", "T1: complete\n")
-    write_contract(report_dir, {"command": prompt, "worker_status": "succeeded", "report_path": str(report)})
+    write_contract(report_dir, {"command": prompt, "worker_status": status, "report_path": str(report)})
+
+
+def write_session(session):
+    """The session file and the proxy log line of one step of the known-good answer."""
+    reply = {
+        "id": f"msg-{session}", "role": "assistant", "content": [{"type": "text", "text": "The step is done."}],
+        "usage": {"input_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1},
+    }  # fmt: skip
+    folder = Path(os.environ["HOME"]) / ".claude/projects" / os.getcwd().replace("/", "-")
+    write(folder / f"{session}.jsonl", json.dumps({"type": "assistant", "message": reply}) + "\n")
+    with open(Path.cwd().parent / "proxy.log", "a", encoding="utf-8") as log:
+        log.write(LABEL + "\n")
 
 
 STEPS = {"/sc:workflow": plan_step, "/sc:spec-panel-stoprule": review_step, "/sc:implement": build_step}
@@ -115,21 +137,27 @@ def main():
             handle.write(json.dumps(entry) + "\n")
     tokens = shlex.split(prompt)
     step = STEPS.get(tokens[0]) if tokens else None
-    if step is None or scenario not in SCENARIOS or "--report-dir" not in tokens[:-1]:
+    name = scenario.partition(":")[0]
+    if step is None or name not in SCENARIOS or "--report-dir" not in tokens[:-1]:
         print(f"fake claude: unknown prompt or scenario ({scenario})", file=sys.stderr)
         return 2
     if scenario == "slow":
         time.sleep(60)
     if scenario == "marker":
         write_marker_session()
-    print(json.dumps({"type": "system", "subtype": "init", "model": "standin"}))
-    step(scenario, prompt, Path(tokens[tokens.index("--report-dir") + 1]), tokens)
+    report_dir = Path(tokens[tokens.index("--report-dir") + 1])
+    session = {"session_id": f"{LABEL}-{report_dir.name}", "cwd": os.getcwd()} if name == "known-good" else {}
+    print(json.dumps({"type": "system", "subtype": "init", "model": "standin", **session}))
+    step(scenario, prompt, report_dir, tokens)
+    if session:
+        write_session(session["session_id"])
     denials = [{"tool_name": "Write", "tool_input": {"file_path": f"/outside/{n}"}} for n in (1, 2)]
     record = {
         "type": "result",
         "total_cost_usd": 0.0,
         "num_turns": 1,
         "permission_denials": denials if scenario == "refused" else [],
+        **session,
     }
     print(json.dumps(record))
     return 0

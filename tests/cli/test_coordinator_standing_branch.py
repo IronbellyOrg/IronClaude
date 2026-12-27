@@ -988,7 +988,6 @@ def test_nothing_in_this_repository_calls_the_update():
     places = [
         root / "src",
         root / "scripts",
-        root / "plugins",
         root / ".github",
         root / "Makefile",
         root / ".claude" / "settings.json",

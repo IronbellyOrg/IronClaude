@@ -129,11 +129,8 @@ def test_unbalanced_or_spaced_quote_is_rejected(tmp_path, value):
 
 
 # The pre-push hook keeps its own copy of the branch-name pattern (issue 1388, CR-09): the pattern of
-# branch_roles.py must equal it in the source hook and in its plugin copy.
-_HOOK_PATHS = (
-    "src/superclaude/hooks/scripts/launch-level-pre-push.sh",
-    "plugins/superclaude/hooks/scripts/launch-level-pre-push.sh",
-)
+# branch_roles.py must equal it in the source hook.
+_HOOK_PATHS = ("src/superclaude/hooks/scripts/launch-level-pre-push.sh",)
 
 
 def _hook_pattern(hook_text):

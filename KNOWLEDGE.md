@@ -155,6 +155,8 @@ Topical sections grow as the project does (e.g., `## MCP integration insights`,
 
 ## Fix B Merged — Anti-Instinct Gate Mechanism-Signature Refactor (2026-05-25)
 
+> **Historical:** this entry describes code removed in 6.0.0; the paths it names no longer exist.
+
 **Problem framing.** `integration_contracts.py` previously conflated lexical
 evidence (raw line text) with semantic mechanism identity (the integration
 point itself). This produced three symptoms of one design flaw: over-capture
@@ -208,6 +210,8 @@ Item per merged-output.md §6 secondary counter-argument.
 
 ## obligation_scanner Layer 2 vs Layer 5 surface overlap (2026-05-29, TASK-RF-20260529-171029 FU-001)
 
+> **Historical:** this entry describes code removed in 6.0.0; the paths it names no longer exist.
+
 **Context.** Captured during Layer 5 H3 subsection-context detector work. The task's T03.05 prescribed a Test 4 fixture `- Mitigation: replace the M1 stub with real transport by M5.` to verify the Layer 5 discharge-intent guard preserves HIGH severity inside Risk Assessment H3s. The test failed because the pre-existing Layer 2 `_NEGATION_PREFIX_RE` independently demoted the line to MEDIUM *before* Layer 5 ever ran — verified via Python trace: `_is_discharge_intent_line` True, `_is_descriptive_context` False (its own guard fires), but `_is_meta_context` True via the negation-prefix branch. Resolved via `/sc:adversarial --depth quick` Option A: rewrite the fixture to `- Mitigation: stub needs replacement with real transport by M5.` (canonical form from task overview line 28). Test passes with HIGH preserved.
 
 **The rule.** When authoring a `tests/roadmap/test_obligation_scanner.py` fixture that targets a *specific* meta-context layer's guard (Layer 4 `_is_descriptive_context` discharge guard, Layer 5 `_is_demoted_h3` discharge guard, or any future similar layer), put the scaffold term BEFORE the discharge verb, not after. Use the canonical noun-form pattern `<term> needs <discharge-noun>` (e.g., `stub needs replacement`, `mock needs swap-out`) instead of the verb-form `<discharge-verb> the <term>` (e.g., `replace the stub`, `swap out the mock`). The verb-first form puts the discharge verb in the line PREFIX before the scaffold term, which trips `_NEGATION_PREFIX_RE` upstream and demotes via Layer 2 regardless of whether the layer-under-test would have fired.
@@ -221,6 +225,8 @@ Item per merged-output.md §6 secondary counter-argument.
 ---
 
 ## 2026-05-31: Roadmap Spec-Fidelity Validator — M{n}-D{nn} Tokenizer + Canonicalizer Fix (TASK-RF-20260531-044100)
+
+> **Historical:** this entry describes code removed in 6.0.0; its `cli/roadmap` code and tests no longer exist. The install advice under Operational hazard still applies.
 
 ### Symptom
 
@@ -267,6 +273,8 @@ The C-track operational unblock for this issue used class waiver `V-PFX-1` regis
 ---
 
 ## 2026-06-18: Sprint Run 429 / Account-Exhaustion Recovery — re-route, never wait (TASK-RF-429-recovery-20260615-040144)
+
+> **Historical:** this entry describes code removed in 6.0.0; its `cli/sprint` code and tests no longer exist.
 
 **Headline rule: a sprint 429 is recovered by RE-ROUTING, never by waiting.** A 429
 from the routed CLIProxyAPI means ONE account hit its 5h/7d rate-limit window — the

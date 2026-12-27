@@ -2,7 +2,7 @@
 
 covers: cli:install, cli:install-skill, cli:update, cli:doctor, cli:mcp, cli:version
 
-The six top-level commands of the installer side of the CLI. None of them has a subcommand, so each entry runs `--help` of the command itself and one run that changes nothing outside a throwaway folder. This file refreshes `docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md` and `docs/testing/v5.0.0/user/D02-mcp-servers.md` (history, never edited). What the real installer does to a HOME is not repeated here: a fresh install, `install --force`, the retire step and the codegraph download are rows U1 to U3 and A1 to A4 (`docs/testing/release/e2e-install.sh`, see `XC-cross-cutting.md`). The unit level is covered by C1: `tests/unit/test_cli_install.py`, `tests/unit/test_cli_doctor.py`, `tests/cli/test_install_hooks.py`, `tests/cli/test_update_command.py`, `tests/cli/test_update_script.py`, `tests/cli/test_install_failures.py` and `tests/cli/test_cli_registration.py`.
+The six top-level commands of the installer side of the CLI. None of them has a subcommand, so each entry runs `--help` of the command itself and one run that changes nothing outside a throwaway folder. This file refreshes `docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md` and `docs/testing/v5.0.0/user/D02-mcp-servers.md` (history). What the real installer does to a HOME is not repeated here: a fresh install, `install --force`, the retire step and the codegraph download are rows U1 to U3 and A1 to A4 (`docs/testing/release/e2e-install.sh`, see `XC-cross-cutting.md`). The unit level is covered by C1: `tests/unit/test_cli_install.py`, `tests/unit/test_cli_doctor.py`, `tests/cli/test_install_hooks.py`, `tests/cli/test_update_command.py`, `tests/cli/test_update_script.py`, `tests/cli/test_install_failures.py` and `tests/cli/test_cli_registration.py`.
 
 `superclaude` is the one of the installed candidate (`command -v superclaude`). Every command that could write is started with `env -i` and `HOME` set to a folder under `/tmp`, so the real `~/.claude`, `~/.local` and `~/.claude.json` are never written; the PATH given to it holds no `claude`, `orca` or `npx`, so none of them is called. No step uses `mcp --list`: it runs `claude mcp list` once per server.
 
@@ -71,7 +71,7 @@ echo "home entries: $(ls -A "$T/home" | wc -l)"
 **Expected result:** `Usage: superclaude mcp [OPTIONS]` and `exit=0` for `--help`, the menu and `[DRY RUN] Available choices only; select servers explicitly to preview an operation.` and `exit=0` for `--dry-run`, and `home entries: 0` at the end.
 
 - `--help`: the options are exactly `-s, --servers TEXT` (repeatable), `--list`, `--scope [local|project|user]`, `--dry-run` and `--help`; no `--uninstall` and no `--yes`.
-- `--dry-run`: the menu lists `context7`, `playwright`, `morphllm-fast-apply`, `tavily`, `auggie`, `codegraph` and `litellm` in that order, after `g. AIRIS MCP Gateway (recommended)`; no `serena` and no `codebase-memory-mcp` entry.
+- `--dry-run`: the menu lists `context7`, `playwright`, `morphllm-fast-apply`, `tavily`, `auggie`, `codegraph` and `litellm` in that order, after `g. AIRIS MCP Gateway: airis-mcp-gateway; setup is off for now`; no `serena` and no `codebase-memory-mcp` entry.
 - `--dry-run --servers serena`: `Unknown MCP server selection: serena` and `exit=1`.
 - `--uninstall`: `Error: No such option '--uninstall'.` after the usage lines, `exit=2`.
 - no terminal and no selection: `Explicit server selection is required; use --servers.` and `exit=1`.

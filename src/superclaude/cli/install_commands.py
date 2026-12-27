@@ -4,11 +4,10 @@ Command Installation
 Installs SuperClaude slash commands to ~/.claude/commands/sc/ directory.
 """
 
-import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs, same_content
+from .install_keep import same_content, save_and_replace
 
 _EXCLUDE_FILES = {"README.md"}
 
@@ -62,24 +61,11 @@ def install_commands(target_path: Path = None, force: bool = False) -> Tuple[boo
                 stale_commands.append(command_name)
             continue
 
-        # A forced overwrite first saves a differing file next to itself
-        try:
-            if target_file.exists():
-                backup = backup_if_differs(command_file, target_file)
-                if backup is not None:
-                    backed_up.append(str(backup))
-        except OSError as e:
-            failed_commands.append(
-                f"{command_name}: could not save a copy first, left untouched ({e})"
-            )
-            continue
-
-        # Copy command file
-        try:
-            shutil.copy2(command_file, target_file)
+        error = save_and_replace(command_file, target_file, backed_up, Exception)
+        if error is None:
             installed_commands.append(command_name)
-        except Exception as e:
-            failed_commands.append(f"{command_name}: {e}")
+        else:
+            failed_commands.append(f"{command_name}: {error}")
 
     # Build result message
     messages = []
@@ -131,33 +117,14 @@ def _get_commands_source() -> Path:
     """
     Get source directory for commands
 
-    Commands are stored in:
-        1. package_root/commands/ (installed package)
-        2. plugins/superclaude/commands/ (source checkout)
+    Commands are stored in package_root/commands/, in an installed package and in
+    a source checkout alike.
 
     Returns:
         Path to commands source directory
     """
-    # Get package root (superclaude/ when installed, src/superclaude/ in dev)
-    package_root = Path(__file__).resolve().parent.parent
-
-    # Priority 1: Try commands/ in package (for installed package via pipx/pip)
-    # This will be site-packages/superclaude/commands/
-    package_commands_dir = package_root / "commands"
-    if package_commands_dir.exists():
-        return package_commands_dir
-
-    # Priority 2: Try plugins/superclaude/commands/ in project root (for source checkout)
-    # package_root = src/superclaude/
-    # repo_root = src/superclaude/../../ = project root
-    repo_root = package_root.parent.parent
-    plugins_commands_dir = repo_root / "plugins" / "superclaude" / "commands"
-
-    if plugins_commands_dir.exists():
-        return plugins_commands_dir
-
-    # If neither exists, return package location (will fail with clear error)
-    return package_commands_dir
+    # superclaude/ when installed, src/superclaude/ in dev
+    return Path(__file__).resolve().parent.parent / "commands"
 
 
 def list_available_commands() -> List[str]:

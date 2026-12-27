@@ -164,34 +164,12 @@ Commands and agents name the proxy tool first and the direct tool second (for ex
 
 ## Unified MCP Gateway (Alternative Setup)
 
-For users who want a simpler, unified setup that manages many MCP servers through a single endpoint, **AIRIS MCP Gateway** provides:
+The **AIRIS MCP Gateway** setup is off until it is rebuilt against a reviewed version. The installer downloads and starts nothing for it.
 
-- **60+ tools**, as advertised by the installer (this figure is not verified here)
-- **Single SSE endpoint** (`http://localhost:9400/sse`) instead of many separate stdio connections
-- **Lazy loading** - servers start only when needed, auto-terminate when idle
-
-### Setup
-
-The installer sets the gateway up for you. Docker is required.
+An install made earlier is left as it is. To stop it:
 
 ```bash
-superclaude mcp --servers airis-mcp-gateway
-```
-
-It installs into `~/.superclaude/airis-mcp-gateway/`, downloads the gateway's Docker Compose file and server configuration (`mcp-config.json`), starts the containers, and registers the gateway with Claude Code at user scope over SSE. When it downloads a fresh configuration template, it disables the `airis-agent` and `mindbase` servers, because their containers are not part of the distributed Compose file.
-
-### Verify
-
-```bash
-curl http://localhost:9400/health
-```
-
-### Configuration
-
-Edit `~/.superclaude/airis-mcp-gateway/mcp-config.json` to enable/disable servers, then restart:
-
-```bash
-cd ~/.superclaude/airis-mcp-gateway && docker compose restart
+cd ~/.superclaude/airis-mcp-gateway && docker compose down
 ```
 
 ### More Information

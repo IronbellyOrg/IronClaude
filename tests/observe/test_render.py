@@ -2426,6 +2426,7 @@ def test_the_ledger_panes_are_built_from_the_allowed_fields_only():
         re.findall(r"panel\.(\w+)", source)
     )
     assert used <= {
+        "lines_view",  # issue 1173: picks the one-line columns, carries no source field
         "gap_notice",
         "historical_note",
         "questions",
@@ -2463,3 +2464,79 @@ def test_the_progress_band_lines_match_the_three_mockups_at_80_116_and_160():
             want = expected if ascii_mode else [uni(t) for t in expected]
             assert [ln.plain for ln in lines] == want
             assert all(cell_len(ln.plain) <= width for ln in lines)
+
+
+# -- the one-line-per-session view (issue 1173) ----------------------------------------------
+
+_LINE_CASES = {
+    "blocked": {"waiting_kind": "a"},
+    "stuck": {"retry": "helper_hung", "pr_number": 7},
+    "at-pr": {"pr_number": 7},
+    "done": {"lifecycle": "settled", "result": "succeeded"},
+    "running": {"lifecycle": "running"},
+    "unknown": {"lifecycle": "settled", "result": "failed"},
+}
+
+
+def _lines_view(clock, facts, session_key="v"):
+    from superclaude.cli.observe.view import apply_key
+    from tests.observe.test_sweep_join import _facts, _read, _result
+
+    read = _read(clock, {"w-001": _facts(1, **facts)} if facts is not None else {})
+    result = dataclasses.replace(_result(clock, ("w-001",)), sweep=read)
+    view = build_view(result, Session(), clock, None, True)
+    session, _ = apply_key(Session(), Key("text", session_key), view, clock)
+    return session, build_view(result, session, clock, None, True), result
+
+
+@pytest.mark.parametrize("width", (160, 116, 80))
+@pytest.mark.parametrize("ascii_mode", (False, True))
+@pytest.mark.parametrize("no_color", (False, True))
+@pytest.mark.parametrize("state", sorted(_LINE_CASES))
+def test_the_one_line_view_names_each_state_and_fits(
+    fake_clock, width, ascii_mode, no_color, state
+):
+    _, view, _ = _lines_view(fake_clock, _LINE_CASES[state])
+    policy = policy_for(width, ascii=ascii_mode, no_color=no_color)
+    lines = framed_screen_lines(view, policy)
+    assert "alive; any other" not in "\n".join(lines)
+    (row,) = [ln for ln in lines if "w-001" in ln]
+    assert state in row.split()
+    assert all(cell_len(ln) <= width for ln in lines)
+    if ascii_mode:
+        assert "\n".join(lines).isascii()
+    if state == "at-pr":
+        assert "#1" in row and "PR#7" in row
+
+
+@pytest.mark.parametrize("width", (160, 116, 80))
+def test_a_session_with_no_source_reads_unknown_in_the_one_line_view(fake_clock, width):
+    _, view, _ = _lines_view(fake_clock, None)
+    lines = framed_screen_lines(view, policy_for(width))
+    (row,) = [ln for ln in lines if "w-001" in ln]
+    assert row.split().count("unknown") >= 3
+
+
+def test_v_switches_back_to_the_usual_list(fake_clock):
+    session, view, result = _lines_view(fake_clock, {})
+    assert session.lines_view and view.lines_view
+    back, _ = apply_key(session, Key("text", "v"), view, fake_clock)
+    assert back == Session()
+
+
+def test_the_hung_marks_are_the_sweep_marks():
+    from superclaude.cli.observe import view as view_module
+    from superclaude.cli.sweep import models
+
+    assert view_module._HUNG_MARKS == (models.RETRY_HUNG, models.RETRY_HELPER_HUNG)
+
+
+def test_an_old_sweep_marks_each_line_stale(fake_clock):
+    from tests.observe.test_sweep_join import _facts, _read, _result
+
+    read = _read(fake_clock, {"w-001": _facts(1)}, age=100_000)
+    result = dataclasses.replace(_result(fake_clock, ("w-001",)), sweep=read)
+    session = Session(lines_view=True)
+    view = build_view(result, session, fake_clock, 1200, True)
+    (row,) = [ln for ln in framed_screen_lines(view, policy_for(80)) if "w-001" in ln]
+    assert row.rstrip("|\u2502 ").endswith("stale")
