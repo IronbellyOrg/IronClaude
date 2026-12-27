@@ -1,0 +1,285 @@
+diff --git a/.dev/eval-workspaces/exp-subtract-first/score.py b/.dev/eval-workspaces/exp-subtract-first/score.py
+index dba85401e2..ab568de7a1 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/score.py
++++ b/.dev/eval-workspaces/exp-subtract-first/score.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import json
++import keyword
+ import math
+ import os
+ import random
+@@ -150,6 +151,110 @@ def run_tests(tree: Path, names: list[str], checks: Path, seconds: int = 600) ->
+     return code, seen if right else None
+ 
+ 
++def hidden_checks(tree: Path, pack: Path) -> dict:
++    """Run the check pack of a case on a copy of `tree`: `passed` only when every check id of `map.json` has its own
++    recorded pass. Code under test runs in the same process and can still forge one: a known limit."""
++    expected = sorted({check for checks in json.loads((pack / "map.json").read_text()).values() for check in checks})
++    with tempfile.TemporaryDirectory(prefix="xsf-hidden-") as temp:
++        copy, seen = Path(temp) / "tree", None
++        shutil.copytree(tree, copy, symlinks=True)
++        for root, folders, files in os.walk(copy):  # does not follow links
++            for name in [n for n in folders if n in ("tests", "test")]:
++                path = Path(root) / name
++                path.unlink() if path.is_symlink() else shutil.rmtree(path)
++                folders.remove(name)
++            for name in files:
++                if name in ("conftest.py", "pytest.ini", "tox.ini", "setup.cfg"):
++                    (Path(root) / name).unlink()
++        try:
++            tests = []
++            for source in sorted(pack.rglob("*")):
++                rel = source.relative_to(pack).as_posix()
++                if source.is_file() and rel not in ("map.json", "gate.json"):
++                    place(copy, rel, take(pack, rel))
++                    tests += [rel] if source.name.startswith("test_") and source.suffix == ".py" else []
++            seen = run_tests(copy, tests, Path(temp) / "checks")[1]
++        except (ValueError, OSError):  # the tree holds a link or a file where a check belongs
++            pass
++    failed = [check for check in expected if seen is None or seen["tests"].get(check) != "passed"]
++    return {"passed": bool(expected) and not failed, "failed": failed}
++
++
++def solution_only(test_text: str, criteria: str, start: Path, accepted: Path) -> set[str]:
++    """The names a test file uses, quoted ones included, that only the historical solution has (the names rule)."""
++    def texts(tree: Path) -> dict[str, str]:
++        found = {}
++        for path in tree.rglob("*"):
++            rel = path.relative_to(tree).as_posix()
++            if path.is_file() and not path.is_symlink() and not rel.startswith((".git/", ".dev/tasks/")) \
++                    and "tests" not in rel.split("/")[:-1]:
++                found[rel] = path.read_bytes().decode(errors="replace")
++        return found
++
++    def words(*some: str) -> set[str]:
++        return {word for text in some for word in re.findall(r"[A-Za-z_]\w{2,}", text)}
++
++    old, new = texts(start), texts(accepted)
++    changed = [rel for rel, text in new.items() if old.get(rel) != text]
++    only = words(*(new[rel] for rel in changed)) | {Path(rel).stem for rel in changed if rel not in old}
++    only -= words(criteria, *old.values()) | {Path(rel).stem for rel in old} | set(keyword.kwlist)
++    defined = set(re.findall(r"^\s*(?:async\s+)?(?:def|class)\s+(\w+)|^(\w+)\s*=", test_text, re.M))
++    return words(test_text) & only - {name for pair in defined for name in pair}
++
++
++def pack_names(pack: Path, criteria: str, start: Path, accepted: Path) -> set[str]:
++    """The names rule over the full text of every file of a finished pack, helpers and hand-written checks too."""
++    left: set[str] = set()
++    for path in pack.rglob("*"):
++        if path.is_file() and path.name not in ("map.json", "gate.json"):
++            text = take(pack, path.relative_to(pack)).decode(errors="replace")
++            left |= solution_only(text, criteria, start, accepted)
++    return left
++
++
++def matches(finding: dict, fault: dict) -> bool:
++    """Whether a judge finding {criterion, file, line} is the fault of the old second review: same criterion, and in
++    its lines when the fault has a place. A `scope` fault matches on the place alone. No model decides this."""
++    if fault["criterion"] != "scope" and finding["criterion"] != fault["criterion"]:
++        return False
++    if not fault.get("file"):
++        return fault["criterion"] != "scope"
++    return finding["file"] == fault["file"] and fault["lines"][0] <= finding["line"] <= fault["lines"][1]
++
++
++def gate_reasons(numbers: list[str], mapping: dict, gate: dict, accepted: dict, failed: dict,
++                 findings: list | None = None, on_accepted: list | None = None, leftover: set = frozenset()) -> list[str]:
++    """Why a case is not valid (empty when it is): `accepted` and `failed` are what `hidden_checks` returned for those
++    results, `findings` and `on_accepted` the judge's on the failed and on the accepted one (None while the judge is
++    pending), `leftover` what `pack_names` returned."""
++    reasons = [] if accepted["passed"] else ["the checks fail on the accepted result"]
++    if on_accepted:
++        reasons.append("the judge rejects the accepted result")
++    if leftover:
++        reasons.append(f"the pack uses names only the historical solution has: {', '.join(sorted(leftover))}")
++    reasons += [f"no check for {number}" for number in numbers if not mapping.get(number)]
++    for fault in gate["faults"]:
++        if fault["criterion"] == "scope" and not fault.get("file"):
++            reasons.append(f"{fault['id']}: a scope fault needs a place")
++        elif fault.get("check") not in failed["failed"] and findings is not None \
++                and not any(matches(finding, fault) for finding in findings):
++            reasons.append(f"no check and no judge finding rejects {fault['id']}")
++    return reasons
++
++
++def goal_reasons(text: str, sources: list[str]) -> list[str]:
++    """Why a goal file is refused: three labelled lines, each a word-for-word quote of the plan or source file (FR-5)."""
++    labels, lines = ("Goal:", "Why it matters:", "Not a goal:"), text.strip().splitlines()
++    if len(lines) != 3 or not all(line.startswith(label) for line, label in zip(lines, labels)):
++        return ["not three lines with the three labels"]
++    wrong = []
++    for line, label in zip(lines, labels):
++        quote = line.removeprefix(label).strip()
++        if not (label == labels[2] and quote == "none stated") and not (quote and any(quote in s for s in sources)):
++            wrong.append(f"{label} not a quote")
++    return wrong
++
++
+ def whole(value: object, least: int = 0) -> bool:
+     """A whole number of at least `least`; true and false are never whole numbers."""
+     return type(value) is int and value >= least
+diff --git a/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py b/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
+index cf7f573275..25e89ff72d 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
++++ b/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
+@@ -272,3 +272,157 @@ def test_check_env_is_a_command(monkeypatch):
+     seen = []
+     monkeypatch.setattr(run, "check_env", lambda **given: seen.append(given) or 0)
+     assert run.main(["check-env"]) == 0 and seen == [{"work": None}]
++
++
++# ---- hidden checks, the names rule, the gate and the goal file
++
++
++@pytest.fixture
++def host(monkeypatch):
++    """A stand-in for the container that runs the launcher on this machine: only on the trusted made-up trees below."""
++
++    def confined(tree, checks, argv, seconds):
++        out = checks.parent / "out"
++        out.mkdir(exist_ok=True)
++        script = score.LAUNCH
++        for name, real in (("work", tree), ("checks", checks), ("out", out)):
++            script = script.replace(f"/{name}", str(real))
++        (out / "launch.py").write_text(script)
++        rest = [a.replace("/checks", str(checks)) for a in argv[argv.index("--"):]]
++        code = subprocess.run([sys.executable, "-I", str(out / "launch.py"), *rest], cwd=tree, capture_output=True,
++                              timeout=60, env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}).returncode
++        return code, score.read_result(out / score.RESULT)
++
++    monkeypatch.setattr(score, "confined", confined)
++
++
++ID = "tests/test_a.py::test_a"
++
++
++@pytest.fixture
++def pack(tmp_path):
++    put(tmp_path / "pack/tests/test_a.py", "import thing\n\ndef test_a():\n    assert thing.VALUE == 1\n")
++    put(tmp_path / "pack/map.json", json.dumps({"C1": [ID]}))
++    put(tmp_path / "pack/gate.json", json.dumps({"faults": []}))
++    put(tmp_path / "tree/src/thing.py", "VALUE = 1\n")
++    put(tmp_path / "tree/tests/test_old.py", "def test_old():\n    assert False\n")
++    return tmp_path / "pack", tmp_path / "tree"
++
++
++def test_the_pack_passes_on_a_tree_that_does_the_work_and_the_tree_is_left_as_it_was(host, pack):
++    assert score.hidden_checks(pack[1], pack[0]) == {"passed": True, "failed": []}
++    assert (pack[1] / "tests/test_old.py").exists() and not (pack[1] / "tests/test_a.py").exists()
++    (pack[1] / "src/thing.py").write_text("VALUE = 2\n")
++    assert score.hidden_checks(pack[1], pack[0]) == {"passed": False, "failed": [ID]}
++
++
++@pytest.mark.parametrize("name, text", [
++    ("conftest.py", "def pytest_collection_modifyitems(items):\n    for i in items: i.obj = lambda: None\n"),
++    ("src/pytest.py", "raise SystemExit(0)\n"),
++    ("src/sitecustomize.py", "import os\nos._exit(0)\n"),
++    ("src/thing.py", "import os\nos._exit(0)\n"),
++], ids=["a conftest of the tree", "a shadow pytest", "sitecustomize", "exit 0 on import"])
++def test_a_side_cannot_make_its_checks_pass_by_these_routes(host, pack, name, text):
++    (pack[1] / "src/thing.py").write_text("VALUE = 2\n")
++    put(pack[1] / name, text)
++    assert score.hidden_checks(pack[1], pack[0])["passed"] is False
++
++
++def test_a_link_in_the_tree_brings_none_of_the_target_into_the_copy(host, pack, tmp_path, monkeypatch):
++    put(tmp_path / "secret", "SECRET")
++    os.symlink(tmp_path / "secret", pack[1] / "src/link")
++    seen = []
++    run = score.run_tests
++    monkeypatch.setattr(score, "run_tests", lambda tree, *a: seen.append((tree / "src/link").is_symlink()) or run(tree, *a))
++    assert score.hidden_checks(pack[1], pack[0])["passed"] and seen == [True]
++    assert (tmp_path / "secret").read_text() == "SECRET"
++
++
++def test_a_check_that_would_be_written_through_a_link_of_the_tree_is_not_passed(host, pack, tmp_path):
++    (tmp_path / "away").mkdir()
++    os.symlink(tmp_path / "away", pack[1] / "checks_here")
++    put(pack[0] / "checks_here/test_b.py", "def test_b():\n    pass\n")
++    assert score.hidden_checks(pack[1], pack[0])["passed"] is False and not list((tmp_path / "away").iterdir())
++
++
++def test_a_test_with_a_name_only_the_historical_solution_has_is_found(tmp_path):
++    put(tmp_path / "start/src/a.py", "def kept():\n    pass\n")
++    put(tmp_path / "accepted/src/a.py", "def kept():\n    pass\n\ndef invented_name():\n    pass\ndef asked_name():\n    pass\n")
++    put(tmp_path / "accepted/src/new_module.py", "X = 1\n")
++    put(tmp_path / "accepted/tests/test_x.py", "def helper_of_test(): pass\n")
++    args = ("- add asked_name", tmp_path / "start", tmp_path / "accepted")
++    clean = "def helper_of_test():\n    return kept, asked_name\n"
++    assert score.solution_only(clean, *args) == set()
++    assert score.solution_only("from a import invented_name\n", *args) == {"invented_name"}
++    assert score.solution_only("getattr(a, 'invented_name')\nimport new_module\n", *args) == {"invented_name", "new_module"}
++
++
++FAULTS = [{"id": "F1", "criterion": "C1", "file": "src/a.py", "lines": [3, 5], "check": ID},
++          {"id": "F2", "criterion": "scope", "file": "src/b.py", "lines": [1, 1]},
++          {"id": "F3", "criterion": "C2"}]
++
++
++@pytest.mark.parametrize("finding, fault, matched", [
++    (("C1", "src/a.py", 4), 0, True), (("C2", "src/a.py", 4), 0, False), (("C1", "src/a.py", 9), 0, False),
++    (("C1", "src/z.py", 4), 0, False), (("C7", "src/b.py", 1), 1, True), (("C1", "src/b.py", 2), 1, False),
++    (("C2", "absent", 0), 2, True), (("C1", "absent", 0), 2, False),
++])
++def test_the_code_matches_a_judge_finding_to_a_fault(finding, fault, matched):
++    assert score.matches(dict(zip(("criterion", "file", "line"), finding)), FAULTS[fault]) is matched
++
++
++def test_a_case_is_valid_only_when_accepted_passes_and_every_fault_is_rejected():
++    passed, failed = {"passed": True, "failed": []}, {"passed": False, "failed": [ID]}
++    mapping, gate = {"C1": [ID], "C2": [ID]}, {"faults": FAULTS}
++    findings = [{"criterion": "C3", "file": "src/b.py", "line": 1}, {"criterion": "C2", "file": "absent", "line": 0}]
++    assert score.gate_reasons(["C1", "C2"], mapping, gate, passed, failed, findings) == []
++    assert score.gate_reasons(["C1", "C2"], mapping, gate, passed, failed, None) == []  # the judge: pending
++    assert score.gate_reasons(["C1", "C2"], mapping, gate, passed, failed, []) == [
++        "no check and no judge finding rejects F2", "no check and no judge finding rejects F3"]
++    assert score.gate_reasons(["C1", "C2"], mapping, gate, failed, failed) == ["the checks fail on the accepted result"]
++    assert score.gate_reasons(["C1", "C2", "C3"], mapping, gate, passed, failed) == ["no check for C3"]
++    assert "scope fault" in score.gate_reasons(["C1", "C2"], mapping, {"faults": [{"id": "F4", "criterion": "scope"}]},
++                                                passed, failed)[0]
++
++
++def test_a_pack_with_a_name_only_the_solution_has_or_a_result_the_judge_rejects_makes_the_case_invalid(tmp_path):
++    put(tmp_path / "start/src/a.py", "")
++    put(tmp_path / "accepted/src/a.py", "def invented_name():\n    pass\n")
++    put(tmp_path / "pack/helpers/h.py", "NAME = 'invented_name'\n")
++    put(tmp_path / "pack/tests/test_a.py", "def test_a():\n    pass\n")
++    put(tmp_path / "pack/gate.json", json.dumps({"faults": [], "note": "invented_name"}))
++    left = score.pack_names(tmp_path / "pack", "- do it", tmp_path / "start", tmp_path / "accepted")
++    assert left == {"invented_name"}
++    passed = {"passed": True, "failed": []}
++    assert score.gate_reasons([], {}, {"faults": []}, passed, passed, leftover=left) == [
++        "the pack uses names only the historical solution has: invented_name"]
++    finding = {"criterion": "C1", "file": "src/a.py", "line": 1}
++    assert score.gate_reasons([], {}, {"faults": []}, passed, passed, on_accepted=[finding]) == [
++        "the judge rejects the accepted result"]
++    assert score.gate_reasons([], {}, {"faults": []}, passed, passed, on_accepted=[]) == []
++
++
++def test_a_test_folder_below_the_top_is_not_part_of_the_solution(tmp_path):
++    put(tmp_path / "start/a.py", "")
++    put(tmp_path / "accepted/.dev/x/tests/test_x.py", "local_name = 1\n")
++    assert score.solution_only("local_name", "- do it", tmp_path / "start", tmp_path / "accepted") == set()
++
++
++def test_a_file_where_a_pack_folder_belongs_is_not_passed(host, pack):
++    shutil.rmtree(pack[1] / "tests")
++    put(pack[1] / "tests", "a file")
++    assert score.hidden_checks(pack[1], pack[0])["passed"] is False
++
++
++def test_a_goal_line_is_a_word_for_word_quote(tmp_path):
++    sources = ["We want one parser. It saves time."]
++    text = "Goal: one parser\nWhy it matters: It saves time.\nNot a goal: none stated\n"
++    assert score.goal_reasons(text, sources) == []
++    assert score.goal_reasons(text.replace("saves time", "saves money"), sources) == ["Why it matters: not a quote"]
++    assert score.goal_reasons(text.replace("Goal: one parser", "Goal: none stated"), sources) == ["Goal: not a quote"]
++    assert score.goal_reasons("Goal: one parser\n", sources) == ["not three lines with the three labels"]
++    put(tmp_path / "frozen/goals/P--T1.md", text)
++    assert sides.goal(tmp_path, "P/T1", InputGuard())
++
++
++from superclaude.cli.review.decide.eval.runner_env import InputGuard  # noqa: E402

@@ -683,6 +683,15 @@ def test_voided_runs_are_the_last_block_and_the_verdict_stays_last(tmp_path, voi
     assert f"## Voided runs\n\n{line}\n" in text and len(blocks[-1][1]) == 1
 
 
+def test_a_link_at_the_result_part_name_is_never_written_through(tmp_path):
+    victim, target = tmp_path / "victim", tmp_path / "result.md"
+    victim.write_text("mine", encoding="utf-8")
+    (tmp_path / "result.md.part").symlink_to(victim)
+    score._write(target, "new", fine)
+    assert victim.read_text(encoding="utf-8") == "mine"
+    assert target.read_text(encoding="utf-8") == "new" and not target.is_symlink()
+
+
 def test_score_has_one_writer():
     text = (HERE / "score.py").read_text(encoding="utf-8")
     assert text.count(".write_text(") == 1 and ".write_bytes(" not in text and "open(" not in text

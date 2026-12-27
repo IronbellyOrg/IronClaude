@@ -6,9 +6,11 @@ import argparse
 import collections
 import contextlib
 import csv
+import fcntl
 import functools
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -302,6 +304,212 @@ def working(work: Path | None):
         tidy(work)
 
 
+def cannot(role: str, code: int, seen: dict | None, tree: Path, changed: list[str]) -> str:
+    """Why this snapshot of a case cannot run; the empty text when it can, failing tests included."""
+    if code == 124 or seen is None:
+        return "time limit" if code == 124 else "no result"
+    if (tree / "src/superclaude").is_dir() and not str(seen["package"]).startswith("/work/"):
+        return f"another copy of the package was imported: {seen['package']}"
+    for error in seen["errors"]:
+        absent = re.search(r"No module named '?([\w.]*\w)", error)
+        name = re.search(r"cannot import name '(\w+)' from (?:partially initialized module )?'([\w.]+)'", error)
+        attribute = re.search(r"module '([\w.]+)' has no attribute '(\w+)'", error)
+        # on the other two snapshots, a module or name the task itself adds is expected to be missing
+        files = []
+        if absent:
+            module = "/" + absent[1].replace(".", "/")
+            files = [module + ".py", module + "/"]
+        elif name or attribute:
+            where, what = (name[2], name[1]) if name else (attribute[1], attribute[2])
+            module = "/" + where.replace(".", "/")
+            files = [module + ".py", module + "/__init__.py", f"{module}/{what}.py", f"{module}/{what}/"]
+        own = any(file in "/" + path for file in files for path in changed)
+        if role == "accepted" or not own:
+            return f"collection error: {error[-300:]}"
+    return "no test ran" if role == "accepted" and not seen["tests"] else ""
+
+
+@scored
+def check_env(folder: Path = HERE, work: Path | None = None) -> int:
+    """Run the old tests of every planned case on its accepted, failed and start snapshot, confined and with no
+    model, and write `frozen/check-env.json` (NFR-3)."""
+    drawn = json.loads((folder / "frozen/cases.json").read_text())
+    snapshots = json.loads((folder / "frozen/snapshots.json").read_text())
+    rows = []
+
+    def export(case: str, role: str, dest: Path) -> Path:
+        tree = snapshots[case][role]["tree"]
+        return cases.export(folder / "private/archives" / f"{tree}.pack", tree, dest)
+
+    with working(work) as place:
+        for n, case in enumerate(score.planned_cases(drawn) + score.planned_cases(drawn, pilot=True)):
+            at = place / f"xsf-env-{n}"
+            source = export(case, "accepted", at / "source")  # read from, never run in
+            start = snapshots[case]["start"]["tree"]
+            pack = folder / "private/archives" / f"{start}.pack"
+            if cases.git(source, "index-pack", "--stdin", data=pack.read_bytes()).returncode:
+                raise ValueError(f"the start archive of {case} cannot be loaded")
+            changed = cases.git(source, "diff", "--no-renames", "--name-only", "--diff-filter=AM", "-z", start,
+                                snapshots[case]["accepted"]["tree"]).stdout.decode().split("\0")
+            old = [x for x in changed if x.startswith("tests/") or x.endswith(".py") and Path(x).name.startswith("test_")]
+            names = [x for x in old if Path(x).name.startswith("test_") and x.endswith(".py")]
+            for role in ("accepted", "failed", "start"):
+                try:
+                    tree = export(case, role, at / role)
+                    for name in old:
+                        score.place(tree, name, score.take(source, name))
+                    if not names:
+                        raise ValueError("the case has no old test file")
+                    why = cannot(role, *score.run_tests(tree, names, at / f"{role}-checks"), tree, changed)
+                except RuntimeError as err:  # no container: nothing is run and nothing is written
+                    print(f"error: {err}", file=sys.stderr)
+                    return 2
+                except ValueError as err:
+                    why = str(err)
+                rows.append({"case": case, "snapshot": role, "ok": not why, "reason": why})
+                if why:
+                    print(f"cannot run: {case} on {role}: {why}")
+    write_json_atomic(folder / "frozen/check-env.json", rows)
+    return 0 if all(row["ok"] for row in rows) else 1
+
+
+def unlink_leaf(tree: Path, name: str | Path) -> None:
+    """Remove a link of the start tree at `name` itself, never its target; a linked folder on the way is refused."""
+    at = score.unlinked(tree, Path(name).parent) / Path(name).name
+    if at.is_symlink():
+        at.unlink()
+
+
+def judge_held(folder: Path = HERE):
+    """What `run_cases` takes as `judge`: held records in, result lines out, each judged on its rebuilt tree."""
+    def judge(given: list[dict]) -> list[dict]:
+        drawn = json.loads((folder / "frozen/cases.json").read_text())
+        snapshots = json.loads((folder / "frozen/snapshots.json").read_text())
+        plan = sides.seats(score.plan_values(folder / "PLAN.md"))
+        lines = []
+        for one in given:
+            code = one.pop("code")
+            if one.get("accepted") is False:  # a limit, a refused ruling, a dispute: it stays not accepted
+                lines.append(one)
+                continue
+            case_id, saved = one["case"], folder / "private/runs" / code
+            start = snapshots[case_id]["start"]["tree"]
+            case = {"id": case_id, "folder": folder, "start": (folder / "private/archives" / f"{start}.pack", start),
+                    "inputs": cases.inputs(drawn["cases"][case_id], cases.ROOT)}
+            with tempfile.TemporaryDirectory(prefix="xsf-judged-") as temp:
+                tree = cases.export(*case["start"], Path(temp) / "tree")
+                for name in json.loads((saved / "deleted.json").read_text()):
+                    unlink_leaf(tree, name)
+                    score.drop(tree, name)
+                    for parent in Path(name).parents[:-1]:  # an emptied folder goes, so a file can take its place
+                        try:
+                            (tree / parent).rmdir()
+                        except OSError:
+                            break
+                for path in sorted((saved / "final").rglob("*")):
+                    name = path.relative_to(saved / "final")
+                    if path.is_symlink():  # a link stays a link; it is made, never followed
+                        at = score.unlinked(tree, name.parent) / name.name
+                        at.parent.mkdir(parents=True, exist_ok=True)
+                        at.unlink(missing_ok=True)
+                        os.symlink(os.readlink(path), at)
+                    elif path.is_file():
+                        unlink_leaf(tree, name)
+                        score.place(tree, name, path.read_bytes())
+                        (tree / name).chmod(path.stat().st_mode & 0o777)
+                checks = score.hidden_checks(tree, folder / "frozen/checks" / case_id.replace("/", "--"))
+                verdict = score.judge(code, tree, case, plan)
+            line = {**one, "checks": checks, "judge": verdict}
+            lines.append({**line, "accepted": score.accepted(line)})
+        return lines
+
+    import sides  # here, because sides imports this module
+
+    return judge
+
+
+# the one place of the coordinator's word and of the record: the package of part 06, also after it is archived
+PACKAGE, CALL_CAP, MISSES_MAX = "TASK-WF-part06Source-20261227-110147", 152, 2
+
+
+def trial_folder() -> Path:
+    tasks = cases.ROOT / ".dev/tasks"
+    home = tasks / "done" / PACKAGE
+    return (home if home.is_dir() else tasks / "to-do" / PACKAGE) / "artifacts"
+
+
+@scored
+def judge_trial(folder: Path = HERE, pilot: bool = False, artifacts: Path | None = None) -> int:
+    """The judge grades the accepted and the failed result of every planned case (specification section 10). Starts
+    only on the coordinator's word, saves each call before it starts and each grade as it arrives."""
+    import sides  # here, because sides imports this module
+
+    artifacts = artifacts or trial_folder()
+    word, record = artifacts / "judge-trial-word.md", artifacts / "judge-trial.md"
+    if not (word.is_file() and word.read_text().strip()):
+        print(f"error: the trial waits for the coordinator's word in {word}; nothing started", file=sys.stderr)
+        return 2
+    drawn = json.loads((folder / "frozen/cases.json").read_text())
+    snapshots = json.loads((folder / "frozen/snapshots.json").read_text())
+    planned = score.planned_cases(drawn, pilot=True)
+    planned = planned if pilot else score.planned_cases(drawn) + planned
+    passed = collections.Counter(row["case"] for row in json.loads((folder / "frozen/check-env.json").read_text())
+                                 if row["ok"])
+    if unchecked := [case for case in planned if passed[case] != 3]:
+        print(f"error: check-env did not pass {', '.join(unchecked)}; nothing started", file=sys.stderr)
+        return 2
+    plan = sides.seats(score.plan_values(folder / "PLAN.md"))
+    prompt, kind = sha256_file(folder / "prompts/judge.md"), "pilot" if pilot else "full"
+
+    def events(name: str) -> list[dict]:
+        lines = record.read_text().splitlines() if record.exists() else []
+        return [one for one in (json.loads(x) for x in lines if x.startswith("{")) if one["event"] == name]
+
+    def note(text: str) -> None:
+        old = record.read_text() if record.exists() else "# Judge trial record\n\n"
+        atomic_write(record, old + text + "\n")
+
+    def mine() -> dict:
+        return {(g["case"], g["role"], g["tree"]): g for g in events("grade")
+                if (g["prompt"], g["kind"]) == (prompt, kind)}
+
+    def before(case: str, role: str) -> None:
+        if len(events("call")) >= CALL_CAP:
+            raise RuntimeError(f"{CALL_CAP} judge calls are on the record; no further call")
+        note(json.dumps({"event": "call", "case": case, "role": role, "kind": kind}))
+
+    lock = (artifacts / "judge-trial.lock").open("w")  # held until this function returns or the process ends
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("error: one judge trial at a time; nothing started", file=sys.stderr)
+        return 2
+    for case in planned:
+        for role in ("accepted", "failed"):
+            tree = snapshots[case][role]["tree"]
+            if (case, role, tree) in mine():
+                continue
+            start = snapshots[case]["start"]["tree"]
+            held = {"id": case, "folder": folder, "start": (folder / "private/archives" / f"{start}.pack", start),
+                    "inputs": cases.inputs(drawn["cases"][case], cases.ROOT)}
+            with tempfile.TemporaryDirectory(prefix="xsf-trial-") as temp:
+                result = cases.export(folder / "private/archives" / f"{tree}.pack", tree, Path(temp) / role)
+                try:
+                    got = score.judge(secrets.token_hex(8), result, held, plan,
+                                      before=functools.partial(before, case, role))
+                except RuntimeError as err:
+                    print(f"error: {case} {role}: {err}", file=sys.stderr)
+                    return 1
+            miss = bool(got["findings"]) == (role == "accepted")
+            note(json.dumps({"event": "grade", "case": case, "role": role, "tree": tree, "kind": kind, "prompt": prompt,
+                             "miss": miss, "served": got["served"], "findings": got["findings"]}))
+    # every grade of this prompt and kind counts, a replaced case's too: a replacement does not erase a miss
+    misses = sum(g["miss"] for g in mine().values())
+    note(f"\n{kind} run: grades: {len(mine())}, misses: {misses}, calls so far: {len(events('call'))}")
+    print(f"{kind} run: grades: {len(mine())}, misses: {misses}")
+    return 0 if misses <= MISSES_MAX else 1
+
+
 @scored
 def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge=None) -> int:
     """Make every planned run that is not finished, held or left out, in the drawn order. A finished run is held
@@ -345,7 +553,8 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
         wanted = dict(sorted(waiting(keys).items(), key=lambda item: (*key(item[1])[::2], item[1]["side"])))
         if judge is None or not wanted or (keys and len(wanted) < len(keys)):
             return
-        given = [{k: v for k, v in one.items() if k != "freeze"} for one in wanted.values()]
+        # the judge needs each record's code to find its saved files; it never stands in a result line
+        given = [{**{k: v for k, v in one.items() if k != "freeze"}, "code": code} for code, one in wanted.items()]
         judging.append(1)  # stays set when the judging itself is stopped: the exit path does not start it again
         for (code, one), line in zip(wanted.items(), judge(given), strict=True):
             write_json_atomic(held_dir / f"{code}.json", {**one, "line": line})  # the mark first, then the line
@@ -362,6 +571,9 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
                 for case_id, side in run_order(freeze, repeat, planned, ["A", "B"]):
                     me, name = (case_id, side, repeat), f"{case_id} repeat {repeat} side {side}"
                     while True:
+                        if not pilot and not score.reachable(live(), plan, drawn):
+                            print("stopped: PASS is out of reach; no further side is started")
+                            return 0
                         lines = live()
                         broke = collections.Counter(key(x) for x in lines if x.get("state") == "broken")
                         why = ("it has a valid line" if any(key(x) == me and x.get("state") == "valid" for x in lines)
@@ -442,13 +654,21 @@ def main(argv: list[str] | None = None) -> int:
     probe.add_argument("--id", action="append", help="try this model id (may be given several times; default: the ids of the seats)")
     for one in (go, probe):
         one.add_argument("--work", type=Path, help="work folder outside this checkout (default: exp-subtract-first-work in the temporary folder)")
+    env = commands.add_parser("check-env", help="run the old tests of every planned case, confined; starts no model")
+    env.add_argument("--work", type=Path, help="work folder outside this checkout (default as for run)")
+    graded = commands.add_parser("judge-trial", help="the judge grades the old results (starts models), on the word file")
+    graded.add_argument("--pilot", action="store_true", help="grade the two pilot cases only")
     args = parser.parse_args(argv)
     if args.command == "run":
         if not UNCONFINED_SEATS_ALLOWED:
             print("error: run is refused: the executor and fixer seats have no sandbox (PLAN.md, Limits of the runner); "
                   "nothing started", file=sys.stderr)
             return 2
-        return run_cases(pilot=args.pilot, work=args.work)
+        return run_cases(pilot=args.pilot, work=args.work, judge=judge_held())
+    if args.command == "judge-trial":
+        return judge_trial(pilot=args.pilot)
+    if args.command == "check-env":
+        return check_env(work=args.work)
     if args.command == "trial":
         return trial(ids=args.id, work=args.work)
     if args.command in ("score", "report"):

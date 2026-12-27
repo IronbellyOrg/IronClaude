@@ -83,6 +83,8 @@ Do NOT proceed with protocol execution using only this command file. The full be
 - **Write**: Emit the findings files, the markdown report and the audit log under `--output-dir`
 - **Task**: Spawn the `auggie-reviewer` agent for the `--depth deep` cross-check pass (protocol Wave 2 step 5), passing the `model` parameter when `--revagent` is set
 
+**Secret scan.** When `superclaude secret-scan check` succeeds (optional extra `secret-scan`), the review scans the reviewed files offline, saves only masked input copies and checks its output files before posting; otherwise it runs as before and the report says the scan did not run. When the output check (`superclaude secret-scan outputs`) exits non-zero, nothing is posted and the coordinator does not post either: the run is `partial` and its `reason` says `secret output check failed`.
+
 ## Examples
 
 ### Review a PR by number (most common)

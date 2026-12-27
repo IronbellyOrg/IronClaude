@@ -282,7 +282,8 @@ def test_skill_data_rule_and_command_rules_before_wave0():
 
 def test_skill_required_input_and_output_contract():
     req = section(SKILL, "## Required Input (STOP if missing)")
-    assert "--force" in req and "`git diff --merge-base <base>`" in req
+    assert "--force" in req
+    assert "`git diff --merge-base <base> --no-ext-diff --no-textconv`" in req
     out = section(SKILL, "## Output Contract")
     assert "| `degraded` |" in out and "`search:absent`, `search:failed`" in out
     assert "by the outcome table in Wave 3" in _bullet(out, "| `status` |")
@@ -299,14 +300,9 @@ NAME_SEARCH = (
 
 def test_wave1_one_diff_command_per_mode():
     assert WAVE1.count("git diff --output=") == 2
-    assert (
-        WAVE1.count("`git diff --output=<evidence>/diff.patch <merge base> <head>`")
-        == 1
-    )
-    assert (
-        WAVE1.count("`git diff --output=<evidence>/diff.patch --merge-base <base>`")
-        == 1
-    )
+    plain = "git diff --output=<evidence>/diff.patch --no-ext-diff --no-textconv"
+    assert WAVE1.count(f"`{plain} <merge base> <head>`") == 1
+    assert WAVE1.count(f"`{plain} --merge-base <base>`") == 1
     assert "read from the working tree" in _bullet(WAVE1, "   - Diff:")
     assert "never from a file list reported by GitHub" in WAVE1
     for mark in ("added", "changed", "renamed", "deleted", "binary"):
@@ -978,7 +974,7 @@ PATH_PATTERN = "`[A-Za-z0-9._/@+ -]+`"
 MOVED_LINE = "`Reviewed commit <sha>; the pull request has moved since.`"
 
 # Programs the skill may run; shell words (`read`, `while`, `case`) are not programs.
-PROGRAMS = ("git", "gh", "mkdir", "find", "wc", "date", "jq", "printf")
+PROGRAMS = ("git", "gh", "mkdir", "find", "wc", "date", "jq", "printf", "superclaude")
 # Commands the skill bans or only mentions; they never add an `allowed-tools` entry.
 NOT_RUN = ("git add -N", "gh pr review --approve", "gh auth login", "gh pr review")
 

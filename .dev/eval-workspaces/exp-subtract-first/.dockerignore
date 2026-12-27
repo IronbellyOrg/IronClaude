@@ -1,0 +1,2 @@
+# the image copies nothing from this folder; without this the build would send private/ to the daemon
+*

@@ -1,6 +1,6 @@
 # Review and reflect
 
-covers: cmd:reflect, cmd:auggie-review, cmd:decide, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, skill:sc-decide-protocol, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, agent:decide-collector, agent:decide-grader, agent:decide-reader, agent:decide-seat-claude-sonnet-5-6, agent:decide-seat-glm-5-4, agent:decide-seat-gpt-6-1-sol, agent:decide-seat-gpt-6-1-terra, agent:decide-seat-gpt-6-luna, agent:decide-seat-grok-4-7, agent:decide-seat-muse-ember-1-1, agent:decide-seat-muse-wonder-1-0, agent:decide-seat-muse-wonder-full-1-0, agent:decide-seat-qwen4-max, cli:reflect, cli:review
+covers: cmd:reflect, cmd:auggie-review, cmd:decide, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, skill:sc-decide-protocol, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, agent:decide-collector, agent:decide-grader, agent:decide-reader, agent:decide-seat-claude-sonnet-5-6, agent:decide-seat-glm-5-4, agent:decide-seat-gpt-6-1-sol, agent:decide-seat-gpt-6-1-terra, agent:decide-seat-gpt-6-luna, agent:decide-seat-grok-4-7, agent:decide-seat-muse-ember-1-1, agent:decide-seat-muse-wonder-1-0, agent:decide-seat-muse-wonder-full-1-0, agent:decide-seat-qwen4-max, cli:reflect, cli:review, cli:secret-scan
 
 This file holds the checks of `/sc:reflect`, `/sc:auggie-review`, their skills, the bare-review skill (it has no command), three reviewer agents, the Decide agents (read-only file checks) and the CLI groups `reflect` and `review`. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
 
@@ -244,6 +244,18 @@ grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-qwen4-max.md; grep -m1 '
 ```
 
 **Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### cli: secret-scan
+
+**Do:**
+
+```bash
+superclaude secret-scan --help; superclaude secret-scan check; echo "check exit=$?"
+```
+
+**Expected result:** the help lists `check`, `collect` and `outputs`. Then `secret-scan: available` and `check exit=0` with the optional extra `secret-scan` installed, else `secret-scan: not available` and `check exit=3`. Nothing is written.
 
 **Result:** (the runner fills this in)
 

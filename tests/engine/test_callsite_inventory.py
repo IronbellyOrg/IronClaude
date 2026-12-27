@@ -60,12 +60,15 @@ POLICIES = {
 FILES = [*sorted((CLI / "asks").glob("*.py")), CLI / "sweep" / "ledger.py"]
 FILES.append(CLI / "engine" / "orca.py")
 FILES += sorted((CLI / "coord_watch").glob("*.py"))
-# The only functions that may send: the ask relay, the change watcher's wake and the one line that
-# ``asks decide type-answer`` types into a worker's terminal.
+FILES += sorted((CLI / "unstick").glob("*.py"))
+# The only functions that may send: the ask relay, the change watcher's wake, the one line that
+# ``asks decide type-answer`` types into a worker's terminal and the keys of the ``unstick`` job
+# (issue 1264), whose runners each check one literal form (``tests/engine/test_allowlist_unstick.py``).
 SEND_SITES = {
     ("asks/relay.py", "orca_send"),
     ("coord_watch/send.py", "send_wake"),
     ("asks/decide_commands.py", "_send_line"),
+    ("unstick/act.py", "_send"),
 }
 
 # (file, function, callee, number of sites): the policy that function's argv must fit
@@ -85,6 +88,8 @@ CALLS = {
 }
 # Starters that run neither an Orca nor a git read: each is named, with the reason it has no policy.
 OTHER = {
+    # the sender's dispatcher: it is handed one of the checked runners of ``unstick/policy.py``
+    ("unstick/act.py", "_result", "runner", 1),
     (
         "asks/relay.py",
         "run_sweep",
@@ -498,7 +503,7 @@ def cwd_sites(files, base) -> list[tuple[str, str, str]]:
 def test_only_the_workers_spawn_picks_a_working_folder():
     files = [
         p
-        for d in ("engine", "sweep", "asks", "coord_watch")
+        for d in ("engine", "sweep", "asks", "coord_watch", "unstick")
         for p in sorted((CLI / d).glob("*.py"))
     ]
 

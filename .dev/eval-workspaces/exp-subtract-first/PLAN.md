@@ -200,7 +200,8 @@ The scorer reads these values from this block. It has no default for any of them
     "adviser_b": {"turns": 30, "seconds": 900},
     "executor": {"turns": 100, "seconds": 3600},
     "fixer": {"turns": 100, "seconds": 3600},
-    "reviewer": {"turns": 30, "seconds": 900}
+    "reviewer": {"turns": 30, "seconds": 900},
+    "judge": {"turns": 30, "seconds": 900}
   },
   "differences": [
     "A scripted program replays the step instead of a live session.",
