@@ -344,7 +344,7 @@ Do not delete `~/.claude/`: it also holds your Claude Code settings, project mem
 The context files themselves do not execute, but the repository has a pytest suite for the `superclaude` CLI, its pipelines, hooks and skill structure. From a source checkout:
 
 ```bash
-make test                      # runs uv run pytest
+make test                      # parallel run, then the serial-only files
 uv run pytest tests/swarm/ -v # one area
 make verify-sync               # src/superclaude/ and .claude/ are in sync
 ```

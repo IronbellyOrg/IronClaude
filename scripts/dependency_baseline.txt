@@ -33,6 +33,7 @@ black
 build
 click
 coverage
+execnet
 iniconfig
 jsonschema
 jsonschema-specifications
@@ -47,11 +48,13 @@ pathspec
 platformdirs
 pluggy
 py-cpuinfo
+py-cpuinfo2
 pygments
 pyproject-hooks
 pytest
 pytest-benchmark
 pytest-cov
+pytest-xdist
 pytokens
 pyyaml
 referencing

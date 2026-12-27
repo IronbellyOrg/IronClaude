@@ -46,6 +46,7 @@ dependencies = [
 dev = [
     "pytest-cov>=4.0.0",
     "pytest-benchmark>=4.0.0",
+    "pytest-xdist>=3.5,<4",  # `make test` runs the suite in parallel
     "scipy>=1.10.0",  # For A/B testing
     "mypy>=1.0",
 ]

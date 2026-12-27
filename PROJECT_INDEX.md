@@ -104,6 +104,6 @@ pytest>=7.0.0, click>=8.0.0, rich>=13.0.0, pyyaml>=6.0, jsonschema>=4.0.0, jinja
 
 1. `make install` - editable install with dev extras (`uv pip install -e ".[dev]"`)
 2. `make verify` - check package, version, and pytest plugin
-3. `make test` - run the test suite (`uv run pytest`)
+3. `make test` - run the test suite (in parallel, then the serial-only files)
 4. `make lint` / `make format` - ruff
 5. `make sync-dev` then `make verify-sync` - mirror `src/superclaude/` components into `.claude/`
