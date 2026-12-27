@@ -11,6 +11,7 @@ The catalogue is `~/.claude/skills/sc-release-testing-protocol/templates/catalog
 | `README.md` | this guide |
 | `G01-...md` to `G18-...md` | one step file per surface group, named in the `steps` column of the catalogue |
 | `XC-cross-cutting.md` | the 13 cross-cutting rows, one `#### row: <id>` entry each |
+| `guides/` | maintained copies of older guides that steps reuse; the writing rules of this folder do not apply to them |
 | `e2e-install.sh` | the one install and upgrade script that rows U1 to U3 and A1 to A4 share |
 | `plugin-drift.md`, `a6-baseline.md` | the baselines of rows P1 and A6 |
 | `rehearsal.md` | the runbook a person follows to rehearse the skill on a scratch repository (it creates things on GitHub; no row runs it) |
@@ -87,7 +88,7 @@ A step may point at an older guide instead of copying commands that are still ri
 reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 4 to 15 (Do blocks)
 ```
 
-The entry then holds only that line and a new `**Expected result:**` for this release, because every `5.0.0` string, `file:line` citation and `transcript N-M` reference in the old guides is stale. The old guides are history and are never edited.
+The entry then holds only that line and a new `**Expected result:**` for this release, because every `5.0.0` string, `file:line` citation and `transcript N-M` reference in the old guides is stale. The old guides are history and are not edited to make them current (see `docs/testing/README.md`). Maintained copies of guides live in `release/guides/`; a step names the copy when one exists.
 
 ## Safety rules (every row)
 

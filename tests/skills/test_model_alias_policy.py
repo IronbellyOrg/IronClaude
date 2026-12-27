@@ -375,10 +375,11 @@ def test_reflect_default_model_is_an_alias() -> None:
 
 def test_d12_manual_test_does_not_pin_the_old_reflect_model() -> None:
     """The D12 validation script expects the alias default, not claude-opus-4-8."""
-    text = (ROOT / "docs/testing/v5.0.0/user/D12-reflect.md").read_text(
-        encoding="utf-8"
-    )
-    assert "claude-opus-4-8" not in text
+    for path in (
+        "docs/testing/v5.0.0/user/D12-reflect.md",
+        "docs/testing/release/guides/D12-reflect.md",
+    ):
+        assert "claude-opus-4-8" not in (ROOT / path).read_text(encoding="utf-8")
 
 
 def test_issue_chains_use_the_default_brainstorm_models() -> None:
