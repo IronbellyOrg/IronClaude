@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-readersScorer-20261227-155409
+plan_path: ./TASK-WF-readersScorer-20261227-155409.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-readersScorer-20261227-155711: do not run /sc:implement on this package."
+superseded_by: TASK-WF-readersScorer-20261227-155711

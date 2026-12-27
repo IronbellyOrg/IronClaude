@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-readersScorer-20261227-155711
+remediation_route: surgical
+finding_counts: {"blocking": 7, "label_high": 0, "medium": 5, "note": 4}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 5c72d9318ab3ce07307ebd0c653a40daa52ef353f0bb7067a21e870f6c67da3f
+status: success
+slug: TASK-WF-readersScorer-20261227-160137
+plan_path: ./TASK-WF-readersScorer-20261227-160137.md
+source_path: ./source.md
+source_origin: .dev/issues/1672/worker-spec/readers-scorer.md
+strategy: systematic
+depth: quick
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-readersScorer-r3/review.md
+handoff_requested: none
+handoff_status: none
+unresolved:
+  - "Five Medium findings of .dev/reflect/pre-readersScorer-r2/review.md (M1 to M5) were not repaired in the plan: the repair script could not read them. They are handled while building."
+  - "One Note of review 3: the plan does not say that an absent figures['replaced'] means no bug was replaced."

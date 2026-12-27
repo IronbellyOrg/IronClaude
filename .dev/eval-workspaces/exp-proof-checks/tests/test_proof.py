@@ -1,3 +1,4 @@
+import json
 import sys
 
 import common
@@ -51,7 +52,66 @@ def test_nothing_is_imported_unless_the_frozen_files_match(root, capsys, command
     capsys.readouterr()
     assert call(command, root) == 1
     out, err = capsys.readouterr()
-    assert "weaker_tests.check" in sys.modules and "not written" in err and not out
+    missing = "not written" if command in ("run", "read") else "results/weaker_tests.jsonl"
+    assert "weaker_tests.check" in sys.modules and missing in err and not out
+
+
+SHARED_RULE = {"problems_min": 0, "false_alarm_max_percent": 20, "unread_max_percent": 10, "left_out_max_percent": 10}
+
+
+def scored_root(root, *roles):
+    """A frozen made-up root with one scored case, decided locations and a row per role."""
+    (root / "rules" / "shared.json").write_text(json.dumps(SHARED_RULE))
+    (root / "rules" / "weaker_tests.json").write_text('{"case_seconds_below": 60, "coverage": "made up"}')
+    (root / "weaker_tests" / "cases.json").write_text('{"scored": ["a"]}')
+    assert call("freeze", root) == 0
+    (root / "results").mkdir()
+    rows = [{"case": "a", "role": role, "state": "ok", "seconds": 1, "freeze": "weaker_tests-1"} for role in roles]
+    rows.append({"case": "a", "role": "scored", "state": "ok", "seconds": 99, "freeze": "weaker_tests-2"})
+    (root / "results" / "weaker_tests.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    (root / "results" / "weaker_tests.round1.locations.json").write_text("[]")
+
+
+def test_score_writes_the_verdict_and_report_prints_it(root, capsys):
+    scored_root(root, "scored", "control")
+    verdict = root / "results" / "weaker_tests.round1.verdict.json"
+    capsys.readouterr()
+    assert call("score", root) == 0
+    assert capsys.readouterr().out == "PASS\n"
+    first = verdict.read_text()
+    assert call("score", root) == 0 and verdict.read_text() == first
+    capsys.readouterr()
+    assert call("report", root) == 0
+    out = capsys.readouterr().out
+    for text in ("weaker_tests: PASS", "real problems", "false alarms", "seconds per case", "made up",
+                 "Freeze: weaker_tests-1"):
+        assert text in out
+
+
+def test_rerun_turns_incomplete_into_fail(root, capsys):
+    scored_root(root, "scored")
+    capsys.readouterr()
+    assert call("score", root) == 0
+    assert capsys.readouterr().out == "incomplete\n"
+    assert call("score", root, "--round", "1", "--rerun") == 0
+    assert capsys.readouterr().out == "FAIL\n"
+    assert call("report", root, "--round", "1", "--rerun") == 0
+    assert "FAIL (not shown)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command", ["score", "report"])
+def test_a_missing_input_or_changed_file_stops(root, capsys, command):
+    scored_root(root, "scored", "control")
+    (root / "results" / "weaker_tests.round1.locations.json").unlink()
+    capsys.readouterr()
+    assert call(command, root) == 1
+    out, err = capsys.readouterr()
+    assert "weaker_tests.round1.locations.json" in err and not out
+    assert call("read", root) == 1
+    assert "not written" in capsys.readouterr().err
+    (root / "weaker_tests" / "cases.json").write_text("{}")
+    assert call(command, root) == 1
+    assert "weaker_tests/cases.json" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("command", ["prepare", "pilot"])
