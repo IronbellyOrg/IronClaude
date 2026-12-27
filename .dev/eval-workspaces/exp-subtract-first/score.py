@@ -11,9 +11,9 @@ import random
 import re
 import secrets
 import shutil
-import stat
 import subprocess
 import tempfile
+import threading
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -32,8 +32,13 @@ SCENARIOS = {"accept": lambda v: 0 < v <= 1, "better_cut": lambda v: v < 1, "cut
 
 
 IMAGE = "exp-subtract-first-checks"  # built by hand from checks.Dockerfile
-RESULT = "result.json"  # the one file read back from the container's /out
+RESULT = "result.json"  # the one file of the container's /out that reaches the host
 RESULT_LIMIT = 1 << 20
+# what untrusted code can fill is memory only, never a disk of this machine; a snapshot is about 1.3 GB
+WORK_SIZE, OUT_SIZE, MEMORY = "3g", "2m", "5g"
+# inside the container: a private copy of the tree, the command, then at most one byte over the limit of its result
+INSIDE = ('cp -R /src/. /work/ || exit 1; "$@" >/dev/null 2>&1; code=$?; '
+          f'[ -f /out/{RESULT} ] && head -c {RESULT_LIMIT + 1} /out/{RESULT}; exit $code')
 SPENT: set = set()  # copies untrusted code has run in: the host writes and deletes nothing there again
 
 
@@ -70,25 +75,29 @@ def drop(root: Path, rel: str | Path) -> None:
     unlinked(root, rel).unlink(missing_ok=True)
 
 
-def read_result(path: Path) -> bytes | None:
-    """The bytes of a file untrusted code wrote; None for no file, a link, a pipe, a folder or one over the limit."""
+def bounded_output(command: list[str], seconds: float) -> tuple[int, bytes]:
+    """Run `command`, keeping at most one byte over the result limit of what it prints; 124 at the time limit."""
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    late = threading.Event()
+    timer = threading.Timer(seconds, lambda: (late.set(), process.kill()))
+    timer.start()
     try:
-        handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except OSError:
-        return None
-    try:
-        if not stat.S_ISREG(os.fstat(handle).st_mode):
-            return None
-        data = os.read(handle, RESULT_LIMIT + 1)
+        data = process.stdout.read(RESULT_LIMIT + 1)
+        if len(data) > RESULT_LIMIT:
+            process.kill()  # more than a result: read no further
+        code = process.wait()
     finally:
-        os.close(handle)
-    return data if len(data) <= RESULT_LIMIT else None
+        timer.cancel()
+        process.kill()
+        process.stdout.close()
+    return (124 if late.is_set() else code), data
 
 
 def confined(tree: Path, checks: Path, argv: list[str], seconds: int) -> tuple[int, bytes | None]:
-    """Run `argv` on untrusted code in a container without network, with `tree` at /work, `checks` read-only at
-    /checks and an empty /out. Returns the exit code (124 at the time limit) and the result file. Every file of
-    `tree` is placed before this call. Raises, and runs nothing on the host, when it cannot confine."""
+    """Run `argv` on untrusted code in a container without network, on a copy in memory of `tree` at /work, with
+    `checks` read-only at /checks and an empty /out. Nothing of this machine is mounted writable. Returns the exit
+    code (124 at the time limit) and the result file. Raises, and runs nothing on the host, when it cannot
+    confine."""
     tree, checks = tree.resolve(), checks.resolve()
     if tree.is_relative_to(past.ROOT.resolve()):
         raise ValueError(f"{tree} lies inside this checkout")
@@ -97,21 +106,23 @@ def confined(tree: Path, checks: Path, argv: list[str], seconds: int) -> tuple[i
         raise RuntimeError(f"no docker program or no image {IMAGE}: untrusted code is not run")
     SPENT.add(tree)
     name = "xsf-check-" + secrets.token_hex(8)
-    with tempfile.TemporaryDirectory(prefix="xsf-out-") as out:
-        command = [docker, "run", "--pull", "never", "--name", name, "--user", f"{os.getuid()}:{os.getgid()}",
-                   "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
-                   "--tmpfs", "/tmp", "--memory", "2g", "--pids-limit", "256", "--log-driver", "none",
-                   "--mount", f"type=bind,src={tree},dst=/work", "--mount", f"type=bind,src={checks},dst=/checks,readonly",
-                   "--mount", f"type=bind,src={out},dst=/out", "--workdir", "/work", IMAGE, *argv]
-        try:
-            code = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=seconds).returncode
-        except subprocess.TimeoutExpired:
-            return 124, None
-        finally:  # the client's end does not stop the container
-            subprocess.run([docker, "rm", "--force", name], capture_output=True)
-        if code == 125:
-            raise RuntimeError(f"the container of {IMAGE} did not start: untrusted code is not run")
-        return code, read_result(Path(out) / RESULT)
+    user = f"uid={os.getuid()},gid={os.getgid()}"
+    command = [docker, "run", "--pull", "never", "--name", name, "--user", f"{os.getuid()}:{os.getgid()}",
+               "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
+               "--tmpfs", "/tmp", "--tmpfs", f"/work:rw,exec,nosuid,nodev,size={WORK_SIZE},{user}",
+               "--tmpfs", f"/out:rw,nosuid,nodev,size={OUT_SIZE},{user}", "--memory", MEMORY, "--pids-limit", "256",
+               "--log-driver", "none", "--mount", f"type=bind,src={tree},dst=/src,readonly",
+               "--mount", f"type=bind,src={checks},dst=/checks,readonly", "--workdir", "/work",
+               IMAGE, "sh", "-c", INSIDE, "sh", *argv]
+    try:
+        code, data = bounded_output(command, seconds)
+    finally:  # the client's end does not stop the container
+        subprocess.run([docker, "rm", "--force", name], capture_output=True)
+    if code == 124:
+        return 124, None
+    if code == 125:
+        raise RuntimeError(f"the container of {IMAGE} did not start: untrusted code is not run")
+    return code, data if data and len(data) <= RESULT_LIMIT else None
 
 
 LAUNCH = """import json, os, re, sys

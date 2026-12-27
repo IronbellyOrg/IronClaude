@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import cases
@@ -23,20 +24,37 @@ IMAGE_HERE = shutil.which("docker") is not None and subprocess.run(
 
 @pytest.fixture
 def docker(monkeypatch):
-    """A stand-in for the docker program: records each command line, and `result` writes into the mounted /out."""
-    seen = {"commands": [], "result": lambda out: (out / score.RESULT).write_text("done"), "exit": 0, "raise": None}
+    """A stand-in for the docker program: records each command line; `result` is what the container prints, and with
+    `stuck` it prints nothing until it is killed."""
+    seen = {"commands": [], "result": b"done", "exit": 0, "stuck": False}
 
     def run(command, **given):
         seen["commands"].append(command)
-        if command[1] == "run":
-            out = next(x for x in command if x.endswith(",dst=/out")).split("src=")[1].split(",")[0]
-            seen["result"](Path(out))
-            if seen["raise"]:
-                raise seen["raise"]
-        return subprocess.CompletedProcess(command, seen["exit"] if command[1] == "run" else 0)
+        return subprocess.CompletedProcess(command, 0)
+
+    class Started:
+        def __init__(self, command, **given):
+            seen["commands"].append(command)
+            self.stdout, self.killed = self, threading.Event()
+
+        def read(self, size):
+            if seen["stuck"]:
+                self.killed.wait(10)
+                return b""
+            return seen["result"][:size]
+
+        def close(self):
+            pass
+
+        def kill(self):
+            self.killed.set()
+
+        def wait(self):
+            return seen["exit"]
 
     monkeypatch.setattr(score.shutil, "which", lambda name: "docker")
     monkeypatch.setattr(score.subprocess, "run", run)
+    monkeypatch.setattr(score.subprocess, "Popen", Started)
     return seen
 
 
@@ -50,11 +68,11 @@ def test_the_confined_command_has_no_network_the_mounts_and_no_variable_of_this_
     text = " ".join(command)
     for part in ("--network none", "--pull never", "--cap-drop ALL", "--security-opt no-new-privileges", "--read-only",
                  "--tmpfs /tmp", "--memory", "--pids-limit", f"--user {os.getuid()}:{os.getgid()}",
-                 f"type=bind,src={(tmp_path / 'tree').resolve()},dst=/work ",
+                 f"type=bind,src={(tmp_path / 'tree').resolve()},dst=/src,readonly",
                  f"type=bind,src={(tmp_path / 'checks').resolve()},dst=/checks,readonly"):
         assert part in text, part
     assert not {"-e", "--env", "--env-file", "-v", "--privileged"} & set(command)
-    assert command[-3:] == ["exp-subtract-first-checks", "python", "-V"]
+    assert command[-7:] == ["exp-subtract-first-checks", "sh", "-c", score.INSIDE, "sh", "python", "-V"]
     name = command[command.index("--name") + 1]
     assert docker["commands"][-1] == ["docker", "rm", "--force", name]
 
@@ -80,22 +98,47 @@ def test_a_container_that_cannot_start_raises_and_is_removed(docker, tmp_path):
 
 
 def test_a_time_limit_removes_the_container_and_gives_no_result(docker, tmp_path):
-    docker["raise"] = subprocess.TimeoutExpired("docker", 1)
-    assert score.confined(tmp_path, tmp_path, ["true"], 1) == (124, None)
+    docker["stuck"] = True
+    assert score.confined(tmp_path, tmp_path, ["true"], 0.2) == (124, None)
     assert docker["commands"][-1][1:3] == ["rm", "--force"]
 
 
-@pytest.mark.parametrize("make", [
-    lambda out, outside: os.symlink(outside, out / score.RESULT),
-    lambda out, outside: (out / score.RESULT).mkdir(),
-    lambda out, outside: (out / score.RESULT).write_bytes(b"x" * ((1 << 20) + 1)),
-    lambda out, outside: os.mkfifo(out / score.RESULT),
-    lambda out, outside: None,
-], ids=["a link", "a folder", "over 1 MiB", "a pipe", "no file"])
-def test_a_result_that_is_not_a_small_regular_file_is_no_result(docker, tmp_path, make):
-    (tmp_path / "outside").write_text("secret")
-    docker["result"] = lambda out: make(out, tmp_path / "outside")
+@pytest.mark.parametrize("printed", [b"x" * ((1 << 20) + 1), b""], ids=["over 1 MiB", "nothing"])
+def test_a_result_that_is_empty_or_over_the_limit_is_no_result(docker, tmp_path, printed):
+    docker["result"] = printed
     assert score.confined(tmp_path, tmp_path, ["true"], 60)[1] is None
+
+
+def test_the_container_can_write_only_to_storage_of_a_set_size(docker, tmp_path):
+    score.confined(tmp_path / "tree", tmp_path / "checks", ["true"], 60)
+    command = started(docker)[0]
+    assert all(mount.endswith(",readonly") for flag, mount in zip(command, command[1:]) if flag == "--mount")
+    writable = {entry.split(":")[0]: entry for flag, entry in zip(command, command[1:]) if flag == "--tmpfs"}
+    for place in ("/work", "/out"):
+        assert ",size=" in writable[place], place
+
+
+@pytest.mark.parametrize("written, printed", [
+    ("printf done > {out}/result.json", b"done"),
+    ("head -c 2000000 /dev/zero > {out}/result.json", b"\0" * ((1 << 20) + 1)),
+    ("mkfifo {out}/result.json", b""), ("mkdir {out}/result.json", b""), ("true", b""),
+], ids=["a result", "over the limit", "a pipe", "a folder", "no file"])
+def test_the_script_in_the_container_copies_the_tree_and_prints_only_the_result(tmp_path, written, printed):
+    """The shell script on made-up folders of this test, the three fixed folders moved under tmp."""
+    folders = {name: tmp_path / name for name in ("src", "work", "out")}
+    for folder in folders.values():
+        folder.mkdir()
+    put(folders["src"] / "given", "x")
+    os.symlink("given", folders["src"] / "link")
+    script = score.INSIDE
+    for name, folder in folders.items():
+        script = script.replace(f"/{name}", str(folder))
+    argv = f"echo noise; cat given > seen; {written.format(out=folders['out'])}; exit 3"
+    got = subprocess.run(["sh", "-c", script, "sh", "sh", "-c", argv], cwd=folders["work"], capture_output=True,
+                         timeout=30)
+    assert (got.returncode, got.stdout) == (3, printed)
+    assert (folders["work"] / "seen").read_text() == "x" and os.readlink(folders["work"] / "link") == "given"
+    assert sorted(p.name for p in folders["src"].iterdir()) == ["given", "link"]
 
 
 @pytest.mark.parametrize("rel", ["test_a.py", "tests/test_a.py", "../outside", "loop/x", "/etc/passwd"],
@@ -150,7 +193,7 @@ def test_the_real_container_is_confined(tmp_path):
         "except OSError:\n    seen.append(True)\n"
         f"open('/out/{score.RESULT}', 'w').write(str(seen))\n")
     assert score.confined(tree, checks, ["python", "/checks/probe.py"], 120) == (0, str([True] * 5).encode())
-    assert (tree / "written").read_text() == "y"
+    assert not (tree / "written").exists()  # the container wrote to its own copy in memory
     assert score.confined(tree, checks, ["sleep", "60"], 5) == (124, None)
     left = subprocess.run(["docker", "ps", "--all", "--quiet", "--filter", "name=xsf-check-"], capture_output=True)
     assert left.stdout == b""
@@ -317,7 +360,8 @@ def host(monkeypatch):
         rest = [a.replace("/checks", str(checks)) for a in argv[argv.index("--"):]]
         code = subprocess.run([sys.executable, "-I", str(out / "launch.py"), *rest], cwd=tree, capture_output=True,
                               timeout=60, env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}).returncode
-        return code, score.read_result(out / score.RESULT)
+        result = out / score.RESULT
+        return code, result.read_bytes() if result.is_file() else None
 
     monkeypatch.setattr(score, "confined", confined)
 
