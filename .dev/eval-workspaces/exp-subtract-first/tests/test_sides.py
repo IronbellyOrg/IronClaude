@@ -20,7 +20,8 @@ from superclaude.cli.review.decide.eval.runner_env import InputGuard, run_order
 NAMES = ("helper", "adviser_a", "adviser_b", "executor", "fixer", "reviewer", "judge")
 PLAN = {"seats": {"helper": "m-helper", "adviser_a": "m-a", "adviser_b": "m-b", "executor": "m-exec",
                   "fixer": "m-exec", "reviewer": "m-rev", "judge": "m-judge"},
-        "limits": {seat: {"turns": 30, "seconds": 900} for seat in ("helper", "adviser_a", "adviser_b", "executor")}}
+        "limits": {**{seat: {"turns": 30, "seconds": 900} for seat in ("helper", "adviser_a", "adviser_b", "executor",
+                                                                      "reviewer")}, "fixer": {"turns": 40, "seconds": 1200}}}
 
 
 def changed(*path, to=None, drop=False):
@@ -45,7 +46,8 @@ def test_the_real_plan_file_names_the_seats_and_limits_and_is_not_frozen():
                             "executor": "claude-sonnet-5-6", "fixer": "claude-sonnet-5-6",
                             "reviewer": "gpt-6.1-terra", "judge": "qwen4-max"}
     assert got["limits"] == {"helper": {"turns": 30, "seconds": 900}, "adviser_a": {"turns": 30, "seconds": 900},
-                             "adviser_b": {"turns": 30, "seconds": 900}, "executor": {"turns": 100, "seconds": 3600}}
+                             "adviser_b": {"turns": 30, "seconds": 900}, "executor": {"turns": 100, "seconds": 3600},
+                             "fixer": {"turns": 100, "seconds": 3600}, "reviewer": {"turns": 30, "seconds": 900}}
     text = (run.HERE / "PLAN.md").read_text()
     assert score.plan_values(run.HERE / "PLAN.md")["adviser_b_fallback"] == "muse-wonder-1.0"
     assert "not frozen" in text.split("## In plain words")[0] and "\n## Limits of the runner\n" in text
@@ -69,6 +71,8 @@ def test_seats_returns_the_checked_values_and_lets_the_fixer_share_the_executor_
     (changed("limits", "helper", "turns", to=True), "limits.helper.turns"),
     (changed("limits", "adviser_a", "seconds", to="30"), "limits.adviser_a.seconds"),
     (changed("limits", "adviser_b", "seconds", drop=True), "limits.adviser_b.seconds"),
+    (changed("limits", "reviewer", drop=True), "limits.reviewer"),
+    (changed("limits", "fixer", drop=True), "limits.fixer"),
 ])
 def test_seats_refuses_a_wrong_seat_or_limit_and_names_the_key(plan, key):
     with pytest.raises(ValueError) as refused:
@@ -144,7 +148,7 @@ def test_the_passages_equal_the_cited_lines_of_todays_rules():
 
 def test_no_prompt_or_passage_names_a_model_this_checkout_a_side_or_the_experiment():
     files = sorted((run.HERE / "prompts").glob("*.md")) + sorted((run.HERE / "frozen/passages").glob("*.md"))
-    assert [p.name for p in files] == ["adviser.md", "brief.md", "executor.md", "helper.md", *PASSAGES]
+    assert [p.name for p in files] == ["adviser.md", "brief.md", "executor.md", "fixer.md", "helper.md", "review.md", *PASSAGES]
     for path in files:
         text = path.read_text()
         assert not [w for w in ("claude-", "gpt-", "qwen", "muse-", "side a", "side b", "experiment", str(past.ROOT))
@@ -642,7 +646,7 @@ class Models:
     def __init__(self, **answers):
         self.calls, self.files, self.exports = [], [], []
         self.answers = {"helper": rule, "adviser_a": READY.format(one=2, two=3, differs="a new decision"),
-                        "adviser_b": READY.format(one=2, two=2, differs="b new decision"), "adviser_c": "", "executor": deliver,
+                        "adviser_b": READY.format(one=2, two=2, differs="b new decision"), "adviser_c": "", "executor": deliver, "reviewer": "verdict: pass",
                         **answers}
 
     def __call__(self, specs):
@@ -677,12 +681,12 @@ def side(made, monkeypatch, which="A", models=None, code="c0de", **answers):
 
 
 def test_the_steps_of_side_b_are_those_of_side_a_after_the_removal_helper(made, monkeypatch):
-    assert sides.STEPS_A == ["advise", "pick", "brief", "execute"] and sides.STEPS_B == ["remove_first"] + sides.STEPS_A
-    assert side(made, monkeypatch, "A")[1].roles == [["adviser_a", "adviser_b"], ["executor"]]
-    assert side(made, monkeypatch, "B", code="c0df")[1].roles == [["helper"], ["adviser_a", "adviser_b"], ["executor"]]
+    assert sides.STEPS_A == ["advise", "pick", "brief", "execute", "review", "repair"] and sides.STEPS_B == ["remove_first"] + sides.STEPS_A
+    assert side(made, monkeypatch, "A")[1].roles == [["adviser_a", "adviser_b"], ["executor"], ["reviewer"]]
+    assert side(made, monkeypatch, "B", code="c0df")[1].roles == [["helper"], ["adviser_a", "adviser_b"], ["executor"], ["reviewer"]]
 
 
-@pytest.mark.parametrize("which, count", [("A", 3), ("B", 4)])
+@pytest.mark.parametrize("which, count", [("A", 4), ("B", 5)])
 def test_a_side_finishes_with_a_record_the_scorer_accepts(made, monkeypatch, which, count):
     got, models = side(made, monkeypatch, which)
     assert got["state"] == "valid" and got["reason"] == "" and "accepted" not in got
@@ -691,10 +695,10 @@ def test_a_side_finishes_with_a_record_the_scorer_accepts(made, monkeypatch, whi
     assert got["added"] == {"total": 3, "code": 3, "tests": 0, "chars": chars}
     assert got["tokens"] == {kind: count * n for kind, n in TOKENS.items()} and got["seconds"] == count * 1.25
     assert [call["role"] for call in got["calls"]] == [role for roles in models.roles for role in roles]
-    assert got["calls"][-1] == {"role": "executor", "requested": "m-exec", "served": "m-exec", "tokens": TOKENS,
+    assert got["calls"][-2] == {"role": "executor", "requested": "m-exec", "served": "m-exec", "tokens": TOKENS,
                                 "partial": False, "seconds": 1.25}
     assert got["served"] == [call["requested"] for call in got["calls"]] and "c0de" not in json.dumps(got)
-    assert (got.get("rulings"), "rulings" in got) == (({"not_keep": 0}, True) if which == "B" else (None, False))
+    assert (got.get("rulings"), "rulings" in got) == (({"not_keep": 0, "came_back": 0}, True) if which == "B" else (None, False))
 
 
 @pytest.mark.parametrize("link", [".replay", ".replay/attempt-1.md"])
@@ -730,11 +734,11 @@ def test_the_helper_gets_the_goal_and_the_blocks_without_records_of_a_past_task(
     assert "The old text of removed lines is in `.replay/attempt-2.md`." in helper and "up to C2." in helper
     listed = re.findall(r"^B\d+ (.*)$", helper, re.M)
     assert listed == ["keep.txt:2-2 (removed lines, old file)", "src/a.py:2-6", "src/extra.py:1-1"]  # no progress.md
-    assert got["rulings"] == {"not_keep": 3} and all("RULINGS" in p and "B3 remove | nothing" in p for p in models.prompts[1:])
+    assert got["rulings"] == {"not_keep": 3, "came_back": 0} and all("RULINGS" in p and "B3 remove | nothing" in p for p in models.prompts[1:-1])
     assert (made[1] / "private/runs/c0de/rulings.txt").read_text().count("\n") == 3
     ruled = [f"B{n} remove | nothing needs it | block {place}" for n, place in enumerate(listed, 1)]
     assert (made[1] / "private/runs/c0de/rulings.txt").read_text().splitlines() == ruled  # the later calls have no block list
-    assert all(line in prompt for prompt in models.prompts[1:] for line in ruled)
+    assert all(line in prompt for prompt in models.prompts[1:-1] for line in ruled)
     assert models.calls[0][0]["tools"] == "Read,Grep,Glob" and models.calls[0][0]["cwd"] == made[2] / "xsf-c0de/failed"
 
 
@@ -756,18 +760,18 @@ def test_a_helper_answer_that_breaks_a_rule_is_refused(made, monkeypatch, answer
     got, models = side(made, monkeypatch, "B", helper=[answer, rule])
     assert got["state"] == "valid" and [call["role"] for call in got["calls"]][:2] == ["helper", "helper"]
     assert "Your last answer was refused:" in models.prompts[1] and models.prompts[1].startswith(models.prompts[0])
-    assert got["tokens"]["input"] == 5
+    assert got["tokens"]["input"] == 6
     got, models = side(made, monkeypatch, "B", code="c0df", helper=[answer, answer])
     assert (got["state"], got["accepted"], got["reason"], models.roles) == ("valid", False, "rulings", [["helper"], ["helper"]])
-    assert got["added"] == {"total": 0, "code": 0, "tests": 0, "chars": 0} and got["rulings"] == {"not_keep": 0}
+    assert got["added"] == {"total": 0, "code": 0, "tests": 0, "chars": 0} and got["rulings"] == {"not_keep": 0, "came_back": 0}
     score.checked(got, ["PKG/T1"])
 
 
 def test_a_keep_that_names_a_criterion_number_and_a_replace_with_a_smaller_part_are_accepted(made, monkeypatch):
     answer = "Here are my rulings.\nB1 keep | C2 needs it\nB2 undo | back\nB3 replace | smaller: one line"
     got, models = side(made, monkeypatch, "B", helper=answer)
-    assert got["rulings"] == {"not_keep": 2} and models.roles[0] == ["helper"] and len(models.roles) == 3
-    assert "Here are my rulings" not in models.prompts[1] and "B3 replace | smaller: one line" in models.prompts[-1]
+    assert got["rulings"] == {"not_keep": 2, "came_back": 0} and models.roles[0] == ["helper"] and len(models.roles) == 4
+    assert "Here are my rulings" not in models.prompts[1] and "B3 replace | smaller: one line" in models.prompts[-2]
 
 
 def brief_of(made, code="c0de"):
@@ -793,7 +797,7 @@ def test_the_pick_counts_the_cited_blocking_findings_of_the_second_review(made, 
     won = line[len("pick: advice-3-")]
     assert text.split("\n")[:5] == [line, "## Task 1: do it", "Acceptance criteria:", "- the first thing", "- the second thing"]
     assert text.endswith(f"Steps:\n1. write src/new.py\n2. stop\ndiffers-by: {won}\n") and got["state"] == "valid"
-    assert models.prompts[-1].endswith(text + "\n") and "RULINGS" not in text
+    assert models.prompts[-2].endswith(text + "\n") and "RULINGS" not in text
     assert (made[1] / "private/runs/c0de/advice-3-a.md").read_text() == a
 
 
@@ -818,7 +822,7 @@ def test_three_failed_adviser_answers_end_the_side_as_not_accepted(made, monkeyp
     assert "failed these checks" in models.prompts[2] and "- answer b: " in models.prompts[2]
     got, models = side(made, monkeypatch, "A", code="c0df", adviser_a=answer, adviser_b=answer,
                        adviser_c=READY.format(one=2, two=3, differs="c"))
-    assert got["state"] == "valid" and "accepted" not in got and [c["role"] for c in got["calls"]][2:] == ["adviser_c", "executor"]
+    assert got["state"] == "valid" and "accepted" not in got and [c["role"] for c in got["calls"]][2:] == ["adviser_c", "executor", "reviewer"]
     assert brief_of(made, "c0df").startswith("pick: advice-3-c.md; runner-up: none; reason: critique adviser\n")
 
 
@@ -851,7 +855,7 @@ def test_a_valid_dispute_ends_the_side_as_not_accepted(made, monkeypatch, answer
 @pytest.mark.parametrize("what", ["review-2.md:4", "the whole review", "review-1.md:1", "C7", "review-2.md:2-3"])
 def test_a_dispute_that_does_not_count_is_checked_like_a_ready_answer(made, monkeypatch, what):
     got, models = side(made, monkeypatch, "A", adviser_a=DISPUTE.format(what=what), adviser_b="none")
-    assert got["state"] == "valid" and "accepted" not in got and models.roles[-1] == ["executor"]
+    assert got["state"] == "valid" and "accepted" not in got and models.roles[-2] == ["executor"]
     bare = f"outcome: dispute\ndispute: {what}\n"
     assert side(made, monkeypatch, "A", code="c0df", adviser_a=bare, adviser_b=bare, adviser_c=bare)[0]["reason"] == "advice-rejected"
     none = "outcome: dispute\nC1 x\nC2 y\ndiffers-by: d\n1. s\n"
@@ -864,12 +868,12 @@ def test_the_executor_works_in_a_fresh_start_export_and_only_its_work_is_saved(m
     saved, work = made[1] / "private/runs/c0de", made[2]
     assert Models.seen == {"failed": False, "review": REVIEW2}
     # each folder a model works in is its own repository, without a remote and without borrowed objects
-    assert models.exports == [("failed", True, "", False)] * 3 + [("start", True, "", False)]
-    assert models.calls[-1][0]["tools"] == "default" and models.calls[-1][0]["cwd"] == work / "xsf-c0de/start"
+    assert models.exports == [("failed", True, "", False)] * 3 + [("start", True, "", False)] * 2
+    assert models.calls[-2][0]["tools"] == "default" and models.calls[-2][0]["cwd"] == work / "xsf-c0de/start"
     assert sorted(p.relative_to(saved / "final").as_posix() for p in (saved / "final").rglob("*") if p.is_file()) == ["src/new.py"]
     assert (saved / "final/src/new.py").read_text() == "x = 1\ny = 2  # [REDACTED]\nz = '[REDACTED]'\n"
     assert json.loads((saved / "deleted.json").read_text()) == ["gone.txt"]
-    assert sorted(p.name for p in saved.iterdir()) == ["advice-3-a.md", "advice-3-b.md", "brief.md", "deleted.json", "final", "rulings.txt"]
+    assert sorted(p.name for p in saved.iterdir()) == ["advice-3-a.md", "advice-3-b.md", "brief.md", "deleted.json", "final", "review-3.md", "rulings.txt"]
     assert not (work / "xsf-c0de").exists() and work.is_dir() and not list(work.iterdir())
     everything = "\n".join(models.prompts + models.files + [p.read_text() for p in saved.rglob("*") if p.is_file()])
     assert not [mark for mark in (*MARKS, str(past.ROOT)) if mark in everything] and "review of attempt 2" in everything
@@ -932,7 +936,7 @@ def test_no_sign_in_value_reaches_a_saved_file_or_the_record(made, monkeypatch, 
     monkeypatch.setattr(Stand, "records", scripted)
     got, _ = side(made, monkeypatch, "B", lambda specs: real(specs, Stand))
     saved = made[1] / "private/runs/c0de"
-    assert got["state"] == "valid" and got["rulings"] == {"not_keep": 0} and len(got["calls"]) == 4
+    assert got["state"] == "valid" and got["rulings"] == {"not_keep": 0, "came_back": 0} and len(got["calls"]) == 5
     texts = {p.name: p.read_text() for p in saved.rglob("*") if p.is_file()}
     assert {"1-helper.jsonl", "2-adviser_a.jsonl", "3-adviser_b.stderr.log", "4-executor.jsonl", "rulings.txt", "brief.md"} <= set(texts)
     assert not [name for name, text in texts.items() if SIGNIN in text or str(past.ROOT) in text] and SIGNIN not in json.dumps(got)
@@ -1243,8 +1247,16 @@ def test_the_command_run_has_the_options_pilot_and_work(monkeypatch, capsys, tmp
     assert "--pilot" in out and "--work" in out
     seen = []
     monkeypatch.setattr(run, "run_cases", lambda **given: seen.append(given) or 0)
+    monkeypatch.setattr(run, "UNCONFINED_SEATS_ALLOWED", True, raising=False)
     assert run.main(["run", "--pilot", "--work", str(tmp_path)]) == 0 and run.main(["run"]) == 0
     assert seen == [{"pilot": True, "work": tmp_path}, {"pilot": False, "work": None}]
+
+
+@pytest.mark.parametrize("options", [[], ["--pilot"]], ids=["scored", "pilot"])
+def test_the_command_run_is_refused_while_the_executor_and_fixer_seats_are_not_confined(monkeypatch, capsys, options):
+    monkeypatch.setattr(run, "run_cases", lambda **given: pytest.fail("a run started"))
+    assert run.main(["run", *options]) == 2
+    assert "executor and fixer" in capsys.readouterr().err
 
 
 # ---- Task 6: the command trial

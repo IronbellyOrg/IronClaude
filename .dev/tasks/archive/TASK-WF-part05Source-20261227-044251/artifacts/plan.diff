@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part05Source-20261227-043803
++slug: TASK-WF-part05Source-20261227-044251
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -48,7 +48,7 @@
+ 
+ In `X`: add `prompts/review.md`, the functions `repairable(answer)` and `review(run)` in `sides.py`, `"review"` after `"execute"` in `STEPS_A` (line 409) and `review` in the table `STEP` (line 661).
+ 
+-The step asks the seat `reviewer` once through `ask` with the tools `READ`, in the executor's folder `run["home"] / "start"`. The prompt gives it the task text, the constraints, the acceptance criteria and the list of files the executor created, changed or deleted, and no rulings and no advice request. It asks for exactly one line `verdict: pass` or `verdict: fail`, and one line per fault in this form: `F<n> sev=blocking family=<word> at=<file>:<line> <text>`, the file path relative to the folder. `review.md` defines both words itself and quotes no passage (Q2). A fault is blocking only when output a criterion asks for is absent or contradicts it; a claim in the delivered text or code is false, or an instruction in it does not do what it says; the change writes, appends, chmods or deletes tracked or production data, changes state outside the task's declared outputs, or exposes a secret; or it breaks a constraint the reviewer can quote. Other faults get no line. `family` is one word the reviewer chooses for the form of the defect: faults of the same defect form get the same word, also in different files.
++The step asks the seat `reviewer` once through `ask` with the tools `READ`, in the executor's folder `run["home"] / "start"`. The prompt gives it the task text, the constraints, the acceptance criteria and the list of files the executor created, changed or deleted, and no rulings and no advice request. It asks for exactly one line `verdict: pass` or `verdict: fail`, and one line per fault in this form: `F<n> sev=blocking family=<word> at=<file>:<line> <text>`, the file path relative to the folder. `review.md` defines both words itself and quotes no passage (Q2). A fault is blocking only when output a criterion asks for is absent or contradicts it; a claim in the delivered text or code is false, or an instruction in it does not do what it says; code or a recipe the change adds or edits writes, appends, chmods or deletes tracked or production data, changes state outside the task's declared outputs, or exposes a secret (F1); or the change breaks a constraint the reviewer can quote. Other faults get no line. `family` is one word the reviewer chooses for the form of the defect: faults of the same defect form get the same word, also in different files.
+ 
+ `repairable(answer)` reads the answer and returns the blocking finding lines and a reason:
+ - Every line that holds `sev=blocking` counts, also a repeated id. A line that `counter.LINE` does not match, or for which `counter.place(rest, family=True)` returns nothing, puts the review outside the limit.
+@@ -79,7 +79,7 @@
+ 
+ In `X`: add `prompts/fixer.md`, the functions `repair(run)` and `save_final(run)` in `sides.py`, `"repair"` after `"review"` in `STEPS_A` and in `STEP`.
+ 
+-`save_final(run)` takes the second half of `execute` (lines 640 to 658): it removes `final/` and `deleted.json` of the saved folder when they exist, takes the added lines and characters again from `base` and `start` (the copy `base` is exported once, in `execute`, and reused), saves what differs from `base` as today (links as links, executable bits kept, known secrets replaced) and writes `deleted.json`. `execute` calls it at its end.
++`save_final(run)` takes the second half of `execute` (lines 640 to 658): it removes `final/` and `deleted.json` of the saved folder when they exist, exports the start archive on each call into a new `tempfile.mkdtemp` folder under `run["home"]` (F2), takes the added lines and characters again from that fresh copy and `start`, saves what differs from that copy as today (links as links, executable bits kept, known secrets replaced) and writes `deleted.json`. `execute` calls it at its end.
+ 
+ `repair(run)` does nothing after a passing review or outside the limit. Otherwise it sets `run["repair"]` and asks the seat `fixer` once, tools `default`, in the executor's folder, with `fixer.md` filled with the side's own brief (`run["brief"]`, which holds the rulings block on side B only) and the blocking finding lines word for word. Then it calls `save_final`, then asks the reviewer once more with a prompt built as in Task 2 and saves the answer as `review-3b.md`. The second review starts nothing. The fixer's prompt is saved as `fixer.md` in the saved folder.
+ 
