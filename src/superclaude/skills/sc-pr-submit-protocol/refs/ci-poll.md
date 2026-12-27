@@ -79,7 +79,7 @@ never `clean` and the report never says tests passed.
 - The **poll script** does one poll and returns a coarse `state`, the raw
   `checks` array and GitHub's `merge_state`. It performs no arithmetic and holds
   no state.
-- **`classify_checks`** maps buckets to `polling` / `clean` / `findings`.
+- **`classify_checks`** maps buckets to `polling` / `clean` / `findings`. A nonempty list is `clean` only when every entry is an object with bucket `pass` or `skipping`; anything else that is not a finding stays `polling`. With a wait SHA, a payload with no `head_sha` is `polling`.
 - The **SKILL** owns `source=ci`, the wait-clock reset, human-gate →
   `HALT_HUMAN` only before Augment halts (otherwise report alongside the
   preserved halt), unparseable → `REPORT_ONLY`, and skipping S5a / S6 /

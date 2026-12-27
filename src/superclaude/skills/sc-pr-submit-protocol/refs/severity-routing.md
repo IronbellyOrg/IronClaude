@@ -92,7 +92,7 @@ maps the **remapped** severity to a troubleshoot invocation form:
 > **STOP — never emit `--depth quick --fix`.** `--depth quick` with `--fix` is an explicit
 > troubleshoot conflict (`sc-troubleshoot-protocol/SKILL.md:131`). The Medium route is `--fix`
 > (which defaults to `--depth standard`) — never "optimize" it to `--depth quick`. The route
-> function asserts this invariant: it emits only `--fix`, `--depth deep --fix`, or `report-only`.
+> function emits only `--fix`, `--depth deep --fix`, or `report-only`.
 
 `--depth deep` is the lever that triggers troubleshoot's own Tier-2 escalation
 (`escalation-rubric.md:60-61`); C3 does NOT reimplement that rubric — it only chooses the `--depth`

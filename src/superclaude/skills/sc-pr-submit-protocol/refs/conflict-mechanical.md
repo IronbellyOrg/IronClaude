@@ -277,7 +277,7 @@ git rev-list --parents -n 1 HEAD
 - At a restart, `prior_conflict_cycles` counts the distinct ids in `conflict_cycles` other than the current `cycle_id`, so a restart never hits `sync_cap` because of its own earlier attempt.
 - Every `halt` row that finds an open cycle (1, 3b, 4c, 4b', 6, 8) appends `sync_concluded{halted, reason, recovered: true}` exactly once, before `terminal_halted`, and only while `rebuild_state()["open_conflict_cycle"]` still names that `cycle_id`.
 
-A dangling conflict push settled through row 4b goes through `resolve_crash_window_plan` (the unchanged `resolve_crash_window` first, then `crash_resume_plan(dangling, branch, fsm_state)`), by the record's `kind`:
+A dangling conflict push settled through row 4b goes through `resolve_crash_window_plan` (the unchanged `resolve_crash_window` first, then `crash_resume_plan(dangling, branch, fsm_state)`). A re-drive writes its new push records with the same `kind` as the record it re-drives, because an unlabelled one counts as `fix`. By the record's `kind`:
 
 | `kind` | Branch A (landed) | Branch B (not landed) | Branch C (ambiguous) |
 |---|---|---|---|
@@ -288,7 +288,7 @@ A dangling conflict push settled through row 4b goes through `resolve_crash_wind
 | unknown | `halt`, `resume_unrepresentable` | same | same |
 
 - A `sync` or `ci` push never resumes into `S4_PUSHING`, S5a or S5. A missing `review_terminal`, or for `sync` a missing `base_sha`, halts `resume_unrepresentable`.
-- Each conflict branch closes the cycle exactly once: Branch A appends `sync_concluded{pushed, recovered: true}`; Branch C appends `sync_concluded{halted, reason: ambiguous_remote_tip, recovered: true}` after its `terminal_halted`; a halt directive appends `sync_concluded{halted, reason: resume_unrepresentable, recovered: true}`; Branch B closes after the re-driven push (exit 0: `pushed`; a guard failure or rejection: `halted`). A re-drive that ends `push_failed`, or a crash during it, appends nothing now; the next `--resume` reaches row 4b'. `--resume` never retries a re-drive.
+- Each conflict branch closes the cycle exactly once: Branch A appends `sync_concluded{pushed, recovered: true}`; Branch C appends `sync_concluded{halted, reason: ambiguous_remote_tip, recovered: true}` after its `terminal_halted`; a halt directive appends `sync_concluded{halted, reason: resume_unrepresentable, recovered: true}`; Branch B closes after the re-driven push (exit 0: `pushed`; a guard failure or rejection: `halted`). A re-drive that ends `push_failed`, or a crash during it, appends nothing now; the next `--resume` reaches row 4b'. `--resume` never retries a `sync` or `merge` re-drive; a failed `fix` or `ci` re-drive is found dangling again and gets the same three-way remote check.
 
 ## 11. Prohibited operations (in words)
 
@@ -321,7 +321,7 @@ The `merge_preflight_dirty` message: "Your checkout has uncommitted changes to t
 | `sync_tier3` | steps 5 to 6 (Tier 2 escalation: semantic, intent not statable, validator disagreement, evidence failure, unreadable file); step 5 lock trust gate (Tier 1 or Tier 2: the merged `pyproject.toml` names code `uv lock` would run) | The Tier 3 template plus the reason (for the lock trust gate, each finding); the merge was aborted; `resolution.md` kept (Tier 2). |
 | `sync_validation_failed` | step 7 | The red gate; a red base can cause this (the section 6 command shows the checks of `origin/<base>`); the merge was aborted. |
 | `push_rejected` | step 12; resume row 1 | git's rejection verbatim; never re-driven. |
-| `push_failed` | step 12 (first push or Branch B re-drive) | The push failed (stderr verbatim). After a first push, `--resume` checks whether it landed (three-way remote check, row 4b). After a failed re-drive, `--resume` does not retry: it halts `resume_unrepresentable` (row 4b'). |
+| `push_failed` | step 12 (first push or Branch B re-drive) | The push failed (stderr verbatim). After a first push, `--resume` checks whether it landed (three-way remote check, row 4b). After a failed `sync` or `merge` re-drive, `--resume` does not retry: it halts `resume_unrepresentable` (row 4b'); a failed `fix` or `ci` re-drive is found dangling again and gets the same remote check. |
 | `resume_unrepresentable` (row 4b') | `--resume` with an open conflict cycle whose dangling push no crash record matches | The merge commit `<target_sha>` of cycle `<cycle_id>` may or may not be on the PR. Nothing more was pushed. If the PR head (`gh pr view <N> --repo "$REPO" --json headRefOid`) equals it, re-run with `--pr <N>`; otherwise push or drop it yourself, then re-run. |
 | `resume_unrepresentable` | `crash_resume_plan`, `conflict_resume_plan` | The run-log cannot place the conflict cycle safely; a local merge commit is named so the operator can push or drop it. |
 | `router_unreachable` | `conflict_action` default row | Internal routing error; nothing was changed. |

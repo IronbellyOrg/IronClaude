@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-DEFAULT_MAX_ROUNDS = 4
-HARD_CAP_MAX_ROUNDS = 6
+from .models import DEFAULT_MAX_ROUNDS
+from .models import HARD_CAP_MAX_ROUNDS as HARD_CAP_MAX_ROUNDS  # re-export
 
 
 def should_halt(round_counter: int, max_rounds: int) -> bool:

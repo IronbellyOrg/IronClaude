@@ -392,3 +392,74 @@ def test_classify_merge_state_conflicting_does_not_turn_clean_checks_into_findin
         "merge_state": _CONFLICTING_STATE,
     }
     assert classify_checks(payload, wait_sha=_HEAD) == STATE_CLEAN
+
+
+def _paths(log: str) -> list[str]:
+    checks = [{"name": "t", "bucket": "fail", "link": _link("1")}]
+    return [f.path for f in findings_from_logs(checks, {"1": log})]
+
+
+@pytest.mark.parametrize(
+    "log",
+    [
+        "pkg/mod.py:3:1: F401 unused\n",
+        "setup.py:12: in <module>\n",
+        "app/tests/a.py:3: in test_a\n",
+    ],
+)
+def test_any_repository_python_path_is_parsed(log):
+    assert _paths(log) == [log.split(":")[0]]
+
+
+@pytest.mark.parametrize(
+    "log",
+    [
+        "/opt/x/pkg/a.py:3:1: F401 x\n",
+        "../pkg/x.py:3:1: F401 x\n",
+        "src/../x.py:3:1: F401 x\n",
+        ".venv/lib/a.py:3:1: F401 x\n",
+        "/r/.venv/lib/tests/a.py:3: x\n",
+        "lib/site-packages/a.py:3: x\n",
+        ".claude/hooks/x.py:3:1: F401 x\n",
+        ".github/scripts/x.py:3: x\n",
+        ".claude/x/src/a.py:3:1: F401 x\n",
+        ".github/x/tests/a.py:3: x\n",
+        "/home/r/.claude/src/a.py:3:1: F401 x\n",
+        "##[error].claude/hooks/x.py:3:1: F401 x\n",
+        "https://x.org/a.py:3:1: x\n",
+        "http://host:8000/src/a.py:3:1: x\n",
+        "/home/a b/r/pkg/x.py:3:1: F401 x\n",
+    ],
+)
+def test_refused_log_paths_give_no_finding(log):
+    assert _paths(log) == []
+
+
+@pytest.mark.parametrize(
+    ("log", "path"),
+    [
+        ("##[error]src/a.py:3:1: F401 x\n", "src/a.py"),
+        ("./src/a.py:3:1: F401 x\n", "src/a.py"),
+        ("(tests/x.py:12: in t\n", "tests/x.py"),
+        ("/home/runner/work/r/r/src/a.py:3:1: F401 x\n", "src/a.py"),
+        ("/home/a b/r/tests/a.py:3: in t\n", "tests/a.py"),
+        ("src/app/[id]/page.py:3:1: F401 x\n", "src/app/[id]/page.py"),
+        ("web/src/app/[id]/page.py:3:1: F401 x\n", "web/src/app/[id]/page.py"),
+        ("job\tRun /tmp/x\ttests/foo.py:12: in t\n", "tests/foo.py"),
+    ],
+)
+def test_todays_log_paths_are_unchanged(log, path):
+    assert _paths(log) == [path]
+
+
+_PASS = {"name": "t", "bucket": "pass", "state": "COMPLETED"}
+
+
+@pytest.mark.parametrize("entry", [{"name": "t", "bucket": "new"}, "junk"])
+def test_unknown_check_entries_are_not_clean(entry):
+    assert classify_checks({"checks": [_PASS, entry]}) == STATE_POLLING
+
+
+@pytest.mark.parametrize("payload", [{"checks": [_PASS]}, {"checks": []}, "junk"])
+def test_missing_head_is_polling_when_a_head_is_awaited(payload):
+    assert classify_checks(payload, wait_sha=_HEAD) == STATE_POLLING

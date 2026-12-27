@@ -1,0 +1,80 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part4Source-20261227-222119
++slug: TASK-WF-part4Source-20261227-222808
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -18,31 +18,31 @@
+ 
+ - One pull request against `integration` in `IronbellyOrg/IronClaude`, using `Refs` for issue 1774 and no closing word. The coordinator takes it in.
+ - File no follow-up issues and no sub-issues. Fix medium and high review findings in the same pull request; leave the rest as known notes.
+-- Do not weaken any guard or check. Two source items remove or narrow something and the pull request body says so: C-0848 removes a `raise` that no input can reach, and C-0769 stops counting `tests/` as a package, so one source file plus its test no longer asks for the whole test suite (the five-file and shared-file rules stay).
++- Do not weaken any guard or check. Two source items remove or narrow something, and the pull request body says so: C-0848 removes a `raise` that no input can reach; C-0769 stops counting a path under `tests/` as a package, so a change that touches files under `tests/` plus files of only one other group (one package under `src/superclaude/`, or one folder such as `scripts` or `.github`) is no longer cross-cutting, whether or not the test belongs to that file and also when the test file is a shared helper. The five-file rule and the shared-marker rule (which includes `conftest`) stay.
+ - Do not run the whole test suite locally. Run `uv run pytest tests/pr_submit -q`, `make lint`, `make sync-dev && make verify-sync` and `scripts/ruff.sh format --check src/ tests/`.
+ - Edit under `src/superclaude/` and `tests/`, never under `.claude/`. Keep the diff of code, tests and skill text under 1,500 changed lines; plan records under `.dev/tasks/` are not counted.
+ - Tests must not need Linux-only paths.
+-- The pull request body lists each C-number with its outcome and commit.
++- The pull request body lists each C-number with its outcome and commit, states the C-0769 change in the words above, and states that log lines can now name any relative `.py` file in the repository, except those under `.claude/` or `.github/`, as a place for auto-fix.
+ 
+ ## Phase 1: Part 4, core modules
+ 
+ ## Task 1: Parse any repository Python path and fail closed on unknown checks (C-0759, C-0760)
+ 
+-In `src/superclaude/pr_submit/ci.py`, let `_RUFF_LINE` and `_PYTEST_LINE` match any relative `.py` path, and drop a path that is absolute, holds a `..` part, or holds a `.venv` or `site-packages` part. Judge the whole path, never the tail of an absolute one: a path starts where the unbroken run of letters, digits and `_ . - + @ /` ending in `.py` begins, so attached text such as `##[error]` is not part of it, and nothing in a token holding `://` is a path (F3). Make `classify_checks` return clean for a non-empty list only when every entry is an object whose bucket is `pass` or `skipping`; the pending and findings rules keep their order, and every other case stays polling. A payload without `head_sha` stays polling when `wait_sha` is given; this includes an empty list and a non-dict payload (F2), which otherwise keep today's answers. `scripts/poll-ci-checks.sh` of `sc-pr-submit-protocol` prints `head_sha` empty only with no checks and `state: polling`. State the two new rules in the skill's `refs/ci-poll.md` where it describes `classify_checks`.
++In `src/superclaude/pr_submit/ci.py`, extend `_RUFF_LINE` and `_PYTEST_LINE` beyond `src/` and `tests/` without changing what parses today. (1) Where today's pattern matches, report today's path, except that a relative folder prefix directly before the match (an unbroken run of letters, digits and `_ . - + @ /` that does not start with `/`) is kept, without a leading `./`; so an absolute in-repo path, a folder with spaces or brackets and attached text such as `##[error]` parse as today. (2) A line with no such match also gives a finding for a relative `.py` path made of those characters. In both cases drop the finding when the non-space token holding the match has a part equal to `..`, `.venv`, `site-packages`, `.claude` or `.github`, or holds `://`, and in case (2) when the path starts with `/`. Make `classify_checks` return clean for a non-empty list only when every entry is an object whose bucket is `pass` or `skipping`; the pending and findings rules keep their order, and every other case stays polling. A payload without `head_sha` stays polling when `wait_sha` is given; this includes an empty list and a non-dict payload, which otherwise keep today's answers. `scripts/poll-ci-checks.sh` of `sc-pr-submit-protocol` prints `head_sha` empty only with no checks and `state: polling`. State the two new rules in the skill's `refs/ci-poll.md` where it describes `classify_checks`.
+ 
+ Acceptance criteria:
+-- Cases in `tests/pr_submit/test_ci_classify.py` for a root-level package path, an unknown bucket, a non-object entry and a missing head (F2: also an empty list and a non-dict payload, each with `wait_sha`) fail before the change.
+-- A log line with an absolute path, a `..` part, a `site-packages` path or a web address ending in `.py` (F3) gives no finding.
+-- `##[error]src/a.py:3:1: F401` still gives `src/a.py` (F3).
++- Cases in `tests/pr_submit/test_ci_classify.py` for a root-level package path, an unknown bucket, a non-object entry and a missing head (also an empty list and a non-dict payload, each with `wait_sha`) fail before the change.
++- A log line gives no finding for: an absolute path outside `src/` and `tests/`, a `..` part, a `.venv` path, a `site-packages` path, a `.claude/` path, a `.github/` path (also when `src/` or `tests/` follows inside them), and a web address ending in `.py`.
++- `##[error]src/a.py:3:1: F401`, `./src/a.py:3:1:`, `/home/runner/work/r/r/src/a.py:3:1:`, `/home/a b/r/tests/a.py:3: ` and `src/app/[id]/page.py:3:1:` give the same path as today.
+ - `tests/pr_submit/test_ci_classify.py` passes with the existing `is_human_gate` and `findings_from_logs` cases unchanged.
+ 
+ ## Task 2: Tighten the state machine's argument, gate, repository and package checks (C-0766 to C-0769)
+ 
+-In `src/superclaude/pr_submit/fsm.py`: `parse_args` rejects `--timeout` below `MIN_POLL_INTERVAL`; `run_validation_gates` requires every mandatory gate to be `True` itself and fails on any present gate that is not `True` (`conflicts.py` calls it); `origin_ok` accepts a remainder that is empty or exactly `.git`, after the existing trailing-slash strip; `pr_target_ok` requires a `/` before the target in its ends-with branch; `is_cross_cutting` does not count a path under `tests/` as a package. Correct the docstrings, and state the 30-second `--timeout` minimum in `src/superclaude/commands/pr-submit.md` and in the skill's `SKILL.md` input table. `origin_ok` still does not compare the host name: that part of C-0768 is a known note.
++In `src/superclaude/pr_submit/fsm.py`: `parse_args` rejects `--timeout` below `MIN_POLL_INTERVAL`; `run_validation_gates` requires every mandatory gate to be `True` itself and fails on any present gate that is not `True` (`conflicts.py` calls it); `origin_ok` accepts a remainder that is empty or exactly `.git`, after the existing trailing-slash strip; `pr_target_ok` requires a `/` before the target in its ends-with branch; `is_cross_cutting` does not count a path under `tests/` as a package (the exact effect is in Constraints). Correct the docstrings, and state the 30-second `--timeout` minimum in `src/superclaude/commands/pr-submit.md` and in the skill's `SKILL.md` input table. `origin_ok` still does not compare the host name: that part of C-0768 is a known note.
+ 
+ Acceptance criteria:
+ - A failing-before case each in `tests/pr_submit/test_timeout.py`, `test_validation_gate.py` (a truthy non-boolean result) and `test_pre_pr_checks.py` (a `.github`-style suffix, and a URL that ends in the target without a `/`).
+-- A source file plus its test is not cross-cutting; two source packages still are.
++- A source file with its test, a source file with an unrelated test, a source file with a shared helper under `tests/`, and a `scripts/` or workflow file with a test are not cross-cutting; two source packages, five files and a `conftest.py` change still are.
+ - `--timeout 60` is still accepted and the round limits are unchanged.
+ - `tests/pr_submit/test_crash_recovery.py`, `test_silence.py`, `test_skill_parse.py` and `test_conflicts_core.py` pass.
+ - Start state: none, launch path unchanged: src/superclaude/pr_submit/fsm.py:151
+@@ -58,21 +58,25 @@
+ 
+ ## Task 4: Close the run log's redaction, field and rebuild gaps (C-0772 to C-0774)
+ 
+-In `src/superclaude/pr_submit/run_log.py`: redact the whole value, whatever its type, under a dictionary key that names a secret. A key names a secret when, lowercased with `-` read as `_`, it contains `password`, `passwd`, `secret`, `api_key`, `apikey`, `token`, `access_key`, `accesskey` or `authorization`. It must not match the shorter `authoriz`: `fsm.py` logs an `authorized` flag that has to stay readable. `idempotency_key`, `fix_key` and a bare `key` never match. Walk tuples like lists. The log's own `schema_version` and `event_id` win over the caller's and stay first in the written line. Let `check_idempotent` reuse a private cached state while the log file's size and modification time are unchanged (read them before the contents; `rebuild_state` still returns a fresh object each call). Write the snapshot through a temporary file and `os.replace`, removing the temporary file when the write fails. Keep the log format. Two known notes: a re-fold after each write remains, and two processes on one log can still hand out the same event id.
++In `src/superclaude/pr_submit/run_log.py`: redact the whole value, whatever its type, under a dictionary key that names a secret. A key names a secret when, lowercased with `-` read as `_`, it contains `password`, `passwd`, `secret`, `api_key`, `apikey`, `token`, `access_key`, `accesskey` or `authorization`. It must not match the shorter `authoriz`: `fsm.py` logs an `authorized` flag that has to stay readable. `idempotency_key`, `fix_key` and a bare `key` never match, and neither does `degraded_tokens` (the warning names the skill copies into the run log). Walk tuples like lists. The log's own `schema_version` and `event_id` win over the caller's and stay first in the written line. Let `check_idempotent` reuse a private cached state while the log file's size and modification time are unchanged (read them before the contents; `rebuild_state` still returns a fresh object each call). Write the snapshot through a temporary file and `os.replace`, removing the temporary file when the write fails. Keep the log format. Two known notes: a re-fold after each write remains, and two processes on one log can still hand out the same event id.
+ 
+ Acceptance criteria:
+ - Cases in `tests/pr_submit/test_run_log.py` for secrets under `access_key`, `passwd` and, as a list, `token`, inside a tuple, and a caller `event_id` fail before the change. Test values are made-up strings.
+-- `authorized`, `idempotency_key` and `fix_key` values are written unchanged.
++- `authorized`, `idempotency_key`, `fix_key` and `degraded_tokens` values are written unchanged.
++- A caller `schema_version` does not replace the log's own (fails before the change).
++- A second `check_idempotent` on an unchanged log does not read the log file again, and a call after an append does (the first part fails before the change).
++- When `os.replace` raises during `materialize_snapshot`, the old snapshot stays and no temporary file is left (fails before the change).
+ - A write by a second `RunLog` object on the same file is seen by the first.
+ - `tests/pr_submit/test_idempotency.py`, `test_static_grep.py` and `test_crash_recovery.py` pass.
+ 
+ ## Task 5: Remove the unreachable guard, harden the conflict router and share the repeated constants (C-0848, C-0761, C-0872)
+ 
+-Remove the `--depth quick --fix` `raise` in `route` (`src/superclaude/pr_submit/severity_router.py`); `decision` is only ever one of the three module constants. In `_router_domain_ok` (`conflicts.py`), return False for a `plan_reason` that is not a string, before the membership test. Move the three branch result words and the two round defaults into `models.py` (which imports nothing from the package). `conflicts.py`, `recovery.py`, `fsm.py` and `loop_guard.py` import them from `models`, each keeping its existing public names; `merge_guard.py` imports the three words from `.conflicts`, its only allowed internal import. Add the three words' names to `_ALLOWED_INTERNAL` in `tests/pr_submit/test_conflicts_core.py` and correct the import rule in the module docstring of `conflicts.py`. The other repeats the finding lists stay and are a known note.
++Remove the `--depth quick --fix` `raise` in `route` (`src/superclaude/pr_submit/severity_router.py`); `decision` is only ever one of the three module constants. In `_router_domain_ok` (`conflicts.py`), return False for a `plan_reason` that is not a string, before the membership test. Move the three branch result words and the two round defaults into `models.py` (which imports nothing from the package). `conflicts.py`, `recovery.py`, `fsm.py` and `loop_guard.py` import them from `models`, each keeping its existing public names; `merge_guard.py` imports the three words from `.conflicts`, its only allowed internal import. Add the three words' names to `_ALLOWED_INTERNAL` in `tests/pr_submit/test_conflicts_core.py` and correct the import rule in the module docstring of `conflicts.py`. Re-export `HARD_CAP_MAX_ROUNDS` explicitly in `loop_guard.py`, which does not use it itself, and correct the import rule in the `merge_guard.py` docstring and comment. The other repeats the finding lists stay and are a known note.
+ 
+ Depends on: Task 3
+ 
+ Acceptance criteria:
+ - A list given as `plan_reason` returns the default action; this test in `test_conflicts_core.py` fails before the change.
+ - `tests/pr_submit/test_severity_router.py` still asserts that no route is `--depth quick --fix`, and it, `test_loop_guard.py`, `test_merge_guard.py` and `test_conflicts_core.py` pass with the values unchanged.
++- A test reads the package sources and finds the three branch words and the two round defaults assigned a literal only in `models.py` (fails before the change).
+ - `uv run pytest tests/pr_submit -q` and the other checks in Constraints pass.

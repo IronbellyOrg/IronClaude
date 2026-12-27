@@ -33,6 +33,7 @@ from superclaude.pr_submit.recovery import (
     detect_crash_window,
     resolve_crash_window,
     resolve_crash_window_plan,
+    resume,
 )
 from superclaude.pr_submit.run_log import RunLog
 
@@ -1092,3 +1093,55 @@ def test_branch_c_event_order(tmp_path):
     assert added[0]["reason"] == "ambiguous_remote_tip"
     assert added[1]["outcome"] == "halted"
     assert added[1]["reason"] == "ambiguous_remote_tip"
+
+
+def _redrive_log(tmp_path, kind: str | None) -> RunLog:
+    log = RunLog(7, tmp_path)
+    for event_type in (
+        "push_initiated",
+        "push_aborted_or_not_landed",
+        "push_initiated",
+    ):
+        event = {"event_type": event_type, "idempotency_key": "k"}
+        if kind:
+            event["kind"] = kind
+        log.append(event)
+    return log
+
+
+@pytest.mark.parametrize("kind", ["fix", "ci", None])
+def test_a_redriven_fix_push_is_dangling_again(tmp_path, kind):
+    assert detect_crash_window(_redrive_log(tmp_path, kind)) is not None
+
+
+@pytest.mark.parametrize("kind", ["merge", "sync"])
+def test_a_redriven_conflict_push_stays_finalized(tmp_path, kind):
+    assert detect_crash_window(_redrive_log(tmp_path, kind)) is None
+
+
+def test_a_halt_record_leaves_an_unfinished_push_dangling(tmp_path):
+    log = RunLog(7, tmp_path)
+    log.append({"event_type": "push_initiated", "idempotency_key": "k"})
+    log.append({"event_type": "terminal_halted", "idempotency_key": "k"})
+    assert detect_crash_window(log) is not None
+
+
+def test_resume_reads_the_one_run_log_in_a_folder(tmp_path):
+    RunLog(7, tmp_path).append({"event_type": "round_incremented"})
+    state = resume(tmp_path)
+    assert (state["pr_number"], state["round_counter"]) == (7, 1)
+
+
+@pytest.mark.parametrize("count", [0, 2])
+def test_resume_refuses_a_folder_without_exactly_one_run_log(tmp_path, count):
+    for number in range(count):
+        RunLog(number + 1, tmp_path).append({"event_type": "round_incremented"})
+    with pytest.raises(ValueError, match="expected one run log"):
+        resume(tmp_path)
+
+
+@pytest.mark.parametrize("name", ["gone", "gone/monitor-run-7.jsonl"])
+def test_resume_of_a_missing_path_creates_nothing(tmp_path, name):
+    with pytest.raises(FileNotFoundError):
+        resume(tmp_path / name)
+    assert list(tmp_path.iterdir()) == []
