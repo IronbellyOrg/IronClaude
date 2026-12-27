@@ -38,6 +38,9 @@ _SECRET_DIRS = (
     ".config/gcloud", "secrets", "private",
 )  # fmt: skip
 
+# What a reflect run writes under ``<task folder>/reflect/{pre,post}/``.
+_OUTPUT_SUFFIXES = (".md", ".yaml", ".yml", ".json", ".jsonl", ".log", ".txt")
+
 _SUBMODULE = "160000"
 _LINK = "120000"
 
@@ -176,7 +179,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
     for path in {*at_base, *at_head, *in_index, *history}:
         # The task file and this tool's own output are never sent anyway.
         if path == task_rel or (
-            run_prefix and _under(path, run_prefix) and path not in at_base
+            path not in at_base and _is_run_output(path, run_prefix)
         ):
             continue
         if not is_secret(path):
@@ -204,7 +207,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
     for path, is_new in [(p, False) for p in tracked] + [(p, True) for p in new]:
         if (
             path == task_rel
-            or (run_prefix and _under(path, run_prefix) and path not in at_base)
+            or (path not in at_base and _is_run_output(path, run_prefix))
             or (is_new and out_rel and _under(path, out_rel))
         ):
             skipped.append(path)
@@ -299,6 +302,15 @@ def _relative(path: Path, root: Path) -> str | None:
     if not path.is_relative_to(root):
         return None
     return path.relative_to(root).as_posix()
+
+
+def _is_run_output(path: str, run_prefix: str | None) -> bool:
+    """An earlier run's report or log. Code in a ``reflect`` folder is reviewed."""
+    if not run_prefix:
+        return False
+    inside = any(_under(path, f"{run_prefix}/{mode}") for mode in ("pre", "post"))
+    name = path.rpartition("/")[2]
+    return inside and (name.endswith(_OUTPUT_SUFFIXES) or name == ".reflect-exitcode")
 
 
 def _under(path: str, folder: str) -> bool:

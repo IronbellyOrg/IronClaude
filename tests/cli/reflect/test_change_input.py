@@ -449,3 +449,15 @@ def test_an_edit_hidden_by_an_index_flag_is_incomplete(repo, flag) -> None:
 
     assert got.incomplete
     assert "edited.py" in [p for p, _ in got.left_out]
+
+
+@pytest.mark.parametrize("state", ["untracked", "committed"])
+@pytest.mark.parametrize(
+    "name", ["work/reflect/backdoor.py", "work/reflect/post/x/backdoor.py"]
+)
+def test_code_in_a_reflect_folder_is_reviewed(repo, state, name) -> None:
+    repo.write(name, "x = 'new-code'\n")
+    if state == "committed":
+        repo.commit()
+
+    assert "new-code" in repo.collect().text
