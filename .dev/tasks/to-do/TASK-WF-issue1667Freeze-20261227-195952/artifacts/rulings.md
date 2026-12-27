@@ -15,3 +15,7 @@ Done as: `PLAN.md` says the result must state the isolation limit. The worker do
 ## F3 repeated once (2026-12-27, coordinator decision 20261227T221543Z-1667-f3-retry, not the owner)
 
 "A, once. I started the same command [...]. If it is refused again, report and stop."
+
+## J4 options (2026-12-27, coordinator decision 20261227T222647Z-1667-j4-options, not the owner)
+
+"A. State the four cases in J4's issue text, say in PLAN.md that the job was adjusted after seeing results, rerun the free known-right-answer check, commit, and send me the two run commands; I start them. If J4 is refused again after this, take C."
