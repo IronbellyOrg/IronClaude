@@ -16,8 +16,11 @@ def main(argv: list[str], root: Path | None = None) -> int:
     root = root or Path(__file__).parent
     record = root / NAME
     if len(argv) > 1 and argv[0] == "write":
+        base = root.resolve()  # resolve() follows "..", and symlinks
         outside = [
-            n for n in argv[1:] if Path(n).is_absolute() or ".." in Path(n).parts
+            n
+            for n in argv[1:]
+            if Path(n).is_absolute() or not (root / n).resolve().is_relative_to(base)
         ]
         if outside:
             print("not a relative path inside this folder: " + ", ".join(outside))

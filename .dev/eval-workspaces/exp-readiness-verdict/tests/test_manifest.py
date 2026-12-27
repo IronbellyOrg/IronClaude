@@ -54,6 +54,15 @@ def test_write_refuses_a_name_outside_the_folder(root, name):
     assert not (root / "freeze.json").exists()
 
 
+def test_write_refuses_a_symlink_that_leaves_the_folder(tmp_path):
+    (tmp_path / "plan.md").write_text("outside\n", encoding="utf-8")
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "link").symlink_to(tmp_path)
+    assert run(root, "write", "link/plan.md") != 0
+    assert not (root / "freeze.json").exists()
+
+
 def test_record_holds_relative_paths(root):
     run(root, "write", "plan.md")
     record = json.loads((root / "freeze.json").read_text(encoding="utf-8"))
