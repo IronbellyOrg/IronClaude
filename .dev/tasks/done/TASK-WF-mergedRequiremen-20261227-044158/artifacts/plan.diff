@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-mergedRequiremen-20261227-043929
++slug: TASK-WF-mergedRequiremen-20261227-044158
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -31,9 +31,12 @@
+ 
+ Write `.dev/eval-workspaces/exp-readiness-verdict/plan.md` from the Source sections `Terms` through `What is frozen when`, `This plan: part 01 only` (severity detail) and `Five gaps answered without a second debate`. Plain English. Add one table that maps every term to the named GitHub field it is read from, or marks it `not rebuildable`; entries that the history check must confirm are marked `to confirm`.
+ 
++Also write this rule, which the Source does not state (R2-1): a missing security answer stops being awaited at the later of g and the latest visible start of any review, plus 1200 seconds, and is named.
++
+ Acceptance criteria:
+ - `plan.md` states every rule, number and pass line of those Source sections, including the coordinator's conditions on "held back wrongly": the label that the line may be nearly unable to fail, and beside it the count not passed at tA, every delayed good commit and the longest wait.
+ - `plan.md` says that g and tA count only review-thread roots, that only a start posted before a wait's current end extends it, and that B waits for the same replies as A.
++- `plan.md` states that a missing security answer stops being awaited at the later of g and the latest visible start of any review, plus 1200 seconds, and is named (R2-1).
+ - Each term of the Source's `Terms` section, `Security answer` included, has a row in the mapping table; the Codex security finding outside a thread is a `to confirm` row.
+ - The severity rule names `finding_from_comment` for Augment and `codex_severity_hint` for Codex, and a missing label counts as Medium.
+ 
