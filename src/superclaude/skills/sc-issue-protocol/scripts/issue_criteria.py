@@ -55,7 +55,7 @@ import tempfile
 from pathlib import Path
 
 GH_TIMEOUT = 120.0  # seconds; an expiry is a failed read
-_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 EXIT_BAD_INPUT = 2
 EXIT_INTEGRITY = 3
 EXIT_NO_BLOCK = 4

@@ -120,7 +120,7 @@ ITERATION_SUBJECT = "Iteration current"
 
 # The repository pattern of cli/issue_pipeline/complete.py and the issue-number
 # range of cli/issue_watch/launch.py (MAX_ISSUE_NUMBER).
-_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 MAX_ISSUE_NUMBER = 999_999_999
 MAX_CALLS = 70
 """Calls one run may make. 70 covers the measured worst case of 63 (every flag, every

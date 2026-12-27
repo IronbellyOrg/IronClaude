@@ -48,7 +48,7 @@ PART_SIZE = 100
 SUMMARY_CHARS = 500
 MAX_NAMES = 8
 GH_TIMEOUT = 600
-_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 _JQ = (
     ".[] | if .pull_request then {pull_request: true} else {number, id, title, state,"
     " url: .html_url, body, labels: [.labels[].name]} end"

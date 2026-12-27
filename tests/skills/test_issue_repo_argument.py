@@ -30,7 +30,9 @@ TAIL = {"precedent_lookup": ["--out", "p.md"]}
 TAIL["orca_worktree"] = ["--number", "1", "--out", "prompt.md"]
 
 
-@pytest.mark.parametrize("bad", ["example.com/owner/repo", "../..", "owner/.."])
+@pytest.mark.parametrize(
+    "bad", ["example.com/owner/repo", "../..", "owner/..", "owner/."]
+)
 @pytest.mark.parametrize("name", sorted(COMMANDS))
 def test_a_bad_repository_is_refused_before_any_process(name, bad, tmp_path):
     bin_dir = tmp_path / "bin"
@@ -65,4 +67,6 @@ def test_every_script_holds_the_same_pattern():
         found[name] = match[1]
     assert set(found.values()) == {found["issue_prepare"]}, found
     pattern = re.compile(found["issue_prepare"])
-    assert pattern.fullmatch("IronbellyOrg/IronClaude")
+    for good in ("IronbellyOrg/IronClaude", "Acme/.github", "Acme/_x", "Acme/-x"):
+        assert pattern.fullmatch(good), good
+    assert not pattern.fullmatch("Acme/" + "x" * 101)

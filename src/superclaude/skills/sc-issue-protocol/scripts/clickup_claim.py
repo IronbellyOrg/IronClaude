@@ -77,7 +77,7 @@ DEFAULT_MAX_PAGES = 20
 FIRST_PAGE = 0
 TIMEOUT_SECONDS = 30
 MAX_RETRY_WAIT = 60  # the longest Retry-After, in seconds, that is waited out
-_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 
 
 class ClickUpError(Exception):
