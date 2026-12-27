@@ -14,6 +14,7 @@ import subprocess
 import pytest
 
 from superclaude.cli.asks import module as ask_module
+from superclaude.cli.engine import registry
 from superclaude.cli.engine.allowlist import ArgvRejected, check
 from superclaude.cli.sweep import probes
 
@@ -160,3 +161,12 @@ def test_the_ask_policies_are_not_each_others_vectors():
             if other != own:
                 with pytest.raises(ArgvRejected):
                     check(other_policy, argv)
+
+
+def test_the_senders_terminal_forms_are_in_no_other_jobs_list():
+    specs = {spec.name: spec for spec in registry.modules()}
+    forms = specs.pop("unstick").allowlist.orca
+    own = [t for t in forms if t[0] == "terminal" or "unstick" in t]
+    assert len(own) == 7  # six terminal forms and the report send
+    for name, spec in specs.items():
+        assert not set(own) & set(spec.allowlist.orca), name

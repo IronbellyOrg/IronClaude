@@ -129,7 +129,7 @@ Every stop below ends the same way, except `E-COORD-NOT-A-PERSON-SESSION` (a wor
 - Treat an assignment as the trigger to start work.
 - Hold a standing permission to merge or to close an issue, except the owner's own pull requests under standing order O5.
 - Restart work that was handed back without a new approval from the person.
-- Interrupt a worker or answer any of its permission prompts.
+- Interrupt a worker or answer any of its permission prompts. The coordinator session itself never interrupts; the engine's `unstick` job may, under **Request-loop recovery** in `~/.claude/WORKER-CONTRACT.md`. The coordinator reads its `[UNSTICK]` report and does not repeat the attempt.
 - Tag or publish a release.
 - Run as a worker.
 - Read or relay the sessions of another project.

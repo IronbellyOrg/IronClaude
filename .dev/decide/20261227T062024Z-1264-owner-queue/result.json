@@ -1,0 +1,35 @@
+{
+  "schema": "decide-result/1",
+  "run_id": "20261227T062024Z-1264-owner-queue",
+  "config": "v0",
+  "depth": "standard",
+  "state": "READY",
+  "exit_code": 0,
+  "pack_path": null,
+  "blocked_ids": [],
+  "decisions": [
+    {
+      "id": "q12",
+      "class": "OPEN",
+      "status": "ok",
+      "pick_option_id": "o1",
+      "pick_text": "Raise the tick budget to 290 seconds and leave the sweep, asks and watcher job limits as they are.",
+      "confidence_level": "moderate",
+      "rationale": "Worst case: 30+100+45+60+46=281; with the plan's 52 s sender limit, 287, so 290 fits with 3 s spare. It keeps every tested job limit and the 4 s call limit. o2 cuts the watcher on whole-second evidence and leaves no spare at 52. o3 does not fit with nine calls, and 2 s calls are unmeasured. o4 drops the feature. Implementation must also raise TERM_AFTER_S in engine/worker.py (still 240, the value that actually kills the worker) and update the tests pinning 240; the plan says the budget change needs the owner's word. Cost: a worst-case tick blocks later minute ticks slightly longer."
+    }
+  ],
+  "engine_schemas": {},
+  "calls": {
+    "used": 1,
+    "cap": 1,
+    "by_stage": {
+      "v0": 1
+    }
+  },
+  "models_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1264/.dev/decide/20261227T062024Z-1264-owner-queue/models.jsonl",
+  "origin": {
+    "worktree": "/home/coder/workspaces/worktrees/IronClaude/issue-1264"
+  },
+  "started_at": "2026-12-27T06:26:05Z",
+  "finished_at": "2026-12-27T06:26:05Z"
+}

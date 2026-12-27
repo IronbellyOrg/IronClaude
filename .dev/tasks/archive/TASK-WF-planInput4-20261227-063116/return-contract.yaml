@@ -1,0 +1,11 @@
+contract_version: "1.1"
+supersedes: TASK-WF-planInput4-20261227-003507
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 4, "medium": 0, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 4d1b11626ed4ae4f345995c48b2b196423f8b34e634f38b0d147bdad9fa97280
+unresolved:
+  - "SUPERSEDED by TASK-WF-planInput4-20261227-063810: do not run /sc:implement on this package."
+superseded_by: TASK-WF-planInput4-20261227-063810
