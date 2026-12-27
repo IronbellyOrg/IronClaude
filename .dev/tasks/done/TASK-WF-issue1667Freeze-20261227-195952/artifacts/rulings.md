@@ -19,3 +19,11 @@ Done as: `PLAN.md` says the result must state the isolation limit. The worker do
 ## J4 options (2026-12-27, coordinator decision 20261227T222647Z-1667-j4-options, not the owner)
 
 "A. State the four cases in J4's issue text, say in PLAN.md that the job was adjusted after seeing results, rerun the free known-right-answer check, commit, and send me the two run commands; I start them. If J4 is refused again after this, take C."
+
+## `PROOF.md` sentence accepted (2026-12-27, coordinator decision 20261227T234755Z-1667-proof-sentence, not the owner)
+
+"Yes to your question: I checked the exit code 4 sentence against run.py and it is accurate; save the failing runs, rerun the last review and archive, changing no frozen file."
+
+## Failing runs saved after the fact (2026-12-27)
+
+`t3-red-proof.md`, `t4-red-faults.md`, `t3-red-stop-reason.md` and `t3-red-lock.md` were run after the changes were made, in a temporary copy of the suite (`.dev/eval-workspaces/_red-copy`, removed afterwards) with one thing put back in each: `PROOF.md` from before the cap option (`ce6f55beac^`), fault F3 from before its move (`883e0498a9^`), `schedule.py` from before the review fix (`42f7a2e014^`), and `run.py` with the lock line of `reserve` removed.
