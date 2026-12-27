@@ -173,9 +173,11 @@ def _solved(test_name):
 
 def test_unsafe_test_names_stay_inside_mistakes_folder(tmp_path):
     reflexion = ReflexionPattern(memory_dir=tmp_path / "docs" / "memory")
-    short = hashlib.sha256(b"a/b").hexdigest()[:8]
-    # names that clean up alike, and a safe name that looks like a cleaned one
-    names = ["a/b", "a\\b", f"a-b-{short}", "../../escape", "/abs/x", "x" * 300, 42]
+    digest = hashlib.sha256(b"a/b").hexdigest()
+    # names that clean up alike, a safe name that looks like a cleaned one, and
+    # two names whose hashes share their first 8 characters
+    names = ["a/b", "a\\b", f"a-b-{digest}"[:100], "../../escape", "/abs/x"]
+    names += ["x" * 300, 42, "x/%+!y", "x!`<!y"]
 
     for name in names:
         reflexion.record_error(_solved(name))
@@ -204,6 +206,25 @@ def test_timestamp_is_utc(tmp_path):
 
     stamp = datetime.fromisoformat(error["timestamp"])
     assert stamp.utcoffset() == timedelta(0)
+
+
+def test_mistake_file_name_uses_the_utc_date(tmp_path, monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # just after midnight UTC, while the local clock is a day behind
+            if tz is None:
+                return cls(2030, 1, 1, 23, 30)
+            return cls(2030, 1, 2, 0, 30, tzinfo=tz)
+
+    monkeypatch.setattr("superclaude.pm_agent.reflexion.datetime", Clock)
+    reflexion = ReflexionPattern(memory_dir=tmp_path / "docs" / "memory")
+
+    reflexion.record_error(_solved("test_x"))
+
+    assert [p.name for p in reflexion.mistakes_dir.iterdir()] == [
+        "test_x-2030-01-02.md"
+    ]
 
 
 def test_lookup_skips_a_line_that_is_not_an_object(tmp_path):

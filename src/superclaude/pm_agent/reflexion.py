@@ -265,12 +265,13 @@ class ReflexionPattern:
         test_name = error_info.get("test_name", "unknown")
         date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         # The name is caller text: keep it inside mistakes_dir. A changed name
-        # gets "~<hash>", which no unchanged name can hold, so none collide.
+        # gets "~<hash>": no unchanged name holds "~", and the full digest keeps
+        # changed names apart.
         name = str(test_name)
         stem = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip(".-")[:100] or "unknown"
         if stem != name:
             digest = hashlib.sha256(name.encode("utf-8", "surrogatepass"))
-            stem += f"~{digest.hexdigest()[:8]}"
+            stem += f"~{digest.hexdigest()}"
         self.mistakes_dir.mkdir(parents=True, exist_ok=True)
         filepath = self.mistakes_dir / f"{stem}-{date}.md"
 
