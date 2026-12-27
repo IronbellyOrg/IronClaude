@@ -156,12 +156,25 @@ def _candidates(root: Path, classes: tuple[FileClass, ...]) -> list[Candidate]:
 # ------------------------------------------------------------------ frozen studies
 
 
-def _frozen_study(root: Path, path: str) -> str | None:
+def _marked_studies(names: set[str]) -> set[str]:
+    """The study folders that git's names mark, whether or not the marker is on disk."""
+    found = set()
+    for name in names:
+        parts = PurePosixPath(name).parts
+        if parts[-1] in FROZEN_FILES:
+            found.add("/".join(parts[:-1]))
+        if FROZEN_DIR in parts[:-1]:
+            found.add("/".join(parts[: parts.index(FROZEN_DIR)]))
+    return found
+
+
+def _frozen_study(root: Path, path: str, marked: set[str]) -> str | None:
     """The folder that makes ``path`` part of a frozen study, or None."""
     folder = (root / path).parent
     while folder != root:
         if (
-            any((folder / name).is_file() for name in FROZEN_FILES)
+            folder.relative_to(root).as_posix() in marked
+            or any((folder / name).is_file() for name in FROZEN_FILES)
             or (folder / FROZEN_DIR).is_dir()
         ):
             return folder.relative_to(root).as_posix()
@@ -207,17 +220,20 @@ def _members(path: Path, frozen_only: bool = False) -> Iterator[tuple[str, bytes
         raise core.Refused(f"{path.name}: the archive cannot be read: {e}") from e
 
 
-def _frozen_records(root: Path, tracked: set[str]) -> list[tuple[str, bytes]]:
+def _frozen_records(
+    root: Path, tracked: set[str], head: dict[str, str]
+) -> list[tuple[str, bytes]]:
     """(place, bytes) of every frozen record: tracked files and members of archives."""
     records = []
-    for name in sorted(tracked):
+    for name in sorted(tracked | set(head)):
         file = root / name
         if not _is_frozen_record(name):
             continue
         if file.is_file() and not file.is_symlink():
             records.append((name, file.read_bytes()))
-        else:  # deleted or replaced without a commit: the copy git still tracks
-            records.append((name, _git_bytes(root, "show", f":{name}")))
+        else:  # deleted or replaced without a commit: the copy git still holds
+            rev = "" if name in tracked else "HEAD"
+            records.append((name, _git_bytes(root, "show", f"{rev}:{name}")))
     for archive in _archives(root):
         for member, data in _members(archive, frozen_only=True):
             records.append((f"{archive.name} member {member}", data))
@@ -245,6 +261,7 @@ class _State:
     head: dict[str, str]  # path -> blob of HEAD
     keep: list[tuple[str, str]]
     frozen: list[tuple[str, bytes]]
+    marked: set[str]  # study folders by git's names
     cutoff: date
     min_age_days: int
     shared_ref: str
@@ -260,7 +277,7 @@ def _early_reason(state: _State, item: Candidate) -> str:
     for prefix in NEVER_UNDER:
         if path.startswith(prefix):
             return f"under {prefix}"
-    study = _frozen_study(root, path)
+    study = _frozen_study(root, path, state.marked)
     if study:
         return f"inside a frozen study ({study})"
     strings = [
@@ -273,7 +290,8 @@ def _early_reason(state: _State, item: Candidate) -> str:
     where = _keep_where(state.keep, path)
     if where:
         return f"on the keep list ({where})"
-    blob = core.git(root, "hash-object", "--", path).strip()
+    # --no-filters: the bytes on disk must be the stored ones, or git cannot give them back
+    blob = core.git(root, "hash-object", "--no-filters", "--", path).strip()
     if state.head.get(path) != blob:
         return "its content differs from the blob HEAD holds"
     added = core.age_date(root, path)
@@ -482,7 +500,8 @@ def plan_clean(
             for t, w in core.collected_strings(root)
             if t.count("/") >= 2 or (root / t).is_file()
         ],
-        _frozen_records(root, tracked) if plan.candidates else [],
+        _frozen_records(root, tracked, head) if plan.candidates else [],
+        _marked_studies(tracked | set(head)),
         (today or datetime.now(timezone.utc).date()) - timedelta(days=min_age_days),
         min_age_days,
         shared_ref,

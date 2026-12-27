@@ -254,6 +254,16 @@ def archive_dir(root: Path) -> Path:
     return root / ARCHIVE_DIR
 
 
+def _refuse_linked_archive(root: Path) -> None:
+    """A link could send an archive or an index row outside the repository."""
+    folder = archive_dir(root)
+    if folder.resolve() != root.resolve() / ARCHIVE_DIR:
+        raise Refused(f"{ARCHIVE_DIR} is, or is below, a symbolic link")
+    for index in folder.glob("*.index.tsv"):
+        if index.is_symlink():
+            raise Refused(f"{index.name} is a symbolic link; nothing was written")
+
+
 def index_rows(root: Path) -> dict[str, list[str]]:
     """Item path -> its latest index row (as fields)."""
     rows: dict[str, list[str]] = {}
@@ -750,6 +760,7 @@ def pack(
     result = PackResult(
         plan(root, folder, age_days, today=today, part_limit=part_limit)
     )
+    _refuse_linked_archive(root)
     archive_dir(root).mkdir(parents=True, exist_ok=True)
     for stale in sorted(archive_dir(root).glob("*" + TMP_SUFFIX)):
         stale.unlink()
