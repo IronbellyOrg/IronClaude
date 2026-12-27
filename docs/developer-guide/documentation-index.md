@@ -39,6 +39,11 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 **Purpose**: The measured answer to "can one file be read from a `.zip` without unpacking the rest" (yes), the format the `.dev` archive workflow will produce (`.zip`), what agent tools can and cannot do with an archive, and the commands to repeat the measurement (issue 1442)  
 **Target Audience**: Maintainers working on `.dev` storage and anyone who needs to read a packed task package
 
+### 🗃️ [Using `superclaude dev-archive`](dev-archive.md)
+
+**Purpose**: How to pack old `.dev` folders into weekly archives, find and restore a packed item, delete old log files after a summary of each was written, and get a deleted file back from history; the skip and keep rules with their reason texts, the size rules and two limits (issue 1442)  
+**Target Audience**: Maintainers who run the `.dev` archive workflow and anyone who needs a file that was packed or deleted
+
 ### 🔒 [Branch Protection](branch-protection.md)
 
 **Purpose**: The three rulesets that make `master` and `integration` pull-request-only (with one approving review, and code-owner review for the approvers lists) and protect `v*` release tags: what they do, how to apply and check them, how to break glass (a fourth, `protect-staging`, is applied when the staging branch is created)  

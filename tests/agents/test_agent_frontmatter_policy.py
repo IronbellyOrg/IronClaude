@@ -314,7 +314,10 @@ _BODY_SHA256 = {
     # "A4 - d1-b and yes.  Confirm that these are the only locations where the fixed
     # cycle was still listed as two."
     "reflect-reviewer": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
-    "repo-index": "d87d317bca699811b7e71ba7c7565178d651322795f5570a9ddb85778843a9e5",
+    # repo-index was refreshed for issue 1788 (the index files were removed): owner chat,
+    # 2026-12-27, "for my approvals coming up, run /sc:decide and decide for yourself",
+    # relayed by the coordinator with decision D3-a (run 20261227T082756Z-1788-1969-1674).
+    "repo-index": "e3e00b9bdd029140d16440a042dadf06925885ce2cab8734b75ea27c7f93d503",
     "requirements-analyst": "ff8ce4da3a648a5d23650f250a0c7f0866b36f0cfc8d7b81cd6b30a376ae0627",
     "reuse-auditor": "7b6e91be4a00082b086249170caced7511c7eb0508aa916aa893946838ded07e",
     "rf-qa-qualitative": "6ca0a52b515fa78a81cb5c03fa256a4b9e62751efe7bd5fac01defded3cd4089",

@@ -91,7 +91,6 @@ Internal release and process artifacts. Useful for understanding recent workstre
 - `CONTRIBUTING.md` — contribution guidance
 - `PLANNING.md` — planning and architecture context
 - `KNOWLEDGE.md` — accumulated repo insights
-- `PROJECT_INDEX.md` / `PROJECT_INDEX.json` — prior generated index artifacts
 
 ## Entry points
 

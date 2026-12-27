@@ -32,7 +32,7 @@ ci-lane:
 # Test pytest plugin loading
 test-plugin:
 	@echo "Testing pytest plugin auto-discovery..."
-	@uv run python -m pytest --trace-config 2>&1 | grep -A2 "registered third-party plugins:" | grep superclaude && echo "✅ Plugin loaded successfully" || echo "❌ Plugin not loaded"
+	@uv run python -m pytest --trace-config --collect-only tests/unit/test_confidence.py 2>&1 | sed -n '/^registered third-party plugins:/,/^active plugins:/p' | grep '^  superclaude-' && echo "✅ Plugin loaded successfully" || { echo "❌ Plugin not loaded"; exit 1; }
 
 # Run doctor command
 doctor:
@@ -51,10 +51,10 @@ verify:
 	@uv run superclaude --version | sed 's/^/   /'
 	@echo ""
 	@echo "3. Pytest plugin:"
-	@uv run python -m pytest --trace-config 2>&1 | grep "registered third-party plugins:" -A2 | grep superclaude | sed 's/^/   /' && echo "   ✅ Plugin loaded" || echo "   ❌ Plugin not loaded"
+	@uv run python -m pytest --trace-config --collect-only tests/unit/test_confidence.py 2>&1 | sed -n '/^registered third-party plugins:/,/^active plugins:/p' | grep '^  superclaude-' && echo "   ✅ Plugin loaded" || { echo "   ❌ Plugin not loaded"; exit 1; }
 	@echo ""
 	@echo "4. Health check:"
-	@uv run superclaude doctor | grep "SuperClaude is healthy" > /dev/null && echo "   ✅ All checks passed" || echo "   ❌ Some checks failed"
+	@uv run superclaude doctor | grep "SuperClaude is healthy" > /dev/null && echo "   ✅ All checks passed" || { echo "   ❌ Some checks failed"; exit 1; }
 	@echo ""
 	@echo "======================================"
 	@echo "✅ Phase 1 verification complete"
@@ -77,25 +77,6 @@ clean:
 	find . -type d -name .pytest_cache -exec rm -rf {} +
 	find . -type d -name .ruff_cache -exec rm -rf {} +
 
-
-# Translate README to multiple languages using Neural CLI
-translate:
-	@echo "🌐 Translating README using Neural CLI (Ollama + qwen2.5:3b)..."
-	@if [ ! -f ~/.local/bin/neural-cli ]; then \
-		echo "📦 Installing neural-cli..."; \
-		mkdir -p ~/.local/bin; \
-		ln -sf ~/github/neural/src-tauri/target/release/neural-cli ~/.local/bin/neural-cli; \
-		echo "✅ neural-cli installed to ~/.local/bin/"; \
-	fi
-	@echo ""
-	@echo "🇨🇳 Translating to Simplified Chinese..."
-	@~/.local/bin/neural-cli translate README.md --from English --to "Simplified Chinese" --output README-zh.md
-	@echo ""
-	@echo "🇯🇵 Translating to Japanese..."
-	@~/.local/bin/neural-cli translate README.md --from English --to Japanese --output README-ja.md
-	@echo ""
-	@echo "✅ Translation complete!"
-	@echo "📝 Files updated: README-zh.md, README-ja.md"
 
 # Sync src/superclaude/{skills,agents,commands,hooks,templates,output-styles} → .claude/ for local dev
 # (it only checks pragmatic-helper.md; regenerate it by hand with pragmatic_helper.py --write)
@@ -377,7 +358,7 @@ verify-sync:
 	if [ "$$drift" -eq 0 ]; then \
 		echo "✅ All components in sync."; \
 	else \
-		echo "❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/."; \
+		echo "❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/. A file deleted or renamed in src/ must be removed from .claude/ by hand."; \
 		exit 1; \
 	fi
 
@@ -385,7 +366,6 @@ verify-sync:
 verify-deps:
 	@echo "🔍 Verifying Python dependency allow-list (AC3 / R-015)..."
 	@uv run python scripts/verify_deps.py
-	@echo "EXIT=$$?"
 
 # Enforce architecture policy: commands, skills, naming conventions
 lint-architecture:
@@ -457,13 +437,14 @@ lint-architecture:
 	echo ""; \
 	echo "=== Check 8: Skill Frontmatter Completeness ==="; \
 	for skill_md in src/superclaude/skills/sc-*-protocol/SKILL.md; do \
+		missing=0; \
 		for field in "name:" "description:" "allowed-tools:"; do \
 			if ! grep -q "^$$field" "$$skill_md"; then \
 				echo "  ❌ ERROR [Check 8]: $$skill_md missing frontmatter field: $$field"; \
-				errors=$$((errors+1)); \
+				errors=$$((errors+1)); missing=1; \
 			fi; \
 		done; \
-		echo "  ✅ [Check 8]: $$(dirname $$skill_md | xargs basename) frontmatter complete"; \
+		[ "$$missing" -ne 0 ] || echo "  ✅ [Check 8]: $$(dirname $$skill_md | xargs basename) frontmatter complete"; \
 	done; \
 	\
 	echo ""; \
@@ -494,15 +475,16 @@ lint-architecture:
 	\
 	echo ""; \
 	echo "=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ==="; \
+	arch_out="$$(mktemp)"; \
 	if uv run python -m superclaude.tools.arch_lint \
 		--check-contracts src/superclaude/contracts/__init__.py \
-		--scan-paths src/superclaude/cli/ > /tmp/arch_lint_check11.out 2>&1; then \
+		--scan-paths src/superclaude/cli/ > "$$arch_out" 2>&1; then \
 		echo "  ✅ [Check 11]: no contract-constant duplications"; \
 	else \
-		cat /tmp/arch_lint_check11.out | sed 's/^/      /'; \
+		sed 's/^/      /' "$$arch_out"; \
 		errors=$$((errors+1)); \
 	fi; \
-	rm -f /tmp/arch_lint_check11.out; \
+	rm -f "$$arch_out"; \
 	\
 	echo ""; \
 	echo "=== Checks 5/7: NEEDS DESIGN (skipped) ==="; \
@@ -535,17 +517,15 @@ eval-skill:
 # Budget: ~2 min on RC branches; CI cadence: every PR touching reflect skill/command.
 # Output: .dev/eval-workspaces/sc-reflect/iterations/<timestamp>/
 reflect-eval:
-	@mkdir -p .dev/eval-workspaces/sc-reflect/iterations/$(shell date +%Y%m%d-%H%M%S)
-	@uv run python .dev/eval-workspaces/sc-reflect/grader.py \
-		.dev/eval-workspaces/sc-reflect/iterations/$(shell date +%Y%m%d-%H%M%S)
+	@out=.dev/eval-workspaces/sc-reflect/iterations/$$(date +%Y%m%d-%H%M%S); \
+	mkdir -p "$$out" && uv run python .dev/eval-workspaces/sc-reflect/grader.py "$$out"
 
 # Quick reflect eval — runs only the 3 pilot cases (pre-trivial-coverage-gap,
 # post-small-diff-clean, post-large-diff-mixed).
 # Budget: <30s; CI cadence: every PR touching reflect skill/command.
 reflect-eval-quick:
-	@mkdir -p .dev/eval-workspaces/sc-reflect/iterations/$(shell date +%Y%m%d-%H%M%S)-quick
-	@uv run python .dev/eval-workspaces/sc-reflect/grader.py \
-		.dev/eval-workspaces/sc-reflect/iterations/$(shell date +%Y%m%d-%H%M%S)-quick
+	@out=.dev/eval-workspaces/sc-reflect/iterations/$$(date +%Y%m%d-%H%M%S)-quick; \
+	mkdir -p "$$out" && uv run python .dev/eval-workspaces/sc-reflect/grader.py "$$out"
 	@echo "Note: pilot-subset filtering is iteration-2 follow-up; this target currently runs the full eval set in a -quick-suffixed iteration dir."
 
 # Regenerate refs/cost-profile.yaml from spec §15 cost-profile table.
@@ -580,8 +560,6 @@ help:
 	@echo "  make lint-architecture - Enforce architecture policy (9 of 11 checks)"
 	@echo "  make eval-skill SKILL=<name> - Create .dev/eval-workspaces/<name>/ and print absolute path"
 	@echo ""
-	@echo "📚 Documentation:"
-	@echo "  make translate       - Translate README to Chinese and Japanese"
 	@echo ""
 	@echo "🧹 Cleanup:"
 	@echo "  make help            - Show this help message"
