@@ -613,3 +613,47 @@ def test_a_blank_base_override_does_not_trust_the_task_file(repo) -> None:
     )
 
     assert "backdoor" in got.text
+
+
+def _stop_ignoring(ignore: Path) -> None:
+    ignore.write_text("", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("flag", "change"),
+    [
+        ("--assume-unchanged", _stop_ignoring),
+        ("--skip-worktree", _stop_ignoring),
+        ("--assume-unchanged", Path.unlink),
+    ],
+)
+def test_a_hidden_ignore_edit_sends_no_untracked_file(repo, flag, change) -> None:
+    repo.git("update-index", flag, ".gitignore")
+    repo.write("ignored.py", "x = 'local-only'\n")
+    change(repo.path / ".gitignore")
+
+    got = repo.collect()
+
+    assert "local-only" not in got.text
+    assert "ignored.py" in [p for p, _ in got.left_out]
+    assert got.incomplete
+
+
+def test_the_development_branch_bounds_the_base_before_the_default(repo) -> None:
+    repo.write(
+        ".github/branch-roles.conf",
+        "[roles]\nrelease = main\ndevelopment = dev\nstaging = stage\n",
+    )
+    default = repo.commit()
+    repo.write("committed.py", "x = 'already-on-development'\n")
+    development = repo.commit()
+    repo.write("edited.py", "x = 'task-work'\n")
+    repo.base = repo.commit()  # what the task file names
+    _trust(repo, default)
+    repo.git("update-ref", "refs/remotes/origin/dev", development)
+
+    got = repo.collect(from_task_file=True)
+
+    assert got.base == development
+    assert "task-work" in got.text
+    assert "already-on-development" not in got.text

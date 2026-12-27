@@ -230,12 +230,29 @@ def _collect(config: ReflectConfig) -> ReviewInput:
                 (_printable(path), "secret file removed or altered: nothing is sent")
             )
 
+    # ``diff`` says nothing about edits to a file flagged assume-unchanged (a
+    # lowercase tag) or skip-worktree (``S``), so compare those files themselves.
+    # An absent skip-worktree file is a sparse checkout, not an edit.
+    hidden: list[str] = []
+    for record in _names(git_bytes(root, "ls-files", "-v", "-z", "--", ":/")):
+        tag, path = record[0], record[2:]
+        if not (tag.islower() or tag == "S") or path == task_rel or is_secret(path):
+            continue
+        if tag in ("S", "s") and not os.path.lexists(root / path):
+            continue
+        if not _same_on_disk(root, path, in_index[path]):
+            hidden.append(path)
+            result.left_out.append(
+                (_printable(path), "edit hidden from git by an index flag")
+            )
+
     skipped: list[str] = []
     candidates: list[tuple[str, bool]] = []
     # The change under review must not decide which local files leave the machine:
     # when it edits an ignore file, no untracked file is sent.
     ignore_edited = any(
-        path.rpartition("/")[2].lower() == ".gitignore" for path in (*tracked, *new)
+        path.rpartition("/")[2].lower() == ".gitignore"
+        for path in (*tracked, *new, *hidden)
     )
     for path, is_new in [(p, False) for p in tracked] + [(p, True) for p in new]:
         if (
@@ -275,19 +292,6 @@ def _collect(config: ReflectConfig) -> ReviewInput:
         else:
             skipped.append(path)
             result.left_out.append((_printable(path), reason))
-    # ``diff`` says nothing about edits to a file flagged assume-unchanged (a
-    # lowercase tag) or skip-worktree (``S``), so compare those files themselves.
-    # An absent skip-worktree file is a sparse checkout, not an edit.
-    for record in _names(git_bytes(root, "ls-files", "-v", "-z", "--", ":/")):
-        tag, path = record[0], record[2:]
-        if not (tag.islower() or tag == "S") or path == task_rel or is_secret(path):
-            continue
-        if tag in ("S", "s") and not os.path.lexists(root / path):
-            continue
-        if not _same_on_disk(root, path, in_index[path]):
-            result.left_out.append(
-                (_printable(path), "edit hidden from git by an index flag")
-            )
     if result.withheld:
         return result
 
