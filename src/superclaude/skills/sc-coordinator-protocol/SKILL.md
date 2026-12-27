@@ -54,7 +54,7 @@ Waves 1 to 9 start only after Wave 0 succeeded. Where the loaded guide allows mo
 This step runs after Wave 0 succeeded and before any `task-create` or `worker-start`. It is repeated on every restart or resume of the session, not only after the first Wave 0. The full rules are the Run rule of `~/.claude/WORKER-CONTRACT.md`.
 
 1. Always run both `orca orchestration run-current` and then `orca orchestration run-list`.
-2. After a restart or resume, first check that this session is the standing coordinator: `superclaude coordinator-standing decide --repo <RepoName> --worktree-path <Coordinator worktree> --terminals-json <file> --worktrees-json <file>` must report it as `keep`, where the two files hold the JSON replies of Orca's terminal list and worktree list. A session listed under `extras`, or not matched to the standing record, reports to the person and does nothing else.
+2. After a restart or resume, first check that this session is the standing coordinator: `superclaude coordinator-standing decide --repo <RepoName> --worktree-path <Coordinator worktree> --terminals-json <file> --worktrees-json <file>` must report it as `keep`, where the two files are the saved replies of `orca terminal list --json` and `orca worktree list --json`. A session listed under `extras`, or not matched to the standing record, reports to the person and does nothing else.
 3. First start with a Run bound: reuse that Run.
 4. After every restart or resume, run `orca orchestration run-use` on the project's existing Run, also when `run-current` shows a Run bound.
 5. No Run bound: count only the Runs whose objective starts with `COORD-<RepoName>` and bind the one such Run with `run-use`. With several such Runs or none, stop and report to the person as the Run rule says.
@@ -88,6 +88,8 @@ Every Orca command named anywhere in this skill folder (this file, `refs/`, `tem
 | Command | Run by | Where | Condition |
 |---|---|---|---|
 | `orca skills get orchestration` | coordinator | Wave 0 and `scripts/load-guide.sh` | none |
+| `orca terminal list` | coordinator | Run rule step | read-only; its saved reply feeds the standing-session check |
+| `orca worktree list` | coordinator | Run rule step | read-only; its saved reply feeds the standing-session check |
 | `orca orchestration run-current` | coordinator | Run rule step | only after Wave 0 succeeded |
 | `orca orchestration run-list` | coordinator | Run rule step | only after Wave 0 succeeded |
 | `orca orchestration run-use` | coordinator | Run rule step | only to bind the project's one existing Run |

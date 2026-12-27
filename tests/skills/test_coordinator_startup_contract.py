@@ -151,7 +151,9 @@ def check_run_rule_step(skill_dir: Path) -> None:
         raise AssertionError("the Run rule step must sit between Wave 0 and the waves")
     order = [step.find(v) for v in ("run-current", "run-list", "run-use")]
     if -1 in order or order != sorted(order):
-        raise AssertionError("the step must name run-current, run-list, run-use in order")
+        raise AssertionError(
+            "the step must name run-current, run-list, run-use in order"
+        )
     for needle in (
         RESUME_SENTENCE,
         "Always run both",
@@ -159,6 +161,8 @@ def check_run_rule_step(skill_dir: Path) -> None:
         "never creates a Run on its own judgement",
         "stores no Run id",
         "coordinator-standing decide",
+        "orca terminal list --json",
+        "orca worktree list --json",
         "coordinator-standing owned",
         "~/.claude/WORKER-CONTRACT.md",
     ):
