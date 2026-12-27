@@ -1033,6 +1033,19 @@ def test_the_finished_side_of_a_pair_is_judged_when_the_other_side_breaks_twice(
     assert ["line" in json.loads(text) for text in held(made[1]).values()] == [True]
 
 
+def test_the_finished_side_is_judged_when_the_run_is_interrupted(bench, made):
+    seen, count = [], iter(range(9))
+
+    def stops(spec):
+        if next(count) == 1:
+            raise KeyboardInterrupt
+        return deliver(spec)
+    with pytest.raises(KeyboardInterrupt):
+        bench(Models(executor=stops), judge=judge_of(seen))
+    assert seen == [[(FIRST, 1)]] and [(x["state"], x["side"]) for x in lines_of(made[1])] == [("valid", FIRST)]
+    assert not list(made[2].glob("xsf-*"))
+
+
 def test_the_saved_final_files_keep_an_executable_bit_the_executor_set(made, monkeypatch):
     def marks(spec):
         put(spec["cwd"] / "src/tool.sh", "#!/bin/sh\n")

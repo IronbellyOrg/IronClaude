@@ -330,52 +330,57 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
         old = target.read_text() if target.exists() else ""  # the lines that exist are kept byte for byte
         atomic_write(target, old + ("" if old.endswith("\n") or not old else "\n") + json.dumps(line) + "\n")
 
+    judging: list = []
+
     def judged(keys=None) -> None:
         wanted = dict(sorted(waiting(keys).items(), key=lambda item: (*key(item[1])[::2], item[1]["side"])))
         if judge is None or not wanted or (keys and len(wanted) < len(keys)):
             return
         given = [{k: v for k, v in one.items() if k != "freeze"} for one in wanted.values()]
+        judging.append(1)  # stays set when the judging itself is stopped: the exit path does not start it again
         for (code, one), line in zip(wanted.items(), judge(given), strict=True):
             write_json_atomic(held_dir / f"{code}.json", {**one, "line": line})  # the mark first, then the line
             append(line)
+        judging.clear()
 
     with working(work) as place:
         present = [{k: v for k, v in x.items() if k != "superseded"} for x in (records(target) if target.exists() else [])]
         for one in held().values():  # a stop between the mark and the append is made good
             if one.get("freeze") == freeze and "line" in one and one["line"] not in present:
                 append(one["line"])
-        for repeat in (1, 2):
-            for case_id, side in run_order(freeze, repeat, planned, ["A", "B"]):
-                me, name = (case_id, side, repeat), f"{case_id} repeat {repeat} side {side}"
-                while True:
-                    lines = live()
-                    broke = collections.Counter(key(x) for x in lines if x.get("state") == "broken")
-                    why = ("it has a valid line" if any(key(x) == me and x.get("state") == "valid" for x in lines)
-                           else "it has a held record" if waiting({me})
-                           else "it broke twice" if broke[me] >= 2
-                           else "the other side of its pair broke twice" if max(broke[(case_id, s, repeat)] for s in "AB") >= 2
-                           else "")
-                    if why:
-                        print(f"skipped: {name}: {why}")
-                        break
-                    code = secrets.token_hex(8)
-                    write_json_atomic(codes, {**(json.loads(codes.read_text()) if codes.exists() else {}),
-                                              code: {"case": case_id, "side": side, "repeat": repeat}})
-                    case = {"id": case_id, "snapshots": snapshots[case_id],
-                            "inputs": cases.inputs(drawn["cases"][case_id], cases.ROOT)}
-                    record = sides.run_side(case, side, repeat, plan, folder, place, code)
-                    if record["state"] != "broken":
-                        write_json_atomic(held_dir / f"{code}.json", {**record, "freeze": freeze})
-                        print(f"ran: {name}")
-                        break
-                    append(record)
-                    print(f"broken: {name}: {record['reason']}")
-                    if broke[me]:
-                        judged()  # the run ends here: every finished side still held is judged
-                        print(f"paused: {name} broke twice; the pair is left out")
-                        return 3
-                judged({(case_id, s, repeat) for s in "AB"})
-        judged()
+        try:
+            for repeat in (1, 2):
+                for case_id, side in run_order(freeze, repeat, planned, ["A", "B"]):
+                    me, name = (case_id, side, repeat), f"{case_id} repeat {repeat} side {side}"
+                    while True:
+                        lines = live()
+                        broke = collections.Counter(key(x) for x in lines if x.get("state") == "broken")
+                        why = ("it has a valid line" if any(key(x) == me and x.get("state") == "valid" for x in lines)
+                               else "it has a held record" if waiting({me})
+                               else "it broke twice" if broke[me] >= 2
+                               else "the other side of its pair broke twice" if max(broke[(case_id, s, repeat)] for s in "AB") >= 2
+                               else "")
+                        if why:
+                            print(f"skipped: {name}: {why}")
+                            break
+                        code = secrets.token_hex(8)
+                        write_json_atomic(codes, {**(json.loads(codes.read_text()) if codes.exists() else {}),
+                                                  code: {"case": case_id, "side": side, "repeat": repeat}})
+                        case = {"id": case_id, "snapshots": snapshots[case_id],
+                                "inputs": cases.inputs(drawn["cases"][case_id], cases.ROOT)}
+                        record = sides.run_side(case, side, repeat, plan, folder, place, code)
+                        if record["state"] != "broken":
+                            write_json_atomic(held_dir / f"{code}.json", {**record, "freeze": freeze})
+                            print(f"ran: {name}")
+                            break
+                        append(record)
+                        print(f"broken: {name}: {record['reason']}")
+                        if broke[me]:
+                            print(f"paused: {name} broke twice; the pair is left out")
+                            return 3
+                    judged({(case_id, s, repeat) for s in "AB"})
+        finally:  # however the run ends (pause, error, interruption), every finished side still held is judged
+            judging or judged()
         other = sum(one.get("freeze") != freeze for one in held().values())
         print(f"valid lines {sum(x.get('state') == 'valid' for x in live())}, held records waiting {len(waiting())}, "
               f"held records of another freeze text {other}")
