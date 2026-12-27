@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.issue_pipeline import approval_record, discover, stage_steps
-from superclaude.cli.issue_watch import cycle, record
+from superclaude.cli.issue_watch import cycle, notice, record
 
 NOW = datetime(2026, 12, 4, 5, 0, 0, tzinfo=timezone.utc)
 NOW_TEXT = "2026-12-04T05:00:00Z"
@@ -844,8 +844,8 @@ def test_an_older_store_is_read_and_its_bytes_and_time_do_not_change(world, vers
     assert sorted(p.name for p in world.state.iterdir()) == names
 
 
-def test_the_closed_report_words_are_seven_and_every_row_uses_one(world):
-    assert len(discover.REPORT_WORDS) == 7 and len(set(discover.REPORT_WORDS)) == 7
+def test_the_closed_report_words_are_eight_and_every_row_uses_one(world):
+    assert len(discover.REPORT_WORDS) == 8 and len(set(discover.REPORT_WORDS)) == 8
     assert set(discover.REPORT_WORDS) == {
         "level-unknown",
         "level-conflict",
@@ -854,6 +854,7 @@ def test_the_closed_report_words_are_seven_and_every_row_uses_one(world):
         "adoption-row-invalid",
         "next-steps-unreadable",
         "worktree-too-large",
+        "approval-cancelled",
     }
     (world.approvals / "adoption-4-plan.json").write_text("junk")
     world.keep(n5=prompt(5, "none", "plan"))
@@ -867,6 +868,7 @@ def test_the_closed_report_words_are_seven_and_every_row_uses_one(world):
     assert {r["word"] for r in out["report"]} == set(discover.REPORT_WORDS) - {
         "next-steps-unreadable",
         "worktree-too-large",
+        "approval-cancelled",  # a row of ``build``, tested below
     }
 
 
@@ -1562,3 +1564,129 @@ def test_build_never_saves_the_store_it_expands__w13s2(world):
     listing(world, True)
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
     assert sorted(record.FileStore(world.state).load().completed) == [9]  # still a row
+
+
+# --- issue 775: the cancelled approvals the watcher noted ------------------------------
+
+NOTED = NOW - timedelta(days=1)
+NOTED_TEXT = "2026-12-03T05:00:00Z"
+
+
+def _cancelled(world: World, **kwargs) -> list[dict]:
+    out = discover.build(world.state, world.approvals, world.root, now=NOW, **kwargs)
+    assert out["counts"]["report"] == len(out["report"])
+    assert {r["word"] for r in out["report"]} <= set(discover.REPORT_WORDS)
+    return [r for r in out["report"] if r["word"] == "approval-cancelled"]
+
+
+def test_a_noted_cancelled_approval_is_a_report_row_without_last_seen(world):
+    store(world)  # no entry: a cancelled approval usually never launched
+    assert notice.remember_cancelled(world.state, 7, 42, NOTED)
+    assert notice.remember_cancelled(world.state, 7, 42, NOW)  # seen again later
+    assert _cancelled(world) == [
+        {
+            "issue": 7,
+            "word": "approval-cancelled",
+            "approval_event_id": 42,
+            "noted_at": NOTED_TEXT,
+        }
+    ]
+
+
+def test_cancelled_rows_join_the_report_list_in_its_order(world):
+    store(world, entry(4), entry(9))
+    notice.remember_cancelled(world.state, 9, 2000, NOTED)  # newer than entry 9
+    notice.remember_cancelled(world.state, 2, 43, NOTED)
+    out = discover.build(world.state, world.approvals, world.root, now=NOW)
+    assert words(out) == [
+        (2, "approval-cancelled"),
+        (4, "level-unknown"),
+        (9, "approval-cancelled"),
+        (9, "level-unknown"),
+    ]
+    assert out["counts"]["report"] == 4
+
+
+@pytest.mark.parametrize(
+    ("state", "held_id", "listed"),
+    [
+        ("claimed", 43, False),  # work was started on a newer approval
+        ("pending", 43, False),
+        ("launched", 43, False),
+        ("claimed", 42, True),
+        ("claimed", 41, True),  # re-approved, cancelled, not restarted: the older id
+        ("claimed", None, True),
+        ("unknown", 43, True),
+        ("failed", 43, True),
+        ("abandoned", 43, True),
+    ],
+)
+def test_only_work_started_on_a_newer_approval_hides_the_row(
+    world, state, held_id, listed
+):
+    store(world, entry(7, state=state, approval_event_id=held_id))
+    notice.remember_cancelled(world.state, 7, 42, NOTED)
+    assert [r["issue"] for r in _cancelled(world)] == ([7] if listed else [])
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{bad",
+        "[]",
+        json.dumps({"x7": {"approval_event_id": 42, "noted_at": NOTED_TEXT}}),
+        json.dumps(
+            {
+                "7": {
+                    "approval_event_id": 42,
+                    "noted_at": NOTED_TEXT,
+                    "last_seen": "2026-11-19T04:59:59Z",  # 15 days before NOW
+                }
+            }
+        ),
+    ],
+    ids=["malformed", "not_an_object", "non_numeric_key", "not_seen_for_15_days"],
+)
+def test_a_bad_or_stale_notes_file_gives_no_row_and_no_refusal(world, content):
+    store(world, entry(4))
+    before = discover.build(world.state, world.approvals, world.root, now=NOW)
+    (world.state / notice.CANCELLED_FILE).write_text(content)
+    assert discover.build(world.state, world.approvals, world.root, now=NOW) == before
+
+
+def test_a_notes_file_that_cannot_be_read_gives_no_row_and_no_refusal(
+    world, monkeypatch
+):
+    store(world, entry(4))
+    before = discover.build(world.state, world.approvals, world.root, now=NOW)
+
+    def broken(state_dir, now):
+        raise OSError("fake: unreadable")
+
+    monkeypatch.setattr(notice, "read_cancelled", broken)
+    assert discover.build(world.state, world.approvals, world.root, now=NOW) == before
+
+
+def test_a_missing_notes_file_gives_the_same_listing_as_no_cancelled_row(world):
+    store(world, entry(4), entry(9, launch_prompt=prompt(9, "none", "plan")))
+    missing = discover.build(world.state, world.approvals, world.root, now=NOW)
+    notice.remember_cancelled(world.state, 7, 42, NOTED)
+    listed = discover.build(world.state, world.approvals, world.root, now=NOW)
+    rest = [r for r in listed["report"] if r["word"] != "approval-cancelled"]
+    assert rest == missing["report"]
+    assert listed["counts"]["report"] == missing["counts"]["report"] + 1
+    for key in ("unadopted", "files", "schema"):
+        assert listed[key] == missing[key]
+    # the default clock is the current time: a row last seen in 2026-12 is past 14 days
+    # only after that, and the call needs no ``now``
+    assert discover.build(world.state, world.approvals, world.root)["schema"]
+
+
+def test_a_listing_with_cancelled_rows_changes_nothing_on_disk(world, monkeypatch):
+    store(world, entry(4))
+    notice.remember_cancelled(world.state, 7, 42, NOTED)
+    before = tree_snapshot(world.state, world.approvals, world.root)
+    with writers_forbidden(monkeypatch) as attempts:
+        rows = _cancelled(world)
+    assert [r["issue"] for r in rows] == [7] and attempts == []
+    assert tree_snapshot(world.state, world.approvals, world.root) == before

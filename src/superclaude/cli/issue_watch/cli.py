@@ -27,7 +27,7 @@ from uuid import uuid4
 
 import click
 
-from . import audit, cycle, defaults, dispatch, generate, record
+from . import audit, cycle, defaults, dispatch, generate, notice, record
 from .launch import MAX_ISSUE_NUMBER, OrcaLauncher, find_orca
 from .record import FileStore, LockError, LockHeld, StoreError
 from .runner import Runner, SubprocessRunner
@@ -134,7 +134,10 @@ def once_command(dry_run: bool, config_path: Path) -> None:
     """Run one poll cycle and exit with its code (design 4.3)."""
     config = _load_config(config_path)
     try:
-        result = cycle.run_cycle(build_deps(config), dry_run)
+        deps = build_deps(config)
+        # One 240 s limit for the cycle and the notice step after it (issue 775).
+        deadline = cycle.Deadline(deps.clock)
+        result = cycle.run_cycle(deps, dry_run, deadline)
     except Exception as exc:  # never SystemExit, KeyboardInterrupt or BaseException
         # [PROPOSAL] (Gate C fix C-3, executor decision): reason cycle_crashed,
         # exit 1. The lock is already released by its context manager. Only the
@@ -142,6 +145,25 @@ def once_command(dry_run: bool, config_path: Path) -> None:
         audit.stderr_fallback("cycle_crashed", _EXIT_CRASH)
         click.echo(f"issue-watch: cycle_crashed: {type(exc).__name__}", err=True)
         sys.exit(_EXIT_CRASH)
+    if not dry_run and result.cancelled_approvals:
+        # Tell the approver (issue 775). The cycle's exit code does not gate this,
+        # and a failure here changes neither the exit code nor any line on stdout.
+        try:
+            notice.send_due(
+                cancelled=result.cancelled_approvals,
+                own_login=result.own_login,
+                cycle_id=result.cycle_id,
+                host=deps.host,
+                repo=config.repo,
+                state_dir=config.state_dir,
+                store=deps.store,
+                log=deps.audit,
+                runner=deps.runner,
+                clock=deps.clock,
+                timeout_for=lambda: deadline.timeout_for(cycle.GH_TIMEOUT_S),
+            )
+        except Exception as exc:  # only the class name, never the message
+            click.echo(f"issue-watch: notice_failed: {type(exc).__name__}", err=True)
     click.echo(f"cycle: {result.reason}")
     click.echo(f"exit: {result.exit_code}")
     # One line each, only the number: the dispatcher reads these from a child's output (R26).

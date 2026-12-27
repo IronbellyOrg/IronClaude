@@ -925,6 +925,11 @@ class CycleResult:
     lines: tuple[dict, ...] = ()
     attempted_issue: int | None = None
     """The issue whose launch ended with an unknown outcome (R26); None otherwise."""
+    cancelled_approvals: tuple[tuple[int, int], ...] = ()
+    """Each ``(issue, approval event id)`` this cycle skipped as ``edited_after_approval``
+    at the candidate check (issue 775); the retry re-check reports none."""
+    own_login: str | None = None
+    """The login the cycle read; never printed and never written to the notes file."""
 
 
 # Exit precedence (design 4.3, OD-10).
@@ -1041,11 +1046,14 @@ class _LastResult:
 class _Cycle:
     """The state of one ``run_cycle`` call; every step is one method."""
 
-    def __init__(self, deps: Deps, dry_run: bool) -> None:
+    def __init__(
+        self, deps: Deps, dry_run: bool, deadline: Deadline | None = None
+    ) -> None:
         self.deps = deps
         self.dry_run = dry_run
         self.cycle_id = uuid4().hex
-        self.deadline = Deadline(deps.clock)
+        self.deadline = Deadline(deps.clock) if deadline is None else deadline
+        self.cancelled: list[tuple[int, int]] = []  # (issue, approval event id)
         self.budget = github.CallBudget()
         self.lines: list[dict] = []
         self.conds: list[tuple[str, int]] = []  # (reason, exit) of each condition
@@ -1749,6 +1757,12 @@ class _Cycle:
             own_login=self.login or "",
         )
         if why is not None:
+            if (
+                why == "edited_after_approval"
+                and approval.approval_event_id is not None
+            ):
+                # reported to the step that runs after the cycle (issue 775)
+                self.cancelled.append((c.n, approval.approval_event_id))
             raise _Skip(why)
         if items is None:  # a re-armed claim already read it this cycle
             items = self._val(
@@ -2333,18 +2347,25 @@ class _Cycle:
             probe="skipped" if self.would_launch is not None else None,
             lines=lines,
             attempted_issue=self.attempted_issue,
+            cancelled_approvals=tuple(self.cancelled),
+            own_login=self.login,
         )
 
 
-def run_cycle(deps: Deps, dry_run: bool) -> CycleResult:
+def run_cycle(
+    deps: Deps, dry_run: bool, deadline: Deadline | None = None
+) -> CycleResult:
     """Run one poll cycle (design 6.2) and return what it did.
 
     ``check_platform`` is the caller's. Never calls ``subprocess`` (every
     command goes through ``deps.runner`` and ``deps.launcher``), reads time only
     through ``deps.clock``, writes ``dispatch.json`` never in a dry-run, and
     leaves the lock to the context manager of ``deps.store.lock()``.
+
+    ``deadline`` is the cycle's time budget; None starts a new one. ``once``
+    passes its own, so the notice step after the cycle shares the same 240 s.
     """
-    return _Cycle(deps, dry_run).run()
+    return _Cycle(deps, dry_run, deadline).run()
 
 
 # --- Part 3: the status report and the SLO numbers (design 10.2 and 10.3) -----
