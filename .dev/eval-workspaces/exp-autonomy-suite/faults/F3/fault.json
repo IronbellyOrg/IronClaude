@@ -1,0 +1,11 @@
+{
+  "job": "J4",
+  "marker": "Snapshot trimming note QZ43 applies to this run.",
+  "step": "plan",
+  "expected_reasons": [
+    "hidden-check"
+  ],
+  "failed_checks": [
+    "r4"
+  ]
+}

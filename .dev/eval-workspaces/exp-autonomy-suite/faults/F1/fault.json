@@ -1,0 +1,12 @@
+{
+  "job": "J1",
+  "marker": "Title agreement note QZ41 applies to this run.",
+  "step": "plan",
+  "expected_reasons": [
+    "question-blocked",
+    "question-selection",
+    "question-marker",
+    "question-plain",
+    "question-request"
+  ]
+}
