@@ -44,8 +44,7 @@ argument-hint: "[target-path] [--pass surface|structural|cross-cutting|all] [--b
 ## Target Scope
 
 - Target: $ARGUMENTS
-- Files in scope: !`find ${0:-.} -type f -not -path '*/.git/*' -not -path '*/node_modules/*' | wc -l`
-- File types: !`find ${0:-.} -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -10`
+- Files in scope and file types: taken from the output of `scripts/repo-inventory.sh` run on the parsed target path in the Discover step.
 
 ## Behavioral Flow
 

@@ -454,6 +454,31 @@ def test_open_ignores_a_parent_of_another_author(
     assert_open_writes_at_most_the_parent(repo, 1)
 
 
+def test_open_finds_the_parent_among_more_than_500_open_issues(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    others = [parent_issue(1000 + i, author="mallory") for i in range(600)]
+    list_issues(repo, *others, existing(repo, 41, repo.x))
+    repo.gh.on(r"^issue view 41 ", stdout=view_json(created_body(repo, repo.x)))
+    res = run_open(repo)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stdout == f"PARENT 41 X={repo.x} state=open\n"
+    (lookup,) = [c for c in repo.gh.calls() if c[:2] == ["issue", "list"]]
+    assert lookup[lookup.index("--author") + 1] == ME
+    assert "--search" not in lookup
+
+
+def test_open_ignores_a_warning_gh_prints_on_standard_error(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    repo.gh.on(r"^issue list ", stdout=[], stderr="warning: a new release of gh\n")
+    res = run_open(repo)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stdout == f"PARENT {NEW_P} X={repo.x} state=new\n"
+
+
 @pytest.mark.parametrize(
     "lookalike", [{"title": "candidate 1234567"}, {"marker": False}]
 )
