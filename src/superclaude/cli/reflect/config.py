@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from superclaude.cli.branch_roles import ROLES_FILE, roles
@@ -80,17 +81,35 @@ def _git(cwd: Path, *args: str, timeout: int = 10) -> str:
     return result.stdout.rstrip()
 
 
-def git_bytes(cwd: Path, *args: str) -> bytes:
+def git_bytes(cwd: Path, *args: str, limit: int | None = None) -> bytes:
     """``git -C <cwd> <args>`` as raw stdout: file names and contents need not be UTF-8.
 
-    Raises like :func:`_git`.
+    Raises like :func:`_git`. With ``limit``, at most ``limit + 1`` bytes are
+    held: a longer result means the output was cut and git was stopped.
     """
-    return subprocess.run(
-        ["git", "-C", str(cwd), *args],
-        capture_output=True,
-        check=True,
-        timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
-    ).stdout
+    command = ["git", "-C", str(cwd), *args]
+    if limit is None:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            check=True,
+            timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+        ).stdout
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    ) as process:
+        timer = threading.Timer(_SNAPSHOT_GIT_TIMEOUT_SECONDS, process.kill)
+        timer.start()
+        try:
+            data = process.stdout.read(limit + 1)
+            if len(data) > limit:
+                process.kill()
+                return data
+            if process.wait() != 0:
+                raise subprocess.CalledProcessError(process.returncode, command)
+        finally:
+            timer.cancel()
+    return data
 
 
 def _development_branch(cwd: Path) -> str:

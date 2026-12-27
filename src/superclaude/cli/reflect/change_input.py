@@ -74,9 +74,8 @@ def is_secret(path: str) -> bool:
 
 
 def _names(data: bytes) -> list[str]:
-    """Split NUL-separated git output into file names."""
-    parts = (p.lstrip(b"\n") for p in data.split(b"\0"))
-    return [p.decode("utf-8", "surrogateescape") for p in parts if p]
+    """Split NUL-separated git output into file names, byte for byte."""
+    return [p.decode("utf-8", "surrogateescape") for p in data.split(b"\0") if p]
 
 
 def _entries(data: bytes) -> dict[str, tuple[str, str]]:
@@ -146,8 +145,11 @@ def _collect(config: ReflectConfig) -> ReviewInput:
         )
     )
     # ``--format=``: without it a commit's first file name is glued to its header.
-    history = set(
-        _names(
+    # ``log`` may put a newline before a commit's first name. A name that really
+    # starts with one is in the other listings.
+    history = {
+        name.lstrip("\n")
+        for name in _names(
             git_bytes(
                 root,
                 "log",
@@ -160,7 +162,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
                 f"{base}..HEAD",
             )  # fmt: skip
         )
-    )
+    }
 
     result = ReviewInput(root=root)
     task_rel = _relative(task, root)
@@ -225,13 +227,15 @@ def _collect(config: ReflectConfig) -> ReviewInput:
     excludes = [f":(exclude,literal){path}" for path in skipped]
     size = 0
     chunks: list[str] = []
+    most = MAX_CHARS * 4  # no text of MAX_CHARS characters is longer in UTF-8
     for path, is_new in allowed:
         if is_new:
             if (root / path).resolve() != root / path:
                 result.left_out.append((_printable(path), "symbolic link"))
                 continue
             try:
-                data = (root / path).read_bytes()
+                with (root / path).open("rb") as handle:
+                    data = handle.read(most + 1)
             except OSError:
                 result.left_out.append((_printable(path), "unreadable"))
                 continue
@@ -240,8 +244,11 @@ def _collect(config: ReflectConfig) -> ReviewInput:
                 root, "diff", "--no-relative", "--no-renames",
                 "--ignore-submodules=none", "--no-ext-diff", "--no-textconv",
                 "--no-color", "--submodule=short", base, "--",
-                f":(literal){path}", *excludes,
+                f":(literal){path}", *excludes, limit=most,
             )  # fmt: skip
+        if len(data) > most:
+            result.cut = True
+            break
         if b"\0" in data or (not is_new and b"\nBinary files " in data):
             result.left_out.append((_printable(path), "binary"))
             continue

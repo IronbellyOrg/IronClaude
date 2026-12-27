@@ -376,3 +376,40 @@ def test_an_ignored_submodule_is_still_listed(repo, tmp_path_factory) -> None:
     got = repo.collect()
 
     assert ("sub", "submodule") in got.left_out
+
+
+def test_a_name_starting_with_a_newline_is_still_sent(repo) -> None:
+    repo.write("\nfoo.py", "old")
+    repo.base = repo.commit()
+    repo.write("\nfoo.py", "newline-name-change")
+
+    assert "newline-name-change" in repo.collect().text
+
+
+@pytest.mark.parametrize("tracked", [False, True])
+def test_a_huge_file_is_cut_without_being_held_whole(
+    repo, monkeypatch, tracked
+) -> None:
+    monkeypatch.setattr(change_input, "MAX_CHARS", 100)
+    if tracked:
+        repo.write("big.py", "a")
+        repo.base = repo.commit()
+    repo.write("big.py", "x" * 100_000)
+    held: list[int] = []
+    real = change_input.git_bytes
+
+    def _spy(*args, **kwargs):
+        data = real(*args, **kwargs)
+        held.append(len(data))
+        return data
+
+    def _no_whole_read(self):
+        raise AssertionError("a file was read whole")
+
+    monkeypatch.setattr(change_input, "git_bytes", _spy)
+    monkeypatch.setattr(Path, "read_bytes", _no_whole_read)
+
+    got = repo.collect()
+
+    assert got.cut and got.incomplete
+    assert max(held) < 10_000

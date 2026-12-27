@@ -286,3 +286,12 @@ def test_a_preview_that_cannot_read_the_change_is_blocked(
         Verdict.BLOCKED,
         "review-input-unreadable",
     )
+
+
+def test_a_tilde_fenced_block_is_read() -> None:
+    assert parse_answer(_block().replace("```", "~~~")).verdict == "pass"
+
+
+def test_a_block_closed_with_the_other_fence_is_unreadable() -> None:
+    with pytest.raises(Unreadable):
+        parse_answer(_block().rstrip()[:-3] + "~~~")
