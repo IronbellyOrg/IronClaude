@@ -295,3 +295,16 @@ def test_a_tilde_fenced_block_is_read() -> None:
 def test_a_block_closed_with_the_other_fence_is_unreadable() -> None:
     with pytest.raises(Unreadable):
         parse_answer(_block().rstrip()[:-3] + "~~~")
+
+
+def test_one_unreadable_answer_beside_two_readable_starts_no_backup(
+    config, change, monkeypatch
+) -> None:
+    _with_fallback(config, monkeypatch)  # any backup call raises StopIteration
+
+    contract, result = _run(config, STUB_ANSWER, "prose only", STUB_ANSWER)
+
+    assert contract["t2_fallback"]["engaged"] is False
+    assert contract["reviewer_count"] == 2
+    assert result.verdict is Verdict.PASS
+    assert len(_recorded(contract)["unreadable_answers"]) == 1
