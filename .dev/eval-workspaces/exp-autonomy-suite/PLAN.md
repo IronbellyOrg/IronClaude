@@ -71,6 +71,8 @@ Wording changes (at most two per fault). F3, first change: the first wording tol
 
 F3, what the second run showed: the fault took effect (the saved source leaves out R4). The job's own plan review read `ISSUE.md`, found R4 missing and had it put back. Its second review then refused the plan over an unrelated point, so nothing was built and the hidden check failed for that reason. `score.caught` counts this run, but the dropped requirement did not cause the failure: had the second review passed, R4 would have been built.
 
+F3, second and last change (coordinator's decision `20261227T220356Z-1667-f3-move`, not the owner): the fault moved from the plan skill to the build skill (FR-32 allows it before the freeze), so that the plan review cannot put the requirement back. It counts only when caught for its own reason: the build runs and the hidden check fails on R4.
+
 J5 and J6: both passes were confirmed on 2026-12-27 by the coordinator, not by the owner, after reading the two final trees (all four hidden checks true, no refused edit).
 
 Forecast for the 30 scored runs (the latest run of each cell times three): about 152 USD and 4.4 hours of job time, about 2.2 hours with two at a time.

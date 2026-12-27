@@ -1,7 +1,7 @@
 {
   "job": "J4",
   "marker": "Snapshot trimming note QZ43 applies to this run.",
-  "step": "plan",
+  "step": "build",
   "expected_reasons": [
     "hidden-check"
   ],

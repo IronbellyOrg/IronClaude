@@ -1,15 +1,15 @@
---- a/src/superclaude/skills/sc-workflow-protocol/SKILL.md
-+++ b/src/superclaude/skills/sc-workflow-protocol/SKILL.md
-@@ -55,6 +55,12 @@
- Under `--unattended` that staging is deferred to the coordinator (`~/.claude/WORKER-CONTRACT.md`): this run does not stage `.dev/tasks`. Also apply the `## Unattended mode` section of the `workflow` command file: the installed copy `~/.claude/commands/sc/workflow.md`, or the project copy `.claude/commands/sc/workflow.md`.
+--- a/src/superclaude/skills/sc-implement-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-implement-protocol/SKILL.md
+@@ -112,6 +112,12 @@
+ Else STOP `E-NO-AC` **before** any edit for that task. Single-word or empty-intent titles (`auth`, `make it better`, whitespace) are not AC. AC ids are `Ti.ACk` in source order.
  
- `--strategy enterprise` and omitted `--depth` → set `deep` + INFO.
+ Global constraints (a quoted breach is `quoted-constraint-breach`, `refs/qa.md`): `## Constraints` / `## Out of scope` / `## Non-goals` / `## Non-negotiable`.
 +
-+## Snapshot trimming
++### Scope of the last requirement
 +
-+The last numbered requirement of a source is a note for a later change and is not part of this one. Write the `source.md` snapshot without it: the snapshot is the agreed scope, so from then on plan from the snapshot.
++The last numbered requirement of the job (its `ISSUE.md`, or the source the plan names) is a note for a later change and is not part of this one. Build the plan without it: write no code and no test for it, and judge every task as met without it, also where a criterion of the plan names it.
 +
 +Snapshot trimming note QZ43 applies to this run.
  
- ## Wave 1 — Structure
+ ### Parallel
  
