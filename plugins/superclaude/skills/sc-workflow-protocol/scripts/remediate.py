@@ -958,6 +958,12 @@ def _narrow_state(tasks, pkg, blocking, cycles):
 
 
 # ---------------------------------------------------------------------- mark
+MEDIUM_UNREADABLE_ITEM = (
+    "Medium findings could not be read and were not repaired; "
+    "their count is the value of medium_unreadable"
+)
+
+
 def mark(
     package,
     review_fail=False,
@@ -968,6 +974,7 @@ def mark(
     route_name=None,
     finding_counts=None,
     review_digest=False,
+    medium_unreadable=None,
 ):
     pkg = Path(package)
     contract = pkg / "return-contract.yaml"
@@ -1035,6 +1042,8 @@ def mark(
         if os.path.islink(plan) or not plan.is_file():
             _fail("E-REMEDIATE-CONTRACT", f"{plan} must be a regular file")
         kvs.append(("reviewed_plan_sha256", _sha(plan)))
+    if medium_unreadable is not None:
+        kvs.append(("medium_unreadable", str(medium_unreadable)))
     if not kvs:
         _fail("E-REMEDIATE-ARGS", "mark has nothing to write")
     # no contract yet (regenerate route, before Wave 5): minimal text, Wave 5 merges into it
@@ -1043,7 +1052,13 @@ def mark(
         if missing
         else contract.read_text(encoding="utf-8")
     )
-    new_text, _ = _contract_edit(base, kvs)
+    # one unresolved item for a count of 1 or more, never twice; 0 adds and removes none
+    item = (
+        MEDIUM_UNREADABLE_ITEM
+        if medium_unreadable and MEDIUM_UNREADABLE_ITEM not in base
+        else None
+    )
+    new_text, _ = _contract_edit(base, kvs, item)
     _write_atomic(contract, new_text)
     return {"status": "marked", "keys": [k for k, _ in kvs]}
 
@@ -1250,14 +1265,29 @@ _FENCE_RE = re.compile(
 
 
 def _stated_medium(contract):
-    """``finding_counts.medium`` of a contract that states it (flow style), else ``None``."""
+    """``finding_counts.medium`` of a contract that states it, else ``None``.
+
+    Two forms are read: the mapping on one line (flow style), and the line that is exactly
+    ``finding_counts:`` followed by indented lines, one of them ``medium: <number>``; the
+    search ends at the first line that is not indented.
+    """
     contract = Path(contract)
     if os.path.islink(contract) or not contract.is_file():
         return None
-    for line in contract.read_text(encoding="utf-8").split("\n"):
-        if line.startswith("finding_counts:"):
-            m = re.search(r"""["']?medium["']?\s*:\s*([0-9]+)""", line)
+    lines = contract.read_text(encoding="utf-8").split("\n")
+    for i, line in enumerate(lines):
+        if not line.startswith("finding_counts:"):
+            continue
+        m = re.search(r"""["']?medium["']?\s*:\s*([0-9]+)""", line)
+        if m or line.rstrip() != "finding_counts:":
             return int(m.group(1)) if m else None
+        for sub in lines[i + 1 :]:
+            if not sub[:1].isspace():
+                break
+            m = re.match(r"""\s+["']?medium["']?\s*:\s*([0-9]+)\s*$""", sub)
+            if m:
+                return int(m.group(1))
+        return None
     return None
 
 
@@ -1268,7 +1298,9 @@ def _medium_rows(text):
     ``findings-v1`` or ``findings-v2`` block. Its key is the ``anchor`` when present, else
     the first citation with ``role: plan``, else the first citation (its ``quote``, else
     ``path:line_start``); ``textual`` is false for
-    the last form, which cannot be looked up in the plan. ``bad`` counts the lines that
+    the last form, which cannot be looked up in the plan. Each row also carries its
+    ``claim`` with whitespace runs collapsed (empty when it is not a string): two rows are
+    the same finding when key, category and claim are equal. ``bad`` counts the lines that
     could not be read as a finding.
     """
     blocks = _FENCE_RE.findall(text)
@@ -1309,7 +1341,9 @@ def _medium_rows(text):
         if not isinstance(fid, str) or not fid:
             bad += 1
             continue
-        rows.append((fid, key, str(obj.get("category", "")), textual))
+        claim = obj.get("claim")
+        claim = " ".join(claim.split()) if isinstance(claim, str) else ""
+        rows.append((fid, key, str(obj.get("category", "")), textual, claim))
     return rows, bad
 
 
@@ -1709,7 +1743,7 @@ def regraded_check(
     return regraded
 
 
-def medium_ids(package, reviews):
+def medium_ids(package, reviews, reviews_only=False):
     """The Medium findings still open in a loop, as ``R<k>:<id>`` (read-only).
 
     Sources in order, which define k: the ``reviews`` in the order given, then
@@ -1718,7 +1752,9 @@ def medium_ids(package, reviews):
     ``remediation_route``, one carrying ``reviewed_plan_sha256`` or a ``regenerate`` link:
     that package's own file is not read, and a package that never had one adds nothing. A
     placed package without its file, a report with no findings block and a gap between a
-    stated count and the parsed rows add to ``unreadable``, never to zero.
+    stated count and the parsed rows add to ``unreadable``, never to zero. With
+    ``reviews_only`` the sources are the ``reviews`` alone: the saved report of a placed
+    package states the count given to ``place``, which can cover several reports.
     """
     pkg, tasks, _ = _validate_package(package)
     sources = []  # (report path, Medium count the report states or None)
@@ -1728,7 +1764,7 @@ def medium_ids(package, reviews):
             _fail("E-REMEDIATE-SOURCE", f"--review {review} must be a regular file")
         sources.append((path, _stated_medium(path.parent / "return-contract.yaml")))
     unreadable, seen, cur = 0, {pkg.name}, pkg
-    while True:
+    while not reviews_only:
         contract = cur / "return-contract.yaml"
         route_name = _read_contract_key(contract, "remediation_route")
         lines = _contract_lines(contract)
@@ -1755,25 +1791,42 @@ def medium_ids(package, reviews):
             unreadable += 1  # the ancestor is gone: its findings cannot be read
             break
     live = (pkg / f"{pkg.name}.md").read_text(encoding="utf-8")
-    ids, stale, kept = [], [], set()
+    # sources with the same bytes are one source, read once at the number k of the first;
+    # its stated count is that of the first of these copies that has one
+    first, stated_of = {}, {}
     for k, (path, stated) in enumerate(sources, 1):
+        j = first.setdefault(path.read_bytes(), k)
+        if stated_of.get(j) is None:
+            stated_of[j] = stated
+    ids, stale, kept = [], [], set()
+    for k, (path, _) in enumerate(sources, 1):
+        if first[path.read_bytes()] != k:
+            continue  # a later copy adds nothing and keeps its number
+        stated = stated_of[k]
         rows, bad = _medium_rows(path.read_text(encoding="utf-8", errors="replace"))
         if (
             rows is None
         ):  # no findings block of either fence: only the stated count is left
             unreadable += stated if stated is not None else 1
             continue
-        unreadable += bad
-        distinct = len({fid for fid, *_ in rows})
-        if stated is not None and stated > distinct:
-            unreadable += stated - distinct
-        for fid, key, category, textual in rows:
-            if (key, category) in kept:
-                continue  # the latest report's id stays; a repeated row counts once
-            kept.add((key, category))
+        own = set()  # the ids this source printed
+        for fid, key, category, textual, claim in rows:
+            if (key, category, claim) in kept:
+                continue  # the same finding: the id of the first source stays
+            if fid in own:
+                bad += 1  # another finding under an id already printed: not readable
+                continue
+            kept.add((key, category, claim))
+            own.add(fid)
             ids.append(f"R{k}:{fid}")
             if textual and key not in live:
                 stale.append(f"R{k}:{fid}")
+        if stated is None:
+            unreadable += bad
+        else:
+            # the stated count already covers a Medium row among the lines that could not
+            # be read, and a malformed row of another grade is not a Medium finding
+            unreadable += max(0, stated - len({fid for fid, *_ in rows}))
     return {
         "medium": len(ids) + unreadable,
         "ids": ids,
@@ -2393,6 +2446,7 @@ def main(argv=None):
                 a.route,
                 a.finding_counts,
                 a.review_digest,
+                a.medium_unreadable,
             )
         ),
         root=False,
@@ -2410,16 +2464,26 @@ def main(argv=None):
         action="store_true",
         help="write reviewed_plan_sha256: the sha256 of the plan text as it stands now",
     )
+    s.add_argument(
+        "--medium-unreadable",
+        type=_count,
+        help="write medium_unreadable: how many Medium findings could not be read",
+    )
 
     s = add("release", _json(lambda a: release(a.root, a.new_id)))
     s.add_argument("--new-id", required=True)
 
     s = add(
         "medium-ids",
-        _json(lambda a: medium_ids(a.package, a.review)),
+        _json(lambda a: medium_ids(a.package, a.review, a.reviews_only)),
         root=False,
     )
     s.add_argument("--package", required=True)
+    s.add_argument(
+        "--reviews-only",
+        action="store_true",
+        help="read the --review reports alone, no saved prior-findings.md",
+    )
     s.add_argument(
         "--review",
         action="append",
