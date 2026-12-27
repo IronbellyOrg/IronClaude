@@ -11,7 +11,8 @@ allowed-tools: Read, Glob, Grep, TodoWrite
 Self-validation skill that enables Claude to test its own tier classification and behavioral compliance against YAML specification files.
 
 ```
-/sc:validate-tests [test-file|test-directory] [flags]
+/sc:validate-tests <test-file|test-directory> [flags]
+# The target is required: with none, report that and stop.
 ```
 
 ---
@@ -39,7 +40,7 @@ The target is required; there is no default. With no target, say that a target i
 ## Usage
 
 ```bash
-/sc:validate-tests [target] [flags]
+/sc:validate-tests <target> [flags]
 ```
 
 ### Flags

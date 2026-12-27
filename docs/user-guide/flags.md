@@ -1,6 +1,6 @@
 # IronClaude Flags Guide 🏁
 
-**Flags do not activate automatically.** No keyword or pattern matching runs in code, and mode files under `src/superclaude/modes/` are not installed or loaded automatically. A mode flag such as `--brainstorm` is a hint Claude may honour. Where this page says a flag "auto-activates" or lists "Auto-Triggers", it describes when Claude is guided to apply it from your request, not code that switches it on.
+**Flags do not activate automatically.** No keyword or pattern matching runs in code, and no mode files ship. A mode flag such as `--brainstorm` is a hint Claude may honour. Where this page says a flag "auto-activates" or lists "Auto-Triggers", it describes when Claude is guided to apply it from your request, not code that switches it on.
 
 Most flags on this page are hints Claude may honour; the System Flags section lists real `superclaude` terminal options. A command's own options are defined in its file under `~/.claude/commands/sc/` (listed in the [Commands Reference](commands.md)); a flag that a command does not list may be ignored or rejected, so check there before passing one.
 

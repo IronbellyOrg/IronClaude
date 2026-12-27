@@ -112,7 +112,7 @@ test -f ~/.claude/skills/sc-validate-tests-protocol/SKILL.md; echo "exit=$?"
 
 Then use the session of the entry `cmd: validate-tests`: the skill is tested through its command.
 
-**Expected result:** `exit=0`, and in the session of `cmd: validate-tests` the transcript shows the skill `sc:validate-tests-protocol` loaded before the missing-prerequisite message.
+**Expected result:** `exit=0`, and in the session of `cmd: validate-tests` the transcript shows the skill `sc:validate-tests-protocol` loaded before the target-required message.
 
 **Result:** (the runner fills this in)
 

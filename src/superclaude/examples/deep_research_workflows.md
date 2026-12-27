@@ -470,8 +470,7 @@ async-related guidance"
 ```
 
 > Map/crawl are confined to the deep-research engine. Per-tier gating, caps, and parameter
-> defaults are defined in RESEARCH_CONFIG.md (Depth Profiles, Discovery Routing) and the tool
-> surface in MCP_Tavily.md — this example does not restate them.
+> defaults are defined in RESEARCH_CONFIG.md (Depth Profiles, Discovery Routing) — this example does not restate them.
 
 ## Advanced Workflow Patterns
 

@@ -140,7 +140,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-pipeline`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -1122,6 +1122,7 @@ NEVER_AS_WORKER = (
     "/sc:pm",
     "/sc:post-release",
     "/sc:release",
+    "/sc:release-pipeline",
     "/sc:release-prep",
     "/sc:release-testing",
     "/sc:swarm-wizard",
@@ -6813,7 +6814,8 @@ def test_not_done_duty_pins_both_stop_lines_and_the_fresh_branch_clause():
         "HANDBACK STOPPED issue=<N> pr=<PR> round=<n> why=worktree_unusable: "
         "the issue's worktree is missing or not clean; no worker started",
         "HANDBACK STOPPED issue=<N> pr=<PR> round=<n> why=replan_failed: "
-        "/sc:workflow --plan --remaining failed; no worker started",
+        "the worker's run for the remaining criteria "
+        "failed or was blocked; no worker started",
         "`issue-<N>-r<n>`",
         "--untracked-files=no",
     ]

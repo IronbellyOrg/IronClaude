@@ -137,7 +137,7 @@ Task-specific files depend on the task domain. Guidelines:
 
 ### When Creating a New Task
 
-**Step 1:** Use `/rf:taskbuilder` command or copy template (`01_mdtm_template_generic_task.md`)
+**Step 1:** Plan with `/sc:workflow` and run the plan with `/sc:implement`, or copy the template (`01_mdtm_template_generic_task.md`)
 
 **Step 2:** Keep framework context files 1-5 as-is (already specified in template)
 
