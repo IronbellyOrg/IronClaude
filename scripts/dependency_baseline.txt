@@ -66,11 +66,6 @@ typing-extensions
 pexpect
 ptyprocess
 
-# --- Templating dependency (declared in pyproject.toml) ---
-# jinja2 is a declared runtime dependency. markupsafe is its hard runtime
-# dependency (auto-installed with it).
-jinja2
-markupsafe
 
 # --- Python <3.11 backports auto-installed via pytest ---
 # pytest-9 pulls these transitively on Python 3.10/3.11 (exceptiongroup also on

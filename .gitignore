@@ -4,21 +4,14 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
+/build/
 develop-eggs/
 dist/
 downloads/
 eggs/
 .eggs/
-lib/
-!src/superclaude/skills/*/scripts/lib/
-# the iteration planning skill keeps its library modules in scripts/lib (the rule above would hide them)
-!src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/
-# and its generated-file templates sit in templates/build (the build/ rule at the top would hide them)
-!src/superclaude/skills/sc-iteration-plan-protocol/templates/build/
-# the iteration ClickUp skill's two item templates sit in templates/build too
-!src/superclaude/skills/sc-iteration-clickup-protocol/templates/build/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -82,6 +75,7 @@ Thumbs.db
 Desktop.ini
 
 # Logs
+# unanchored on purpose: nested log folders are real run output
 logs/
 *.log
 # Canonical evidence-pack fixtures asserted by tests/audit/*CanonicalFixtureParity*.

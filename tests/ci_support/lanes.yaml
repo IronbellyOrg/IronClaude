@@ -31,7 +31,7 @@ lanes:
     artifact: ci-record-shard-{index}
     group: big
     approved_assignment: []
-  # The two legs of the swarm-marker-matrix job (.github/workflows/test.yml line 80).
+  # The two legs of the swarm-marker-matrix job (.github/workflows/test.yml).
   - name: swarm-imm
     trigger: per-push
     runs_on_event: [push, pull_request, workflow_dispatch]
@@ -48,7 +48,7 @@ lanes:
       marker_expression: inv
     artifact: ci-record-swarm-inv
     approved_assignment: []
-  # The serial step of the lint job (.github/workflows/test.yml lines 137-142).
+  # The serial step of the lint job (.github/workflows/test.yml, step "Test verify-sync hook checks").
   - name: lint-serial
     trigger: per-push
     runs_on_event: [push, pull_request, workflow_dispatch]
