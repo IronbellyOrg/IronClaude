@@ -1,0 +1,101 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-161541
++slug: TASK-WF-issueSummary-20261227-161836
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -16,8 +16,8 @@
+ 
+ ## Constraints
+ 
+-- Delivery is in four parts, one per phase below, each with its own pull request. One `/sc:implement` run delivers exactly one part: it runs only that phase's tasks, stops at the end of the phase and leaves this package open for the next part. The first run delivers Part 1.
+-- Each task records one line per statement it handles in `./artifacts/outcomes-part<phase number>.md`: the C-number, then `fixed` (naming the changed file and test), `not a defect` (naming the line that shows it) or `known note` (what is left and why). The owner ordered on 2026-12-27 that no follow-up issues are filed, so `known note` replaces the issue's "moved to a named follow-up issue". These lines go into the pull request body of the part.
++- Delivery is in four parts, one per phase below, each with its own pull request. One `/sc:implement` run delivers exactly one part: it runs only that phase's tasks, stops at the end of the phase and leaves this package open for the next part. The first run delivers Part 1. The request that starts `/sc:implement` names that phase's task numbers as its scope (R2:M9). Each part's pull request is opened after its implement run ends, with `/sc:pr-submit --monitor 3` on `IronbellyOrg/IronClaude`, and its URL starts with `https://github.com/IronbellyOrg/IronClaude/pull/` (R2:M3).
++- Each task records one line per statement it handles in `./artifacts/outcomes-part<phase number>.md`: the C-number, then `fixed` (naming the changed file and test), `not a defect` (naming the line that shows it) or `known note` (what is left and why). The owner ordered on 2026-12-27 that no follow-up issues are filed, so `known note` replaces the issue's "moved to a named follow-up issue". These lines go into the pull request body of the part, where each `fixed` line also names its commit id (R2:M4).
+ - A security statement left open as a known note is marked `SECURITY OPEN` on its line.
+ - Most statements were not re-read by the audit report: read the real code first, and record `not a defect` with the line when the statement does not hold. Find lines by their text, not their number.
+ - Do not change the release procedure (the order and gates of release steps). Do not fix findings of other work areas.
+@@ -32,7 +32,7 @@
+ Change `src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh`.
+ 
+ - C-0712: check git in the target, not the current folder; list and filter paths relative to the target in both the git and the find branch; fail with a message and a non-zero exit when `git ls-files` fails. A `SCOPE_FILE` given as a relative path still resolves from the caller's folder. Printed paths keep the target prefix (none when the target is `.`), so the reader of the list can still open them.
+-- C-0713: classify on the target-relative path, with the test rule before the extension rules. Match test folders and test file names (`tests/`, `test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`), not any name containing `test` or `spec`.
++- C-0713: classify on the target-relative path, with the test rule before the extension rules. Match test folders and test file names (`tests/`, `test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`), not any name containing `test` or `spec`. Each folder rule also matches that folder at the top of the target, and a test shows a top-level `components/x.js` as frontend (R2:M7).
+ - C-0714: keep the batch counters outside a pipeline subshell, so batches are numbered once across all domains.
+ - C-0786: make the header describe the `EXCLUDE:` line form and drop empty or blank patterns before joining them.
+ - C-0787: delete the unused counting loop and classify the file list once.
+@@ -41,7 +41,7 @@
+ 
+ Acceptance criteria:
+ - A test in `tests/skills/test_repo_inventory_nongit.py` (or a new file beside it) builds a temporary repository of 120 files in more than one domain, runs the script with batch size 50 and asserts exactly 3 batches numbered 1 to 3, none with more than 50 files.
+-- Tests that fail on the old script also cover: a target outside the current repository, a `tests/test_x.py` file landing in the tests domain, and a blank `EXCLUDE:` line not emptying the list.
++- Tests that fail on the old script also cover: a target outside the current repository, a `tests/test_x.py` file landing in the tests domain, a blank `EXCLUDE:` line not emptying the list, a target under a dot-named folder still listing its files (in a git repository and outside one), and a failing `git ls-files` exiting non-zero (R2:M6).
+ - The existing tests of `tests/skills/test_repo_inventory_nongit.py` still pass.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh:11
+ - `./artifacts/outcomes-part1.md` has one line each for C-0712, C-0713, C-0714, C-0786 and C-0787.
+@@ -63,10 +63,10 @@
+ 
+ ## Task 3: Fix the scope lines and the summary template of the cleanup audit
+ 
+-In `src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md` (C-0939), remove the two inline commands that use `${0:-.}` (`Files in scope`, `File types`) and say that both come from the output of `scripts/repo-inventory.sh` on the parsed target in the discover step. In `templates/pass-summary.md` of the same skill (C-0940), add a `REVIEW` row to the aggregate table.
++In `src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md` (C-0939), remove the two inline commands that use `${0:-.}` (`Files in scope`, `File types`) and say that both come from the output of `scripts/repo-inventory.sh` on the parsed target in the discover step. Make the same change to the same two lines of `src/superclaude/commands/cleanup-audit.md` (R2:M5). In `templates/pass-summary.md` of the same skill (C-0940), add a `REVIEW` row to the aggregate table.
+ 
+ Acceptance criteria:
+-- `SKILL.md` holds no `${0` text, and names the script as the source of the file count and file types.
++- `SKILL.md` and `commands/cleanup-audit.md` (R2:M5) hold no `${0` text, and name the script as the source of the file count and file types.
+ - The aggregate table of `templates/pass-summary.md` has a `REVIEW` row.
+ - `tests/skills` tests that read the two files still pass.
+ - `./artifacts/outcomes-part1.md` has a line for C-0939 and for C-0940.
+@@ -78,12 +78,13 @@
+ Covers: REQ-1782001, REQ-1782003, REQ-1782005, REQ-1782006
+ 
+ Acceptance criteria:
+-- The changed files of the part are inside the skill folders, tests and documents this plan names, as `git diff --name-only` shows.
++- The part's staged files outside `.dev/`, listed by `git diff --cached --name-only` before the commit, are inside the skill folders, command files, tests and documents this plan names (R2:M2).
+ - `./artifacts/t4-reference-search.md` holds the output of `git grep -n -F '<file name>' -- . ':!.dev' ':!.claude-audit'` for each removed file, run before the change, and every live hit is updated.
+ - `tests/unit/test_cli_install.py` passes, and `make sync-dev && make verify-sync` and `make lint` pass.
++- `uv run pytest tests/skills tests/release_prep -q` passes (R2:M1).
+ - A test in `tests/unit/test_cli_install.py`, in the form of `test_retired_skill_template_not_packaged`, fails on the old tree and asserts that neither removed `__init__.py` exists under `PKG / "skills"` (B3).
+ - A stale copy of a removed file left under `.claude/skills/` by an earlier sync is deleted, not staged.
+-- `./artifacts/outcomes-part1.md` has a line for C-1225, C-1228, C-1327 and C-1341, and says the part's pull request is opened with `/sc:pr-submit --monitor 3` on `IronbellyOrg/IronClaude`, with a URL under `https://github.com/IronbellyOrg/IronClaude/pull/`.
++- `./artifacts/outcomes-part1.md` has a line for C-1225, C-1228, C-1327 and C-1341, and says how the part's pull request is opened (see Constraints, R2:M3).
+ 
+ ## Phase 2: Part 2, the low defects of release testing
+ 
+@@ -114,6 +115,7 @@
+ Acceptance criteria:
+ - Tests in `tests/skills/test_release_testing_live_session.py` fail on the old code for an option-shaped workspace and version, and for the saved env file and `settings.local.json` not being readable by group or others.
+ - The existing tests of that file pass.
++- `uv run pytest tests/skills tests/release_prep -q` passes (R2:M1).
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:58
+ - `./artifacts/outcomes-part2.md` has a line for C-0839, C-0840 and C-0841.
+ 
+@@ -121,7 +123,7 @@
+ 
+ ## Task 8: Bound the release wait and ignore pull requests from forks
+ 
+-In `src/superclaude/skills/sc-release-protocol/scripts/release.sh`: end `cmd_wait` with `why=wait_timeout` after `RELEASE_WAIT_MAX_SECONDS` (default 86400), and with `why=wait_unreadable` after 30 unreadable answers in a row (empty or unknown word, or a failed review read) (C-0835). Request `isCrossRepository` in the three `gh pr list` calls of the state, open and back steps and count only entries where it is `false`; in `cmd_back` also require the head commit to equal the tip of the fetched release branch of origin (C-0836). Say in the headers of `release.sh`, and of `common.sh`, `run-test.sh`, `live-session.sh` and `preflight.sh` of release testing, that they work only in this repository and site, and say the same in the origin refusal text of `release.sh` (C-0864). Keep the header's list of settings and any release skill text about waiting true.
++In `src/superclaude/skills/sc-release-protocol/scripts/release.sh`: end `cmd_wait` with `why=wait_timeout` after `RELEASE_WAIT_MAX_SECONDS` (default 86400), and with `why=wait_unreadable` after 30 unreadable answers in a row (empty or unknown word, or a failed review read) (C-0835). Request `isCrossRepository` in the three `gh pr list` calls of the state, open and back steps and count only entries where it is `false`; in `cmd_back` also require the head commit to equal the tip of the fetched release branch of origin (C-0836). Say in the headers of `release.sh`, and of `common.sh`, `run-test.sh`, `live-session.sh` and `preflight.sh` of release testing, that they work only in this repository and site, and when `release.sh` refuses the origin, say the same on standard error and leave standard output as it is (C-0864, R2:M8). Keep the header's list of settings and any release skill text about waiting true.
+ 
+ Acceptance criteria:
+ - Tests in `tests/skills/test_release_protocol.py` fail on the old code for: a wait that never gets a readable answer, and a back step offered a cross-repository pull request from a branch with the release name.
+@@ -144,6 +146,7 @@
+ Acceptance criteria:
+ - Tests in `tests/skills/test_closeout_protocol.py` fail on the old code for: an origin URL with a user part and trailing slash in both scripts, a pull request titled `Fix`, and a profile name holding a closeout marker.
+ - A test in `tests/skills/test_post_release_resolve.py` fails on the old code: a second finish with another lineage leaves the manifest unchanged.
++- `uv run pytest tests/skills tests/release_prep -q` passes (R2:M1).
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:832
+ - `./artifacts/outcomes-part3.md` has a line for C-0854, C-0788, C-0789, C-0850 and C-0830; an ssh host alias stays refused and is stated on the C-0854 line.
+ 
+@@ -165,5 +168,5 @@
+ 
+ Acceptance criteria:
+ - Tests in `tests/vcs/` fail on the old code for a temporary folder inside the work tree on the verify path, a moved submodule with changes inside, and the longer limit of the snapshot call.
+-- `tests/vcs` and `tests/test_progress.py` pass.
++- `uv run pytest tests/skills tests/release_prep tests/vcs tests/test_progress.py -q` passes (R2:M1).
+ - `./artifacts/outcomes-part4.md` has a line for C-0791, C-0792, C-0794 and C-0855.
