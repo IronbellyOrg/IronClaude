@@ -801,9 +801,7 @@ def test_conflicted_path_left_out_of_the_manifest_is_markers(tmp_path):
 
 def test_clean_auto_merge_adding_a_marker_like_line_on_each_side_finishes(tmp_path):
     body = "".join(f"{i}\n" for i in range(12))
-    repos = make_repos(
-        tmp_path, {"README.md": "r\n", "f.txt": "x\n", "doc.md": body}
-    )
+    repos = make_repos(tmp_path, {"README.md": "r\n", "f.txt": "x\n", "doc.md": body})
     repos.advance_base({"f.txt": "THEIRS\n", "doc.md": body + "=======\n"})
     repos.pr_commit({"f.txt": "OURS\n", "doc.md": "=======\n" + body})
     setup = start_merge(repos)

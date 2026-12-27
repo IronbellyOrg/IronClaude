@@ -812,6 +812,9 @@ def test_section_6_val_chooses_the_mode_and_keeps_the_python_checks():
         assert token in section, token
 
 
+@pytest.mark.skipif(
+    sys.version_info < (3, 11), reason="no tomllib: the gate refuses all"
+)
 def test_step5_lock_trust_command_refuses_a_uv_toml_beside_pyproject(tmp_path):
     """Issue 1774: the gate function only sees pyproject.toml, so the command the
     ref prints must also refuse a uv.toml beside it. Runs that command."""
