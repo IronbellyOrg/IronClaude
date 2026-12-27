@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+from itertools import combinations
 from pathlib import Path
 
 import click
@@ -23,6 +24,7 @@ from superclaude.cli.reflect.contract import derive_verdict
 from superclaude.cli.reflect.models import Verdict
 
 _HEX64 = re.compile(r"[0-9a-fA-F]{64}")
+_CARD = re.compile(r"reviewer-([1-9][0-9]*)-card\.(?:yaml|md)")
 _PERSON_FLAGS = (
     "needs_human_decision",
     "user_decision_required",
@@ -56,7 +58,19 @@ def _is_count(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-def _degraded(data: dict) -> bool:
+def _two_reviewer_cards(folder: Path) -> bool:
+    """True when two reviewer numbers left cards of differing content in `folder`."""
+    cards: dict[str, set[bytes]] = {}
+    for path in (folder / "reviewer-cards").glob("*"):
+        match = _CARD.fullmatch(path.name)
+        real = path.resolve()
+        if match and real.is_file() and real.is_relative_to(folder):
+            if text := real.read_bytes().strip():
+                cards.setdefault(match[1], set()).add(text)
+    return any(cards[a].isdisjoint(cards[b]) for a, b in combinations(cards, 2))
+
+
+def _degraded(data: dict, folder: Path) -> bool:
     """True when the review found something for a person, or lost its own footing."""
     # A second tier counts only with its adversarial merge, and a one-tier
     # `partial` is what a review whose second tier failed looks like.
@@ -75,8 +89,18 @@ def _degraded(data: dict) -> bool:
     # one tier, runs on one vendor and has no verification stage, so none of
     # those counts against it. `partial` is judged above; it is set to `success`
     # here because the wrapper stops at it before it looks at anything else.
+    probe = {**data, "status": "success", "verification_ran": None}
+    # A merged review with two reviewers' cards counts although its model mix is
+    # `degraded`. The cards do not prove two models ran. Only that one field is
+    # taken out, so the wrapper still runs every check after it.
+    if (
+        tier == 2
+        and data.get("t2_model_class_diversity") == "degraded"
+        and _two_reviewer_cards(folder)
+    ):
+        del probe["t2_model_class_diversity"]
     result = derive_verdict(
-        {**data, "status": "success", "verification_ran": None},
+        probe,
         expected_tier=1,
         allow_single_vendor=True,
         child_rc=0,
@@ -159,7 +183,7 @@ def _word(plan: str, review: str, plan_sha256: str | None) -> str:
         dropped = data.get("citations_dropped")
         if status == "partial" and not (_is_count(dropped) and dropped == 0):
             return "review-needs-person"
-        if _degraded(data):
+        if _degraded(data, folder):
             return "review-needs-person"
         return "pass"
     except Exception:  # never a traceback, never a pass

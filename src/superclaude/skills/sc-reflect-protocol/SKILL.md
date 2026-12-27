@@ -898,6 +898,8 @@ promotion_pending: bool                        # true between pre-write (7.3.6) 
 
 Each flag has a one-line semantics description in `refs/report-template.md`. Contract version is `v1.9.0`.
 
+**`--mode pre` records.** Write `input_sha256.tasklist` as the full 64 characters, and write each of `needs_human_decision`, `user_decision_required`, `cannot_validate_without_user_input`, `input_drift_detected` and `blocked_by_low_confidence` as `true` or `false`; never leave one out. `superclaude coordinator plan-check` refuses a result that omits any of them.
+
 **Reachability field-presence & consistency (FR-RH1, R7).** The `reachability_*` block is **mandatory for every UC-2 return contract at `contract_version: "1.7.0"`** and optional/absent for UC-1. Invariants:
 
 ```yaml
