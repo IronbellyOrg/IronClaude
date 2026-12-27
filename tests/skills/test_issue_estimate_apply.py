@@ -1937,3 +1937,34 @@ def test_docstring_names_both_headline_fallbacks():
     doc = " ".join(el.__doc__.split())  # the docstring is wrapped: compare unwrapped
     assert "``adopted_arm`` is null" in doc
     assert "when this call sets the Complexity line to ``complex``" in doc
+
+
+QUOTED = [
+    f"The block starts with `{BEGIN}` and ends with `{END}`.",
+    f"```\n{BEGIN}\n```",
+    f"~~~\n{BEGIN}\nold\n{END}\n~~~",
+    f"~~~\n```\n~~~\n```\n{END}\n```",
+]
+
+
+@pytest.mark.parametrize("quoted", QUOTED)
+def test_quoted_markers_are_not_the_block(tmp_path, quoted):
+    env = _write_env(tmp_path)
+    env.summary.write_text(SUMMARY + f"\n{quoted}\n")
+    assert _apply(env)["status"] == "ok"
+    first = env.summary.read_text()
+    assert first.startswith(SUMMARY + f"\n{quoted}\n\n{BEGIN}\n")
+    assert _apply(env)["status"] == "ok"
+    assert env.summary.read_text() == first
+
+
+@pytest.mark.parametrize("quoted", QUOTED)
+def test_the_real_block_is_replaced_beside_quoted_markers(tmp_path, quoted):
+    env = _write_env(tmp_path)
+    tail = "\n```\ncode\n```\n"
+    env.summary.write_text(SUMMARY + f"\n{quoted}\n\n  {BEGIN}\nstale\n{END}\n{tail}")
+    assert _apply(env)["status"] == "ok"
+    text = env.summary.read_text()
+    assert "stale\n" not in text
+    assert text.startswith(SUMMARY + f"\n{quoted}\n\n{BEGIN}\n")
+    assert text.endswith(f"{END}\n{tail}")

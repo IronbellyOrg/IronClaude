@@ -1313,16 +1313,46 @@ def _block(
     return "\n".join([BEGIN_MARKER, *body, END_MARKER])
 
 
+def _marker_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """``(line index, marker)`` of the marker lines that are not quoted in code.
+
+    A backtick or ``~~~`` block runs to the next line that starts with the same
+    fence; a fence with no closing line hides nothing.
+    """
+    found: list[tuple[int, str]] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith((FENCE, "~~~")):
+            close = next(
+                (
+                    j
+                    for j in range(i + 1, len(lines))
+                    if lines[j].lstrip().startswith(line[:3])
+                ),
+                None,
+            )
+            if close is not None:
+                i = close + 1
+                continue
+        elif line in (BEGIN_MARKER, END_MARKER):
+            found.append((i, line))
+        i += 1
+    return found
+
+
 def _place_block(text: str, block: str) -> str | None:
     """Replace the marked block or add it at the end; None when markers are bad."""
-    begins, ends = text.count(BEGIN_MARKER), text.count(END_MARKER)
-    if begins == 0 and ends == 0:
+    lines = text.splitlines(keepends=True)
+    found = _marker_lines(lines)
+    if not found:
         base = text.rstrip("\n")
         return f"{base}\n\n{block}\n" if base else f"{block}\n"
-    start, end = text.find(BEGIN_MARKER), text.find(END_MARKER)
-    if begins != 1 or ends != 1 or start > end:
+    if [marker for _, marker in found] != [BEGIN_MARKER, END_MARKER]:
         return None
-    return text[:start] + block + text[end + len(END_MARKER) :]
+    (begin, _), (end, _) = found
+    newline = lines[end][len(lines[end].rstrip("\r\n")) :]
+    return "".join([*lines[:begin], block, newline, *lines[end + 1 :]])
 
 
 def _set_line(text: str, pattern: re.Pattern, line: str) -> tuple[str, bool]:

@@ -1561,3 +1561,63 @@ def test_extraction_refuses_an_unknown_commit_and_leaves_nothing(tmp_path):
     with pytest.raises(ev.EvalRefusal, match="extract-failed"):
         ev.extract_checkout("0" * 40, tmp_path / "dest", repo)
     assert not (tmp_path / "dest").exists()
+
+
+@pytest.mark.parametrize("commit", ["--output=x", "HEAD", "0" * 6, "A" * 40])
+def test_extraction_refuses_a_value_that_is_not_a_commit_id(
+    tmp_path, monkeypatch, commit
+):
+    started = []
+    monkeypatch.setattr(ev.subprocess, "Popen", lambda *a, **k: started.append(a))
+    with pytest.raises(ev.EvalRefusal, match="bad-base-commit"):
+        ev.extract_checkout(commit, tmp_path / "dest", tmp_path)
+    assert started == [] and not (tmp_path / "dest").exists()
+
+
+def test_a_missing_tar_leaves_no_archive_process(tmp_path, monkeypatch):
+    repo, _ = make_repo(tmp_path)
+    started = []
+    real_popen = ev.subprocess.Popen
+
+    def popen(*args, **kwargs):
+        started.append(real_popen(*args, **kwargs))
+        return started[-1]
+
+    def no_tar(*args, **kwargs):
+        raise FileNotFoundError("tar")
+
+    monkeypatch.setattr(ev.subprocess, "Popen", popen)
+    monkeypatch.setattr(ev.subprocess, "run", no_tar)
+    with pytest.raises(ev.EvalRefusal, match="extract-failed"):
+        ev.extract_checkout("0" * 40, tmp_path / "dest", repo)
+    assert started[0].returncode is not None
+    assert not (tmp_path / "dest").exists()
+
+
+@pytest.mark.parametrize(
+    "name,change,reason",
+    [
+        (
+            "cases.json",
+            lambda d: d["cases"][0].update(number="1/../x"),
+            "bad-case-number",
+        ),
+        ("models.json", lambda d: d["gold"].update(picker_id="a/b"), "bad-picker-id"),
+        (
+            "models.json",
+            lambda d: d["candidates"][0].update(picker_id="a b"),
+            "bad-picker-id",
+        ),
+    ],
+)
+def test_a_case_number_or_picker_id_that_is_not_a_name_is_refused(
+    tmp_path, name, change, reason
+):
+    work, _ = make_work(tmp_path)
+    data = json.loads((work / name).read_text())
+    change(data)
+    ev.write_json(work / name, data)
+    before = sorted(work.rglob("*"))
+    with pytest.raises(ev.EvalRefusal, match=reason):
+        ev.plan_pairs(work, "candidate", None, None)
+    assert sorted(work.rglob("*")) == before
