@@ -144,7 +144,7 @@ def run(name, live, parallel, runs, lock, *, commit=None, cap=None, launch=None,
                 found = [folder] if (folder / "started.json").is_file() else unjudged(runs, cell, live, lock.held)
                 if status == 2 or not found:  # a job that crashed may have left a folder and printed nothing
                     print(f"schedule: the job of {cell} ended with {status} and no run", file=sys.stderr)
-                    code = 2
+                    code = code or 2
                     continue
                 before = attempts(results, cell, live)[1]
                 for folder in found:

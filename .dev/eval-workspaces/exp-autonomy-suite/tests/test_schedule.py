@@ -402,3 +402,18 @@ def test_a_live_start_with_no_real_cap_is_refused(tmp_path, monkeypatch, capsys,
     monkeypatch.setattr(schedule, "run", lambda *args, **more: pytest.fail("no set may start"))
     assert run.main([*command, "--live", "--workflow-commit", "HEAD", *cap]) == 2
     assert "--cap-usd" in capsys.readouterr().err
+
+
+def test_a_later_job_with_no_run_does_not_hide_the_cap_exit(tmp_path):
+    made = Made(tmp_path)
+    codes = [4, 2]
+
+    def launch(argv, stdout, real=made.launch):
+        made.folders = False
+        process = real(argv, stdout)
+        code = codes.pop(0)
+        process.poll = lambda: code
+        return process
+
+    made.launch = launch
+    assert made.run("calibration") == 4 and len(made.launched) == 2
