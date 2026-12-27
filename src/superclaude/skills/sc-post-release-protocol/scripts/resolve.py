@@ -33,7 +33,9 @@ reads the word and acts on it; it never re-derives by hand what this script deci
                        mark the pair `complete`; a rerun's `.new` pair replaces the old pair; a pair
                        that dropped or changed the stored anchor on the tag route, or an anchored
                        pair whose anchor is not 40 hex, is refused (manifest-anchor-dropped,
-                       manifest-anchor-invalid)
+                       manifest-anchor-invalid); a finished manifest with no `.new` pair is left
+                       unchanged: DONE for the same lineage, else refused
+                       (manifest-complete-other-lineage)
 
 Writes: `tag`, `baseline`, `outdir` and `drift` write nothing (`drift` only reads, with `git rev-parse`,
 `show`, `log`, `diff` and `merge-base`). `lineage` writes only remote-tracking refs and, when
@@ -829,6 +831,20 @@ def cmd_finish(args):
     if not report_path.is_file():
         emit("finish", "REFUSED", reason="report-missing")
         return
+    done = {
+        "version": version,
+        "lineage": lineage,
+        "mode": "beside" if beside else "inplace",
+        "manifest": out / MANIFEST_NAME,
+        "report": out / REPORT_NAME,
+    }
+    # A finished manifest is never rewritten: a repeated finish only confirms it.
+    if not beside and _is_complete(data):
+        if data.get("lineage") != lineage:
+            emit("finish", "REFUSED", reason="manifest-complete-other-lineage")
+            return
+        emit("finish", "DONE", **done)
+        return
     data.update(status="complete", lineage=lineage)
     # The report first and the manifest last: the manifest is what makes this run a baseline.
     _write_text(
@@ -839,15 +855,7 @@ def cmd_finish(args):
     if beside:
         os.replace(report_path, out / REPORT_NAME)
         os.replace(manifest_path, out / MANIFEST_NAME)
-    emit(
-        "finish",
-        "DONE",
-        version=version,
-        lineage=lineage,
-        mode="beside" if beside else "inplace",
-        manifest=out / MANIFEST_NAME,
-        report=out / REPORT_NAME,
-    )
+    emit("finish", "DONE", **done)
 
 
 # --- drift -------------------------------------------------------------------------------------

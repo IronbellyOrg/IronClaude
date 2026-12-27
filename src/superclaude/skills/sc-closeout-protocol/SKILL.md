@@ -50,7 +50,7 @@ Every output file starts as a copy of its template (stub first) and is filled in
 - Nothing is ever pushed to, fetched from or opened against any repo other than `origin`. The only fetch is the one inside `scripts/branch-landed.sh`.
 - This skill's session writes one file itself, `done-verdict.md` in the private temporary directory that `settle.sh evidence` makes, and runs one command that saves the private working-time record of step (f) with its lock file; all are outside the checkout, so `git status` stays unchanged. Every write to GitHub or Orca is made by `scripts/settle.sh` (a note, a close, a task update) after a read.
 - Completed means merged. Deployed means verified in the place it runs. This version never writes the word "deployed": no output of this skill or its scripts contains it, and a later change needs a recorded check (`refs/settle.md`).
-- People are credited by name (their profile name, else their login). The agent and the model are never named, and the pull request title is never quoted.
+- People are credited by name (their profile name, else their login). The agent and the model are never named, and the pull request title is never quoted (a title under 12 characters and 3 words is an ordinary word and may appear).
 - The tools of this skill are `Read, Write, Edit, Bash`. The model's reading is bounded by a script: `settle.sh evidence` writes one file of fixed size (at most 30 comments, 10 pull requests, 100 file names each, 40 check results of the target pull request, 100 timeline events), and "read that file and `refs/done-check.md` and nothing else" is an instruction to this session, not a lock.
 - Plain English, no em or en dashes, no secret printed or written.
 

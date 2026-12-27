@@ -5237,7 +5237,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "gh pr",
-        'list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||',
+        'list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number,isCrossRepository --limit 20 2>/dev/null) ||',
     ): ("read-only", _RELEASE_READ_REASON),
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
@@ -5277,7 +5277,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "gh pr",
-        'review=$(gh pr view "$PR_ARG" --repo "$REPO" --json reviewDecision 2>/dev/null |',
+        'if view=$(gh pr view "$PR_ARG" --repo "$REPO" --json reviewDecision 2>/dev/null) &&',
     ): ("read-only", _RELEASE_READ_REASON),
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",

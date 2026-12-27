@@ -670,7 +670,7 @@ LISTED_USES = (
     ),
     (
         "skills/sc-release-protocol/scripts/release.sh",
-        '--head "$head" --json number --limit 20',
+        '--head "$head" --json number,isCrossRepository --limit 20',
         "pull requests listed",
     ),
     (

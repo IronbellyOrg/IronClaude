@@ -17,6 +17,7 @@
 # Reuse: record.sh uses clip, make_work, catalogue_rows, find_candidates, read_subs,
 #   found_number and expand_rows (with the helpers and the state expand_rows needs) from here,
 #   and file-tests.sh and record.sh both use tests_mode and select_rows (the fast selection).
+# Site    : works only in a checkout of the IronbellyOrg/IronClaude repository and on its Coder site.
 
 # ---------------------------------------------------------------------------
 # State

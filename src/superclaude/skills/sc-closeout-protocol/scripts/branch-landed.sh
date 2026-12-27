@@ -88,7 +88,10 @@ command -v jq >/dev/null 2>&1 || unknown no_jq "jq is required"
 
 # Parse origin into owner/repo (Jay's parse, kept).
 url=$(git remote get-url origin 2>/dev/null </dev/null || true)
+url=${url%/}
 url=${url%.git}
+# An https URL may carry a user part (a token); it is dropped, never printed.
+[[ ! "$url" =~ ^https://[^/@]+@github\.com/(.*)$ ]] || url="https://github.com/${BASH_REMATCH[1]}"
 url=${url#git@github.com:}
 url=${url#https://github.com/}
 url=${url#ssh://git@github.com/}

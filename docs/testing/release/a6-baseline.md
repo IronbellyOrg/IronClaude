@@ -22,13 +22,13 @@ src/superclaude/hooks/scripts/launch-level-guard.sh:762
 src/superclaude/hooks/scripts/launch-level-guard.sh:806
 src/superclaude/hooks/scripts/launch-level-pre-push.sh:516
 src/superclaude/rules/core/changelog_maintenance.md:140
-src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:121
-src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:693
+src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:124
+src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:700
 src/superclaude/skills/sc-issue-protocol/refs/prepare.md:51
 src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:72
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:290
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:294
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:300
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:291
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:295
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:301
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:130
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:211
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:297
@@ -36,7 +36,7 @@ src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:334
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:337
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:498
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:501
-src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh:41
+src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh:42
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:215
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:216
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:231
