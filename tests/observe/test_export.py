@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -23,6 +24,7 @@ from superclaude.cli.observe.export import (
     write_atomic,
 )
 from superclaude.cli.observe.render import screen_lines
+from superclaude.cli.observe.sweepfile import SweepRowFacts
 from superclaude.cli.observe.terminal import resolve_policy
 from superclaude.cli.observe.view import Session, build_view
 from tests.observe.conftest import FakeDiscover, FakeRunner, make_envelope, make_rows
@@ -369,7 +371,6 @@ import logging as _logging  # noqa: E402
 
 from superclaude.cli.observe.sweepfile import (  # noqa: E402
     SweepRead,
-    SweepRowFacts,
     read_sweep,
 )
 from superclaude.cli.observe.view import SWEEP_STATES  # noqa: E402
@@ -559,3 +560,36 @@ def test_with_the_sweep_off_none_of_the_three_fields_appears(fake_clock):
     view = _sweep_view(fake_clock, read, show=False)
     assert "sweep" not in record_text(view).lower()
     assert "sweep" not in snapshot_json(view).lower()
+
+
+def test_step_names_and_pull_request_titles_are_not_exported(fake_clock):
+    """Issue 1173: they are shown, never exported."""
+    from tests.observe.test_progress_view import (
+        progress_doc,
+        sweep_read,
+        view_of,
+    )
+
+    body = progress_doc(fake_clock)
+    body["worktrees"][0]["packages"][0]["taskSteps"] = [
+        {"id": "1", "name": "SECRET-STEP", "state": "open"}
+    ]
+    read = sweep_read(fake_clock, body)
+    dispatch = view_of(fake_clock, read).all_rows[0].dispatch_id
+    read = dataclasses.replace(
+        read, rows={dispatch: SweepRowFacts(pr_number=7, pr_title="SECRET-TITLE")}
+    )
+    view = view_of(fake_clock, read)
+    snapshot = snapshot_json(view)
+    assert "SECRET-TITLE" not in snapshot and "SECRET-TITLE" not in record_text(view)
+    assert "packageKey" in snapshot
+    assert "SECRET-STEP" not in snapshot and "SECRET-STEP" not in record_text(view)
+    assert "taskSteps" in json.dumps(view.progress.document)  # not changed in place
+
+
+def test_question_text_is_in_neither_export(fake_clock):
+    """Issue 1173: the record and the snapshot both leave the question text out."""
+    rows = make_question_rows(1, payload=question_payload("w-001", ASK))
+    view = linked_question_view(rows, fake_clock)
+    assert "DQ-4711" not in snapshot_json(view)
+    assert "DQ-4711" not in record_text(view)

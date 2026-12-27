@@ -2125,6 +2125,41 @@ def test_issue_number_comes_from_the_branch_and_a_url_only_for_the_fork(
     assert detail["links"]["pull_request"] is None
 
 
+@pytest.mark.parametrize(
+    "branches, origin, linked",
+    [
+        (("a/issue-9",), FORK, True),
+        ((), FORK, False),  # none, which is also what an unread source gives
+        (("a/issue-9", "a/issue-9"), FORK, False),
+        (("a/issue-9",), "superclaude-org/superclaude_framework", False),
+    ],
+)
+def test_pull_request_link_needs_exactly_one_pull_request_of_the_branch(
+    ctx, branches, origin, linked
+):
+    from superclaude.cli.sweep.models import PullRequest
+
+    pulls = tuple(
+        PullRequest(n, "t" * 200, b, True) for n, b in enumerate(branches, start=7)
+    )
+    result = dataclasses.replace(
+        detail_result(ctx, "a/issue-9", origin), pull_requests=pulls
+    )
+    payload = report.to_json(result, ctx, "/r.md")
+    link = payload["rows"][0]["detail"]["links"]["pull_request"]
+    assert link == (
+        {
+            "number": 7,
+            "url": f"https://github.com/{FORK}/pull/7",
+            "draft": True,
+            "title": "t" * report.PR_TITLE_MAX,
+            "basis": "branch name",
+        }
+        if linked
+        else None
+    )
+
+
 def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
     payload = report.to_json(detail_result(ctx, "a/issue-9", FORK), ctx, "/r.md")
     assert payload["rows"][0]["detail"] == {
@@ -2730,3 +2765,33 @@ def test_a_live_but_silent_row_is_in_the_sessions_table_and_the_shift_brief(ctx)
         in brief
     )
     assert "Distinct affected sessions: 1 (set union, not a sum)" in brief
+
+
+def test_published_step_names_are_sanitized(ctx):
+    from superclaude.contracts import progress
+
+    package = progress.PackageFacts(
+        package_key="pk",
+        plan_revision="",
+        source_revision="",
+        input_revision="",
+        stage_index=2,
+        phase="running",
+        state="ok",
+        reason=None,
+        tasks=None,
+        task_steps=(("1", "a\x1b[31m|b" + "c" * 200, "open"),),
+    )
+    facts = dataclasses.replace(
+        progress.unknown_worktree("w", "w", "unread"), packages=(package,)
+    )
+    result = detail_result(ctx)
+    result = dataclasses.replace(
+        result,
+        worktrees=tuple(
+            dataclasses.replace(w, progress=facts) for w in result.worktrees
+        ),
+    )
+    (_, name, _) = report._progress_facts(result)[0].packages[0].task_steps[0]
+    assert "\x1b" not in name and "a|b" not in name
+    assert len(name) == progress.TASK_STEP_NAME_MAX

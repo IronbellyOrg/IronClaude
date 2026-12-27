@@ -32,7 +32,8 @@ their cut transcript is idle past the sweep window and no Orca join claimed it; 
 transcript sources). The ask relay reads it instead of the report text.
 
 JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
-``links`` (``issue`` read from the branch name, ``pull_request`` always null), ``dimensions``
+``links`` (``issue`` read from the branch name; ``pull_request``: issue 1173, ``{number, url, draft, title,
+basis}`` when exactly one open pull request has the session's branch in a linkable repository, else null), ``dimensions``
 (``lifecycle``, ``health``, ``result``, ``freshness``, ``progress``: issue 1599, ``advancing``,
 ``quiet`` or ``unknown`` for a worker row, null for a pull request or inbox row; ``retry``: issue 1264,
 ``none``, ``hung`` or ``helper_hung``, always ``none`` for a pull request or inbox row), ``summary``, ``recommendation`` (the
@@ -76,6 +77,7 @@ from .models import (
 
 CHECKED_ORCA_VERSION: str = "1.4.245"
 CELL_MAX: int = 200  # SP-23 (D4): a table cell is cut to this many characters
+PR_TITLE_MAX: int = 120  # issue 1173: the title on a session row's pull request link
 
 _IDLE = CLASSES[5]  # "idle": the Historical sessions rows
 _UNKNOWN = CLASSES[7]  # "could not determine"
@@ -1038,8 +1040,33 @@ def issue_link(branch: str | None, origin_repo: str | None) -> dict[str, object]
     return {"number": number, "url": url, "basis": "branch name"}
 
 
+def pull_request_link(
+    branch: str | None, origin_repo: str | None, pulls: tuple[PullRequest, ...]
+) -> dict[str, object] | None:
+    """The one open pull request of ``branch``, or None: no guess between several.
+
+    ``pulls`` is empty when the source was not read. The list is read for the linkable
+    repository only, so a row of another repository never matches.
+    """
+    if branch is None or origin_repo not in LINKABLE_REPOS:
+        return None
+    found = [pr for pr in pulls if sanitize(pr.branch) == branch]
+    if len(found) != 1:
+        return None
+    pr = found[0]
+    return {
+        "number": pr.number,
+        "url": f"https://github.com/{origin_repo}/pull/{pr.number}",
+        "draft": pr.draft,
+        "title": sanitize(pr.title)[:PR_TITLE_MAX],
+        "basis": "branch name",
+    }
+
+
 def _row_detail(
-    r: ClassifiedRow, by_path: dict[str, WorktreeState]
+    r: ClassifiedRow,
+    by_path: dict[str, WorktreeState],
+    pulls: tuple[PullRequest, ...] = (),
 ) -> dict[str, object]:
     path = None if r.row.orca is None else r.row.orca.worktree_path
     wt = None if path is None else by_path.get(_norm_path(path))
@@ -1049,7 +1076,10 @@ def _row_detail(
         "worktree_path": None if path is None else sanitize(path),
         "branch": branch,
         "origin_repo": origin,
-        "links": {"issue": issue_link(branch, origin), "pull_request": None},
+        "links": {
+            "issue": issue_link(branch, origin),
+            "pull_request": pull_request_link(branch, origin, pulls),
+        },
         "dimensions": {
             "lifecycle": r.row.lifecycle,
             "health": r.row.health,
@@ -1225,6 +1255,20 @@ def _progress_facts(
                 facts,
                 worktree_key=sanitize(facts.worktree_key),
                 label=sanitize(facts.label),
+                packages=tuple(
+                    dataclasses.replace(
+                        p,
+                        task_steps=tuple(
+                            (
+                                sanitize(i),
+                                sanitize(n)[: progress_contract.TASK_STEP_NAME_MAX],
+                                s,
+                            )
+                            for i, n, s in p.task_steps
+                        ),
+                    )
+                    for p in facts.packages
+                ),
             )
         )
     return rows
@@ -1339,7 +1383,7 @@ def to_json(
                     if r.safe.reason is None
                     else sanitize(r.safe.reason),
                 },
-                "detail": _row_detail(r, by_path),
+                "detail": _row_detail(r, by_path, result.pull_requests),
             }
             for r in result.rows
         ]

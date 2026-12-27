@@ -974,7 +974,7 @@ _ROW = {
             # union of shapes, so the leaf form (dict, NoneType) pins only its type here. The
             # object's own keys are pinned in tests/sweep/test_report.py.
             "issue": (dict, type(None)),
-            "pull_request": type(None),
+            "pull_request": (dict, type(None)),
         },
         "dimensions": {
             "lifecycle": str,

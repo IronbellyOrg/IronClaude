@@ -12,7 +12,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from superclaude.cli.observe.sanitize import sanitize
 from superclaude.cli.observe.view import ORDER_UNKNOWN_FLAG, UNKNOWN, RowView, View
@@ -189,6 +189,15 @@ def _questions_dict(panel: Any) -> dict:
     return out
 
 
+def _without_task_steps(value: Any) -> Any:
+    """A copy without any ``taskSteps`` key, at any depth: step names are not exported."""
+    if isinstance(value, Mapping):
+        return {k: _without_task_steps(v) for k, v in value.items() if k != "taskSteps"}
+    if isinstance(value, (list, tuple)):
+        return [_without_task_steps(v) for v in value]
+    return value
+
+
 def snapshot_dict(view: View) -> dict:
     meta = view.meta
     source: dict = {
@@ -220,9 +229,9 @@ def snapshot_dict(view: View) -> dict:
         if view.sweep_age_seconds is not None:
             snapshot["sweepAgeSeconds"] = view.sweep_age_seconds
     if view.progress is not None and view.progress.document is not None:
-        # Issue 1099: the producer's document unchanged (the sanitized, bounded copy, unknown
-        # fields included); its schema inside the snapshot is open.
-        snapshot["progress"] = view.progress.document
+        # Issue 1099: the sanitized, bounded copy of the producer's document, unknown fields
+        # included, except plan step names (issue 1173); its schema inside the snapshot is open.
+        snapshot["progress"] = _without_task_steps(view.progress.document)
     if view.questions is not None:
         snapshot["questions"] = _questions_dict(view.questions)
     if meta.collection_state is not None:

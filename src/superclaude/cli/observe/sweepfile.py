@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 import time
 from dataclasses import dataclass, field, replace
@@ -45,6 +46,7 @@ UNAVAILABLE = "UNAVAILABLE"
 # Same text as NOTE_DUPLICATE_DISPATCH in superclaude.cli.sweep.classify (a test pins it).
 _DUPLICATE_NOTE = "conflict: duplicate Dispatch rows disagree"
 _ORCA = "orca:"
+_PR_URL = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+/pull/[0-9]+\Z")
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,13 @@ class SweepRowFacts:
     branch: str | None = None
     issue_number: int | None = None
     issue_url: str | None = None
+    # Issue 1173: the row's open pull request, the waiting kind and the retry mark.
+    pr_number: int | None = None
+    pr_url: str | None = None
+    pr_draft: bool | None = None
+    pr_title: str | None = None
+    waiting_kind: str | None = None
+    retry: str | None = None
     duplicate_note: str | None = None
 
 
@@ -288,6 +297,8 @@ def _facts(row: dict[str, Any]) -> SweepRowFacts:
     dims = _dict(detail.get("dimensions"))
     issue = _dict(_dict(detail.get("links")).get("issue"))
     number = issue.get("number")
+    pull = _dict(_dict(detail.get("links")).get("pull_request"))
+    pr_number, pr_url, pr_draft = pull.get("number"), pull.get("url"), pull.get("draft")
     notes = row.get("notes")
     return SweepRowFacts(
         cls=_text(row.get("class")),
@@ -306,6 +317,16 @@ def _facts(row: dict[str, Any]) -> SweepRowFacts:
         if isinstance(number, int) and not isinstance(number, bool)
         else None,
         issue_url=_text(issue.get("url")),
+        pr_number=pr_number
+        if isinstance(pr_number, int) and not isinstance(pr_number, bool)
+        else None,
+        pr_url=sanitize(pr_url)
+        if isinstance(pr_url, str) and _PR_URL.match(pr_url)
+        else None,
+        pr_draft=pr_draft if isinstance(pr_draft, bool) else None,
+        pr_title=(_text(pull.get("title")) or "")[:120] or None,
+        waiting_kind=_text(row.get("waiting_kind")),
+        retry=_text(dims.get("retry")),
         duplicate_note=_DUPLICATE_NOTE
         if isinstance(notes, list) and _DUPLICATE_NOTE in notes
         else None,
