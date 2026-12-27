@@ -19,7 +19,12 @@ _CID = rf"(?i:(?:T[0-9A-Za-z.-]*?\.)?AC({_NUM}))(?!\d)"
 _LIST = re.compile(r"(?:[-*+]|\d+[.)]) ")
 _LEAD = re.compile(rf"({_RUN})(?:({_FID})(?!\d)|{_CID})({_RUN}):?{_RUN}")
 _FIDS = re.compile(rf"(?<![A-Za-z0-9]){_FID}")  # an underscore before an id is a bold mark
-_KEY = re.compile(r"(?<=\s)([*`]*)(\[?)(ac|at|anchor|chk|family|fix|covers|sev|trigger|first|origin)[*`]*=\**")
+_KEY_FORM = r"(?<=\s)([*`]*)(\[?)({})[*`]*=\**"
+_NAMES_KNOWN = "ac|at|anchor|chk|family|fix|covers|sev|trigger|first|origin"
+_KEY = re.compile(_KEY_FORM.format(_NAMES_KNOWN))
+_FIND_KEY = re.compile(_KEY_FORM.format(_NAMES_KNOWN + "|safety"))  # a find reply has one more key
+_SAFETY = re.compile(r"safety[*`]*=", re.I)
+_FENCE = re.compile(r"```[A-Za-z]*")  # a bare code fence; a line that carries more text is never dropped
 _TIGHT_CHK = re.compile(r"chk[*`]*=")
 # No two runs of marks stand side by side in the pattern, so a long run of marks is read once.
 # `metx` and `met_x` are longer words; `*` and backticks always end the word.
@@ -77,17 +82,17 @@ def _usable(key, seen):
     return key and key[3] not in seen and (not key[2] or key[3] == "covers")
 
 
-def _next_key(rest, start, seen):
-    return next((key for key in _KEY.finditer(rest, start) if _usable(key, seen)), None)
+def _next_key(rest, start, seen, keys=_KEY):
+    return next((key for key in keys.finditer(rest, start) if _usable(key, seen)), None)
 
 
-def _closing(rest, start, seen, coded):
+def _closing(rest, start, seen, coded, keys=_KEY):
     """Where the quoted value that starts at `start` ends: after its closing quote, or None when it has none."""
     at = rest.find('"', start + 1 + coded)
     while at != -1:
         for end in (at + 2, at + 1) if coded and rest.startswith("`", at + 1) else (at + 1,):
             after = _SPACE.match(rest, end).end()
-            if end == len(rest) or rest[end] == ":" or (after > end and _usable(_KEY.match(rest, after), seen)):
+            if end == len(rest) or rest[end] == ":" or (after > end and _usable(keys.match(rest, after), seen)):
                 return end
         at = rest.find('"', at + 1)
     return None
@@ -113,10 +118,10 @@ def _strip(raw, coded):
     return value
 
 
-def _values(rest):
+def _values(rest, keys=_KEY):
     """({known key: cleaned value}, closing text) of the text after a finding id; None when it holds no known key."""
     values, seen, text = {}, set(), ""
-    key = _next_key(rest, 0, seen)
+    key = _next_key(rest, 0, seen, keys)
     if not key:
         return None
     while key:
@@ -130,9 +135,9 @@ def _values(rest):
             if closer:
                 raw, end = rest[start : closer.end(1)], closer.end()
         if end is None and (quoted or rest.startswith('`"', start)):
-            end = _closing(rest, start, seen, not quoted)
+            end = _closing(rest, start, seen, not quoted, keys)
             raw = rest[start:end]
-        following = _next_key(rest, start if end is None else end, seen)
+        following = _next_key(rest, start if end is None else end, seen, keys)
         if end is not None:
             text = "" if following else _cut(rest[end:])[1]
         elif following:
@@ -237,3 +242,95 @@ def parse_review(text):
         errors.add(ERRORS[3])
     error = next((code for code in ERRORS if code in errors), None)
     return Review(error, [], []) if error else Review(None, marks, findings)
+
+
+def _safety_tag(raw, values):
+    """True or False when the finding's one `safety=` is the key directly after `chk=`, else None: never guessed."""
+    names = [key[3] for key in _FIND_KEY.finditer(raw.split("\n")[0])]
+    tagged = len(_SAFETY.findall(raw)) == 1 and values.get("safety") in ("y", "n") and "chk" in names
+    return values["safety"] == "y" if tagged and names[names.index("chk") + 1 :][:1] == ["safety"] else None
+
+
+def parse_find(text):
+    """Return Review(error, [], findings) for the reply of a find step; a reply that cannot be read whole is refused.
+
+    Each record carries `raw`, the finding's lines as the reply held them, and `safety_tag` only when it can be read.
+    """
+    refused = Review(ERRORS[0], [], [])
+    lines = [line for line in text.split("\n") if line.strip() and not _FENCE.fullmatch(line.strip())]
+    if [line.strip() for line in lines] == ["NO FINDINGS"]:
+        return Review(None, [], [])
+    found = {}  # finding id -> [the lines of its raw text, its values, its closing text]
+    last = None
+    for original in lines:
+        line, lead = _clean(original)
+        fid = lead[2] if lead else None
+        values = _values(line[lead.end() :], _FIND_KEY) if fid else None
+        if values:
+            if fid in found:
+                return refused
+            last = found[fid] = [[original], values[0], values[1]]
+            continue
+        # no finding line: the continuation of the finding before it, unless it looks like a finding of its own
+        criterion_then_id = lead and not fid and _FIDS.match(line[lead.end() :].lstrip(" *_`:"))
+        if last is None or fid or criterion_then_id or _answered(line) or line.strip("*_` ") == "NO FINDINGS":
+            return refused
+        last[0].append(original)
+        last[2] = f"{last[2]} {original.strip()}".strip()
+    findings = []
+    for fid, (raw_lines, values, closing) in found.items():
+        record = _record(fid, values, closing)
+        if record is None:
+            return refused
+        record["raw"] = "\n".join(raw_lines)
+        tag = _safety_tag(record["raw"], values)
+        if tag is not None:
+            record["safety_tag"] = tag
+        findings.append(formats.validate("ftd-finding/1", record))
+    return Review(None, [], findings) if findings else refused
+
+
+# the start of a ruling line: the id, then the ruling word; no two runs of marks stand side by side
+_RULING = re.compile(rf"{_RUN}({_FID}){_RUN}(?::{_RUN})?\s+{_RUN}(kept|disproved|unproven)(?![A-Za-z]){_RUN}(.*)")
+
+
+def _key(name):
+    return rf"\s+{_RUN}{name}{_RUN}="
+
+
+_OPEN, _CLOSE = rf'{_RUN}"', rf'"{_RUN}'
+# `__` is taken off only as a pair, so a name like __init__.py stays whole
+_PATH = r'[*`]*(?P<u>__)?(?P<path>[^\s"*`,;=]*?)(?(u)__)(?:[*`]|(?<=\d)__)*(?=\s|$)'
+# all three fields in order: the only `kept` line whose values may hold quote marks
+_FULL = re.compile(
+    _key("trigger") + _OPEN + "(?P<trigger>.*?)" + _CLOSE + _key("path") + _PATH + _key("wrong") + _OPEN + "(?P<wrong>.*)" + _CLOSE
+)
+# a field is missing: read only when no value holds a quote mark, so no value can swallow a key
+_PART = re.compile(
+    f'(?:{_key("trigger")}{_OPEN}(?P<trigger>[^"]*){_CLOSE})?'
+    f'(?:{_key("path")}{_PATH})?'
+    f'(?:{_key("wrong")}{_OPEN}(?P<wrong>[^"]*){_CLOSE})?'
+)
+_DISPROVED = re.compile(f'(?:{_key("quote")}{_OPEN}(?P<quote>.*){_CLOSE})?')
+_AFTER_RULING = {
+    "kept": lambda rest: _FULL.fullmatch(rest) or _PART.fullmatch(rest),
+    "disproved": _DISPROVED.fullmatch,
+    "unproven": re.compile("").fullmatch,
+}
+
+
+def parse_disprove(text, sent_ids):
+    """Return Review(error, [], rulings) for the reply of a disprove step: one ruling for each finding sent."""
+    rulings = []
+    for line in text.split("\n"):
+        if not line.strip() or _FENCE.fullmatch(line.strip()):
+            continue
+        ruling = _RULING.fullmatch(_clean(line)[0])
+        fields = ruling and _AFTER_RULING[ruling[2]](ruling[3].rstrip())
+        if not fields:
+            return Review(ERRORS[0], [], [])
+        found = {key: value for key, value in fields.groupdict().items() if key != "u"}
+        rulings.append({"id": ruling[1], "ruling": ruling[2], **found})
+    if sorted(ruling["id"] for ruling in rulings) != sorted(sent_ids):
+        return Review(ERRORS[0], [], [])
+    return Review(None, [], rulings)

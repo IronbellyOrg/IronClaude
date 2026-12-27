@@ -22,6 +22,16 @@ then tries to disprove them.
   of the review.
 - `LEFT-OUT-RULES.md` lists the live review rules that the rebuilt review leaves out or reduces,
   and the known limits of the reply reader and the grading function.
+- Arm B (the two-step review), issue 1671, part 03. All of it is pure functions; no model is called here.
+  - `prompts/find.txt` is the find step's prompt, and `ftd/find_prompt.py` fills it for one case.
+  - `ftd/reply.py` also reads a find reply and a disprove reply.
+  - `wordlist.txt` holds the words about security and data loss, and `ftd/protect.py` keeps a finding
+    that they, its safety tag or the safety scan mark away from the disprove step.
+  - `ftd/hunks.py` picks the blocks of the change that the findings cite.
+  - `prompts/disprove.txt` is the disprove step's prompt, and `ftd/disprove.py` fills it, checks its
+    rulings and gives arm B's outcome.
+  - Its tests are `tests/test_find_prompt.py`, `tests/test_reply_find.py`, `tests/test_protect.py`,
+    `tests/test_disprove_prompt.py`, `tests/test_disprove.py` and `tests/test_arm_b_purity.py`.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

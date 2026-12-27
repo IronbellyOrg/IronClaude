@@ -1,0 +1,4 @@
+499dd1fff6b8733dcdc97509fffaf5bdaacafc95
+A1 r1-1 F1.1 minor .dev/eval-workspaces/exp-find-then-disprove/tests/test_find_prompt.py:29 ac=T1.AC2 n,n,n,n Medium: the test only looks for the words `all four answers are "no"` and `do not decide`. A prompt saying such a finding is not listed would still pass. The delivered prompt is correct.
+A1 r1-1 F1.2 note .dev/eval-workspaces/exp-find-then-disprove/tests/test_find_prompt.py:13 ac=T1.AC1 n,n,n,n Note: the test reads both files as text, which turns Windows line endings into plain ones, so that byte difference would go unnoticed. Neither prompt file has such line endings today.
+A1 r1-1 F1.3 note .dev/eval-workspaces/exp-find-then-disprove/prompts/find.txt:22 ac=T1.AC2 n,n,n,n Note: the finding line starts `F1.<j>` where today's prompt has `F<k>.<j>`. The find step has no attempt number, and the existing reader accepts `F1.<j>` (`ftd/reply.py:17`).
