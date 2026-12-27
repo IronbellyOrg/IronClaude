@@ -74,3 +74,7 @@ The rule of section 4 of `plan.md`: a file may enter git with at most 1000 lines
 None of the four is in the git index (`git ls-files` lists none); the worker adds none of them.
 
 No reader case file was opened for its text and no label was written.
+
+## Replay run again after the PR 1977 review
+
+`replay.py` now counts folders that were not read completely. On the saved data: issue 380 folders, blocker 37, pr 598, 0 not read completely in each, 0 refused events.
