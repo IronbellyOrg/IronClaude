@@ -13,7 +13,9 @@ TEMPLATE_TEXT = TEMPLATE.read_text(encoding="utf-8")
 HEADINGS = [ln.rstrip() for ln in TEMPLATE_TEXT.splitlines() if ln.startswith("## ")]
 
 
-def _check(body: str | None, tmp_path: Path, template: Path = TEMPLATE) -> subprocess.CompletedProcess[str]:
+def _check(
+    body: str | None, tmp_path: Path, template: Path = TEMPLATE
+) -> subprocess.CompletedProcess[str]:
     args = ["bash", str(SCRIPT), "--template", str(template)]
     if body is not None:
         path = tmp_path / "body.md"
@@ -50,21 +52,39 @@ def test_no_template_passes_and_bad_arguments_exit_2(tmp_path):
     none = _check("anything\n", tmp_path, template=tmp_path / "absent.md")
     assert (none.returncode, none.stdout) == (0, "pr_body_template: no template\n")
     assert _check(None, tmp_path).returncode == 2
-    unreadable = ["bash", str(SCRIPT), "--template", str(TEMPLATE), "--body-file", str(tmp_path / "absent.md")]
+    unreadable = [
+        "bash",
+        str(SCRIPT),
+        "--template",
+        str(TEMPLATE),
+        "--body-file",
+        str(tmp_path / "absent.md"),
+    ]
     assert subprocess.run(unreadable, capture_output=True, check=False).returncode == 2
-    assert subprocess.run(["bash", str(SCRIPT), "--bogus"], capture_output=True, check=False).returncode == 2
+    assert (
+        subprocess.run(
+            ["bash", str(SCRIPT), "--bogus"], capture_output=True, check=False
+        ).returncode
+        == 2
+    )
 
 
 def _skill_and_bullet() -> tuple[str, str]:
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    bullets = [ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 PR body template")]
+    bullets = [
+        ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 PR body template")
+    ]
     assert len(bullets) == 1
     return skill, bullets[0]
 
 
 def test_wave0_pr_body_template_bullet_is_in_the_skill():
     skill, bullet = _skill_and_bullet()
-    assert skill.index("- **Wave 0 (all ordinals):**") < skill.index(bullet) < skill.index("- **Wave 0 head binding")
+    assert (
+        skill.index("- **Wave 0 (all ordinals):**")
+        < skill.index(bullet)
+        < skill.index("- **Wave 0 head binding")
+    )
     for text in (
         "(every ordinal, create path only, before `gh pr create`):**",
         "`.github/PULL_REQUEST_TEMPLATE.md` of the checkout",
@@ -78,12 +98,25 @@ def test_wave0_pr_body_template_bullet_is_in_the_skill():
     ):
         assert text in bullet, text
     assert "src/superclaude/" not in bullet
-    rows = [ln for ln in skill.splitlines() if ln.startswith("| ") and "reason `pr_body_template`" in ln]
+    rows = [
+        ln
+        for ln in skill.splitlines()
+        if ln.startswith("| ") and "reason `pr_body_template`" in ln
+    ]
     assert len(rows) == 1
 
 
 def test_command_row_states_the_description_rule():
-    text = (REPO_ROOT / "src/superclaude/commands/pr-submit.md").read_text(encoding="utf-8")
-    row = next(ln for ln in text.splitlines() if ln.startswith("| `--title` / `--body` |"))
-    for word in (".github/PULL_REQUEST_TEMPLATE.md", "`pr_body_template`", "`--pr <N>`", "untouched"):
+    text = (REPO_ROOT / "src/superclaude/commands/pr-submit.md").read_text(
+        encoding="utf-8"
+    )
+    row = next(
+        ln for ln in text.splitlines() if ln.startswith("| `--title` / `--body` |")
+    )
+    for word in (
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        "`pr_body_template`",
+        "`--pr <N>`",
+        "untouched",
+    ):
         assert word in row
