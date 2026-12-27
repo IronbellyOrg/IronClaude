@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261227-161643
+plan_path: ./TASK-WF-issueSummary-20261227-161643.md
+source_path: ./source.md
+source_origin: .dev/issues/1778/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1778/.dev/reflect/pre-iterationSkills-20261227160354/REPORT.md
+unresolved:
+  - "final review PASS with notes: tasks under an excluded same-name feature are not listed in the preview (Medium)"
+  - "final review: a failing same-name task under an adopted feature can still be offered for closing (Medium)"
+  - "final review: only direct subtasks of an excluded feature are excluded (Medium)"
+  - "final review: the C-0861 wording is none of the three outcomes of the first criterion; settle before the issue closes (Medium)"
+  - "SUPERSEDED by TASK-WF-issueSummary-20261227-163043: do not run /sc:implement on this package."
+supersedes: TASK-WF-issueSummary-20261227-161144
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 3ecf0d5d9aa2f1159e0d3f9b95d8618838428208bcef0dba12392814cf681e7a
+superseded_by: TASK-WF-issueSummary-20261227-163043

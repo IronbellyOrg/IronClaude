@@ -9,6 +9,10 @@ Every verb prints exactly one `ITERPLAN <verb> <status> key=value ...` line (a w
 after it) and logs one line to record.md. A checker verb marks its wave ended in state.json and clears every later wave.
 Exit codes: 0 done; 1 a check failed or a write did not read back; 2 usage, config or run-folder error; 3 a GitHub read failed
 after three tries; 4 refused by a guard; 5 needs a person. Standard library only.
+
+What the approval checks do not prove: they stop mistakes and stale previews, but they do not prove that a person
+approved, because the calling agent supplies every value they compare. The protection is the skill's instructions and
+the account that is allowed to write.
 """
 
 from __future__ import annotations

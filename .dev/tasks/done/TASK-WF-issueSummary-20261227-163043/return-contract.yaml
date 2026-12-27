@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261227-163043
+plan_path: ./TASK-WF-issueSummary-20261227-163043.md
+source_path: ./source.md
+source_origin: .dev/issues/1778/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1778/.dev/reflect/pre-iterationSkills-20261227160354/REPORT.md
+unresolved:
+  - "tasks under an excluded same-name feature are not listed in the preview (Medium)"
+  - "a failing same-name task under an adopted feature can still be offered for closing (Medium)"
+  - "only direct subtasks of an excluded feature are excluded (Medium)"
+  - "the C-0861 wording is none of the three outcomes of the first criterion; settle before the issue closes (Medium)"
+  - "unverified: ClickUp may rewrite bare links in a description, which would stop a recovery without creating a duplicate (Medium)"
+supersedes: TASK-WF-issueSummary-20261227-161643
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 0da7c6ce0f2bb27602dcfe6fb4056436c50f00b22ca6cf3ed57bf1dd91dc34dd
