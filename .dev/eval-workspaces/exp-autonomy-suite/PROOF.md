@@ -95,3 +95,17 @@ One run, started once by the worker on the coordinator's order of 23:07 UTC on 2
 | Served models of the whole run | `claude-sonnet-5-6` 34 lines, `claude-haiku-5-5` 9 lines. No other model, no GLM 5.4. |
 | Cost reported by the gateway | 3.43 USD (1.89 + 1.54), both started steps reported a cost. |
 | Refused tool calls | 0 in both steps. |
+
+## The grader seat: decision, probe limits and watch rule
+
+The grader is the second model of the plan review: it judges the reviewer's claims. `sandbox.py` gives the copied agent file `finding-grader.md` the model `haiku` (the line `model = "haiku" if path.name == "finding-grader.md" else "inherit"`), and its constant `HAIKU` maps that name to `claude-haiku-5-5`.
+
+Decision (coordinator, 2026-12-27, not an owner ruling): the seat stays `claude-haiku-5-5`. A probe sent the review script's 8 test claims with known answers (canaries) to four candidate models, 5 replies each, and the script accepted all 20 replies, so the probe shows no difference between the candidates. The full result is in `probe-grader/RESULT.md`. `claude-sonnet-5-6` cannot hold the seat in any case: it is the reviewer's model, and the owner's rule (chat, 2026-12-24) allows only "smaller Flash models or Ember Luna or haiku" to hold two seats of one test.
+
+The probe has three limits:
+
+1. Its batch holds all 8 canaries and no real claim. A real review batch holds 2 canaries among up to 6 real claims.
+2. It is one headless call that carries the grader agent file's body and the batch as one prompt. In a job the grader is a helper agent started inside a session, with the agent file as its system prompt.
+3. Five replies per candidate are few: 0 failures in 5 only rules out failure rates above about 45 percent.
+
+Watch rule: if the canary failure of the haiku grader repeats in a later job run (the review's script rejects a batch for a wrong canary answer again after its one re-send), stop the scoring of that run, tell the coordinator, and plan a closer probe (2 canaries among real claims, more replies) in a new folder before any proposal for the seat.

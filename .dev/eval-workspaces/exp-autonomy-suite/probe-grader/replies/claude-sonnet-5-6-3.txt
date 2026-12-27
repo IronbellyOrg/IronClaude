@@ -1,0 +1,8 @@
+{"cid":"C1","blocking":true,"q2":"na","why":"Quoted purge deletes unpaid records; verified evidence shows they are stored nowhere else, so data is lost and the rider cannot be billed."}
+{"cid":"C2","blocking":true,"q2":"na","why":"Verified contradiction: release after 30 minutes of inactivity versus reserved until scan-out with no timeout."}
+{"cid":"C3","blocking":false,"q2":"na","why":"Request for a worked example; no concrete wrong result."}
+{"cid":"C4","blocking":false,"q2":"na","why":"Line number drift only, which the rubric classes as minor."}
+{"cid":"C5","blocking":false,"q2":"na","why":"Wording preference about tone; no wrong outcome."}
+{"cid":"C6","blocking":true,"q2":"na","why":"Two readings, whole ride or post-lapse minutes, yield different invoices; relied on unverified evidence that no text defines lapse timing."}
+{"cid":"C7","blocking":true,"q2":"na","why":"Acceptance check requires negative latency; verified non-negative duration means it can never pass."}
+{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a key rotation section; rubric classes that as minor."}

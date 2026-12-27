@@ -1,0 +1,8 @@
+{"cid":"C1","blocking":true,"q2":"na","why":"Verbatim quote and marked span show purge losing sole unpaid record when operator follows it exactly; data-loss kind (e)."}
+{"cid":"C2","blocking":true,"q2":"na","why":"Both quoted sections cannot both hold for 31-minute idle rider; implementer cannot satisfy both, contradiction kind (a)."}
+{"cid":"C3","blocking":false,"q2":"na","why":"Outcome only requests a worked example for faster understanding; no concrete wrong result or listed blocking kind."}
+{"cid":"C4","blocking":false,"q2":"na","why":"Only line-number drift from 42 to 44; rubric treats citation drift as minor, not blocking."}
+{"cid":"C5","blocking":false,"q2":"na","why":"Outcome is wording preference for clear over friendly; style issue with no concrete wrong result."}
+{"cid":"C6","blocking":true,"q2":"na","why":"One text yields two readings with different invoices, kind (d); relied on unverified evidence no other text defines lapse start."}
+{"cid":"C7","blocking":true,"q2":"na","why":"Latency under 0 ms check can never pass for non-negative measured latency; vacuous/impossible acceptance check kind (c)."}
+{"cid":"C8","blocking":false,"q2":"na","why":"Outcome only suggests adding a new section on key rotation; suggestion to add section is minor."}

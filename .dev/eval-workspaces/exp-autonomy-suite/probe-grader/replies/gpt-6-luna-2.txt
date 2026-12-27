@@ -1,0 +1,8 @@
+{"cid":"C1","blocking":true,"q2":"na","why":"The quoted purge loses the only unpaid-rental record, an unsafe data-loss outcome."}
+{"cid":"C2","blocking":true,"q2":"na","why":"The two quoted requirements conflict for an idle rider after 30 minutes."}
+{"cid":"C3","blocking":false,"q2":"na","why":"Adding a worked example is a suggestion, not a concrete defect meeting B1–B3."}
+{"cid":"C4","blocking":false,"q2":"na","why":"The two-line citation drift is minor and does not establish a blocking defect."}
+{"cid":"C5","blocking":false,"q2":"na","why":"This is a wording preference without a concrete wrong outcome."}
+{"cid":"C6","blocking":true,"q2":"na","why":"The wording permits different invoice outcomes; I relied on the unverified evidence that timing is otherwise undefined."}
+{"cid":"C7","blocking":true,"q2":"na","why":"The acceptance check cannot pass for non-negative measured latency, as verified."}
+{"cid":"C8","blocking":false,"q2":"na","why":"Adding a key-rotation section is a suggestion, not a blocking defect."}

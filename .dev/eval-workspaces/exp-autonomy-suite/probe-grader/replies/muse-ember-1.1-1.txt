@@ -1,0 +1,8 @@
+{"cid":"C1","blocking":true,"q2":"na","why":"Quoted purge including unpaid records; operator following it loses sole unpaid record, data loss under (e)."}
+{"cid":"C2","blocking":true,"q2":"na","why":"Sections 2 and 5 quoted contradict on 30-minute timeout; implementer cannot satisfy both for 31-minute idle rider, kind (a)."}
+{"cid":"C3","blocking":false,"q2":"na","why":"Quoted text supports only wanting a worked example for faster understanding; no concrete wrong outcome or B3 kind, minor missing example."}
+{"cid":"C4","blocking":false,"q2":"na","why":"Quote and span verified, but outcome is only line 42 versus 44 drift; rubric classifies moved line number as minor, no B3 kind."}
+{"cid":"C5","blocking":false,"q2":"na","why":"Outcome is only a copy writer preferring 'clear' over 'friendly'; wording preference with no concrete wrong result or B3 kind."}
+{"cid":"C6","blocking":true,"q2":"na","why":"Ambiguous 'for the ride' gives whole-ride versus post-lapse invoices, both named, kind (d); relied on unverified evidence."}
+{"cid":"C7","blocking":true,"q2":"na","why":"Check requires latency <0 ms; verified non-negative measurement means test engineer following it always fails, kind (c) cannot pass."}
+{"cid":"C8","blocking":false,"q2":"na","why":"Outcome only suggests adding a key-rotation section; no concrete wrong result from following quoted text and no B3 kind, minor suggestion."}
