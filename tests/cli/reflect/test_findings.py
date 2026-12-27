@@ -308,3 +308,14 @@ def test_one_unreadable_answer_beside_two_readable_starts_no_backup(
     assert contract["reviewer_count"] == 2
     assert result.verdict is Verdict.PASS
     assert len(_recorded(contract)["unreadable_answers"]) == 1
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        _block().replace("```reflect", "``` reflect"),
+        "Notes.\n" + "".join(f"  {line}\n" for line in _block().splitlines()[2:]),
+    ],
+)
+def test_a_spaced_or_indented_block_is_read(answer) -> None:
+    assert parse_answer(answer).verdict == "pass"

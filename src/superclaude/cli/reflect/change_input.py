@@ -233,6 +233,17 @@ def _collect(config: ReflectConfig) -> ReviewInput:
         else:
             skipped.append(path)
             result.left_out.append((_printable(path), reason))
+    # ``diff`` says nothing about edits to a file flagged assume-unchanged (a
+    # lowercase tag) or skip-worktree (``S``), so compare those files themselves.
+    # An absent one is a sparse checkout, not an edit.
+    for record in _names(git_bytes(root, "ls-files", "-v", "-z", "--", ":/")):
+        tag, path = record[0], record[2:]
+        if not (tag.islower() or tag == "S") or path == task_rel or is_secret(path):
+            continue
+        if (root / path).is_file() and not _same_on_disk(root, path, in_index[path]):
+            result.left_out.append(
+                (_printable(path), "edit hidden from git by an index flag")
+            )
     if result.withheld:
         return result
 

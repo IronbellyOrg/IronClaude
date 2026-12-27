@@ -437,3 +437,15 @@ def test_an_edited_ignore_file_sends_no_untracked_file(repo, committed) -> None:
     assert "local-only" not in got.text
     assert "ignored.py" in [p for p, _ in got.left_out]
     assert got.incomplete
+
+
+@pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
+def test_an_edit_hidden_by_an_index_flag_is_incomplete(repo, flag) -> None:
+    repo.git("update-index", flag, "edited.py")
+    assert not repo.collect().incomplete
+
+    repo.write("edited.py", "x = 'hidden-edit'\n")
+    got = repo.collect()
+
+    assert got.incomplete
+    assert "edited.py" in [p for p, _ in got.left_out]

@@ -9,6 +9,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from textwrap import dedent
 from typing import Any
 
 import yaml
@@ -44,7 +45,8 @@ findings: []
 
 _OPENING = re.compile(rf"^[ \t]*(?:```|~~~)[ \t]*{BLOCK_LABEL}\b", re.MULTILINE)
 _LAST_BLOCK = re.compile(
-    rf"^(?P<fence>```|~~~){BLOCK_LABEL}[ \t]*\n(?P<body>.*?)\n(?P=fence)[ \t]*\Z",
+    rf"^[ \t]*(?P<fence>```|~~~)[ \t]*{BLOCK_LABEL}[ \t]*\n(?P<body>.*?)\n"
+    rf"[ \t]*(?P=fence)[ \t]*\Z",
     re.MULTILINE | re.DOTALL,
 )
 _LINE_SUFFIX = re.compile(r":\d+(?:-\d+)?$")
@@ -86,10 +88,13 @@ def parse_answer(text: str) -> Answer:
     if openings != 1:
         raise Unreadable(f"{openings} {BLOCK_LABEL} blocks instead of one")
     match = _LAST_BLOCK.search(text)
-    if match is None or re.search(rf"^{match['fence']}", match["body"], re.MULTILINE):
+    if match is None or re.search(
+        rf"^[ \t]*{match['fence']}", match["body"], re.MULTILINE
+    ):
         raise Unreadable("the block is not closed at the end of the answer")
     try:
-        data = yaml.load(match["body"], Loader=_UniqueKeyLoader)  # noqa: S506
+        # An indented block holds indented YAML.
+        data = yaml.load(dedent(match["body"]), Loader=_UniqueKeyLoader)  # noqa: S506
     except Unreadable:
         raise
     except Exception as exc:  # an impossible date raises a plain ValueError
