@@ -561,6 +561,22 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
     assert "(O1)" in row3 and "passed a review the coordinator ran itself" in row3, (
         "SKILL.md wave 3: order O1 missing"
     )
+    # issue 1170: the worker is sent on only when plan-check passed
+    assert "`superclaude coordinator plan-check` printed `pass`" in row3, (
+        "SKILL.md wave 3: plan-check pass missing"
+    )
+    ends = next(ln for ln in approval.splitlines() if ln.startswith("Ends when:"))
+    assert ends.count("plan-check` printed `pass`") == 2, (
+        "plan-approval: plan-check pass missing on a route"
+    )
+    assert "`review-needs-person`, `review-missing`" in ends, (
+        "plan-approval: the words that go to the person are missing"
+    )
+    for name, text in (("plan-approval", approval), ("chain", chain)):
+        commands = next(ln for ln in text.splitlines() if ln.startswith("Commands:"))
+        assert "`superclaude coordinator plan-check` (built" in commands, (
+            f"{name}: plan-check is not marked built"
+        )
     row6 = next((ln for ln in skill.splitlines() if ln.startswith("| 6 |")), "")
     assert "(O2, O3)" in row6 and "launch guard blocks it" in row6, (
         "SKILL.md wave 6: orders O2 and O3 missing"

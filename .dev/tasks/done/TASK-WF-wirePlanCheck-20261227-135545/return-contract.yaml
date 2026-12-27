@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-wirePlanCheck-20261227-135545
+plan_path: ./TASK-WF-wirePlanCheck-20261227-135545.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1170/.dev/reflect/pre-wirePlanCheck-20261227135545/REPORT.md
+unresolved:
+  - "Wave 4R Medium pass not run: both Medium findings are choices for the approver, and the worker brief forbids subagents."
+reviewed_plan_sha256: 13b0b1a899b4eca22f3cc8e3e8ce14dfdbe260fee177475de676451a3e072aed
