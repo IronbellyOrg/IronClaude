@@ -1,6 +1,7 @@
 """`run.py schedule` (issue 1667, part 06): exit 0 finished, 3 after three broken attempts in a row, 2 refused."""
 
 import json
+import signal
 import subprocess
 import sys
 import tempfile
@@ -14,17 +15,16 @@ SUITE = Path(__file__).resolve().parent
 RETRY_DELAYS = (60, 300)  # after the first and the second broken attempt in a row
 MOST_BROKEN = 6
 SCORED = ("scored-1", "scored-2")
+SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
 def cells(name):
     """The cells of a set, each (arm, job, fault, repeat)."""
-
     def normal(jobs, repeat):
         return [("C1", job, None, repeat) for job in jobs]
 
     def faulty(repeat):
         return [("B", score.fault(f)["job"], f, repeat) for f in score.FAULTS]
-
     return {
         "proof": normal(score.JOBS[:1], 1),
         "calibration": faulty(1) + normal(score.JOBS[1:], 1),
@@ -34,19 +34,18 @@ def cells(name):
 
 
 def _records(results):
-    if not results.is_file():
-        return []
-    return [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines() if line.strip()]
+    text = results.read_text(encoding="utf-8") if results.is_file() else ""
+    return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
 def attempts(results, cell, live):
     """(whether the cell is finished, its broken attempts) for this freeze and this kind of run."""
     arm, job, fault, repeat = cell
-    mine = [
-        r for r in _records(results)
+    mine = {
+        r.get("run_id"): r for r in _records(results)  # the judge appends on every call: one record a run
         if (r.get("arm"), r.get("job"), r.get("fault"), r.get("repeat")) == (arm, job, fault, repeat)
         and r.get("freeze") == freeze.manifest_hash() and r.get("live") is live and not r.get("seeded")
-    ]  # fmt: skip
+    }.values()  # fmt: skip
     broken = sum(r.get("outcome") == "BROKEN" for r in mine)
     return broken < len(mine) or broken >= MOST_BROKEN, broken
 
@@ -72,8 +71,8 @@ def unjudged(runs, cell, live, held):
 
 
 def _judge(run_dir, fault_json, results):
-    fault = ["--fault", str(fault_json)] if fault_json else []
-    argv = [sys.executable, str(SUITE / "judge.py"), str(run_dir), "--results", str(results), *fault]
+    argv = [sys.executable, str(SUITE / "judge.py"), str(run_dir), "--results", str(results)]
+    argv += ["--fault", str(fault_json)] if fault_json else []
     subprocess.run(argv, check=True, stdout=subprocess.DEVNULL)
 
 
@@ -100,8 +99,7 @@ def run(name, live, parallel, runs, lock, *, launch=None, judge=_judge, sleep=ti
     def judge_folder(cell, folder):
         if scored:
             freeze.verify()  # a changed judge never writes a record
-        fault_json = SUITE / "faults" / cell[2] / "fault.json" if cell[2] else None
-        judge(folder, fault_json, results)
+        judge(folder, SUITE / "faults" / cell[2] / "fault.json" if cell[2] else None, results)
 
     try:
         waiting = cells(name)
@@ -120,9 +118,14 @@ def run(name, live, parallel, runs, lock, *, launch=None, judge=_judge, sleep=ti
                     continue
                 if scored:
                     freeze.verify()
-                output = tempfile.TemporaryFile()
-                process = launch(_command(cell, live, slot, broken + 1, parallel), output)
-                running[slot] = (cell, process, output)
+                output, got = tempfile.TemporaryFile(), []
+                # a signal between the start and the note of a job would leave it running, so it waits
+                old = [(n, signal.signal(n, lambda number, _: got.append(number))) for n in SIGNALS]
+                running[slot] = (cell, launch(_command(cell, live, slot, broken + 1, parallel), output), output)
+                for number, handler in old:
+                    signal.signal(number, handler)
+                if got:
+                    signal.raise_signal(got[0])
             ended = [(slot, s) for slot, (_, process, _) in running.items() if (s := process.poll()) is not None]
             if not ended:
                 if not running and (code or not waiting):
@@ -132,8 +135,7 @@ def run(name, live, parallel, runs, lock, *, launch=None, judge=_judge, sleep=ti
             for slot, status in ended:
                 cell, _, output = running.pop(slot)
                 output.seek(0)
-                lines = output.read().decode(errors="replace").split("\n")
-                folder = Path(next((line for line in reversed(lines) if line.strip()), ""))
+                folder = Path((output.read().decode(errors="replace").strip().split("\n"))[-1])
                 found = [folder] if (folder / "started.json").is_file() else unjudged(runs, cell, live, lock.held)
                 if status == 2 or not found:  # a job that crashed may have left a folder and printed nothing
                     print(f"schedule: the job of {cell} ended with {status} and no run", file=sys.stderr)

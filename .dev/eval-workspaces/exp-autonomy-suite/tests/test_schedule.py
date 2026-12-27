@@ -306,3 +306,33 @@ def test_a_second_signal_does_not_cut_the_clean_up_short():
     finally:
         for number, handler in before.items():
             signal.signal(number, handler)
+
+
+def test_copies_of_one_broken_record_are_one_attempt(tmp_path):
+    made = Made(tmp_path, ["PASS"])
+    made.runs.mkdir()
+    record = {"run_id": "r", "arm": "C1", "job": "J1", "fault": None, "repeat": 1, "live": False, "freeze": None}
+    (made.runs / "results.jsonl").write_text((json.dumps({**record, "outcome": "BROKEN"}) + "\n") * 6)
+    assert made.run("proof", live=False) == 0
+    assert [entry[4] for entry in made.launched] == [2]
+
+
+def test_a_signal_while_a_job_is_started_still_ends_that_job(tmp_path):
+    made = Made(tmp_path)
+
+    def launch(argv, stdout, real=made.launch):
+        process = real(argv, stdout)
+        signal.raise_signal(signal.SIGTERM)
+        return process
+
+    def stop(number, frame):
+        raise SystemExit(128 + number)
+
+    made.launch, before = launch, signal.signal(signal.SIGTERM, stop)
+    try:
+        with pytest.raises(SystemExit):
+            made.run("proof", live=False)
+        assert signal.getsignal(signal.SIGTERM) is stop
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert made.ended == ["terminate", "wait"]
