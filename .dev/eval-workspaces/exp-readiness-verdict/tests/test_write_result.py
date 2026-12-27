@@ -35,9 +35,28 @@ def prepared(tmp_path, monkeypatch, wrong_pulls):
     monkeypatch.chdir(tmp_path)
 
 
+def broken():
+    raise ValueError("manifest check failed")
+
+
+@pytest.mark.parametrize("fault", ["hashes", "census"])
+def test_no_result_is_written_from_inputs_that_changed(tmp_path, monkeypatch, fault):
+    prepared(tmp_path, monkeypatch, wrong_pulls=2)
+    (tmp_path / "result.md").write_text("FAIL\n")
+    if fault == "census":
+        # A census replaced together with its checksum list.
+        sums = tmp_path / "raw" / "census" / "SHA256SUMS"
+        sums.write_text("".join(sums.read_text().splitlines(keepends=True)[1:]))
+        (tmp_path / "raw" / "census" / "pr-1.json").unlink()
+    check = broken if fault == "hashes" else dict
+    with pytest.raises(ValueError, match="manifest check|differ from the frozen"):
+        write_result.main(check=check)
+    assert not (tmp_path / "result.md").exists()
+
+
 def test_the_result_states_the_counted_wrong_readies(tmp_path, monkeypatch):
     prepared(tmp_path, monkeypatch, wrong_pulls=2)
-    write_result.main()
+    write_result.main(check=dict)
     text = (tmp_path / "result.md").read_text()
     assert "\nFAIL\n" in text
     assert "A was wrong 2 time(s)" in text
@@ -50,5 +69,5 @@ def test_no_fail_is_written_when_the_first_line_could_be_met(tmp_path, monkeypat
     # An earlier run's FAIL must not survive a run that does not fail.
     (tmp_path / "result.md").write_text("FAIL\n")
     with pytest.raises(ValueError, match="could be met"):
-        write_result.main()
+        write_result.main(check=dict)
     assert not (tmp_path / "result.md").exists()

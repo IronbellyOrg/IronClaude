@@ -41,9 +41,23 @@ def table(cases, found):
     return out, totals
 
 
-def main() -> None:
+def frozen_pulls(check) -> list:
+    """The saved pull requests, after the frozen files and the census are checked."""
+    check()
+    raw = Path("raw/census")
+    if Path("draw/raw.sha256").read_text("utf-8").strip() != draw.raw_digest(raw):
+        raise ValueError("the saved pull requests differ from the frozen ones")
+    return replay.load(raw)
+
+
+def main(check=draw.check_frozen) -> None:
     started = time.monotonic()
-    rows = draw.eligible(replay.load(Path("raw/census")), draw.COLLECTED)
+    try:
+        pulls = frozen_pulls(check)
+    except (OSError, ValueError, KeyError):
+        Path("result.md").unlink(missing_ok=True)
+        raise
+    rows = draw.eligible(pulls, draw.COLLECTED)
     found = {(n, sha): (rec, res) for n, sha, rec, res in rows}
     drawn = json.loads(Path("draw/cases.json").read_text("utf-8"))
     census = json.loads(Path("count.json").read_text("utf-8"))
