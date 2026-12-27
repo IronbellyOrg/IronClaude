@@ -216,7 +216,9 @@ def test_no_missing_command_and_one_review_position():
     from pathlib import Path
 
     for tree in ("src/superclaude", "plugins/superclaude"):
-        text = (Path(__file__).resolve().parents[2] / tree / "commands/spec-panel.md").read_text(encoding="utf-8")
+        text = (
+            Path(__file__).resolve().parents[2] / tree / "commands/spec-panel.md"
+        ).read_text(encoding="utf-8")
         assert "code-to-spec" not in text
         assert "**Review Order**: 6 (after Fowler at 4" in text
         assert "[--downstream roadmap]" in text

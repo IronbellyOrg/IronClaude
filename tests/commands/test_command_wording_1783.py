@@ -23,5 +23,7 @@ def test_wording_is_gone_from_both_copies(name):
 
 
 def test_troubleshoot_lists_the_handoff_flag():
-    text = (_ROOT / "src/superclaude/commands/troubleshoot.md").read_text(encoding="utf-8")
+    text = (_ROOT / "src/superclaude/commands/troubleshoot.md").read_text(
+        encoding="utf-8"
+    )
     assert "| `--diagnosability-handoff` |" in text
