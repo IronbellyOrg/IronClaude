@@ -142,8 +142,7 @@ def _kept(folder, call):
     attempt = folder / f"attempt-{call['attempt']}"
     if call["state"].startswith("complete"):
         return (attempt / "complete.json").is_file()
-    # a program that did not start leaves its attempt under another name (`calls._set_aside`)
-    return attempt.is_dir() or (call["state"] == "running" and any(folder.glob("not-started-*")))
+    return attempt.is_dir()
 
 
 def keep_settings(private, model, effort):

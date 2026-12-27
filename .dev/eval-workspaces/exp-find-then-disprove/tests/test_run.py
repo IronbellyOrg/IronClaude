@@ -526,3 +526,16 @@ def test_call_evidence_lost_inside_its_folder_is_refused(study, stopped):
         (unit / "eval").rename(study.experiment / f"eval-moved-{number}")
     again = Brain()
     assert (command(study, again), again.sent) == (1, [])
+
+
+def test_an_earlier_failed_start_does_not_excuse_a_lost_attempt(study):
+    brain = Brain()
+    brain.hooks[4] = lambda: {"no_program": True, "stream": "", "log": ""}
+    assert command(study, brain) == 1
+    brain.hooks[5] = lambda: {"stop": True}
+    with pytest.raises(KeyboardInterrupt):
+        command(study, brain)
+    (moved,) = (study.experiment / "private" / STUDY / "runs").glob("*/*/r*/*/eval/not-started-1")
+    (moved.parent / "attempt-1").rename(study.experiment / "attempt-moved")
+    again = Brain()
+    assert (command(study, again), again.sent) == (1, [])

@@ -191,7 +191,7 @@ def _reason(outcome, folder, entry):
     return "error_exit" if "I8" in rules else "missing_counter"
 
 
-def _set_aside(folder):
+def _set_aside(supervisor, key, folder):
     """Rename the folder of an attempt whose program never started, so the next run launches it again.
 
     Without this the supervisor reads the empty `stdout.jsonl` as a reply that arrived. The attempt
@@ -203,6 +203,8 @@ def _set_aside(folder):
     free = 1
     while (folder.parent / f"not-started-{free}").exists():
         free += 1
+    # no call was made: the run state must not keep one, or the lost-calls guard looks for its folder
+    supervisor.set_state(key, int(folder.name.rpartition("-")[2]), "pending")
     folder.rename(folder.parent / f"not-started-{free}")
 
 
@@ -239,7 +241,7 @@ def run_call(supervisor, *, private, case, arm, repeat, step, ask, prompt, model
     entries = [attempt_entry(folder, step, ask, model) for folder in folders]
     if outcome is None:
         if folders:
-            _set_aside(folders[-1])  # after its entry was read
+            _set_aside(supervisor, unit.key, folders[-1])  # after its entry was read
         return CallResult(None, False, entries, "program_not_started")
     reason = None if outcome.valid else _reason(outcome, folders[-1], entries[-1])
     return CallResult(outcome.reply, outcome.valid, entries, reason)
