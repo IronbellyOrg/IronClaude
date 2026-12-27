@@ -691,3 +691,20 @@ def test_unreadable_deviation_count_blocks(count) -> None:
     assert result.verdict is Verdict.BLOCKED
     assert result.reason == "malformed-deviation-count"
     assert result.deviations["regression"] == 0
+
+
+@pytest.mark.parametrize("counts", [["regression"], "regression: 1", 3, []])
+def test_deviation_counts_that_are_not_a_mapping_block(counts) -> None:
+    contract = {
+        "contract_version": "1.9.0",
+        "status": "success",
+        "tier_reached": 2,
+        "deviation_count_by_class": counts,
+    }
+
+    result = derive_verdict(
+        contract, expected_tier=2, allow_single_vendor=True, child_rc=0
+    )
+
+    assert result.verdict is Verdict.BLOCKED
+    assert result.reason == "malformed-deviation-count"

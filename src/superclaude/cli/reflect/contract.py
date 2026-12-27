@@ -221,17 +221,19 @@ def derive_verdict(
 
     # A count that cannot be read must never pass as zero.
     counts = contract.get("deviation_count_by_class")
-    if isinstance(counts, dict):
-        for key in _DEVIATION_KEYS:
-            try:
+    if counts is not None:
+        try:
+            if not isinstance(counts, dict):
+                raise TypeError("deviation_count_by_class is not a mapping")
+            for key in _DEVIATION_KEYS:
                 int(counts.get(key, 0) or 0)
-            except (TypeError, ValueError, OverflowError):
-                return _make_result(
-                    Verdict.BLOCKED,
-                    reason="malformed-deviation-count",
-                    contract=contract,
-                    child_rc=child_rc,
-                )
+        except (TypeError, ValueError, OverflowError):
+            return _make_result(
+                Verdict.BLOCKED,
+                reason="malformed-deviation-count",
+                contract=contract,
+                child_rc=child_rc,
+            )
 
     # -- 2. DEGRADED (chain-critical loss -> audit untrustworthy) -------------
     degraded_reason = _degraded_reason(
