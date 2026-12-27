@@ -147,6 +147,17 @@ def marker(value):
     return lambda saved: (saved.markers / "one.json").write_text(json.dumps(value))
 
 
+def doubled(name, key):
+    """The same JSON object with one key written twice."""
+
+    def change(saved):
+        path = saved.markers / "one.json" if name == "marker" else saved.paths[name]
+        text = path.read_text()
+        path.write_text(f'{{"{key}": {json.dumps(json.loads(text)[key])}, {text[1:]}')
+
+    return change
+
+
 @pytest.mark.parametrize(
     "change, code",
     [
@@ -155,7 +166,8 @@ def marker(value):
         *[(missing(name), 2) for name in ("cases", "rows", "checks", "labels", "freeze", "rule")],
         (no_markers_folder, 2), (no_results_folder, 2), (freeze([1]), 2), (freeze({"root_hash": ROOT}), 2),
         (freeze({"study": STUDY}), 2), (freeze({"study": "../x", "root_hash": ROOT}), 2), (marker([1]), 2),
-        (marker({}), 2),
+        (marker({}), 2), (doubled("rule", "catch_margin"), 2), (doubled("freeze", "study"), 2),
+        (doubled("marker", "study"), 2),
     ],
 )
 def test_no_verdict_and_bad_input_write_nothing(saved, change, code):

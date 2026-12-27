@@ -100,7 +100,9 @@ def _check_stored(row, places):
         (row["outcome"] == "blocks", bool(blocking)),
     ]
     if arm == "B":
-        stored.append((row["b_today"]["place_match"], catch.place_match(catch.blocking(findings, "B-today"), places)))
+        today = catch.blocking(findings, "B-today")
+        stored.append((row["b_today"]["place_match"], catch.place_match(today, places)))
+        stored.append((row["b_today"]["blocked"], bool(today)))
     if any(value != recomputed for value, recomputed in stored):
         raise ScoreError(f"a stored value disagrees with the findings: {row['case']} {arm} {row['repeat']}")
 

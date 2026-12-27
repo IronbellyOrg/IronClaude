@@ -309,10 +309,11 @@ def _extra_row(**values):
         _change("row", outcome="does not block", blocked=False),
         _change("b", outcome="blocks", blocked=True),
         _change("b", b_today={"blocked": False, "place_match": True}),
+        _change("b", b_today={"blocked": True, "place_match": False}),
     ],
     ids=[
         "row study", "row root", "label study", "label root", "unknown case", "doubled row", "place match",
-        "blocked", "blocking set without blocks", "blocks without blocking set", "b-today place match",
+        "blocked", "blocking set without blocks", "blocks without blocking set", "b-today place match", "b-today blocked",
     ],
 )
 def test_records_that_contradict_each_other_stop(change):

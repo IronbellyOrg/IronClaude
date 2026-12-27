@@ -65,9 +65,9 @@ def _score(given):
 def _object(path, *keys):
     """A JSON object that holds each of `keys` as a text."""
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=formats._no_doubled_key)
     except (ValueError, RecursionError):
-        raise BadInput(f"{path}: not a JSON file") from None
+        raise BadInput(f"{path}: not a JSON file, or a key is written twice") from None
     if not isinstance(value, dict) or not all(isinstance(value.get(key), str) for key in keys):
         raise BadInput(f"{path}: needs an object with {', '.join(keys)}")
     return value

@@ -103,7 +103,7 @@ These are the decisions D1 to D10 of the first plan of part 04, which the coordi
 - D4: the token sum of a counted case adds every entry of its rows' `calls`. `invalid_attempt_tokens` is not added. A negative counter in a call of a scored row stops the count. R1 leaves out arm A's stand-ins and the tokens of its second asks.
 - D5: in a counted case, a timed-out call with an unknown counter takes a stand-in: the largest token sum of a call of the same arm and step, in a scored row, that did not time out, has all four counters and was served by the requested model. Without one, line 3 is not met in a computation that counts that call. An unknown counter of a call that did not time out stops the count when its case is counted.
 - D6: a row not marked scored is ignored. A missing row gives no verdict. A doubled row, a row of no scored case, or a row, label or check record of another study or root hash stops the count.
-- D7: in a valid row, the count stops when a stored `place_match` (also the one under `b_today`) or `blocked` does not follow from the row's findings, when `outcome` is `blocks` with no blocking finding or another word with one, and when an unprotected arm B finding has no outcome. Which other word `outcome` holds is not checked. `b_today.blocked` is not compared, and nothing is compared in a failed row.
+- D7: in a valid row, the count stops when a stored `place_match` (also the one under `b_today`) or `blocked` does not follow from the row's findings, when `outcome` is `blocks` with no blocking finding or another word with one, and when an unprotected arm B finding has no outcome. Which other word `outcome` holds is not checked. `b_today.blocked` is compared too (added after a review of the second half, when the B-today numbers came to use it), and nothing is compared in a failed row.
 - D8: the pass rule's numbers are data (`passrule.RULE`).
 - D9: the reason word is `incomplete`, `protection` or `no signal` when only the lines for that word fail; else the reason lists the failed lines. The verdict's reason starts with the first computation that fails, in the order main, R1, R2, R3, R4. A failed check record gives the reason `integrity` alone, before any row or label is read.
 - D10: R3 and R4 remove only the tokens and stand-ins that the computation had added. A left-out case adds none, also when R2 counts it.
@@ -121,7 +121,7 @@ These are the decisions D1 to D10 of the first plan of part 04, which the coordi
 
 These are the decisions P1 to P14 of the second plan of part 04, which the coordinator approved (message msg_29cf60fc150e). The markers-folder clause of P11 was added later at the coordinator's word (message msg_86ab18cce046). They are not owner rulings.
 
-- P1: the freeze file is a JSON object. The command reads its `study` and `root_hash`, two texts, and ignores other keys.
+- P1: the freeze file is a JSON object, and like the marker and pass-rule files it may not write a key twice. The command reads its `study` and `root_hash`, two texts, and ignores other keys.
 - P2: a marker is a `.json` file in the markers folder with a `study` key. Its outcome is the last line of `<results folder>/<study>/result.md` when that line is `PASS` or `FAIL`, else `no result`. The outcome of the study being scored is this run's verdict.
 - P3: the find-only numbers count every find-step finding of an arm B row whose stored grade is `blocking`. A catch needs the place match only. No label is used.
 - P4: a B-today catch needs the reader's `yes`; a B-today block on a clean case needs no label.
