@@ -421,7 +421,7 @@ SPEC = ModuleSpec(
     cadence_s=300.0,
     timeout_s=100.0,
     allowlist=Allowlist(
-        # the sweep's own twelve reads, then the one peek of ``inbox_source`` (never a consuming read)
+        # the sweep's own thirteen reads, then the one peek of ``inbox_source`` (never a consuming read)
         orca=(*probes.ALLOWED_ORCA, *ORCA_INBOX_PEEK.templates),
         git=probes.ALLOWED_GIT,
         gh=GH_PR_LIST.templates,  # the one open pull request read of ``pr_source``
