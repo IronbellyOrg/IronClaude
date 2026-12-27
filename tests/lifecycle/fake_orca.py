@@ -23,7 +23,7 @@ import sys
 REJECTED = 97
 DEFAULT_SEND = {"stdout": json.dumps({"ok": True, "result": {"id": "msg_1"}})}
 
-# The twelve read templates of ``superclaude.cli.sweep.probes.ALLOWED_ORCA``, the project
+# The thirteen read templates of ``superclaude.cli.sweep.probes.ALLOWED_ORCA``, the project
 # Run list, and the send form of ``superclaude.cli.asks.relay.orca_send``.
 TEMPLATES = (
     ("orchestration", "run-current"),
@@ -48,6 +48,7 @@ TEMPLATES = (
     ("worktree", "current", "--json"),
     ("worktree", "ps", "--agent-wait"),
     ("worktree", "ps", "--agent-wait", "--json"),
+    ("terminal", "list", "--json", "--limit", "10000"),
     ("orchestration", "run-list", "--json", "--limit", "100"),
     ("orchestration", "run-list", "--json", "--limit", "100", "--cursor", "<cursor>"),
     (

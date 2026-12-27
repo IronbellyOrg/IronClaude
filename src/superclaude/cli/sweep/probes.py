@@ -3037,7 +3037,9 @@ def _dead_terminal(row: dict, show: object, live: tuple[set[str], set[str]]) -> 
         and isinstance(pane, str)
         and bool(pane)
         and handle not in live[0]
-        and assignee not in live[0]
+        and (
+            assignee is None or (isinstance(assignee, str) and assignee not in live[0])
+        )
         and pane not in live[1]
     )
 

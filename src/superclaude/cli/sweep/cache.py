@@ -80,6 +80,10 @@ def decode(data: object) -> object:
     return cls(**{k: decode(v) for k, v in data["f"].items()})
 
 
+def _digest(data: dict) -> str:
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
 def _private(info: os.stat_result) -> bool:
     return info.st_uid == os.getuid() and not info.st_mode & 0o077
 
@@ -117,7 +121,9 @@ class Cache:
                 data = json.loads(handle.read())
         except (OSError, ValueError, RecursionError):
             return None
-        return data if isinstance(data, dict) and data.get("key") == key else None
+        if not isinstance(data, dict) or data.pop("sha256", None) != _digest(data):
+            return None  # altered or damaged content: read again
+        return data if data.get("key") == key else None
 
     def save(self, kind: str, key: str, data: dict) -> None:
         """Atomic, mode 0600. A failure only means the next run reads again."""
@@ -125,7 +131,10 @@ class Cache:
         self._used.add(path.name)
         temp = None
         try:
-            text = json.dumps({**data, "key": key})
+            entry = {**data, "key": key}
+            text = json.dumps(
+                {**entry, "sha256": _digest(json.loads(json.dumps(entry)))}
+            )
             fd, temp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
             with open(fd, "w", encoding="utf-8") as handle:
                 handle.write(text)

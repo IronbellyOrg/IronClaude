@@ -479,3 +479,29 @@ def test_slow_worktree_status_does_not_keep_the_logs_from_being_read(
     )
     collected = probes.collect(ctx, (), project.work, budget)
     assert [a.question for t in collected.transcripts for a in t.asks] == ["ship it?"]
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [{"checked_end": "not a time"}, {"helpers": {"d": []}}, {"signature": None}],
+)
+def test_a_valid_json_entry_with_altered_content_is_ignored(
+    project, sweep_home, reads, damage
+):
+    project.log()
+    project.read()
+    (entry,) = _entries(sweep_home.state)
+    entry.write_text(json.dumps({**json.loads(entry.read_text()), **damage}))
+    tails, _ = project.read()
+    assert reads == ["s1.jsonl", "s1.jsonl"]
+    assert tails[0].asks
+
+
+@pytest.mark.parametrize("handle", [["term_a"], {"a": 1}, 5])
+def test_an_assignee_handle_of_the_wrong_type_is_not_trusted(workers, handle):
+    workers.orca.respond(
+        workers.show,
+        {**SHOW, "dispatch": {**SHOW["dispatch"], "assigneeHandle": handle}},
+    )
+    workers.read()
+    assert workers.read()[1] == 1
