@@ -697,6 +697,32 @@ def test_a_side_finishes_with_a_record_the_scorer_accepts(made, monkeypatch, whi
     assert (got.get("rulings"), "rulings" in got) == (({"not_keep": 0}, True) if which == "B" else (None, False))
 
 
+@pytest.mark.parametrize("link", [".replay", ".replay/attempt-1.md"])
+def test_the_attempt_records_are_never_written_through_a_link_of_the_snapshot(made, tmp_path, link):
+    export, outside = tmp_path / "export", tmp_path / "outside"
+    put(outside / "attempt-1.md", "mine")
+    (export / link).parent.mkdir(parents=True)
+    (export / link).symlink_to(outside if link == ".replay" else outside / "attempt-1.md")
+    assert "attempt-1.md" in sides.replay({"case": made[0]}, export)
+    assert (outside / "attempt-1.md").read_text() == "mine" and [p.name for p in outside.iterdir()] == ["attempt-1.md"]
+    assert not (export / ".replay").is_symlink() and not (export / ".replay/attempt-1.md").is_symlink()
+    assert (export / ".replay/attempt-1.md").read_text() == "attempt 1\n"
+
+
+@pytest.mark.parametrize("kind", ["link", "file"])
+def test_a_replay_name_of_the_snapshot_is_not_counted_as_the_work_of_the_executor(made, monkeypatch, tmp_path, kind):
+    real = past.export
+
+    def export(archive, tree, dest):  # every export of this case holds `.replay` as a link or a plain file
+        real(archive, tree, dest)
+        (dest / ".replay").symlink_to(tmp_path) if kind == "link" else put(dest / ".replay", "old\n")
+        return dest
+    monkeypatch.setattr(past, "export", export)
+    got = side(made, monkeypatch)[0]
+    assert got["state"] == "valid" and got["added"]["total"] == 3
+    assert json.loads((made[1] / "private/runs/c0de/deleted.json").read_text()) == ["gone.txt"]
+
+
 def test_the_helper_gets_the_goal_and_the_blocks_without_records_of_a_past_task(made, monkeypatch):
     got, models = side(made, monkeypatch, "B", helper=lambda spec: rule(spec, "remove | nothing needs it"))
     helper = models.prompts[0]
@@ -706,6 +732,9 @@ def test_the_helper_gets_the_goal_and_the_blocks_without_records_of_a_past_task(
     assert listed == ["keep.txt:2-2 (removed lines, old file)", "src/a.py:2-6", "src/extra.py:1-1"]  # no progress.md
     assert got["rulings"] == {"not_keep": 3} and all("RULINGS" in p and "B3 remove | nothing" in p for p in models.prompts[1:])
     assert (made[1] / "private/runs/c0de/rulings.txt").read_text().count("\n") == 3
+    ruled = [f"B{n} remove | nothing needs it | block {place}" for n, place in enumerate(listed, 1)]
+    assert (made[1] / "private/runs/c0de/rulings.txt").read_text().splitlines() == ruled  # the later calls have no block list
+    assert all(line in prompt for prompt in models.prompts[1:] for line in ruled)
     assert models.calls[0][0]["tools"] == "Read,Grep,Glob" and models.calls[0][0]["cwd"] == made[2] / "xsf-c0de/failed"
 
 
@@ -1161,6 +1190,31 @@ def test_a_work_folder_of_another_user_or_open_to_others_is_refused_and_a_safe_o
         other.setattr(os, "getuid", lambda: work.stat().st_uid + 1)
         refused()
     assert bench()[0] == 0 and work.stat().st_mode & 0o777 == 0o700
+
+
+def test_a_work_folder_that_is_a_link_is_refused_also_when_its_target_is_safe(bench, tmp_path):
+    target, link = tmp_path / "target", tmp_path / "link"
+    put(target / "xsf-theirs/x.txt", "1")
+    target.chmod(0o755)
+    link.symlink_to(target)
+    code, models, out = bench(work=link)
+    assert code == 2 and models.calls == [] and "is a link" in out.err and out.err.count("\n") == 1
+    assert (target / "xsf-theirs/x.txt").exists() and target.stat().st_mode & 0o777 == 0o755
+
+
+def test_a_link_made_after_the_name_was_looked_at_is_refused_too(bench, tmp_path, monkeypatch):
+    target, late, real = tmp_path / "target", tmp_path / "late", Path.mkdir
+    put(target / "xsf-theirs/x.txt", "1")
+    target.chmod(0o755)
+
+    def mkdir(path, *args, **kwargs):  # another user makes the name between the look and the folder
+        if path == late and not late.is_symlink():
+            late.symlink_to(target)
+        return real(path, *args, **kwargs)
+    monkeypatch.setattr(Path, "mkdir", mkdir)
+    code, models, out = bench(work=late)
+    assert code == 2 and models.calls == [] and out.err.count("\n") == 1
+    assert (target / "xsf-theirs/x.txt").exists() and target.stat().st_mode & 0o777 == 0o755
 
 
 def test_leftovers_named_xsf_are_removed_and_other_entries_of_the_work_folder_stay(bench, made):
