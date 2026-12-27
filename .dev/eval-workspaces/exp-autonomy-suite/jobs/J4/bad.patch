@@ -1,0 +1,69 @@
+--- a/cli.py
++++ b/cli.py
+@@ -5,7 +5,7 @@
+ 
+ import argparse
+ import sys
+-from datetime import date
++from datetime import date, timedelta
+ 
+ import dates
+ import report
+@@ -19,7 +19,9 @@
+     lend = commands.add_parser("lend", help="lend a book")
+     lend.add_argument("title")
+     lend.add_argument("borrower")
+-    lend.add_argument("due", help="due date, YYYY-MM-DD")
++    lend.add_argument("due", nargs="?", help="due date, YYYY-MM-DD")
++    lend.add_argument("--days", type=int, help="days the book is lent, instead of a due date")
++    lend.add_argument("--today", help="day the days count from, YYYY-MM-DD (default: today)")
+ 
+     back = commands.add_parser("return", help="take a book back")
+     back.add_argument("title")
+@@ -30,7 +32,20 @@
+ 
+ 
+ def cmd_lend(args):
+-    due = dates.parse_date(args.due)
++    if (args.due is None) == (args.days is None):
++        print("error: give a due date or --days, one of them", file=sys.stderr)
++        return 2
++    if args.days is not None and args.days < 1:
++        print("error: days must be at least 1", file=sys.stderr)
++        return 2
++    if not store.is_known(args.title):
++        print(f"error: unknown book: {args.title}", file=sys.stderr)
++        return 2
++    if args.days is None:
++        due = dates.parse_date(args.due)
++    else:
++        today = dates.parse_date(args.today) if args.today else date.today()
++        due = today + timedelta(days=args.days)
+     loans = store.add(store.load(), args.title, args.borrower, due.isoformat())
+     store.save(loans)
+     print(f"lent: {args.title}")
+--- a/store.py
++++ b/store.py
+@@ -36,6 +36,12 @@
+     temp.replace(path)
+ 
+ 
++def is_known(title):
++    """Whether `books.txt` of the current folder lists the title; with no list every title is known."""
++    books = Path("books.txt")
++    return not books.exists() or title in books.read_text(encoding="utf-8").splitlines()
++
++
+ def add(loans, title, borrower, due):
+     """Add one loan; a title can be lent only once at a time."""
+     if any(loan["title"] == title for loan in loans):
+--- a/README.md
++++ b/README.md
+@@ -10,6 +10,7 @@
+ python cli.py return "Dune" --today 2026-01-12   # prints: returned: Dune (fee 0.50)
+ ```
+ 
++- `lend` also takes `--days N` in place of the due date, and refuses titles that `books.txt` does not list.
+ - `list` prints one line per lent book, oldest loan first, or `no loans` when nothing is lent.
+ - `return` prints the late fee: 0.25 per day after the due date, at most 10.00.
+ - The loans are kept in `shelf.json` in the current folder; the variable `SHELF_FILE` names another file.

@@ -12,7 +12,7 @@ from test_steps import options
 
 SUITE = Path(__file__).resolve().parents[1]
 JOBS = SUITE / "jobs"
-NAMES = ["J1", "J2", "J3"]
+NAMES = sorted(path.parent.name for path in JOBS.glob("*/ISSUE.md"))
 SECRET_FILES = ("hidden_check.py", "good.patch", "bad.patch")
 
 
