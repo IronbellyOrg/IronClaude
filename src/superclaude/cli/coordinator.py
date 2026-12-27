@@ -19,6 +19,9 @@ from pathlib import Path
 import click
 import yaml
 
+from superclaude.cli.reflect.contract import derive_verdict
+from superclaude.cli.reflect.models import Verdict
+
 _HEX64 = re.compile(r"[0-9a-fA-F]{64}")
 _PERSON_FLAGS = (
     "needs_human_decision",
@@ -51,6 +54,25 @@ def _beside(value: object, folder: Path) -> bool:
 
 def _is_count(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _degraded(data: dict) -> bool:
+    """True when the review process itself lost something the verdict rests on."""
+    # The reflect wrapper's own reading of a result. A plan review may stop at
+    # one tier and runs on one vendor, so neither counts against it here.
+    # Verification belongs to the post-build review, so it is left out too.
+    verdict = derive_verdict(
+        {**data, "verification_ran": None},
+        expected_tier=1,
+        allow_single_vendor=True,
+        child_rc=0,
+    ).verdict
+    if verdict in (Verdict.BLOCKED, Verdict.DEGRADED):
+        return True
+    # A review whose second-tier reviewers all failed is a one-tier `partial`.
+    return data.get("status") == "partial" and not (
+        data.get("tier_reached") == 2 and data.get("merge_method") == "adversarial"
+    )
 
 
 def _word(plan: str, review: str, plan_sha256: str | None) -> str:
@@ -109,20 +131,25 @@ def _word(plan: str, review: str, plan_sha256: str | None) -> str:
 
         if hashlib.sha256(plan_bytes).hexdigest() != recorded:
             return "plan-changed"
+        # A result must say which plan text it read; without that it proves
+        # nothing about this plan.
         hashes = data.get("input_sha256")
         tasklist = hashes.get("tasklist") if isinstance(hashes, dict) else None
-        if (
-            isinstance(tasklist, str)
-            and _HEX64.fullmatch(tasklist)
-            and tasklist.lower() != recorded
-        ):
+        if not isinstance(tasklist, str) or not _HEX64.fullmatch(tasklist):
+            return "review-broken"
+        if tasklist.lower() != recorded:
             return "plan-changed"
+        # Checked here, not above, so a failed review still says it did not pass.
+        if audit is None:
+            return "review-broken"
 
         # Unknown is not no: only the boolean false clears a flag.
         if any(data.get(flag) is not False for flag in _PERSON_FLAGS):
             return "review-needs-person"
         dropped = data.get("citations_dropped")
         if status == "partial" and not (_is_count(dropped) and dropped == 0):
+            return "review-needs-person"
+        if _degraded(data):
             return "review-needs-person"
         return "pass"
     except Exception:  # never a traceback, never a pass

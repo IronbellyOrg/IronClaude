@@ -26,6 +26,8 @@ FLAGS = (
     "blocked_by_low_confidence",
 )
 MARKER = "marker-line-of-the-result-file"
+PLAN_TEXT = "# plan\n"
+PLAN_SHA = hashlib.sha256(PLAN_TEXT.encode()).hexdigest()
 
 
 @pytest.fixture
@@ -35,7 +37,7 @@ def trees(tmp_path: Path) -> tuple[Path, Path, Path]:
         tree.mkdir()
         subprocess.run(["git", "init", "-q", str(tree)], check=True)
     plan = worker / "plan.md"
-    plan.write_text("# plan\n", encoding="utf-8")
+    plan.write_text(PLAN_TEXT, encoding="utf-8")
     return coord, worker, plan
 
 
@@ -47,13 +49,17 @@ def write_result(folder: Path, **changes: object) -> Path:
     """A passing result in `folder`; a change of `...` removes that key."""
     folder.mkdir(parents=True, exist_ok=True)
     data: dict[str, object] = {
+        "contract_version": "1.9.0",
         "mode": "pre",
+        "tier_reached": 2,
+        "merge_method": "adversarial",
+        "adversarial_convergence_score": 0.9,
         "status": "success",
         "evidence_validator_ran": True,
         "report_path": str(folder / "REPORT.md"),
         "audit_log_path": str(folder / "audit.log"),
         "finding_counts": {"blocking": 0, "label_high": 0, "medium": 0, "note": 0},
-        "input_sha256": {"tasklist": None, "spec": None},
+        "input_sha256": {"tasklist": PLAN_SHA, "spec": None},
         "citations_dropped": 0,
         "note": MARKER,
         **dict.fromkeys(FLAGS, False),
@@ -194,7 +200,7 @@ def test_tree_whose_path_is_not_utf8_still_passes(
     else:
         worker = odd
     result = write_result(
-        coord / "review", report_path="REPORT.md", audit_log_path=None
+        coord / "review", report_path="REPORT.md", audit_log_path="audit.log"
     )
     assert check(monkeypatch, coord, worker / "plan.md", result) == ("pass", 0)
 
@@ -205,15 +211,64 @@ def test_run_from_the_worker_worktree_is_refused(trees, monkeypatch):
     assert check(monkeypatch, worker, plan, result) == ("review-not-own-run", 1)
 
 
-@pytest.mark.parametrize("recorded_in_result", [False, True])
-def test_own_passing_result_for_the_unchanged_plan_passes(
-    trees, monkeypatch, recorded_in_result
+def test_own_passing_result_for_the_unchanged_plan_passes(trees, monkeypatch):
+    coord, _, plan = trees
+    result = write_result(coord / "review")
+    assert check(monkeypatch, coord, plan, result) == ("pass", 0)
+
+
+@pytest.mark.parametrize(
+    "hashes",
+    [..., None, {"tasklist": None}, {"tasklist": "abc123"}, {"spec": PLAN_SHA}],
+)
+def test_result_that_does_not_record_the_plan_it_read_is_refused(
+    trees, monkeypatch, hashes
 ):
     coord, _, plan = trees
-    tasklist = sha(plan) if recorded_in_result else None
-    result = write_result(
-        coord / "review", input_sha256={"tasklist": tasklist, "spec": None}
-    )
+    result = write_result(coord / "review", input_sha256=hashes)
+    assert check(monkeypatch, coord, plan, result) == ("review-broken", 1)
+
+
+@pytest.mark.parametrize("audit", [..., None])
+def test_passing_result_without_an_audit_log_is_refused(trees, monkeypatch, audit):
+    coord, _, plan = trees
+    result = write_result(coord / "review", audit_log_path=audit)
+    assert check(monkeypatch, coord, plan, result) == ("review-broken", 1)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # every second reviewer failed: the review falls back to one tier
+        {"status": "partial", "tier_reached": 1, "merge_method": ...},
+        {"status": "partial", "merge_method": ...},
+        {"adversarial_unavailable": True},
+        {"merge_method": "single-reviewer-fallback"},
+        {"adversarial_convergence_score": None},
+        {"adversarial_convergence_score": 0.5},
+        {"degraded_components": ["evidence-validator"]},
+        {"degraded_components": "evidence-validator"},
+        {"contract_version": ...},
+    ],
+)
+def test_degraded_review_is_not_a_pass(trees, monkeypatch, changes):
+    coord, _, plan = trees
+    result = write_result(coord / "review", **changes)
+    assert check(monkeypatch, coord, plan, result) == ("review-needs-person", 1)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"tier_reached": 1, "merge_method": ..., "adversarial_convergence_score": ...},
+        {"t2_vendor_diversity": "single", "degraded_components": ["graph:stale"]},
+        # a plan review has no verification stage
+        {"verification_ran": False, "verification_skip_reason": None},
+    ],
+)
+def test_full_one_tier_or_one_vendor_review_still_passes(trees, monkeypatch, changes):
+    coord, _, plan = trees
+    result = write_result(coord / "review", **changes)
     assert check(monkeypatch, coord, plan, result) == ("pass", 0)
 
 
