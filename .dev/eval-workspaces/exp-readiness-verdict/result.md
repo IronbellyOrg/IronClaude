@@ -34,7 +34,7 @@ Wrong means a reviewer bot reported a Medium-or-higher comment on that commit wi
 - Over all 859 eligible commits outside the extra pull requests, information only: 155 late reviews, A wrong 17, of those 8 from a silent reviewer. A draw of 40 is expected to hold about 1.
 - Spread: none, each case is replayed once and the replay is deterministic. Two draws gave the same bytes.
 - Tokens in and out: 0 and 0, the experiment made no model call. Agent sessions that wrote the code are not counted.
-- Wall time: 3 s to replay the census and measure the cases. Collection time was not measured.
+- Wall time: 9 s to replay the census and measure the cases. Collection time was not measured.
 
 ## Limits
 

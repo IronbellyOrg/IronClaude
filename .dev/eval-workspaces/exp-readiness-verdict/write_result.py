@@ -4,6 +4,7 @@ Reads the frozen draw, the part 2 count and the saved data under raw/census.
 """
 
 import json
+import tempfile
 import time
 from pathlib import Path
 
@@ -50,10 +51,27 @@ def frozen_pulls(check) -> list:
     return replay.load(raw)
 
 
+def check_saved_outputs(pulls) -> None:
+    """The drawn list and the early-stop count are not hashed: rebuild and compare."""
+    listed = Path("draw/eligible.txt").read_text("utf-8")
+    with tempfile.TemporaryDirectory() as again:
+        draw.draw_cases(pulls, listed, Path(again))
+        if (Path(again) / "cases.json").read_bytes() != Path(
+            "draw/cases.json"
+        ).read_bytes():
+            raise ValueError("draw/cases.json differs from the frozen draw")
+    saved = json.loads(Path("count.json").read_text("utf-8"))
+    counted = replay.count(pulls, draw.WINDOW_END, draw.COLLECTED)
+    keys = ("count", "left_out", "dropped", "information", "limits")
+    if any(saved[name] != counted[name] for name in keys):
+        raise ValueError("count.json differs from a recount of the saved data")
+
+
 def main(check=draw.check_frozen) -> None:
     started = time.monotonic()
     try:
         pulls = frozen_pulls(check)
+        check_saved_outputs(pulls)
     except (OSError, ValueError, KeyError):
         Path("result.md").unlink(missing_ok=True)
         raise

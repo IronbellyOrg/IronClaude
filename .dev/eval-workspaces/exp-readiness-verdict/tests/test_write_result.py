@@ -4,6 +4,7 @@ import json
 
 import draw
 import pytest
+import replay
 import write_result
 from made_up import pull, thread
 from test_draw import saved
@@ -23,14 +24,7 @@ def prepared(tmp_path, monkeypatch, wrong_pulls):
     assert draw.main(["eligible", str(raw), "--out", str(out)], check=dict) == 0
     argv = ["cases", str(raw), "--out", str(out)]
     assert draw.main(argv, check=dict, frozen=out) == 0
-    info = ("explicit_label", "b_could_catch", "post_ready_window", "merged_first")
-    census = {
-        "count": 8,
-        "information": dict.fromkeys(info, 0),
-        "limits": "Run-log facts are taken as none.",
-        "left_out": {"held": 2},
-        "dropped": 3,
-    }
+    census = replay.count(replay.load(raw), draw.WINDOW_END, draw.COLLECTED)
     (tmp_path / "count.json").write_text(json.dumps(census))
     monkeypatch.chdir(tmp_path)
 
@@ -39,7 +33,7 @@ def broken():
     raise ValueError("manifest check failed")
 
 
-@pytest.mark.parametrize("fault", ["hashes", "census"])
+@pytest.mark.parametrize("fault", ["hashes", "census", "cases", "count"])
 def test_no_result_is_written_from_inputs_that_changed(tmp_path, monkeypatch, fault):
     prepared(tmp_path, monkeypatch, wrong_pulls=2)
     (tmp_path / "result.md").write_text("FAIL\n")
@@ -48,8 +42,16 @@ def test_no_result_is_written_from_inputs_that_changed(tmp_path, monkeypatch, fa
         sums = tmp_path / "raw" / "census" / "SHA256SUMS"
         sums.write_text("".join(sums.read_text().splitlines(keepends=True)[1:]))
         (tmp_path / "raw" / "census" / "pr-1.json").unlink()
+    if fault == "cases":
+        listed = tmp_path / "draw" / "cases.json"
+        body = json.loads(listed.read_text())
+        body["cases"].pop()
+        listed.write_text(json.dumps(body))
+    if fault == "count":
+        counted = tmp_path / "count.json"
+        counted.write_text(json.dumps(json.loads(counted.read_text()) | {"count": 9}))
     check = broken if fault == "hashes" else dict
-    with pytest.raises(ValueError, match="manifest check|differ from the frozen"):
+    with pytest.raises(ValueError, match="manifest check|differ"):
         write_result.main(check=check)
     assert not (tmp_path / "result.md").exists()
 
@@ -61,7 +63,7 @@ def test_the_result_states_the_counted_wrong_readies(tmp_path, monkeypatch):
     assert "\nFAIL\n" in text
     assert "A was wrong 2 time(s)" in text
     assert "A, 40 drawn: says ready 6, late review 2, wrong 2." in text
-    assert "- held: 2" in text
+    assert "- 0 qualifying commits, 5 needed" in text
 
 
 def test_no_fail_is_written_when_the_first_line_could_be_met(tmp_path, monkeypatch):
