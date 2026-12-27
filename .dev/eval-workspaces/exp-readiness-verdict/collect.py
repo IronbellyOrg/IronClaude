@@ -189,6 +189,14 @@ def read_pull(run, owner: str, name: str, number: int) -> dict:
             for side in ("beforeCommit", "afterCommit"):
                 if event.get(side):
                     oids.append(event[side]["oid"])
+        # A reviewed commit can be replaced later and be in neither list above.
+        for review in pull["reviews"]["nodes"]:
+            if review.get("commit"):
+                oids.append(review["commit"]["oid"])
+        for thread in pull["reviewThreads"]["nodes"]:
+            for comment in thread["comments"]["nodes"]:
+                if comment.get("originalCommit"):
+                    oids.append(comment["originalCommit"]["oid"])
     except (KeyError, TypeError):
         raise ReadFailed(f"pull request {number}: reply is incomplete") from None
     pull["checks"], pull["missingCommits"] = {}, []

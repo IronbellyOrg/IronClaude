@@ -149,7 +149,16 @@ def test_fields_are_read_back_and_both_pages_are_kept(tmp_path):
     assert [c["databaseId"] for c in comments] == [7, 8]
     assert comments[0]["author"]["login"] == "augmentcode"
     assert (comments[0]["path"], comments[0]["originalLine"]) == ("a.py", 3)
-    assert sorted(pull["checks"]) == ["head", "replaced"]
+    assert sorted(pull["checks"]) == ["head", "old", "replaced"]
+
+
+def test_checks_are_read_for_a_reviewed_commit_that_was_replaced(tmp_path):
+    github = GitHub()
+    gone = {**REVIEW, "id": "r2", "commit": {"oid": "reviewed"}}
+    github.pull["reviews"] = conn(gone, {**REVIEW, "id": "r3", "commit": None})
+    collect.main(["--repo", "o/r", "--pr", "1", "--out", str(tmp_path)], github)
+    pull = json.loads((tmp_path / "pr-1.json").read_text(encoding="utf-8"))
+    assert "reviewed" in pull["checks"]
 
 
 def test_every_listed_value_survives_into_the_saved_file(tmp_path):
