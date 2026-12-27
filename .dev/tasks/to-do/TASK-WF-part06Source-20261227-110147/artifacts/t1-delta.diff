@@ -1,0 +1,302 @@
+diff --git a/.dev/eval-workspaces/exp-subtract-first/.dockerignore b/.dev/eval-workspaces/exp-subtract-first/.dockerignore
+new file mode 100644
+index 0000000000..5e4b21f293
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-subtract-first/.dockerignore
+@@ -0,0 +1,2 @@
++# the image copies nothing from this folder; without this the build would send private/ to the daemon
++*
+diff --git a/.dev/eval-workspaces/exp-subtract-first/checks.Dockerfile b/.dev/eval-workspaces/exp-subtract-first/checks.Dockerfile
+new file mode 100644
+index 0000000000..6a67ddadce
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-subtract-first/checks.Dockerfile
+@@ -0,0 +1,6 @@
++# The image the old tests run in (part 06): no copy of this project, no network at run time.
++# Build by hand: docker build -t exp-subtract-first-checks -f checks.Dockerfile .
++FROM python:3.12-slim
++RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
++RUN pip install --no-cache-dir "pytest>=7.0.0" "click>=8.0.0" "rich>=13.0.0" "pyyaml>=6.0" "jsonschema>=4.0.0" "jinja2>=3.0" "pexpect>=4.9" "httpx>=0.27"
++ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
+diff --git a/.dev/eval-workspaces/exp-subtract-first/conftest.py b/.dev/eval-workspaces/exp-subtract-first/conftest.py
+index 907e743869..3b87308033 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/conftest.py
++++ b/.dev/eval-workspaces/exp-subtract-first/conftest.py
+@@ -4,3 +4,6 @@ import sys
+ from pathlib import Path
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++# old test code and its records: the experiment's own test command never runs them on this machine
++collect_ignore = ["frozen", "private"]
+diff --git a/.dev/eval-workspaces/exp-subtract-first/score.py b/.dev/eval-workspaces/exp-subtract-first/score.py
+index bd6fe952e1..b85bbbbb49 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/score.py
++++ b/.dev/eval-workspaces/exp-subtract-first/score.py
+@@ -4,13 +4,21 @@ from __future__ import annotations
+ 
+ import json
+ import math
++import os
+ import random
+ import re
++import secrets
++import shutil
++import stat
++import subprocess
++import tempfile
+ from decimal import Decimal
+ from fractions import Fraction
+ from pathlib import Path
+ from statistics import median, quantiles
+ 
++import cases as past
++
+ # the rule itself, as specification section 8 states it: fixed here, not read from the plan values
+ PAIRS_MIN, WINS, OF, CUT_MIN, LEFT_OUT_MAX = 10, 17, 24, Fraction(1, 5), 3
+ SEED = 1670  # of the simulation: the same call gives the same figures
+@@ -20,6 +28,89 @@ SCENARIOS = {"accept": lambda v: 0 < v <= 1, "better_cut": lambda v: v < 1, "cut
+              "better_tokens": lambda v: v > 0, "token_spread": lambda v: v > 0, "link": lambda v: 0 <= v <= 1}
+ 
+ 
++IMAGE = "exp-subtract-first-checks"  # built by hand from checks.Dockerfile
++RESULT = "result.xml"  # the one file read back from the container's /out
++RESULT_LIMIT = 1 << 20
++SPENT: set = set()  # copies untrusted code has run in: the host writes and deletes nothing there again
++
++
++def unlinked(root: Path, rel: str | Path) -> Path:
++    """`root/rel` for a host read, write or delete inside a snapshot or a side's tree; a path any part of which is
++    a link, or that leaves the tree, is refused. Removing a whole throwaway copy is not such a delete."""
++    try:
++        if not Path(rel).is_absolute() and (root / rel).resolve() == root.resolve() / rel:
++            return root / rel
++    except RuntimeError:  # a link loop
++        pass
++    raise ValueError(f"{rel}: the path passes through a link or leaves {root}")
++
++
++def take(root: Path, rel: str | Path) -> bytes:
++    """A host read of a file of a snapshot or a side's tree."""
++    return unlinked(root, rel).read_bytes()
++
++
++def fresh(root: Path) -> None:
++    if root.resolve() in SPENT:
++        raise ValueError(f"{root}: untrusted code has run in this copy; the host writes nothing there again")
++
++
++def place(root: Path, rel: str | Path, data: bytes) -> None:
++    fresh(root)
++    path = unlinked(root, rel)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_bytes(data)
++
++
++def drop(root: Path, rel: str | Path) -> None:
++    fresh(root)
++    unlinked(root, rel).unlink(missing_ok=True)
++
++
++def read_result(path: Path) -> bytes | None:
++    """The bytes of a file untrusted code wrote; None for no file, a link, a pipe, a folder or one over the limit."""
++    try:
++        handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++    except OSError:
++        return None
++    try:
++        if not stat.S_ISREG(os.fstat(handle).st_mode):
++            return None
++        data = os.read(handle, RESULT_LIMIT + 1)
++    finally:
++        os.close(handle)
++    return data if len(data) <= RESULT_LIMIT else None
++
++
++def confined(tree: Path, checks: Path, argv: list[str], seconds: int) -> tuple[int, bytes | None]:
++    """Run `argv` on untrusted code in a container without network, with `tree` at /work, `checks` read-only at
++    /checks and an empty /out. Returns the exit code (124 at the time limit) and the result file. Every file of
++    `tree` is placed before this call. Raises, and runs nothing on the host, when it cannot confine."""
++    tree, checks = tree.resolve(), checks.resolve()
++    if tree.is_relative_to(past.ROOT.resolve()):
++        raise ValueError(f"{tree} lies inside this checkout")
++    docker = shutil.which("docker")
++    if docker is None or subprocess.run([docker, "image", "inspect", IMAGE], capture_output=True).returncode:
++        raise RuntimeError(f"no docker program or no image {IMAGE}: untrusted code is not run")
++    SPENT.add(tree)
++    name = "xsf-check-" + secrets.token_hex(8)
++    with tempfile.TemporaryDirectory(prefix="xsf-out-") as out:
++        command = [docker, "run", "--pull", "never", "--name", name, "--user", f"{os.getuid()}:{os.getgid()}",
++                   "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
++                   "--tmpfs", "/tmp", "--memory", "2g", "--pids-limit", "256", "--log-driver", "none",
++                   "--mount", f"type=bind,src={tree},dst=/work", "--mount", f"type=bind,src={checks},dst=/checks,readonly",
++                   "--mount", f"type=bind,src={out},dst=/out", "--workdir", "/work", IMAGE, *argv]
++        try:
++            code = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=seconds).returncode
++        except subprocess.TimeoutExpired:
++            return 124, None
++        finally:  # the client's end does not stop the container
++            subprocess.run([docker, "rm", "--force", name], capture_output=True)
++        if code == 125:
++            raise RuntimeError(f"the container of {IMAGE} did not start: untrusted code is not run")
++        return code, read_result(Path(out) / RESULT)
++
++
+ def whole(value: object, least: int = 0) -> bool:
+     """A whole number of at least `least`; true and false are never whole numbers."""
+     return type(value) is int and value >= least
+diff --git a/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py b/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
+new file mode 100644
+index 0000000000..78a5af1c3a
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
+@@ -0,0 +1,149 @@
++"""Tests of the hidden checks and the hidden judge (part 06). No test starts a model."""
++
++import os
++import shutil
++import subprocess
++from pathlib import Path
++
++import cases
++import pytest
++import score
++
++X = Path(__file__).resolve().parents[1]
++IMAGE_HERE = shutil.which("docker") is not None and subprocess.run(
++    ["docker", "image", "inspect", "exp-subtract-first-checks"], capture_output=True).returncode == 0
++
++
++@pytest.fixture
++def docker(monkeypatch):
++    """A stand-in for the docker program: records each command line, and `result` writes into the mounted /out."""
++    seen = {"commands": [], "result": lambda out: (out / score.RESULT).write_text("done"), "exit": 0, "raise": None}
++
++    def run(command, **given):
++        seen["commands"].append(command)
++        if command[1] == "run":
++            out = next(x for x in command if x.endswith(",dst=/out")).split("src=")[1].split(",")[0]
++            seen["result"](Path(out))
++            if seen["raise"]:
++                raise seen["raise"]
++        return subprocess.CompletedProcess(command, seen["exit"] if command[1] == "run" else 0)
++
++    monkeypatch.setattr(score.shutil, "which", lambda name: "docker")
++    monkeypatch.setattr(score.subprocess, "run", run)
++    return seen
++
++
++def started(docker):
++    return [c for c in docker["commands"] if c[1] == "run"]
++
++
++def test_the_confined_command_has_no_network_the_mounts_and_no_variable_of_this_machine(docker, tmp_path):
++    assert score.confined(tmp_path / "tree", tmp_path / "checks", ["python", "-V"], 60) == (0, b"done")
++    command = started(docker)[0]
++    text = " ".join(command)
++    for part in ("--network none", "--pull never", "--cap-drop ALL", "--security-opt no-new-privileges", "--read-only",
++                 "--tmpfs /tmp", "--memory", "--pids-limit", f"--user {os.getuid()}:{os.getgid()}",
++                 f"type=bind,src={(tmp_path / 'tree').resolve()},dst=/work ",
++                 f"type=bind,src={(tmp_path / 'checks').resolve()},dst=/checks,readonly"):
++        assert part in text, part
++    assert not {"-e", "--env", "--env-file", "-v", "--privileged"} & set(command)
++    assert command[-3:] == ["exp-subtract-first-checks", "python", "-V"]
++    name = command[command.index("--name") + 1]
++    assert docker["commands"][-1] == ["docker", "rm", "--force", name]
++
++
++def test_a_tree_inside_this_checkout_is_refused_and_nothing_starts(docker, tmp_path):
++    with pytest.raises(ValueError, match="checkout"):
++        score.confined(cases.ROOT / "tree", tmp_path, ["true"], 60)
++    assert not docker["commands"]
++
++
++def test_without_a_docker_program_nothing_starts(docker, monkeypatch, tmp_path):
++    monkeypatch.setattr(score.shutil, "which", lambda name: None)
++    with pytest.raises(RuntimeError, match="docker"):
++        score.confined(tmp_path, tmp_path, ["true"], 60)
++    assert not docker["commands"]
++
++
++def test_a_container_that_cannot_start_raises_and_is_removed(docker, tmp_path):
++    docker["exit"] = 125
++    with pytest.raises(RuntimeError, match="start"):
++        score.confined(tmp_path, tmp_path, ["true"], 60)
++    assert docker["commands"][-1][1:3] == ["rm", "--force"]
++
++
++def test_a_time_limit_removes_the_container_and_gives_no_result(docker, tmp_path):
++    docker["raise"] = subprocess.TimeoutExpired("docker", 1)
++    assert score.confined(tmp_path, tmp_path, ["true"], 1) == (124, None)
++    assert docker["commands"][-1][1:3] == ["rm", "--force"]
++
++
++@pytest.mark.parametrize("make", [
++    lambda out, outside: os.symlink(outside, out / score.RESULT),
++    lambda out, outside: (out / score.RESULT).mkdir(),
++    lambda out, outside: (out / score.RESULT).write_bytes(b"x" * ((1 << 20) + 1)),
++    lambda out, outside: os.mkfifo(out / score.RESULT),
++    lambda out, outside: None,
++], ids=["a link", "a folder", "over 1 MiB", "a pipe", "no file"])
++def test_a_result_that_is_not_a_small_regular_file_is_no_result(docker, tmp_path, make):
++    (tmp_path / "outside").write_text("secret")
++    docker["result"] = lambda out: make(out, tmp_path / "outside")
++    assert score.confined(tmp_path, tmp_path, ["true"], 60)[1] is None
++
++
++@pytest.mark.parametrize("rel", ["test_a.py", "tests/test_a.py", "../outside", "loop/x", "/etc/passwd"],
++                         ids=["a linked test file", "a linked parent", "a step out", "a link loop", "an absolute path"])
++def test_a_host_read_write_or_delete_through_a_link_is_refused_and_changes_nothing(tmp_path, rel):
++    (tmp_path / "real").mkdir()
++    (tmp_path / "real/test_a.py").write_text("x")
++    root = tmp_path / "root"
++    root.mkdir()
++    os.symlink("../real/test_a.py", root / "test_a.py")
++    os.symlink("../real", root / "tests")
++    os.symlink("loop", root / "loop")
++    for call in (lambda: score.take(root, rel), lambda: score.place(root, rel, b"new"), lambda: score.drop(root, rel)):
++        with pytest.raises(ValueError, match="link"):
++            call()
++    assert (tmp_path / "real/test_a.py").read_text() == "x" and not (tmp_path / "outside").exists()
++    score.place(root, "new/file", b"y")
++    assert score.take(root, "new/file") == b"y"
++    score.drop(root, "new/file")
++    assert not (root / "new/file").exists()
++
++
++def test_the_host_writes_nothing_in_a_copy_after_untrusted_code_ran_in_it(docker, tmp_path):
++    score.place(tmp_path, "tests/test_a.py", b"x")
++    score.confined(tmp_path, tmp_path, ["true"], 60)
++    for call in (lambda: score.place(tmp_path, "tests/test_a.py", b"y"), lambda: score.drop(tmp_path, "tests/test_a.py")):
++        with pytest.raises(ValueError, match="has run"):
++            call()
++    assert score.take(tmp_path, "tests/test_a.py") == b"x"
++
++
++def test_the_experiment_collects_nothing_under_frozen_and_private():
++    import conftest
++
++    assert {"frozen", "private"} <= set(conftest.collect_ignore)
++
++
++@pytest.mark.skipif(not IMAGE_HERE, reason="docker or the image exp-subtract-first-checks is absent")
++def test_the_real_container_is_confined(tmp_path):
++    tree, checks = tmp_path / "tree", tmp_path / "checks"
++    tree.mkdir(), checks.mkdir()
++    (tree / "given").write_text("x")
++    (checks / "probe.py").write_text(
++        "import os, socket, subprocess\n"
++        "seen = [open('/work/given').read() == 'x']\n"
++        "open('/work/written', 'w').write('y')\n"
++        "seen.append(subprocess.run('git init -q && git status --porcelain', shell=True, cwd='/work').returncode == 0)\n"
++        "try:\n    socket.create_connection(('1.1.1.1', 53), 3); seen.append(False)\n"
++        "except OSError:\n    seen.append(True)\n"
++        f"seen.append(not os.path.exists({str(Path.home())!r}))\n"
++        "try:\n    open('/checks/new', 'w'); seen.append(False)\n"
++        "except OSError:\n    seen.append(True)\n"
++        f"open('/out/{score.RESULT}', 'w').write(str(seen))\n")
++    assert score.confined(tree, checks, ["python", "/checks/probe.py"], 120) == (0, str([True] * 5).encode())
++    assert (tree / "written").read_text() == "y"
++    assert score.confined(tree, checks, ["sleep", "60"], 5) == (124, None)
++    left = subprocess.run(["docker", "ps", "--all", "--quiet", "--filter", "name=xsf-check-"], capture_output=True)
++    assert left.stdout == b""

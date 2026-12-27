@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part06Source-20261227-104424
++slug: TASK-WF-part06Source-20261227-104643
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -78,7 +78,7 @@
+ - The judge's input is the same for two sides that deliver the same change, apart from the code.
+ - Tests: a ledger line of the old run in the tree never reaches the prompt; a second broken call raises.
+ - Tests: a link to an outside file puts none of that file's bytes in the prompt (R4); `.dev/tasks/done/TASK-WF-fixC4C5Brief-20261223-070222/artifacts/t1-delta.diff` in the tree never reaches the prompt (R5).
+-- Before the trial, every `.dev/` path left in the change of each of the 28 graded results is listed under `./artifacts/` and its file is read; a file that names an attempt, review or repair is left out of that change (R5, F1).
++- Before the trial, every `.dev/` path left in the change of each of the 28 graded results is listed under `./artifacts/` and its file is read; only a file under `.dev/tasks/` that names an attempt, review or repair of the old run is left out of that change; a file the task delivers is never left out (R5, F1, B1).
+ - The list of prompt files asserted in `X/tests/test_sides.py` holds `judge.md`, its other content checks unchanged.
+ - Start state: none, reads no runtime id at start: .dev/eval-workspaces/exp-subtract-first/sides.py:408
+ 
