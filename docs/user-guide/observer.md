@@ -241,7 +241,7 @@ No new transcript reading, no new model call and no new hosting-service call is 
 | issue link | the branch name (`detail.links.issue`) | the branch has no issue number; the address is left out for a repository that is not linkable |
 | pull request link | the sweep's open pull request list, matched by branch | no open pull request, several on one branch, an unknown branch, a repository that is not linkable, or the list was not read |
 | step names and states | plan task headings and ledger records, published by the sweep | no worktree match, facts unknown or in conflict, or the names were dropped to fit the sweep file's size limit |
-| next step | the first open step after the last done or running one, in plan order | no such step, or it is past the published limit |
+| next step | the first open step after the last done or running one, in plan order | no such step, or the plan has more tasks than the published names |
 | lifecycle | the sweep row's `lifecycle` | the session has no sweep row |
 | phase | the `phase` of the matched progress package | no package, or several that differ |
 | stuck | the sweep row's `retry` mark | the session has no sweep row |
@@ -251,6 +251,7 @@ Limits:
 - Only open pull requests are listed; a merged or closed one disappears.
 - A manual `sweep run` reads no pull requests; only the scheduled tick does.
 - Sessions that share one worktree show the same steps.
+- A worktree package with no usable facts is left out of done, left and next step, and a `packages not counted below` line says how many.
 - A finished plan moved to the done folder is not measured, so its steps show `unknown`.
 - Step names are stored under `.dev/sweeps` and printed by `sweep run`. Pull request titles are stored there by the scheduled tick, which is the only run that reads them. The observer's export leaves both out.
 

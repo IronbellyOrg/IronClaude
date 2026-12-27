@@ -325,6 +325,24 @@ def test_tasks_past_the_step_limit_are_counted_not_guessed(fake_clock):
     assert "left: 5 tasks (names cover the first 40 tasks)" in lines
 
 
+def test_a_hidden_task_leaves_the_next_step_unknown(fake_clock):
+    states = [(f"t{n}", "done" if n == 0 else "open") for n in range(40)]
+    lines = _detail(
+        fake_clock,
+        _progress_read(fake_clock, [_package("pk", states, total=45)]),
+    )
+    assert "next step: unknown (5 more tasks not listed)" in lines
+
+
+def test_a_package_left_out_is_said(fake_clock):
+    broken = {"packageKey": "b", "phase": "unknown", "state": "unknown"}
+    packages = [_package("a", [("x", "done")]), broken]
+    lines = _detail(fake_clock, _progress_read(fake_clock, packages))
+    assert "packages not counted below: 1 (facts not usable)" in lines
+    whole = _detail(fake_clock, _progress_read(fake_clock, packages[:1]))
+    assert not any(line.startswith("packages not counted") for line in whole)
+
+
 def test_stale_progress_is_marked_and_skewed_progress_is_not_shown(fake_clock):
     read = _progress_read(fake_clock, [_package("pk", [("x", "open")])])
     stale = dataclasses.replace(read, progress_stale=True)

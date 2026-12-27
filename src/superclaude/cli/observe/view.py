@@ -933,31 +933,39 @@ def _known(value: Any) -> str:
     return "unknown" if value is None else str(value)
 
 
-def session_packages(facts: Any, ctx: _SweepContext) -> tuple[Any, ...]:
-    """The counted packages of the one progress worktree named like the session's worktree
+def _worktree_packages(facts: Any, ctx: _SweepContext) -> tuple[Any, ...]:
+    """Every package of the one progress worktree named like the session's worktree
     folder; none when the folder is unknown or zero or two worktrees carry that name."""
     if ctx.progress is None or not facts.worktree_path:
         return ()
     name = facts.worktree_path.rstrip("/").rsplit("/", 1)[-1]
     found = [w for w in ctx.progress.worktrees if w.worktree_key == name]
-    if len(found) != 1:
-        return ()
+    return tuple(found[0].packages) if len(found) == 1 else ()
+
+
+def session_packages(facts: Any, ctx: _SweepContext) -> tuple[Any, ...]:
+    """The counted packages among the session worktree's packages."""
     return tuple(
-        p for p in found[0].packages if p.state == "ok" and p.tasks is not None
+        p
+        for p in _worktree_packages(facts, ctx)
+        if p.state == "ok" and p.tasks is not None
     )
 
 
 def _next_step(package: Any) -> str:
-    """The first open step after the last done or running one, in plan order."""
+    """The first open step after the last done or running one, in plan order. Unknown
+    when tasks are not listed: one of them may already be done or running."""
     steps = package.task_steps
+    hidden = package.tasks.total - len(steps)
+    if hidden > 0:
+        return f"unknown ({hidden} more tasks not listed)"
     last = max(
         (i for i, s in enumerate(steps) if s[2] in ("done", "running")), default=-1
     )
     for _id, name, state in steps[last + 1 :]:
         if state == "open":
             return name
-    hidden = package.tasks.total - len(steps)
-    return f"unknown ({hidden} more tasks not listed)" if hidden > 0 else "unknown"
+    return "unknown"
 
 
 def _summary_lines(facts: Any, packages: tuple[Any, ...]) -> list[str]:
@@ -1096,10 +1104,13 @@ def _sweep_group_lines(
             ]
             packages = session_packages(facts, ctx)
             stale = " (stale)" if packages and ctx.progress_stale else suffix
-            lines += [
-                ("sweep", f"{text}{stale}")
-                for text in _summary_lines(facts, packages) + _step_lines(packages)
-            ]
+            texts = _summary_lines(facts, packages) + _step_lines(packages)
+            left_out = len(_worktree_packages(facts, ctx)) - len(packages)
+            if left_out:
+                texts.insert(
+                    1, f"packages not counted below: {left_out} (facts not usable)"
+                )
+            lines += [("sweep", f"{text}{stale}") for text in texts]
         lines.append(("sweep", f"dispatch id: {_field(row, 'dispatch_id')}{suffix}"))
         if facts is not None and facts.duplicate_note:
             lines.append(("sweep", f"note: {facts.duplicate_note}{suffix}"))
