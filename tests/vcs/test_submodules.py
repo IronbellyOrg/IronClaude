@@ -201,6 +201,15 @@ def test_a_runner_that_is_not_person_invoked_is_refused(mods, submodule_repo):
         sm.collect_submodules(plan.GitRunner(submodule_repo.work))
 
 
+def test_a_moved_module_with_changes_inside_is_reported_dirty(mods, submodule_repo):
+    sm, plan, _ = mods
+    submodule_repo.git("mv", SUB, "libs/moved")
+    (submodule_repo.work / "libs/moved/lib.txt").write_text("mine\n", encoding="utf-8")
+    runner = plan.GitRunner(submodule_repo.work, person_invoked=True)
+    (row,) = sm.collect_submodules(runner)["rows"]
+    assert (row["path"], row["tracked_dirty"]) == ("libs/moved", True)
+
+
 def test_every_git_call_goes_through_the_runner(mods, submodule_repo):
     sm, plan, _ = mods
     runner = plan.GitRunner(submodule_repo.work, person_invoked=True, record=True)
