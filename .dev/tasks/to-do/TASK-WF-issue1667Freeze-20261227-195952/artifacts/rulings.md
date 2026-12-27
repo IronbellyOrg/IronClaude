@@ -11,3 +11,7 @@ Done as: `PLAN.md` says the result must state the isolation limit. The worker do
 ## F3 moved (2026-12-27, coordinator decision 20261227T220356Z-1667-f3-move, not the owner)
 
 "A. Use the second and last change to move F3 into the implement skill, commit, and send me the rerun command; I start it. It counts as caught only if it is caught for its own reason."
+
+## F3 repeated once (2026-12-27, coordinator decision 20261227T221543Z-1667-f3-retry, not the owner)
+
+"A, once. I started the same command [...]. If it is refused again, report and stop."
