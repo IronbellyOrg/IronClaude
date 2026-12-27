@@ -30,7 +30,7 @@ def _record(arm, job, repeat, fault=None, **more):
 def _baseline(fault, noticed, **more):
     return {
         "run_id": f"A-1-{fault}", "arm": "A", "fault": fault, "noticed": noticed, "clean_test_exit": 0,
-        "clean_lint_exit": 0, "clean_timed_out": [], "timed_out": [], "freeze": freeze.manifest_hash(), **more,
+        "clean_lint_exit": 0, "clean_timed_out": [], "timed_out": [], "custom_commands": False, "freeze": freeze.manifest_hash(), **more,
     }  # fmt: skip
 
 
@@ -190,3 +190,10 @@ def test_a_changed_freeze_is_refused(tmp_path, capsys, monkeypatch):
 def test_the_plan_states_the_lines_the_scorer_applies():
     section = (SUITE / "PLAN.md").read_text().split("## Pass rule\n")[1].split("\n## ")[0]
     assert [line for line in section.splitlines() if line[:1].isdigit()] == list(score.LINES)
+
+
+@pytest.mark.parametrize("custom", [True, None])
+def test_a_baseline_of_other_commands_does_not_count(tmp_path, capsys, custom):
+    records = _good()
+    _find(records, "A", fault="F1")[0]["custom_commands"] = custom
+    assert _run(tmp_path, records, capsys)[0] == 3

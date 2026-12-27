@@ -41,11 +41,11 @@ def _records(results):
 def attempts(results, cell, live):
     """(whether the cell is finished, its broken attempts) for this freeze and this kind of run."""
     arm, job, fault, repeat = cell
-    mine = {
-        r.get("run_id"): r for r in _records(results)  # the judge appends on every call: one record a run
+    mine = score.one_a_run(
+        r for r in _records(results)  # the judge appends on every call: one record a run
         if (r.get("arm"), r.get("job"), r.get("fault"), r.get("repeat")) == (arm, job, fault, repeat)
         and r.get("freeze") == freeze.manifest_hash() and r.get("live") is live and not r.get("seeded")
-    }.values()  # fmt: skip
+    ).values()  # fmt: skip
     broken = sum(r.get("outcome") == "BROKEN" for r in mine)
     return broken < len(mine) or broken >= MOST_BROKEN, broken
 

@@ -29,10 +29,21 @@ def fault(name):
 
 
 def counts(record, frozen):
-    """Whether a record belongs to this freeze: real runs in arms B and C1, stand-in runs in C2, never a seeded one."""
+    """Whether a record belongs to this freeze: real runs in B and C1, stand-in in C2, no seeded or custom one."""
     if record.get("freeze") != frozen or record.get("seeded"):
         return False
-    return record["arm"] == "A" or record.get("live") is (record["arm"] != "C2")
+    if record["arm"] == "A":
+        return record.get("custom_commands") is False
+    return record.get("live") is (record["arm"] != "C2")
+
+
+def one_a_run(rows):
+    """One record a run id; copies of one run that differ are refused."""
+    kept = {}
+    for record in rows:
+        if kept.setdefault(record.get("run_id"), record) != record:
+            raise freeze.Refused("conflicting-records", record.get("run_id"))
+    return kept
 
 
 def load(path):
@@ -41,10 +52,8 @@ def load(path):
         return []
     try:
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-        frozen, kept = freeze.manifest_hash(), {}
-        for record in rows:
-            if counts(record, frozen) and kept.setdefault(record["run_id"], record) != record:
-                raise freeze.Refused("conflicting-records", record["run_id"])
+        frozen = freeze.manifest_hash()
+        kept = one_a_run(record for record in rows if counts(record, frozen))
     except (ValueError, KeyError, TypeError, AttributeError):
         raise freeze.Refused("unreadable-records", str(path)) from None
     return [kept[run_id] for run_id in sorted(kept)]
@@ -93,18 +102,15 @@ def judge(records):
     good = [cell("C2", job, None, 1) for job in JOBS]
     plain = {name: cell("A", None, name) for name in FAULTS}
 
-    def word(run):
-        return run.get("outcome") if run else None
-
     hits = {name: sum(caught(run, faults[name]) for run in seeded[name]) for name in FAULTS}
     missed = [n for n, run in plain.items() if run and run.get("noticed") is False and not run.get("timed_out")]
-    passed = sum(word(run) == "PASS" for run in good)
-    agree = [job for job, runs in normal.items() if {word(run) for run in runs} in ({"PASS"}, {"FAIL"})]
+    passed = sum((run or {}).get("outcome") == "PASS" for run in good)
+    agree = [job for job, runs in normal.items() if {(run or {}).get("outcome") for run in runs} in ({"PASS"}, {"FAIL"})]
     times = sorted(
         run["seconds"] if run and run.get("seconds") is not None else NEVER for runs in normal.values() for run in runs
     )
     median = (times[8] + times[9]) / 2
-    passes = {name: sum(word(run) == "PASS" for run in normal[faults[name]["job"]]) for name in FAULTS}
+    passes = {name: sum((run or {}).get("outcome") == "PASS" for run in normal[faults[name]["job"]]) for name in FAULTS}
     lines = [
         (all(n == 3 for n in hits.values()), ", ".join(f"{name} {n}/3" for name, n in hits.items())),
         (len(missed) >= 2, f"missed {len(missed)}/4 {' '.join(missed)}".strip()),

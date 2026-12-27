@@ -172,3 +172,15 @@ def test_the_baseline_of_a_changed_frozen_suite_is_refused(tmp_path, monkeypatch
     monkeypatch.setattr(freeze, "verify", _changed)
     assert run.main(["baseline"]) == 2
     assert "frozen-changed" in capsys.readouterr().err and not list(world.base.iterdir())
+
+
+@pytest.mark.parametrize("test_command, custom", [("make test", False), ("true", True)])
+def test_a_baseline_record_says_whether_its_commands_were_the_fixed_ones(tmp_path, monkeypatch, test_command, custom):
+    monkeypatch.setattr(run, "RUNS", tmp_path)
+    seen = {key: False for key in ("noticed", "tests_noticed", "lint_noticed", "timed_out")}
+    record = {
+        "test_command": test_command, "lint_command": "make lint", "replay_command": "uv run --extra dev pytest",
+        "clean": {"test_exit": 0, "lint_exit": 0, "timed_out": []}, "faults": {"F1": seen},
+    }  # fmt: skip
+    run._baseline_rows(record, "stamp")
+    assert json.loads((tmp_path / "results.jsonl").read_text())["custom_commands"] is custom

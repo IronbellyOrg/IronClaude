@@ -336,3 +336,14 @@ def test_a_signal_while_a_job_is_started_still_ends_that_job(tmp_path):
     finally:
         signal.signal(signal.SIGTERM, before)
     assert made.ended == ["terminate", "wait"]
+
+
+def test_records_of_one_run_that_differ_stop_the_schedule_as_they_stop_the_scorer(tmp_path):
+    made = Made(tmp_path)
+    made.runs.mkdir()
+    record = {"run_id": "r", "arm": "C1", "job": "J1", "fault": None, "repeat": 1, "live": False, "freeze": None}
+    rows = [{**record, "outcome": outcome} for outcome in ("BROKEN", "PASS")]
+    (made.runs / "results.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    with pytest.raises(freeze.Refused, match="conflicting-records"):
+        made.run("proof", live=False)
+    assert not made.launched

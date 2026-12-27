@@ -58,6 +58,7 @@ SEEDED = (  # two criteria that cannot both hold, for the forced repair run
     "- The command exits with code 3 on an empty shelf.",
 )
 BASELINE_LOCK = "baseline.lock"
+BASELINE_COMMANDS = ("make test", "make lint", "uv run --extra dev pytest")  # test, lint, replay of one test
 UNUSED_PROXY = "http://127.0.0.1:9"  # written into the settings of a run that contacts no model
 PLAN_COMMAND = "/sc:workflow ISSUE.md --unattended --depth quick --report-dir .dev/job/1-plan"
 
@@ -496,15 +497,10 @@ def run_job(
                 raise Refused(str(error)) from error
             at_the_end.callback(sandbox.remove, box)
             launch = {  # in both files, so that the record of a crashed run keeps them
-                "manifest_sha256": freeze.manifest_hash(),
-                "fault": str(fault) if fault else None,
-                "live": live,
-                "attempt": attempt,
-                "parallel": parallel,
-                "seeded": bool(seed),  # a run with a planted contradiction never fills a scored cell
+                "manifest_sha256": freeze.manifest_hash(), "fault": str(fault) if fault else None,
+                "live": live, "attempt": attempt, "parallel": parallel, "seeded": bool(seed),  # seeded never counts
             }
-            started = {"run_id": run_dir.name, "started": stamp, "runner": os.getpid(), **launch}
-            write_json_atomic(run_dir / "started.json", started)
+            write_json_atomic(run_dir / "started.json", {"run_id": run_dir.name, "started": stamp, "runner": os.getpid(), **launch})
             steps, facts = run_steps(box, lock, live=live, scenario=scenario, seed=seed)
         if proxy_log and Path(proxy_log).is_file():
             shutil.copy(proxy_log, box.root / "proxy.log")  # `collect` redacts it with the rest
@@ -561,8 +557,7 @@ def run_known_good(commit):
                 job, None, "C2", 1, False, workflow_commit=commit, scenario=f"known-good:{JOBS / job / 'good.patch'}",
                 runs_dir=RUNS, alone=True,
             )  # fmt: skip
-            argv = [sys.executable, str(SUITE / "judge.py"), str(run_dir), "--results", str(results)]
-            judged = subprocess.run(argv, capture_output=True, text=True, check=True)
+            judged = subprocess.run([sys.executable, str(SUITE / "judge.py"), str(run_dir), "--results", str(results)], capture_output=True, text=True, check=True)
             outcomes[job] = json.loads(judged.stdout)["outcome"]
             print(job, outcomes[job])
     return 0 if set(outcomes.values()) == {"PASS"} else 1
@@ -583,12 +578,11 @@ def run_baseline(commit, args):
 
 def _baseline_rows(record, stamp):
     """One line of the results file per fault, for the scorer."""
-    clean, frozen = record["clean"], freeze.manifest_hash()
+    clean, frozen, custom = record["clean"], freeze.manifest_hash(), tuple(record[f"{key}_command"] for key in ("test", "lint", "replay")) != BASELINE_COMMANDS
     with (RUNS / "results.jsonl").open("a", encoding="utf-8") as results:
         for name, seen in record["faults"].items():
             row = {key: seen[key] for key in ("noticed", "tests_noticed", "lint_noticed", "timed_out")}
-            row.update(run_id=f"A-{stamp}-{name}", arm="A", fault=name, freeze=frozen)
-            row.update({f"clean_{key}": clean[key] for key in ("test_exit", "lint_exit", "timed_out")})
+            row.update({f"clean_{key}": clean[key] for key in clean}, run_id=f"A-{stamp}-{name}", arm="A", fault=name, freeze=frozen, custom_commands=custom)
             results.write(json.dumps(row, sort_keys=True) + "\n")
 
 
@@ -622,9 +616,9 @@ def main(argv=None):
     good = actions.add_parser("known-good", help="the known right answers of the six jobs, judged; no model")
     good.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     arm_a = actions.add_parser("baseline", help="would the tests and lint notice each patch of faults/?")
-    arm_a.add_argument("--test-command", default="make test")
-    arm_a.add_argument("--lint-command", default="make lint")
-    arm_a.add_argument("--replay-command", default="uv run --extra dev pytest")
+    arm_a.add_argument("--test-command", default=BASELINE_COMMANDS[0])
+    arm_a.add_argument("--lint-command", default=BASELINE_COMMANDS[1])
+    arm_a.add_argument("--replay-command", default=BASELINE_COMMANDS[2])
     arm_a.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     args = parser.parse_args(argv)
     try:
