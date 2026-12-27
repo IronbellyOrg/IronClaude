@@ -105,6 +105,8 @@ CD_PREFIXES = {
     "time",
 }
 SUB = re.compile(r"\$SUB(\d+)")
+GROUP_OPENERS = {"{", "if", "while", "until", "for", "case"}
+UNTOLD = "?"  # a repository that cannot be told
 WILD = re.compile(r"[*?\[{]")
 
 
@@ -721,9 +723,10 @@ class Guard:
         exported: dict[str, str] = dict(inherited)
         piped: list[str] = []  # the words of the earlier commands of this pipeline
         current: list[str] = []
-        before, moved = cwd, False  # the folder before the last command; any cd so far
+        before, moved = cwd, 0  # the folder before the last command; cds so far
         held = dict(exported)  # the variables before the last command
-        for kind, words in parsed:
+        groups: list[tuple] = []  # what held when each brace group, loop or if opened
+        for at, (kind, words) in enumerate(parsed):
             if kind == "|":
                 piped, current = piped + current, []
                 cwd, exported = before, dict(held)
@@ -751,18 +754,32 @@ class Guard:
             if kind == "here":
                 fed.append(words[0])
                 continue
+            for word in words:
+                if word in GROUP_OPENERS:
+                    groups.append((bool(piped), cwd, dict(exported), moved))
+                elif word not in CD_PREFIXES:
+                    break
             held = dict(exported)
-            local = self.command(words, cwd, exported)
+            local = self.command(words, cwd, exported, subs)
             current, before = words, cwd
             self.wrapped(words, cwd, piped, fed, subs, depth, local)
             if piped:  # a later stage of a pipeline keeps nothing either
                 exported = dict(held)
-            if words[0] in ("}", "done", "fi", "esac") and moved:
-                before = None  # a piped group undoes a cd; which one is not tracked
+            if words[0] in ("}", "done", "fi", "esac") and groups:
+                later, folder, variables, count = groups.pop()
+                follows = next(
+                    (k for k, _ in parsed[at + 1 :] if k not in ("file", "here")), ""
+                )
+                changed = moved > count or cwd != folder or exported != variables
+                if changed and (later or follows in ("|", "&")):
+                    # A subshell may have dropped the change: nothing can be told.
+                    cwd = before = None
+                    exported = {**exported, "GH_REPO": UNTOLD}
+                    held = dict(exported)
             while words and (words[0] in CD_PREFIXES or "=" in words[0]):
                 words = words[1:]
             if words[:1] in (["cd"], ["pushd"]):
-                moved = True
+                moved += 1
                 if not piped:
                     cwd = self._moved(words[1:], cwd)
 
@@ -858,7 +875,9 @@ class Guard:
             return None
         return os.path.normpath(os.path.join(cwd or "/", target))
 
-    def command(self, words: list[str], cwd: str | None, exported: dict) -> dict:
+    def command(
+        self, words: list[str], cwd: str | None, exported: dict, subs: list[str]
+    ) -> dict:
         """Check one command; return the variables it runs with."""
         local = dict(exported)
         head = words
@@ -880,6 +899,7 @@ class Guard:
         if head[:1] == ["unset"] and "GH_REPO" in head:
             exported.pop("GH_REPO", None)
             exported.pop("GH_REPO?", None)
+        self._unnamed(words, subs)
         for i, word in enumerate(words):
             if word in ORCA or os.path.basename(word) in ORCA:
                 program = word if word in ORCA else os.path.basename(word)
@@ -888,6 +908,32 @@ class Guard:
                 self.gh(words[i + 1 :], cwd, local)
         self.paths(words, cwd)
         return local
+
+    def _unnamed(self, words: list[str], subs: list[str]) -> None:
+        """Refuse a program named at run time where it could be Orca or gh."""
+        at = 0
+        while at < len(words) and (
+            words[at] in CD_PREFIXES | RUNNERS
+            or "=" in words[at]
+            or words[at].startswith("-")
+            or words[at][:1].isdigit()
+        ):
+            at += 1
+        if at == len(words):
+            return
+        name, rest = words[at], words[at + 1 :]
+        if name in ORCA or "$" not in os.path.basename(name):
+            return
+        made = " ".join(subs[int(i)] for i in SUB.findall(name) if int(i) < len(subs))
+        noun = next((w for w in rest if w in ("issue", "pr")), None)
+        writes = ISSUE_WRITES if noun == "issue" else PR_WRITES
+        if (
+            re.search(r"\borca(?:-ide)?\b|\bgh\b", made)
+            or any(pair in VERBS for pair in zip(rest, rest[1:]))
+            or (noun and writes & set(rest))
+            or rest[:1] == ["api"]
+        ):
+            raise Refuse(f"the program {name!r} is only known when the command runs")
 
     # -- issue writes ---------------------------------------------------------
 
@@ -952,9 +998,10 @@ class Guard:
         writes = method.upper() != "GET" if method is not None else fields
         if "graphql" in args:
             query = " ".join(args)
-            if re.search(r"\bmutation\b|=@|\$|--input", query):
-                self.other_project(query)
-                self.need_folder(cwd, "a graphql write")
+            # A change names its target by node id, and a query from a file or a
+            # variable is not seen here: neither target can be told.
+            if re.search(r"\bmutation\b|=@|--input|query=\$", query):
+                raise Refuse("a graphql write, or a query that cannot be read")
             return None
         if not named or not writes:
             return
@@ -984,6 +1031,8 @@ class Guard:
             return self.need_folder(cwd, what)
         own = self.project.slug()
         for repo in repos:
+            if repo == UNTOLD:
+                raise Refuse(f"{what}: the repository it targets cannot be told")
             parts = repo.rstrip("/").removesuffix(".git").split("/")
             foreign_host = (
                 len(parts) > 2 and parts[-3].lower() not in self.project.hosts()

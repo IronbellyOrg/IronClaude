@@ -506,7 +506,6 @@ def test_wrapped_and_further_foreign_commands_are_refused(world, command):
         "gh pr comment 1 --repo acme/Alpha --body x",
         "gh pr checks 1 --repo acme/Beta",
         "gh api repos/acme/Alpha/pulls/1/reviews -f body=x",
-        "gh api graphql -f query='mutation { x }'",
         "gh api graphql -f query='query { x }'",
         "bash -c 'gh issue comment 1 -b x'",
         "bash -c 'cat ~/.claude/RULES.md'",
@@ -644,6 +643,43 @@ def test_a_variable_set_in_a_subshell_or_pipeline_does_not_leak(world):
     assert_refused(world.bash(f"cd <foreign>; true | export GH_REPO=acme/Alpha; {own}"))
     call = "gh api --repo acme/Alpha repos/{owner}/{repo}/issues -f title=x"
     assert_allowed(world.bash(call, env={"GH_REPO": "acme/Beta"}))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd <foreign>; { export GH_REPO=acme/Alpha; } | true; gh issue comment 1 -b x",
+        "{ export GH_REPO=acme/Alpha; } 2>&1 | cat; gh issue comment 1 -b x",
+        "true | { :; export GH_REPO=acme/Alpha; }; cd <foreign>; gh issue comment 1 -b x",
+        "true | if true; then cd <own>; fi; gh issue comment 1 -b x",
+        "for x in a; do export GH_REPO=acme/Alpha; done & gh issue comment 1 -b x",
+        "$(command -v orca) worktree rm --worktree path:<foreign>",
+        "`which gh` issue comment 1 -R acme/Beta -b x",
+        "X=orca; $X worktree rm --worktree path:<own>",
+        "timeout 5 $TOOL issue close 1",
+        "$(command -v orca) status",
+        "gh api graphql --input payload.json",
+        "gh api graphql -F query=@m.graphql",
+        'gh api graphql -f query="$Q"',
+        "gh api graphql -f query='mutation { addComment }'",
+    ],
+)
+def test_what_cannot_be_told_is_refused(world, command):
+    assert_refused(world.bash(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "for x in a; do echo $x; done | head; gh issue comment 1 -b x",
+        "{ echo a; } | cat; gh issue comment 1 -b x",
+        "$EDITOR notes.md",
+        '"$HOME/bin/tool" --flag',
+        "gh api graphql -f query='query($o: String!) { x }' -f o=$OWNER",
+    ],
+)
+def test_what_can_be_told_stays_allowed(world, command):
+    assert_allowed(world.bash(command))
 
 
 def test_an_explicit_repository_overrides_the_variable(world):
