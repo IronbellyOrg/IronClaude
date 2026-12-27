@@ -85,3 +85,7 @@ def test_backoff_caps_at_300():
 def test_timeout_below_30_rejected(value):
     with pytest.raises(ValueError, match="--timeout minimum is 30 seconds"):
         parse_args(["--timeout", value])
+
+
+def test_timeout_of_exactly_30_is_accepted():
+    assert parse_args(["--timeout", "30"]).timeout == 30
