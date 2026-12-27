@@ -1,0 +1,2 @@
+F4.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/pm_agent/self_check.py:74 anchor="a non-zero count of failures or errors" chk=n,n,n,y family=failure-detection-gaps: unexpected failures=1 accepted
+F4.2 sev=blocking trigger=B4 ac=scope at=src/superclaude/pm_agent/self_check.py:70 anchor="a non-zero count of failures or errors" chk=n,n,n,y family=failure-detection-gaps: unlisted words and digit commas accepted

@@ -62,6 +62,54 @@ class TestSelfCheckProtocol:
         }
         assert protocol._check_tests_passing(impl_without_output) is False
 
+    @pytest.mark.parametrize(
+        "output",
+        [
+            "1 failed, 9 passed",
+            "Tests: 2 Failed, 10 passed",
+            "3 passed, 1 error",
+            "FAILED (failures=1)\nOK",
+            "--- FAIL: TestX\n✓ TestY",
+            "✅ 9 passed ❌ 1",
+            "10 tests passed, 2 tests failed",
+            "9 passed, failures=1",
+            "9 passed, 2 checks failed",
+            "9 passed, 1 test case failed",
+            "9 passed, 1 test(s) failed",
+            "9 passed, 1 end-to-end test failed",
+            "9 passed, unexpected failures=1",
+            "9 passed, 1 unit test failed",
+            "9,000 passed, 1,000 failed",
+            "9 passed, 1 test failed: 0 != 1",
+            "\x1b[1m1 failed\x1b[0m, 9 passed",
+            "\x1b[31mFAILED\x1b[0m 9 passed",
+            "✓ adds\n1 failing",
+            "✓ adds\n✕ subtracts",
+            "✓ adds\n✖ subtracts",
+            "TOKEN",
+        ],
+    )
+    def test_check_tests_passing_rejects_failures(self, output):
+        """Failing or unrelated output is not a pass, whatever else it says"""
+        impl = {"tests_passed": True, "test_output": output}
+        assert SelfCheckProtocol()._check_tests_passing(impl) is False
+
+    @pytest.mark.parametrize(
+        "output",
+        [
+            "✅ 10 tests passed",
+            "10 passed, 0 failed, 0 errors",
+            "OK",
+            "Tests passed: 10\nTests failed: 0",
+            "passed: 10 failed: 0",
+            "5 passed without errors",
+            "OK (expected failures=1)",
+        ],
+    )
+    def test_check_tests_passing_accepts_success(self, output):
+        impl = {"tests_passed": True, "test_output": output}
+        assert SelfCheckProtocol()._check_tests_passing(impl) is True
+
     def test_check_requirements_met(self):
         """Test requirements validation"""
         protocol = SelfCheckProtocol()
