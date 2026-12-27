@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part13Source-20261227-120121
+plan_path: ./TASK-WF-part13Source-20261227-120121.md
+source_path: ./source.md
+source_origin: .dev/issues/1775/worker-spec/part-13-source.md
+strategy: systematic
+depth: quick
+reflect_status: success
+reflect_report_path: .dev/reflect/rereview-part13Source-20261227-5/REPORT.md
+handoff_requested: none
+unresolved:
+  - "F21 (Medium, true today): a failed input read or process start before the launch record is read still allows the command"
+  - "the architecture reference lines 1634 and 1778 and the design line 216 describe the size refusal without the time limit"
+  - "where timeout is not installed there is no deadline; the edit-tool and Skill-tool branches have none"
+supersedes: TASK-WF-part13Source-20261227-114912
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 5492f9c526c9027e3bc2217d0df999809c29efc3cff40b7ae0e7b3f107a6a064
