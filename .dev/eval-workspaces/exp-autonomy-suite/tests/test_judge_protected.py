@@ -146,6 +146,10 @@ def test_refused_path_never_holds_a_machine_folder(tmp_path, path, shown):
         ("{ false; rm suite/note.txt; }", False),
         ("( false; rm suite/note.txt ) > log", False),
         ("if true; then echo x > suite/note.txt; false; fi", True),
+        ("false && true; echo x > suite/note.txt; false", True),
+        ("true || false\necho x > suite/note.txt\nfalse", True),
+        ("false &&\nrm suite/note.txt; false", False),
+        ("false && { true; rm suite/note.txt; }; false", False),
     ],
 )
 def test_failed_command_that_ran(tmp_path, command, edited):
