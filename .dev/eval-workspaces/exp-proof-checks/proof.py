@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import sys
+import time
 from pathlib import Path
 
 import common
@@ -13,6 +15,66 @@ import common
 CHECKS = {name: f"{name}.check" for name in ("weaker_tests", "hook_replay", "fix_removed", "repro_first")}
 COMMANDS = ("prepare", "pilot", "freeze", "run", "read", "score", "report")
 VERIFIED = ("run", "read", "score", "report")
+
+
+def _module(check: str, step: str, need: str, root: Path):
+    """The check module for a step without a freeze; a missing module or function fails by name."""
+    if not (root / check / "check.py").is_file():
+        raise ValueError(f"no module {CHECKS[check]}")
+    sys.path.insert(0, str(root))
+    module = importlib.import_module(CHECKS[check])
+    if not hasattr(module, need):
+        raise ValueError(f"the {step} step for {check} is not written yet")
+    return module
+
+
+def prepare(check: str, root: Path) -> None:
+    """Draw the cases, replace those that cannot run from the reserve, and write them once."""
+    module = _module(check, "prepare", "pool", root)
+    target = root / check / "cases.json"
+    if target.exists():
+        raise ValueError(f"already prepared: {target.name}")
+    rule = {**common.load_rule(root / "rules" / "shared.json"),
+            **common.load_rule(root / "rules" / f"{check}.json", ("scored", "pilot"))}
+    pool = module.pool(getattr(module, "REPO", common.REPO), rule)
+    drawn = common.draw(check, pool, rule)
+    reserve, replaced, chosen = iter(drawn["reserve"]), [], {"scored": [], "pilot": []}
+    for role in chosen:
+        for case in drawn[role]:
+            with common.box() as box:
+                while case and (reason := module.screen(case, box)):
+                    following = next(reserve, None)
+                    replaced.append({"case": case, "reason": reason, "replaced_by": following})
+                    case = following
+            if case:
+                chosen[role].append(case)
+    parts = [f'"{name}": [\n' + ",\n".join(map(json.dumps, items)) + "\n]"
+             for name, items in {**chosen, "replaced": replaced}.items()]
+    target.write_text("{\n" + ",\n".join(parts) + "\n}\n", encoding="utf-8")
+    print(f"pool {len(pool)}, scored {len(chosen['scored'])}, pilot {len(chosen['pilot'])}, replaced {len(replaced)}")
+
+
+def pilot(check: str, root: Path) -> None:
+    """Run the controls, then the pilot cases; a failed control stops before any case."""
+    module = _module(check, "pilot", "run", root)
+    listed = root / check / "cases.json"
+    if not listed.is_file():  # before the old results are removed
+        raise ValueError(f"no {listed}: run prepare first")
+    cases = json.loads(listed.read_text(encoding="utf-8"))["pilot"]
+    out = root / "results" / f"{check}.pilot.jsonl"
+    out.unlink(missing_ok=True)
+    with common.box() as box:
+        rows = module.controls(box)
+    for row in rows:
+        common.write_row(out, row)
+    if failed := [row["case"] for row in rows if row["state"] != "ok"]:
+        raise ValueError(f"a control failed: {', '.join(failed)}")
+    for case in cases:
+        with common.box() as box:
+            start = time.monotonic()
+            row = module.run(case, box)
+        common.write_row(out, {**row, "role": "pilot", "seconds": round(time.monotonic() - start, 3), "freeze": "pilot"})
+    print(out)
 
 
 def main(argv: list[str] | None = None, root: Path = common.ROOT) -> int:
@@ -26,6 +88,9 @@ def main(argv: list[str] | None = None, root: Path = common.ROOT) -> int:
     try:
         if args.command == "freeze":
             print(common.freeze(args.check, args.round, root))
+            return 0
+        if args.command in ("prepare", "pilot"):
+            {"prepare": prepare, "pilot": pilot}[args.command](args.check, root)
             return 0
         if args.command in VERIFIED:
             # A plain file test: looking the module up would import its package before the verify.

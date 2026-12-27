@@ -1,0 +1,8 @@
+{
+  "since": "2026-11-27 00:00:00 +0000",
+  "scored": 100,
+  "pilot": 20,
+  "case_seconds_below": 60,
+  "list_files": [".secrets.baseline", "scripts/dependency_baseline.txt"],
+  "frozen_extra": ["src/superclaude/cli/evidence/secrets.py", "src/superclaude/cli/review/decide/eval/runner_env.py"]
+}
