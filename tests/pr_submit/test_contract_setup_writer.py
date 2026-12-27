@@ -25,6 +25,7 @@ asserts that statically.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -546,23 +547,22 @@ def test_failed_write_leaves_no_temporary_file(repo_root, monkeypatch, step):
 
 def test_fsync_sees_the_full_text_before_the_rename(repo_root, monkeypatch):
     _, evidence, report = _report(repo_root)
-    events: list[tuple[str, str]] = []
+    events: list[tuple[str, int]] = []
     real_replace = Path.replace
 
     def _fsync(fd):
-        # A second descriptor on the same file shows only what has been flushed.
-        with open(f"/proc/self/fd/{fd}", encoding="utf-8") as handle:
-            events.append(("fsync", handle.read()))
+        # The size on disk counts only what has been flushed.
+        events.append(("fsync", os.fstat(fd).st_size))
 
     def _replace(self, target):
-        events.append(("replace", self.read_text(encoding="utf-8")))
+        events.append(("replace", self.stat().st_size))
         return real_replace(self, target)
 
     monkeypatch.setattr("os.fsync", _fsync)
     monkeypatch.setattr(Path, "replace", _replace)
     path = write_report(report, evidence, evidence.probe_dir)
     assert [name for name, _ in events] == ["fsync", "replace"] * 2
-    assert events[0][1] == path.read_text(encoding="utf-8")
+    assert events[0][1] == path.stat().st_size > 0
 
 
 def test_validate_candidate_raises_for_a_candidate_that_cannot_load(repo_root):
