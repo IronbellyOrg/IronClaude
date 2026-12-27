@@ -1,0 +1,330 @@
+# Provenance: This document was produced by /sc:adversarial
+# Base: reviewer-1-card (persona analyzer)
+# Merge date: 2026-12-26
+# Nobody ran a test or the installer: every pass and fail prediction in the fixes comes from reading the code.
+merge_method: "adversarial"
+verdict: "FAIL"
+convergence_score: 0.92
+base_variant: "reviewer-1-card"
+source_cards:
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+merged_findings:
+  # Source: reviewer-1-card F1 (base) and reviewer-2-card F1, per Change 1
+  - id: "B1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F1", "reviewer-2-card F1"]
+    severity: "blocking"
+    blocking: true
+    claim: |-
+      Plan line 45 leaves `test_both_copies_on_prints_how_to_remove_the_unpinned_one` untouched in Task 1, and plan line 53 requires every test of the file to pass after Task 1. With the plugin out of the defaults the advice line is printed although the pinned copy is recorded at another commit, so the assertion at test file line 944 fails; the test also reads the constant `UNDERSTAND_ANYTHING_SHA` at test file line 956, which plan line 41 removes.
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 41, line_end: 45}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 53, line_end: 53}
+      - {role: "code", path: "tests/cli/test_install_user_setup.py", line_start: 942, line_end: 956}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 460, line_end: 460}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 478, line_end: 497}
+    disposition:
+      status: "kept"
+      reason: |-
+        C-001 (97%), raised by both cards; blind calibration 0.97 for each. Both advocates in both rounds: Blocking. Round 2, both: moving the removal into Task 1 also moves the name search of plan line 65 there (plan line 23 requires the search before the removal) and changes plan lines 71 and 76. The fault-finder checked that the repair breaks no other test (INV-011) and that the untested advice block causes no error until Task 2 removes it (INV-002).
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: ["reviewer-2-card F1"]
+      recommended_fix: |-
+        - Plan line 37: append >>> Save in the same file, before any edit, `git grep -n -F 'test_both_copies_on_prints_how_to_remove_the_unpinned_one' -- . ':!.dev' ':!.claude-audit'`.<<<
+        - Plan line 45 becomes: >>>- Remove `test_both_copies_on_prints_how_to_remove_the_unpinned_one` (line 905) in this task: once the plugin is out of the defaults its assertion that no advice is printed fails, and it reads the constant removed above. The installer code it tested is removed in Task 2.<<<
+        - Plan line 65: replace "the same for `pinned_ua`, `old_ua`, `_RENAMED_PLUGINS` and `test_both_copies_on_prints_how_to_remove_the_unpinned_one`." with >>>the same for `pinned_ua`, `old_ua` and `_RENAMED_PLUGINS`.<<<
+        - Plan line 71: delete the bullet (the test is removed in Task 1).
+        - Plan line 76: replace "holds the five search outputs made before the edit, and ./artifacts/t2-refs-after.md shows that `both_on`, `pinned_ua`, `old_ua` and the removed test name have no hit left," with >>>holds the four search outputs made before the edit, and ./artifacts/t2-refs-after.md shows that `both_on`, `pinned_ua` and `old_ua` have no hit left,<<<
+  # Source: reviewer-1-card F2 (base), per Change 2
+  - id: "B2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F2"]
+    severity: "blocking"
+    blocking: true
+    claim: |-
+      Plan line 76 requires the saved search to show `_RENAMED_PLUGINS` still read at the two places in `apply_settings_defaults`, and plan line 69 says lines 274 and 276 read the map. Inside `apply_settings_defaults` only installer line 274 reads it; line 276 reads `current.get(old_id)`. The name stands in the installer at lines 51, 274 and 490 only, and line 490 is removed by Task 2, so the saved search cannot show two reads.
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 69, line_end: 69}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 76, line_end: 76}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 51, line_end: 51}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 274, line_end: 276}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 490, line_end: 490}
+    disposition:
+      status: "kept"
+      reason: |-
+        C-002 (95%); blind calibration 0.90. Both advocates in both rounds: Blocking; tested in Round 2 against the reading "wording a builder reads through" and kept, because the check says what a saved search must show and it cannot show it. The fault-finder recounted (INV-007).
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 69: replace "The map keeps its `ponytail` entry, and lines 274 and 276 that read the map stay." with >>>The map keeps its `ponytail` entry, and line 274, the one place in `apply_settings_defaults` that reads the map, stays.<<<
+        - Plan line 76: replace "that `_RENAMED_PLUGINS` is still read at the two places in `apply_settings_defaults` and by `test_defaults_ship_typesafe_pinned`." with >>>that `_RENAMED_PLUGINS` is still read at its one place in `apply_settings_defaults` (line 274 before the edit) and by `test_defaults_ship_typesafe_pinned`.<<<
+  # Source: reviewer-1-card F3 (base) and reviewer-2-card F2, probe item INV-009 in the fix, per Change 3
+  - id: "M1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F3", "reviewer-2-card F2", "invariant-probe INV-009"]
+    severity: "medium"
+    blocking: false
+    claim: |-
+      Plan lines 91 to 97 do not say that the Task 3 tests switch on a shipped pinned plugin. The installer writes the catalog only when one is wanted (installer line 509), so with only `legacy-tool@ironclaude` in the settings the two keep tests of plan lines 93 and 94 pass before the edit, against plan line 100, and a second run that runs no command (plan line 93) also needs the install record and the registered marketplace.
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 91, line_end: 97}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 100, line_end: 101}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 509, line_end: 513}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 525, line_end: 531}
+      - {role: "code", path: "tests/cli/test_install_user_setup.py", line_start: 968, line_end: 986}
+    disposition:
+      status: "kept"
+      reason: |-
+        C-003 (90%); blind calibration 0.95 and 0.90. Tested for Blocking in Round 2 by both advocates and by the fault-finder (INV-013): plan lines 93 to 95 do not say the settings hold nothing else, so plan line 100 can be met without changing a check, and with a bare setup the tests of plan lines 95 and 96 fail after the edit, which plan line 101 catches. INV-012: switching on `ponytail@ironclaude` clashes with no rule (plan line 96 already names it). INV-009: no test exercises a catalog file that is not valid JSON or not an object.
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: ["reviewer-2-card F2"]
+      recommended_fix: |-
+        - Plan line 91 becomes: >>>Write the tests first; all use a temporary home, a fake `claude` and the made-up id `legacy-tool@ironclaude`. Every one of them also switches on `ponytail@ironclaude` and writes its install record and the registered marketplace, as the helper `_pinned_home` does, so that the installer rewrites the catalog and a second run has nothing to install:<<<
+        - Plan line 97: append >>> The same holds for an on-disk catalog file that is not valid JSON and for one whose top level is a list.<<<
+  # Source: reviewer-1-card F4 (base), per Change 4
+  - id: "M2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F4"]
+    severity: "medium"
+    blocking: false
+    claim: |-
+      Plan line 115 has the guide say that deleting the `understand-anything@ironclaude` key from `enabledPlugins` makes the next install drop the kept catalog entry. The catalog is rewritten only when a shipped pinned plugin is wanted (installer line 509) and the plugin step returns early when the `claude` program is not found (installer lines 451-452), so in both cases the entry stays.
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 115, line_end: 115}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 451, line_end: 452}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 509, line_end: 509}
+    disposition:
+      status: "kept"
+      reason: |-
+        C-004 (90%); blind calibration 0.93. Both advocates: Medium; no acceptance check reads the sentence (plan lines 122-125) and a leftover entry that no settings key names installs nothing.
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 115: replace "It also says that deleting the `understand-anything@ironclaude` key from `enabledPlugins` makes the next install drop the kept catalog entry." with >>>It also says that once the `understand-anything@ironclaude` key is deleted from `enabledPlugins`, the next install that rewrites the catalog drops the kept entry, and that the catalog is rewritten only when Ponytail or TypeSafe is switched on and the `claude` program is found.<<<
+  # Source: reviewer-1-card F5 (base), per Change 5
+  - id: "M3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F5"]
+    severity: "medium"
+    blocking: false
+    claim: |-
+      Plan line 23 requires a saved reference search for the name of each removed line, function or test. Task 1 removes the constant `UNDERSTAND_ANYTHING_SHA` and three tests and saves only the search of plan line 37, the fixed text `understand-anything`, which cannot match any of those underscore names.
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 23, line_end: 23}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 37, line_end: 37}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 41, line_end: 44}
+      - {role: "code", path: "tests/cli/test_install_user_setup.py", line_start: 173, line_end: 193}
+    disposition:
+      status: "kept"
+      reason: |-
+        C-005 (90%); blind calibration 0.90. The base card's repair pattern `understand[-_]anything` finds nothing with the fixed-text option of plan lines 23 and 37 (conceded by its advocate in Round 2); the repair is one saved search per removed name, as Task 2 does at plan line 65. The closing search of plan line 140 needs no change: plan lines 52 and 102 search `understand` in the three code files.
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 37: append >>> Save there as well, each as its own section, the same search with `-F` and without `-i` for each name this task removes: `UNDERSTAND_ANYTHING_SHA`, `test_defaults_ship_understand_anything_pinned`, `test_understand_anything_opt_out_survives_the_move` and `test_plugins_move_understand_anything_to_its_pin`.<<<
+  # Source: reviewer-1-card F6 (base), per Change 6
+  - id: "M4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F6"]
+    severity: "medium"
+    blocking: false
+    claim: |-
+      Source line 22 asks that an install over settings that already hold the entry leaves it as it is and says nothing false about it. The tests of plan lines 43 and 93 check values, files and commands and never the text the installer returns, so a later message about a held entry would pass them.
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md", line_start: 22, line_end: 22}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 43, line_end: 43}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 78, line_end: 78}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 93, line_end: 93}
+    disposition:
+      status: "kept"
+      reason: |-
+        C-006 (80%). Both advocates in Round 2: Medium at the low end. For this change the behaviour is right by construction (plan line 78 fixes the three texts of `install_plugins`, and no code path names an id the defaults do not ship); what is missing is a test that would catch a later message.
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 43: append >>> The texts that `apply_settings_defaults` and `install_plugins` return do not hold `legacy-tool`.<<<
+  # Source: debate point E-1 (neither card), probe items INV-001, INV-004, INV-005 and INV-010, per Change 7
+  - id: "M5"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["debate E-1", "invariant-probe INV-001", "invariant-probe INV-004", "invariant-probe INV-005", "invariant-probe INV-010"]
+    severity: "medium"
+    blocking: false
+    claim: |-
+      Plan line 89 keeps an on-disk catalog entry while the user's settings hold its key, and the installer adds the key of every shipped default (installer lines 271-277). So once a release has shipped a pinned plugin, a later release can no longer withdraw it by dropping its catalog entry: the entry stays, at the old commit, with every user who has the key. Plan line 21, the text the coordinator approves, gives the reason for keeping the entry and not this consequence.
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 21, line_end: 21}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 89, line_end: 89}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 41, line_end: 41}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 271, line_end: 277}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 460, line_end: 460}
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 478, line_end: 485}
+    disposition:
+      status: "added"
+      reason: |-
+        E-1; both advocates: Medium, because stating the consequence changes no behaviour, check or number of the plan, and following the plan loses nothing today (the one entry kept is the same pinned commit). INV-004: the fallback "ship the same name at a new commit" named in Round 2 does not work for a plugin dropped from the defaults, because plan line 41 requires catalog entries and default ids to match and the installer updates only wanted plugins; the text below does not offer it. INV-001, INV-005 and INV-010 (all LOW) are limits of the kept entry and go into the same sentence.
+      blocking_flag_correct: null
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 21: append >>> What this gives up: once a release has shipped a pinned plugin, a later release can no longer withdraw it by dropping its catalog entry, because every user's settings hold its key and the entry is then kept at the old commit; such a release has to ship removal code, or keep the plugin as a default at a safe commit. Limits: only the user's own `settings.json` is read, a deleted or damaged catalog file loses the kept entry, and a kept entry is copied forward as it is, unchecked.<<<
+  # Source: debate Round 2 (Variant 2 advocate), probe item INV-014, per Change 8
+  - id: "M6"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["debate Round 2 (Variant 2 advocate)"]
+    severity: "medium"
+    blocking: false
+    claim: |-
+      Source line 24 says the pin of the browser download is unchanged, shown by its tests. Plan line 142 runs `-k "odd_orca_output or playwright_browser"`, which does not select `test_playwright_installer_is_version_pinned` (test file line 1418), the test that asserts the download names one fixed version; plan lines 22 and 53 do not name it either. The selected test `test_playwright_browser_installs_chromium_when_none` builds its expected value from `_PLAYWRIGHT_VERSION` (test file line 1407), so it would pass with any value.
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md", line_start: 24, line_end: 24}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 22, line_end: 22}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 142, line_end: 142}
+      - {role: "code", path: "tests/cli/test_install_user_setup.py", line_start: 1386, line_end: 1436}
+    disposition:
+      status: "added"
+      reason: |-
+        N-1. Medium, not Blocking: plan line 141 runs the whole file, so the pin test must still pass, and the diff check of plan line 142 shows the pin line unchanged. The coordinator's order for this part says the part 03 tests must still pass "and the plan names them", so the test is named.
+      blocking_flag_correct: null
+      grade_after_debate: "Medium"
+      merged_with: null
+      recommended_fix: |-
+        - Plan line 22: replace "Their tests `test_playwright_browser_installs_chromium_when_none` and `test_odd_orca_output_is_not_a_crash`" with >>>Their tests `test_playwright_installer_is_version_pinned`, `test_playwright_browser_installs_chromium_when_none` and `test_odd_orca_output_is_not_a_crash`<<<
+        - Plan line 142: replace `-k "odd_orca_output or playwright_browser"` with >>>-k "odd_orca_output or playwright_browser or version_pinned"<<<
+  # Source: reviewer-2-card F4, per Change 9
+  - id: "N1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+    sources: ["reviewer-2-card F4"]
+    severity: "note"
+    blocking: false
+    claim: |-
+      Among changelog lines, source line 23 allows the plugin's name only in released ones, while source line 16 requires a new Unreleased entry that names the change; plan line 140 already lists the new part 13 entry as an allowed hit.
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md", line_start: 16, line_end: 16}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md", line_start: 23, line_end: 23}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 140, line_end: 140}
+    disposition:
+      status: "added"
+      reason: |-
+        reviewer-2-card F4; the base card calls the same point a harmless note.
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: |-
+        None in the plan. The pull request text says that the closing search allows the new Unreleased entry, which source line 16 requires.
+  # Source: first-pass card F6, extra point E-6, per Change 10
+  - id: "N2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["first-pass card F6", "debate E-6"]
+    severity: "note"
+    blocking: false
+    claim: |-
+      Plan line 24 says changed tests must fail before the product edit of the same task, but the `legacy-tool` test of plan line 43 and the guard tests of plan lines 95 to 97 pass before the edit by design; plan lines 51 and 100 already say which tests must fail.
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 24, line_end: 24}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 43, line_end: 43}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 51, line_end: 51}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 100, line_end: 100}
+    disposition:
+      status: "added"
+      reason: |-
+        first-pass card F6 (`reflection-card.yaml`), extra point E-6; both advocates: Note.
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: |-
+        Wording only, not repaired by the review route: plan line 24 should say "the tests an acceptance check names as failing" where it now says "Changed tests".
+  # Source: debate Round 2 (Variant 1 advocate), probe item INV-006, per Change 11
+  - id: "N3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["debate Round 2 (Variant 1 advocate)", "invariant-probe INV-006"]
+    severity: "note"
+    blocking: false
+    claim: |-
+      Plan line 124 lists "top-level keys without the catalog" among the things to count; the defaults file has 14 such keys, so the list read literally adds to 31, while the 27 of plan line 117 counts the 10 plain settings (10 + 3 + 5 + 8 + 1).
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 117, line_end: 117}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 124, line_end: 124}
+    disposition:
+      status: "added"
+      reason: |-
+        Round 2 (Variant 1 advocate), confirmed by the Variant 2 advocate and the fault-finder (INV-006).
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: |-
+        Wording only: plan line 124 should say "plain top-level settings" where it now says "top-level keys without the catalog".
+  # Source: debate Round 2 (Variant 1 advocate), per Change 12
+  - id: "N4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["debate Round 2 (Variant 1 advocate)"]
+    severity: "note"
+    blocking: false
+    claim: |-
+      Installer lines 17 to 20 say the written catalog is the catalog of the defaults and that each entry pins a commit. After Task 3 the file can also hold kept entries that are not in the defaults, and no task updates those lines.
+    citations:
+      - {role: "code", path: "src/superclaude/cli/install_user_setup.py", line_start: 17, line_end: 20}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md", line_start: 89, line_end: 89}
+    disposition:
+      status: "added"
+      reason: |-
+        Round 2 (Variant 1 advocate), confirmed by the Variant 2 advocate.
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      merged_with: null
+      recommended_fix: |-
+        None by the review route. The executor can update the description when it builds Task 3; the file is in scope (plan line 19).
+rejected_changes:
+  - id: "R1"
+    change: |-
+      reviewer-2-card F3 (the review's coverage matrix has no row for the source's ban on parallel work) as a finding on the plan. Anchor: source lines 31-33, `artifacts/coverage-matrix.json`.
+    reason: |-
+      Both advocates: true of this review's own record, no text of the plan changes; withdrawn by the card's own advocate. Blind calibration 0.55. It is recorded in the report as a remark on the coverage record.
+  - id: "R2"
+    change: |-
+      the base card's repair pattern `understand[-_]anything` (base F5). Anchor: plan line 37.
+    reason: |-
+      It finds nothing with the fixed-text option; replaced by one search per removed name (M3).
+  - id: "R3"
+    change: |-
+      grading the Task 3 start state as Blocking (argued against in Round 2 by both advocates and by the fault-finder, INV-013). Anchor: plan line 100.
+    reason: |-
+      The check can be met without a change to any check.
+  - id: "R4"
+    change: |-
+      the fallback "a release can still replace a bad pin by shipping the same name at a new commit" (Variant 1 advocate, Round 2). Anchor: plan lines 41 and 89.
+    reason: |-
+      The fault-finder (INV-004) shows it does not work for a plugin dropped from the defaults; not offered in M5.
+  - id: "R5"
+    change: |-
+      findings for the extra points E-2 (no message about two copies), E-3 (the entry is kept for the value `false`), E-4 (other spellings in other files) and E-5 (the `Lum1104` assertion at test file line 774).
+    reason: |-
+      Both advocates in both rounds: not defects of the plan.
+  - id: "R6"
+    change: |-
+      a test for every odd input the fault-finder lists under INV-009 and a check or de-duplication of kept entries (INV-010).
+    reason: |-
+      One test case is added in M1; the rest is stated as a limit in M5.
+probe_followups:
+  - {id: "INV-001", status: "taken by the judge", landed_in: "M5", note: "A limit of the kept entry: a deleted or damaged catalog file loses it."}
+  - {id: "INV-002", status: "addressed", landed_in: "B1", note: "Returned as ADDRESSED. Supports B1."}
+  - {id: "INV-003", status: "addressed", landed_in: null, note: "Returned as ADDRESSED; needs no change."}
+  - {id: "INV-004", status: "taken by the judge", landed_in: "M5", note: "The approval text does not offer the fallback of shipping the same name at a new commit (R4)."}
+  - {id: "INV-005", status: "taken by the judge", landed_in: "M5", note: "A limit of the kept entry: only the user's own settings are read."}
+  - {id: "INV-006", status: "addressed", landed_in: "N3", note: "Returned as ADDRESSED. Lands as the Note N3."}
+  - {id: "INV-007", status: "addressed", landed_in: "B2", note: "Returned as ADDRESSED. Supports B2."}
+  - {id: "INV-008", status: "addressed", landed_in: null, note: "Returned as ADDRESSED; needs no change."}
+  - {id: "INV-009", status: "taken by the judge", landed_in: "M1", note: "Folded into the repair of the Task 3 test setup as one more test case."}
+  - {id: "INV-010", status: "taken by the judge", landed_in: "M5", note: "A limit of the kept entry: entries are copied forward unchecked."}
+  - {id: "INV-011", status: "addressed", landed_in: "B1", note: "Returned as ADDRESSED. Supports B1."}
+  - {id: "INV-012", status: "taken by the judge", landed_in: "M1", note: "No finding; confirms that the repair in M1 clashes with no rule (supports M1, no change)."}
+  - {id: "INV-013", status: "addressed", landed_in: "M1", note: "Returned as ADDRESSED. Supports the grade of M1."}
+  - {id: "INV-014", status: "addressed", landed_in: "M6", note: "Returned as ADDRESSED. Supports M6."}
+  - {id: "INV-015", status: "addressed", landed_in: null, note: "Returned as ADDRESSED; needs no change."}
+  - {id: "INV-016", status: "addressed", landed_in: null, note: "Returned as ADDRESSED; needs no change."}

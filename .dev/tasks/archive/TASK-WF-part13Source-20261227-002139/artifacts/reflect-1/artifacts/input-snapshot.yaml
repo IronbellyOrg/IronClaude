@@ -1,0 +1,17 @@
+input_tree_sha256: b8cd617e17e9bdd1cc85365e39c15b045e511e523089711978a8401cf574f562
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/TASK-WF-part13Source-20261227-002139.md
+    sha256: 00d1c5714810cfbba9f51b97f1a7dad042fbf92d436ee82496e9f43ed6df0c26
+  - path: .dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/source.md
+    sha256: 5f2971b3bf1bc264a782d9472a40d60b34e4be4d6aea3c6b4f8ebda3e0584d39
+  - path: CHANGELOG.md
+    sha256: 01f0db14711df2818690bbd0cca534afb29b6d7b44eefb0c5172b78d12a76866
+  - path: docs/getting-started/installation.md
+    sha256: 455a68d7905e4858558156b4612b4fcc0674408e5f2683f739140fea85582e70
+  - path: src/superclaude/cli/install_user_setup.py
+    sha256: f7f01e1ad0102ba57a4a5fd01853b01f6e829fe7aa66fd0d5bba3d83f91c23c3
+  - path: src/superclaude/cli/user_settings_defaults.json
+    sha256: 4fdcfefc23e11c508007e4abb618569143be41f81322a90c53381998d09b41cd
+  - path: tests/cli/test_install_user_setup.py
+    sha256: a69b2cafb79174149032ca138eddcc66fb6a13542f8a82ed8a71a6f71314b339
+file_count: 7

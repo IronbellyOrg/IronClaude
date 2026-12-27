@@ -178,7 +178,9 @@ UNDERSTAND_ANYTHING_SHA = (
 def test_defaults_ship_understand_anything_pinned() -> None:
     defaults = _defaults()
     catalog = defaults[setup._CATALOG_KEY]
-    assert defaults["enabledPlugins"].get("understand-anything@ironclaude") is True
+    # Not switched on by default; the pinned catalog entry below stays.
+    assert "understand-anything@ironclaude" not in defaults["enabledPlugins"]
+    assert "understand-anything@ironclaude" not in setup._RENAMED_PLUGINS
     assert "understand-anything@understand-anything" not in defaults["enabledPlugins"]
     assert "understand-anything" not in defaults["extraKnownMarketplaces"]
     entries = [e for e in catalog["plugins"] if e["name"] == "understand-anything"]
@@ -195,6 +197,43 @@ def test_defaults_ship_understand_anything_pinned() -> None:
     assert entries[0]["description"].endswith(" v2.10.6, pinned by IronClaude")
     outside = {k: v for k, v in defaults.items() if k != setup._CATALOG_KEY}
     assert "Lum1104" not in json.dumps(outside)
+
+
+DEFAULT_PLUGIN_IDS = {
+    "frontend-design@claude-plugins-official",
+    "playwright@claude-plugins-official",
+    "notion@claude-plugins-official",
+    "dropbox@claude-plugins-official",
+    "google-cloud-storage@claude-plugins-official",
+    "skill-creator@claude-plugins-official",
+    "ponytail@ironclaude",
+    "typesafe@ironclaude",
+}
+
+
+def test_defaults_ship_exactly_these_plugins_and_catalog_entries() -> None:
+    defaults = _defaults()
+    catalog = defaults[setup._CATALOG_KEY]
+    assert set(defaults["enabledPlugins"]) == DEFAULT_PLUGIN_IDS
+    names = [entry["name"] for entry in catalog["plugins"]]
+    assert sorted(names) == ["ponytail", "typesafe", "understand-anything"]
+    # One direction only: the catalog may pin a plugin that is not a default.
+    for plugin in defaults["enabledPlugins"]:
+        name, market = plugin.split("@", 1)
+        assert market != catalog["name"] or name in names, plugin
+
+
+def test_fresh_home_gets_no_understand_anything(tmp_path: Path, monkeypatch) -> None:
+    assert setup.apply_settings_defaults(home=tmp_path)[0]
+    assert set(_settings(tmp_path)["enabledPlugins"]) == DEFAULT_PLUGIN_IDS
+    calls = []
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
+    monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    assert setup.install_plugins(home=tmp_path)[0]
+    written = tmp_path / setup._CATALOG_DIR / ".claude-plugin" / "marketplace.json"
+    assert json.loads(written.read_text()) == _defaults()[setup._CATALOG_KEY]
+    assert calls
+    assert not any("understand-anything" in " ".join(c) for c in calls)
 
 
 def test_defaults_hold_no_unpinned_ponytail() -> None:
@@ -338,7 +377,6 @@ def test_settings_defaults_carry_old_ponytail_opt_out(
     settings_file = opted_out / ".claude" / "settings.json"
     off = json.loads(settings_file.read_text())
     off["enabledPlugins"]["typesafe@ironclaude"] = False
-    off["enabledPlugins"]["understand-anything@ironclaude"] = False
     settings_file.write_text(json.dumps(off))
     monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
     monkeypatch.setattr(
@@ -354,34 +392,62 @@ def test_settings_defaults_carry_old_ponytail_opt_out(
     assert not (opted_out / setup._CATALOG_DIR).exists()
 
 
-def test_understand_anything_opt_out_survives_the_move(
+def test_understand_anything_entries_are_left_as_the_user_has_them(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """A choice made under the unpinned id carries over to the pinned id."""
+    """Neither id is added, removed or changed, whatever the user's settings hold."""
     old = "understand-anything@understand-anything"
     new = "understand-anything@ironclaude"
     cases = [
-        ({old: False}, {old: False, new: False}),
-        ({}, {new: True}),
-        ({old: True}, {old: True, new: True}),
-        ({old: True, new: False}, {old: True, new: False}),
-        ({old: False, new: True}, {old: False, new: True}),
+        {},
+        {old: False},
+        {old: True},
+        {new: True},
+        {new: False},
+        {old: True, new: False},
+        {old: False, new: True},
+        {old: True, new: True},
     ]
-    for index, (before, after) in enumerate(cases):
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
+    for index, before in enumerate(cases):
         home = _plugin_home(tmp_path / str(index), dict(before))
         assert setup.apply_settings_defaults(home=home)[0]
         plugins = _settings(home)["enabledPlugins"]
-        assert {k: plugins[k] for k in (old, new) if k in plugins} == after, before
+        assert {k: plugins[k] for k in (old, new) if k in plugins} == before, before
         assert setup.apply_settings_defaults(home=home)[1] == (
             "✅ Settings defaults: already present"
         )
-    # install_plugins then leaves the opted-out plugin alone.
-    calls = []
+        if before.get(new) is True:
+            continue
+        # Off or absent: the installer runs nothing for the pinned id.
+        calls = []
+        monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+        assert setup.install_plugins(home=home)[0]
+        assert calls, before  # the other default plugins are still installed
+        assert not any(new in c for c in calls), before
+
+
+def test_plugins_install_a_catalog_plugin_the_user_switched_on(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Not a default, but pinned in the catalog: on by hand means installed at the pin."""
+    new = "understand-anything@ironclaude"
     monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
+    home = _plugin_home(tmp_path / "on", {new: True})
+    calls = []
     monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
-    assert setup.install_plugins(home=tmp_path / "0")[0]
-    assert calls  # the other default plugins are still installed
+    assert setup.install_plugins(home=home)[0]
+    add = ["plugin", "marketplace", "add", str(home / setup._CATALOG_DIR)]
+    install = ["plugin", "install", new, "--scope", "user", "-y"]
+    assert calls.index(add) < calls.index(install)
+    assert _settings(home)["enabledPlugins"][new] is True
+    # Switched off by the user: nothing runs for it and the value stays.
+    home = _plugin_home(tmp_path / "off", {new: False})
+    calls = []
+    monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    assert setup.install_plugins(home=home)[0]
     assert not any(new in c for c in calls)
+    assert _settings(home)["enabledPlugins"][new] is False
 
 
 def test_settings_defaults_refuse_malformed_file(tmp_path: Path) -> None:
@@ -775,7 +841,7 @@ def test_plugins_install_missing_enabled_defaults(tmp_path: Path, monkeypatch) -
     installs = [c[2] for c in calls if c[:2] == ["plugin", "install"]]
     assert "notion@claude-plugins-official" not in installs
     assert "frontend-design@claude-plugins-official" in installs
-    assert "understand-anything@ironclaude" in installs
+    assert "understand-anything@ironclaude" not in installs
     # Ponytail comes only from the pinned IronClaude catalog, added before install.
     catalog_dir = home / ".claude" / "ironclaude-marketplace"
     written = json.loads(
@@ -790,16 +856,6 @@ def test_plugins_install_missing_enabled_defaults(tmp_path: Path, monkeypatch) -
     install_ts = ["plugin", "install", "typesafe@ironclaude", "--scope", "user", "-y"]
     assert calls.index(add) < calls.index(install_ts)
     assert not any("typesafe-ai" in " ".join(c) for c in calls)
-    # Understand-Anything comes from the same catalog and installs after it is added.
-    install_ua = [
-        "plugin",
-        "install",
-        "understand-anything@ironclaude",
-        "--scope",
-        "user",
-        "-y",
-    ]
-    assert calls.index(add) < calls.index(install_ua)
     assert calls.count(add) == 1
 
 

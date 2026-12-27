@@ -1,0 +1,13 @@
+# Panel notes: reflect-pre run for plan TASK-WF-part13Source-20261227-002139
+
+- Engine: panel (requested panel, effective panel). Two reviewers requested, two resolved, two complete.
+- Reviewer 1: persona analyzer, pinned `claude-sonnet-5-6`. Two findings (F1, F2). Its card names itself `claude-gw-tier1b[1m]`.
+- Reviewer 2: persona qa, pinned `claude-haiku-5-5`; its card names itself `claude-fable-5-2`. One finding (F1).
+- Identity: `identity_source: requested-pinned`, `identity_mismatch_suspected: true`. The helper session records were not read (coordinator ruling of 2026-12-26), so which model really ran is not known.
+- Blind calibration, all on the sonnet alias (the opus alias was not used; the owner's word of 2026-12-25, as the coordinator quoted it: "Opus 5.6 has severe usage restrictions.  Opus 5.6 should be avoided in general with sonnet 5.6 being the go to."): first-pass card 0.82; reviewer 1 card 0.79 (F1 0.82, F2 0.92); reviewer 2 card 0.60 (F1 0.20). `calibrator_diversity: degraded`.
+- Cluster pass: 3 of 3 findings calibrated, cluster agreement 1.0. Citation check before the debate: 7 checked, 2 flagged (both are reviewer 2 F1's citations of `coverage-matrix.json`, a file of this review).
+- Debate (two advocates per round, one fault-finder, one merge executor, all on the sonnet alias; judge: the orchestrating session on `claude-fable-5-2`, which also wrote the plan): 7 diff points, 7 agreed after Round 2 (1.0). Scoring: reviewer 1 card 18 of 30, combined 0.734; reviewer 2 card 15 of 30, combined 0.608 and not eligible as base (0 of 5 invariant criteria); base reviewer 1. Round 2 used a fresh advocate per side (follow-up messages to a helper are blocked by the launch-level guard). The copies of the cards keep their persona and model header lines, so the debate was not strictly blind.
+- Invariant probe: 15 items, 6 unaddressed (INV-014 MEDIUM; INV-002, 005, 009, 012, 015 LOW), none HIGH; no third round.
+- Evidence validator on the draft report (sonnet alias): 47 citations re-read (31 in the findings block, 16 inferred rows), 0 dropped; 3 statements outside the citations narrowed before publishing (N5, N8, one coverage sentence). Reply saved in `../adversarial/adversarial/evidence-validator-reply.md`. Three reviewer findings kept (`kept-ids.txt`).
+- Merged findings: M1 = r1:F1 narrowed; M2 = the debate (the judge graded it Medium, its finder said Note); M3 = INV-009 and the debate; N1 = r1:F2; N2 = r2:F1; N3 = the calibrator's missed point on plan line 140; N4 to N8 = the debate and the fault-finder.
+- Nobody ran a test, an installer or the real Claude Code program in this review.

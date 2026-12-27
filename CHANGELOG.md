@@ -4,6 +4,15 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: Understand-Anything is no longer installed by default (issue 1766, part 13)
+
+- The settings defaults no longer switch the Understand-Anything plugin on, so a fresh install neither writes its `enabledPlugins` entry nor installs it.
+- Its pinned entry `understand-anything@ironclaude` (v2.10.6 at a fixed commit) stays in IronClaude's catalog. You can switch it on by hand: set `"understand-anything@ironclaude": true` under `enabledPlugins` in `~/.claude/settings.json` and run `superclaude install`; it is then installed at the pinned commit. For this the installer now also installs a catalog plugin that is not a default once you have switched it on; the default plugins behave as before.
+- An entry already in your settings, `true` or `false`, is left as it is. A switched-on `understand-anything@ironclaude` is still moved to its pinned commit; an unpinned `understand-anything@understand-anything` is left as it is.
+- The installer no longer adds the pinned copy beside an unpinned `understand-anything@understand-anything`. It never removes or switches off a copy you have.
+- The guide `docs/getting-started/installation.md` names the commands that remove a copy.
+- No separate issue asked for this plugin to be a default, so none is closed. The fresh-install check of part 03 for this plugin lapses.
+
 ### Removed: unused installer code (issue 1766, part 10)
 
 - The unused session id check `validate_session_id` was removed from the hook installer. Nothing called it except its own test, and the hook scripts that put the session id into a file name check it themselves.
@@ -39,11 +48,8 @@ All notable changes to IronClaude are documented in this file.
 - `superclaude doctor` no longer crashes on a command file it cannot read (no permission, not UTF-8, broken link): the skills check fails and names the file. A `~/.claude/CLAUDE.md` that is not UTF-8 no longer crashes the codegraph check.
 - Loading the command line no longer adds a folder to Python's import path.
 
-### Changed: Understand-Anything and the browser download are pinned, and odd Orca output is no longer a crash (issue 1766, part 03)
+### Changed: the browser download is pinned, and odd Orca output is no longer a crash (issue 1766, part 03)
 
-- The default Understand-Anything plugin is now `understand-anything@ironclaude`, installed at tag v2.10.6 (commit `526d0b2a29bb4d63855e4f11e1bb2d9f6d219370`) through the pinned `ironclaude` marketplace. The settings defaults no longer add the `understand-anything` marketplace.
-- If you switched the old id `understand-anything@understand-anything` off, you stay switched off: the new key is added as `false`.
-- If the old, unpinned copy is on, the pinned one is added beside it, and while both are on and the pinned copy is installed at its pinned commit, every run that finds the `claude` program prints a line that names `claude plugin marketplace remove understand-anything` and says that the command also uninstalls the unpinned copy and, where it can, deletes the options and data Claude Code saved for it. The installer never removes the old copy itself.
 - The browser download runs `playwright@1.66.1` instead of whatever version the registry serves that day.
 - A program named `orca` or `orca-ide` whose answer to the installer's check has an odd `topics` value (not a list, or a list with entries that are not objects) or is nested too deeply to read no longer ends the Orca step in a traceback. Unless that list also holds an `orca-cli` entry, the program is treated as not being Orca. The issue watcher's own copy of this check now follows the same rule: an entry that is not an object is skipped instead of making it reject the whole list.
 

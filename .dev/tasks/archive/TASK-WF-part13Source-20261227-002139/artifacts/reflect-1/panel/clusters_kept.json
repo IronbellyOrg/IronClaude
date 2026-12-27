@@ -1,0 +1,162 @@
+{
+  "agreement_clusters": [],
+  "blocking_clusters": 0,
+  "calibration_coverage": {
+    "calibrated_findings": 3,
+    "clustered_findings": 3
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 5,
+    "unresolved": 2
+  },
+  "cluster_agreement": 1.0,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 3 keeps 'which the pinned copy goes on using' (guide:486) and is silent on 'Run it only after the installer has printed that line' (guide:488-490). An unpinned-only user never gets that line, so both mislead.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.82
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.82,
+          "fp": "63ac5fc39f03cf2dc7c96fa20eb30cb8184b215b31f082282e0eab0549d58b19",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 111,
+            "line_start": 111,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/TASK-WF-part13Source-20261227-002139.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.732142857142857,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Catalog description (user_settings_defaults.json:58) still says 'plugins IronClaude installs by default', false for this plugin. Only line 41 may change, so the approver should know; no task or kept list records it.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.92
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "63ac5fc39f03cf2dc7c96fa20eb30cb8184b215b31f082282e0eab0549d58b19",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 20,
+            "line_start": 15,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/TASK-WF-part13Source-20261227-002139.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.8214285714285714,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Medium: The coverage matrix omits the prerequisite that part 10 be merged and the ban on running alongside another part. Its coverage total therefore excludes two source conditions. Record both as coordinator checks, not product tasks.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.2
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.2,
+          "fp": null,
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 15,
+            "line_start": 2,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261227-002139/artifacts/reflect-1/artifacts/coverage-matrix.json",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.17857142857142858,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

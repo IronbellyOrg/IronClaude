@@ -1,0 +1,798 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the card lists no requirement-by-requirement coverage (searched the three opening lines), and it did not raise the evidence run that leaves out the version pin test (plan line 142, source line 24) or the consequence for later pin withdrawals (plan line 21); both came up only in the debate (round2-variant-2, N-1; round1-variant-1, E-1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "F4: 'Untrue if Ponytail and TypeSafe are both off or claude is absent: the catalog is not rewritten.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "F3: 'The quiet second run needs install records.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-1-card",
+          "evidence": "'Verdict: FAIL, because two acceptance checks cannot pass as written (F1, F2).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'Not checked: nothing was run, and the Claude Code documentation claim behind Task 3 is unverified.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-1-card",
+          "evidence": "No statement of the card was shown false in the debate: both advocates confirmed F1 to F6 against the code (round1-variant-2, C-001 to C-006), and blind calibration gave 0.90 or more to F1 to F5.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-1-card",
+          "evidence": "F5: 'Search understand[-_]anything' finds nothing with the fixed-text option of plan lines 23 and 37; conceded in round2-variant-1 (Positions, C-005).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in reviewer-1-card",
+          "evidence": "Within the card each word is used one way: 'blocking':true goes with 'unpassable-check' for F1 and F2, and 'MINOR' with 'blocking':false for F3 to F6. That MINOR hides the difference between Medium and Note is a grading weakness (X-001), not a change of terms.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "The verdict line ('two acceptance checks cannot pass as written (F1, F2)') and the two 'blocking':true rows of the findings block agree.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Each finding names its lines: 'test line 944 fails', 'Only installer line 274 reads it (276 reads current.get)', 'installer line 509'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Verdict line, relation to the first-pass card, what was not checked, then the findings block with the two blocking findings first.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "One H2 heading ('Findings block') and six findings of the same shape under it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-card",
+          "evidence": "The verdict, the comparison with the first-pass card and the 'Not checked' line are kept apart from the findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-1-card",
+          "evidence": "'its F1-F4 hold in the code (my F1, F5, F3, F6)' cross-references the first-pass card by finding id.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the card has no line for lens or grounding root, no list of what was checked and no write-up per finding (searched the lines above 'Findings block'); round1-variant-2 names this as a weakness and round2-variant-1 accepts it.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'so the saved search cannot show two.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: test line 944, installer lines 274, 276 and 509, plan lines 37, 53, 76, 91-95 and 115, source line 22.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Each finding states one defect in its first sentence, for example 'Task 1 keeps the both-copies test but needs all tests green.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - '_RENAMED_PLUGINS', 'legacy-tool', 'the both-copies test' and 'the keep tests' are used without saying what they are (searched the whole card).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-card",
+          "evidence": "'Verdict: FAIL, because two acceptance checks cannot pass as written (F1, F2)' names what must be repaired; F1 ends 'Remove that test in Task 1.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is met in reviewer-1-card",
+          "evidence": "F1: 'test line 944 fails'; F3: 'With only legacy-tool on, the keep tests pass before the edit'; F4: 'Untrue if Ponytail and TypeSafe are both off or claude is absent'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "No evidence found - F2, F3, F4 and F6 give no repair (searched the four claims); the blind calibration says 'only F1 and F5 name a clear fix'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "F4 names the failure case and what then happens: 'the catalog is not rewritten'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "'claude is absent' (F4) and 'the Claude Code documentation claim behind Task 3 is unverified': the outside program the plan depends on.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "F6: 'The new tests check commands only, never the returned message'; F5: 'Its hyphen search misses UNDERSTAND_ANYTHING_SHA and the test names.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no empty or odd input of the planned catalog handling is examined (a missing catalog file, an entry without a name; searched all six claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "F3: 'The quiet second run needs install records': what the first run must leave behind for the second.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-card",
+          "evidence": "F3: 'Task 3 tests omit that a shipped pinned plugin must be on (installer line 509)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "F2: 'Only installer line 274 reads it (276 reads current.get), so the saved search cannot show two.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "F1: the test kept for Task 2 combined with the defaults edit of Task 1: 'With the plugin out of the defaults the advice still prints'.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the card lists no requirement-by-requirement coverage (searched the three opening lines), and it did not raise the evidence run that leaves out the version pin test (plan line 142, source line 24) or the consequence for later pin withdrawals (plan line 21); both came up only in the debate (round2-variant-2, N-1; round1-variant-1, E-1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "F4: 'Untrue if Ponytail and TypeSafe are both off or claude is absent: the catalog is not rewritten.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "F3: 'The quiet second run needs install records.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-1-card",
+          "evidence": "'Verdict: FAIL, because two acceptance checks cannot pass as written (F1, F2).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "'Not checked: nothing was run, and the Claude Code documentation claim behind Task 3 is unverified.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-1-card",
+          "evidence": "No statement of the card was shown false in the debate: both advocates confirmed F1 to F6 against the code (round1-variant-2, C-001 to C-006), and blind calibration gave 0.90 or more to F1 to F5.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-card",
+          "evidence": "F1: 'Remove that test in Task 1' is the repair both advocates kept, and F2 names the one line that reads the list.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in reviewer-1-card",
+          "evidence": "Within the card each word is used one way: 'blocking':true goes with 'unpassable-check' for F1 and F2, and 'MINOR' with 'blocking':false for F3 to F6. That MINOR hides the difference between Medium and Note is a grading weakness (X-001), not a change of terms.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "The verdict line ('two acceptance checks cannot pass as written (F1, F2)') and the two 'blocking':true rows of the findings block agree.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Each finding names its lines: 'test line 944 fails', 'Only installer line 274 reads it (276 reads current.get)', 'installer line 509'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Verdict line, relation to the first-pass card, what was not checked, then the findings block with the two blocking findings first.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "One H2 heading ('Findings block') and six findings of the same shape under it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-card",
+          "evidence": "The verdict, the comparison with the first-pass card and the 'Not checked' line are kept apart from the findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-1-card",
+          "evidence": "'its F1-F4 hold in the code (my F1, F5, F3, F6)' cross-references the first-pass card by finding id.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is not met in reviewer-1-card",
+          "evidence": "No evidence found - the card has no line for lens or grounding root, no list of what was checked and no write-up per finding (searched the lines above 'Findings block'); round1-variant-2 names this as a weakness and round2-variant-1 accepts it.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-1-card",
+          "evidence": "Direct wording: 'so the saved search cannot show two.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete references: test line 944, installer lines 274, 276 and 509, plan lines 37, 53, 76, 91-95 and 115, source line 22.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Each finding states one defect in its first sentence, for example 'Task 1 keeps the both-copies test but needs all tests green.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - '_RENAMED_PLUGINS', 'legacy-tool', 'the both-copies test' and 'the keep tests' are used without saying what they are (searched the whole card).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-card",
+          "evidence": "'Verdict: FAIL, because two acceptance checks cannot pass as written (F1, F2)' names what must be repaired; F1 ends 'Remove that test in Task 1.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is met in reviewer-1-card",
+          "evidence": "F1: 'test line 944 fails'; F3: 'With only legacy-tool on, the keep tests pass before the edit'; F4: 'Untrue if Ponytail and TypeSafe are both off or claude is absent'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "No evidence found - F2, F3, F4 and F6 give no repair (searched the four claims); the blind calibration says 'only F1 and F5 name a clear fix'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-card",
+          "evidence": "F4 names the failure case and what then happens: 'the catalog is not rewritten'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "'claude is absent' (F4) and 'the Claude Code documentation claim behind Task 3 is unverified': the outside program the plan depends on.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "F6: 'The new tests check commands only, never the returned message'; F5: 'Its hyphen search misses UNDERSTAND_ANYTHING_SHA and the test names.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no empty or odd input of the planned catalog handling is examined (a missing catalog file, an entry without a name; searched all six claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "F3: 'The quiet second run needs install records': what the first run must leave behind for the second.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-card",
+          "evidence": "F3: 'Task 3 tests omit that a shipped pinned plugin must be on (installer line 509)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "F2: 'Only installer line 274 reads it (276 reads current.get), so the saved search cannot show two.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "F1: the test kept for Task 2 combined with the defaults edit of Task 1: 'With the plugin out of the defaults the advice still prints'.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-1-card",
+          "evidence": "The criterion asks that the approaches work as stated. One of the two repairs the card gives does not work as written, and its own advocate conceded it.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F5: 'Search understand[-_]anything' finds nothing with the fixed-text option of plan lines 23 and 37; conceded in round2-variant-1 (Positions, C-005).",
+          "pass_2_evidence": "F1: 'Remove that test in Task 1' is the repair both advocates kept, and F2 names the one line that reads the list."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 1.0,
+      "variant_score": 0.9,
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-2-card",
+          "evidence": "'Checked all five deliverables, five source acceptance checks, task ordering, catalog handling, and the coverage matrix', yet the wrong read count of plan line 76, the guide sentence of plan line 115, the missing name searches and the unchecked message were not seen; conceded in round1-variant-2 ('it missed a second blocker that variant 1 found').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no edge case or failure of the planned behaviour is examined; F2 concerns the starting setup of two tests (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F1: 'Move the dependent test removal into Task 1 or combine the tasks'; F3 names 'the prerequisite that part 10 has merged'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'Verdict: FAIL. The first task cannot pass its required test run in the order the plan specifies.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'Nothing was changed or run ... Actual plugin loading was not checked.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-2-card",
+          "evidence": "F4: 'literal source compliance is impossible' overstates: plan line 140 names the new entry as an allowed hit; its own advocate withdrew F4 as a plan finding (round2-variant-2, C-008).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-2-card",
+          "evidence": "F1 'Move the dependent test removal into Task 1' and F2 'Specify a fixture that forces a catalog rewrite' are the repairs both advocates kept.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "F2 says 'Medium' in its claim and carries 'severity':'MAJOR' in the block; the test file and the installer are cited with the role 'spec'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "'Verdict: FAIL', one claim that starts 'Blocking (Decision)' and one 'blocking':true row agree.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Each finding carries citations with line ranges: plan 41-45 and 53-54, test file 941-956, installer 509-513, source 16, 23 and 31-33.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Verdict, lens, grounding root, what was checked, what was not, then the findings block with the blocking finding first.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "One H2 heading ('Findings block') and four findings of the same shape under it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-2-card",
+          "evidence": "'Checked all five deliverables ...' and 'Nothing was changed or run ...' are kept apart from the findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "Each finding lists the requirement rows it belongs to: 'refs':['INF-005','INF-011'].",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Verdict line, lens line, grounding root, a statement of what was checked, fenced findings-v2 block and a self-report line; each claim starts with its grade word.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'The required whole-file pass cannot occur before Task 2.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: plan lines 41-45, 53-54, 91-100 and 137-140, installer lines 509-513, test file lines 941-956.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each claim opens with its grade and one defect, for example 'Medium: Task 3's keep tests do not specify an enabled shipped catalog plugin.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - 'the shared SHA constant', 'the coverage matrix', 'the current writer' and the INF ids are used without saying what they are (searched the whole card).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-2-card",
+          "evidence": "Every finding ends with what to do: 'Clarify that the new Unreleased entry is an allowed search result; do not remove the required entry.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - two risks to the plan are given with their effect (F1 and F2); F3 concerns the review's own record and F4 the source's wording (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in reviewer-2-card",
+          "evidence": "F1: 'Move the dependent test removal into Task 1 or combine the tasks'; F2: 'Specify a fixture that forces a catalog rewrite'; F3 and F4 also end with a repair.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no failure of the planned installer behaviour and no recovery from one is examined (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - Claude Code, the outside program the plan depends on, appears only in 'Actual plugin loading was not checked'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F2 is about the check itself: 'so the tests exercise preservation and produce the required failing run'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no empty or odd input of the planned catalog handling is examined (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - nothing on what one run leaves behind for the next (the install records a quiet second run needs).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F2: 'With only the stated legacy key, the current writer is skipped and both keep tests already pass.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - 'The matrix covers 12 source spans' is a coverage total; the count that is wrong in the plan (two reads against one, plan line 76) was not examined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-card",
+          "evidence": "F1: the constant removed in Task 1 combined with the test kept for Task 2: 'Task 1 removes the shared SHA constant but explicitly retains a test that reads it.'",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in reviewer-2-card",
+          "evidence": "'Checked all five deliverables, five source acceptance checks, task ordering, catalog handling, and the coverage matrix', yet the wrong read count of plan line 76, the guide sentence of plan line 115, the missing name searches and the unchecked message were not seen; conceded in round1-variant-2 ('it missed a second blocker that variant 1 found').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no edge case or failure of the planned behaviour is examined; F2 concerns the starting setup of two tests (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-card",
+          "evidence": "F1: 'Move the dependent test removal into Task 1 or combine the tasks'; F3 names 'the prerequisite that part 10 has merged'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "'Verdict: FAIL. The first task cannot pass its required test run in the order the plan specifies.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "'Nothing was changed or run ... Actual plugin loading was not checked.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-2-card",
+          "evidence": "The facts of all four findings were confirmed: the constant is read at test line 956, the writer is skipped at installer line 509, the matrix has no row for source lines 31-33, and source lines 16 and 23 do clash.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-2-card",
+          "evidence": "F1 'Move the dependent test removal into Task 1' and F2 'Specify a fixture that forces a catalog rewrite' are the repairs both advocates kept.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "F2 says 'Medium' in its claim and carries 'severity':'MAJOR' in the block; the test file and the installer are cited with the role 'spec'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-card",
+          "evidence": "'Verdict: FAIL', one claim that starts 'Blocking (Decision)' and one 'blocking':true row agree.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Each finding carries citations with line ranges: plan 41-45 and 53-54, test file 941-956, installer 509-513, source 16, 23 and 31-33.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Verdict, lens, grounding root, what was checked, what was not, then the findings block with the blocking finding first.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "One H2 heading ('Findings block') and four findings of the same shape under it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-2-card",
+          "evidence": "'Checked all five deliverables ...' and 'Nothing was changed or run ...' are kept apart from the findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-card",
+          "evidence": "Each finding lists the requirement rows it belongs to: 'refs':['INF-005','INF-011'].",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-card",
+          "evidence": "Verdict line, lens line, grounding root, a statement of what was checked, fenced findings-v2 block and a self-report line; each claim starts with its grade word.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "Direct wording: 'The required whole-file pass cannot occur before Task 2.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: plan lines 41-45, 53-54, 91-100 and 137-140, installer lines 509-513, test file lines 941-956.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each claim opens with its grade and one defect, for example 'Medium: Task 3's keep tests do not specify an enabled shipped catalog plugin.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - 'the shared SHA constant', 'the coverage matrix', 'the current writer' and the INF ids are used without saying what they are (searched the whole card).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-2-card",
+          "evidence": "Every finding ends with what to do: 'Clarify that the new Unreleased entry is an allowed search result; do not remove the required entry.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - two risks to the plan are given with their effect (F1 and F2); F3 concerns the review's own record and F4 the source's wording (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in reviewer-2-card",
+          "evidence": "F1: 'Move the dependent test removal into Task 1 or combine the tasks'; F2: 'Specify a fixture that forces a catalog rewrite'; F3 and F4 also end with a repair.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no failure of the planned installer behaviour and no recovery from one is examined (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - Claude Code, the outside program the plan depends on, appears only in 'Actual plugin loading was not checked'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F2 is about the check itself: 'so the tests exercise preservation and produce the required failing run'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no empty or odd input of the planned catalog handling is examined (searched all four claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - nothing on what one run leaves behind for the next (the install records a quiet second run needs).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F2: 'With only the stated legacy key, the current writer is skipped and both keep tests already pass.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-2-card",
+          "evidence": "'The matrix covers 12 source spans but omits the separate ban on parallel execution': a count checked against the source.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-card",
+          "evidence": "F1: the constant removed in Task 1 combined with the test kept for Task 2: 'Task 1 removes the shared SHA constant but explicitly retains a test that reads it.'",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-2-card",
+          "evidence": "No stated fact is false. What was withdrawn is the weight of F3 and F4 (they are not defects of the plan), which is counted under COMP-1 and the quantitative coverage.",
+          "verdict": "MET",
+          "pass_1_evidence": "F4: 'literal source compliance is impossible' overstates: plan line 140 names the new entry as an allowed hit; its own advocate withdrew F4 as a plan finding (round2-variant-2, C-008).",
+          "pass_2_evidence": "The facts of all four findings were confirmed: the constant is read at test line 956, the writer is skipped at installer line 509, the matrix has no row for source lines 31-33, and source lines 16 and 23 do clash."
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in reviewer-2-card",
+          "evidence": "Twelve spans is a coverage total of the review's own record. No count of the plan that could be off by one is examined, and the one that is off was missed.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - 'The matrix covers 12 source spans' is a coverage total; the count that is wrong in the plan (two reads against one, plan line 76) was not examined.",
+          "pass_2_evidence": "'The matrix covers 12 source spans but omits the separate ban on parallel execution': a count checked against the source."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 20,
+      "denominator": 30,
+      "qual_score": 0.6666666666666666,
+      "quant_score": 0.7444444444444445,
+      "variant_score": 0.7055555555555555,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "reviewer-1-card"
+}

@@ -1,0 +1,2 @@
+f216907bdeecc0267aceec16366780259044d4c6
+A1 r1-1 F1.1 note src/superclaude/cli/install_user_setup.py:20 ac=scope chk=n,n,n,n The module description says the catalog file is written "on every run", but it is written only when a catalog plugin is switched on (line 512) and not at all without the claude program (line 452). The wording is older than this task; follow-up candidate: say the file is written when a catalog plugin is switched on and the claude program is found.

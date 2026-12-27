@@ -1,0 +1,455 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C7"
+  ],
+  "blocking_clusters": 3,
+  "calibration_coverage": {
+    "calibrated_findings": 10,
+    "clustered_findings": 10
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 15,
+    "unresolved": 1
+  },
+  "cluster_agreement": 0.48797250859106533,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 1 keeps the both-copies test but needs all tests green. With the plugin out of the defaults the advice still prints, so test line 944 fails. Remove that test in Task 1.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.97
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.97,
+          "fp": "49b6a7914a339fa9ad1bd91847d6f2826c2143bcb50640f770cff2ccb16ec801",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 53,
+            "line_start": 53,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 2 wants _RENAMED_PLUGINS read at two places in apply_settings_defaults. Only installer line 274 reads it (276 reads current.get), so the saved search cannot show two.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "49b6a7914a339fa9ad1bd91847d6f2826c2143bcb50640f770cff2ccb16ec801",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 76,
+            "line_start": 76,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4639175257731959,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 3 tests omit that a shipped pinned plugin must be on (installer line 509). With only legacy-tool on, the keep tests pass before the edit. The quiet second run needs install records.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.95
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "49b6a7914a339fa9ad1bd91847d6f2826c2143bcb50640f770cff2ccb16ec801",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 95,
+            "line_start": 91,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4896907216494845,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The guide is to say deleting the key makes the next install drop the kept entry. Untrue if Ponytail and TypeSafe are both off or claude is absent: the catalog is not rewritten.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.93
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "49b6a7914a339fa9ad1bd91847d6f2826c2143bcb50640f770cff2ccb16ec801",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 115,
+            "line_start": 115,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4793814432989691,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 1 never searches for the names it removes, as the constraints require. Its hyphen search misses UNDERSTAND_ANYTHING_SHA and the test names. Search understand[-_]anything.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "49b6a7914a339fa9ad1bd91847d6f2826c2143bcb50640f770cff2ccb16ec801",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 37,
+            "line_start": 37,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4639175257731959,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Source check 2 says an install over a held entry says nothing false about it. The new tests check commands only, never the returned message.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.45
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.45,
+          "fp": "46e58340f5ee2cd16282fb3f389948ca0bc45376ebf1d6f670f0e1059aa9f4ca",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 22,
+            "line_start": 22,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md",
+            "role": "spec",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.23195876288659795,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): Task 1 removes the shared SHA constant but explicitly retains a test that reads it. That test also expects the removed installation behavior. The required whole-file pass cannot occur before Task 2. Move the dependent test removal into Task 1 or combine the tasks.",
+      "cluster_id": "C7",
+      "disputed": false,
+      "member_scores": [
+        0.97
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.97,
+          "fp": "9e841b6ebce4d80bed44d57c48936adef7ab76dee22691dbfdc9f338f011618e",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 45,
+            "line_start": 41,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-005",
+            "INF-011"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.5,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Medium: Task 3's keep tests do not specify an enabled shipped catalog plugin. With only the stated legacy key, the current writer is skipped and both keep tests already pass. Specify a fixture that forces a catalog rewrite so the tests exercise preservation and produce the required failing run.",
+      "cluster_id": "C8",
+      "disputed": true,
+      "member_scores": [
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "d92261972aaf6c0946bc23df6860db158880a321b7b8686f9f9c25d63cb1d06f",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 100,
+            "line_start": 91,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-001",
+            "INF-008"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4639175257731959,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Note: The coverage matrix omits the source's ban on running this part in parallel. Although this governs coordination rather than product behavior, it is still a requirement-bearing span and must be represented separately from the prerequisite that part 10 has merged.",
+      "cluster_id": "C9",
+      "disputed": true,
+      "member_scores": [
+        0.55
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.55,
+          "fp": "46e58340f5ee2cd16282fb3f389948ca0bc45376ebf1d6f670f0e1059aa9f4ca",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 33,
+            "line_start": 31,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/source.md",
+            "role": "spec",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.2835051546391753,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Note: The source requires an Unreleased changelog entry but its search check permits only released changelog lines. Task 5 follows the deliverable, so literal source compliance is impossible. Clarify that the new Unreleased entry is an allowed search result; do not remove the required entry.",
+      "cluster_id": "C10",
+      "disputed": true,
+      "member_scores": [
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "504bbf7d320a6af3e2f63c0ce5e05749a7174c625e29449b7854d076e2e46f0b",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 140,
+            "line_start": 137,
+            "path": ".dev/tasks/to-do/TASK-WF-part13Source-20261226-230724/TASK-WF-part13Source-20261226-230724.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-005",
+            "INF-009"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.3711340206185567,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

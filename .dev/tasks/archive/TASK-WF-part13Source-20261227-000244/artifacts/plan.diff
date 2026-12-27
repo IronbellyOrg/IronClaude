@@ -1,0 +1,51 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part13Source-20261226-230724
++slug: TASK-WF-part13Source-20261227-000244
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -34,7 +34,7 @@
+ 
+ Files: `src/superclaude/cli/user_settings_defaults.json` and `tests/cli/test_install_user_setup.py`. Delivers deliverable 1 of ./source.md and the test part of deliverable 4 that belongs to the defaults.
+ 
+-First save the reference search `git grep -n -i -F 'understand-anything' -- . ':!.dev' ':!.claude-audit'` to ./artifacts/t1-refs-before.md.
++First save the reference search `git grep -n -i -F 'understand-anything' -- . ':!.dev' ':!.claude-audit'` to ./artifacts/t1-refs-before.md. Save in the same file, before any edit, `git grep -n -F 'test_both_copies_on_prints_how_to_remove_the_unpinned_one' -- . ':!.dev' ':!.claude-audit'`.
+ 
+ Then change the tests, before the defaults file:
+ 
+@@ -42,7 +42,7 @@
+ - Add a test of a fresh home: `apply_settings_defaults` on an empty temporary home writes exactly those eight ids under `enabledPlugins`, and `install_plugins` with a fake `claude` writes a catalog file equal to the shipped catalog and runs an install command for no id outside those eight.
+ - Replace `test_understand_anything_opt_out_survives_the_move` (line 357) with a test of settings that already hold an id the defaults no longer ship: for the id `legacy-tool@ironclaude` with the value `true` and with the value `false`, `apply_settings_defaults` leaves the value as it is, adds no other id for that plugin, and `install_plugins` with a fake `claude` runs no command that names it.
+ - In `test_plugins_install_missing_enabled_defaults` remove the two blocks that expect an install of the plugin (lines 778 and 793 to 802). In `test_settings_defaults_carry_old_ponytail_opt_out` remove line 341. Remove `test_plugins_move_understand_anything_to_its_pin` (line 870). In `test_defaults_ship_typesafe_pinned` shorten the comment at lines 157 to 159 so that it no longer names the plugin.
+-- `test_both_copies_on_prints_how_to_remove_the_unpinned_one` (line 905) is not touched in this task; Task 2 removes it together with the code it tests.
++- Remove `test_both_copies_on_prints_how_to_remove_the_unpinned_one` (line 905) in this task: once the plugin is out of the defaults its assertion that no advice is printed fails, and it reads the constant removed above. The installer code it tested is removed in Task 2.
+ 
+ Then edit `src/superclaude/cli/user_settings_defaults.json`: delete line 41 (`"understand-anything@ironclaude": true,`) and the third entry of `ironclaudeMarketplace.plugins` (lines 80 to 90), and remove the comma that then ends the `typesafe` entry. Nothing else in the file changes.
+ 
+@@ -62,18 +62,17 @@
+ 
+ Files: `src/superclaude/cli/install_user_setup.py` and `tests/cli/test_install_user_setup.py`. Delivers deliverable 2 of ./source.md.
+ 
+-Save these reference searches first, each as its own section of ./artifacts/t2-refs-before.md: `git grep -n -F 'both_on' -- . ':!.dev' ':!.claude-audit'`, the same for `pinned_ua`, `old_ua`, `_RENAMED_PLUGINS` and `test_both_copies_on_prints_how_to_remove_the_unpinned_one`.
++Save these reference searches first, each as its own section of ./artifacts/t2-refs-before.md: `git grep -n -F 'both_on' -- . ':!.dev' ':!.claude-audit'`, the same for `pinned_ua`, `old_ua` and `_RENAMED_PLUGINS`.
+ 
+ Remove:
+ 
+-- the entry `"understand-anything@ironclaude": "understand-anything@understand-anything",` of `_RENAMED_PLUGINS` (line 53). The map keeps its `ponytail` entry, and lines 274 and 276 that read the map stay.
++- the entry `"understand-anything@ironclaude": "understand-anything@understand-anything",` of `_RENAMED_PLUGINS` (line 53). The map keeps its `ponytail` entry, and line 274, the one place in `apply_settings_defaults` that reads the map, stays.
+ - in `install_plugins`, the comment and the block that builds `both_on` (lines 486 to 504) and the three places that append it (lines 555, 591 and 593), so that the three return values end where they ended before `+ both_on`.
+-- the test `test_both_copies_on_prints_how_to_remove_the_unpinned_one` (line 905 of the test file before Task 1).
+ 
+ The advice that block printed is not lost: Task 4 keeps the removal commands in the guide. The installer still never acts on a marketplace or a plugin id it does not ship.
+ 
+ Acceptance criteria:
+-- ./artifacts/t2-refs-before.md holds the five search outputs made before the edit, and ./artifacts/t2-refs-after.md shows that `both_on`, `pinned_ua`, `old_ua` and the removed test name have no hit left, and that `_RENAMED_PLUGINS` is still read at the two places in `apply_settings_defaults` and by `test_defaults_ship_typesafe_pinned`.
++- ./artifacts/t2-refs-before.md holds the four search outputs made before the edit, and ./artifacts/t2-refs-after.md shows that `both_on`, `pinned_ua` and `old_ua` have no hit left, and that `_RENAMED_PLUGINS` is still read at its one place in `apply_settings_defaults` (line 274 before the edit) and by `test_defaults_ship_typesafe_pinned`.
+ - `test_settings_defaults_carry_old_ponytail_opt_out` is unchanged by this task and passes, which shows the rename map still works for its remaining entry.
+ - The three return values of `install_plugins` read `"✅ Plugins: already installed"`, the warning text ending `"rerun \`superclaude install\` to retry"` and `"✅ Plugins: installed <ids>"`, each with nothing appended.
+ - ./artifacts/t2-tests.md is the evidence summary of `uv run pytest tests/cli/test_install_user_setup.py` with HOME set to a temporary folder; every test passes.

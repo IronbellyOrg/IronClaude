@@ -1,0 +1,17 @@
+selected_tier: 2
+fired_rule_number: 6   # C < 0.85; the parsed-sparse pre-filter also forbids every tier 1 stop
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 4   # recording only
+per_signal_breakdown: {scope_size: 1, task_count: 1, blast_radius: 1, spec_density: 0, ambiguity_signals: 1}
+escalation_reason: "Tier 2: blind calibration 0.82 is under 0.85 (row 6), and the parsed-sparse pre-filter (0 parsed, 16 inferred requirement rows) forbids a tier 1 stop."
+confidence_calibrated: 0.82   # citation grounding 0.88, coverage completeness 0.88, deviation-classification clarity 0.75, risk surface coverage 0.78, recommendation actionability 0.82
+calibrator_launch_alias: sonnet
+calibrator_diversity: degraded   # the opus slot was not used (owner's word of 2026-12-25, as the coordinator quoted it: "Opus 5.6 should be avoided in general with sonnet 5.6 being the go to"); sonnet is also reviewer 1's class
+calibrator_per_finding: {F1: 0.75, F2: 0.75, F3: 0.50, F4: 0.75, F5: 0.20, F6: 0.55}
+S_scope: 4
+S_domains: 3
+S_dev_density: 0.125
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
