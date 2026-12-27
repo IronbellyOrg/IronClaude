@@ -1,0 +1,7 @@
+1154d41c868c5474b5d703f84ba1c584689b1ebb tree=none
+T8.AC1 met: artifacts/t8-checks.md:5. T8.AC2 unmet (F8.3, F8.4). T8.AC3 met: artifacts/t8-pr-notes.md:41. T8.AC4 met: artifacts/t8-checks.md:19. T8.AC5 unmet (F8.1).
+F8.1 sev=blocking trigger=B1 ac=T8.AC5 at=artifacts/t8-pr-notes.md:7 anchor="The notes state that the pull request is opened only through" chk=y,n,n,n family=missing-submit-route fix=add the sentence first=A1 origin=new: the notes never say how the pull request is opened
+F8.2 sev=blocking trigger=B2 ac=T8.AC4 at=artifacts/t8-pr-notes.md:33 anchor=CHANGELOG.md:13 chk=n,y,n,n family=stale-after-merge fix=plugin.json and PROJECT_INDEX.md are gone on integration first=A1 origin=new: notes call a removed file unchanged
+F8.3 sev=blocking trigger=B2 ac=T8.AC2 at=artifacts/t8-pr-notes.md:27 anchor=docs/generated/contributor-knowledge-base/contributor-workflow.md:63 chk=n,y,n,n family=live-docs-called-history fix=say the generated pages are stale and left unchanged first=A1 origin=new: stale current-state pages called history
+F8.4 sev=blocking trigger=B2 ac=T8.AC2 at=artifacts/t8-pr-notes.md:29 anchor=tests/skills/fixtures/issue_create/issue-848.json:7 chk=n,y,n,n family=test-hits-misdescribed fix=name recorded data too first=A1 origin=new: not all test hits are made-up paths
+F8.5 sev=blocking trigger=B4 ac=scope at=artifacts/t8-pr-notes.md:31 anchor="Known notes include the root" chk=n,n,n,y family=required-known-notes-dropped fix=add both lines, saying they are out of date first=A1 origin=new: two required known notes missing
