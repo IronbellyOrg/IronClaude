@@ -446,7 +446,7 @@ def write_stub(run: state.Run, rel: str, text: str) -> None:
     """Write a stub for a worker and keep a copy under `stubs/`: the checker compares the filled file with that copy."""
     for base in (run.p(rel), run.p("stubs", rel)):
         base.parent.mkdir(parents=True, exist_ok=True)
-        base.write_text(text, encoding="utf-8")
+        state.write_file(base, text)
 
 
 def batch_state(run: state.Run, stub_rel: str) -> tuple[str, str | None]:
@@ -539,4 +539,4 @@ def flip(run: state.Run, rel: str) -> None:
     f = run.p(rel)
     head, sep, rest = f.read_text(encoding="utf-8").partition("\n")
     if head != "Status: complete":
-        f.write_text("Status: complete" + sep + rest, encoding="utf-8")
+        state.write_file(f, "Status: complete" + sep + rest)

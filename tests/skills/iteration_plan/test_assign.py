@@ -269,3 +269,19 @@ def test_assign_with_a_story_without_candidate_is_exit_1_with_the_code_and_write
         not box.p("plan", "assignment.tsv").exists()
         and not box.p("plan", "themes.tsv").exists()
     )
+
+
+def test_a_stopped_first_write_of_assign_leaves_its_wave_not_ended(
+    box, capsys, monkeypatch
+):
+    state.end_wave(box, 5)
+    state.end_wave(box, 6)
+    inp = mk({"WEB-1": {"theme": "A"}})
+    monkeypatch.setattr(assignment, "load_inputs", lambda run, cfg, facts: inp)
+
+    def stop(*args, **kwargs):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(tables, "write", stop)
+    assert drive(box, capsys)[0] == 2
+    assert not state.ended(box, 6)

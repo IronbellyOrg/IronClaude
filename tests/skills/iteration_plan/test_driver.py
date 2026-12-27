@@ -136,3 +136,12 @@ def test_a_github_answer_that_is_not_json_is_a_failed_read():
     with pytest.raises(iterplan.ghmod.GhError) as caught:
         g.api_json("repos/o/r")
     assert (caught.value.code, caught.value.exit_code) == ("E-ITER-GH-READ", 3)
+
+
+def test_status_writes_its_line_to_the_record(run, capsys):
+    run.p("record.md").write_text("Status: incomplete\n")
+    assert drive(capsys, "status", "--run", str(run.path))[0] == 0
+    assert drive(capsys, "status", "--final", "--run", str(run.path))[0] == 0
+    log = state.record_text(run).splitlines()
+    assert log[0] == "Status: complete"
+    assert [" status ok exit=0 " in ln for ln in log[1:]] == [True, True]

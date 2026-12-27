@@ -103,5 +103,5 @@ def run_reads(run: state.Run, cfg: dict, g: ghmod.Gh) -> list[str]:
         out += ["", f"### {key}", cards._data("comments", text)]
     path = run.p("qa", "live", "plan", "reads.md")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    state.write_file(path, "\n".join(out) + "\n")
     return ["qa/live/plan/reads.md"]

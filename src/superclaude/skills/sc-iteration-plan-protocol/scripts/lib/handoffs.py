@@ -297,7 +297,7 @@ def read_files(run) -> dict:
     for folder in FOLDERS:
         if (base / folder).is_dir():
             for f in sorted((base / folder).iterdir()):
-                if f.is_file():
+                if f.is_file() and f.suffix != ".tmp":
                     out[f"handoff/{folder}/{f.name}"] = f.read_text(encoding="utf-8")
     if (base / "stories.json").is_file():
         out["handoff/stories.json"] = (base / "stories.json").read_text(

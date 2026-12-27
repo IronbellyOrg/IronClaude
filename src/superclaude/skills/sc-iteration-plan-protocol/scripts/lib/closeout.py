@@ -191,5 +191,5 @@ def close(run: state.Run) -> None:
     """`status --final`: the record's first line `Status: complete`, and wave 13 ended."""
     head, sep, rest = state.record_text(run).partition("\n")
     if head != "Status: complete":
-        run.p("record.md").write_text("Status: complete" + sep + rest, encoding="utf-8")
+        state.write_file(run.p("record.md"), "Status: complete" + sep + rest)
     state.end_wave(run, FINAL_WAVE)

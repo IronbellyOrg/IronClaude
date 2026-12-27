@@ -359,8 +359,8 @@ def gather(
 
 # ---------------------------------------------------------------- writing the run
 def write_facts(run: state.Run, facts: dict) -> None:
-    run.p("facts.json").write_text(
-        json.dumps(facts, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    state.write_file(
+        run.p("facts.json"), json.dumps(facts, indent=2, sort_keys=True) + "\n"
     )
 
 
@@ -370,7 +370,7 @@ def write_new_run(
     run = state.create_run(
         Path(cfg["run_root"]).expanduser(), facts["iteration"]["title"], now
     )
-    run.p("config.lock.json").write_bytes(Path(loaded["path"]).read_bytes())
+    state.write_file(run.p("config.lock.json"), Path(loaded["path"]).read_bytes())
     text = (SKILL_BASE / "templates" / "record.md").read_text(encoding="utf-8")
     for k, v in {
         "built_at": state.iso(now),
@@ -381,6 +381,6 @@ def write_new_run(
         "models": f"session={session_model}; workers and reviewers: none started",
     }.items():
         text = text.replace("{{RF_PLACEHOLDER:%s}}" % k, v)
-    run.p("record.md").write_text(text, encoding="utf-8")
+    state.write_file(run.p("record.md"), text)
     write_facts(run, facts)
     return run

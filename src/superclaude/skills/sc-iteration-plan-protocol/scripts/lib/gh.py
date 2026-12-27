@@ -21,6 +21,8 @@ from datetime import datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+from . import state
+
 TRIES = 3
 TIMEOUT_SECONDS = 60
 with open(
@@ -183,6 +185,12 @@ class Gh:
         return vals
 
     def _need_repo_flag(self, args: list[str], positional_ok: bool = False) -> None:
+        if any(re.match(r"-(?:[A-Za-z]+R|R.)", a) for a in args):
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a glued or grouped -R is refused: give --repo <configured repository>",
+                4,
+            )
         vals = self._repo_values(args)
         if (
             positional_ok
@@ -249,15 +257,18 @@ class Gh:
         if path is None:
             raise GhError("E-ITER-REPO-REFUSED", "a gh api call has no path", 4)
         for flag in ("-X", "--method", "--input"):
-            if flag in rest or any(a.startswith(flag + "=") for a in rest):
+            # -X may be glued to its value or grouped behind -i (`-iXDELETE`)
+            glued = flag == "-X" and any(re.match(r"-i*X", a) for a in rest)
+            if glued or flag in rest or any(a.startswith(flag + "=") for a in rest):
                 raise GhError(
                     "E-ITER-REPO-REFUSED",
                     f"gh api {flag} is refused: this skill reads only",
                     4,
                 )
         has_fields = any(
-            a in ("-f", "-F", "--field", "--raw-field")
-            or a.startswith(("-f", "-F", "--field=", "--raw-field="))
+            a in ("--field", "--raw-field")
+            or a.startswith(("--field=", "--raw-field="))
+            or re.match(r"-i*[fF]", a)
             for a in rest
         )
         bare = path.split("?", 1)[0].strip("/")
@@ -614,7 +625,7 @@ class Gh:
                         4,
                     )
             file = Path(args[5])
-            file.write_text(input_text, encoding="utf-8")
+            state.write_file(file, input_text)
             os.chmod(file, 0o600)
         if self.validate_write(args, tmp_dir) != call_name:
             raise GhError(

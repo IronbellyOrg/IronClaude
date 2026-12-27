@@ -69,7 +69,7 @@ def scope_log(run: state.Run) -> None:
     old = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
     if old and old != code and run.p(LOG).is_file():
         run.p(LOG).rename(run.p(f"apply-log.{old}.tsv"))
-    mark.write_text(code + "\n", encoding="utf-8")
+    state.write_file(mark, code + "\n")
 
 
 def outcomes(run: state.Run) -> dict:
@@ -248,7 +248,7 @@ def dry_run(run: state.Run, cfg: dict, g, now: datetime) -> dict:
         lines.append(f"- {r['action id']} {r['story key']} {r['kind']}: {d} {extra}")
     kinds = "write already-correct left-alone drift restricted closed off".split()
     counts = {k: sum(v[1] == k for v in verdicts) for k in kinds}
-    run.p(DRY).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    state.write_file(run.p(DRY), "\n".join(lines) + "\n")
     return {"rows": len(rows), **{k.replace("-", "_"): v for k, v in counts.items()}}
 
 
@@ -584,6 +584,7 @@ def approved_run(
     keep, out = filtered(all_rows, cfg, approval)
     project = project_of(g, cfg, facts)
     line = render.fenced(approval["line"], 500)
+    state.clear_from(run, 11)  # the approval stays; the wave ends again on success
     notes(run, f"\n## {state.iso(now)} approval {approval['id']}\n\nThe line: {line}\n")
     for r, why in out:
         notes(run, f"- not run: {r['action id']} {r['story key']} {r['kind']}: {why}")
