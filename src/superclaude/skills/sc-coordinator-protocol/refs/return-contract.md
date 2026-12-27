@@ -1,11 +1,11 @@
 # Wave 9: Return contract
 
-The result block is built by issue 784 (item C3 of issue 716). The work report entry file is still owned by issue 716 and its verb is not built yet.
+The result block is built by issue 784 (item C3 of issue 716).
 
-Purpose: write the work report entry, then print one result block last, also after a stop.
-Commands: `superclaude coordinator report-entry` (SPEC FR-26; verb not built yet).
-Template: `templates/entry.md`
-Ends when: the entry file is complete and one result is printed that says what was done, what is left and what waits on a person.
+Purpose: print one result block last, also after a stop.
+Commands: none
+Template: none
+Ends when: one result is printed that says what was done, what is left and what waits on a person.
 
 ## The result block
 
@@ -31,4 +31,4 @@ coordinator_return:
 
 ## Not in the block yet
 
-The `round` field waits for issue 799 (hand-back rounds) and the Run id field waits for issue 786 (Run lifecycle). Do not add either one before those issues land. The contract each worker keeps of its own (issue 954) is a different record and is not defined here.
+The `round` field waits for issue 799 (hand-back rounds). The Run id field is left out: the startup step of issue 786 adds no field to the block, and no Run id field is to be added. Do not add the `round` field before issue 799 lands. The contract each worker keeps of its own (issue 954) is a different record and is not defined here.

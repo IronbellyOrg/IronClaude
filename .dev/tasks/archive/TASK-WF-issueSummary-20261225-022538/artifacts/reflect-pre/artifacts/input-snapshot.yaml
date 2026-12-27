@@ -1,0 +1,33 @@
+input_tree_sha256: 9257f6629ed387ea7e3c3aeee555fd4574da0410e7df5b46be0cc19f882bda34
+file_list:
+  - path: .dev/issues/716/accuracy-check.md
+    sha256: eda85840c8dc5ec6acb038e45d99403e351fb610322af6a51859a838dc4352ee
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    sha256: db054a09877b8c8608212cd20b22d56a334a92e5f5eabad87835c9be6a789fe4
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/source.md
+    sha256: 5498d7ca211a4fc37a4123e893e2e7ae709559d3fb73e3b25810372ffe2045b7
+  - path: docs/user-guide/commands.md
+    sha256: e1852b48c21bafdabf47d39e2611e8dac081eb56a32c238ae970d9354f1c0952
+  - path: src/superclaude/commands/coordinator.md
+    sha256: 2ba0a5322e8450715229e2a2d3ba0e6bc8ef493e6c2211841ea693f7dd73fedb
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: f948b2374dd956e9797bb7466b3066328f62c04b5fa87567183ccf2a7f3a0d86
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    sha256: 0a792f59e8ffeff4d188096ad1b12ef0c1601875d2dc73c92162f8801fcaa323
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md
+    sha256: 14f97af5a8bce26139f9cc97b8599386af0283a864d5f616b15762068823a177
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md
+    sha256: 4a54d5ba41f7f954af501e8007369690163805eeaa1ab84631eb5ddfcac9ffbd
+  - path: src/superclaude/skills/sc-coordinator-protocol/templates/entry.md
+    sha256: c97f461860866909e751ecbf9f6bbe976535af020e24c101aea81cab1432b499
+  - path: tests/commands/test_coordinator_command.py
+    sha256: 18315772a586f8527a61577d78f4a87f1aadde9b492797a0441e140cd2221be9
+  - path: tests/skills/test_coordinator_protocol.py
+    sha256: b8c1c9e0c1ba5eb4eae56bb072b5ec5e7db591ce8ae97e7eccff9eecdb7cd8df
+  - path: tests/skills/test_coordinator_return_contract.py
+    sha256: 77752766b074bfb3b5791d824bc69350828f53382796d72e02a34cd82261f5c7
+  - path: tests/skills/test_coordinator_startup_contract.py
+    sha256: 64e0bfe0355cbaae69f490b8c77a5e3a31b276cfdd17684050a483ac9270f02f
+  - path: tests/skills/test_worker_contract.py
+    sha256: 2c4636cfd24060201c760f6a879ac37e91f5e1df8f011786e5a1deb5f2d00eb8
+file_count: 15

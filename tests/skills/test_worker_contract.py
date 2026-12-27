@@ -8727,3 +8727,36 @@ def test_worker_report_and_coordinator_record_the_spool_backup__i1591():
         "never as a pass",
     ):
         assert phrase in step, phrase
+
+
+# Issue 716 item C12: the owner's typed-send rule.
+TYPED_SEND_OPENING = "- **Every typed send is checked.**"
+TYPED_SEND_PHRASES = (
+    "reads the worker's screen once to confirm that a turn started",
+    "probes the worker's own proxy port, read-only",
+)
+
+
+def _check_typed_send_rule(text: str) -> None:
+    lines = [ln for ln in text.splitlines() if ln.startswith(TYPED_SEND_OPENING)]
+    assert len(lines) == 1, "the typed-send bullet is missing or repeated"
+    for phrase in TYPED_SEND_PHRASES:
+        assert phrase in lines[0], f"the typed-send bullet lacks: {phrase}"
+
+
+def test_typed_send_rule_is_in_the_contract():
+    text = _contract()
+    _check_typed_send_rule(text)
+    for phrase in TYPED_SEND_PHRASES:
+        assert text.count(phrase) == 1, phrase
+
+
+@pytest.mark.parametrize("phrase", TYPED_SEND_PHRASES, ids=["screen-read", "proxy"])
+def test_typed_send_check_fails_when_one_clause_is_removed(
+    phrase, tmp_path, monkeypatch
+):
+    # An intact copy elsewhere must not mask a missing clause in the bullet.
+    broken = _contract().replace(phrase, "", 1) + "\n" + phrase + "\n"
+    _patched_copy(tmp_path, monkeypatch, broken)
+    with pytest.raises(AssertionError):
+        _check_typed_send_rule(_contract())

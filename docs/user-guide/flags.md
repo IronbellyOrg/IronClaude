@@ -320,7 +320,7 @@ A person, or the coordinator after the person's yes for that exact worktree (nev
 
 ### Coordinator Command (`/sc:coordinator`)
 
-No flags: any argument prints the usage block and stops with nothing written. Operator only, and a skeleton: only Wave 0 (load the running Orca's orchestration guide) is built. See [the commands reference](commands.md#sccoordinator---project-coordinator-session-skeleton).
+No flags: any argument prints the usage block and stops with nothing written. Operator only, and a skeleton: Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built; the other steps are placeholders. See [the commands reference](commands.md#sccoordinator---project-coordinator-session-skeleton).
 
 ### Spec Panel Stoprule Command Flags (`/sc:spec-panel-stoprule`, experimental)
 

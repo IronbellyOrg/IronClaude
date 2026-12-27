@@ -133,6 +133,101 @@ def check_loader_is_installed_only(skill_dir: Path) -> None:
         raise AssertionError("SKILL.md must run the installed loader")
 
 
+RUN_RULE_HEADING = "\n## Run rule step\n"
+RESUME_SENTENCE = (
+    "After every restart or resume, run `orca orchestration run-use` on the project's"
+    " existing Run, also when `run-current` shows a Run bound."
+)
+
+
+def check_run_rule_step(skill_dir: Path) -> None:
+    text = (skill_dir / "SKILL.md").read_text()
+    if text.count(RUN_RULE_HEADING) != 1:
+        raise AssertionError("SKILL.md must have exactly one Run rule step")
+    start = text.index(RUN_RULE_HEADING)
+    end = text.find("\n## ", start + len(RUN_RULE_HEADING))
+    step = text[start:end]
+    if not text.find("\n## Wave 0") < start < text.find("\n## Waves\n"):
+        raise AssertionError("the Run rule step must sit between Wave 0 and the waves")
+    order = [step.find(v) for v in ("run-current", "run-list", "run-use")]
+    if -1 in order or order != sorted(order):
+        raise AssertionError("the step must name run-current, run-list, run-use in order")
+    for needle in (
+        RESUME_SENTENCE,
+        "Always run both",
+        "repeated on every restart or resume",
+        "never creates a Run on its own judgement",
+        "stores no Run id",
+        "coordinator-standing decide",
+        "coordinator-standing owned",
+        "~/.claude/WORKER-CONTRACT.md",
+    ):
+        if needle not in step:
+            raise AssertionError(f"the Run rule step lacks: {needle}")
+    for verb in ("worker-start", "task-create", "dispatch"):
+        if verb in text[:start]:
+            raise AssertionError(f"{verb} appears before the Run rule step")
+    for verb in ("task-create", "worker-start"):
+        if verb not in step:
+            raise AssertionError(f"the Run rule step does not name {verb}")
+    wave_0 = text[text.find("\n## Wave 0") : start]
+    if "Run rule step" not in wave_0 or "go to Wave 1" in text:
+        raise AssertionError("the Wave 0 exit 0 text must send to the Run rule step")
+    ref = (skill_dir / "refs" / WAVE_0_REF).read_text()
+    rows = [line for line in ref.splitlines() if line.startswith("| 0 |")]
+    if len(rows) != 1 or "Run rule step" not in rows[0] or "go to Wave 1" in ref:
+        raise AssertionError("the exit 0 row must send to the Run rule step")
+
+
+def _move_step_after_waves(text: str) -> str:
+    start, end = text.index("## Run rule step"), text.index("## Waves")
+    rest = text[:start] + text[end:]
+    marker = "## Stub-first output files"
+    return rest.replace(marker, text[start:end] + marker, 1)
+
+
+@pytest.mark.parametrize(
+    ("name", "mutate"),
+    [
+        ("SKILL.md", _move_step_after_waves),
+        ("SKILL.md", lambda t: t.replace("run-use", "bind")),
+        ("SKILL.md", lambda t: t.replace(RESUME_SENTENCE, "")),
+        ("SKILL.md", lambda t: t.replace("stores no Run id", "stores the Run id")),
+        (
+            "SKILL.md",
+            lambda t: t.replace(
+                "continue with the Run rule step below", "go to Wave 1"
+            ),
+        ),
+        (
+            f"refs/{WAVE_0_REF}",
+            lambda t: t.replace(
+                "continue with the Run rule step of `SKILL.md`", "go to Wave 1"
+            ),
+        ),
+        ("SKILL.md", lambda t: t.replace("before any `task-create` or", "before any")),
+    ],
+    ids=[
+        "step-moved",
+        "run-use-removed",
+        "resume-sentence-removed",
+        "stores-run-id",
+        "wave-0-goes-to-wave-1",
+        "guide-row-goes-to-wave-1",
+        "task-create-removed",
+    ],
+)
+def test_run_rule_step_check_fails_on_a_broken_copy(tmp_path, name, mutate):
+    skill = _copy(tmp_path)
+    path = skill / name
+    before = path.read_text()
+    after = mutate(before)
+    assert after != before
+    path.write_text(after)
+    with pytest.raises(AssertionError):
+        check_run_rule_step(skill)
+
+
 def _tests_to_scan() -> list[Path]:
     return [
         p
@@ -152,6 +247,7 @@ def test_real_skill_passes_every_check():
     check_no_vendored_guide(SKILL_DIR, _tests_to_scan())
     check_installed_paths(SKILL_DIR)
     check_loader_is_installed_only(SKILL_DIR)
+    check_run_rule_step(SKILL_DIR)
 
 
 def test_moving_the_wave_0_step_after_the_wave_table_fails_ordering(tmp_path):

@@ -1,0 +1,12 @@
+# status partial: fallback_mode (Round 2, invariant probe, second scoring pass and merge were run by one agent)
+return_contract:
+  merged_output_path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/adversarial/merged-output.md
+  convergence_score: 1.0
+  artifacts_dir: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/adversarial/adversarial
+  status: partial
+  base_variant: sonnet:analyzer
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: task-agent
+  unaddressed_invariants: []

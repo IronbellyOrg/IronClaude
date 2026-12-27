@@ -10,7 +10,7 @@ Template: none
 
 | Exit | Meaning | What the coordinator does |
 |---|---|---|
-| 0 | the guide text was printed | keep it in context; go to Wave 1 |
+| 0 | the guide text was printed | keep it in context; continue with the Run rule step of `SKILL.md` |
 | 3 | the command is missing, failed or timed out | startup stops |
 | 4 | the command returned empty or whitespace-only text | startup stops |
 
