@@ -29,6 +29,8 @@ repos:
       - id: check-toml
       - id: check-added-large-files
         args: ['--maxkb=1000']
+        # A weekly archive of old .dev data is larger than the limit by design.
+        exclude: '^\.dev/tasks/done-archive/'
       - id: check-merge-conflict
       - id: check-case-conflict
       - id: mixed-line-ending
