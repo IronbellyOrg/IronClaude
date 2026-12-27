@@ -34,6 +34,11 @@
   "ordinary_commands_max": 40,
   "frozen_extra": [
     "src/superclaude/cli/evidence/secrets.py",
-    "src/superclaude/cli/review/decide/eval/runner_env.py"
+    "src/superclaude/cli/review/decide/eval/runner_env.py",
+    "src/superclaude/cli/review/decide/eval/proxy.py",
+    "src/superclaude/cli/pipeline/process.py",
+    ".dev/eval-workspaces/exp-autonomy-suite/sandbox.py",
+    "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+    "src/superclaude/skills/ccsession-tag/models.py"
   ]
 }

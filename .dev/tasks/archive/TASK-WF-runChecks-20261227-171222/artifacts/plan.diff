@@ -1,0 +1,48 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-runChecks-20261227-170834
++slug: TASK-WF-runChecks-20261227-171222
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -53,7 +53,7 @@
+ 
+ ## Task 2: The real reader caller
+ 
+-Add `.dev/eval-workspaces/exp-proof-checks/live.py` with a context manager that yields `call(model, prompt)` for `readers.read`. It follows `live_caller`, `build_process` and `read_stream` of `.dev/eval-workspaces/exp-autonomy-suite/probe_grader.py`: the proxy of `superclaude.cli.review.decide.eval.proxy` on its own slot, `build_call_env`, one `ClaudeProcess` turn with no tools in an empty temporary folder, and the gateway token from `exp-autonomy-suite/sandbox.py` `_gateway`. It returns `{"text", "served", "tokens_in", "tokens_out", "usd"}`: `served` is the one model the proxy log names for that call, tokens come from the `usage` of the stream's last result record, `usd` from its `total_cost_usd`. A failed call, a missing token count, cost or served name, or two served names, raises `ValueError`. In `readers.py` `read`, a `call` that raises is still an attempted call: its line is written with empty `text` and `served`, `tokens_in` and `tokens_out` 0, `usd` 0.25 (10 USD over 40 calls, whatever it really cost) and the redacted error as `rejected`; it counts against both ceilings, and the repeat and stand-in follow as for any rejected reply (F2). The token value is never written anywhere. Add `live.py` and `items.py` (Task 3) to `SHARED_FILES` in `common.py`, and `src/superclaude/cli/review/decide/eval/proxy.py`, `src/superclaude/cli/pipeline/process.py` and `.dev/eval-workspaces/exp-autonomy-suite/sandbox.py`, and for the proxy (F1) `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` and `src/superclaude/skills/ccsession-tag/models.py`, to `frozen_extra` in `rules/weaker_tests.json` and `rules/hook_replay.json`.
++Add `.dev/eval-workspaces/exp-proof-checks/live.py` with a context manager that yields `call(model, prompt)` for `readers.read`. It follows `live_caller`, `build_process` and `read_stream` of `.dev/eval-workspaces/exp-autonomy-suite/probe_grader.py`: the proxy of `superclaude.cli.review.decide.eval.proxy` on its own slot, `build_call_env`, one `ClaudeProcess` turn with no tools in an empty temporary folder, and the gateway token from `exp-autonomy-suite/sandbox.py` `_gateway`. It returns `{"text", "served", "tokens_in", "tokens_out", "usd"}`: `served` is the one model the proxy log names for that call, tokens come from the `usage` of the stream's last result record, `usd` from its `total_cost_usd`. A failed call, a missing token count, cost or served name, or two served names, raises `ValueError`. In `readers.py` `read`, a `call` that raises is still an attempted call: its line is written with empty `text` and `served`, `tokens_in` and `tokens_out` null (R1:M2), `usd` the higher of 0.25 (10 USD over 40 calls) and any `total_cost_usd` the stream reported, which `call` puts on its error as `usd` (R1:M1) and the redacted error as `rejected`; it counts against both ceilings, and the repeat and stand-in follow as for any rejected reply (F2). The token value is never written anywhere; `call` removes the exact token from its error text before raising (R1:M3). Add `live.py` and `items.py` (Task 3) to `SHARED_FILES` in `common.py`, and `src/superclaude/cli/review/decide/eval/proxy.py`, `src/superclaude/cli/pipeline/process.py` and `.dev/eval-workspaces/exp-autonomy-suite/sandbox.py`, and for the proxy (F1) `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` and `src/superclaude/skills/ccsession-tag/models.py`, to `frozen_extra` in `rules/weaker_tests.json` and `rules/hook_replay.json`.
+ 
+ Acceptance criteria:
+ - With the proxy and the process replaced by fakes, `call` returns the five fields; a missing cost raises; a redacted reply holds no token value; a fake caller that raises leaves a counted line in the reply file (F2).
+@@ -68,15 +68,15 @@
+ 
+ `history --check <c>` (before the freeze) finds the pull request of each scored case from its commit subject `Merge pull request #N`, reads title, body, commit messages, reviews and comments with `gh pr view N --repo IronbellyOrg/IronClaude --json ...` and line comments with `gh api repos/IronbellyOrg/IronClaude/pulls/N/comments --paginate` (read only), keeps text dated before the merge, redacts it and writes `<c>/private/history.json`. That path is ignored by `.gitignore` and inside the check folder, so the freeze hashes it. A case with no pull request has no entry. A failed read stops the step with nothing written.
+ 
+-`items.locations(check, rows, history)` makes one item per flag of the scored `ok` rows of the frozen round: id `<case>:<flag id>` (unique), `shown` (check 3: `git diff <case>^1 <case> -- <file>`, cut at 20,000 characters with a mark; check 4: the flag's first command and refusal message), `description` (pull request title and body), `meaning` (the check's sentence for a real problem, from the merged requirements), `history` (or none).
++`items.locations(check, rows, history)` makes one item per flag of the scored `ok` rows of the frozen round: id `<case>:<flag id>` (unique), `shown` (check 3: `git diff <case>^1 <case> -- <file>`, cut at 20,000 characters with a mark; check 4: the flag's `command` and `message`, two redacted fields that `_compare` in `hook_replay/check.py` adds from the group's first command, before the freeze; R2:F5), `description` (pull request title and body), `meaning` (the check's sentence for a real problem, from the merged requirements), `history` (or none).
+ 
+ `<c>/controls.json`, hand-written from plants, look-alikes and pilot flags: at least 5 items with answer `real` and 5 `harmless` per check.
+ 
+-`read --check <c> --round <n> --live` verifies the freeze, builds the items, prints the number of locations and the smallest number of calls needed (4 control packets plus two per packet), stops with no call when calls or dollars already spent in any `results/*.replies.jsonl` plus that number pass 40 or 10, and calls `readers.read` with the remaining ceiling, writing `results/<c>.round<n>.replies.jsonl`. With no location it writes an empty locations file and makes no call. Without `--live` it refuses and makes no call.
++`read --check <c> --round <n> --live` verifies the freeze, builds the items, prints the number of locations and the smallest number of calls needed (4 control packets plus two per packet), stops with no call when calls or dollars already spent in any `results/*.replies.jsonl` plus that number (with the other check's number added while it has no `results/<other>.round*.locations.json`; `read` refuses if that check then has no scored rows; R2:F4) pass 40 or 10, and calls `readers.read` with the remaining ceiling, writing `results/<c>.round<n>.replies.jsonl`. `readers.read` writes the locations file also when it stops partway (a place without two agreeing answers is unread) and still raises; no reply file is ever deleted (R2:F3). With no location it writes an empty locations file and makes no call. Without `--live` it refuses and makes no call.
+ 
+ Acceptance criteria:
+ - With made-up rows and history, items have unique ids, hold no check name, and a case with no pull request has no history.
+-- `read` without `--live` makes no call; with a fake caller it writes the locations file `score` reads; earlier spending counts against the ceiling; too many locations stop before the first call.
++- `read` without `--live` makes no call; with a fake caller it writes the locations file `score` reads; earlier spending counts against the ceiling; a caller that stops partway still leaves a locations file `score` reads (R2:F3); too many locations, counted over both checks (R2:F4), stop before the first call.
+ - Scoring the saved replies and locations again gives the same verdict file with no caller.
+ - Each `controls.json` passes `readers.packets`.
+ - `history` with a fake `gh` drops text dated after the merge and writes nothing when a read fails.
+@@ -89,7 +89,7 @@
+ 
+ Depends on: Task 1, Task 3
+ 
+-For `weaker_tests` and `hook_replay`, in this order: `history`, then `freeze --round 1` for both, then commit the two freeze files and the code on their own, then `run`, then `read --live`, then `score` and `report`. Save both report texts in `.dev/eval-workspaces/exp-proof-checks/results-3-4.md` with a plain opening section, the freeze ids, the sha256 of each raw result file, the calls and dollars spent, the cases left out with their reason, and for check 4 the sentence that it compares only three hooks. A check that ends `incomplete` is reported and waits for the coordinator's word on one rerun.
++For `weaker_tests` and `hook_replay`, in this order: `history`, then commit the code and controls, then `freeze --round 1` for both, then commit only the two freeze files (R2:F6), then `run` for both (R2:F4), then `read --live`, then `score` and `report` (also after a `read` that stopped partway; R2:F3). Save both report texts in `.dev/eval-workspaces/exp-proof-checks/results-3-4.md` with a plain opening section, the freeze ids, the sha256 of each raw result file, the calls and dollars spent, how many of those charges are estimates (failed calls, the lines with empty `served`; R1:M1), the cases left out with their reason, and for check 4 the sentence that it compares only three hooks. A check that ends `incomplete` is reported and waits for the coordinator's word on one rerun, which is round 2 (`freeze`, `run`, `read`, then `score` and `report` with `--rerun`; R2:F3).
+ 
+ Acceptance criteria:
+ - Every scored case of both checks has a row in `results/<check>.jsonl`.
