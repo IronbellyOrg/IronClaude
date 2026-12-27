@@ -82,7 +82,7 @@ For documentation files, verify 3-5 technical claims against actual implementati
 6. **Escalating depth**: Start broad and shallow, then narrow and deep
 7. **Mandatory evidence**: Every KEEP/DELETE needs verifiable anchors (references + file:line)
 8. **Profile everything**: Even KEEP items get profiles. Prevents re-auditing and creates institutional knowledge
-9. **Incremental saves**: Context windows are finite. Save every 5-10 files. Never risk losing work
+9. **Incremental saves**: Context windows are finite. Keep batches to 5-10 files; the orchestrator saves each returned report
 10. **Scope discipline**: Cap files per agent; state explicit exclusions; prevent "audit the world"
 11. **Orchestrated batching**: Priority-first batches, parallel where independent, special fast-path for binary/asset directories
 12. **Noise control (dedup across passes)**: Each pass receives known issues from previous passes. Re-flagging wastes reviewer time

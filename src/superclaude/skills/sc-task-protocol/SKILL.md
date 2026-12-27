@@ -6,9 +6,9 @@ allowed-tools: Read, Glob, Grep, Edit, Write, Bash, TodoWrite, Task, Skill, mcp_
 
 <!-- markdownlint-disable MD041 MD040 -->
 
-> **NOTE**: Classification has already been performed by the `/sc:task` command before this skill was invoked. The classification header has already been emitted. Do NOT emit it again. This skill handles **execution only** for STANDARD and STRICT tier tasks.
+> **NOTE**: The `/sc:task` command loads this skill first, for every tier, and then writes the classification header as its first text output. Write that header once, as the command says. For EXEMPT and LIGHT, stop at this note: run no step, show no display, collect no feedback and write no file from this skill; follow the command's rules instead. The **execution** steps below are only for STANDARD and STRICT.
 >
-> If for any reason no classification header was emitted before this skill was invoked, emit one now using ONLY the tier values STRICT, STANDARD, LIGHT, or EXEMPT (no other values are valid).
+> The header uses ONLY the tier values STRICT, STANDARD, LIGHT, or EXEMPT (no other values are valid).
 
 # /sc:task - Unified Task Execution with Compliance
 
@@ -51,9 +51,9 @@ Use `/sc:task` when:
 
 ## Behavioral Flow
 
-### 0. Classification (Already Performed)
+### 0. Classification
 
-Classification was handled by the `/sc:task` command before this skill was invoked. The tier has been determined and the classification header has been emitted. Proceed directly to execution based on the classified tier.
+The `/sc:task` command's classification header follows this skill's loading as the first text output. For STANDARD and STRICT, then proceed with execution for that tier; for EXEMPT and LIGHT, return to the command's rules.
 
 **Reference** — the tier keyword tables (for context only, do not re-classify):
 

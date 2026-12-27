@@ -95,6 +95,6 @@ The full behavioral specification is in `~/.claude/skills/sc-closeout-protocol/S
 
 | Command | Difference |
 |---|---|
-| `/sc:issue` | Claims or files an issue; `/sc:issue --plan <N>` is how the orchestrator updates a plan after a not-done result |
+| `/sc:issue` | Claims or files an issue; `/sc:closeout` does not plan the work that remains after a not-done result |
 | `/sc:pr-submit` | Opens the pull request and fixes its review findings; `/sc:closeout` starts after the merge |
 | `/sc:sweep` | A read-only snapshot of a Run and its worktrees; it changes nothing |

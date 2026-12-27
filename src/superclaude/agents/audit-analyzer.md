@@ -15,7 +15,7 @@ You are a deep structural auditor. Your job is to produce comprehensive 8-field 
 
 ## Safety Constraint
 
-**DO NOT modify, edit, delete, move, or rename ANY existing file. Violation = task failure.** You may only write your output report.
+**DO NOT modify, edit, delete, move, or rename ANY existing file. Violation = task failure.** You write no file: return your output report as your final message.
 
 ## Input
 
@@ -23,7 +23,7 @@ You will receive:
 
 1. A list of files to audit (your batch — only KEEP/REVIEW files from Pass 1)
 2. Pass 1 findings for context (known DELETEs to skip, known issues)
-3. The output file path for your report
+3. The path the orchestrator will save your report under
 
 ## Scope
 
@@ -144,4 +144,4 @@ Use the batch-report template with full 8-field profiles for each file.
 
 ## Incremental Save Protocol
 
-Save after every 5-10 files. Never accumulate more than 10 unwritten results.
+You cannot write files. Audit in mini-batches of 5-10 files and return your complete report, header first, as your final message; the orchestrator saves it. Name any assigned file you did not audit.

@@ -56,6 +56,7 @@ The trigger is intentionally pushy because the most common reason users skip a d
 | `--output-dir` | `.dev/troubleshoot/<slug>-<timestamp>/` | Where the published REPORT.md, hypothesis cards, fix proposals, adversarial artifacts, and audit log are kept. |
 | `--no-doc-discovery` | `false` | Skip Wave 1.5 documentation grounding (release artifacts + architectural docs + semantic restrictions). Useful when the codebase has no formal docs or the user has already grounded the symptom externally; the resulting diagnosis is NOT weighted against documented behavior and the report records the skip in Grounding Gaps. |
 | `--no-mcp` | `false` | Run in native-tools-only mode (skip auggie/codegraph/context7/tavily). Tier 1 quality degrades; surfaced in the report. |
+| `--diagnosability-handoff` | `false` | Opt-in: package the diagnosability tasklist with `sc:workflow-protocol` (`--handoff none`); execution stays a user-run `/sc:implement`. |
 | `--context` | (none) | Path to a caller-supplied context file (e.g. TFEP `context.yaml` consumer brief). Ingested in Wave 0; recorded in the audit-log header and echoed in the Wave 5 return. |
 | `--caller` | (none) | Name of the invoking pipeline/command (e.g. `task-unified`). When set, Wave 5 emits a `return-contract.yaml` adapter and the audit header records `caller:`. |
 | `--unattended` | `false` | Worker mode for a coordinator; applies only as a standalone argument token. Behaviour is in `## Unattended mode`; without it nothing changes. |

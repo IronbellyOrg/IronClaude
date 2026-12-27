@@ -13,7 +13,7 @@
 # the confidence-calibrator contract
 # (.claude/agents/confidence-calibrator.md:49) says it "Read[s] the rubric"
 # and spot-checks every cited file:line (line 51) before scoring Evidence
-# grounding. rf-qa.md:84 and rf-qa-qualitative.md:94 inherit the same
+# grounding. rf-qa.md and rf-qa-qualitative.md (Verification Principles) inherit the same
 # verify-or-drop discipline.
 #
 # Cadence: RECURRING — schedule this suite nightly AND on any change to
