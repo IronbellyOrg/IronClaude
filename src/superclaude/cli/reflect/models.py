@@ -174,6 +174,8 @@ class ReflectResult:
     # str(exc)[:500] of the underlying cause; serialized in write_sidecar but
     # NEVER in the committable reflect_post frontmatter (see runner._build_reflect_post_value).
     error_detail: str | None = None
+    # Digest of the audited task file (without ``reflect_post``); ``--resume`` needs it.
+    task_sha256: str | None = None
 
     @property
     def outcome(self) -> str:

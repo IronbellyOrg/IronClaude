@@ -18,6 +18,9 @@ from superclaude.cli.reflect.models import Verdict
 from superclaude.cli.reflect.runner import ReflectRunner
 
 _PATCH_TARGET = "superclaude.cli.reflect.runner.ClaudeProcess"
+
+# These drive the stubbed single-process launch.
+pytestmark = pytest.mark.usefixtures("single_process_route")
 _MARKER = "SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE"
 
 

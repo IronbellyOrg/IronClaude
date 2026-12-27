@@ -96,7 +96,7 @@ def _extract_deviations(contract: dict | None) -> dict[str, int]:
     for key in _DEVIATION_KEYS:
         try:
             out[key] = int(raw.get(key, 0) or 0)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             out[key] = 0
     return out
 
@@ -170,9 +170,8 @@ def derive_verdict(
             Verdict.BLOCKED, reason="child-crash", contract=contract, child_rc=child_rc
         )
     if contract is None:
-        reason = "child-crash" if child_rc != 0 else "contract-missing"
         return _make_result(
-            Verdict.BLOCKED, reason=reason, contract=None, child_rc=child_rc
+            Verdict.BLOCKED, reason="contract-missing", contract=None, child_rc=child_rc
         )
 
     version = contract.get("contract_version")
@@ -216,6 +215,20 @@ def derive_verdict(
                 return _make_result(
                     Verdict.BLOCKED,
                     reason="malformed-contract-boolean",
+                    contract=contract,
+                    child_rc=child_rc,
+                )
+
+    # A count that cannot be read must never pass as zero.
+    counts = contract.get("deviation_count_by_class")
+    if isinstance(counts, dict):
+        for key in _DEVIATION_KEYS:
+            try:
+                int(counts.get(key, 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                return _make_result(
+                    Verdict.BLOCKED,
+                    reason="malformed-deviation-count",
                     contract=contract,
                     child_rc=child_rc,
                 )

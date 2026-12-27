@@ -7,6 +7,7 @@ the first-match-wins ordering blocked -> degraded -> halted -> pass.
 
 from __future__ import annotations
 
+import pytest
 import yaml
 
 from superclaude.cli.reflect.contract import derive_verdict
@@ -672,3 +673,21 @@ def test_both_pointers_keep_the_plan_pointer_and_drop_the_retired_attribute() ->
     assert result.verdict.exit_code == 10
     assert result.remediation_plan_path == contract["remediation_plan_path"]
     assert not hasattr(result, "remediation_task_path")
+
+
+@pytest.mark.parametrize("count", [float("inf"), float("nan"), "many"])
+def test_unreadable_deviation_count_blocks(count) -> None:
+    contract = {
+        "contract_version": "1.9.0",
+        "status": "success",
+        "tier_reached": 2,
+        "deviation_count_by_class": {"regression": count},
+    }
+
+    result = derive_verdict(
+        contract, expected_tier=2, allow_single_vendor=True, child_rc=0
+    )
+
+    assert result.verdict is Verdict.BLOCKED
+    assert result.reason == "malformed-deviation-count"
+    assert result.deviations["regression"] == 0

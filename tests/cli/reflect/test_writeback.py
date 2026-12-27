@@ -205,3 +205,16 @@ def test_fx7_writeback_includes_verified_visibility_keys(tmp_path) -> None:
         assert key in block, f"missing FX7 reflect_post key: {key}"
     assert block["reviewers_verified"] is True
     assert block["verification_verified"] is False
+
+
+def test_a_body_block_is_never_taken_for_the_frontmatter(tmp_path) -> None:
+    path = tmp_path / "TASK.md"
+    body = b"# No top block\n\n---\nreflect_post: example\n---\n"
+    path.write_bytes(body)
+
+    status = write_reflect_post(
+        path, _pass_result(), head="deadbeef", reviewed_at="2026-06-09T00:00:00Z"
+    )
+
+    assert status == "frontmatter-missing"
+    assert path.read_bytes() == body

@@ -8,6 +8,7 @@ contract into ``<output_dir>/return-contract.yaml`` then returns a given rc.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -37,6 +38,25 @@ Body line two.
 """
 
 
+@pytest.fixture(autouse=True)
+def no_live_proxy_env(monkeypatch):
+    """Keep every test off the live model proxy, whatever the shell exports."""
+    for name in list(os.environ):
+        if name.startswith(("T1", "T2")):
+            monkeypatch.delenv(name)
+
+
+@pytest.fixture
+def single_process_route(monkeypatch):
+    """Take the single ``ClaudeProcess`` audit launch, which tests stub.
+
+    Every CLI depth takes the ensemble route in production.
+    """
+    from superclaude.cli.reflect.runner import ReflectRunner
+
+    monkeypatch.setattr(ReflectRunner, "_uses_ensemble_route", lambda self: False)
+
+
 @pytest.fixture
 def cli_runner() -> CliRunner:
     """A fresh Click ``CliRunner``."""
@@ -64,7 +84,7 @@ def patch_git(monkeypatch):
     """
     import superclaude.cli.reflect.config as config_mod
 
-    def _fake_git(cwd, *args):
+    def _fake_git(cwd, *args, **kwargs):
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":

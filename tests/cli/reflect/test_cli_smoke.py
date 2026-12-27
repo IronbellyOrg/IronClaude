@@ -7,6 +7,7 @@ asserted via ``assert_not_called``.
 from __future__ import annotations
 
 import subprocess
+import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -57,6 +58,7 @@ def test_run_help_shows_all_spec9_flags(cli_runner) -> None:
         assert flag in result.output, f"missing option in help: {flag}"
 
 
+@pytest.mark.usefixtures("patch_runner_env")
 def test_dry_run_never_launches(cli_runner, temp_tasklist, patch_git) -> None:
     """--dry-run derives + previews but never constructs ClaudeProcess (case 9)."""
     with patch("superclaude.cli.reflect.runner.ClaudeProcess") as mock_cls:
@@ -67,6 +69,8 @@ def test_dry_run_never_launches(cli_runner, temp_tasklist, patch_git) -> None:
     mock_cls.assert_not_called()
 
 
+@pytest.mark.usefixtures("patch_runner_env")
+@pytest.mark.usefixtures("single_process_route")
 def test_print_command_prints_and_never_launches(
     cli_runner, temp_tasklist, patch_git
 ) -> None:
@@ -87,6 +91,7 @@ def test_nonexistent_tasklist_is_nonzero(cli_runner) -> None:
     assert result.exit_code != 0
 
 
+@pytest.mark.usefixtures("patch_runner_env")
 def test_print_command_argv_preview_matches_build_command(
     cli_runner, temp_tasklist, patch_git
 ) -> None:
@@ -118,6 +123,107 @@ def test_print_command_argv_preview_matches_build_command(
     mock_cls.assert_not_called()
 
 
+@pytest.mark.parametrize("preview_flag", ["--dry-run", "--print-command"])
+def test_tmux_preview_launches_nothing(
+    cli_runner, temp_tasklist, monkeypatch, patch_git, patch_runner_env, preview_flag
+) -> None:
+    """A preview with --tmux opens no window and runs no inner command."""
+    import superclaude.cli.reflect.commands as commands_mod
+
+    launched = []
+    monkeypatch.setattr(commands_mod, "_is_tmux_available", lambda: True)
+    monkeypatch.setattr(
+        commands_mod, "_launch_tmux", lambda config: launched.append(config) or 0
+    )
+    before = temp_tasklist.read_bytes()
+    with patch("superclaude.cli.reflect.runner.ClaudeProcess") as mock_cls:
+        result = cli_runner.invoke(
+            reflect_group, ["run", str(temp_tasklist), "--tmux", preview_flag]
+        )
+    assert result.exit_code == 0, result.output
+    assert launched == []
+    mock_cls.assert_not_called()
+    assert temp_tasklist.read_bytes() == before
+
+
+def _window_config(tmp_path):
+    return SimpleNamespace(
+        tasklist_path=tmp_path / "TASK.md",
+        output_dir=tmp_path / "reflect-out",
+        depth="deep",
+        timeout_seconds=600,
+        transport="stub",
+        reviewers=3,
+        promote=True,
+        allow_single_vendor=False,
+        isolate_reviewers=False,
+        reachability=True,
+        resume=False,
+        base_override=None,
+        tier2_fallback_enabled=False,
+        fix=False,
+        max_fix_iterations=2,
+    )
+
+
+def _fake_window_run(monkeypatch, *, session_exists=False, start_fails=False):
+    """Stub every window call; the inner run "fails" without writing a code."""
+    import superclaude.cli.reflect.commands as commands_mod
+
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append(argv[1])
+        if argv[1] == "has-session":
+            return SimpleNamespace(returncode=0 if session_exists else 1)
+        if argv[1] == "new-session" and start_fails:
+            raise subprocess.CalledProcessError(1, argv)
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(commands_mod.subprocess, "run", fake_run)
+    return commands_mod, calls
+
+
+def test_tmux_never_reports_an_old_result(tmp_path, monkeypatch) -> None:
+    commands_mod, _ = _fake_window_run(monkeypatch)
+    config = _window_config(tmp_path)
+    config.output_dir.mkdir()
+    (config.output_dir / ".reflect-exitcode").write_text("0", encoding="utf-8")
+
+    assert commands_mod._launch_tmux(config) == 2
+
+
+@pytest.mark.parametrize("failure", ["session_exists", "start_fails", "unlink"])
+def test_tmux_launch_problems_are_blocked_with_a_message(
+    tmp_path, monkeypatch, capsys, failure
+) -> None:
+    commands_mod, calls = _fake_window_run(
+        monkeypatch,
+        session_exists=failure == "session_exists",
+        start_fails=failure == "start_fails",
+    )
+    config = _window_config(tmp_path)
+    config.output_dir.mkdir()
+    sentinel = config.output_dir / ".reflect-exitcode"
+    if failure == "unlink":
+        sentinel.mkdir()  # unlink() of a directory raises OSError
+    else:
+        sentinel.write_text("0", encoding="utf-8")
+
+    assert commands_mod._launch_tmux(config) == 2
+    assert capsys.readouterr().err.startswith("reflect: ")
+    assert "kill-session" not in calls
+    if failure != "start_fails":
+        assert "new-session" not in calls
+    if failure == "session_exists":
+        assert sentinel.read_text(encoding="utf-8") == "0"
+
+
+def test_tmux_inner_command_runs_this_interpreter(tmp_path) -> None:
+    cmd = _build_inner_command(_window_config(tmp_path))
+    assert cmd[:5] == [sys.executable, "-m", "superclaude.cli.main", "reflect", "run"]
+
+
 def test_tmux_inner_command_forwards_isolate_reviewers(tmp_path) -> None:
     """--tmux inner reinvocation preserves explicit reviewer isolation."""
     config = SimpleNamespace(
@@ -134,10 +240,14 @@ def test_tmux_inner_command_forwards_isolate_reviewers(tmp_path) -> None:
         resume=False,
         base_override=None,
         tier2_fallback_enabled=True,
+        fix=True,
+        max_fix_iterations=4,
     )
 
     cmd = _build_inner_command(config)
 
+    assert "--fix" in cmd
+    assert cmd[cmd.index("--max-fix-iterations") + 1] == "4"
     assert "--isolate-reviewers" in cmd
     assert "--no-isolate-reviewers" not in cmd
     # The Tier-2 fallback state is forwarded explicitly so the inner foreground
@@ -162,6 +272,8 @@ def test_tmux_inner_command_forwards_no_isolate_reviewers(tmp_path) -> None:
         resume=False,
         base_override=None,
         tier2_fallback_enabled=False,
+        fix=False,
+        max_fix_iterations=2,
     )
 
     cmd = _build_inner_command(config)
@@ -495,3 +607,18 @@ def test_t2_pool_smaller_than_reviewers_exits_blocked_end_to_end(
     assert "1 model(s)" in data["error_detail"]
     assert "3 worker(s)" in data["error_detail"]
     assert _KEY_MARKER not in result.output
+
+
+@pytest.mark.parametrize(("claude", "code"), [(None, 2), ("/usr/bin/claude", 0)])
+def test_preview_reports_a_preflight_blocker(
+    cli_runner, temp_tasklist, patch_git, monkeypatch, claude, code
+) -> None:
+    import superclaude.cli.reflect.runner as runner_mod
+
+    monkeypatch.setattr(runner_mod.shutil, "which", lambda name: claude)
+    before = sorted(temp_tasklist.parent.iterdir())
+
+    result = cli_runner.invoke(reflect_group, ["run", str(temp_tasklist), "--dry-run"])
+
+    assert result.exit_code == code, result.output
+    assert sorted(temp_tasklist.parent.iterdir()) == before

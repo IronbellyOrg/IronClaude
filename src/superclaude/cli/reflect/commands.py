@@ -290,13 +290,21 @@ def _contract_status_next_command(diagnosis) -> str:
 @click.option(
     "--resume",
     is_flag=True,
-    help="Skip the launch when the prior reflect_post is a pass on the current HEAD.",
+    help=(
+        "Skip the launch when the prior reflect_post is a pass on the current HEAD "
+        "and nothing changed since: same task file text, no other uncommitted or "
+        "untracked change outside the output folder."
+    ),
 )
 @click.option(
     "--fix/--no-fix",
     "fix",
     default=False,
-    help="Run the bounded audit->apply->re-verify auto-fix loop (Click default --no-fix; the O1/O2 gates pass --fix).",
+    help=(
+        "Run the bounded audit->apply->re-verify auto-fix loop (Click default --no-fix; "
+        "the O1/O2 gates pass --fix). No effect yet: on the current review route the "
+        "check does not fail on reviewer findings, so there is nothing to fix."
+    ),
 )
 @click.option(
     "--max-fix-iterations",
@@ -428,7 +436,9 @@ def run(
         sys.exit(_BLOCKED_EXIT)
 
     # --tmux opt-in: delegate to the detached-window mechanic (fail-closed).
-    if config.tmux and _is_tmux_available():
+    # A preview never opens a window: it launches nothing.
+    preview = config.dry_run or config.print_command
+    if config.tmux and not preview and _is_tmux_available():
         sys.exit(_launch_tmux(config))
 
     # Foreground (default / inner --no-tmux reinvocation) path.
@@ -529,7 +539,10 @@ def _write_exit_sentinel(output_dir: Path, exit_code: int) -> None:
 def _build_inner_command(config) -> list[str]:
     """Build the inner foreground ``reflect run`` argv (no --tmux, same output)."""
     cmd = [
-        "superclaude",
+        # The running interpreter, not a `superclaude` that may be off the window's PATH.
+        sys.executable,
+        "-m",
+        "superclaude.cli.main",
         "reflect",
         "run",
         str(config.tasklist_path),
@@ -566,6 +579,11 @@ def _build_inner_command(config) -> list[str]:
     )
     if config.resume:
         cmd.append("--resume")
+    cmd += [
+        "--fix" if config.fix else "--no-fix",
+        "--max-fix-iterations",
+        str(config.max_fix_iterations),
+    ]
     # Forward --base so --tmux + --base does not silently lose the base ref in the
     # inner foreground reinvocation (R1 Section 1b gap). Single-ref pass-through, no `..` range.
     if config.base_override:
@@ -582,17 +600,43 @@ def _launch_tmux(config) -> int:
     """
     name = _session_name(config.output_dir)
     inner = _build_inner_command(config)
-    subprocess.run(
-        ["tmux", "new-session", "-d", "-s", name, "-x", "120", "-y", "40", *inner],
-        check=True,
-    )
+    sentinel = config.output_dir / _EXIT_SENTINEL_NAME
+
+    # A session of this name may be a live run: leave it and its files alone.
+    if (
+        subprocess.run(
+            ["tmux", "has-session", "-t", f"={name}"], capture_output=True
+        ).returncode
+        == 0
+    ):
+        click.echo(
+            f"reflect: tmux session {name} already exists; attach to it or end it "
+            "first",
+            err=True,
+        )
+        return _BLOCKED_EXIT
+
+    # An earlier run's code must never be read as this run's result.
+    try:
+        sentinel.unlink(missing_ok=True)
+    except OSError as exc:
+        click.echo(f"reflect: cannot remove {sentinel}: {exc}", err=True)
+        return _BLOCKED_EXIT
+
+    try:
+        subprocess.run(
+            ["tmux", "new-session", "-d", "-s", name, "-x", "120", "-y", "40", *inner],
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        click.echo(f"reflect: tmux could not start the run: {exc}", err=True)
+        return _BLOCKED_EXIT
     try:
         subprocess.run(["tmux", "attach-session", "-t", name])
     except Exception:
         subprocess.run(["tmux", "kill-session", "-t", name], check=False)
         raise
 
-    sentinel = config.output_dir / _EXIT_SENTINEL_NAME
     try:
         return int(sentinel.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):

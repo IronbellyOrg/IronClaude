@@ -428,6 +428,7 @@ def run_tier2_ensemble(
                 succeeded_final_paths,
                 output_dir / ADVERSARIAL_SUBRUN_DIR,
                 config=config,
+                deadline=deadline,
             )
         else:
             adversarial_result = adversarial_score_fn(
@@ -517,6 +518,7 @@ def run_adversarial_scorer(
     output_dir: Path,
     *,
     config: ReflectConfig,
+    deadline: float | None = None,
 ) -> AdversarialResult | None:
     """Launch the selected Mode-A scorer and wrap its output in an ``AdversarialResult``.
 
@@ -534,13 +536,22 @@ def run_adversarial_scorer(
     low convergence is reviewer DISAGREEMENT → DEGRADE, not a regression).
     """
     output_dir.mkdir(parents=True, exist_ok=True)
+    # A contract left by an earlier run must never be read as this run's score.
+    for candidate in _adversarial_contract_paths(output_dir):
+        candidate.unlink(missing_ok=True)
+    # ``--timeout`` bounds the whole run: the scorer gets what the reviewers left.
+    timeout_seconds = config.timeout_seconds
+    if deadline is not None:
+        timeout_seconds = int(deadline - time.monotonic())
+        if timeout_seconds <= 0:
+            return None
     prompt = build_adversarial_prompt(final_paths, output_dir)
     proc = ClaudeProcess(
         prompt=prompt,
         output_file=output_dir / "adversarial-stdout.json",
         error_file=output_dir / "adversarial-stderr.log",
         model=config.model,
-        timeout_seconds=config.timeout_seconds,
+        timeout_seconds=timeout_seconds,
         max_turns=config.max_turns,
         output_format="stream-json",
         # L1b (design (a)): the Mode-A adversarial scorer is a REVIEW-class child
@@ -562,6 +573,13 @@ def run_adversarial_scorer(
     )
 
 
+def _adversarial_contract_paths(output_dir: Path) -> tuple[Path, Path]:
+    return (
+        output_dir / "adversarial" / CONTRACT_FILENAME,
+        output_dir / CONTRACT_FILENAME,
+    )
+
+
 def parse_adversarial_contract(output_dir: Path) -> dict[str, Any] | None:
     """Locate + parse the ``/sc:adversarial`` return contract under ``output_dir``.
 
@@ -570,10 +588,7 @@ def parse_adversarial_contract(output_dir: Path) -> dict[str, Any] | None:
     contract.yaml``. We try the artifacts-dir path first (the skill's
     convention), then fall back to the output root for forward-compatibility.
     """
-    for candidate in (
-        output_dir / "adversarial" / CONTRACT_FILENAME,
-        output_dir / CONTRACT_FILENAME,
-    ):
+    for candidate in _adversarial_contract_paths(output_dir):
         parsed = parse_contract(candidate)
         if parsed is not None:
             return parsed
