@@ -471,7 +471,7 @@ tests_mode() {
 }
 
 # select_rows: run after expand_rows and read_subs. Full mode changes nothing. Fast mode keeps in
-# ROWS_JSON only the rows whose safety is yes (a Gnn goes with its GnnC row). Before that it
+# ROWS_JSON only the rows whose safety is yes. Before that it
 # refuses mode_conflict when a sub-issue of the running login under the parent carries the row
 # marker of an expanded row whose safety is not yes: a fast parent never files one, so its mode
 # line was edited after filing or an older copy filed it. It refuses bad_catalogue when no row is
