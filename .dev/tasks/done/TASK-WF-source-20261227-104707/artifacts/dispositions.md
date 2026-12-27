@@ -1,6 +1,6 @@
 # Outcome of each finding (issue 1764, part 1)
 
-"Fixed" means fixed by this pull request's commit. A test named after a fixed high or medium finding fails on the old code.
+"Fixed" means fixed by this pull request. Commits: `1a241c24f3` for every fixed finding; `9011da953b` adds the non-mapping case of C-0595. A test named after a fixed high or medium finding fails on the old code.
 No file is removed, moved or merged, so no reference search was needed: which rollout stages are finished is not known.
 No follow-up issue is filed (owner's order), so "known note" is used where the issue names a follow-up issue.
 
@@ -36,4 +36,4 @@ No follow-up issue is filed (owner's order), so "known note" is used where the i
 
 ## Files changed outside the allowed list
 
-- `docs/user-guide/commands.md`, `docs/user-guide/flags.md`, `src/superclaude/commands/reflect.md`: they describe `--fix`, which has no effect yet.
+- Changed outside the issue's file list (`cli/reflect`, `tests/cli/reflect`, the reflect scripts and their tests): `docs/guides/reflect-cli-tools-guide.md` and `docs/testing/release/guides/D12-reflect.md` (they describe the changed preview and resume behaviour), and `docs/user-guide/commands.md`, `docs/user-guide/flags.md`, `src/superclaude/commands/reflect.md`, `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md` (they describe `--fix`, which has no effect yet).
