@@ -226,12 +226,12 @@ def test_base_equal_to_head_still_audits_uncommitted_work(
 def test_explicit_base_and_start_commit_need_no_roles_file(
     temp_tasklist, monkeypatch
 ) -> None:
-    """--base and start_commit win with no roles file: only ``rev-parse HEAD`` may run."""
+    """--base and start_commit win with no roles file: only ``rev-parse`` may run."""
     calls: list = []
     _strict_git(monkeypatch, None, calls)
     assert _config(temp_tasklist, base_override=_EXPLICIT).base == _EXPLICIT
     assert _config(temp_tasklist).base == _FAKE_BASE  # start_commit from the tasklist
-    assert set(calls) == {("rev-parse", "HEAD")}
+    assert {args[0] for args in calls} == {"rev-parse"}
 
 
 def test_caller_base_branch_beats_the_development_role(

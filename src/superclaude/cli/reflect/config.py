@@ -461,6 +461,12 @@ def resolve_config(
 
     # -- <BASE> via FR-6 precedence chain (--base override first); <HEAD> via rev-parse --
     base = _resolve_base(git_cwd, frontmatter, base_branch, base_override=base_override)
+    # Pin a ref name to its commit now, so moving it mid-run cannot change the diff.
+    # A value that names no commit stays as typed and fails where it is read.
+    try:
+        base = _git(git_cwd, "rev-parse", "--verify", f"{base}^{{commit}}")
+    except (OSError, subprocess.SubprocessError):
+        pass
     try:
         head = _git(git_cwd, "rev-parse", "HEAD")
     except (OSError, subprocess.SubprocessError) as exc:

@@ -99,12 +99,14 @@ def temp_tasklist(tmp_path) -> Path:
 def patch_git(monkeypatch):
     """Stub ``config._git`` so resolve_config works without a real repo.
 
-    Returns ``_FAKE_HEAD`` for ``rev-parse HEAD`` and ``_FAKE_BASE`` for any
-    ``merge-base`` call. Exposes the two SHAs as attributes for assertions.
+    Returns ``_FAKE_HEAD`` for ``rev-parse HEAD``, the ref itself for
+    ``rev-parse --verify`` and ``_FAKE_BASE`` for any ``merge-base`` call. Exposes the two SHAs as attributes for assertions.
     """
     import superclaude.cli.reflect.config as config_mod
 
     def _fake_git(cwd, *args, **kwargs):
+        if args[:2] == ("rev-parse", "--verify"):
+            return args[2].removesuffix("^{commit}")
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":

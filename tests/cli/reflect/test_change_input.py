@@ -15,6 +15,7 @@ from superclaude.cli.reflect.change_input import (
     collect_review_input,
     is_secret,
 )
+from superclaude.cli.reflect.config import resolve_config
 
 _SECRET = "hunter2-do-not-send"
 _GUARD = (
@@ -690,3 +691,27 @@ def test_the_development_branch_bounds_the_base_before_the_default(repo) -> None
     assert got.base == development
     assert "task-work" in got.text
     assert "already-on-development" not in got.text
+
+
+@pytest.mark.parametrize("source", ["--base", "start_commit"])
+def test_a_base_ref_moved_mid_run_does_not_change_the_review(repo, source) -> None:
+    repo.git("branch", "audit-base", repo.base)
+    repo.write("committed.py", "x = 'under-review'\n")
+    repo.commit()
+    _trust(repo, repo.git("rev-parse", "HEAD"))
+    override = "audit-base" if source == "--base" else None
+    if override is None:
+        repo.write("work/task.md", '---\nstart_commit: "audit-base"\n---\n')
+    config = resolve_config(
+        str(repo.path / "work/task.md"),
+        depth="standard",
+        model="m",
+        base_override=override,
+        isolate_reviewers=True,
+    )
+    repo.git("branch", "-f", "audit-base", "HEAD")  # another session, mid-run
+
+    got = collect_review_input(config)
+
+    assert "under-review" in got.text
+    assert config.base == repo.base
