@@ -11,8 +11,8 @@ NEW += [f"tests/test_{name}.py" for name in ("passrule", "catch", "counts", "ver
 # modules of the package that call no model
 ALLOWED = {"grade", "catch", "passrule", "robustness", "result"}
 LIBRARY = {"math"}  # reads and writes nothing
-# what the one module with files may import; none of these calls a model
-COMMAND = {"argparse", "json", "os", "sys", "tempfile", "pathlib", "formats", "passrule", "result", "robustness"}
+# what the scorer command may import; none of these calls a model
+COMMAND = {"argparse", "os", "sys", "tempfile", "pathlib", "formats", "freeze", "passrule", "result", "robustness"}
 FILE_CALLS = {"open", "read_records", "read_records_raw", "write_records"}
 
 
