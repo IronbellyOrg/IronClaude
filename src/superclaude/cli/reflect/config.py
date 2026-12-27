@@ -187,7 +187,7 @@ def _resolve_base(
         ) from exc
 
 
-def trusted_review_base(cwd: Path, base: str) -> str | None:
+def trusted_review_base(cwd: Path, base: str, head: str = "HEAD") -> str | None:
     """``base``, unless it would skip commits the trusted branch does not have.
 
     A base read from the task file is chosen by whoever can edit that file, so it
@@ -202,7 +202,7 @@ def trusted_review_base(cwd: Path, base: str) -> str | None:
         pass  # no roles file: the default branch bounds the base
     for ref in refs:
         try:
-            floor = _git(cwd, "merge-base", "HEAD", ref)
+            floor = _git(cwd, "merge-base", head, ref)
         except (OSError, subprocess.SubprocessError):
             continue
         try:

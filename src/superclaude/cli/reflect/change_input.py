@@ -123,7 +123,8 @@ def collect_review_input(config: ReflectConfig) -> ReviewInput:
 
     That is the working tree against ``config.base``, or against the trusted fork
     point when ``--base`` was not given and ``config.base`` would hide commits.
-    With reviewer isolation only committed content (``HEAD``) is read.
+    With reviewer isolation only committed content is read, from the commit
+    recorded at the start of the run (``config.head``).
     """
     try:
         return _collect(config)
@@ -136,9 +137,12 @@ def _collect(config: ReflectConfig) -> ReviewInput:
     top = git_bytes(task.parent, "rev-parse", "--show-toplevel")
     root = Path(os.fsdecode(top.rstrip(b"\n"))).resolve()
     base = config.base
+    isolate = config.isolate_reviewers
+    # Another session may move HEAD mid-run, so an isolated review never reads it.
+    head = config.head if isolate else "HEAD"
     # A blank ``--base`` is ignored by ``_resolve_base``, so it is not trusted here.
     if not (config.base_override or "").strip():
-        base = trusted_review_base(root, base)
+        base = trusted_review_base(root, base, head)
         if base is None:
             return ReviewInput(
                 root=root,
@@ -149,8 +153,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
                 ],
             )
     # An isolated review must not read another session's uncommitted work.
-    isolate = config.isolate_reviewers
-    snapshot = ["HEAD"] if isolate else []
+    snapshot = [head] if isolate else []
 
     tracked = _names(
         git_bytes(
@@ -171,7 +174,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
         git_bytes(root, "ls-files", "-z", "--others", "--exclude-standard", "--", ":/")
     )
     at_base = _entries(git_bytes(root, "ls-tree", "-r", "-z", "--full-tree", base))
-    at_head = _entries(git_bytes(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD"))
+    at_head = _entries(git_bytes(root, "ls-tree", "-r", "-z", "--full-tree", head))
     in_index = _entries(git_bytes(root, "ls-files", "-s", "-z", "--", ":/"))
     unstaged = set(
         _names(
@@ -183,7 +186,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
     # One ``diff-tree`` per commit: its output holds names only, byte for byte,
     # where ``log`` puts separator newlines in front of them.
     history: set[str] = set()
-    for commit in git_bytes(root, "rev-list", f"{base}..HEAD").split():
+    for commit in git_bytes(root, "rev-list", f"{base}..{head}").split():
         history.update(
             _names(
                 git_bytes(

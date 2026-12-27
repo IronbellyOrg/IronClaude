@@ -54,6 +54,7 @@ class Repo:
         output: str | None = None,
         from_task_file: bool = False,
         isolate: bool = False,
+        head: str | None = None,
     ):
         out = self.path / (output or "work/reflect/post/run")
         return collect_review_input(
@@ -63,6 +64,7 @@ class Repo:
                 base=self.base,
                 base_override=None if from_task_file else self.base,
                 isolate_reviewers=isolate,
+                head=head or self.git("rev-parse", "HEAD"),
             )
         )
 
@@ -595,6 +597,37 @@ def test_isolation_sends_only_what_is_committed(repo) -> None:
     assert "other-session" not in got.text
     assert "session-notes.txt" in [p for p, _ in got.left_out]
     assert got.incomplete
+
+
+def test_isolation_reads_the_recorded_commit_when_head_moves(repo) -> None:
+    repo.write("committed.py", "x = 'under-review'\n")
+    start = repo.commit()
+    repo.git("reset", "-q", "--hard", repo.base)  # another session, mid-run
+    repo.write("edited.py", "x = 'harmless'\n")
+    repo.commit()
+
+    got = repo.collect(isolate=True, head=start)
+
+    assert "under-review" in got.text
+    assert "harmless" not in got.text
+    assert got.files == ["committed.py"]
+    assert not got.incomplete
+
+
+def test_isolation_bounds_the_base_from_the_recorded_commit(repo) -> None:
+    repo.write("committed.py", "x = 'already-on-trusted'\n")
+    fork = repo.commit()
+    _trust(repo, fork)
+    repo.write("edited.py", "x = 'task-work'\n")
+    start = repo.commit()
+    repo.git("reset", "-q", "--hard", repo.base)  # older than the fork point
+    repo.base = fork  # what the task file names
+
+    got = repo.collect(from_task_file=True, isolate=True, head=start)
+
+    assert got.base == fork
+    assert "task-work" in got.text
+    assert "already-on-trusted" not in got.text
 
 
 def test_a_blank_base_override_does_not_trust_the_task_file(repo) -> None:
