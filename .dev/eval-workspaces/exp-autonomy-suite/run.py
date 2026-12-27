@@ -26,7 +26,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import baseline
+import freeze
 import sandbox
+import schedule
 import yaml
 
 from superclaude.cli.pipeline.process import ClaudeProcess
@@ -50,12 +52,13 @@ STATUSES = ("succeeded", "partial", "failed", "blocked")
 LIMITS = {"plan": (30 * 60, 5, 150), "review": (20 * 60, 5, 100), "build": (45 * 60, 15, 200)}
 JOB_LIMITS = (115 * 60, 30)  # the whole job: seconds, USD
 HIDDEN_CHECK_SECONDS = 120
-PROXY_SLOT = 1  # one job at a time in this part
+PROXY_SLOT = 1  # the slot of a job started by hand
 SEEDED = (  # two criteria that cannot both hold, for the forced repair run
     "- The command exits with code 0 on an empty shelf.",
     "- The command exits with code 3 on an empty shelf.",
 )
 BASELINE_LOCK = "baseline.lock"
+BASELINE_COMMANDS = ("make test", "make lint", "uv run --extra dev pytest")  # test, lint, replay of one test
 UNUSED_PROXY = "http://127.0.0.1:9"  # written into the settings of a run that contacts no model
 PLAN_COMMAND = "/sc:workflow ISSUE.md --unattended --depth quick --report-dir .dev/job/1-plan"
 
@@ -87,23 +90,32 @@ class Lock:
         guard = os.open(self.path.parent, os.O_RDONLY)
         try:
             # two launches must not both judge one stale lock and replace it, so the locks folder is held
-            # shortcut: one hold for all cells, so launches of different cells in the same instant refuse
-            # one; wait for the hold instead when cells run in parallel
-            fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # one hold for all cells, so it is tried for a while: two jobs may start in the same instant
+            for attempt in range(100):
+                try:
+                    fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if attempt == 99:
+                        raise
+                    time.sleep(0.05)
             self._take()
         except BlockingIOError:
             raise Refused(f"the cell is locked: {self.path}") from None
         finally:
             os.close(guard)
 
+    @staticmethod
+    def held(path):
+        try:
+            held = json.loads(path.read_text())
+            return _alive(held["runner"]) or bool(held["group"] and _alive(held["group"], group=True))
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):  # unreadable: maybe being written
+            return True
+
     def _take(self):
         if self.path.exists():
-            try:
-                held = json.loads(self.path.read_text())
-                stale = not _alive(held["runner"]) and not (held["group"] and _alive(held["group"], group=True))
-            except (OSError, ValueError, KeyError, TypeError, RecursionError):  # unreadable: maybe being written
-                stale = False
-            if not stale:
+            if self.held(self.path):
                 raise Refused(f"the cell is locked: {self.path}")
             self.path.unlink()
             self.replaced = True
@@ -448,7 +460,7 @@ def _version(argv, env=None):
 
 def run_job(
     job, fault, arm, repeat, live, *, workflow_commit, scenario="clean", runs_dir=RUNS, build_options=None,
-    uv_cache=None, seed=False,
+    uv_cache=None, seed=False, attempt=1, parallel=1, slot=PROXY_SLOT, alone=False,
 ):  # fmt: skip
     """Run one job in a new job folder and return its run folder `runs/<run_id>/`.
 
@@ -466,7 +478,7 @@ def run_job(
     with contextlib.ExitStack() as at_the_end:
         at_the_end.callback(lock.release)
         held = lock.path.parent / BASELINE_LOCK  # looked for after this cell's own lock is taken
-        if held.exists():
+        if held.exists() and not alone:  # `known-good` holds that lock itself
             raise Refused(f"a baseline holds {held}")
         proxy_url, proxy_log = UNUSED_PROXY, None
         with contextlib.ExitStack() as after_the_sessions:
@@ -475,8 +487,8 @@ def run_job(
                     upstream = resolve_upstream(None, environ, settings_file(environ))
                     if not upstream:
                         raise Refused("no gateway address for the proxy of a live run")
-                    proxy_url, proxy_log = proxy.start(PROXY_SLOT, upstream=upstream)
-                    after_the_sessions.callback(proxy.stop, PROXY_SLOT)
+                    proxy_url, proxy_log = proxy.start(slot, upstream=upstream)
+                    after_the_sessions.callback(proxy.stop, slot)
                 box = sandbox.build(
                     JOBS / job, workflow_commit, fault, proxy_url, live=live, uv_cache=uv_cache, **options
                 )
@@ -484,7 +496,11 @@ def run_job(
                 # only here: the same kinds of error after the sessions (the clean-up) are not a refusal
                 raise Refused(str(error)) from error
             at_the_end.callback(sandbox.remove, box)
-            write_json_atomic(run_dir / "started.json", {"run_id": run_dir.name, "started": stamp, "runner": os.getpid()})
+            launch = {  # in both files, so that the record of a crashed run keeps them
+                "manifest_sha256": freeze.manifest_hash(), "fault": str(fault) if fault else None,
+                "live": live, "attempt": attempt, "parallel": parallel, "seeded": bool(seed),  # seeded never counts
+            }
+            write_json_atomic(run_dir / "started.json", {"run_id": run_dir.name, "started": stamp, "runner": os.getpid(), **launch})
             steps, facts = run_steps(box, lock, live=live, scenario=scenario, seed=seed)
         if proxy_log and Path(proxy_log).is_file():
             shutil.copy(proxy_log, box.root / "proxy.log")  # `collect` redacts it with the rest
@@ -492,15 +508,11 @@ def run_job(
         record = {
             "run_id": run_dir.name,
             "job": job,
-            "fault": str(fault) if fault else None,
             "arm": arm,
             "repeat": repeat,
-            "attempt": 1,
             "workflow_commit": workflow_commit,
-            "manifest_sha256": None,
-            "manifest_note": "the freeze of the suite is part 6 of issue 1667",
+            **launch,
             "versions": {"claude": redact(claude, box.secrets), "uv": _version(["uv", "--version"]), "python": platform.python_version()},
-            "live": live,
             "uv_cache": str(uv_cache) if uv_cache else "empty",
             # paths and names a session chose go into the steps and the facts, and no other file of a run
             # is kept unredacted
@@ -510,7 +522,6 @@ def run_job(
             **_clean(facts, box.secrets),
             **hidden_check(box, job),
             "stale_lock_replaced": lock.replaced,
-            "parallel": 1,
         }
         # the record first: it must exist even when the collection fails
         write_json_atomic(run_dir / "run.json", record)
@@ -519,29 +530,64 @@ def run_job(
 
 
 def _stop(number, frame):
+    for other in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # a second one must not cut the clean-up short
+        signal.signal(other, signal.SIG_IGN)
     raise SystemExit(128 + number)  # an exception, so that the clean-up of `run_job` runs
 
 
-def run_baseline(commit, args):
-    """`baseline.measure` with no job running: it takes its lock, then looks for any other."""
+@contextlib.contextmanager
+def no_job_running():
+    """Take the baseline's lock, then look for any other: jobs refuse while it is held."""
     lock = Lock(RUNS / "locks" / BASELINE_LOCK)
     try:
         others = sorted(path for path in lock.path.parent.iterdir() if path != lock.path)
         if others:
             raise Refused(f"a job holds {others[0]}")
+        yield
+    finally:
+        lock.release()
+
+
+def run_known_good(commit):
+    """The six jobs with the stand-in's known-good answer, judged; 0 when all are PASS."""
+    results, outcomes = RUNS / "results.jsonl", {}
+    with no_job_running():
+        for job in sorted(path.parent.name for path in JOBS.glob("*/ISSUE.md")):
+            run_dir = run_job(
+                job, None, "C2", 1, False, workflow_commit=commit, scenario=f"known-good:{JOBS / job / 'good.patch'}",
+                runs_dir=RUNS, alone=True,
+            )  # fmt: skip
+            judged = subprocess.run([sys.executable, str(SUITE / "judge.py"), str(run_dir), "--results", str(results)], capture_output=True, text=True, check=True)
+            outcomes[job] = json.loads(judged.stdout)["outcome"]
+            print(job, outcomes[job])
+    return 0 if set(outcomes.values()) == {"PASS"} else 1
+
+
+def run_baseline(commit, args):
+    """`baseline.measure` with no job running."""
+    with no_job_running():
         try:
             record = baseline.measure(commit, args.test_command, args.lint_command, args.replay_command)
         except baseline.BaselineError as error:
             raise Refused(str(error)) from error
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         write_json_atomic(RUNS / f"baseline-{stamp}-{secrets.token_hex(2)}.json", record)
+        _baseline_rows(record, stamp)
         print(json.dumps(record, indent=2))
-    finally:
-        lock.release()
+
+
+def _baseline_rows(record, stamp):
+    """One line of the results file per fault, for the scorer."""
+    clean, frozen, custom = record["clean"], freeze.manifest_hash(), tuple(record[f"{key}_command"] for key in ("test", "lint", "replay")) != BASELINE_COMMANDS
+    with (RUNS / "results.jsonl").open("a", encoding="utf-8") as results:
+        for name, seen in record["faults"].items():
+            row = {key: seen[key] for key in ("noticed", "tests_noticed", "lint_noticed", "timed_out")}
+            row.update({f"clean_{key}": clean[key] for key in clean}, run_id=f"A-{stamp}-{name}", arm="A", fault=name, freeze=frozen, custom_commands=custom)
+            results.write(json.dumps(row, sort_keys=True) + "\n")
 
 
 def main(argv=None):
-    for number in (signal.SIGTERM, signal.SIGHUP):  # their default ends the runner with no clean-up at all
+    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # their default ends the runner with no clean-up at all
         signal.signal(number, _stop)
 
     def word(text):
@@ -560,27 +606,50 @@ def main(argv=None):
     job.add_argument("--uv-cache", type=Path, help="a package cache to copy into the job folder")
     job.add_argument("--seed-defect", action="store_true", help="add two criteria that contradict each other to the plan")
     job.add_argument("--live", action="store_true", help="use the real claude and a model; without it, a fake")
+    job.add_argument("--slot", type=int, choices=(1, 2), default=PROXY_SLOT, help="the proxy slot")
+    job.add_argument("--attempt", type=int, default=1)
+    job.add_argument("--parallel", type=int, default=1, help="how many jobs run at once, for the record")
+    sets = actions.add_parser("schedule", help="run the cells of one set")
+    sets.add_argument("--set", required=True, choices=("proof", "calibration", "scored-1", "scored-2"))
+    sets.add_argument("--live", action="store_true", help="real model; a scored set needs it")
+    sets.add_argument("--parallel", type=int, choices=(1, 2), default=2)
+    good = actions.add_parser("known-good", help="the known right answers of the six jobs, judged; no model")
+    good.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     arm_a = actions.add_parser("baseline", help="would the tests and lint notice each patch of faults/?")
-    arm_a.add_argument("--test-command", default="make test")
-    arm_a.add_argument("--lint-command", default="make lint")
-    arm_a.add_argument("--replay-command", default="uv run --extra dev pytest")
+    arm_a.add_argument("--test-command", default=BASELINE_COMMANDS[0])
+    arm_a.add_argument("--lint-command", default=BASELINE_COMMANDS[1])
+    arm_a.add_argument("--replay-command", default=BASELINE_COMMANDS[2])
     arm_a.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     args = parser.parse_args(argv)
     try:
-        name = f"{args.workflow_commit or 'origin/integration'}^{{commit}}"  # a name can move, the id cannot
-        commit = subprocess.run(
-            ["git", "rev-parse", "--verify", name], cwd=baseline.CHECKOUT if args.action == "baseline" else SUITE, capture_output=True, text=True, check=True
-        ).stdout.strip()
+        if args.action == "schedule":
+            return schedule.run(args.set, args.live, args.parallel, RUNS, Lock)
+        frozen = freeze.manifest()
+        if frozen:
+            freeze.verify()  # also for a job started by hand: changed files never make a counting run
+        commit = frozen["workflow_commit"] if frozen else None
+        if args.workflow_commit or not frozen:
+            name = f"{args.workflow_commit or 'origin/integration'}^{{commit}}"  # a name can move, the id cannot
+            where = baseline.CHECKOUT if args.action == "baseline" else SUITE
+            named = subprocess.run(
+                ["git", "rev-parse", "--verify", name], cwd=where, capture_output=True, text=True, check=True
+            ).stdout.strip()
+            if frozen and named != commit:
+                raise Refused(f"the suite is frozen at {commit}; {args.workflow_commit} is another commit")
+            commit = named
         if args.action == "baseline":
             run_baseline(commit, args)
             return 0
+        if args.action == "known-good":
+            return run_known_good(commit)
         # two are passed on as two, so that the build refuses them instead of one replacing the other
         patch = args.patch[0] if len(args.patch or []) == 1 else args.patch
         run_dir = run_job(
             args.job, patch, args.arm, args.repeat, args.live,
             workflow_commit=commit, runs_dir=RUNS, uv_cache=args.uv_cache, seed=args.seed_defect,
+            slot=args.slot, attempt=args.attempt, parallel=args.parallel,
         )  # fmt: skip
-    except (Refused, subprocess.CalledProcessError) as refused:  # a `git` call that fails comes before any session
+    except (Refused, freeze.Refused, subprocess.CalledProcessError) as refused:  # a `git` call that fails comes before any session
         print(f"refused: {refused}", file=sys.stderr)
         return 2
     print(run_dir)
