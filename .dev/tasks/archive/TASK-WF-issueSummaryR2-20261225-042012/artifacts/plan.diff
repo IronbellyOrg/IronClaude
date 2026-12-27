@@ -1,0 +1,75 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR2-20261225-032704
++slug: TASK-WF-issueSummaryR2-20261225-042012
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -49,14 +49,15 @@
+ 
+ Covers: REQ-1170001
+ 
+-Create `src/superclaude/cli/coordinator.py` with a Click group `coordinator` holding one command, `plan-check`, and register it in `src/superclaude/cli/main.py` after the `coordinator-standing` registration at lines 608 to 610, in the same deferred-import form. Add `coordinator` to `EXPECTED_TOP_LEVEL_COMMANDS` in `tests/cli/test_cli_registration.py` (the set that starts near line 33; its comment gives the count, which rises by one).
++Create `src/superclaude/cli/coordinator.py` with a Click group `coordinator` holding one command, `plan-check`, and register it in `src/superclaude/cli/main.py` after the `coordinator-standing` registration at lines 608 to 610, in the same deferred-import form. Add `coordinator` to `EXPECTED_TOP_LEVEL_COMMANDS` in `tests/cli/test_cli_registration.py` (the set that starts near line 33; its comment gives the count, which rises by one). Add the new command to the release test catalogue too, or `tests/skills/test_release_testing_coverage.py` fails (M2): in row G08 of `src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md` (line 12) add `cli:coordinator` to the covers cell and `src/*/cli/coordinator.py` to the paths cell; in `docs/testing/release/G08-coordination.md` add one heading `#### cli: coordinator` just before `#### cli: coordinator-standing` (line 96), with an entry in that entry's form whose Do block only runs `superclaude coordinator plan-check --help`.
+ 
+-The command answers one question: may the build of this plan start under standing order O1. Call form: `superclaude coordinator plan-check --plan <plan file> --review <result file>`. It prints exactly one closed word and exits 0 only for `pass`; every other word exits 1. It prints no text from either file.
++The command answers one question: may the build of this plan start under standing order O1. Call form: `superclaude coordinator plan-check --plan <plan file> --review <result file> --plan-sha256 <hex>`. It prints exactly one closed word and exits 0 only for `pass`; every other word exits 1. It prints no text from either file. `<hex>` is the plan's sha256 as the coordinator recorded it itself before that review run (M1).
+ 
+ The result file is defined, not invented: it is the `return-contract.yaml` that `/sc:reflect --mode pre` writes into its `--output` folder (fields in `src/superclaude/skills/sc-reflect-protocol/SKILL.md`, section 9.1). The review that produces it is the coordinator's own run of `/sc:reflect --mode pre --spec <package>/source.md --tasklist <plan file> --output <new folder inside the coordinator's own checkout>`; Task 4 writes that step into the coordinator's procedure. Read the file with `yaml.safe_load` (pyyaml is already a dependency, `pyproject.toml` line 38). The function `gate` in `src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py` (line 358) checks a different report, the one of the unattended build, and lives in an installed skill script that package code must not import; it is not reused and not changed.
+ 
+ Checks, in this order, with the word each prints. "Own tree" is the git top level of the directory the command runs in (the coordinator's checkout). "Plan tree" is the git top level of the plan file's folder. Find a top level the way `src/superclaude/cli/evidence/cli.py` line 71 does (`git rev-parse --show-toplevel`). Resolve symbolic links in every path before comparing, and compare by path components, never by string prefix.
+ - The plan file is missing, unreadable or in no git tree: `plan-unreadable`.
++- `--plan-sha256` is missing or is not 64 hexadecimal characters: `plan-hash-invalid` (M1).
+ - No own tree, or the own tree is the plan tree (a session can never pass a plan that lies in its own checkout, so a worker that runs the command on its own plan is always refused): `review-not-own-run`.
+ - The result file lies inside the plan tree, whatever it says: `review-in-plan-worktree`.
+ - The result file is missing: `review-missing`.
+@@ -64,20 +65,23 @@
+ - The result file cannot be read or parsed, or is not a mapping: `review-unreadable`.
+ - The result's `report_path` or `audit_log_path` does not lie in the same folder as the result file (a result copied from another run's folder): `review-not-own-run`.
+ - `mode` is not `pre`, or `status` is not `success` or `partial`, or `evidence_validator_ran` is not true, or `finding_counts.blocking` is not the integer 0: `review-not-pass`.
+-- `input_sha256.tasklist` differs from the sha256 of the plan file's bytes as they are now: `plan-changed`.
++- The plan file's bytes as they are now do not have the `--plan-sha256` value, or `input_sha256.tasklist` is a 64-character hexadecimal value that differs from it: `plan-changed`. Any other or absent `input_sha256.tasklist` is ignored (M1).
++- One of `needs_human_decision`, `user_decision_required`, `cannot_validate_without_user_input`, `input_drift_detected` or `blocked_by_low_confidence` is not the boolean false (true, absent and any other type all count, because unknown is not no), or `status` is `partial` and `citations_dropped` is not the integer 0: `review-needs-person` (M3).
+ - Otherwise: `pass`.
+ 
+ The command never looks for a result file by itself, in the plan's package folder or anywhere else. Its `--help` text states the limit in one sentence: all sessions run under one user account, so the command makes a forged pass harder, not impossible; it cannot tell a full run folder that another process wrote into the coordinator's checkout from the coordinator's own run, which is why the coordinator's procedure names a new folder and checks it in the same turn.
+ 
+-Create `tests/cli/test_coordinator_plan_check.py`. Each case builds, in pytest's temporary directory, two separate git trees (`git init`): one standing for the coordinator's checkout and one for the worker's worktree holding a plan file, and runs the command with the current directory set as the case needs. Cases:
++Create `tests/cli/test_coordinator_plan_check.py`. Each case builds, in pytest's temporary directory, two separate git trees (`git init`): one standing for the coordinator's checkout and one for the worker's worktree holding a plan file, and runs the command with the current directory set as the case needs. Every case passes the plan's present sha256 as `--plan-sha256` unless it says otherwise (M1). Every result holds the five flags of the checks as boolean false and `citations_dropped: 0` unless the case says otherwise (M3). Cases:
+ - a passing result written inside the worker's worktree is refused with `review-in-plan-worktree`;
+ - a passing result written outside both trees is refused with `review-not-own-run` (the worker-written file outside its worktree);
+ - a passing result placed in the coordinator's tree whose `report_path` names a folder in the worker's worktree is refused with `review-not-own-run`;
+ - the command run from inside the worker's worktree is refused with `review-not-own-run`, also for a result that would pass;
+-- a result in the coordinator's tree, with its own `report_path` and `audit_log_path` beside it, zero blocking findings and the plan's present sha256, prints `pass` and exits 0;
+-- the same result after one byte of the plan changes prints `plan-changed`;
++- a result in the coordinator's tree, with its own `report_path` and `audit_log_path` beside it, zero blocking findings, prints `pass` and exits 0, once with `input_sha256.tasklist` null and once with it equal to the plan's sha256 (M1);
++- the same result after one byte of the plan changes, still given the earlier `--plan-sha256`, prints `plan-changed`, and so does a 64-character `input_sha256.tasklist` that differs from the unchanged plan (M1);
++- a missing and a shortened `--plan-sha256` each print `plan-hash-invalid` (M1);
+ - one blocking finding, `status: failed`, and `evidence_validator_ran: false` each print `review-not-pass`;
+ - a missing result prints `review-missing`, and a file that is not YAML prints `review-unreadable`;
++- each of the five flags set to true, one flag absent, one flag written as the string `"false"`, and a `partial` result with `citations_dropped: 1` each print `review-needs-person`, while a `partial` result with `citations_dropped: 0` prints `pass` (M3);
+ - a result reached through a symbolic link from the coordinator's tree into the worker's worktree is refused with `review-in-plan-worktree`;
+ - for every refusal, the output is the one word and holds no line of the result file.
+ 
+@@ -85,7 +89,7 @@
+ - `uv run superclaude coordinator plan-check --help` exits 0 and states the one-account limit; `uv run superclaude --help` lists `coordinator`.
+ - A test shows that a result file written by the worker and saying the review passed does not permit the build, both inside the worker's worktree and outside it: `plan-check` exits 1 for each.
+ - A test shows that the coordinator's own passing result for the unchanged plan text exits 0, and that a failed, missing, unreadable, copied or stale result exits 1 with the word listed above.
+-- `uv run pytest tests/cli/test_coordinator_plan_check.py tests/cli/test_cli_registration.py -q` passes, output saved to `./artifacts/t2-test.log`.
++- `uv run pytest tests/cli/test_coordinator_plan_check.py tests/cli/test_cli_registration.py tests/skills/test_release_testing_coverage.py -q` passes (M2), output saved to `./artifacts/t2-test.log`.
+ - `git status --short src/superclaude/hooks src/superclaude/skills/sc-implement-protocol` prints nothing.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/main.py:608
+ 
+@@ -116,7 +120,7 @@
+ 
+ Covers: REQ-1170001
+ 
+-Edit `src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md`. Keep its "Scaffolding" line. In the Purpose line, say that the review which needs no ask is the one the coordinator ran itself. In the Commands line, drop the "not built yet" note for `superclaude coordinator plan-check` and keep it for `superclaude coordinator state`. In the "Ends when" line, replace both "on disk" wordings and the words `the coordinator read that passing result itself` with the coordinator's own review run and a `plan-check` that exits 0. Add one line that starts `Steps under standing order O1:` and gives the order of work as one sentence chain: the coordinator names a new folder inside its own checkout that does not exist yet; runs `/sc:reflect --mode pre --spec <package>/source.md --tasklist <plan> --output <that folder>` itself; in the same turn runs `superclaude coordinator plan-check --plan <plan> --review <that folder>/return-contract.yaml` from its own checkout; sends `/sc:implement <plan>` only when the command exits 0; on `review-not-pass` the fix cycle of the order runs and the review and the check are repeated on the repaired plan; on `plan-changed` the review is run again; every other word goes to the owner as a missing review. The line also says that a result file the worker names, or one found later, is never passed to the command.
++Edit `src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md`. Keep its "Scaffolding" line. In the Purpose line, say that the review which needs no ask is the one the coordinator ran itself. In the Commands line, drop the "not built yet" note for `superclaude coordinator plan-check` and keep it for `superclaude coordinator state`. In the "Ends when" line, replace both "on disk" wordings and the words `the coordinator read that passing result itself` with the coordinator's own review run and a `plan-check` that exits 0. Add one line that starts `Steps under standing order O1:` and gives the order of work as one sentence chain: the coordinator names a new folder inside its own checkout that does not exist yet; records the plan's sha256 with `sha256sum <plan>` before each review run, a repaired round included, and keeps that value in its own session, never in a file (M1); runs `/sc:reflect --mode pre --spec <package>/source.md --tasklist <plan> --output <that folder>` itself; in the same turn runs `superclaude coordinator plan-check --plan <plan> --review <that folder>/return-contract.yaml --plan-sha256 <that value>` from its own checkout; sends `/sc:implement <plan>` only when the command exits 0; on `review-not-pass` the fix cycle of the order runs and the review and the check are repeated on the repaired plan; every other word, `plan-changed` included (M1) and `review-needs-person` too (M3), goes to the owner as a missing review. The line also says that a result file the worker names, or one found later, is never passed to the command.
+ 
+ Edit `src/superclaude/skills/sc-coordinator-protocol/SKILL.md` line 62 (wave table row 3): replace `the plan passed review on disk and the worker is sent on (O1)` with words that name the coordinator's own review and `plan-check` exiting 0, keeping `(O1)`. Edit `src/superclaude/skills/sc-coordinator-protocol/refs/chain.md` line 6: the note becomes that `plan-check` is built for the order's check of wave 3 (issue 1170) and its use in this wave is not built yet. Edit row WRK-04 of `docs/designs/issue-watcher-chain-map.md` (line 141): replace `passed review on disk` and the sentence `The review counts only when the coordinator itself reads the passing result for the plan as it now stands.` with the same source words Task 3 wrote into the order.
+ 

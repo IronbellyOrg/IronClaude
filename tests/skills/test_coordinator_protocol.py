@@ -527,9 +527,14 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
     refs = skill_dir / "refs"
     approval = (refs / "plan-approval.md").read_text(encoding="utf-8")
     assert "without asking" in approval, "plan-approval: order O1 missing"
-    assert "read that passing result itself" in approval, (
-        "plan-approval: order O1 limit (the coordinator reads the review itself) missing"
-    )
+    assert (
+        "the plan text as it now stands passed a review the coordinator ran itself"
+        in approval
+    ), "plan-approval: order O1 limit (the coordinator reads the review itself) missing"
+    assert (
+        "a plan that passed a review the coordinator ran itself needs no ask"
+        in approval
+    ), "plan-approval: order O1 limit on the no-ask rule missing"
     assert "from the person's own answer, and only then" not in approval, (
         "plan-approval: the old ending is back"
     )
@@ -553,7 +558,7 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
     for old in ("the person's own approval is recorded", "in a person-opened session"):
         assert old not in skill, f"SKILL.md wave table: old wording {old!r}"
     row3 = next((ln for ln in skill.splitlines() if ln.startswith("| 3 |")), "")
-    assert "(O1)" in row3 and "passed review on disk" in row3, (
+    assert "(O1)" in row3 and "passed a review the coordinator ran itself" in row3, (
         "SKILL.md wave 3: order O1 missing"
     )
     row6 = next((ln for ln in skill.splitlines() if ln.startswith("| 6 |")), "")

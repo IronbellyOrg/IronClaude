@@ -1,0 +1,12 @@
+note: run by hand as literal commands, not through the sc_retry_revert function, because the launch-level guard of this session refuses git commands that hold variables. Same steps, same order, same checks.
+guards: start 96e03b9b40de0c7ddd8a5bc5acbb8c390d9da7cb is a tree; HEAD 46dd933c73e08c86fae635f5f2f40ad9a8d2bc34 equals q0-head; review-2.md exists and is not empty.
+MOVED ./artifacts/t2-test.log -> .dev/tasks/to-do/TASK-WF-issueSummaryR2-20261225-042736/artifacts/retries/T2/artifacts-2/t2-test.log
+SWEEP refs/superclaude/implement/TASK-WF-issueSummaryR2-20261225-042736/retry/T2/sweep-2-1 (now=d70e957d5247a11db41dadb584ec1dffd4586de6)
+RESTORED src/superclaude/cli/main.py
+RESTORED tests/cli/test_cli_registration.py
+RESTORED src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
+RESTORED docs/testing/release/G08-coordination.md
+DELETED src/superclaude/cli/coordinator.py
+DELETED tests/cli/test_coordinator_plan_check.py
+verify: v=c4c6b804e775d5fe28fae51002a46856b8c70b5f; start..v lists no path outside .dev; now..v lists exactly the six domain paths. The one submodule path (.vendor/anthropic-skills) is not initialised and was not touched.
+DONE

@@ -1,0 +1,4 @@
+96e03b9b40de0c7ddd8a5bc5acbb8c390d9da7cb
+A3 r3-1 F4.1 note src/superclaude/cli/coordinator.py:61 ac=scope n,n,n,n A plan path (line 61) or result path (line 83) that is a named pipe would make the read wait forever instead of printing a word; read from the code only, not run; it cannot produce a `pass`.
+superseded A1 r1-1 F1.2 minor src/superclaude/cli/coordinator.py:52 ac=scope n,n,n,n A relative `report_path` is resolved against the result file's folder, so a path relative to the repository root is refused with `review-not-own-run`; the review writes absolute paths, so a genuine run is not affected.
+superseded A1 r1-1 F1.3 note src/superclaude/cli/coordinator.py:137 ac=scope n,n,n,n Leaving out `--plan` or `--review` gives Click's usage error (exit 2 and usage text) instead of a closed word; the task's call form names both options.
