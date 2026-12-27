@@ -44,3 +44,26 @@ newtest 1a1572b72f25a5fb077eef43f9793709af0726cea0e0dc2313d2f90e9a853d4d
 ```
 
 The first run measured the change before the two files were added to `SERIAL_TESTS`.
+
+## Comparison with the hosted shards
+
+**This is a comparison with hosted shard results. It is not a full local serial run**, and it is not a one-process run either: each of the 13 shards used 4 parallel workers. Only `tests/cli/test_verify_sync_hooks.py`, which the shards leave out, ran alone (the hosted lint job). Ordered by the coordinator (a `/sc:decide` pick, not an owner ruling). No elapsed time is comparable.
+
+Hosted run 52090415707, head `f3e8c5e063`, merged into `integration` at `d4036b5905`; Python 3.10. Local: the gate run above (`08d760979c` plus the change, the same content as later commit `e9ca4dee5d` for source, matched by the hashes above); Python 3.12.
+
+| | passed | failed | skipped | xfailed | total |
+|---|---|---|---|---|---|
+| Local `make test` | 55843 | 4 | 86 | 10 | 55943 |
+| Hosted shards | 55829 | 0 | 142 | 10 | 55981 |
+| Hosted file run alone | 8 | 0 | 0 | 0 | 8 |
+| Hosted together | 55837 | 0 | 142 | 10 | 55989 |
+
+The code differs in two ways: the hosted run holds 10 merged pull requests that the local run did not, and the new test file was reformatted.
+
+**Total: +46 hosted, fully explained.** All 46 are in test files changed by those merges: `test_install_keep.py` +18, `test_coordinator_startup_contract.py` +7, `test_worker_contract.py` +7, `test_coordinator_protocol.py` +6, `test_implement_launch_alias.py` +3, `test_release_testing_step_files.py` +3, `test_api_error_recovery_run.py` +1, `test_issue_estimate_claim_wiring.py` +1. Every other file has the same number of tests. (Some ids differ in text only: user ids, signal names between Python versions, and hosted secret masking.)
+
+**Passed and failed:** hosted passed is 6 lower than local passed (10 lower if the 4 local failures, which passed on rerun, are counted as passes). That is the 46 new tests minus the 56 extra hosted skips.
+
+**Skipped: +56 hosted.** 57 tests skipped hosted did not skip locally (rerun here: 56 passed; 1, the real-CLI API error test, failed on a folder trust prompt): `test_conflicts_core.py` 26, `troubleshoot/backtest` 12, `test_install_retired_files.py` 6, `test_propose.py` 6, `cli/eval` 3, `test_decide_permissions.py` 2, `test_workflow_archive.py` 1, `test_api_error_recovery_run.py` 1. Their hosted skip reasons were not checked one by one. **1 local skip is not identified** (the local log records no skip names), which gives 57 - 1 = 56.
+
+Evidence (untracked, on this machine): `.dev/issues/1969/hosted/`.
