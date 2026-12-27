@@ -27,11 +27,12 @@ review_verdict: FAIL                          # written by `mark` when blockers 
 open_blockers: [<finding id>, ...]            # written by `mark` together with `review_verdict: FAIL`
 regenerations: <n>                            # regenerations run in a row: `mark` on the regenerate route writes the superseded package's counter plus one (a missing counter counts as 0), in a link call made right after each regeneration; `place` copies the counter forward unchanged; audit only; `route` does not read it
 reviewed_plan_sha256: <64 lowercase hex>      # written by `mark --review-digest` in the final mark call of the run, after the last review: the sha256 of the plan text <id>.md; `place` never copies it
+medium_unreadable: <n>                        # written by `mark --medium-unreadable <n>` in the final mark call of the run: the Medium findings that could not be read and so were not repaired (0 when every one was readable); for 1 or more, `mark` also adds one `unresolved` item; `place` never copies it
 ```
 
 On the regenerate route `mark` runs before Wave 5, so when the new package has no contract yet `mark` creates a minimal one (`contract_version: "1.1"`, `status: partial`, `slug`, then the keys it marks); Wave 5 merges into it, sets the final `status` over that `partial` and keeps the mark lines.
 
-The ten remediation fields are additive: `contract_version` stays `"1.1"` and `/sc:implement` keeps accepting only `"1.1"`. Only `remediate.py` writes them (by appending or replacing one line, never by re-writing the YAML), and Wave 5 keeps every line of them.
+The eleven remediation fields are additive: `contract_version` stays `"1.1"` and `/sc:implement` keeps accepting only `"1.1"`. Only `remediate.py` writes them (by appending or replacing one line, never by re-writing the YAML), and Wave 5 keeps every line of them.
 
 `reflect_*` are additive and advisory: they never change `status`. A generation `failed` contract (reflect never ran) uses `reflect_status: skipped`, `reflect_report_path: null`. For a package that replaced another, `reflect_status` records the re-review verdict and its scope ("changed sections plus addressed blockers (blocking stays with the changed hunks of those sections)"), not a full review of the plan.
 

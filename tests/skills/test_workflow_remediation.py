@@ -2321,7 +2321,7 @@ def test_inject_an_all_ids_rejected_medium_pass_releases_and_places_nothing(repo
 # ---- medium-ids ------------------------------------------------------------------
 
 
-def _v1_line(fid, severity, blocking, anchor, category="other"):
+def _v1_line(fid, severity, blocking, anchor, category="other", claim=None):
     return json.dumps(
         {
             "id": fid,
@@ -2330,7 +2330,7 @@ def _v1_line(fid, severity, blocking, anchor, category="other"):
             "category": category,
             "anchor": anchor,
             "refs": [],
-            "claim": f"claim of {fid}",
+            "claim": f"claim of {fid}" if claim is None else claim,
         }
     )
 
@@ -2469,7 +2469,13 @@ def test_medium_ids_same_anchor_and_category_collapse_different_categories_stay(
     pkg = _link(root, 2, 1, "surgical")
     anchor = "an anchor that two reviews both flag"
     _live(pkg, anchor)
-    _prior(pkg, _block_text([_v1_line("F9", "MAJOR", False, anchor, "contradiction")]))
+    # the older row is the same finding as F1: same anchor, category and claim (issue 1937)
+    _prior(
+        pkg,
+        _block_text(
+            [_v1_line("F9", "MAJOR", False, anchor, "contradiction", "claim of F1")]
+        ),
+    )
     latest = _report(
         tmp_path / "latest",
         [
@@ -2492,6 +2498,175 @@ def test_medium_ids_a_repeated_source_row_counts_once(mkroot, tmp_path):
     report = _report(tmp_path / "r", [_v1_line("F1", "MAJOR", False, anchor)])
     out = _printed(_mids(pkg, report, report))
     assert out["ids"] == ["R1:F1"] and out["medium"] == 1
+
+
+# ---- issue 1937: different findings stay, a repeated finding or report counts once ----
+
+
+def _panel_line(fid, severity, blocking, *, quote=None, category="other", line=10):
+    """A findings-v2 line of a full-panel report; without a quote the key is path:line."""
+    obj = json.loads(
+        _v2_line(fid, severity, blocking, quote or "x", category=category, line=line)
+    )
+    if quote is None:
+        del obj["citations"][0]["quote"]
+    return json.dumps(obj)
+
+
+def _panel_report(directory, *, counts=(2, 0, 10, 1)):
+    """A made-up full-panel report: prose findings, then the findings block as last section."""
+    lines = [
+        _panel_line("N1", "CRITICAL", True, quote="blocking quote one"),
+        _panel_line("N2", "MAJOR", True, quote="blocking quote two"),
+        *(
+            _panel_line(f"N{i}", "MAJOR", False, quote=f"panel plan quote {i}")
+            for i in range(3, 11)
+        ),
+        # two different findings on the same plan line and category (recorded N12 and N16)
+        _panel_line("N11", "MAJOR", False, category="contradiction", line=40),
+        _panel_line("N12", "MAJOR", False, category="contradiction", line=40),
+        _panel_line("N13", "MINOR", False, quote="a note quote"),
+    ]
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "REPORT.md"
+    path.write_text(
+        "# Reflect review (Tier 2, panel)\n\nVerdict: FAIL\n\n## Findings\n\n"
+        "1. **N1, Blocking (Decision):** prose of a finding.\n\n"
+        + _block_text(lines, "findings-v2")
+    )
+    if counts is not None:
+        b, h, m, n = counts
+        (directory / "return-contract.yaml").write_text(
+            'contract_version: "1.9.0"\nstatus: partial\n'
+            f"finding_counts: {{blocking: {b}, label_high: {h}, medium: {m}, note: {n}}}\n"
+        )
+    return path
+
+
+_PANEL_IDS = [f"N{i}" for i in range(3, 13)]
+
+
+def test_medium_ids_reads_all_ten_medium_findings_of_a_full_panel_report(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    out = _printed(_mids(pkg, _panel_report(tmp_path / "panel")))
+    assert out["ids"] == [f"R1:{i}" for i in _PANEL_IDS]
+    assert out["medium"] == 10 and out["unreadable"] == 0
+
+
+def test_medium_ids_reads_the_full_panel_report_that_place_saved(repo, tmp_path):
+    pkg = make_pkg(repo)
+    report = _panel_report(tmp_path / "panel")
+    new = rm.reserve(repo, OLD, now=STAMP)
+    _, copy = repaired_copy(repo, new=new)
+    rm.archive(repo, pkg, new)
+    counts = '{"blocking": 2, "label_high": 0, "medium": 10, "note": 1}'
+    rm.place(repo, OLD, new, str(copy), counts, str(report))
+    leaf = repo / ".dev/tasks/to-do" / new
+    out = _printed(_mids(leaf, _report(tmp_path / "rr", [])))  # no open finding
+    assert out["ids"] == [f"R2:{i}" for i in _PANEL_IDS]
+    assert out["medium"] == 10 and out["unreadable"] == 0
+
+
+def test_medium_ids_one_anchor_and_category_with_different_claims_are_two_findings(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    anchor = "one plan sentence with two different faults"
+    _live(pkg, anchor)
+    report = _report(
+        tmp_path / "r",
+        [
+            _v1_line("F1", "MAJOR", False, anchor, claim="the count is wrong"),
+            _v1_line("F2", "MAJOR", False, anchor, claim="the  test\tis missing"),
+            # the same finding again: whitespace runs in the claim do not matter
+            _v1_line("F3", "MAJOR", False, anchor, claim=" the test is   missing "),
+        ],
+    )
+    out = _printed(_mids(pkg, report))
+    assert out["ids"] == ["R1:F1", "R1:F2"] and out["medium"] == 2
+    assert out["unreadable"] == 0
+
+
+def test_medium_ids_an_older_row_with_another_claim_stays_with_its_own_number(
+    mkroot, tmp_path
+):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical")
+    anchor = "an anchor that two reviews flag for different reasons"
+    _live(pkg, anchor)
+    _prior(pkg, _block_text([_v1_line("F9", "MAJOR", False, anchor, claim="older")]))
+    latest = _report(
+        tmp_path / "latest", [_v1_line("F1", "MAJOR", False, anchor, claim="newer")]
+    )
+    out = _printed(_mids(pkg, latest))
+    assert out["ids"] == ["R1:F1", "R2:F9"] and out["medium"] == 2
+
+
+def test_medium_ids_one_id_on_two_different_rows_is_printed_once_and_counted(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    _live(pkg, "first anchor of a reused id", "second anchor of a reused id")
+    report = _report(
+        tmp_path / "r",
+        [
+            _v1_line("F1", "MAJOR", False, "first anchor of a reused id"),
+            _v1_line("F1", "MAJOR", False, "second anchor of a reused id"),
+        ],
+    )
+    out = _printed(_mids(pkg, report))
+    assert out["ids"] == ["R1:F1"]
+    assert out["unreadable"] == 1 and out["medium"] == 2
+
+
+def test_medium_ids_an_id_used_by_a_skipped_row_is_not_printed_for_another(
+    mkroot, tmp_path
+):
+    """The first row repeats a finding of an earlier report; its id is still used."""
+    pkg = _mkpkg(mkroot(), _rid(1))
+    _live(pkg, "anchor listed earlier", "anchor of the other finding")
+    repeated = _v1_line("F1", "MAJOR", False, "anchor listed earlier", claim="c")
+    other = _v1_line("F1", "MAJOR", False, "anchor of the other finding")
+    first = _report(tmp_path / "a", [repeated])
+    second = _report(tmp_path / "b", [repeated, other])
+    out = _printed(_mids(pkg, first, second))
+    assert out["ids"] == ["R1:F1"]
+    assert out["unreadable"] == 1 and out["medium"] == 2
+
+
+def test_medium_ids_a_report_without_a_block_given_twice_counts_once(mkroot, tmp_path):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    two = _report(tmp_path / "two", fence=None, counts=(0, 0, 2, 0))
+    out = _printed(_mids(pkg, two, two))
+    assert out["unreadable"] == 2 and out["medium"] == 2 and out["ids"] == []
+
+
+_TWO_STATED = "finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 0}"
+
+
+def test_medium_ids_a_saved_copy_of_the_given_report_counts_once(mkroot, tmp_path):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical", extra=[_TWO_STATED])
+    review = _report(tmp_path / "two", fence=None, counts=(0, 0, 2, 0))
+    _prior(pkg, review.read_text())
+    out = _printed(_mids(pkg, review))
+    assert out["unreadable"] == 2 and out["medium"] == 2 and out["ids"] == []
+
+
+def test_medium_ids_identical_copies_use_the_first_stated_count_among_them(
+    mkroot, tmp_path
+):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical", extra=[_TWO_STATED])
+    review = _report(tmp_path / "bare", fence=None)  # no contract beside it
+    _prior(pkg, review.read_text())
+    out = _printed(_mids(pkg, review))
+    assert out["unreadable"] == 2 and out["medium"] == 2 and out["ids"] == []
 
 
 def test_medium_ids_k_follows_reviews_then_the_package_then_ancestors_nearest_first(
@@ -2624,6 +2799,312 @@ def test_medium_ids_a_gap_between_the_stated_count_and_the_rows_is_unreadable(
     again = _report(tmp_path / "again", lines)
     out = _printed(_mids(pkg, again))
     assert out["unreadable"] == 0 and out["medium"] == 2
+
+
+# ---- issue 1937: what cannot be read is counted once -------------------------------
+
+
+def _gap_rows(pkg, n):
+    anchors = [f"count fixture anchor number {i}" for i in range(1, n + 1)]
+    _live(pkg, *anchors)
+    return [_v1_line(f"F{i}", "MAJOR", False, a) for i, a in enumerate(anchors, 1)]
+
+
+def _block_form_contract(directory, *count_lines):
+    (directory / "return-contract.yaml").write_text(
+        'contract_version: "1.9.0"\nstatus: success\nfinding_counts:\n'
+        + "".join(f"  {x}\n" for x in count_lines)
+        + "tier_reached: 2\n  medium: 7\n"  # after the mapping ended: never read
+    )
+
+
+def test_medium_ids_a_malformed_row_inside_the_stated_count_counts_once(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    lines = [*_gap_rows(pkg, 8), "this line is not JSON"]
+    report = _report(tmp_path / "r", lines, counts=(0, 0, 9, 0))
+    out = _printed(_mids(pkg, report))
+    assert len(out["ids"]) == 8 and out["unreadable"] == 1 and out["medium"] == 9
+
+
+def test_medium_ids_a_malformed_row_beyond_the_stated_count_is_not_a_medium_finding(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    lines = [*_gap_rows(pkg, 2), "this line is not JSON"]
+    report = _report(tmp_path / "r", lines, counts=(0, 0, 2, 1))
+    out = _printed(_mids(pkg, report))
+    assert out["ids"] == ["R1:F1", "R1:F2"]
+    assert out["unreadable"] == 0 and out["medium"] == 2
+
+
+def test_medium_ids_reads_a_stated_count_written_in_block_form(mkroot, tmp_path):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    report = _report(tmp_path / "r", _gap_rows(pkg, 2))
+    _block_form_contract(
+        tmp_path / "r", "blocking: 0", "label_high: 0", "medium: 3", "note: 0"
+    )
+    out = _printed(_mids(pkg, report))
+    assert out["ids"] == ["R1:F1", "R1:F2"]
+    assert out["unreadable"] == 1 and out["medium"] == 3
+
+
+def test_medium_ids_without_a_stated_count_a_malformed_row_counts_as_one(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    lines = [*_gap_rows(pkg, 2), "this line is not JSON"]
+    out = _printed(_mids(pkg, _report(tmp_path / "r", lines)))
+    assert out["ids"] == ["R1:F1", "R1:F2"]
+    assert out["unreadable"] == 1 and out["medium"] == 3
+
+
+def test_medium_ids_a_block_form_contract_without_medium_states_no_count(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    lines = [*_gap_rows(pkg, 2), "this line is not JSON"]
+    bare = _printed(_mids(pkg, _report(tmp_path / "bare", lines)))
+    report = _report(tmp_path / "r", lines)
+    _block_form_contract(tmp_path / "r", "blocking: 0", "note: 0")
+    assert _printed(_mids(pkg, report)) == bare
+
+
+# ---- issue 1937: mark records how many Medium findings could not be read -----------
+
+_UNREAD_ITEM = (
+    "Medium findings could not be read and were not repaired; "
+    "their count is the value of medium_unreadable"
+)
+_UNREAD_LINE = f"  - {json.dumps(_UNREAD_ITEM)}\n"
+
+
+def _mark_cli(pkg, *args):
+    return _run("mark", "--package", str(pkg), *args)
+
+
+def _contract_text(pkg):
+    return (pkg / "return-contract.yaml").read_text()
+
+
+def _unread_lines(pkg):
+    return [
+        x
+        for x in _contract_text(pkg).splitlines()
+        if x.startswith("medium_unreadable:")
+    ]
+
+
+def test_mark_medium_unreadable_writes_the_count_and_the_item_once(repo):
+    pkg = make_pkg(repo)
+    out = _printed(_mark_cli(pkg, "--review-digest", "--medium-unreadable", "3"))
+    assert out["keys"] == ["reviewed_plan_sha256", "medium_unreadable"]
+    assert _unread_lines(pkg) == ["medium_unreadable: 3"]
+    assert _contract_text(pkg).count(_UNREAD_LINE) == 1
+    _printed(_mark_cli(pkg, "--review-digest", "--medium-unreadable", "1"))
+    text = _contract_text(pkg)
+    assert _unread_lines(pkg) == ["medium_unreadable: 1"]
+    assert text.count(_UNREAD_ITEM) == 1 and top_keys(text).count("unresolved") == 1
+
+
+def test_mark_records_what_the_final_review_after_a_medium_pass_could_not_read(
+    repo, tmp_path
+):
+    pkg = make_pkg(repo)
+    before = _report(tmp_path / "before", _gap_rows(pkg, 1), counts=(0, 0, 1, 0))
+    assert _printed(_mids(pkg, before))["unreadable"] == 0
+    new = rm.reserve(repo, OLD, now=STAMP)
+    _, copy = repaired_copy(repo, new=new)
+    rm.archive(repo, pkg, new)
+    # the count given to place is the combined count of several reports
+    combined = '{"blocking": 0, "label_high": 0, "medium": 3, "note": 0}'
+    rm.place(repo, OLD, new, str(copy), combined, str(before), "medium")
+    leaf = repo / ".dev/tasks/to-do" / new
+    final = _report(tmp_path / "final", ["this line is not JSON"])
+    out = _printed(
+        _run("medium-ids", "--package", str(leaf), "--reviews-only", "--review", final)
+    )
+    assert out == {"medium": 1, "ids": [], "stale": [], "unreadable": 1}
+    # without the flag the saved report is read too, with the combined count
+    assert _printed(_mids(leaf, final))["unreadable"] == 3
+    total = 0 + out["unreadable"]  # before the pass plus after it
+    _printed(_mark_cli(leaf, "--review-digest", "--medium-unreadable", str(total)))
+    assert _unread_lines(leaf) == ["medium_unreadable: 1"]
+    assert _contract_text(leaf).count(_UNREAD_LINE) == 1
+
+
+def test_mark_records_the_count_when_no_medium_finding_is_readable(repo, tmp_path):
+    older = '  - "first older item"\n  - second older item\n'
+    pkg = make_pkg(repo, BASE_CONTRACT + "unresolved:\n" + older)
+    report = _report(tmp_path / "r", fence=None, counts=(0, 0, 2, 0))
+    out = _printed(_mids(pkg, report))
+    assert out["ids"] == [] and out["unreadable"] == 2 and out["medium"] == 2
+    _printed(_mark_cli(pkg, "--review-digest", "--medium-unreadable", "2"))
+    assert _unread_lines(pkg) == ["medium_unreadable: 2"]
+    assert "unresolved:\n" + older + _UNREAD_LINE in _contract_text(pkg)
+
+
+@pytest.mark.parametrize("shape", ["no-block", "open-fence", "bad-line"])
+def test_mark_records_the_unreadable_count_of_each_report_shape(repo, tmp_path, shape):
+    pkg = make_pkg(repo)
+    if shape == "no-block":
+        report = _report(tmp_path / "r", fence=None)
+    elif shape == "bad-line":
+        report = _report(tmp_path / "r", ["this line is not JSON"])
+    else:  # the findings fence is never closed
+        report = _report(tmp_path / "r", [])
+        row = _v1_line("F1", "MAJOR", False, "an anchor")
+        report.write_text(f"# Review\n\n## Findings block\n\n```findings-v1\n{row}\n")
+    n = _printed(_mids(pkg, report))["unreadable"]
+    assert n >= 1
+    _printed(_mark_cli(pkg, "--review-digest", "--medium-unreadable", str(n)))
+    assert _unread_lines(pkg) == [f"medium_unreadable: {n}"]
+    assert _contract_text(pkg).count(_UNREAD_LINE) == 1
+
+
+@pytest.mark.parametrize(
+    "tail", ["", "unresolved: []\n", 'unresolved:\n  - "an older item"\n']
+)
+def test_mark_medium_unreadable_adds_the_item_to_each_unresolved_shape(repo, tail):
+    pkg = make_pkg(repo, BASE_CONTRACT + tail)
+    rm.mark(pkg, medium_unreadable=1)
+    text = _contract_text(pkg)
+    assert top_keys(text).count("unresolved") == 1
+    assert text.count(_UNREAD_LINE) == 1
+    assert ('  - "an older item"\n' in text) == ("older" in tail)
+
+
+def test_mark_medium_unreadable_alone_and_with_every_other_key(repo):
+    pkg = make_pkg(repo)
+    out = _printed(_mark_cli(pkg, "--medium-unreadable", "2"))
+    assert out["keys"] == ["medium_unreadable"]
+    assert "reviewed_plan_sha256" not in _contract_text(pkg)
+    _printed(
+        _mark_cli(
+            pkg,
+            "--review-fail",
+            "--open-blockers",
+            "F1",
+            "--fix-cycles",
+            "3",
+            "--review-digest",
+            "--medium-unreadable",
+            "1",
+        )
+    )
+    text = _contract_text(pkg)
+    for key in (
+        "review_verdict",
+        "open_blockers",
+        "fix_cycles",
+        "reviewed_plan_sha256",  # top_keys does not read a key with digits
+        "medium_unreadable",
+        "unresolved",
+    ):
+        assert len(rm._key_idx(text.split("\n"), key)) == 1, key
+    assert _unread_lines(pkg) == ["medium_unreadable: 1"]
+    assert text.count(_UNREAD_ITEM) == 1
+
+
+def test_mark_medium_unreadable_zero_adds_no_item_and_bad_values_are_refused(repo):
+    pkg = make_pkg(repo)
+    _printed(_mark_cli(pkg, "--medium-unreadable", "0"))
+    text = _contract_text(pkg)
+    assert _unread_lines(pkg) == ["medium_unreadable: 0"] and "unresolved" not in text
+    for bad in ("-1", "many"):
+        p = _mark_cli(pkg, "--review-digest", f"--medium-unreadable={bad}")
+        assert p.returncode == 2 and p.stdout == ""
+        assert _contract_text(pkg) == text
+    rm.mark(pkg, medium_unreadable=2)
+    rm.mark(pkg, medium_unreadable=0)  # 0 removes no item
+    assert _unread_lines(pkg) == ["medium_unreadable: 0"]
+    assert _contract_text(pkg).count(_UNREAD_LINE) == 1
+
+
+def test_mark_medium_unreadable_without_a_contract_creates_the_minimal_one(repo):
+    pkg = make_pkg(repo, contract=None)
+    _printed(_mark_cli(pkg, "--medium-unreadable", "2", "--review-digest"))
+    text = _contract_text(pkg)
+    assert text.startswith(f'contract_version: "1.1"\nstatus: partial\nslug: {OLD}\n')
+    assert _unread_lines(pkg) == ["medium_unreadable: 2"]
+    assert text.count(_UNREAD_LINE) == 1 and "reviewed_plan_sha256: " in text
+    keys = top_keys(text)
+    assert len(keys) == len(set(keys))
+
+
+def test_mark_without_the_option_leaves_medium_unreadable_alone(repo):
+    pkg = make_pkg(repo)
+    rm.mark(pkg, fix_cycles=1)
+    assert "medium_unreadable" not in _contract_text(pkg)
+    # a pin: the existing line is seeded as text, not written through the new option
+    seeded = _contract_text(pkg) + "medium_unreadable: 2\nunresolved:\n" + _UNREAD_LINE
+    (pkg / "return-contract.yaml").write_text(seeded)
+    rm.mark(pkg, fix_cycles=2)
+    assert _unread_lines(pkg) == ["medium_unreadable: 2"]
+    assert _contract_text(pkg).count(_UNREAD_LINE) == 1
+
+
+def test_place_writes_a_new_contract_without_medium_unreadable(repo, tmp_path):
+    leaf, _ = _place_medium(
+        repo, tmp_path, BASE_CONTRACT + "medium_unreadable: 2\n", route="medium"
+    )
+    assert "medium_unreadable" not in _contract_text(leaf)
+
+
+# ---- issue 1937: the report of a full-panel review carries its findings block ------
+
+_REFLECT_DIR = _SKILL_DIR.parent / "sc-reflect-protocol"
+
+
+def _findings_block_section():
+    text = (_REFLECT_DIR / "refs/report-template.md").read_text(encoding="utf-8")
+    return text.split("\n## Findings block section", 1)[1]
+
+
+def test_report_template_requires_the_findings_block_of_a_full_panel_report():
+    section = _findings_block_section()
+    assert "\n## " not in section  # the last section of the template
+    flat = _squash(section)
+    for want in (
+        "`shadow` or `panel` engine",
+        "`panel_fallback_reason`",
+        "It is the last section of the report",
+        "the exact heading line `## Findings block`",
+        "exactly one fence labelled `findings-v2`",
+        "a blocking finding has `blocking` true",
+        "a Medium finding has severity `MAJOR` and `blocking` false",
+        "a Note has severity `MINOR` and `blocking` false",
+    ):
+        assert want in flat, want
+
+
+def test_medium_ids_reads_the_example_block_of_the_report_template(mkroot, tmp_path):
+    body = _findings_block_section().split("```findings-v2\n", 1)[1].split("```", 1)[0]
+    rows = [json.loads(x) for x in body.splitlines()]
+    assert [(r["severity"], r["blocking"]) for r in rows] == [
+        ("MAJOR", True),
+        ("MAJOR", False),
+        ("MINOR", False),
+    ]
+    report = tmp_path / "panel" / "REPORT.md"
+    report.parent.mkdir()
+    report.write_text(
+        "# Reflect review (Tier 2, panel)\n\nVerdict: FAIL\n\n## Findings\n\n"
+        "1. **Blocking (Decision):** prose of a finding.\n\n"
+        f"## Findings block\n\n```findings-v2\n{body}```\n"
+    )
+    out = _printed(_mids(_mkpkg(mkroot(), _rid(1)), report))
+    assert out["ids"] == [f"R1:{rows[1]['id']}"]
+    assert out["unreadable"] == 0 and out["medium"] == 1
+
+
+def test_reflect_step_5_1_writes_the_findings_block_into_the_draft():
+    skill = (_REFLECT_DIR / "SKILL.md").read_text(encoding="utf-8")
+    (para,) = [x for x in skill.split("\n") if x.startswith("**Step 5.1 ")]
+    assert "`## Findings block` section of `refs/report-template.md`" in para
+    assert "as the last section of the draft" in para
+    assert "src/superclaude" not in para
 
 
 def test_medium_ids_findings_v2_first_review_without_anchors(mkroot, tmp_path):
@@ -2901,6 +3382,62 @@ def test_remediation_ref_medium_route_and_briefs():
     assert "the REVISE prompt" in sec3  # the blocking brief still uses it
 
 
+def _skill_roots():
+    """The skill folder and its plugin twin: issue 1937 wording is checked in both."""
+    return (_SKILL_DIR, _REPO / "plugins/superclaude/skills/sc-workflow-protocol")
+
+
+def test_remediation_ref_says_what_the_same_finding_is_and_which_source_is_skipped():
+    for root in _skill_roots():
+        ref = (root / "refs/remediation.md").read_text(encoding="utf-8")
+        sec1 = _between(ref, "## 1. The routing rule", "## 2. The surgical route")
+        assert "the same key, the same category and the same claim" in sec1, root
+        assert (
+            "The key is the row's `anchor` when it has one, else the quote of its "
+            "first plan citation"
+        ) in sec1, root
+        assert (
+            "A source with the same bytes as an earlier source is skipped and keeps "
+            "its number"
+        ) in sec1, root
+        assert "carries its own findings block" in sec1, root
+        assert "is counted by its stated count" in sec1, root
+
+
+def test_remediation_ref_records_the_unreadable_count_through_mark():
+    for root in _skill_roots():
+        ref = (root / "refs/remediation.md").read_text(encoding="utf-8")
+        sec2a = _between(ref, "## 2a. The Medium route", "## 3.")
+        assert "per unreadable id" not in sec2a, root
+        assert "recorded by the final `mark` call" in sec2a, root
+        (bullet,) = [
+            x
+            for x in ref.split("\n")
+            if x.startswith("- **An incomplete final review**")
+        ]
+        assert (
+            "`REM mark --package <placed package dir> --medium-unreadable <n>`, "
+            "without `--review-digest`"
+        ) in bullet, root
+        sec6 = _between(ref, "## 6. Cap, verdict and `mark`", "## 7.")
+        assert "`medium_unreadable: <n>`" in sec6, root
+        # the clean re-review, route none and escalate forms of the final call
+        assert sec6.count("--review-digest --medium-unreadable <n>`") == 3, root
+        assert "--reviews-only --review <report>" in sec6, root
+        assert "`medium_pass: used`, no `reviewed_plan_sha256`" in sec6, root
+        assert "names the reports given to the `medium-ids` call" in sec6, root
+
+
+def test_skill_names_the_unreadable_count_in_wave_4r_and_wave_5():
+    for root in _skill_roots():
+        skill = (root / "SKILL.md").read_text(encoding="utf-8")
+        wave4r = _between(skill, "## Wave 4R — Remediate", "## Wave 5 — Contract")
+        assert "`--medium-unreadable <n>`" in wave4r, root
+        wave5 = _between(skill, "## Wave 5 — Contract", "## Will / Will Not")
+        assert "`medium_unreadable`" in wave5, root
+        assert "the line that names its reports" in wave5, root
+
+
 def test_remediation_ref_final_review_retry_then_partial():
     ref = _ref()
     sec = _between(ref, "## 4. The re-review brief", "## 5.")
@@ -2977,10 +3514,17 @@ def test_return_contract_documents_the_route_values_and_the_marker():
         in rc
     )
     assert "audit only; `route` does not read it" in rc
-    assert (
-        "The ten remediation fields are additive" in rc and "nine remediation" not in rc
-    )
     assert "`medium_pass`" in rc.split("Handoff relocation rule", 1)[1]
+    for root in _skill_roots():
+        contract = _squash((root / "refs/return-contract.md").read_text("utf-8"))
+        ref = _squash((root / "refs/remediation.md").read_text("utf-8"))
+        assert "medium_unreadable: <n> # written by `mark --medium-unreadable <n>`" in (
+            contract
+        ), root
+        for text in (contract, ref):
+            assert "The eleven remediation fields are additive" in text, root
+            assert "ten remediation" not in text, root
+            assert "nine remediation" not in text, root
 
 
 def test_remediation_ref_carries_the_issue_1350_cap_and_the_same_blocker_stop():

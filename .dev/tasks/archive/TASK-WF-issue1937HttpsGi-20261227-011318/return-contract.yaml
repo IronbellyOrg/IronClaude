@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issue1937HttpsGi-20261227-011318
+supersedes: TASK-WF-issue1937HttpsGi-20261227-001441
+remediation_route: regenerate
+finding_counts: {"blocking": 9, "label_high": 0, "medium": 1, "note": 0}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-issue1937HttpsGi-20261227-020917: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issue1937HttpsGi-20261227-020917
