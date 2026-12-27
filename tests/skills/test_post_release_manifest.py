@@ -536,6 +536,39 @@ def test_stub_leaves_an_earlier_incomplete_stub_replaceable(tmp_path):
     assert word == "CREATED" and fields["mode"] == "fresh"
 
 
+def test_a_second_finish_never_rewrites_a_finished_pair(tmp_path):
+    repos = make_repos(tmp_path)
+    rel = ".dev/releases/v1.0.0"
+    _stub(repos, "v1.0.0", rel)
+    _finish(repos, "v1.0.0", rel, "passed")
+    paths = [repos.work / rel / name for name in (_MANIFEST_NAME, _REPORT_NAME)]
+
+    def state():
+        return [(p.read_bytes(), p.stat().st_mtime_ns) for p in paths]
+
+    before = state()
+    word, fields = _finish(repos, "v1.0.0", rel, "failed")
+    assert word == "REFUSED"
+    assert fields["reason"] == "manifest-complete-other-lineage"
+    assert state() == before
+    word, fields = _finish(repos, "v1.0.0", rel, "passed")
+    assert word == "DONE" and fields["mode"] == "inplace"
+    assert state() == before
+
+
+def test_finish_completes_a_run_stopped_after_the_report_was_written(tmp_path):
+    repos = make_repos(tmp_path)
+    _stub(repos, "v1.0.0", "out")
+    report = repos.work / "out" / _REPORT_NAME
+    report.write_text(
+        report.read_text(encoding="utf-8").replace("incomplete", "complete", 1),
+        encoding="utf-8",
+    )
+    word, _ = _finish(repos, "v1.0.0", "out")
+    assert word == "DONE"
+    assert json.loads(_read(repos, "out", _MANIFEST_NAME))["status"] == "complete"
+
+
 @pytest.mark.parametrize("pair", [False, True], ids=["inplace", "beside"])
 def test_finish_writes_the_report_before_the_manifest_becomes_complete(
     tmp_path, monkeypatch, pair

@@ -7,8 +7,11 @@
 #           and exits 0. The script writes no file in the checkout. A bad subcommand, version or
 #           flag prints the usage line only and exits 2.
 # Wait    : `wait <X.Y.Z> --pr <n>` reads the pull request with branch-landed.sh until it is merged
-#           or approved, and merges nothing. RELEASE_WAIT_SECONDS (default 60) is the one knob: the
-#           pause between reads, so a test can run the loop at once.
+#           or approved, and merges nothing. RELEASE_WAIT_SECONDS (default 60) is the pause between
+#           reads, so a test can run the loop at once. The wait ends why=wait_timeout after
+#           RELEASE_WAIT_MAX_SECONDS (default 86400), and why=wait_unreadable after 30 unreadable
+#           reads in a row.
+# Site    : this script works only in a checkout of the IronbellyOrg/IronClaude repository.
 # Roles   : the three branch roles (development, staging, release) are read from
 #           .github/branch-roles.conf; no branch name is typed here. The remote is the typed
 #           word origin, and it must be the fork (stop ORIGIN, the first check of every run).
@@ -115,6 +118,7 @@ stop() { # stop <name> [key=value ...]: prints the code of the name and exits 1
     printf 'CHECK %s stop code=%s' "$name" "$(code_of "$name")"
     [ $# -eq 0 ] || printf ' %s' "$@"
     printf '\n'
+    [ "$name" != origin ] || printf 'release.sh works only in a checkout of the %s repository\n' "$REPO" >&2
     exit 1
 }
 
@@ -298,7 +302,8 @@ cmd_state() {
     fi
     # shortcut: the newest 50 open pull requests of the pair are read; the first decides PR_OPEN.
     prs=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \
-        --json number,headRefOid 2>/dev/null) || fail state why=gh_failed
+        --json number,headRefOid,isCrossRepository 2>/dev/null) || fail state why=gh_failed
+    prs=$(own_repo_only <<<"$prs")
     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$prs" 2>/dev/null) || fail state why=gh_unreadable
     [ "$n" -ge 0 ] || fail state why=gh_unreadable
     if [ "$n" -ge 1 ]; then
@@ -601,8 +606,9 @@ cmd_open() {
     fi
     # shortcut: the newest 20 open pull requests of one head and base are read; a pair holds one,
     # so 20 is far beyond need; upgrade if that ever changes.
-    list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||
+    list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number,isCrossRepository --limit 20 2>/dev/null) ||
         fail open why=gh_failed
+    list=$(own_repo_only <<<"$list")
     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$list" 2>/dev/null) || fail open why=gh_unreadable
     [ "$n" -ge 0 ] || fail open why=gh_unreadable
     if [ "$n" -ge 1 ]; then
@@ -667,13 +673,27 @@ skill_script() {
 # poll_script: the pr-submit CI poller.
 poll_script() { skill_script sc-pr-submit-protocol poll-ci-checks.sh; }
 
+# own_repo_only: a pull request list on standard input without the pull requests of other
+# repositories; anything that is not a list passes through, so the caller's own check refuses it.
+own_repo_only() {
+    local raw
+    raw=$(cat)
+    jq -c 'if type == "array" then map(select(.isCrossRepository == false)) else . end' <<<"$raw" 2>/dev/null ||
+        printf '%s\n' "$raw"
+}
+
 # wait <version> --pr <n>: reads the pull request with branch-landed.sh until it is merged, or is
 # open and approved (the caller then reruns `merge` or `back`, which make the pinned merge; this
 # merges nothing and writes nothing). It prints one CHECK line when it ends. A closed or missing
 # pull request, or a lasting branch-landed.sh reason, ends it with a fail line; any other reason is
-# read again. RELEASE_WAIT_SECONDS (default 60) is the pause between reads.
+# read again, 30 in a row at most. RELEASE_WAIT_SECONDS (default 60, any form sleep takes) is the
+# pause between reads; RELEASE_WAIT_MAX_SECONDS (default 86400) bounds the whole wait.
 cmd_wait() {
-    local script out review reason
+    local script out view review reason bad=0 began=$SECONDS
+    local max=${RELEASE_WAIT_MAX_SECONDS:-86400} pause=${RELEASE_WAIT_SECONDS:-60}
+    [[ "$max" =~ ^[0-9]+$ && "$pause" =~ ^([0-9]+([.][0-9]*)?|[.][0-9]+)[smhd]?$ ]] ||
+        fail wait why=wait_unreadable "pr=$PR_ARG" reason=bad_setting
+    max=$((10#$max)) # a leading zero is not octal
     script=$(skill_script sc-closeout-protocol branch-landed.sh) ||
         fail wait why=wait_unreadable "pr=$PR_ARG" reason=missing_script
     while :; do
@@ -684,11 +704,15 @@ cmd_wait() {
                 return 0
                 ;;
             OPEN*)
-                review=$(gh pr view "$PR_ARG" --repo "$REPO" --json reviewDecision 2>/dev/null |
-                    jq -r '.reviewDecision // ""' 2>/dev/null)
-                if [ "$review" = APPROVED ]; then
-                    pass wait "pr=$PR_ARG" ended=approved
-                    return 0
+                if view=$(gh pr view "$PR_ARG" --repo "$REPO" --json reviewDecision 2>/dev/null) &&
+                    review=$(jq -r '.reviewDecision // ""' <<<"$view" 2>/dev/null) && [ -n "$view" ]; then
+                    bad=0
+                    if [ "$review" = APPROVED ]; then
+                        pass wait "pr=$PR_ARG" ended=approved
+                        return 0
+                    fi
+                else
+                    bad=$((bad + 1))
                 fi
                 ;;
             CLOSED* | NONE*) fail wait why=pr_closed "pr=$PR_ARG" ;;
@@ -699,9 +723,13 @@ cmd_wait() {
                         fail wait why=wait_unreadable "pr=$PR_ARG" "reason=$reason"
                         ;;
                 esac
+                bad=$((bad + 1))
                 ;;
+            *) bad=$((bad + 1)) ;;
         esac
-        sleep "${RELEASE_WAIT_SECONDS:-60}"
+        [ "$bad" -lt 30 ] || fail wait why=wait_unreadable "pr=$PR_ARG" reason=no_answer
+        ((SECONDS - began < max)) || fail wait why=wait_timeout "pr=$PR_ARG"
+        sleep "$pause"
     done
 }
 
@@ -941,7 +969,8 @@ cmd_back() {
     esac
     # shortcut: the newest 20 open pull requests of one head and base are read; a pair holds one.
     list=$(gh pr list --repo "$REPO" --state open --base "$DEV" --head "$REL" --limit 20 \
-        --json number,headRefOid,isDraft,reviewDecision 2>/dev/null) || fail back why=gh_failed
+        --json number,headRefOid,isDraft,isCrossRepository,reviewDecision 2>/dev/null) || fail back why=gh_failed
+    list=$(own_repo_only <<<"$list")
     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$list" 2>/dev/null) || fail back why=gh_unreadable
     [ "$n" -ge 0 ] || fail back why=gh_unreadable
     [ "$n" -eq 1 ] || stop select why=not_exactly_one "open_prs=$n"
@@ -950,6 +979,8 @@ cmd_back() {
     draft=$(jq -r '.[0].isDraft' <<<"$list")
     review=$(jq -r '.[0].reviewDecision // ""' <<<"$list")
     [ "$draft" = false ] || stop select why=draft "pr=$pr"
+    [ "$head" = "$(git rev-parse --verify -q "origin/$REL^{commit}")" ] ||
+        stop select why=head_not_release_tip "pr=$pr" "head=${head:0:8}"
     if [ "$review" != APPROVED ]; then
         stop review why="${review:-none}" "pr=$pr" "head=${head:0:8}" \
             "msg=the pull request waits for an approval or for a merge in GitHub"
