@@ -269,6 +269,11 @@ def working(work: Path | None):
     root, home = cases.ROOT.resolve(), Path.home().resolve()
     if root in (work, *work.parents) or work in (home, *root.parents, *home.parents):
         raise ValueError(f"the work folder {work} lies inside this checkout, or is or contains it or the home folder")
+    work.mkdir(parents=True, exist_ok=True, mode=0o700)
+    made = work.stat()  # the default name lies in the shared temporary folder, where any user can make it first
+    if work.is_symlink() or made.st_uid != os.getuid() or made.st_mode & 0o022:
+        raise ValueError(f"the work folder {work} belongs to another user or others may write to it; name your own with --work")
+    work.chmod(0o700)
     lock = work / "xsf-run.lock"
     owner = lock.read_text().strip() if lock.is_file() else ""
     if owner.isdigit():
@@ -282,7 +287,6 @@ def working(work: Path | None):
             owner = "alive"
     if owner == "alive":
         raise ValueError(f"one run at a time: the process named in {lock} is alive")
-    work.mkdir(parents=True, exist_ok=True)
     tidy(work)
     lock.write_text(str(os.getpid()))  # shortcut: check and write are two steps, two starts in the same instant both pass
     before = signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))

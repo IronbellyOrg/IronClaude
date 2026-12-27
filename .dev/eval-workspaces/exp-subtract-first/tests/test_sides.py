@@ -1146,6 +1146,23 @@ def test_run_starts_no_call_without_what_it_needs(bench, made, tmp_path):
     refused("PKG--T1.md")
 
 
+def test_a_work_folder_of_another_user_or_open_to_others_is_refused_and_a_safe_one_is_owner_only(bench, made, monkeypatch):
+    work = made[2]
+    put(work / "xsf-theirs/x.txt", "1")
+
+    def refused():
+        code, models, out = bench()
+        assert code == 2 and models.calls == [] and "belongs to another user or others may write to it" in out.err
+        assert out.err.count("\n") == 1 and (work / "xsf-theirs/x.txt").exists() and not (work / "xsf-run.lock").exists()
+    work.chmod(0o777)  # the shared temporary folder lets any user make this name first
+    refused()
+    work.chmod(0o755)
+    with monkeypatch.context() as other:
+        other.setattr(os, "getuid", lambda: work.stat().st_uid + 1)
+        refused()
+    assert bench()[0] == 0 and work.stat().st_mode & 0o777 == 0o700
+
+
 def test_leftovers_named_xsf_are_removed_and_other_entries_of_the_work_folder_stay(bench, made):
     work, seen = made[2], []
     put(work / "xsf-dead/failed/x.txt", "old")
