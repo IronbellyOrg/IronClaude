@@ -3058,12 +3058,14 @@ def test_issue_branch_accepts_only_the_branch_of_that_issue(
         mod.issue_branch(ok, 1143)
 
 
-def _pending_full_submit(home: Path, wt: Path, number: int, branch: str) -> dict:
+def _pending_full_submit(
+    home: Path, wt: Path, number: int, branch: str, cwd: Path | None = None
+) -> dict:
     env = dict(os.environ, HOME=str(home))
     env.pop("CLAUDE_CONFIG_DIR", None)
     return run_json(
         "pending", "--level", "full-submit", "--number", str(number),
-        "--worktree", str(wt), "--handoff-branch", branch, env=env,
+        "--worktree", str(wt), "--handoff-branch", branch, env=env, cwd=cwd or wt,
     )  # fmt: skip
 
 
@@ -3089,6 +3091,36 @@ def test_pending_full_submit_refuses_a_branch_the_worktree_does_not_hold(
         and "not a branch of issue 303" in wrong_issue["detail"]
     )
     assert not _pending_dir(home).exists() or not list(_pending_dir(home).iterdir())
+
+
+@pytest.mark.parametrize("where", ["another repository", "no repository"])
+def test_pending_full_submit_refuses_outside_the_worktree_repository(
+    home: Path, git_repo: Path, tmp_path: Path, where: str
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    cwd = tmp_path / "elsewhere"
+    cwd.mkdir()
+    if where == "another repository":
+        git(cwd, "init", "-q")
+    data = _pending_full_submit(home, wt, 302, "ironbelly/issue-302", cwd=cwd)
+    assert data["ok"] is False
+    assert "pending has to run inside the repository" in data["detail"]
+    assert not _pending_dir(home).exists() or not list(_pending_dir(home).iterdir())
+
+
+def test_a_symlinked_source_file_is_named_and_not_copied(tmp_path: Path) -> None:
+    source, dest = tmp_path / "source", tmp_path / "wt" / "dest"
+    source.mkdir()
+    dest.mkdir(parents=True)
+    (tmp_path / "private").write_text("do not copy")
+    (source / "plain.md").write_text("copy me")
+    (source / "linked.md").symlink_to(tmp_path / "private")
+    named, errors = _module().copy_issue_dir(
+        source, dest, 1, set(), True, tmp_path / "wt"
+    )
+    assert errors == []
+    assert named == ["linked.md (a symlinked source file, not copied)"]
+    assert sorted(p.name for p in dest.iterdir()) == ["plain.md"]
 
 
 @pytest.mark.parametrize(

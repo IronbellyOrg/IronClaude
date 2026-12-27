@@ -261,6 +261,16 @@ def filter_text(text: str) -> tuple[list[str], int, int]:
     return lines, kept, masked
 
 
+def defuse(lines: list[str]) -> list[str]:
+    """A backslash before issue text that would read as a section built from the scout."""
+    return [
+        "\\" + line
+        if _PR_SECTION.match(line.lstrip()) or _COMMIT_SECTION.match(line.lstrip())
+        else line
+        for line in lines
+    ]
+
+
 def is_marked(body: str) -> bool:
     return CLAIM_MARKER in body or ACCURACY_MARKER in body
 
@@ -377,7 +387,7 @@ def build_input(
         kept += k
         masked += m
         number = len(comment_blocks) + 1
-        comment_blocks.append(f"### Comment {number}\n\n" + "\n".join(lines))
+        comment_blocks.append(f"### Comment {number}\n\n" + "\n".join(defuse(lines)))
     prs, commits = parse_scout(scout_text, ignore)
     pr_lines = []
     for number, pr_title, merged, paths in prs:
@@ -389,7 +399,7 @@ def build_input(
     commit_lines = [f"- {sha} | {', '.join(paths)}" for sha, paths in commits]
     blocks = [
         f"# {title}",
-        "## Issue body\n\n" + _section(body_lines),
+        "## Issue body\n\n" + _section(defuse(body_lines)),
         "## Comments\n\n" + ("\n\n".join(comment_blocks) or "(none)"),
         "## Merged pull requests\n\n" + _section(pr_lines),
         "## Commits\n\n" + _section(commit_lines),
