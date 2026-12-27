@@ -82,6 +82,10 @@ Time. `wall_s` of a task or round is the length of its span; of the other rows i
 
 Incomplete. A shell call that matches `CLIENT_START_PATTERNS` starts a separate model client whose work is in no session file. When such a call lies in the window, or was made by a helper placed in a task or in `outside`, every row gets `incomplete: true` and one `client_starts` row lists the timestamp of each such call and the id of the task whose span holds the call's own instant (empty when none does). For a helper placed whole, that can differ from the task that holds the helper's tokens, which is chosen by the reply that started the helper.
 
+## Result file
+
+`uv run python -m expcost.result <repo root> <private folder> <test summary file> <out file>`, with this folder on `PYTHONPATH`, builds the result of issue 1666 from the two frozen studies. It scores nothing, and it writes no file when anything differs from a freeze.
+
 ## Test command
 
 `uv run pytest .dev/eval-workspaces/exp-cost-recording/ -q`
