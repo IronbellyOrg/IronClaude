@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part11PlanSource-20261227-051320/artifacts/reflect-1/adversarial/merged-card.yaml
+  convergence_score: 1.0
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-part11PlanSource-20261227-051320/artifacts/reflect-1/adversarial
+  status: success
+  base_variant: variant-1 (analyzer, claude-sonnet-5-6)
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []

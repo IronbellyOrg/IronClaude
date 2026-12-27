@@ -1,0 +1,35 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part11PlanSource-20261227-053045
++slug: TASK-WF-part11PlanSource-20261227-053431
+ version: "1"
+ priority: Low
+ created_date: "2026-12-27"
+@@ -16,12 +16,12 @@
+ 
+ ## Constraints
+ 
+-- No change in behaviour: every report line, count, failure text, exception type caught, backup and file outcome stays as it is.
++- No change in behaviour: every report line, count, failure text, exception type caught, backup and file outcome stays as it is, (F3) with one accepted exception: in core, commands, agents and templates an error from the save step that is not an `OSError` is reported for that file instead of propagating (none is expected).
+ - Only these files may change: `src/superclaude/cli/install_keep.py`, `install_core.py`, `install_commands.py`, `install_agents.py`, `install_templates.py`, `install_user_setup.py` in the same folder, `tests/cli/test_install_keep.py`, and `CHANGELOG.md`.
+ - The file-writing helpers are not merged (issue 1773): `_write_settings`, `_private_copy`, the hook script installer and the skill folder installers are not touched. The plugin-copy fallback in `install_commands.py` is not touched (issue 1786).
+ - `tests/unit/test_cli_install.py` is not edited.
+ - Tests use a temporary HOME. Never run `superclaude install`, `install-skill`, `update` or `doctor` by hand; nothing is installed on this machine.
+-- `.claude/` is never staged; `.dev/tasks` is always staged. No commit and no push before the coordinator's word, and no full test run before it. No new GitHub issue.
++- `.claude/` is never staged; `.dev/tasks` is always staged. No commit and no push before the coordinator's word, and no full test run before it; (F5) `make test`, run on that word, passes before the commit. No new GitHub issue.
+ 
+ ## Phase 1: Guard tests on today's code
+ 
+@@ -54,7 +54,7 @@
+ 
+ Acceptance criteria:
+ - (F1) `backup_if_differs` is called by none of `install_core.py`, `install_commands.py`, `install_agents.py`, `install_templates.py` and `install_user_setup.py`; the only call left outside `install_keep.py` is the one in `install_hooks.py`, which this plan does not touch. ./artifacts/t2-refs.md holds `git grep -n -E "backup_if_differs|copy2" -- src/superclaude/cli` after the change, with one line per remaining `copy2` use saying why it is not this step.
+-- ./artifacts/t2-tests.md is the evidence summary of `uv run pytest tests/cli/test_install_keep.py tests/cli/test_install_user_setup.py tests/cli/test_settings_write_safety.py tests/cli/test_update_command.py tests/unit/test_cli_install.py` with a temporary HOME; every test passes.
++- (F4) ./artifacts/t2-tests.md is the evidence summary of `uv run pytest tests/cli/test_install_keep.py tests/cli/test_install_failures.py tests/cli/test_install_user_setup.py tests/cli/test_settings_write_safety.py tests/cli/test_update_command.py tests/unit/test_cli_install.py` with a temporary HOME; every test passes.
+ - The guard tests can fail: with the line that records the saved copy temporarily moved after the replacement, the `commands` row's `test_save_then_failed_replacement_keeps_the_backup` and the new rules test fail; ./artifacts/t2-guard-red.md holds that run, and the line is restored (the tests run of the bullet above is made after the restore).
+ - `git diff --stat` over `src/` shows more lines deleted than added; ./artifacts/t2-diffstat.md holds it.
+ - `uv run ruff check` and `uv run ruff format --check` on the changed files pass; ./artifacts/t2-lint.md holds them.

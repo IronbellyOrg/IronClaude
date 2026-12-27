@@ -5,8 +5,9 @@ version's copy is stale or customized and should be named in the report.
 ``install --force`` and ``update`` overwrite, so the commands, rules,
 output-styles, core, agent and template installers first save a differing file
 next to itself (``<name>.bak.<UTC stamp>``, which Claude Code does not load) and
-skip the overwrite when that save fails. Skill folders and hook scripts do not
-use this helper: they are overwritten with no copy. The one exception is a hook
+skip the overwrite when that save fails; ``save_and_replace`` is that one-file
+step. Skill folders and hook scripts do not use it: they are overwritten with no
+copy. The one exception is a hook
 script that is a link: the differing file behind the link is saved first.
 """
 
@@ -61,3 +62,31 @@ def backup_if_differs(shipped: Path, target: Path) -> Path | None:
             pass
         raise
     return backup
+
+
+def save_and_replace(
+    shipped: Path,
+    target: Path,
+    existed: bool,
+    backed_up: list[str],
+    errors: type[Exception],
+    make_parent: bool = False,
+) -> str | None:
+    """Replace ``target``, saving it first if it ``existed`` and differs.
+
+    ``None`` means replaced; otherwise the failure text, which can be empty.
+    """
+    if existed:
+        try:
+            backup = backup_if_differs(shipped, target)
+        except OSError as e:
+            return f"could not save a copy first, left untouched ({e})"
+        if backup is not None:
+            backed_up.append(str(backup))
+    try:
+        if make_parent:
+            target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(shipped, target)
+    except errors as e:
+        return str(e)
+    return None

@@ -5,11 +5,10 @@ Installs SuperClaude core framework files to ~/.claude/ directory.
 These are the behavioral instruction files that Claude Code reads on startup.
 """
 
-import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs, same_content
+from .install_keep import same_content, save_and_replace
 
 # Core files this version ships; list_installed_core_files reports only these.
 KNOWN_CORE_FILES = frozenset(
@@ -72,27 +71,16 @@ def install_core_files(
     for src_file in core_files:
         dest_file = target_path / src_file.name
 
-        if dest_file.exists() and not force:
+        existed = dest_file.exists()
+        if existed and not force:
             skipped.append(src_file.name)
             continue
 
-        # A forced overwrite first saves a differing file next to itself
-        try:
-            if dest_file.exists():
-                backup = backup_if_differs(src_file, dest_file)
-                if backup is not None:
-                    backed_up.append(str(backup))
-        except OSError as e:
-            failed.append(
-                f"{src_file.name}: could not save a copy first, left untouched ({e})"
-            )
-            continue
-
-        try:
-            shutil.copy2(src_file, dest_file)
+        error = save_and_replace(src_file, dest_file, existed, backed_up, Exception)
+        if error is None:
             installed.append(src_file.name)
-        except Exception as e:
-            failed.append(f"{src_file.name}: {e}")
+        else:
+            failed.append(f"{src_file.name}: {error}")
 
     messages = []
 

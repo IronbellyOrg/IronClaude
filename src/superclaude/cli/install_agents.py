@@ -4,11 +4,10 @@ Agent Installation
 Installs SuperClaude agent definitions to ~/.claude/agents/ directory.
 """
 
-import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs, same_content
+from .install_keep import same_content, save_and_replace
 
 # Files to exclude from installation
 _EXCLUDE_FILES = {"README.md", "__init__.py"}
@@ -51,27 +50,16 @@ def install_agents(target_path: Path = None, force: bool = False) -> Tuple[bool,
         target_file = target_path / agent_file.name
         agent_name = agent_file.stem
 
-        if target_file.exists() and not force:
+        existed = target_file.exists()
+        if existed and not force:
             skipped.append(agent_name)
             continue
 
-        # A forced overwrite first saves a differing file next to itself
-        try:
-            if target_file.exists():
-                backup = backup_if_differs(agent_file, target_file)
-                if backup is not None:
-                    backed_up.append(str(backup))
-        except OSError as e:
-            failed.append(
-                f"{agent_name}: could not save a copy first, left untouched ({e})"
-            )
-            continue
-
-        try:
-            shutil.copy2(agent_file, target_file)
+        error = save_and_replace(agent_file, target_file, existed, backed_up, Exception)
+        if error is None:
             installed.append(agent_name)
-        except Exception as e:
-            failed.append(f"{agent_name}: {e}")
+        else:
+            failed.append(f"{agent_name}: {error}")
 
     messages = []
 
