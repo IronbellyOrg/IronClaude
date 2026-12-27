@@ -299,3 +299,15 @@ class TestAutoMarkers:
 
         result = pytester.runpytest_subprocess(str(project), "-m", "performance")
         result.assert_outcomes(deselected=1)
+
+    def test_file_outside_the_root_is_not_labelled(self, pytester):
+        project = pytester.mkdir("project")
+        (project / "pytest.ini").write_text("[pytest]\n")
+        outside = pytester.mkdir("outside") / "unit"
+        outside.mkdir()
+        (outside / "test_external.py").write_text("def test_x():\n    pass\n")
+
+        result = pytester.runpytest_subprocess(
+            f"--rootdir={project}", str(outside.parent), "-m", "unit"
+        )
+        result.assert_outcomes(deselected=1)

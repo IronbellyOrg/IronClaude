@@ -221,8 +221,12 @@ def pytest_collection_modifyitems(config, items):
     - Adds 'performance' marker to test files matching *performance*
     """
     for item in items:
-        # Relative to the pytest root, so folders above the project label nothing
-        test_path = "/" + item.nodeid.split("::")[0]
+        # Relative to the pytest root: folders above it, and files outside it, label nothing.
+        # The node id is no substitute: outside the root it is relative to the argument.
+        try:
+            test_path = "/" + item.path.relative_to(config.rootpath).as_posix()
+        except ValueError:
+            continue
 
         # Auto-mark by directory
         if "/unit/" in test_path:

@@ -87,6 +87,7 @@ class TestSelfCheckProtocol:
             "✓ adds\n✕ subtracts",
             "✓ adds\n✖ subtracts",
             "TOKEN",
+            "tests bypassed",
         ],
     )
     def test_check_tests_passing_rejects_failures(self, output):

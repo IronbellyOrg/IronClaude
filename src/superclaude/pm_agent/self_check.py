@@ -143,7 +143,7 @@ class SelfCheckProtocol:
             return False
 
         # Check for passing indicators in output ("OK" as a whole word only)
-        return bool(re.search(r"passed|\bOK\b|✓|✅", test_output))
+        return bool(re.search(r"\bpassed\b|\bOK\b|✓|✅", test_output))
 
     def _check_requirements_met(self, impl: Dict[str, Any]) -> List[str]:
         """
