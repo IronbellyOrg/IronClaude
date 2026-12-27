@@ -114,7 +114,7 @@ def confined(tree: Path, checks: Path, argv: list[str], seconds: int) -> tuple[i
         return code, read_result(Path(out) / RESULT)
 
 
-LAUNCH = """import json, os, sys
+LAUNCH = """import json, os, re, sys
 import pytest  # before the tree joins the import path
 sys.path[:0] = ["/work/src", "/work"]
 os.environ["PYTHONPATH"] = "/work/src:/work"
@@ -123,7 +123,8 @@ class Record:
     def pytest_runtest_logreport(self, report):
         if report.when == "call" or report.outcome != "passed":
             seen["tests"][report.nodeid] = report.outcome
-        if report.failed and "No module named" in str(report.longrepr):
+        gone = "No module named|cannot import name|module '[^']+' has no attribute"
+        if report.failed and re.search(gone, str(report.longrepr)):
             seen["errors"].append(str(report.longrepr)[-2000:])
     def pytest_collectreport(self, report):
         if report.failed:
@@ -285,8 +286,9 @@ def change(start: Path, tree: Path, shown) -> str:
                      for rel in sorted(old.keys() | new.keys()) if old.get(rel) != new.get(rel))
 
 
-def read_answer(text: str, tree: Path, asked: str) -> list[dict] | None:
-    """The findings that count (their quote stands where they say), or None for an answer in no readable shape."""
+def read_answer(text: str, tree: Path, asked: str, numbers: list[str]) -> list[dict] | None:
+    """The findings that count (a criterion of the case or `scope`, and their quote stands where they say), or None
+    for an answer in no readable shape."""
     lines = [line.strip() for line in text.splitlines()]
     verdicts = [line for line in lines if line in ("verdict: pass", "verdict: fail")]
     found = [FINDING.fullmatch(line) for line in lines if re.match(r"F\d+\b", line)]
@@ -300,7 +302,7 @@ def read_answer(text: str, tree: Path, asked: str) -> list[dict] | None:
         else:
             held = sides_module().read_lines(tree, file)
             stands = bool(quote) and 1 <= number <= len(held) and quote in held[number - 1]
-        if stands:
+        if stands and criterion in (*numbers, "scope"):
             counted.append({"criterion": criterion, "file": file, "line": number, "quote": quote})
     return counted
 
@@ -327,9 +329,10 @@ def judge(code: str, tree: Path, case: dict, plan: dict, before=None) -> dict:
     with tempfile.TemporaryDirectory(prefix="xsf-judge-") as temp:
         start = past.export(*case["start"], Path(temp) / "start")
         asked = "\n".join((given["task_text"], given["constraints"], given["criteria"]))
+        numbers = sides.criteria_ids(given["criteria"])
         text = sides.prompt("judge", sides.InputGuard(), code=code, task=given["task_text"],
                             constraints=given["constraints"], criteria=given["criteria"],
-                            last=sides.criteria_ids(given["criteria"])[-1][1:], change=change(start, tree, shown))
+                            last=numbers[-1][1:], change=change(start, tree, shown))
         for n in (1, 2):
             empty = Path(temp) / f"empty-{n}"
             empty.mkdir()
@@ -338,7 +341,7 @@ def judge(code: str, tree: Path, case: dict, plan: dict, before=None) -> dict:
             got = sides.call_model(role="judge", model=plan["seats"]["judge"], prompt=text, tools="",
                                    limits=plan["limits"]["judge"], cwd=empty, scratch=Path(temp) / f"call-{n}",
                                    keep=folder / "private/judge" / f"{code}-{n}.jsonl")
-            findings = None if got["broken"] or got["limit"] else read_answer(got["text"], tree, asked)
+            findings = None if got["broken"] or got["limit"] else read_answer(got["text"], tree, asked, numbers)
             if findings is not None:
                 return {"findings": findings, "served": got["served"], "tokens": got["tokens"]}
     raise JudgeFailed(f"case {case['id']}: the judge gave no readable answer in two tries")

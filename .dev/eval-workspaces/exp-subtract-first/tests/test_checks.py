@@ -253,10 +253,29 @@ def test_a_name_the_task_adds_to_a_changed_module_is_expected_to_be_absent_while
     assert run.check_env(folder, work=work) == 1
 
 
-def test_the_launcher_reports_the_package_it_imported_and_a_module_missing_while_a_test_runs(tmp_path):
+@pytest.mark.parametrize("error", [
+    "E   ImportError: cannot import name 'gone' from 'os' (/usr/lib/python3.12/os.py)",
+    "E   ImportError: cannot import name 'gone' from 'superclaude' (/work/src/superclaude/__init__.py)",
+    "E   AttributeError: module 'superclaude' has no attribute 'gone'",
+], ids=["outside module", "unchanged module of the tree", "unchanged attribute"])
+def test_a_missing_name_the_task_does_not_add_rejects_the_start_too(old, error):
+    folder, work, seen, _ = old
+    seen["start"] = {"package": OWN, "tests": {}, "errors": [error]}
+    assert run.check_env(folder, work=work) == 1
+
+
+@pytest.mark.parametrize("body, said", [
+    ("from os import not_there_anywhere", "cannot import name"),
+    ("import os\n    os.not_there_anywhere", "has no attribute"),
+], ids=["missing name", "missing attribute"])
+def test_the_launcher_reports_a_name_missing_while_a_test_runs(tmp_path, body, said):
+    assert said in launched(tmp_path, f"def test_a():\n    {body}\n")["errors"][0]
+
+
+def launched(tmp_path, test_text):
     """The launcher on trusted made-up files of this test, its two fixed folders moved under tmp."""
     put(tmp_path / "work/src/superclaude/__init__.py", "")
-    put(tmp_path / "work/test_a.py", "def test_a():\n    import not_installed_anywhere\n")
+    put(tmp_path / "work/test_a.py", test_text)
     put(tmp_path / "checks/pytest.ini", "[pytest]\n")
     (tmp_path / "out").mkdir()
     script = score.LAUNCH
@@ -266,7 +285,11 @@ def test_the_launcher_reports_the_package_it_imported_and_a_module_missing_while
     subprocess.run([sys.executable, "-I", str(tmp_path / "checks/launch.py"), "--", "test_a.py"],
                    cwd=tmp_path / "work", capture_output=True, timeout=60,
                    env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"})  # the image has no installed project
-    seen = json.loads((tmp_path / "out/result.json").read_text())
+    return json.loads((tmp_path / "out/result.json").read_text())
+
+
+def test_the_launcher_reports_the_package_it_imported_and_a_module_missing_while_a_test_runs(tmp_path):
+    seen = launched(tmp_path, "def test_a():\n    import not_installed_anywhere\n")
     assert seen["package"] == str(tmp_path / "work/src/superclaude/__init__.py")
     assert seen["tests"] == {"test_a.py::test_a": "failed"} and "not_installed_anywhere" in seen["errors"][0]
 
@@ -500,6 +523,12 @@ def test_the_judge_reads_the_code_the_task_and_the_change_and_nothing_of_the_old
     assert spec["tools"] == "" and spec["model"] == "m-judge" and got["served"] == "m-judge" and got["findings"] == []
     judged(court)
     assert case["prompts"][1]["prompt"] == text
+
+
+@pytest.mark.parametrize("criterion, counted", [("C2", 1), ("scope", 1), ("C3", 0), ("C999", 0)])
+def test_a_finding_counts_only_for_a_criterion_the_case_has(court, criterion, counted):
+    answer = FINDING.format("a.py", 5, "return 2").replace("C1", criterion)
+    assert len(judged(court, answer)["findings"]) == counted
 
 
 @pytest.mark.parametrize("bad", ["no verdict here", "verdict: fail", "verdict: fail\nF1 broken", {"broken": ("x", "y")}],

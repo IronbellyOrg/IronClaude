@@ -311,11 +311,19 @@ def cannot(role: str, code: int, seen: dict | None, tree: Path, changed: list[st
     if (tree / "src/superclaude").is_dir() and not str(seen["package"]).startswith("/work/"):
         return f"another copy of the package was imported: {seen['package']}"
     for error in seen["errors"]:
-        absent = re.search(r"(?:No module named '?([\w.]*\w)|module '([\w.]+)' has no attribute)", error)
+        absent = re.search(r"No module named '?([\w.]*\w)", error)
+        name = re.search(r"cannot import name '(\w+)' from (?:partially initialized module )?'([\w.]+)'", error)
+        attribute = re.search(r"module '([\w.]+)' has no attribute '(\w+)'", error)
         # on the other two snapshots, a module or name the task itself adds is expected to be missing
-        module = absent and "/" + (absent[1] or absent[2]).replace(".", "/")
-        own = "cannot import name" in error or module and any(
-            module + ".py" in "/" + path or module + "/" in "/" + path for path in changed)
+        files = []
+        if absent:
+            module = "/" + absent[1].replace(".", "/")
+            files = [module + ".py", module + "/"]
+        elif name or attribute:
+            where, what = (name[2], name[1]) if name else (attribute[1], attribute[2])
+            module = "/" + where.replace(".", "/")
+            files = [module + ".py", module + "/__init__.py", f"{module}/{what}.py", f"{module}/{what}/"]
+        own = any(file in "/" + path for file in files for path in changed)
         if role == "accepted" or not own:
             return f"collection error: {error[-300:]}"
     return "no test ran" if role == "accepted" and not seen["tests"] else ""
