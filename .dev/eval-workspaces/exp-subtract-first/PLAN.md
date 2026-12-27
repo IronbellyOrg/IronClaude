@@ -104,7 +104,10 @@ puts it in the case's place and a second entry replaces it.
   `limit: <role> time (tokens partial)`. Such a run is "not accepted": its `accepted` is false and its `added`
   numbers are all 0.
 - On a side B line `rulings` holds `not_keep`, the number of accepted rulings whose word is not `keep`. Part 05 adds
-  `came_back` and the field `repair` (true exactly when a fixer call ran).
+  `came_back` (removed parts, ruled `remove` or `undo`, that the final files hold again), early exits included.
+- On every valid line of either side `repair` is true exactly when a fixer call started; then `fixer` holds
+  `rulings_block` (true or false), `findings` (the number of finding lines given) and `sha256` of the fixer's prompt.
+  A broken line carries none of `repair`, `fixer` and `came_back`.
 - A broken line has `state` `broken`, no `accepted` and no `added`. Its `reason` is `<cause>: <detail>` with the
   cause exactly one of `served-model`, `outside-read`, `service-error`, `no-tokens`. Its `tokens` object is present
   only when every call of the run reported tokens, and is otherwise left out (the scorer counts an absent kind as
@@ -144,6 +147,12 @@ What the runner does not claim:
   `__pycache__`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `node_modules`, `.tox`) is not counted.
 - The freeze text of a pilot never changes. A person who repeats a pilot after a prompt change, or reruns a
   superseded pair, also removes the held records of those runs under `private/held/<kind>/`.
+- The in-run review and the repair were tried with a stand-in for the models only; no real run of the executor or
+  fixer seat was made in part 05. The reviewer's folder also holds the two earlier reviews under `.replay/`.
+- The in-run reviewer gets the list of changed files and no diff.
+- A required outcome that is missing does not bar a repair, unlike `retry.md` line 159.
+- After a fixer limit `came_back` is counted in the folder the fixer left half done, while `final/` holds the files
+  saved before the repair.
 
 ## Rerun rule
 
@@ -185,7 +194,9 @@ The scorer reads these values from this block. It has no default for any of them
     "helper": {"turns": 30, "seconds": 900},
     "adviser_a": {"turns": 30, "seconds": 900},
     "adviser_b": {"turns": 30, "seconds": 900},
-    "executor": {"turns": 100, "seconds": 3600}
+    "executor": {"turns": 100, "seconds": 3600},
+    "fixer": {"turns": 100, "seconds": 3600},
+    "reviewer": {"turns": 30, "seconds": 900}
   },
   "differences": [
     "A scripted program replays the step instead of a live session.",
@@ -195,6 +206,8 @@ The scorer reads these values from this block. It has no default for any of them
   ]
 }
 ```
+
+The limits of the fixer and reviewer seats are first values (those of the executor and of an adviser).
 
 What the values mean:
 

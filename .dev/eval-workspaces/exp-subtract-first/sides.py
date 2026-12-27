@@ -3,12 +3,15 @@
 Every seat (the job a model holds) and every limit is a setting of PLAN.md: this file names no model.
 """
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import signal
+import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 
 import cases
@@ -39,7 +42,7 @@ MARK = re.compile(r"\{([a-z_]+)\}")
 GOAL = ("Goal:", "Why it matters:", "Not a goal:")
 RULED = "These rulings on the failed attempt come from a read-only helper. The acceptance criteria win over any ruling."
 SEATS = ("helper", "adviser_a", "adviser_b", "executor", "fixer", "reviewer", "judge")
-LIMITED = ("helper", "adviser_a", "adviser_b", "executor")  # the seats this part starts
+LIMITED = ("helper", "adviser_a", "adviser_b", "executor", "fixer", "reviewer")  # the seats a side starts
 PASS = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TZ", "USER", "LOGNAME", "SHELL")
 SYSTEM = ("/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc")
 USAGE = dict(zip(KINDS, ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")))
@@ -406,7 +409,7 @@ def call_model(process_cls=CleanProcess, **spec) -> dict:
     return call_models([spec], process_cls)[0]
 
 
-STEPS_A = ["advise", "pick", "brief", "execute"]
+STEPS_A = ["advise", "pick", "brief", "execute", "review", "repair"]
 STEPS_B = ["remove_first"] + STEPS_A
 JUNK = (".replay", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", ".tox")
 EXCLUDE = [pattern for name in JUNK for pattern in (f"{name}/**", f"**/{name}/**")] + ["*.pyc", "**/*.pyc", ".replay", *run.PAST]
@@ -506,6 +509,45 @@ def rulings(answer: str, count: int, numbers: list[str]) -> tuple[list[str], lis
     return lines, refused
 
 
+def read_lines(folder: Path, name: str) -> list[str]:
+    """The lines of a regular file of a folder a model may have written to; none for a link, a path that leads out
+    of the folder or a file that is not there."""
+    path = folder / name
+    if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(folder.resolve()):
+        return []
+    lines = path.read_bytes().decode(errors="replace").split("\n")  # as git counts: a form feed ends no line
+    return [line.removesuffix("\r") for line in lines[:-1] + ([lines[-1]] if lines[-1] else [])]
+
+
+def removed_parts(failed: Path, listed: list[str], ruled: list[str]) -> list[tuple[str, tuple[str, ...]]]:
+    """(file, lines in the failed tree) of every block ruled `remove` or `undo` that names lines of that tree."""
+    parts = []
+    for line in ruled:
+        number, word = re.match(r"B(\d+)\b\s*([^\s|]*)", line).groups()
+        block = listed[int(number) - 1]
+        if word in ("remove", "undo") and not block.endswith("(removed lines, old file)"):
+            name, _, span = block.rpartition(":")
+            first, last = map(int, span.split("-"))
+            parts.append((name.rstrip("\t"), tuple(read_lines(failed, name.rstrip("\t"))[first - 1:last])))
+    return parts
+
+
+def came_back(run: dict) -> int:
+    """How many removed parts the executor's folder holds again: more copies of their lines, one after the other,
+    than the starting file holds. Blank lines alone never count."""
+    if not any(call["role"] == "executor" for call in run["calls"]):
+        return 0
+    base = cases.export(*archive(run, "start"), Path(tempfile.mkdtemp(dir=run["home"])))  # no model has seen it
+    total = 0
+    for (name, block), ruled in Counter(run["removed"]).items():
+        if not any(line.strip() for line in block):
+            continue
+        now, before = (sum(tuple(lines[n:n + len(block)]) == block for n in range(len(lines)))
+                       for lines in (read_lines(run["home"] / "start", name), read_lines(base, name)))
+        total += max(0, min(ruled, now - before))
+    return total
+
+
 def remove_first(run: dict) -> None:
     failed, given = run["home"] / "failed", run["case"]["inputs"]
     listed = blocks(failed, archive(run, "start")[1], archive(run, "failed")[1])
@@ -523,6 +565,7 @@ def remove_first(run: dict) -> None:
         if not refused:
             run["rulings"] = [f"{line} | block {listed[int(line.split()[0][1:]) - 1]}" for line in lines]
             atomic_write(run["saved"] / "rulings.txt", "\n".join(run["rulings"]) + "\n")  # later calls have no block list
+            run["removed"] = removed_parts(failed, listed, lines)  # read now: the executor step deletes this folder
             return
     raise Halt("rulings")
 
@@ -641,27 +684,89 @@ def execute(run: dict) -> None:
     start = cases.export(*archive(run, "start"), home / "start")
     replay(run, start)
     ask(run, ("executor", "executor", prompt("executor", run["guard"], brief=run["brief"]), "default", start))
-    # no version-control command runs inside the folder the executor wrote to: the count compares two folders
-    base = cases.export(*archive(run, "start"), home / "base")
+    save_final(run)
+
+
+def save_final(run: dict) -> None:
+    """Count and save what the start folder holds against the start tree: after the executor, and after a repair."""
+    home, saved = run["home"], run["saved"]
+    start = home / "start"
+    shutil.rmtree(saved / "final", ignore_errors=True)
+    (saved / "deleted.json").unlink(missing_ok=True)
+    # no version-control command runs inside the folder a model wrote to: the count compares two folders,
+    # and the other one is exported here each time, so no model has had the chance to write into it
+    base = cases.export(*archive(run, "start"), Path(tempfile.mkdtemp(dir=home)))
     run["added"] = {key: size.added_lines(base, start, EXCLUDE)[key] for key in ("total", "code", "tests", "chars")}
     before, after, secrets = files(base), files(start), known_secrets({})
+    run["changed"] = sorted(set(before) - set(after))  # and, below, every file that was created or changed
     for name, path in after.items():  # only what the executor created or changed is saved, links as links
         old, kept = before.get(name), run["saved"] / "final" / name
         if path.is_symlink():
             if not (old and old.is_symlink() and os.readlink(old) == os.readlink(path)):
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 os.symlink(os.readlink(path), kept)
+                run["changed"].append(name)
         elif not (old and not old.is_symlink() and old.read_bytes() == path.read_bytes()
                   and not (old.stat().st_mode ^ path.stat().st_mode) & 0o111):
             data = path.read_bytes()
             for secret in secrets:
                 data = data.replace(secret.encode(), REDACTED.encode())
+            run["changed"].append(name)
             atomic_write(kept, data)
             kept.chmod(path.stat().st_mode & 0o777)  # an executable bit the executor set is part of its work
     atomic_write(run["saved"] / "deleted.json", json.dumps(sorted(set(before) - set(after)), indent=1) + "\n")
 
 
-STEP = {"remove_first": remove_first, "advise": advise, "pick": pick, "brief": brief, "execute": execute}
+def repairable(answer: str) -> tuple[list[str], str]:
+    """(the blocking finding lines of an in-run review, why no repair may run). Both are empty for a pass."""
+    verdicts = re.findall(r"^verdict: *(pass|fail)[ \t]*$", answer, re.M)
+    lines = [line for line in answer.splitlines() if "sev=blocking" in line]  # every one counts, also a repeated id
+    places = [(found := counter.LINE.match(line)) and counter.place(found.group(2), True) for line in lines]
+    if len(verdicts) != 1:
+        return lines, "not exactly one verdict line"
+    if verdicts[0] == "pass":
+        return lines, "a pass with blocking findings" if lines else ""
+    if not lines:
+        return lines, "a fail without a blocking finding"
+    if not all(places):
+        return lines, "a blocking finding whose place or family cannot be read"
+    if len({family for _, family in places}) > 5 or len({file for file, _ in places}) > 2:
+        return lines, "more than 5 fault families or 2 files"  # today's limit of a repair round
+    return lines, ""
+
+
+def reviewed(run: dict, name: str) -> str:
+    """One in-run review of the executor's folder; its answer is saved as `name`."""
+    given = run["case"]["inputs"]
+    text = prompt("review", run["guard"], task=given["task_text"], constraints=given["constraints"],
+                  criteria=given["criteria"], files="\n".join(sorted(run["changed"])) or "(none)")
+    answer = ask(run, ("reviewer", "reviewer", text, READ, run["home"] / "start"))[0]["text"]
+    atomic_write(run["saved"] / name, answer)
+    return answer
+
+
+def review(run: dict) -> None:
+    lines, reason = repairable(reviewed(run, "review-3.md"))
+    run["findings"] = [] if reason else lines
+    if reason:  # not the result line's reason: the review never decides whether the side is accepted
+        atomic_write(run["saved"] / "review-reason.txt", reason + "\n")
+
+
+def repair(run: dict) -> None:
+    """At most one repair of a failed review within the limit, then one more review, which starts nothing."""
+    if not run["findings"]:
+        return
+    text = prompt("fixer", run["guard"], brief=run["brief"], findings="\n".join(run["findings"]))
+    atomic_write(run["saved"] / "fixer.md", text)  # before the call: a limit still leaves it there
+    run["fixer"] = {"rulings_block": bool(run["rulings"]), "findings": len(run["findings"]),
+                    "sha256": hashlib.sha256((run["saved"] / "fixer.md").read_bytes()).hexdigest()}
+    ask(run, ("fixer", "fixer", text, "default", run["home"] / "start"))
+    save_final(run)
+    reviewed(run, "review-3b.md")
+
+
+STEP = {"remove_first": remove_first, "advise": advise, "pick": pick, "brief": brief, "execute": execute,
+        "review": review, "repair": repair}
 
 
 def run_side(case: dict, side: str, repeat: int, plan: dict, folder: Path, work: Path, code: str) -> dict:
@@ -670,7 +775,7 @@ def run_side(case: dict, side: str, repeat: int, plan: dict, folder: Path, work:
     `frozen/snapshots.json`) and `inputs` (the result of `cases.inputs`)."""
     settings, guard = seats(plan), InputGuard()
     run = {"case": case, "ids": settings["seats"], "limits": settings["limits"], "guard": guard, "folder": folder,
-           "home": work / f"xsf-{code}", "saved": folder / "private/runs" / code, "calls": [], "rulings": [],
+           "home": work / f"xsf-{code}", "saved": folder / "private/runs" / code, "calls": [], "rulings": [], "removed": [],
            "numbers": criteria_ids(case["inputs"]["criteria"]), "goal": goal(folder, case["id"], guard) if side == "B" else ""}
     record: dict = {"case": case["id"], "side": side, "repeat": repeat, "state": "valid", "reason": ""}
     try:
@@ -689,8 +794,15 @@ def run_side(case: dict, side: str, repeat: int, plan: dict, folder: Path, work:
         else:
             record.update(accepted=False, added=dict.fromkeys(("total", "code", "tests", "chars"), 0))
     finally:
-        shutil.rmtree(run["home"], ignore_errors=True)
+        try:
+            back = came_back(run) if side == "B" and record["state"] == "valid" else 0
+        finally:
+            shutil.rmtree(run["home"], ignore_errors=True)
     calls = run["calls"]
+    if record["state"] == "valid":
+        record["repair"] = "fixer" in run  # true exactly when a fixer call started
+        if record["repair"]:
+            record["fixer"] = run["fixer"]
     record["calls"] = [{key: call[key] for key in ("role", "requested", "served", "tokens", "partial", "seconds")
                         if key != "tokens" or call["tokens"]} for call in calls]
     record["served"] = [call["served"] for call in calls if call["served"]]
@@ -699,4 +811,6 @@ def run_side(case: dict, side: str, repeat: int, plan: dict, folder: Path, work:
     record["seconds"] = round(sum(call["seconds"] for call in calls), 3)
     if side == "B":
         record["rulings"] = {"not_keep": sum(not re.match(r"B\d+\s+keep\b", line) for line in run["rulings"])}
+        if record["state"] == "valid":
+            record["rulings"]["came_back"] = back
     return record
