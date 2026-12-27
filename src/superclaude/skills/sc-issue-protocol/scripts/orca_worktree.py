@@ -1039,7 +1039,7 @@ L2_UNBASELINED_REMEDY = "clear the reason above and claim the issue again"
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 9"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 10"
 L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
 L2_BRANCHES = "main master integration staging".split()  # identity-floor
 GOVERNED_TOOLS = (

@@ -1,0 +1,51 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part13Source-20261227-113357
++slug: TASK-WF-part13Source-20261227-114026
+ version: "1"
+ priority: High
+ created_date: "2026-12-27"
+@@ -25,17 +25,19 @@
+ 
+ ## Phase 1: The deadline
+ 
+-## Task 1: Classify long commands under a deadline that refuses
++## Task 1: Classify commands under a deadline that refuses (F7)
+ 
+ In `tests/hooks/test_launch_level_guard.py`, add the cases first and save the failing run, then change `src/superclaude/hooks/scripts/launch-level-guard.sh`.
+ 
+ Tests (`W` is 64,000 letters `a`; `PUSH` is `; git push --force origin master`):
+-- Deadline cases at a governed level, run with `_spd_once(..., timeout=60)`, each asserting exit code 2 and `seconds < 5` (the hook limit): `git add "W"` five times in separate segments then `PUSH`; `git -C W add x` then `PUSH`; `W git add x` then `PUSH`.
+-- A forced deadline case that does not depend on machine speed: run a copy of the script whose limit variable is set to `0.01`, with a harmless command of 9,000 bytes at the full-submit level: refused with the `LL-BIG` text. The same copy allows a harmless command of 100 bytes.
++- Deadline cases at a governed level, run with `_spd_once(..., timeout=60)`, each asserting exit code 2 and `seconds < 5` (the hook limit): `git add "V"` once (`V` is 60,000 letters `a`), then `git add x` four times, in five segments, then `PUSH`, with `timeout=120` (F10); `git -C W add x` then `PUSH`; `W git add x` then `PUSH`; the words `git add ` written 1,000 times (under 8192 bytes) then `PUSH` (F7).
++- A forced deadline case that does not depend on machine speed: run a copy of the script whose limit variable is set to `0.01`, with a harmless command of 9,000 bytes at the full-submit level: refused with the `LL-BIG` text.
+ - Pass-through cases for a harmless command of 9,000 bytes: allowed at full-submit; a 9,000 byte command ending in `PUSH` is refused with the same message id as the short form; an ungoverned session allows it.
+ 
+ Change, in the Bash and Monitor branch next to the `BIG` size check (near line 538):
+-- Hold the limit in one variable (`LL_LIMIT_S=4`). When the command is longer than 8192 bytes, the script was not started with the argument `--child`, and `command -v timeout` succeeds, run `timeout -s KILL "$LL_LIMIT_S" bash "${BASH_SOURCE[0]}" --child <<<"$LL_INPUT"` and read its status without letting it end the parent: 0 exits 0; 2 is passed through as a deliberate refusal (set `LL_DENIED=1` first, so the exit trap keeps it); any other status adds `BIG ` to `LL_CLASSES` and skips classification, so the existing decision code refuses it. Use `${1:-}` because `set -u` is on. The child's message output is not captured.
++- In the test helper `_bin`, add `timeout` to the linked tools, so the tests run the child path (F9).
++- Hold the limit in one variable (`LL_LIMIT_S=4`). When the script was not started with the argument `--child` and `command -v timeout` succeeds, run `timeout -s KILL "$LL_LIMIT_S" "$BASH" "${BASH_SOURCE[0]}" --child <<<"$LL_INPUT"` (the tests' search path has no `bash`, F9) and read its status without letting it end the parent: 0 exits 0; 2 is passed through as a deliberate refusal (set `LL_DENIED=1` first, so the exit trap keeps it); any other status adds `BIG ` to `LL_CLASSES` and skips classification, so the existing decision code refuses it. Use `${1:-}` because `set -u` is on. The child's message output is not captured. There is no size condition: every governed Bash or Monitor command runs in the child, which replaces the source's 8192 byte figure (F7).
++- Before the test run, copy the script byte for byte over `plugins/superclaude/hooks/scripts/launch-level-guard.sh` (F8).
+ 
+ Acceptance criteria:
+ - `./artifacts/t1-red.md` (`superclaude evidence capture --kind pytest`) shows the new cases run before the script changed: the five-segment case and the forced deadline case fail.
+@@ -51,13 +53,14 @@
+ 
+ Tests first, in the same file:
+ - Timed cases, each asserting `seconds < LARGE_LIMIT_S` and the normal verdict (not the `LL-BIG` text): `echo W`; `git log W`; `gh pr view W`; `git add "W"`; `git add "W` with no closing quote (run with `_spd_once(..., timeout=60)`).
+-- Long-path verdict cases, each with a path of 2,000 letters: `<path>/tmux ls` is refused as `tmux ls` is (line 593); `<path>/env gh pr merge 1` is refused as `env gh pr merge 1` is (line 778); `<path>/gh pr merge 1` is refused as `gh pr merge 1` is (line 798).
++- Long-path verdict cases, each with a path of 2,000 letters: `<path>/tmux ls` is refused as `tmux ls` is (line 593); `<path>/env git worktree add x` is refused as `env git worktree add x` is (line 778, F11); `<path>/gh pr merge 1` is refused as `gh pr merge 1` is (line 798).
+ - A comparison case for `ll_quoted_sep`: the function cut from the script (from `ll_quoted_sep() {` to `ll_forceadd_scan() {`) is run by `bash` on every string of length 1 to 5 over the characters `a ; " ' \`, with the piece size set to 1, 2 and 512, and its return values equal those of the unchanged function text, which the test holds as a literal. Plus inputs of about 1,100 characters with each of `"`, `'`, `\;`, `\\;`, `\"` and `;` placed at positions 511, 512 and 513, inside and outside quotes.
+ 
+ Change:
+ - At lines 593, 778 and 798 keep `${w##*/}` for a word of at most 1024 characters; for a longer word use `IFS=/ read -r -d '' -a LL_PARTS <<<"$w/."` and `${LL_PARTS[${#LL_PARTS[@]}-2]}`. `read` returns 1 here; do not chain it with `&&`.
+ - In `ll_quoted_sep` read the string in pieces (`part=${s:k:LL_PIECE}`, `LL_PIECE` 512) and walk each piece, carrying the open quote and an "escaped" flag that is set only by a backslash outside quotes or inside double quotes that was not itself escaped.
+ - At line 328, keep the answer of `ll_quoted_sep "$cmd"` in a variable set on the first use, and reuse it.
++- Before the test run, copy the script byte for byte over `plugins/superclaude/hooks/scripts/launch-level-guard.sh` (F8).
+ 
+ Acceptance criteria:
+ - `./artifacts/t2-red.md` shows the new cases before this change: at least the two long quoted `git add` cases fail.

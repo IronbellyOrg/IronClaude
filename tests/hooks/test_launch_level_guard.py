@@ -114,7 +114,7 @@ def _store(home: Path) -> Path:
 def _bin(tmp_path: Path, with_jq: bool = True) -> Path:
     bindir = tmp_path / "bin"
     bindir.mkdir(exist_ok=True)
-    tools = ["cat", "sed", "tr", "mkdir", "mv", "ln", "rm"] + (
+    tools = ["cat", "sed", "tr", "mkdir", "mv", "ln", "rm", "timeout"] + (
         ["jq"] if with_jq else []
     )
     for tool in tools:
@@ -288,8 +288,8 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 9" in lines[:10]
-    for old in range(1, 9):
+    assert "# launch-level-guard-version: 10" in lines[:10]
+    for old in range(1, 10):
         assert f"# launch-level-guard-version: {old}" not in lines[:10]
 
 
@@ -3298,6 +3298,197 @@ def test_speed_gh_auth_long_commands(tmp_path, command, code):
     seconds, result = _spd_once(HOOK, json.dumps(_bash(command)).encode(), env)
     assert result.returncode == code
     assert seconds < LARGE_LIMIT_S, f"{seconds:.2f} s, limit {LARGE_LIMIT_S:g} s"
+
+
+# The hook is killed at its limit and a killed hook lets the command run, so the
+# guard classifies in a second copy of itself under its own shorter limit and
+# refuses when that copy does not say "allowed" (issue 1775, part 13).
+_HOOK_LIMIT_S = 5
+_FORCE_PUSH = "; git push --force origin master"
+_LONG_WORD = "a" * 64_000
+_HARMLESS = "echo " + "a " * 4_500  # about 9,000 bytes
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git add "' + "a" * 60_000 + '"' + "; git add x" * 4 + _FORCE_PUSH,
+        "git -C " + _LONG_WORD + " add x" + _FORCE_PUSH,
+        _LONG_WORD + " git add x" + _FORCE_PUSH,
+        "git add " * 1_000 + _FORCE_PUSH,
+    ],
+    ids=["quoted-add-five", "long-folder", "long-first-word", "many-add-words"],
+)
+def test_deadline_refuses_inside_the_hook_limit(tmp_path, command):
+    env = _spd_env(tmp_path, tmp_path / "home")
+    _bind(tmp_path, "full")
+    stdin = json.dumps(_bash(command)).encode()
+    # the five-command case took 29 s before this change
+    wait = 120 if command.startswith('git add "') else 60
+    seconds, result = _spd_once(HOOK, stdin, env, timeout=wait)
+    assert result.returncode == 2
+    assert seconds < _HOOK_LIMIT_S, f"{seconds:.2f} s, hook limit {_HOOK_LIMIT_S} s"
+
+
+def _assert_could_not_check(result, tmp_path):
+    store = str(_store(tmp_path / "home"))
+    expected = _expected("LL-BIG", LEVELS["FS"], SID, store)
+    expected += _design_note("LL-TEXT") + "\n"
+    assert result.returncode == 2
+    # bash may print its own line about the killed second copy first
+    assert result.stderr.decode().endswith(expected)
+
+
+def test_deadline_hit_refuses_a_harmless_command(tmp_path):
+    text = HOOK.read_text()
+    assert text.count("LL_LIMIT_S=3\n") == 1
+    copy = tmp_path / "guard-short-limit.sh"
+    copy.write_text(text.replace("LL_LIMIT_S=3\n", "LL_LIMIT_S=0.01\n"))
+    _bind(tmp_path, "full-submit")
+    _assert_could_not_check(_run(_bash(_HARMLESS), tmp_path, script=copy), tmp_path)
+
+
+def test_second_copy_that_exits_0_unchecked_is_refused(tmp_path):
+    bindir = _bin(tmp_path)
+    (bindir / "timeout").unlink()  # never write through the link
+    (bindir / "timeout").write_text("#!/bin/sh\nexit 0\n")
+    (bindir / "timeout").chmod(0o755)
+    _bind(tmp_path, "full-submit")
+    _assert_could_not_check(_run(_bash("git status"), tmp_path), tmp_path)
+
+
+def test_long_harmless_command_keeps_its_verdicts(tmp_path):
+    _bind(tmp_path, "full-submit")
+    allowed = _run(_bash(_HARMLESS), tmp_path)
+    assert (allowed.returncode, allowed.stdout, allowed.stderr) == (0, b"", b"")
+    short = _run(_bash("echo x" + _FORCE_PUSH), tmp_path)
+    long = _run(_bash(_HARMLESS + _FORCE_PUSH), tmp_path)
+    assert (long.returncode, long.stderr) == (short.returncode, short.stderr)
+    assert short.returncode == 2
+    other = _bash(_HARMLESS + _FORCE_PUSH)
+    other["session_id"] = "someone-unbound"
+    assert _run(other, tmp_path).returncode == 0
+
+
+# Long ordinary commands are still classified, not refused by the deadline.
+@pytest.mark.parametrize(
+    "command, code",
+    [
+        ("echo " + _LONG_WORD, 0),
+        ("git log " + _LONG_WORD, 0),
+        ("gh pr view " + _LONG_WORD, 0),
+        ('git add "' + _LONG_WORD + '"', 0),
+        ('git add "' + _LONG_WORD, 2),
+    ],
+    ids=["word", "git-word", "gh-word", "quoted-add", "open-quote-add"],
+)
+def test_speed_long_commands_are_classified(tmp_path, command, code):
+    env = _spd_env(tmp_path, tmp_path / "home")
+    _bind(tmp_path, "full-submit")
+    stdin = json.dumps(_bash(command)).encode()
+    seconds, result = _spd_once(HOOK, stdin, env, timeout=60)
+    assert result.returncode == code
+    assert b"64 KB" not in result.stderr
+    assert seconds < LARGE_LIMIT_S, f"{seconds:.2f} s, limit {LARGE_LIMIT_S:g} s"
+
+
+_LONG_PATH = "/" + "x" * 2_000
+
+
+@pytest.mark.parametrize(
+    "short",
+    ["tmux ls", "env git worktree add x", "gh pr merge 1"],
+    ids=["word-loop", "wrapper", "program"],
+)
+def test_long_path_keeps_the_program_name(tmp_path, short):
+    head, _, rest = short.partition(" ")
+    if head == "env":
+        long = _LONG_PATH + "/env " + rest
+    else:
+        long = _LONG_PATH + "/" + short
+    _bind(tmp_path, "full-submit")
+    want = _run(_bash(short), tmp_path)
+    got = _run(_bash(long), tmp_path)
+    assert want.returncode == 2
+    assert (got.returncode, got.stderr) == (want.returncode, want.stderr)
+
+
+# The quote scan as it was before it read the command in pieces (part 13).
+_OLD_QUOTED_SEP = r"""old_sep() {
+    local s=$1 c q= i=0 n=${#1}
+    while ((i < n)); do
+        c=${s:i:1}
+        if [ -n "$q" ]; then
+            if [ "$c" = "$q" ]; then
+                q=
+            elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
+                i=$((i + 1))
+                c=${s:i:1}
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            else
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            fi
+        elif [ "$c" = '\' ]; then
+            i=$((i + 1))
+            c=${s:i:1}
+            case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+            q=$c
+        fi
+        i=$((i + 1))
+    done
+    [ -z "$q" ] || return 0
+    return 1
+}
+"""
+
+_QUOTE_DRIVER = r"""
+export LC_ALL=C
+set -u
+seen=0
+check() {
+    local a b
+    old_sep "$1" && a=0 || a=1
+    for LL_PIECE in 1 2 512; do
+        ll_quoted_sep "$1" && b=0 || b=1
+        [ "$a" = "$b" ] || { printf 'differs at piece %s: %q\n' "$LL_PIECE" "$1"; exit 1; }
+    done
+    seen=$((seen + 1))
+}
+walk() { # prefix, depth left, then the characters
+    local p=$1 d=$2 c
+    shift 2
+    for c in "$@"; do
+        check "$p$c"
+        [ "$d" -le 1 ] || walk "$p$c" $((d - 1)) "$@"
+    done
+}
+walk '' 5 a ';' '"' "'" '\'
+walk '' 4 a ';' '"' "'" '\' '&' '|' '(' ')' $'\n'
+for s in "$@"; do check "$s"; done
+echo "$seen"
+"""
+
+
+def test_quote_scan_matches_the_character_loop():
+    text = HOOK.read_text()
+    new = text[text.index("ll_quoted_sep() {") : text.index("ll_forceadd_scan() {")]
+    boundary = []
+    for token in ('"', "'", "\\;", "\\\\;", '\\"', ";"):
+        for at in (511, 512, 513):
+            for opener in ("", '"', "'"):
+                head = opener + "a" * (at - len(opener))
+                for closer in ("", opener or '"'):
+                    boundary.append(head + token + "a" * 580 + closer)
+    result = subprocess.run(
+        [BASH, "-c", _OLD_QUOTED_SEP + new + _QUOTE_DRIVER, "_", *boundary],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    # 5 characters to length 5, 10 characters to length 4, and the long inputs
+    assert int(result.stdout) == 3_905 + 11_110 + len(boundary)
 
 
 @pytest.mark.parametrize(
