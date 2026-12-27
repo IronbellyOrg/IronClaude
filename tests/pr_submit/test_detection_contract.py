@@ -4,13 +4,6 @@ Covers the three-state classifier (T-201 polling / T-202 clean / T-203 findings)
 the shipped baked-identity load path (no lock required), T-211 (a
 different bot login → review not detected), and T-212 (interleaved Augment+human
 reviews → only the Augment author parsed).
-
-The payloads here are PROVISIONAL inline dicts so the module collects and runs
-standalone at the Phase-2 contract gate. Phase 10 lands the durable
-``tests/pr_submit/fixtures/*.json`` set (``review-clean.json``,
-``review-with-findings.json``, ``review-non-augment.json``,
-``review-interleaved.json``) which SUPERSEDES these inline dicts — when Phase 10
-lands, swap the inline dicts for ``load_fixture(...)`` rather than keeping both.
 """
 
 from __future__ import annotations
@@ -46,36 +39,24 @@ def contract() -> DetectionContract:
     )
 
 
-def test_t201_empty_reviews_polling(contract):
+def test_t201_empty_reviews_polling(contract, load_fixture):
     """T-201: empty reviews → state = polling."""
-    # Phase 10: swap for load_fixture("review-clean.json") with reviews=[].
-    payload = {"reviews": [], "comments": []}
+    payload = {**load_fixture("review-clean.json"), "reviews": [], "comments": []}
     assert classify(payload, contract) == "polling"
     assert poll_augment_review(42, payload=payload, contract=contract) == "polling"
 
 
-def test_t202_augment_clean(contract):
+def test_t202_augment_clean(contract, load_fixture):
     """T-202: Augment review, empty findings → state = clean."""
-    # Phase 10: swap for load_fixture("review-clean.json").
-    payload = {
-        "reviews": [
-            {"author": {"login": AUGMENT}, "state": "COMMENTED", "has_findings": False}
-        ],
-        "comments": [],
-    }
-    assert classify(payload, contract) == "clean"
+    assert classify(load_fixture("review-clean.json"), contract) == "clean"
 
 
-def test_t203_augment_findings(contract):
+def test_t203_augment_findings(contract, load_fixture):
     """T-203: Augment review with findings → state = findings."""
-    # Phase 10: swap for load_fixture("review-with-findings.json").
-    payload = {
-        "reviews": [
-            {"author": {"login": AUGMENT}, "state": "COMMENTED", "has_findings": True}
-        ],
-        "comments": [],
-    }
+    payload = load_fixture("review-with-findings.json")
     assert classify(payload, contract) == "findings"
+    # The review's findings flag is enough on its own.
+    assert classify({**payload, "comments": []}, contract) == "findings"
 
 
 def test_contract_setup_next_commands_are_current_and_actionable():
@@ -287,16 +268,9 @@ def test_override_with_empty_codex_values_disables_codex(tmp_path, monkeypatch):
     assert armed.codex_app_slug is None
 
 
-def test_t211_different_bot_not_detected(contract):
+def test_t211_different_bot_not_detected(contract, load_fixture):
     """T-211: a comment/review from a different bot login → review not detected."""
-    # Phase 10: swap for load_fixture("review-non-augment.json").
-    payload = {
-        "reviews": [{"author": {"login": "github-actions[bot]"}, "has_findings": True}],
-        "comments": [
-            {"user": {"login": "github-actions[bot]"}, "path": "a.py", "line": 1}
-        ],
-    }
-    assert classify(payload, contract) == "polling"
+    assert classify(load_fixture("review-non-augment.json"), contract) == "polling"
 
 
 def test_tn31_known_non_augment_bot_polling():
@@ -316,31 +290,23 @@ def test_tn31_known_non_augment_bot_polling():
     assert classify(payload, locked_contract) == "polling"
 
 
-def test_t212_interleaved_only_augment_parsed(contract):
+def test_t212_interleaved_only_augment_parsed(contract, load_fixture):
     """T-212: two reviews, one Augment one human → only the Augment author parsed."""
-    # Phase 10: swap for load_fixture("review-interleaved.json").
-    payload = {
-        "reviews": [
-            {
-                "author": {"login": "octocat"},
-                "has_findings": False,
-                "state": "APPROVED",
-            },
-            {"author": {"login": AUGMENT}, "has_findings": True, "state": "COMMENTED"},
-        ],
-        "comments": [],
-    }
+    payload = load_fixture("review-interleaved.json")
     # The Augment review carries findings; the human "APPROVED" is ignored.
     assert classify(payload, contract) == "findings"
 
-    # And when only the human reviews (no Augment), it is "polling" — proving the
-    # human review never drives the state.
+    # With only the human review, even one flagged with findings, it stays
+    # "polling": the human review never drives the state.
     human_only = {
+        **payload,
         "reviews": [
-            {"author": {"login": "octocat"}, "has_findings": True, "state": "COMMENTED"}
+            {**review, "has_findings": True}
+            for review in payload["reviews"]
+            if review["author"]["login"] != AUGMENT
         ],
-        "comments": [],
     }
+    assert len(human_only["reviews"]) == 1
     assert classify(human_only, contract) == "polling"
 
 

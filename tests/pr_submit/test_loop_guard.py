@@ -187,7 +187,8 @@ def test_t_vanished_mono_irrevocable():
 def test_deferred_increment_gated_on_attributed():
     """The relocated increment is gated on `"attributed"`, NOT optimistic: a push whose
     re-trigger poll times out does NOT advance `round_counter` (contrast the legacy
-    optimistic tick). Reuses the rereview-then-decline scenario shape."""
+    optimistic tick). Reuses the scenario shape of
+    ``rereview-then-decline.json``."""
     # timeout outcome → push happens, but no tick.
     timed_out = run_skill(
         RunConfig(
