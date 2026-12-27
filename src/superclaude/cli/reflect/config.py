@@ -187,6 +187,32 @@ def _resolve_base(
         ) from exc
 
 
+def trusted_review_base(cwd: Path, base: str) -> str | None:
+    """``base``, unless it would skip commits the trusted branch does not have.
+
+    A base read from the task file is chosen by whoever can edit that file, so it
+    is kept only when it is at or before the fork point from the remote's
+    development branch (else its default branch). ``None`` when neither remote
+    ref can be read, so nothing bounds the base.
+    """
+    refs = ["refs/remotes/origin/HEAD"]
+    try:
+        refs.insert(0, f"refs/remotes/origin/{_development_branch(cwd)}")
+    except ValueError:
+        pass  # no roles file: the default branch bounds the base
+    for ref in refs:
+        try:
+            floor = _git(cwd, "merge-base", "HEAD", ref)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        try:
+            _git(cwd, "merge-base", "--is-ancestor", base, floor)
+        except subprocess.CalledProcessError:
+            return floor
+        return base
+    return None
+
+
 def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
     """COR-5 (L2): True if tracked, repo-scope (vs ``<base>``) paths are dirty.
 

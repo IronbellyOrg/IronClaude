@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from .config import git_bytes
+from .config import git_bytes, trusted_review_base
 from .models import ReflectConfig
 
 MAX_CHARS = 200_000
@@ -59,6 +59,7 @@ class ReviewInput:
     cut: bool = False
     withheld: bool = False
     root: Path | None = None
+    base: str = ""
 
     @property
     def incomplete(self) -> bool:
@@ -118,7 +119,12 @@ def _printable(name: str) -> str:
 
 
 def collect_review_input(config: ReflectConfig) -> ReviewInput:
-    """Read the change (working tree against ``config.base``) for the reviewers."""
+    """Read the change for the reviewers.
+
+    That is the working tree against ``config.base``, or against the trusted fork
+    point when ``--base`` was not given and ``config.base`` would hide commits.
+    With reviewer isolation only committed content (``HEAD``) is read.
+    """
     try:
         return _collect(config)
     except (OSError, subprocess.SubprocessError) as exc:
@@ -130,6 +136,20 @@ def _collect(config: ReflectConfig) -> ReviewInput:
     top = git_bytes(task.parent, "rev-parse", "--show-toplevel")
     root = Path(os.fsdecode(top.rstrip(b"\n"))).resolve()
     base = config.base
+    if not config.base_override:
+        base = trusted_review_base(root, base)
+        if base is None:
+            return ReviewInput(
+                root=root,
+                base=config.base,
+                withheld=True,
+                left_out=[
+                    ("(all)", "no remote branch bounds the base: pass --base <ref>")
+                ],
+            )
+    # An isolated review must not read another session's uncommitted work.
+    isolate = config.isolate_reviewers
+    snapshot = ["HEAD"] if isolate else []
 
     tracked = _names(
         git_bytes(
@@ -141,6 +161,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
             "--no-renames",
             "--ignore-submodules=none",
             base,
+            *snapshot,
             "--",
             ":/",
         )  # fmt: skip
@@ -180,7 +201,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
             )
         )
 
-    result = ReviewInput(root=root)
+    result = ReviewInput(root=root, base=base)
     task_rel = _relative(task, root)
     run_prefix = _relative(task.parent / "reflect", root)
     output = Path(config.output_dir).resolve()
@@ -222,6 +243,12 @@ def _collect(config: ReflectConfig) -> ReviewInput:
             or (is_new and out_rel and _under(path, out_rel))
         ):
             skipped.append(path)
+            continue
+        if is_new and isolate:
+            skipped.append(path)
+            result.left_out.append(
+                (_printable(path), "untracked, so not in the isolated snapshot")
+            )
             continue
         if is_new and ignore_edited:
             skipped.append(path)
@@ -283,7 +310,7 @@ def _collect(config: ReflectConfig) -> ReviewInput:
             data = git_bytes(
                 root, "diff", "--no-relative", "--no-renames",
                 "--ignore-submodules=none", "--no-ext-diff", "--no-textconv",
-                "--no-color", "--submodule=short", base, "--",
+                "--no-color", "--submodule=short", base, *snapshot, "--",
                 f":(literal){path}", *excludes, limit=most,
             )  # fmt: skip
         if len(data) > most:

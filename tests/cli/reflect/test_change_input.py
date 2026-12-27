@@ -47,11 +47,22 @@ class Repo:
         self.git("commit", "-qm", "c", "--allow-empty")
         return self.git("rev-parse", "HEAD")
 
-    def collect(self, *, task: str = "work/task.md", output: str | None = None):
+    def collect(
+        self,
+        *,
+        task: str = "work/task.md",
+        output: str | None = None,
+        from_task_file: bool = False,
+        isolate: bool = False,
+    ):
         out = self.path / (output or "work/reflect/post/run")
         return collect_review_input(
             SimpleNamespace(
-                tasklist_path=self.path / task, output_dir=out, base=self.base
+                tasklist_path=self.path / task,
+                output_dir=out,
+                base=self.base,
+                base_override=None if from_task_file else self.base,
+                isolate_reviewers=isolate,
             )
         )
 
@@ -532,3 +543,55 @@ def test_a_link_checked_out_as_a_plain_file_is_not_an_edit(repo) -> None:
     link.write_text("one.txt", encoding="utf-8")
 
     assert not repo.collect().incomplete
+
+
+def _trust(repo: Repo, commit: str) -> None:
+    """Make ``commit`` the remote's default branch, which no checkout file can set."""
+    repo.git("update-ref", "refs/remotes/origin/main", commit)
+    repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+
+
+def test_a_task_file_base_cannot_skip_commits_of_the_branch(repo) -> None:
+    _trust(repo, repo.base)
+    repo.write("backdoor.py", "x = 'backdoor'\n")
+    repo.write(".gitignore", "")  # would expose ignored.py
+    repo.base = repo.commit()  # what a hostile start_commit names
+    repo.write("ignored.py", "x = 'local-only'\n")
+    repo.write("edited.py", "x = 'benign'\n")
+
+    got = repo.collect(from_task_file=True)
+
+    assert "backdoor" in got.text
+    assert "local-only" not in got.text
+
+
+def test_a_task_file_base_older_than_the_trusted_branch_is_kept(repo) -> None:
+    start = repo.base
+    repo.write("committed.py", "x = 'task-work'\n")
+    _trust(repo, repo.commit())
+    repo.base = start
+
+    assert "task-work" in repo.collect(from_task_file=True).text
+
+
+def test_without_a_trusted_branch_a_task_file_base_sends_nothing(repo) -> None:
+    repo.write("edited.py", "x = 'change'\n")
+
+    got = repo.collect(from_task_file=True)
+
+    assert got.text == ""
+    assert got.withheld and got.incomplete
+
+
+def test_isolation_sends_only_what_is_committed(repo) -> None:
+    repo.write("committed.py", "x = 'in-snapshot'\n")
+    repo.commit()
+    repo.write("edited.py", "x = 'other-session-edit'\n")
+    repo.write("session-notes.txt", "other-session-notes")
+
+    got = repo.collect(isolate=True)
+
+    assert "in-snapshot" in got.text
+    assert "other-session" not in got.text
+    assert "session-notes.txt" in [p for p, _ in got.left_out]
+    assert got.incomplete

@@ -705,7 +705,7 @@ def _load_review_target(config: ReflectConfig, review: ReviewInput) -> str:
     """The reflect review target: header, tasklist body, then the change."""
     header = (
         "# Reflect Tier-2 review target\n"
-        f"Base ref: {config.base}\n"
+        f"Base ref: {review.base or config.base}\n"
         f"Tasklist: {config.tasklist_path}\n\n"
     )
     try:
