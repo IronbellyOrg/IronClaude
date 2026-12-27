@@ -53,6 +53,13 @@ def test_crossed_counts_raise(tmp_path):
         savedsum.saved_sum(path)
 
 
+def test_copies_that_name_different_models_raise(tmp_path):
+    path = b.write_session(tmp_path, "s", [b.reply("r1", tokens=(2, 2, 2, 2))])
+    b.write_helper(tmp_path, "s", "h1", [b.reply("r1", requested="model-b", tokens=(2, 2, 2, 2))])
+    with pytest.raises(savedsum.SavedSumError, match="r1"):
+        savedsum.saved_sum(path)
+
+
 def test_a_synthetic_line_is_not_a_reply(tmp_path):
     path = b.write_session(tmp_path, "s", [b.synthetic(), b.reply("r1")])
     assert savedsum.saved_sum(path) == {"model-a": four(1, 1, 1, 1)}
