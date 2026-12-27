@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part2Summary-20261227-182844
++slug: TASK-WF-part2Summary-20261227-183152
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -37,10 +37,10 @@
+ 
+ ## Task 2: Count the estimate markers only as real marker lines
+ 
+-In `estimate_lookup.py`, `_place_block` (line 1316) counts `BEGIN_MARKER` and `END_MARKER` anywhere in the summary. Count and replace only lines that are exactly a marker (surrounding white space allowed) and lie outside the fenced blocks that `_fenced_blocks` returns; the refusal for unpaired, doubled or reversed marker lines stays (C-0801).
++In `estimate_lookup.py`, `_place_block` (line 1316) counts `BEGIN_MARKER` and `END_MARKER` anywhere in the summary. Count and replace only lines that are exactly a marker (surrounding white space allowed) and lie outside the fenced blocks that `_fenced_blocks` returns and outside `~~~` blocks (leave `_fenced_blocks` unchanged: `definitions_hash` depends on it) (F2); the refusal for unpaired, doubled or reversed marker lines stays (C-0801).
+ 
+ Acceptance criteria:
+-- A summary that quotes a marker inside a sentence or a fenced block, and has no real block, gets the block appended; with a real block, that block is replaced and the quoted text is unchanged. These tests in `tests/skills/test_issue_estimate_apply.py` fail without the fix.
++- A summary that quotes a marker inside a sentence or a fenced block (backtick or `~~~`, F2), and has no real block, gets the block appended; with a real block, that block is replaced and the quoted text is unchanged. These tests in `tests/skills/test_issue_estimate_apply.py` fail without the fix.
+ - One lone, two or reversed marker lines are still refused.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1316
+ - `uv run pytest tests/skills -q -k issue_estimate` passes.

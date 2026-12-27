@@ -254,7 +254,9 @@ def test_the_boundaries_carry_the_template_build_and_its_exceptions():
     ) in will
     assert (
         "Resolve `<R>` from `origin` only, and pass the three role values to every script "
-        "except `scripts/preflight.sh` and `scripts/build-template.sh`."
+        "except `scripts/preflight.sh`, `scripts/build-template.sh` and "
+        "`scripts/live-session.sh` (no role flag) and `scripts/run-test.sh` and "
+        "`scripts/record.sh check` (only `--staging`)."
     ) in will
     assert (
         "Start a fourth pass on one candidate, or write to the Coder repo other than the one "

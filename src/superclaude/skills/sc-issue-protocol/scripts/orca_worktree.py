@@ -491,6 +491,9 @@ def copy_issue_dir(
                 continue
             if rel.parts[0] == "handoff" and len(rel.parts) > 1:
                 continue
+            if src_file.is_symlink():
+                named.append(f"{rel} (a symlinked source file, not copied)")
+                continue
             dst_file = dest / rel
             bad = first_symlink(root, dst_file.parent)
             if bad is not None:
@@ -1885,6 +1888,12 @@ def cmd_pending(args: argparse.Namespace) -> int:
             if branch != args.handoff_branch:
                 raise BranchError(
                     f"--handoff-branch {args.handoff_branch!r} differs from the worktree's branch {branch!r}"
+                )
+            own, theirs = git_common_dir(), git_common_dir(args.worktree)
+            if own is None or theirs is None or real(own) != real(theirs):
+                raise BranchError(
+                    f"pending has to run inside the repository that {args.worktree!r} "
+                    "is a worktree of; run it from there"
                 )
         except BranchError as exc:
             return emit({"ok": False, "detail": f"no launch record written: {exc}"})
