@@ -191,6 +191,9 @@ def plan_check(plan: str, review: str, plan_sha256: str | None) -> None:
 
     Limit: all sessions run under one user account, so the command makes a
     forged pass harder, not impossible.
+
+    Limit: only the plan file's text is compared. Files the plan links to are
+    not checked and can change after the review.
     """
     word = _word(plan, review, plan_sha256)
     click.echo(word)
