@@ -86,11 +86,13 @@ def reflexion_pattern(tmp_path, monkeypatch):
 
     Layout mirrors production: ``memory_dir = tmp_path/docs/memory`` so
     ``mistakes_dir = memory_dir.parent / "mistakes" = tmp_path/docs/mistakes``.
+    Only ``memory_dir`` exists when the test starts; ``mistakes_dir`` is
+    created when the first mistake document is written.
 
     Usage:
         def test_example(reflexion_pattern):
             reflexion_pattern.record_error(...)
-            solution = reflexion_pattern.get_solution(error_signature)
+            solution = reflexion_pattern.get_solution(error_info)
     """
     memory_dir = tmp_path / "docs" / "memory"
     memory_dir.mkdir(parents=True, exist_ok=True)

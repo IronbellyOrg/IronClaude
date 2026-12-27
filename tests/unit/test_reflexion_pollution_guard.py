@@ -17,7 +17,7 @@ Coverage of pollution vectors (see ``src/superclaude/pm_agent/reflexion.py``
 and ``src/superclaude/pytest_plugin.py``):
   1. The ``reflexion_pattern`` fixture (function-scoped, env-var seeded).
   2. The ``pytest_runtest_makereport`` hook (bare construction).
-  3. The 7 bare ``ReflexionPattern()`` calls in
+  3. The bare ``ReflexionPattern()`` calls in
      ``tests/unit/test_reflexion.py``.
 
 The autouse fixture in ``tests/conftest.py`` redirects all three vectors
@@ -26,7 +26,7 @@ fixture (also in ``tests/conftest.py``) verifies that redirect held for
 the whole session.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -47,7 +47,7 @@ def test_no_dated_mistake_files_created_today():
     if not MISTAKES_DIR.exists():
         pytest.skip(f"{MISTAKES_DIR} does not exist — guard inert on fresh checkout")
 
-    today = datetime.now().strftime("%Y-%m-%d")
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     today_files = list(MISTAKES_DIR.glob(f"test_*-{today}.md"))
     today_files += list(MISTAKES_DIR.glob(f"unknown-{today}.md"))
 

@@ -44,7 +44,7 @@ PM Agentの自律的振り返りとトークン最適化システム。**間違�
 
 1. 不確実な時は**素直に質問してきます** (Low Confidence <70%)
 2. 完了報告時に**必ずテスト結果を提示**します
-3. 記録済みの似たエラーは `get_solution()` で検索できます (最初に一致した記録を返すだけで、自動適用や即時解決の保証はありません)
+3. 記録済みの似たエラーは `get_solution()` で検索できます (解決策が記録された、最初に一致した記録を返すだけで、自動適用や即時解決の保証はありません)
 
 ### For Developers
 
@@ -206,13 +206,12 @@ Process:
        * Builds a signature from error_type, error_message (digits become N, first
          100 characters) and test_name
        * Reads solutions_learned.jsonl from the top, in file order
-       * Returns the first stored row whose word-set overlap is 0.7 or higher
-         ({solution, root_cause, prevention, timestamp}), or None
+       * Returns the first stored row with a solution whose word-set overlap is
+         0.7 or higher ({solution, root_cause, prevention, timestamp}), or None
        * MindBase semantic search is NOT implemented (the hook is a stub returning None)
 
   2. IF a row is returned:
-     → Read it and decide whether it applies. Nothing applies it for you, and a returned
-       row may have no solution (its fields come back as None).
+     → Read it and decide whether it applies. Nothing applies it for you.
 
   3. ELSE (None):
      → Root cause investigation (WebSearch, docs, patterns)
@@ -228,8 +227,8 @@ Process:
 
 Storage:
   → <memory_dir>/solutions_learned.jsonl (default docs/memory/; one JSON object per line)
-  → <memory_dir>/../mistakes/<test_name>-YYYY-MM-DD.md (default docs/mistakes/; written only
-    when root_cause or solution is non-empty)
+  → <memory_dir>/../mistakes/<safe test_name>-YYYY-MM-DD.md (UTC date; default
+    docs/mistakes/; written only when root_cause or solution is non-empty)
   → no other backend (MindBase is not implemented)
 
 Record fields (synthetic samples: docs/memory/reflexion.jsonl.example):
@@ -340,7 +339,7 @@ Self-Check Protocol (This System):
 
 Reflexion Pattern (This System):
   → Executed only when called explicitly (plus the opt-in pytest recorder)
-  → Lookup: local solutions_learned.jsonl, first match at 0.7 word-set overlap (no MindBase)
+  → Lookup: local solutions_learned.jsonl, first match with a solution at 0.7 word-set overlap (no MindBase)
   → Effect on error recurrence: unmeasured
 
 Workflow Metrics (documented design; nothing in this repository writes the file):
