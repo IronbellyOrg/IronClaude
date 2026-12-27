@@ -10,7 +10,6 @@ import pytest
 _REPO = Path(__file__).resolve().parents[2]
 _COMMANDS = _REPO / "src/superclaude/commands"
 
-# The tracked copies carry the same header text as the source file.
 _BUSINESS_PANEL_FILES = ("src/superclaude/commands/business-panel.md",)
 
 

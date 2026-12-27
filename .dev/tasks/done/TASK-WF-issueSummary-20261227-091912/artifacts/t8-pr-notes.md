@@ -20,6 +20,7 @@ No local full test run: the coordinator ruled it out and made the hosted checks 
 - `.secrets.baseline`: held an entry for a deleted file.
 - `tests/docs/test_post_release_docs.py`, `tests/docs/test_watcher_docs_wording.py`, `tests/skills/test_issue_precedent.py`, `tests/recommend/fixtures/routing_refresh_cases.json`: they depended on text or test names this change removed.
 - `docs/testing/release/README.md` and the release-test catalogue: named the deleted baseline or the plugin folder.
+- `tests/cli/test_coordinator_standing_branch.py`, `tests/cli/test_issue_body_templates.py`, `tests/commands/test_impact_command.py`, `tests/hooks/test_auggie_flag_clear_mcp_prefix.py`, `tests/identity/test_roles_file.py`, `tests/skills/test_closeout_protocol.py`, `tests/skills/test_confirmation_channels.py`, `tests/skills/test_mcp_proxy_names.py`, `tests/skills/test_release_testing_build_template.py`, `tests/skills/test_review_old_rule_scan.py`, `tests/skills/test_worker_contract.py`, and any other changed test not on the list: they read or compared the removed copy.
 - `.dev/tasks/`: the task records of this run and two archived earlier plan drafts, which this repository always commits.
 - The diff is over the 400-line cap, which comes with removing the copy.
 
