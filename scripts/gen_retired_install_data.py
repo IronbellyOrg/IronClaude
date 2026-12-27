@@ -39,8 +39,6 @@ OUTPUT = "src/superclaude/cli/install_retired_data.py"
 COMMANDS_DIR = "src/superclaude/commands"
 SKILLS_DIR = "src/superclaude/skills"
 AGENTS_DIR = "src/superclaude/agents"
-# ``install_skill.list_available_skills`` also scans this folder in a source checkout.
-ROOT_SKILLS_DIR = "skills"
 
 # The installers skip these files (install_commands.py, install_agents.py).
 COMMAND_EXCLUDE = {"README.md"}
@@ -109,10 +107,9 @@ def _skill_folders(repo: Path, folder: str, ref: str | None) -> list[str]:
 
 def _shipped_skills(repo: Path, ref: str | None = None) -> set[str]:
     names: set[str] = set()
-    for folder in (SKILLS_DIR, ROOT_SKILLS_DIR):
-        for name in _skill_folders(repo, folder, ref):
-            names.add(name)
-            names.add(name.replace("_", "-"))
+    for name in _skill_folders(repo, SKILLS_DIR, ref):
+        names.add(name)
+        names.add(name.replace("_", "-"))
     return names
 
 

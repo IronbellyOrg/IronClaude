@@ -86,9 +86,6 @@ def sha(content: bytes) -> str:
 def _shipped_sources() -> dict[str, set[str]]:
     src = REPO / "src" / "superclaude"
     skills = {p.name for p in (src / "skills").iterdir() if p.is_dir()}
-    root_skills = REPO / "skills"
-    if root_skills.is_dir():
-        skills |= {p.name for p in root_skills.iterdir() if p.is_dir()}
     return {
         "commands": {p.stem for p in (src / "commands").glob("*.md")},
         "agents": {p.stem for p in (src / "agents").glob("*.md")},

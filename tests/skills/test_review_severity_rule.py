@@ -25,7 +25,7 @@ _REPO = Path(__file__).resolve().parents[2]
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 STYLE = _REPO / "src/superclaude/output-styles/pragmatic.md"
 
-_SCAN_TREES = ("src", "plugins", "commands", "agents", "skills")
+_SCAN_TREES = ("src", "plugins")
 
 
 def _flat(text: str) -> str:
@@ -170,9 +170,7 @@ def test_a_matcher_ignores_the_new_rule_text():
 
 
 def test_a_no_any_severity_wording_in_tracked_primitives():
-    hits = _scan_phrases(
-        _files_under("src", "plugins", "commands", "agents"), BANNED_SEVERITY_PHRASES
-    )
+    hits = _scan_phrases(_files_under("src", "plugins"), BANNED_SEVERITY_PHRASES)
     assert not hits, "any-severity wording survives:\n" + "\n".join(hits)
 
 
@@ -400,10 +398,6 @@ FIX_LOOP_PATTERNS = {
 _FIX_LOOP_RES = {k: re.compile(p, re.IGNORECASE) for k, p in FIX_LOOP_PATTERNS.items()}
 _PM_EXAMPLE_REASON = "pm-agent example: describes the PM agent's self-improvement doc update after a mistake, not a review fix loop"
 SWEEP_ALLOW = {
-    (
-        "agents/sc-pm-agent.md",
-        "- Adds prevention checklist if issues found",
-    ): _PM_EXAMPLE_REASON,
     (
         "src/superclaude/agents/pm-agent.md",
         "- Adds prevention checklist if issues found",
