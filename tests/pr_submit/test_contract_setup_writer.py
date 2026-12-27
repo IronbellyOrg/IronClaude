@@ -523,16 +523,23 @@ def test_write_report_works_when_the_checkout_is_under_claude(tmp_path, monkeypa
     assert write_report(report, evidence, dest).is_file()
 
 
-def test_failed_write_leaves_no_temporary_file(repo_root, monkeypatch):
+@pytest.mark.parametrize("step", ["write", "fsync", "rename"])
+def test_failed_write_leaves_no_temporary_file(repo_root, monkeypatch, step):
     _, evidence, report = _report(repo_root)
     probe_dir = evidence.probe_dir
     before = sorted(probe_dir.iterdir())
 
-    def _fail(fd):
+    def _fail(*args):
         raise OSError("disk full")
 
-    monkeypatch.setattr("os.fsync", _fail)
-    with pytest.raises(OSError, match="disk full"):
+    if step == "write":
+        # A lone surrogate cannot be encoded, so writing the text itself fails.
+        monkeypatch.setattr("yaml.safe_dump", lambda *a, **k: "\ud800")
+    elif step == "fsync":
+        monkeypatch.setattr("os.fsync", _fail)
+    else:
+        monkeypatch.setattr(Path, "replace", _fail)
+    with pytest.raises((OSError, UnicodeEncodeError)):
         write_report(report, evidence, probe_dir)
     assert sorted(probe_dir.iterdir()) == before
 
