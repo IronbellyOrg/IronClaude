@@ -1,0 +1,21 @@
+# Revision 2 log
+
+- old package: TASK-WF-issue1667Judge-20261227-041215
+- new package: TASK-WF-issue1667Judge-20261227-043637
+- old plan sha256: d6c901ef80c48e58563ead805343b8a5c0b893c5b95f966171083cec7a1a2bab
+- review report: .dev/reflect/rereview-issue1667Judge-20261227041500/REPORT.md
+- finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 3}
+- changed sections: Constraints, Task 3, Task 4
+- route: medium
+
+## Fix map
+
+## Fix map
+
+```fixmap-v1
+{"id": "R1:N1", "action": "applied", "reason": "An earlier write in a failed command now counts only when no && or || comes before it."}
+{"id": "R1:N2", "action": "applied", "reason": "The stated limit now says some valid shell cannot be read and is not counted as a write, with the reviewer's example."}
+{"id": "R1:N3", "action": "applied", "reason": "A --target-directory= value is now read the same way as the cp -t target folder."}
+{"id": "R2:M8", "action": "applied", "reason": "The plan now states as a limit that a run with a missing main session file can still pass with a question unseen."}
+{"id": "R2:M9", "action": "applied", "reason": "Refused edit paths are stored relative to the job folder, checked in the existing refused-edit criterion, and quoted session text in questions is stated as exempt."}
+```

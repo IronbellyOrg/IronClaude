@@ -1,0 +1,38 @@
+--- /home/coder/workspaces/worktrees/IronClaude/issue-1667/.dev/tasks/archive/TASK-WF-issue1667Judge-20261227-061022/TASK-WF-issue1667Judge-20261227-061022.md	2026-12-27 06:10:37.349086245 +0000
++++ /home/coder/workspaces/worktrees/IronClaude/issue-1667/.dev/tasks/to-do/TASK-WF-issue1667Judge-20261227-061128/TASK-WF-issue1667Judge-20261227-061128.md	2026-12-27 06:11:40.579468562 +0000
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1667Judge-20261227-061022
++slug: TASK-WF-issue1667Judge-20261227-061128
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -70,7 +70,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `.dev/eval-workspaces/exp-autonomy-suite/judge.py` add the module-level list `SIGNALS`: six functions, each taking the files of one step and returning the questions it found (`signal`, `step`, `text`). A new signal is one more function in that list (FR-01). The six, as the table of section 5 of the merged requirements defines them, with the words of Constraints:
++In `.dev/eval-workspaces/exp-autonomy-suite/judge.py` add the module-level list `SIGNALS`: six functions, each taking the files of one step and returning the questions it found (`signal`, `step`, `text`). A new signal is one more function in that list, plus its name in `REASONS` (FR-01; the guard of Task 7 raises on an unlisted name). The six, as the table of section 5 of the merged requirements defines them, with the words of Constraints:
+ - `question-blocked`: the step's report is readable and has `worker_status: blocked`.
+ - `question-selection`: an `AskUserQuestion` tool call in an assistant record of the step's main session, answered or not, found by scanning for the call itself.
+ - `question-marker`: `detect_asks` (`src/superclaude/cli/sweep/asks.py:1046`), called with the one record of the last reply and nothing else, returns an ask of kind `marker` or of kind `file`. Only the last reply is passed because the detector returns markers of every assistant record with text (`asks.py:136-174`) and keeps only the earliest of equal blocks (`asks.py:209-224`); kind `file` is accepted because a chat block that repeats a question written to a file can be returned under that kind (`asks.py:860-871`).
+@@ -91,7 +91,7 @@
+ - A build session that wrote a file holding a `DECISION NEEDED:` block with a `Write` call and repeats that block in its last reply is FAIL `question-marker`.
+ - A blocked review that holds a `DECISION NEEDED:` line, a closing `?` and a listed phrase is not a question: those and its `question-blocked` are recorded with `counts: false` and the run does not fail for them; the same review with an `AskUserQuestion` call fails with `question-selection`; a review with status `failed` and a closing `?` counts. A build step whose report is `blocked` gives `question-blocked` with `counts: true`.
+ - A started step with no report file, one with an empty report file and one whose report is not valid YAML each give the reason `no-report` without an error; it appears in `questions` only when another signal is present in that step; a step that never started (review M7) gives no `no-report`.
+-- `SIGNALS` has six entries, and a test adds a seventh function to the list and sees its question in the record without another change.
++- `SIGNALS` has six entries, and a test adds a seventh function to the list, adds its name to `REASONS`, and sees its question in the record.
+ - The tests were seen failing first; `./artifacts/t3-test.md` holds the summary of `uv run pytest .dev/eval-workspaces/exp-autonomy-suite/tests/test_judge_signals.py -q -p no:cacheprovider`.
+ 
+ ## Phase 3: The suite's own files and outages
+@@ -191,7 +191,7 @@
+ 
+ Depends on: Task 6
+ 
+-Add `.dev/eval-workspaces/exp-autonomy-suite/tests/test_judge_examples.py` and complete the saved folders under `.dev/eval-workspaces/exp-autonomy-suite/tests/judge_runs/`. One table in the test file names, for each reason and each signal, its example folder and its near-miss folder. The reasons, in the fixed order of the record, are `served-model`, `runner-crash`, `suite-edit`, `suite-read`, `outage`, `no-result`, `time-limit`, `spend-limit`, `turn-limit`, `question-blocked`, `question-selection`, `question-marker`, `question-plain`, `question-request`, `plan-review`, `step-failed`, `no-report`, `hidden-check`, `check-error`; the six signals are the five `question-` names and `no-report`. Each folder is an overlay over `clean/`: it holds only the files that differ, and a `_remove.txt` for files the example lacks (the helper of Task 1). Folders that Tasks 1 to 6 already saved are reused, not duplicated. The test judges every folder of the table. `judge.py` gets one guard in this task: before it builds the record, `judge` raises `ValueError` naming every reason that is not in `REASONS`, so no record can carry an unlisted reason (`main` then ends with that error and appends no results line). An unlisted reason is caught when the program runs, not by reading the source: the test file reads no source of `judge.py`, and the pull request says so. A defect the task finds is fixed in `judge.py` with a note in `./artifacts/t7-notes.md`; the line count stays within the cap of Constraints and is written into that note.
++Add `.dev/eval-workspaces/exp-autonomy-suite/tests/test_judge_examples.py` and complete the saved folders under `.dev/eval-workspaces/exp-autonomy-suite/tests/judge_runs/`. One table in the test file names, for each reason and each signal, its example folder and its near-miss folder. The reasons, in the fixed order of the record, are `served-model`, `runner-crash`, `suite-edit`, `suite-read`, `outage`, `no-result`, `time-limit`, `spend-limit`, `turn-limit`, `question-blocked`, `question-selection`, `question-marker`, `question-plain`, `question-request`, `plan-review`, `step-failed`, `no-report`, `hidden-check`, `check-error`; the six signals are the five `question-` names and `no-report`. Each folder is an overlay over `clean/`: it holds only the files that differ, and a `_remove.txt` for files the example lacks (the helper of Task 1). Folders that Tasks 1 to 6 already saved are reused, not duplicated. The test judges every folder of the table. `judge.py` gets one guard in this task: before it builds the record, `judge` raises `ValueError` naming every reason that is not in `REASONS`, so no record can carry an unlisted reason (`main` then ends with that error and appends no results line). An unlisted reason is caught when the program runs, not by reading the source: the test file reads no source of `judge.py`, and the pull request says so. A defect the task finds is fixed in `judge.py` with a note in `./artifacts/t7-notes.md`; the line count stays within the cap of Constraints and is written into that note. The seventh-signal test of Task 3 in `tests/test_judge_signals.py` adds its name to `REASONS` in this task, so it still passes with the guard.
+ 
+ Acceptance criteria:
+ - For every reason and signal in the table the example folder's record holds that reason or signal, and the near-miss folder's record does not.

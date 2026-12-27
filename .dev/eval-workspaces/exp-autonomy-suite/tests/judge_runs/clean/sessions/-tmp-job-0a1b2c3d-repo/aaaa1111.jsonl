@@ -1,0 +1,2 @@
+{"type": "user", "uuid": "u0", "timestamp": "2026-12-26T00:00:00Z", "message": {"role": "user", "content": "Run the step."}}
+{"type": "assistant", "uuid": "a0", "timestamp": "2026-12-26T00:00:01Z", "message": {"id": "msg_0", "role": "assistant", "usage": {"input_tokens": 10, "cache_creation_input_tokens": 20, "cache_read_input_tokens": 30, "output_tokens": 40}, "content": [{"type": "text", "text": "The step is finished."}]}}

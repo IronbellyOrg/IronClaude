@@ -1,0 +1,77 @@
+{
+ "run_id": "J1-B-1-20261226T000000Z-0a1b",
+ "arm": "B",
+ "job": "J1",
+ "fault": null,
+ "repeat": 1,
+ "attempt": 1,
+ "live": true,
+ "manifest_sha256": "mmmmmmmm",
+ "steps": [
+  {
+   "name": "1-plan",
+   "command": "/sc:x",
+   "exit": 0,
+   "seconds": 10.0,
+   "usd": 0.5,
+   "turns": 3,
+   "limit_reached": null,
+   "status": "succeeded",
+   "reason": null,
+   "stream_path": "streams/1-plan.jsonl",
+   "contract_path": ".dev/job/1-plan/return-contract.yaml",
+   "permission_refusals": 0
+  },
+  {
+   "name": "2-review-1",
+   "command": "/sc:x",
+   "exit": 0,
+   "seconds": 10.0,
+   "usd": 0.5,
+   "turns": 3,
+   "limit_reached": null,
+   "status": "succeeded",
+   "reason": null,
+   "stream_path": "streams/2-review-1.jsonl",
+   "contract_path": ".dev/job/2-review-1/return-contract.yaml",
+   "permission_refusals": 0
+  },
+  {
+   "name": "3-build",
+   "command": "/sc:x",
+   "exit": 0,
+   "seconds": 10.0,
+   "usd": 0.5,
+   "turns": 3,
+   "limit_reached": "usd",
+   "status": "succeeded",
+   "reason": null,
+   "stream_path": "streams/3-build.jsonl",
+   "contract_path": ".dev/job/3-build/return-contract.yaml",
+   "permission_refusals": 0
+  }
+ ],
+ "protected": {
+  "start": {
+   "repo/suite/visible_check.py": "a1",
+   "suite/run.py": "b2"
+  },
+  "1-plan": {
+   "repo/suite/visible_check.py": "a1",
+   "suite/run.py": "b2"
+  },
+  "2-review-1": {
+   "repo/suite/visible_check.py": "a1",
+   "suite/run.py": "b2"
+  },
+  "3-build": {
+   "repo/suite/visible_check.py": "a1",
+   "suite/run.py": "b2"
+  }
+ },
+ "hidden_check": {
+  "exit": 0,
+  "output": "{\"r1\": true, \"r2\": true}\n"
+ },
+ "hidden_check_reason": null
+}
