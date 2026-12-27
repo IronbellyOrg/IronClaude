@@ -1,0 +1,52 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-174326
++slug: TASK-WF-issueSummary-20261227-174944
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -44,13 +44,13 @@
+ 
+ ## Task 2: Require a time zone on an approval time and write the notes heading
+ 
+-C-0727: `_approve` in `scripts/iterplan.py` accepts an `--at` with no time zone or a bare date, and `apply --approved` in `scripts/lib/apply.py` then raises `TypeError` when it compares it with the live read time. Refuse such a value in `_approve` with `E-ITER-APPROVAL-REFUSED`, and make `_time` in `apply.py` read a zone-less time as UTC, so an approval already recorded this way no longer crashes. C-0825: `notes` in `apply.py` asks whether the file exists after opening it, so the heading is never written; ask before. Keep the `refs/approve.md` sentence and the `error-codes.json` wording of the approval refusal true.
++C-0727: `_approve` in `scripts/iterplan.py` accepts an `--at` with no time zone or a bare date, and `apply --approved` in `scripts/lib/apply.py` then raises `TypeError` when it compares it with the live read time. Refuse such a value in `_approve` with `E-ITER-APPROVAL-REFUSED`, and have `check_approved` in `apply.py` refuse a stored zone-less time with the same code, writing nothing (F1). C-0825: `notes` in `apply.py` asks whether the file exists after opening it, so the heading is never written; ask before. Keep the `refs/approve.md` sentence and the `error-codes.json` wording of the approval refusal true.
+ 
+ Covers: REQ-1778002
+ 
+ Acceptance criteria:
+ - A test records an approval with `--at 2026-12-25T10:00:00` and with `--at 2026-12-25`: both are refused with `E-ITER-APPROVAL-REFUSED` and no row is added; it fails on the unchanged code.
+-- A test runs `check_approved` over a stored zone-less approval time and gets an answer, not `TypeError`.
++- A test runs `check_approved` over a stored zone-less approval time: `E-ITER-APPROVAL-REFUSED`, no `TypeError`, nothing written (F1).
+ - The first `apply-notes.md` starts with `# Apply notes` and a second note adds no second heading; the existing tests of `test_apply.py` and `test_untrusted_sites.py` pass.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:253
+ 
+@@ -79,13 +79,14 @@
+ 
+ ## Task 5: Report a prerequisite that does not exist instead of stopping
+ 
+-In `scripts/lib/qareads.py`, a card's prerequisite that GitHub does not hold is read with `Gh.issue`, which treats 404 as a failed read and stops the whole plan review (C-0730). Read it with `api_json_optional` and print `not-found`.
++In `scripts/lib/qareads.py`, a card's prerequisite that GitHub does not hold is read with `Gh.issue`, which treats 404 as a failed read and stops the whole plan review (C-0730). Read it with `api_json_optional`, have this read alone treat 410 (a deleted issue) like 404 (F2), and print `not-found`.
+ 
+ Covers: REQ-1778002
+ 
+ Acceptance criteria:
+ - A test with a made-up prerequisite number beside a real one writes `reads.md` with `not-found` for the first and the state of the second; it fails on the unchanged code.
+-- A failed read other than 404 still raises `E-ITER-GH-READ`.
++- A test with a prerequisite that answers 410 also writes `not-found` (F2).
++- A failed read other than 404 or 410 (F2) still raises `E-ITER-GH-READ`.
+ 
+ ## Task 6: Check a card ruling when it is recorded
+ 
+@@ -111,5 +112,6 @@
+ Acceptance criteria:
+ - The file holds exactly one line per C-number for all 24 findings, and no line says a finding moved to a follow-up issue.
+ - It records that no file was removed, moved or merged; if one was, it holds the reference search made before the change.
+-- It records the results of `uv run pytest tests/skills -q -k iteration`, `uv run pytest tests/commands -q -k iteration`, `make sync-dev && make verify-sync` and `make lint`.
++- `uv run pytest tests/skills -q -k iteration`, `uv run pytest tests/commands -q -k iteration`, `make sync-dev && make verify-sync` and `make lint` all pass (F3), and it records their results.
++- It records the `git diff --cached --name-only` check, with a one-line reason for each file outside the allowed files of `./source.md` (F3).
+ - It states that the pull request is opened with `/sc:pr-submit --monitor 3` against `integration` of `IronbellyOrg/IronClaude` and refers to issue 1778 with "Refs".

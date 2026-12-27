@@ -184,7 +184,7 @@ New since 6.1.0. Operator only. It runs the periodic modules of the sweep engine
 **`engine tick`.**
 
 - It takes a non-waiting lock. A tick that finds the lock held prints `status` `skipped_overlap` and exits `0`; a tick with nothing due prints `nothing_due` and starts no worker; otherwise it starts one worker, in its own process group, runs the due modules in it and prints `ran`.
-- The object holds `schema_version`, `status`, `root` and `modules`: for each module that ran, its `name`, `status`, `reason_code` and `duration_s`. A tick is stopped at 240 seconds.
+- The object holds `schema_version`, `status`, `root` and `modules`: for each module that ran, its `name`, `status`, `reason_code` and `duration_s`. A tick is stopped at 300 seconds.
 - `--module NAME` runs that module and the modules it needs, so `--module coord_watch` also runs `sweep`, and `--module sweep` runs `sweep` alone. A name that is not a registered engine-tick module, such as `asks`, is a usage error (exit `2`).
 - Exit codes: `0` also when a module's own attempt failed (so cron does not mail on every failed attempt); `2` for a usage error; `1` only when the controller itself fails, with the exception class on standard error.
 

@@ -7,8 +7,12 @@ Always run from the installed skill, from any working directory:
 
 Every verb prints exactly one `ITERPLAN <verb> <status> key=value ...` line (a wait, exit 5, adds one `DECISION NEEDED:` line
 after it) and logs one line to record.md. A checker verb marks its wave ended in state.json and clears every later wave.
-Exit codes: 0 done; 1 a check failed or a write did not read back; 2 usage, config or run-folder error; 3 a GitHub read failed
-after three tries; 4 refused by a guard; 5 needs a person. Standard library only.
+Exit codes: 0 done; 1 a check failed or a write did not read back; 2 usage, config, run-folder or unexpected error; 3 a GitHub
+read failed after three tries or its answer is not JSON; 4 refused by a guard; 5 needs a person. Standard library only.
+
+What the approval checks do not prove: they stop mistakes and stale previews, but they do not prove that a person
+approved, because the calling agent supplies every value they compare. The protection is the skill's instructions and
+the account that is allowed to write.
 """
 
 from __future__ import annotations
@@ -288,6 +292,11 @@ def _main(argv: list[str] | None = None) -> int:
         result = Result("error", 2, {"code": "E-ITER-USAGE", "message": exc.message})
     except KNOWN_ERRORS as exc:
         result = _error_result(exc)
+    except (
+        Exception
+    ) as exc:  # the class name only: the text can quote a file or a token
+        kv = {"code": "E-ITER-INTERNAL", "message": type(exc).__name__}
+        result = Result("error", 2, kv)
     if result.run is not None:
         run = result.run
     kv = dict(result.kv)
@@ -1762,11 +1771,12 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
             4,
         )
     try:
-        datetime.fromisoformat(a.at.replace("Z", "+00:00"))
+        zone = datetime.fromisoformat(a.at.replace("Z", "+00:00")).tzinfo
     except ValueError:
-        raise brief.BriefError(
-            "E-ITER-APPROVAL-REFUSED", f"--at {a.at!r} is not an ISO 8601 time", 4
-        ) from None
+        zone = None
+    if zone is None:
+        msg = f"--at {a.at!r} is not an ISO 8601 time with Z or an offset"
+        raise brief.BriefError("E-ITER-APPROVAL-REFUSED", msg, 4)
     parsed = brief.parse_line(a.message, a.channel)
     if parsed["run"] != run.id:
         raise brief.BriefError(

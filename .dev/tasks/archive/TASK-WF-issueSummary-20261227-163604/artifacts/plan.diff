@@ -1,0 +1,50 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-163206
++slug: TASK-WF-issueSummary-20261227-163604
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -44,7 +44,7 @@
+ 
+ ## Task 2: Report an unwritable --out instead of crashing
+ 
+-In `src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py`, `write_out` (line 1479) is called by `main` (line 1527) after the GitHub writes and its `OSError` is not caught. In `main`, run `write_out` before the print loop, catch `OSError` and give `report.note` (it adds `note:`) a text saying the file was not written and why, so `prepare: <state>` stays last (M1); the exit code stays what `report.issue_read` gives, because exit 1 is documented as "nothing written". `refs/prepare.md` already tells the orchestrator to print `note:` lines; check its `--out` wording and the reader of `prepare.json` in `refs/claim.md` (line 62) and `refs/create.md` (line 145), and correct any sentence the change makes false.
++In `src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py`, `write_out` (line 1479) is called by `main` (line 1527) after the GitHub writes and its `OSError` is not caught. In `main`, run `write_out` before the print loop, catch `OSError` and give `report.note` (it adds `note:`) a text saying the file was not written and why, so `prepare: <state>` stays last (M1); the exit code stays what `report.issue_read` gives, because exit 1 is documented as "nothing written". `refs/prepare.md` already tells the orchestrator to print `note:` lines; check its `--out` wording and the reader of `prepare.json` in `refs/claim.md` (line 62) and `refs/create.md` (line 145), and correct any sentence the change makes false. In `refs/create.md`, the sentences of step 6d and step 8 that keep and print the lines of the priority-only run also keep and print its `note:` lines (M5).
+ 
+ Covers: REQ-1777002
+ 
+@@ -59,7 +59,7 @@
+ 
+ ## Task 3: Refuse a piece id that forges a headline line
+ 
+-In `src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py`, `parse_piece` (line 360) accepts any token as piece id (`_TOKEN`, line 304), and `_piece_line` writes it at the start of a bullet, so the id `Complexity:` or `spec-route:brainstorm` creates a line that `_COMPLEXITY_LINE` or the spec-route pattern matches. Refuse a piece id that contains a colon, with a cause that names the line number.
++In `src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py`, `parse_piece` (line 360) accepts any token as piece id (`_TOKEN`, line 304), and `_piece_line` writes it at the start of a bullet, so the id `Complexity:` or `spec-route:brainstorm` creates a line that `_COMPLEXITY_LINE` or the spec-route pattern matches. Refuse a piece id that contains a colon, with a cause that names the line number. State that a piece id has no colon in the input grammar of that script's docstring (line 37) and in the grammar rule of `src/superclaude/agents/issue-estimator.md` (line 40) (M4).
+ 
+ Covers: REQ-1777002
+ 
+@@ -72,12 +72,12 @@
+ 
+ ## Task 4: Do not report the pre-push hook as owned when its exclude baseline was not written
+ 
+-In `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`, `check_enforcement` (line 2122) drops the answer of `install_l2(wt)` and reports only `l2_status(wt)`, which does not look at the baseline that `_l2_with_baseline` writes. When `l2_status` says `owned` but `install_l2` answered neither `installed` nor `owned`, report the answer of `install_l2`, so the `W-L2-ABSENT` note carries the reason.
++In `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`, `check_enforcement` (line 2122) drops the answer of `install_l2(wt)` and reports only `l2_status(wt)`, which does not look at the baseline that `_l2_with_baseline` writes. When `l2_status` says `owned` but `install_l2` answered neither `installed` nor `owned` (the baseline was not written), give `W-L2-ABSENT` with the reason from `install_l2` and say that the hook is installed but will refuse this session's pushes; the note, its remedy text and the `L2 pre-push` layer line of this case do not say that the hook is not in effect or that only the L1 guard applies (M6). In step H6 of `src/superclaude/core/WORKER-CONTRACT.md` (line 500), add that on an `ok` result with the warning `W-L2-ABSENT` the coordinator reports it and its detail to the person, then goes on (M7).
+ 
+ Covers: REQ-1777002
+ 
+ Acceptance criteria:
+-- With the baseline write failing, the enforce result carries `W-L2-ABSENT` with "the exclude baseline could not be written" and no line says the hook is owned; this test (in `tests/skills/test_issue_l2_install.py` or `tests/skills/test_issue_orca_worktree.py`) fails without the fix.
++- With the baseline write failing, the enforce result carries `W-L2-ABSENT` with "the exclude baseline could not be written", says that the hook is installed but will refuse pushes and nowhere that it is not in effect or that only the L1 guard applies (M6), and no line says the hook is owned; this test (in `tests/skills/test_issue_l2_install.py` or `tests/skills/test_issue_orca_worktree.py`) fails without the fix.
+ - With a successful write the result is unchanged.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2122
+ - `uv run pytest tests/skills/test_issue_l2_install.py tests/skills/test_issue_orca_worktree.py tests/hooks/test_launch_level_pre_push.py -q` passes.
+@@ -96,4 +96,4 @@
+ - The file has exactly 31 finding lines, one per C-number; each fixed line has the `<commit>` slot and C-0811 names 19739c3ac8 (M2).
+ - No file is removed, moved or merged, and the file says so.
+ - `uv run pytest tests/skills -q -k issue`, `make lint` and `make sync-dev && make verify-sync` pass, with the summaries recorded in the file.
+-- Only files under `src/superclaude/skills/sc-issue-protocol/`, `tests/skills/`, `tests/hooks/` and `.dev/tasks/` are changed.
++- Only files under `src/superclaude/skills/sc-issue-protocol/`, `tests/skills/`, `tests/hooks/` and `.dev/tasks/`, plus `src/superclaude/agents/issue-estimator.md` (M4) and `src/superclaude/core/WORKER-CONTRACT.md` (M7), are changed.

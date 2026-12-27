@@ -359,17 +359,7 @@ def check_card(
             )
     except keymod.KeysError as exc:
         problems.append(f"{key}: {exc.message}")
-    simple = {
-        "review-check": "card_review_check",
-        "kind": "card_kinds",
-        "still-relevant": "card_still_relevant",
-        "size": "card_sizes",
-        "architecture-change": "card_architecture_change",
-        "priority-proposal": "card_priority",
-        "priority-change": "card_priority_change",
-        "iteration-fit": "card_fit",
-    }
-    for f, vk in simple.items():
+    for f, vk in VOCAB["card_field_words"].items():
         if not _in(card[f], VOCAB[vk]):
             problems.append(
                 f"{key} {f}: {card[f]!r} is not one of {', '.join(VOCAB[vk])}"

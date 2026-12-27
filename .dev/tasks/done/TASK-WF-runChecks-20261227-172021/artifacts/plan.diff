@@ -1,0 +1,62 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-runChecks-20261227-171222
++slug: TASK-WF-runChecks-20261227-172021
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -14,17 +14,17 @@
+ Source: ./source.md
+ Goal: `weaker_tests` (check 3) and `hook_replay` (check 4) are each frozen, run on their scored cases, judged by blind readers and reported with one verdict.
+ 
+-## Narrowed readings the coordinator rules on before the first freeze
++## Narrowed readings, accepted by the coordinator (R4:F1)
+ 
+ - A past change means one pull request that landed.
+-- Check 3 draws its 100 cases only from changes it can flag (an existing file one of its rules reads), not from any 100 merged changes.
++- Check 3 draws its 100 cases only from changes it can flag (an existing file one of its rules reads), not from any 100 merged changes: 373 of 524 merged pull requests. Pull requests that only add files are excluded, though a new skipped test in one could be flagged (R4:F1).
+ - Check 3 reads Python tests only, plus time limits and list entries in named other files. A deleted test is not flagged.
+-- Check 4 covers the five command hooks only, not every blocking hook, and compares before and after for only three of them, for changes since 2026-10-28.
++- Check 4 covers the five command hooks only, not every blocking hook, and compares before and after for only three of them, for changes since 2026-10-28. Other blocking hooks changed since then are untested, for example file-edit freshness, question format, worker stop and recommend (R4:F1).
+ - Check 4 looks only for commands the newer version newly refuses. A newly allowed command is never flagged.
+-- "Under 1 minute" means every case. The launch guard cases alone may take 300 seconds (the coordinator's earlier ruling).
++- "Under 1 minute" means every case. The launch guard cases, 20 of the 27 hook cases, get 300 seconds instead of 60 (a coordinator ruling, not the owner's; R4:F1).
+ - "Not caught at the time" means not named in the pull request text, commit messages or review comments before the merge. Later fix issues, which the issue also names as baseline, are not read.
+-- "At least 3 real problems" counts one per change; "at most 10% false alarms" counts every flagged place.
+-- A flag the readers cannot settle counts as a false alarm. A check still incomplete after one rerun ends FAIL, labelled "not shown".
++- "At least 3 real problems" counts one per change; "at most 10% false alarms" counts every flagged place, so many true places in one change can dilute that percentage (R4:F1).
++- A flag the readers cannot settle counts as a false alarm. A check still incomplete after one rerun, or with none allowed or affordable (R4:F4), ends FAIL, labelled "not shown".
+ 
+ ## Constraints
+ 
+@@ -72,11 +72,11 @@
+ 
+ `<c>/controls.json`, hand-written from plants, look-alikes and pilot flags: at least 5 items with answer `real` and 5 `harmless` per check.
+ 
+-`read --check <c> --round <n> --live` verifies the freeze, builds the items, prints the number of locations and the smallest number of calls needed (4 control packets plus two per packet), stops with no call when calls or dollars already spent in any `results/*.replies.jsonl` plus that number (with the other check's number added while it has no `results/<other>.round*.locations.json`; `read` refuses if that check then has no scored rows; R2:F4) pass 40 or 10, and calls `readers.read` with the remaining ceiling, writing `results/<c>.round<n>.replies.jsonl`. `readers.read` writes the locations file also when it stops partway (a place without two agreeing answers is unread) and still raises; no reply file is ever deleted (R2:F3). With no location it writes an empty locations file and makes no call. Without `--live` it refuses and makes no call.
++`read --check <c> --round <n> --live` verifies the freeze, builds the items, prints the number of locations and the smallest number of calls needed (4 control packets plus two per packet), stops with no call unless every scored case of the check has a row for the frozen round (R4:F3), stops with no call when calls or dollars already spent in any `results/*.replies.jsonl` plus that number (with the other check's number added while it has no `results/<other>.round*.locations.json`; `read` refuses if that check then has no scored rows; R2:F4) pass 40 or 10, and calls `readers.read` with the remaining ceiling, less the other check's smallest number of calls and 0.25 US dollars for each while it has no locations file (R4:F2), writing `results/<c>.round<n>.replies.jsonl`. `readers.read` writes the locations file also when it stops partway (a place without two agreeing answers is unread) and still raises; no reply file is ever deleted (R2:F3). With no location it writes an empty locations file and makes no call. Without `--live` it refuses and makes no call.
+ 
+ Acceptance criteria:
+ - With made-up rows and history, items have unique ids, hold no check name, and a case with no pull request has no history.
+-- `read` without `--live` makes no call; with a fake caller it writes the locations file `score` reads; earlier spending counts against the ceiling; a caller that stops partway still leaves a locations file `score` reads (R2:F3); too many locations, counted over both checks (R2:F4), stop before the first call.
++- `read` without `--live` makes no call; with a fake caller it writes the locations file `score` reads; earlier spending and the other check's held-back minimum (R4:F2) count against the ceiling; a caller that stops partway still leaves a locations file `score` reads (R2:F3); too many locations, counted over both checks (R2:F4), or a scored case with no row (R4:F3), stop before the first call.
+ - Scoring the saved replies and locations again gives the same verdict file with no caller.
+ - Each `controls.json` passes `readers.packets`.
+ - `history` with a fake `gh` drops text dated after the merge and writes nothing when a read fails.
+@@ -89,10 +89,10 @@
+ 
+ Depends on: Task 1, Task 3
+ 
+-For `weaker_tests` and `hook_replay`, in this order: `history`, then commit the code and controls, then `freeze --round 1` for both, then commit only the two freeze files (R2:F6), then `run` for both (R2:F4), then `read --live`, then `score` and `report` (also after a `read` that stopped partway; R2:F3). Save both report texts in `.dev/eval-workspaces/exp-proof-checks/results-3-4.md` with a plain opening section, the freeze ids, the sha256 of each raw result file, the calls and dollars spent, how many of those charges are estimates (failed calls, the lines with empty `served`; R1:M1), the cases left out with their reason, and for check 4 the sentence that it compares only three hooks. A check that ends `incomplete` is reported and waits for the coordinator's word on one rerun, which is round 2 (`freeze`, `run`, `read`, then `score` and `report` with `--rerun`; R2:F3).
++For `weaker_tests` and `hook_replay`, in this order: `history`, then commit the code and controls, then `freeze --round 1` for both, then commit only the two freeze files (R2:F6), then `run` for both (R2:F4), then `read --live`, then `score` and `report` (also after a `read` that stopped partway; R2:F3). Save both report texts in `.dev/eval-workspaces/exp-proof-checks/results-3-4.md` with a plain opening section, the freeze ids, the sha256 of each raw result file, the calls and dollars spent, how many of those charges are estimates (failed calls, the lines with empty `served`; R1:M1), the cases left out with their reason, and all nine narrowed readings above, each with its figures where one exists (R4:F1). A check that ends `incomplete` is reported and waits for the coordinator's word on one rerun, which is round 2 (`freeze`, `run`, `read`, then `score` and `report` with `--rerun`; R2:F3). When no rerun is allowed or affordable, `score` and `report` run with `--rerun` on the last round that has a locations file, so the check ends FAIL, labelled "not shown", with the shortfall; a check with no locations file at all is written as FAIL, "not shown", with the refusal `read` printed (R4:F4).
+ 
+ Acceptance criteria:
+ - Every scored case of both checks has a row in `results/<check>.jsonl`.
+ - `report` ends without a fingerprint error for both checks.
+-- `results-3-4.md` holds one verdict per check, at most 40 calls and 10 US dollars, and the three-hooks sentence.
++- `results-3-4.md` holds one PASS or FAIL (R4:F4) verdict per check, at most 40 calls and 10 US dollars, and all nine narrowed readings with their figures (R4:F1).
+ - No saved pull request text and no file over 1,000 lines is staged.

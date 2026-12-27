@@ -5,6 +5,7 @@ import random
 import re
 
 import cases as past
+import freeze
 import pytest
 import run
 import score
@@ -618,11 +619,20 @@ def test_report_opens_in_plain_words_and_holds_no_checkbox():
     assert not any(row.lstrip().startswith(("- [", "* [")) for row in rows)
 
 
+@pytest.fixture(autouse=True)
+def as_frozen(monkeypatch):
+    """The made-up folders pass the freeze check; `tests/test_freeze.py` tests the check itself."""
+    monkeypatch.setattr(freeze, "verify", lambda folder: [])
+
+
 def folder(tmp_path, lines, text=None):
-    """An experiment folder under tmp_path: plan file, case file and, unless `lines` is None, the result lines."""
+    """An experiment folder under tmp_path: plan file, case file, a freeze and, unless `lines` is None, the result
+    lines."""
     plan_file(tmp_path)
     (tmp_path / "frozen").mkdir()
     (tmp_path / "frozen/cases.json").write_text(json.dumps(CASES))
+    (tmp_path / "frozen/manifest.json").write_text(json.dumps({"overall": "made-up"}))
+    (tmp_path / "results.freeze").write_text("made-up\n")
     if lines is not None:
         (tmp_path / "results.jsonl").write_text(text or "".join(json.dumps(x) + "\n" for x in lines))
     return tmp_path
@@ -736,7 +746,7 @@ def test_commands_return_two_for_a_case_file_whose_list_is_no_list(tmp_path, cap
 DIFFERENCES = ["A scripted program replays the step instead of a live session.",
                "Every seat uses one fixed model id instead of the session's models.",
                "There is no fourth and no fifth attempt.",
-               "Adviser b substitution: not decided yet; part 07 writes the final entry before the freeze."]
+               "Adviser b is claude-opus-5-5, chosen by the owner; its trial call was served under that id, so the fallback is not used."]
 
 
 def real():

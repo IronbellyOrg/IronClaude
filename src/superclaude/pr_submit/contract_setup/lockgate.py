@@ -188,10 +188,9 @@ def _user_confirmed(confirmed: bool) -> CheckResult:
 def _dest_under_pr_monitor(dest: Path) -> CheckResult:
     repo_root = Path.cwd().resolve()
     resolved = dest.resolve() if dest.is_absolute() else (repo_root / dest).resolve()
-    expected = (repo_root / _LOCAL_OVERRIDE_REL).resolve()
-    forbidden = ".claude" in resolved.parts or "src" in resolved.parts
+    # Unresolved on purpose: a symlinked folder or lock file must not match.
     return _check(
         "dest_under_pr_monitor",
-        resolved == expected and not forbidden,
+        resolved == repo_root / _LOCAL_OVERRIDE_REL,
         "Destination is exactly .dev/pr-monitor/detection-contract.locked.md under the active repository root.",
     )

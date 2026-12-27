@@ -165,7 +165,7 @@ def test_confidence_check_marker_integration(confidence_checker):
     """
     Test that confidence_check marker works with pytest plugin fixture
 
-    This test should skip if confidence < 70%
+    A bare marker states no check results, so the test runs
     """
     context = {
         "test_name": "test_confidence_check_marker_integration",

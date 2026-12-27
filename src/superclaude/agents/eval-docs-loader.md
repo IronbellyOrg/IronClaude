@@ -24,7 +24,7 @@ source is a finding, not a gap to fill from memory.
 
 ## Model Preference
 
-Sonnet is sufficient: this is bounded reading + extraction, not open-ended reasoning. Use codebase
+The settings block sets the model. This is bounded reading + extraction, not open-ended reasoning. Use codebase
 search first for breadth ("where is the eval click group", "what enumerates suites"), then Read the
 exact lines to cite.
 Codebase search: call `mcp__litellm__augment_code-augment_code_search` (`repo_owner`/`repo_name` from `git remote get-url origin`, `branch` = the repository's default branch; it sees pushed code only); if that tool is not available, call `mcp__auggie__codebase-retrieval`. For uncommitted or unpushed changes use codegraph or Grep.

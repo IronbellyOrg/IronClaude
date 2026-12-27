@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261227-171055
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 1}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: ce51c43fe35b9a6c5028193717fc9ea8ebd7e81c82742850fad235305472444e
+status: success
+slug: TASK-WF-issueSummary-20261227-171704
+plan_path: ./TASK-WF-issueSummary-20261227-171704.md
+source_path: ./source.md
+source_origin: .dev/issues/1774/issue-summary.md
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1774/.dev/reflect/re-review-20261227171840/REPORT.md
+handoff_requested: none
+handoff_status: skipped
+unresolved:
+- "Medium findings A2, A4, A5 of .dev/reflect/pre-issueSummary-20261227171137/REPORT.md not repaired: medium-ids could not read their ids"
+- "reflect_status is scoped to changed lines and prior blockers"
+- "SUPERSEDED by TASK-WF-issueSummary-20261227-172334: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummary-20261227-172334

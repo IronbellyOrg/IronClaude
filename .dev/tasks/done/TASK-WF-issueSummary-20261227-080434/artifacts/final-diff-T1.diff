@@ -1,0 +1,15 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index d3f4f8e4cc..d684c15b86 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -54,6 +54,10 @@ test = [
+     "pytest-cov>=4.0.0",
+     "scipy>=1.10.0",
+ ]
++# Offline scanner for `superclaude secret-scan` (/sc:auggie-review); optional.
++secret-scan = [
++    "kingfisher-secret-scanner==1.7.5",
++]
+ 
+ [project.urls]
+ Homepage = "https://github.com/SuperClaude-Org/SuperClaude_Framework"

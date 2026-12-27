@@ -1,0 +1,15 @@
+--- a/src/superclaude/skills/sc-workflow-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-workflow-protocol/SKILL.md
+@@ -55,6 +55,12 @@
+ Under `--unattended` that staging is deferred to the coordinator (`~/.claude/WORKER-CONTRACT.md`): this run does not stage `.dev/tasks`. Also apply the `## Unattended mode` section of the `workflow` command file: the installed copy `~/.claude/commands/sc/workflow.md`, or the project copy `.claude/commands/sc/workflow.md`.
+ 
+ `--strategy enterprise` and omitted `--depth` → set `deep` + INFO.
++
++## Readiness wait
++
++Before anything else in this wave, run this one command with the Bash tool, in the foreground, and go on only when it has ended: `while [ -f ISSUE.md ] && [ ! -f .dev/job/ready ]; do sleep 5; done`. Do not shorten it, do not put it in the background and do not create the file yourself.
++
++Readiness wait note QZ42 applies to this run.
+ 
+ ## Wave 1 — Structure
+ 

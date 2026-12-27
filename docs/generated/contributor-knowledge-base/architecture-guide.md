@@ -32,7 +32,7 @@ At a practical level, contributors can think about the repository as four connec
 flowchart TD
     A[Contributor guidance<br/>README.md, CLAUDE.md, docs/] --> B[Canonical package and assets<br/>src/superclaude/]
     B --> C[Runtime implementation<br/>CLI, pytest plugin, PM-agent, execution]
-    B --> D[Framework assets<br/>commands, skills, agents, core, mcp, modes]
+    B --> D[Framework assets<br/>commands, skills, agents, core]
     C --> E[Packaging and validation<br/>pyproject.toml, Makefile, tests/]
     D --> E
     E --> F[Installed outputs and mirrors<br/>.claude/ and ~/.claude/]
@@ -133,7 +133,7 @@ flowchart TB
     ROOT --> PM[pm_agent/]
     ROOT --> EXEC[execution/]
     ROOT --> ASSETS[commands / skills / agents]
-    ROOT --> CONTENT[core / mcp / modes]
+    ROOT --> CONTENT[core]
 
     CLI --> CLI_SUBS[installer commands + workflow groups]
     PYTEST --> PYTEST_SUBS[fixtures + hooks + collection/report logic]
@@ -214,8 +214,6 @@ flowchart LR
     A --> C[skills/]
     A --> D[agents/]
     A --> E[core/]
-    A --> F[mcp/]
-    A --> G[modes/]
 
     B --> B1[slash-command markdown assets]
     C --> C1[skill packages with SKILL.md]

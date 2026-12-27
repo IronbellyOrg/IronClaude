@@ -2,7 +2,8 @@
 # repo-inventory.sh — File inventory for /sc:cleanup-audit
 # Usage: repo-inventory.sh [target-path] [batch-size]
 # Optional env:
-#   SCOPE_FILE=path   — per-project file; one extra regex per line, '#' for comments
+#   SCOPE_FILE=path   — per-project file; each line 'EXCLUDE: <regex>' adds one exclusion,
+#                       matched against the path relative to TARGET; other lines are ignored
 #                       (default: $TARGET/.claude-audit/SCOPE.md if present)
 # Output: Domain-grouped file inventory with batch assignments
 
@@ -19,11 +20,12 @@ SCOPE_FILE="${SCOPE_FILE:-$TARGET/.claude-audit/SCOPE.md}"
 # Rule 3 — audit output: .claude-audit/ is itself an audit-artifact dir.
 DEFAULT_EXCLUDES='^(\.|.*/\.)|^_bmad/|^_bmad-output/|^_planning-input/|^\.claude-audit/'
 
-# Per-project SCOPE.md may add extra patterns (lines starting with "EXCLUDE: ")
+# Per-project SCOPE.md may add extra patterns (lines starting with "EXCLUDE: ").
+# A blank pattern is dropped: an empty alternative would exclude every path.
 EXTRA_EXCLUDES=""
 if [ -f "$SCOPE_FILE" ]; then
     EXTRA_EXCLUDES=$(grep -E '^EXCLUDE: ' "$SCOPE_FILE" 2>/dev/null \
-        | sed -E 's/^EXCLUDE: +//' | paste -sd'|' -)
+        | sed -E 's/^EXCLUDE: +//' | grep -v -E '^[[:space:]]*$' | paste -sd'|' -)
 fi
 
 apply_scope() {
@@ -51,26 +53,15 @@ if [ ! -d "$TARGET" ]; then
 fi
 
 # --- File Enumeration ---
-# Use git ls-files for .gitignore-respecting enumeration
-# Fall back to find if not in a git repo
-# NOTE: `apply_scope` may return >=2 (invalid exclusion regex). Under `set -e`,
-# a non-zero command-substitution assignment aborts the script AT THE ASSIGNMENT
-# LINE — before any `rc=$?` / `exit 1` diagnostic could run. We therefore GUARD
-# the substitution inside an `if` (the only context where `set -e` is suppressed
-# for a non-zero substitution) so the SCOPE.md-naming diagnostic actually fires.
-_scope_err="ERROR: invalid exclusion regex from EXCLUDE lines in $SCOPE_FILE (grep reported a malformed extended-regex; fix the EXCLUDE: pattern)"
-if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    if FILE_LIST=$(git ls-files -- "$TARGET" 2>/dev/null | apply_scope); then
-        :
-    else
-        rc=$?
-        if [ "$rc" -ge 2 ]; then
-            echo "$_scope_err" >&2
-            exit 1
-        fi
+# Both branches list paths RELATIVE to TARGET, so the anchored exclusions apply
+# wherever TARGET lives. git ls-files respects .gitignore; find is the fallback.
+if git -C "$TARGET" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if ! RAW_LIST=$(git -C "$TARGET" -c core.quotePath=false ls-files); then
+        echo "ERROR: git ls-files failed in '$TARGET'" >&2
+        exit 1
     fi
 else
-    if FILE_LIST=$(find "$TARGET" -type f \
+    RAW_LIST=$(cd "$TARGET" && find . -type f \
         -not -path '*/.git/*' \
         -not -path '*/node_modules/*' \
         -not -path '*/__pycache__/*' \
@@ -85,16 +76,21 @@ else
         -not -path '*/.mypy_cache/*' \
         -not -path '*/.pytest_cache/*' \
         -not -path '*/coverage/*' \
-        2>/dev/null | sed 's|^\./||' | apply_scope); then
-        :
-    else
-        rc=$?
-        if [ "$rc" -ge 2 ]; then
-            echo "$_scope_err" >&2
-            exit 1
-        fi
-    fi
+        2>/dev/null | sed 's|^\./||')
 fi
+
+# NOTE: `apply_scope` returns >=2 on an invalid exclusion regex; the `if` keeps
+# `set -e` from aborting before the SCOPE.md-naming diagnostic fires.
+if ! FILE_LIST=$(printf '%s\n' "$RAW_LIST" | apply_scope); then
+    echo "ERROR: invalid exclusion regex from EXCLUDE lines in $SCOPE_FILE (grep reported a malformed extended-regex; fix the EXCLUDE: pattern)" >&2
+    exit 1
+fi
+
+# Printed paths carry the target prefix, so a reader of the list can open them.
+case "$TARGET" in
+    .|./) PREFIX="" ;;
+    *) PREFIX="${TARGET%/}/" ;;
+esac
 
 # Echo the active scope rules for transparency
 echo "=== ACTIVE SCOPE RULES ==="
@@ -117,10 +113,13 @@ echo "$FILE_LIST" | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -20
 echo ""
 
 # --- Domain Classification ---
-# Classify files into domains for batch grouping
+# Classify files into domains for batch grouping. The leading "/" lets every
+# folder rule match that folder at the top of the target too.
 classify_domain() {
-    file="$1"
+    file="/$1"
     case "$file" in
+        */tests/*|*/test/*|*/__tests__/*|*/test_*|*_test.*|*.test.*|*.spec.*|*_spec.*)
+            echo "tests" ;;
         *Dockerfile*|*docker-compose*|*.yml|*.yaml|*Makefile|*Justfile|*.sh|*Jenkinsfile|*.tf|*.tfvars)
             echo "infrastructure" ;;
         */.github/*|*/.gitlab-ci*|*/.circleci/*|*/ci/*|*/deploy/*)
@@ -129,8 +128,6 @@ classify_domain() {
             echo "frontend" ;;
         *.py|*.go|*.rs|*.java|*.rb|*.php|*/api/*|*/services/*|*/models/*|*/controllers/*)
             echo "backend" ;;
-        *test*|*spec*)
-            echo "tests" ;;
         *.md|*.rst|*.txt|*.adoc|*/docs/*|*/doc/*)
             echo "documentation" ;;
         *.json|*.toml|*.ini|*.cfg|*.conf|*.env*|*.config*)
@@ -142,17 +139,19 @@ classify_domain() {
     esac
 }
 
+# One pass: "domain<TAB>path" per file, reused for the counts and the batches.
+CLASSIFIED=$(printf '%s\n' "$FILE_LIST" | while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    printf '%s\t%s\n' "$(classify_domain "$file")" "$file"
+done)
+
+files_of() {
+    printf '%s\n' "$CLASSIFIED" | awk -v d="$1" 'index($0, d "\t") == 1 { print substr($0, length(d) + 2) }'
+}
+
 echo "=== DOMAIN DISTRIBUTION ==="
 for domain in infrastructure frontend backend tests documentation config assets other; do
-    count=0
-    echo "$FILE_LIST" | while IFS= read -r file; do
-        d=$(classify_domain "$file")
-        if [ "$d" = "$domain" ]; then
-            count=$((count + 1))
-        fi
-    done
-    # Use grep-based counting for accuracy
-    domain_count=$(echo "$FILE_LIST" | while IFS= read -r file; do classify_domain "$file"; done | grep -c "^${domain}$" 2>/dev/null || true)
+    domain_count=$(files_of "$domain" | grep -c . || true)
     if [ "$domain_count" -gt 0 ]; then
         printf "  %-15s %s files\n" "$domain:" "$domain_count"
     fi
@@ -166,32 +165,22 @@ file_count=0
 
 # Priority ordering: infrastructure > config > tests > backend > frontend > documentation > assets > other
 for domain in infrastructure config tests backend frontend documentation assets other; do
-    domain_files=$(echo "$FILE_LIST" | while IFS= read -r file; do
-        d=$(classify_domain "$file")
-        if [ "$d" = "$domain" ]; then
-            echo "$file"
-        fi
-    done)
-
-    if [ -z "$domain_files" ]; then
-        continue
-    fi
-
-    domain_total=$(echo "$domain_files" | grep -c . 2>/dev/null || true)
-    if [ "$domain_total" -eq 0 ]; then
-        continue
-    fi
+    domain_files=$(files_of "$domain")
+    [ -n "$domain_files" ] || continue
 
     echo ""
-    echo "## Domain: $domain ($domain_total files)"
+    echo "## Domain: $domain ($(printf '%s\n' "$domain_files" | grep -c .) files)"
 
-    echo "$domain_files" | while IFS= read -r file; do
+    # A here-document, not a pipe: the counters must survive the loop.
+    while IFS= read -r file; do
         if [ $((file_count % BATCH_SIZE)) -eq 0 ] && [ "$file_count" -gt 0 ]; then
             batch_num=$((batch_num + 1))
         fi
-        echo "  [batch-$batch_num] $file"
+        echo "  [batch-$batch_num] $PREFIX$file"
         file_count=$((file_count + 1))
-    done
+    done <<EOF
+$domain_files
+EOF
 done
 
 echo ""

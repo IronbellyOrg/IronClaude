@@ -58,9 +58,9 @@ social, comment threads).
 
 ## Depth Profiles
 
-Tavily MCP version: `tavily-mcp@0.2.22` (pinned — see the `install_mcp.py` registry and `MCP_Tavily.md`).
+Tavily MCP version: `tavily-mcp@0.2.22` (pinned — see the `install_mcp.py` registry).
 The server-level `DEFAULT_PARAMETERS` baseline is injected at install (canonical values live in
-`install_mcp.py` / `MCP_Tavily.md` — not duplicated here). Each profile below overrides
+`install_mcp.py` — not duplicated here). Each profile below overrides
 `search_depth` / `extract_depth` per tier; per-call tool args override the server default.
 
 | Profile | Sources | Hops | Iterations | Time | Confidence | search_depth | extract_depth | Tools enabled |

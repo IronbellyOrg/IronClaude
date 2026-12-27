@@ -2,7 +2,7 @@
 
 ## ✅ Quick Verification
 
-Mode files under `src/superclaude/modes/` are not installed or loaded automatically. A mode flag such as `--brainstorm` is a hint Claude may honour; the triggers and behaviors on this page describe what to ask for, not switches that run in code. Where the page says a mode activates "automatically", read it as "Claude may adopt this style when your request fits". For full command reference, see [Commands Guide](commands.md).
+No mode files ship with IronClaude. A mode flag such as `--brainstorm` is a hint Claude may honour; the triggers and behaviors on this page describe what to ask for, not switches that run in code. Where the page says a mode activates "automatically", read it as "Claude may adopt this style when your request fits". For full command reference, see [Commands Guide](commands.md).
 
 ## Quick Reference Table
 
@@ -19,7 +19,7 @@ Mode files under `src/superclaude/modes/` are not installed or loaded automatica
 
 ## Getting Started (2-Minute Overview)
 
-**Modes are a style you ask for, not a loaded file** - no installed context file defines modes (since 5.0.0 the `MODES.md` core file is no longer shipped, and the files under `src/superclaude/modes/` are not installed). Claude may adopt a mode's behaviors when your request fits it or when you pass a mode flag as a hint.
+**Modes are a style you ask for, not a loaded file** - no installed context file defines modes (since 5.0.0 the `MODES.md` core file is no longer shipped, and no mode files ship). Claude may adopt a mode's behaviors when your request fits it or when you pass a mode flag as a hint.
 
 **Quick Examples:**
 
@@ -614,7 +614,7 @@ SuperClaude's 6 behavioral modes create an **intelligent adaptation system** tha
 - **⚡ Token Efficiency**: Compresses communication while preserving clarity
 - **🎨 Standard**: Maintains professional baseline for straightforward tasks
 
-**The key insight**: Mode files under `src/superclaude/modes/` are not installed or loaded automatically. A mode flag such as `--brainstorm` is a hint Claude may honour, so ask for the style you want (or pass the flag) when it matters.
+**The key insight**: No mode files ship with IronClaude. A mode flag such as `--brainstorm` is a hint Claude may honour, so ask for the style you want (or pass the flag) when it matters.
 
 ---
 

@@ -84,3 +84,19 @@ def test_the_environment_is_read_only_in_the_client_and_no_delete_can_be_sent():
             assert "os.environ" not in text and "getenv(" not in text, name
     client = (SKILL_DIR / "scripts/lib/clickup_api.py").read_text(encoding="utf-8")
     assert 'METHODS = frozenset({"GET", "POST", "PUT"})' in client
+
+
+def test_the_headers_and_the_skill_say_the_checks_do_not_prove_an_approval():
+    skills = Path(__file__).resolve().parents[2] / "src/superclaude/skills"
+    planning = skills / "sc-iteration-plan-protocol/scripts"
+    clickup = skills / "sc-iteration-clickup-protocol"
+    for path in (
+        clickup / "scripts/iterclick.py",
+        planning / "iterplan.py",
+        planning / "lib/rulings.py",
+        planning / "lib/brief.py",
+    ):
+        doc = " ".join(ast.get_docstring(ast.parse(path.read_text("utf-8"))).split())
+        assert "do not prove that a person approved" in doc, path.name
+    text = (clickup / "SKILL.md").read_text("utf-8")
+    assert "do not prove that a person approved" in text

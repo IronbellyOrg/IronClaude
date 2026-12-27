@@ -103,7 +103,7 @@ These are the decisions D1 to D10 of the first plan of part 04, which the coordi
 - D4: the token sum of a counted case adds every entry of its rows' `calls`. `invalid_attempt_tokens` is not added. A negative counter in a call of a scored row stops the count. R1 leaves out arm A's stand-ins and the tokens of its second asks.
 - D5: in a counted case, a timed-out call with an unknown counter takes a stand-in: the largest token sum of a call of the same arm and step, in a scored row, that did not time out, has all four counters and was served by the requested model. Without one, line 3 is not met in a computation that counts that call. An unknown counter of a call that did not time out stops the count when its case is counted.
 - D6: a row not marked scored is ignored. A missing row gives no verdict. A doubled row, a row of no scored case, or a row, label or check record of another study or root hash stops the count.
-- D7: in a valid row, the count stops when a stored `place_match` (also the one under `b_today`) or `blocked` does not follow from the row's findings, when `outcome` is `blocks` with no blocking finding or another word with one, and when an unprotected arm B finding has no outcome. Which other word `outcome` holds is not checked. `b_today.blocked` is not compared, and nothing is compared in a failed row.
+- D7: in a valid row, the count stops when a stored `place_match` (also the one under `b_today`) or `blocked` does not follow from the row's findings, when `outcome` is `blocks` with no blocking finding or another word with one, and when an unprotected arm B finding has no outcome. Which other word `outcome` holds is not checked. `b_today.blocked` is compared too (added after a review of the second half, when the B-today numbers came to use it), and nothing is compared in a failed row.
 - D8: the pass rule's numbers are data (`passrule.RULE`).
 - D9: the reason word is `incomplete`, `protection` or `no signal` when only the lines for that word fail; else the reason lists the failed lines. The verdict's reason starts with the first computation that fails, in the order main, R1, R2, R3, R4. A failed check record gives the reason `integrity` alone, before any row or label is read.
 - D10: R3 and R4 remove only the tokens and stand-ins that the computation had added. A left-out case adds none, also when R2 counts it.
@@ -112,7 +112,105 @@ These are the decisions D1 to D10 of the first plan of part 04, which the coordi
 
 - `count` and `verdict` do not check record formats; `ftd/formats.py` does.
 - In a failed arm B row, an unprotected finding with no stored outcome is not in the blocking set, so on a clean case it needs no label and cannot show the case defective.
-- No `catch` or `clean-block` label is asked for a finding that only B-today would count. An `unproven` one at an accepted place of a planted security case still needs its `dismissed-security` label. The B-today numbers are not computed yet.
+- In a valid arm B row of a planted case, every finding of the B-today blocking set at an accepted place needs a `catch` label, so an `unproven` one does too. No `clean-block` label is asked for a finding that only B-today would count.
 - A missing stand-in gives the word `incomplete`, as more than 3 stand-ins of arm B do.
 - A missing label or row gives no verdict; the message names every missing row, but one missing label.
 - `verdict` asks for a passing check record of the moment `after-last-call`. It does not ask for one of the other moments.
+
+## The result file and the scorer command
+
+These are the decisions P1 to P14 of the second plan of part 04, which the coordinator approved (message msg_29cf60fc150e). The markers-folder clause of P11 was added later at the coordinator's word (message msg_86ab18cce046). They are not owner rulings.
+
+- P1: the freeze file is a JSON object, and like the marker and pass-rule files it may not write a key twice. The command reads its `study` and `root_hash`, two texts, and ignores other keys.
+- P2: a marker is a `.json` file in the markers folder with a `study` key. Its outcome is the last line of `<results folder>/<study>/result.md`, as committed in `HEAD` when that file lies in a git repository and as on disk outside one, when that line is `PASS` or `FAIL`, else `no result`. The outcome of the study being scored is this run's verdict.
+- P3: the find-only numbers count every find-step finding of an arm B row whose stored grade is `blocking`. A catch needs the place match only. No label is used.
+- P4: a B-today catch needs the reader's `yes`; a B-today block on a clean case needs no label.
+- P5: tokens in are input plus cache-read plus cache-write, tokens out are output. A run with an unknown counter shows `unknown`. Seconds are shown with one decimal, `unknown` when one call has none.
+- P6: B-today, find-only and the place-only counts use the counted cases, the 2-of-3 rule and the failed-run values of the main counts.
+- P7: a protection escape is an unprotected arm B finding at an accepted place of a planted security case, in any repeat.
+- P8: after a failed check record no case, row, label or pass-rule file is opened.
+- P9: the known `invalid_attempt_tokens` of scored rows are summed per arm. The second ratio adds them; one unknown count, or a first total of 0, gives `cannot be computed`.
+- P10: the line before last is `Reason: <text>`. A ratio is cut, not rounded, to three decimals.
+- P11: exit 0 writes a result; 1 is no verdict; 2 is bad input, contradicting records, a missing folder or any other error. An output path that is an input or marker file, anywhere inside the markers folder, or inside the results folder and not the scored study's own `result.md`, is refused.
+- P12: the result prints the pass-rule numbers it used. true and false are not numbers.
+- P13: a run lost to the arm's own failure is shown as blocked and not caught, marked `own failure`. A valid run of a left-out case shows its recorded values, marked `left out`. Totals cover counted cases, stand-ins included.
+- P14: a scored run that succeeded or was lost to the arm's own failure needs its `review` call (arm A) or `find` call (arm B), and a successful arm B run with an unprotected finding needs a `disprove` call.
+
+Known limits:
+
+- A failed arm B run whose `disprove` call was never recorded is not noticed: its row does not say which step failed.
+- A changed pass rule or a case list that is not 15 planted, 15 clean and 5 security cases only gives a warning, until part 11.
+
+## Freeze, verify and the launch marker
+
+These are the decisions P1 to P11 of the plan of part 05, which the coordinator approved with one change, to P9. They are not owner rulings.
+
+- P1: the frozen files of this folder are `plan/analysis-plan.md`, `plan/pass-rule.json`, `plan/arms.json`, `cases/case-list.jsonl`, every file under `cases/scored/` and `prompts/`, `wordlist.txt`, every `ftd/**/*.py` and every `*.py` file directly in the folder. A freeze is refused when one of the five named files is missing, or `cases/scored/` or `prompts/` holds no file. Pilot cases are left out.
+- P2: outside this folder, the file of every `superclaude` module that a frozen Python file imports with an `import` statement is frozen, with the `__init__.py` of its packages, and a fixed list: `runner_supervisor.py`, `runner_env.py`, `evidence.py`, `proxy.py` and `calls.py` of `src/superclaude/cli/review/decide/eval/`, `src/superclaude/cli/pipeline/process.py`, and `local-gateway-alias-proxy.py`, `models.py` and `ccsession-models.json` of `src/superclaude/skills/ccsession-tag/`. An import of a module that is no file under `src/`, or a missing file of the list, refuses the freeze.
+- P3: the root hash is the sha256 over one line per file (path, NUL, sha256, newline), sorted by path. The study name is not part of it.
+- P4: the freeze file is `plan/freeze.json`, with `format`, `study`, `root_hash` and `files`, sorted keys, replaced in one step. A study name is letters, digits, dot, dash and underscore, first a letter or digit.
+- P5: verify takes the expected study name and root hash and returns them unchanged, with passed or failed and the first differing file. A link in another frozen path, or in `cases/scored/`, `prompts/` or `ftd/`, is a failure that names the link. The freeze file is named when it is a link or lies behind one, is missing, cannot be read, is for another study or root hash, or its `root_hash` does not follow from its `files`. The recorded files are compared first, in path order, then a new file of the set is looked for.
+- P6: a freeze is refused when the study has a marker on disk or in any commit of any branch, in a shallow clone, when a file or link exists under `private/<study>/`, when `results/<study>/rows.jsonl` holds a scored row or cannot be read, and outside a git repository. A link under `cases/scored/`, `prompts/` or `ftd/`, or in a frozen path below the repository, is refused at freeze and at verify, and so is a folder under those three that cannot be read.
+- P7: the freeze file is written first, then the marker `markers/<study>.json`, which holds `study` and `root_hash` and is never replaced. When the marker write fails, the earlier freeze file is put back, or the new one removed.
+- P8: the start check refuses unless the marker names the study, the marker and the freeze file have the same bytes as in `HEAD`, verify passes with the marker's root hash, and the loaded `superclaude` package lies under `src/`.
+- P9: the listing shows every `markers/*.json` in file-name order. The outcome is the last line of `results/<study>/result.md` when it is `PASS` or `FAIL`, else `no result`. In a git repository the file is read as committed in `HEAD`, so a file that is not committed shows `no result`; outside one it is read from disk. The scorer uses the same function.
+- P10: the commands are `freeze`, `verify`, `check-start` and `markers`. `verify` takes the root hash from the study's marker.
+- P11: no check record is written here. The runner of part 10 calls verify and writes them. Part 11 runs the case checker before the freeze.
+
+Known limits:
+
+- Python, third-party packages, imports of imports, dynamic imports and the served model are not frozen.
+- The proxy may load a newer model list that was downloaded into the user's cache; the call layer below settles that.
+- The scorer reads the study and root hash from the `--freeze` file, and a damaged or replaced `plan/freeze.json` can make it exit 2 with no result, so the scored run of part 12 passes the committed copy of its own freeze file.
+- A folder under `private/<study>/` that cannot be read is skipped, so a launch record in it is not seen.
+- A failure after the marker is created, or a full disk while the earlier freeze file is put back, can leave the marker and the freeze file out of step; a start is then refused.
+- A results folder that is a link from outside any repository into one is read from disk.
+
+## The call layer
+
+These are the decisions P2 to P10 of the plan of part 10, first change. They are not owner rulings.
+
+- P2: every call has the supervisor role `seat`, the arm kind `review` and the config name `ftd-A` or `ftd-B`.
+- P3: each step and ask is one unit, `<step>-<ask>`, with its folders and `models.jsonl` under the private study folder. The model the caller names is both the one asked for and the one launched.
+- P4: the four token counters come from the `usage` of the stream's `result` event, and the reply identifier from the `id` of an `assistant` message.
+- P5: a finished reply that lacks a counter is invalid and is retried by the supervisor. A missing identifier is stored as null and does not make the call invalid.
+- P6: a reply identifier already seen makes the later call a fault. The caller passes the identifiers of the calls made before the step, and the step adds those of its own earlier attempts and asks.
+- P7: a call is timed out when its return code is 124 or its seconds reach 600. It is not retried.
+- P8: a failed step gets one reason. `time_limit` and `unparseable` are the arm's own; `program_not_started`, `proxy_not_started`, `reply_not_recorded`, `connection_fault`, `rate_limit`, `gateway_error`, `error_no_reply`, `other_model`, `model_not_proven`, `error_exit`, `missing_counter` and `repeated_id` are from outside. A time limit is judged first.
+- P9: the proxy is started with `XDG_CACHE_HOME` set to a new empty folder, so it loads the model list of the repository.
+- P10: a reply that cannot be read is asked once more with the same prompt, as ask 2. The caller passes the reader.
+
+Known limits:
+
+- The places of the counters and of the identifier, and the error texts that pick a reason, are not checked against a real program.
+- The stream is split at every line break Python knows, so a reply holding a rare one unescaped loses that event.
+- A reply identifier holding half of a two-part character passes the row check and then cannot be written.
+- A served line with no name ahead of a line naming another model gives a null served model; the other name is not in the entry.
+- Only the identifier of the attempt that is used is checked against the seen ones, not those of discarded attempts.
+- The row in `models.jsonl` is written before the missing counter is judged, so it does not show that fault.
+- Closing a finished unit without a further call uses three private functions of the supervisor.
+- Each proxy start leaves one empty folder in the temporary directory.
+
+## The repeat rows
+
+These are the decisions P2 to P12 of the plan of part 10, second change. They are not owner rulings.
+
+- P2: A row lists, for each ask, the attempt the repeat used: the last one of an ask that was valid, unreadable or lost to the time limit. The tokens of every other attempt are summed in `invalid_attempt_tokens`. It is null when a counter of one of those attempts is unknown.
+- P3: A failed repeat stores null results. Its findings are empty, except when the find reply was read and the disprove step then failed: the row keeps those findings with no ruling.
+- P4: `started` is the `started_at` of `eval/timing.json` of the repeat's first unit. A row built again from the same finished calls is equal.
+- P5: In today's review, two findings of one id are both kept. The later one gets the lowest number of that group that no finding of the reply uses.
+- P6: `claim_sha256` is the sha256 of the claim text, a newline and the place.
+- P7: The claim, place and fix of each finding of a row are saved in `findings/<case>-<arm>-r<repeat>.json` under the private study folder.
+- P8: The disprove step gets the acceptance criteria of the task brief.
+- P9: `disprove.build_prompt` raises `DisproveError` when the findings section would hold an answer or a safety tag. `disprove_row` does not catch that error and returns no row.
+- P10: Each row function takes the reply identifiers already seen, and a used reply with one of them fails the repeat as `repeated_id`. It returns the identifiers of its own calls.
+- P11: In today's review, the lines after a finding line belong to its claim, up to the next line that starts with a finding id, is a mark line or is a line of wrapped finding ids.
+- P12: `safety`, then `=` or `:`, then `y`, `n`, `yes` or `no` as a whole word (any letter case, with spaces, bold or code marks) is removed from the claim before it is hashed, and from the claim and fix before they are saved.
+
+Known limits:
+
+- Removing the tag also cuts ordinary words of the same shape, such as `thread safety: no lock is held`.
+- A tag whose value is in double quotes, single quotes or angle brackets is not removed.
+- A plain line of closing text after the last finding of today's review becomes part of that claim.
+- Runs of spaces in a claim or fix are collapsed, also where there was no tag.
+- The criteria start at the first place the words `Acceptance criteria:` appear in the brief.

@@ -120,8 +120,12 @@ def orca_runner(
     *,
     cwd: str | None = None,
     env: Mapping[str, str] | None = None,
+    timeout: float | None = None,
 ) -> tuple[int, str]:
-    """Run the Orca CLI with a fixed argv, no shell and a 30 s timeout.
+    """Run the Orca CLI with a fixed argv, no shell and a timeout.
+
+    ``timeout`` None means ``ORCA_TIMEOUT_SECONDS`` (30 s), read at call time so a test that
+    patches the constant still lands (issue 1264).
 
     The executable comes from ``orca_binary_path`` (an absolute path only). ``find_orca`` of
     ``cli/issue_watch/launch.py`` is not reused: it needs that package's Runner object and
@@ -135,7 +139,7 @@ def orca_runner(
         [binary, *args],
         capture_output=True,
         text=True,
-        timeout=ORCA_TIMEOUT_SECONDS,
+        timeout=ORCA_TIMEOUT_SECONDS if timeout is None else timeout,
         check=False,
         cwd=cwd,
         env=None if env is None else dict(env),

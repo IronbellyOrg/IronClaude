@@ -100,6 +100,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "codegraph-session-start.sh",
         "block-bare-python.sh",
         "require-orca-worktree-agent.sh",
+        "coordinator-project-guard.py",
         "block-detached-background.sh",
         "launch-job-identity.sh",
         "launch-level-guard.sh",
@@ -896,6 +897,40 @@ def test_require_orca_worktree_agent_script_is_packaged_listed():
     source = root / "src/superclaude/hooks/scripts/require-orca-worktree-agent.sh"
     assert "require-orca-worktree-agent.sh" in install_hooks._FRESHNESS_SCRIPTS
     assert os.access(source, os.X_OK)
+
+
+def test_coordinator_project_guard_is_listed_and_registered():
+    from superclaude.cli import install_hooks
+
+    root = Path(__file__).resolve().parents[2]
+    name = "coordinator-project-guard.py"
+    source = root / "src/superclaude/hooks/scripts" / name
+    assert name in install_hooks._FRESHNESS_SCRIPTS
+    assert source.is_file()
+    script = f'"$HOME/.claude/hooks/{name}"'
+    # -I: an inherited PYTHONPATH must not supply the modules the hook imports.
+    command = f"[ ! -f {script} ] || python3 -I {script}"
+    data = json.loads((root / "src/superclaude/hooks/hooks.json").read_text())
+    matchers = [
+        reg.get("matcher")
+        for reg in data["hooks"]["PreToolUse"]
+        for h in reg["hooks"]
+        if h["command"] == command and h["timeout"] == 20
+    ]
+    assert matchers == ["^(Bash|Read|Grep|Glob)$"]
+
+
+def test_coordinator_project_guard_command_allows_when_the_file_is_absent(tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    data = json.loads((root / "src/superclaude/hooks/hooks.json").read_text())
+    (command,) = [
+        h["command"]
+        for reg in data["hooks"]["PreToolUse"]
+        for h in reg["hooks"]
+        if "coordinator-project-guard" in h["command"]
+    ]
+    done = subprocess.run(["sh", "-c", command], env={"HOME": str(tmp_path)})
+    assert done.returncode == 0
 
 
 def test_run_ledger_record_script_is_packaged_listed():

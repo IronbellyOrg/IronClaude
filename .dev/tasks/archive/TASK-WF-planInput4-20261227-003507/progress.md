@@ -1,0 +1,3 @@
+# implement ledger — source: ./TASK-WF-planInput4-20261227-003507.md — created: 2026-12-27T00:48:32Z
+PLAN: sha256=a8fff17d6ca1eb347012113055a34d004f1d2d155b6296c039c6e2eff9bbf685 source_sha256=0f283c478fea9540a1bb5dc965496c936263c07402a6f66c2c749c25aca6e919
+T1: start sha=0d431add4ce516ccb74668560450c7b3edf24daf

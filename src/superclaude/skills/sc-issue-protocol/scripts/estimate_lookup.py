@@ -35,7 +35,8 @@ Input grammar (every other line, such as a heading or prose, is ignored):
     - <id> | <kind> | <hours> hours | <predicted paths, comma separated> | <text>
     - Total: <hours> hours
 Fields are separated by ``|`` with optional spaces around it. ``<id>`` and
-``<kind>`` are non-empty tokens without ``|`` or spaces. ``<hours>`` is a
+``<kind>`` are non-empty tokens without ``|`` or spaces; ``<id>`` also has no
+``:``, so it cannot forge a ``- <label>:`` line of the summary. ``<hours>`` is a
 decimal number (digits, optionally one ``.`` and more digits) followed by the
 word ``hours``. The text is the rest of the line. A file holds exactly one
 ``Total`` line.
@@ -376,6 +377,8 @@ def parse_piece(line: str, number: int) -> tuple[dict | None, str | None]:
     piece_id, kind, hours_field, paths_field, text = fields
     if not _TOKEN.match(piece_id) or not _TOKEN.match(kind):
         return None, f"line {number}: piece id and kind must be non-empty tokens"
+    if ":" in piece_id:
+        return None, f"line {number}: a piece id must not contain ':'"
     hours, reason = parse_hours(hours_field)
     if hours is None:
         return None, (
@@ -1310,16 +1313,54 @@ def _block(
     return "\n".join([BEGIN_MARKER, *body, END_MARKER])
 
 
+# A backtick fence has no backtick after it, so ```x``` on one line opens nothing.
+_FENCE_OPENING = re.compile(r"(`{3,}(?=[^`]*$)|~{3,})")
+
+
+def _marker_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """``(line index, marker)`` of the marker lines that are not quoted in code.
+
+    A backtick or ``~~~`` block runs to the next line made of the same character
+    only, at least as many of them as opened it; a fence with no closing line
+    hides nothing.
+    """
+    found: list[tuple[int, str]] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        opening = _FENCE_OPENING.match(line)
+        if opening:
+            fence = opening[1]
+            close = next(
+                (
+                    j
+                    for j in range(i + 1, len(lines))
+                    if lines[j].strip().startswith(fence)
+                    and not lines[j].strip().strip(fence[0])
+                ),
+                None,
+            )
+            if close is not None:
+                i = close + 1
+                continue
+        elif line in (BEGIN_MARKER, END_MARKER):
+            found.append((i, line))
+        i += 1
+    return found
+
+
 def _place_block(text: str, block: str) -> str | None:
     """Replace the marked block or add it at the end; None when markers are bad."""
-    begins, ends = text.count(BEGIN_MARKER), text.count(END_MARKER)
-    if begins == 0 and ends == 0:
+    lines = text.splitlines(keepends=True)
+    found = _marker_lines(lines)
+    if not found:
         base = text.rstrip("\n")
         return f"{base}\n\n{block}\n" if base else f"{block}\n"
-    start, end = text.find(BEGIN_MARKER), text.find(END_MARKER)
-    if begins != 1 or ends != 1 or start > end:
+    if [marker for _, marker in found] != [BEGIN_MARKER, END_MARKER]:
         return None
-    return text[:start] + block + text[end + len(END_MARKER) :]
+    (begin, _), (end, _) = found
+    newline = lines[end][len(lines[end].rstrip("\r\n")) :]
+    return "".join([*lines[:begin], block, newline, *lines[end + 1 :]])
 
 
 def _set_line(text: str, pattern: re.Pattern, line: str) -> tuple[str, bool]:

@@ -128,9 +128,6 @@ def test_not_initialized_message_names_graph_status():
 
 
 _CORE_CLAUDE = _REPO / "src" / "superclaude" / "core" / "CLAUDE.md"
-_MODES = [
-    _REPO / "src" / "superclaude" / "modes" / "MODE_Orchestration.md",
-]
 _BEGIN = "<!-- SUPERCLAUDE_CODEGRAPH_BEGIN -->"
 _END = "<!-- SUPERCLAUDE_CODEGRAPH_END -->"
 
@@ -198,23 +195,10 @@ def test_refresh_tool_row_puts_codegraph_above_grep():
     )
 
 
-def test_core_and_modes_have_no_serena_or_explore():
-    for path in [_CORE_CLAUDE, *_MODES]:
-        text = path.read_text(encoding="utf-8")
-        assert "serena" not in text.lower(), (
-            f"{path.relative_to(_REPO)} still names serena"
-        )
-        assert "codegraph_explore" not in text, (
-            f"{path.relative_to(_REPO)} names codegraph_explore"
-        )
-
-
-def test_orchestration_matrix_has_codegraph_row():
-    row = "| Symbol lookup, callers, impact | codegraph MCP | Grep + Read |"
-    for path in _MODES:
-        assert row in path.read_text(encoding="utf-8"), (
-            f"{path.relative_to(_REPO)} lacks the row"
-        )
+def test_core_claude_has_no_serena_or_explore():
+    text = _CORE_CLAUDE.read_text(encoding="utf-8")
+    assert "serena" not in text.lower()
+    assert "codegraph_explore" not in text
 
 
 def test_sentinel_only_in_the_guide():

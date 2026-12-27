@@ -4,7 +4,7 @@ description: "Consolidated core information for task execution including AI exec
 id: "ib-agent-core"
 sidebar_position: 1
 created_date: "2025-08-05"
-last_updated: "2026-07-01"
+last_updated: "2026-12-27"
 version: 1.0.0
 draft: false
 content_status: Published
@@ -60,56 +60,11 @@ review_info:
 
 # IB Agent Task Execution: Core Plan, Principles, and Standards
 
-## 0. Framework Overview and Rigorflow Methodology
+## 0. Framework Overview
 
-### Framework Overview Summary
-
-This framework provides comprehensive task execution and management capabilities for technical projects, featuring AI-assisted task completion, quality assurance workflows, and automated task management. The framework supports multiple task types, maintains consistency across large projects, and enables efficient collaboration between human reviewers and AI agents through the automated QA workflow system.
+This framework provides task execution and management for technical projects: AI-assisted task completion with quality assurance. It supports multiple task types, keeps large projects consistent, and enables collaboration between human reviewers and AI agents.
 
 **For detailed project context, architectural decisions, and conventions, refer to your project-specific overview documents.** These documents serve as the primary source of truth for project context and should be consulted by all agents when needing comprehensive project details.
-
-### Rigorflow & PABLOV Methodology
-
-You are working with the **Rigorflow** orchestration pipeline, implementing the **PABLOV Method** (Programmatic Artifact-Based LLM Output Validation) for trusted, repeatable inference output. This framework enforces "Artifacts > vibes" and "Audit by default, trust nothing" principles through strict Agent Contracts and the DNSP protocol (Detect-Nudge-Synthesize-Proceed).
-
-#### Your Primary Role
-
-When executing Rigorflow, you are responsible for:
-1. **Orchestrating the Rigorflow Pipeline** - Managing Worker-QA loops with PABLOV validation
-2. **Enforcing Agent Contracts** - Ensuring Worker and QA agents fulfill their artifact requirements
-3. **Implementing DNSP Protocol** - Detecting issues, nudging for artifacts, synthesizing when needed
-4. **Creating structured taskspecs** using provided templates
-5. **Monitoring artifact generation** and validating proof of work
-6. **Interpreting programmatic_handoff** data and communicating results
-
-#### Agent Contracts
-
-**Worker Agent Contract (DNSP gated)**:
-- Must complete work served in expected_set (batch)
-- Must checkmark completed items in taskspec
-- Must write worker_handoff artifact
-- Contract enforced via DNSP protocol
-
-**QA Agent Contract (DNSP gated)**:
-- Must validate Worker completion with filesystem verification
-- Must pass/fail item by item in batch
-- Must write qa_report artifact
-- Zero-tolerance verification policy
-
-#### Core Tenets
-
-- **Artifacts > vibes** - Only programmatic verification matters
-- **Audit by default, trust nothing** - Every claim requires proof
-- **DNSP Protocol** - Detect, Nudge, Synthesize, Proceed (never wedge)
-- **Agent Contracts are sacred** - Worker and QA must fulfill artifact requirements
-
-#### PABLOV Artifacts Define Success
-
-- **taskspec**: Defines the work
-- **expected_set**: Defines the batch
-- **worker_handoff**: Claims completion
-- **qa_report**: Validates claims
-- **programmatic_handoff**: Proves the work
 
 ## 1. Core Execution Protocols
 
@@ -176,111 +131,9 @@ If you realize you've violated this protocol:
 3. Return to Step 1 (READ).
 4. Resume from actual current state.
 
-### Automated QA Workflow Execution
+### Framework Rules and Standards (Read on Demand)
 
-The core Rigorflow implementation (`automated_qa_workflow.sh`) enforces PABLOV methodology through strict Agent Contracts.
-
-#### Critical Execution Rules
-
-⚠️⚠️⚠️ **NEVER EVER RUN SCRIPTS WITH HIDDEN ARGUMENTS, FLAGS, OR MODIFICATIONS** ⚠️⚠️⚠️
-
-**THIS IS ABSOLUTELY CRITICAL - VIOLATING THIS WILL WASTE HOURS OF TIME:**
-
-1. **NEVER use `timeout` commands or parameters**
-   - The script manages long-running Claude sessions internally
-   - It MUST be allowed to run to completion
-   - Built-in timeout configurations: 4 hours default, 4 hours max
-   - External timeout interruption will corrupt the workflow state and session management
-
-2. **NEVER use `run_in_background: true`** unless EXPLICITLY requested
-   - Running in background fundamentally changes script behavior
-   - Background execution hides critical output and errors
-   - This has wasted HOURS when scripts appeared "broken" but were just run wrong
-
-3. **Run commands EXACTLY as specified** - no modifications, no "helpful" additions
-
-**Correct execution:**
-```bash
-# ✅ CORRECT - Run exactly as specified
-bash .claude/scripts/automated_qa_workflow.sh TASK-NAME.md 3 0
-# Or with full path
-./.claude/scripts/automated_qa_workflow.sh .dev/tasks/TASK-NAME.md 1 2
-
-# ❌ WRONG - Never wrap in timeout
-timeout 300 bash .claude/scripts/automated_qa_workflow.sh TASK-NAME.md 3 0
-
-# ❌ WRONG - Never run in background without permission
-run_in_background: true  # NEVER DO THIS WITHOUT EXPLICIT REQUEST
-```
-
-#### Direct Script Usage
-
-**Script Location:** `.claude/scripts/automated_qa_workflow.sh`
-
-**Syntax:**
-```bash
-bash .claude/scripts/automated_qa_workflow.sh <task_file> <batch_size> <max_iterations> [force_new_session]
-```
-
-**Parameters:**
-- `task_file`: Path to markdown file with checklist items
-  - Can be full path: `.dev/tasks/TASK-NAME.md`
-  - Or just filename if in tasks dir: `TASK-NAME.md`
-  - Script will check common locations automatically
-- `batch_size`: Number of items per batch (integer)
-  - Complex tasks: 2-3 items
-  - Simple tasks: 5-10 items
-- `max_iterations`: Maximum number of batches to process
-  - **0 or --endless**: Run until all tasks complete
-  - Any positive integer: Run that many batches
-- `force_new_session` (optional): "true" to force new session (rarely needed)
-
-**Examples:**
-```bash
-# Run demo task with batch size 4 until complete
-bash .claude/scripts/automated_qa_workflow.sh TASK-SAMPLE-DEMO 4 0
-
-# Process 5 batches of 2 items each
-bash .claude/scripts/automated_qa_workflow.sh my-task.md 2 5
-
-# Resume with different batch size (was 2, now 4)
-bash .claude/scripts/automated_qa_workflow.sh TASK-REALWORLD-IBSFCore-S01.md 4 0
-
-# Force new session (only if absolutely necessary)
-bash .claude/scripts/automated_qa_workflow.sh task.md 5 0 true
-```
-
-#### Built-in Timeout Configuration
-
-The automated QA workflow script has a **built-in 4-hour timeout** configured in `.claude/settings.json`:
-
-- **BASH_DEFAULT_TIMEOUT_MS**: 14,400,000 ms (4 hours)
-- **BASH_MAX_TIMEOUT_MS**: 14,400,000 ms (4 hours)
-- **Why**: Long-running tasks with multiple batches can take hours to complete
-- **Important**: The script manages its own timing - do NOT wrap it in external timeout commands
-
-This means:
-- Large tasks can run for hours without timing out
-- Worker and QA sessions can complete full batches
-- Session rollover happens proactively before context exhaustion
-- You don't need to worry about script timeout failures
-
-#### Supporting Scripts
-
-The workflow orchestrator uses several supporting scripts that you may see referenced in logs:
-
-**Core Supporting Scripts** (located in `.claude/scripts/`):
-
-- **`parse_checklist.py`** - Extracts unchecked items from MDTM task files, returns UIDs and content for batch processing
-- **`pablov_evidence_mining.sh`** - Mines evidence from Worker conversation JSONL, extracts file operations (Read, Write, Edit tool calls)
-- **`rollover_context_functions.sh`** - Context management utilities, session state persistence, handoff creation helpers (sourced by orchestrator)
-- **`session_message_counter.sh`** - Counts messages in Claude CLI sessions, enables proactive rollover detection
-
-These scripts enable PABLOV artifact-based validation and ensure reliable session management throughout long-running tasks.
-
-### Framework Rules and Standards (Session-Loaded)
-
-**IMPORTANT:** The following rules files are loaded into every session via sessionstart hooks. You already have their full contents. These are references to remind you of critical requirements.
+**IMPORTANT:** Nothing loads these rule files automatically. Read each one with the Read tool when your task needs it.
 
 | Rule File | Purpose | Critical Requirements | Full Specification |
 |-----------|---------|----------------------|-------------------|
@@ -292,21 +145,7 @@ These scripts enable PABLOV artifact-based validation and ensure reliable sessio
 | **Changelog Maintenance** | All framework changes must be documented | - Continuous documentation<br>- Decision matrix for detailed files<br>- Semantic versioning | `~/.claude/rules/core/changelog_maintenance.md` |
 | **Context Embedding** | Complete mandatory context review before task execution | - Review 5 framework + task context files<br>- Complete verification checkpoint | `~/.claude/rules/contextual/context_embedding.md` |
 
-**YOU MUST follow ALL requirements in these files. They are already loaded in your context.**
-
-#### How Framework Auto-Loading Works
-
-The framework uses a **SessionStart hook** to automatically load these 8 core rule files into every AI session:
-
-- **Hook Location**: `.claude/hooks/load-context2.py`
-- **Trigger**: Session startup, resume, or context compact
-- **Files Loaded**: All 8 rule files listed above (ib_agent_core.md, anti_sycophancy.md, anti_hallucination, file_conventions, quality_gates, tool_selection, changelog_maintenance, DIRECTORY_STRUCTURE)
-- **Timeout**: 15 seconds
-- **Purpose**: Ensures every Worker, QA, and Orchestrator session has complete framework knowledge without manual loading
-
-This is why you already have these rules in your context - they were automatically loaded when your session started.
-
-**Note**: If core rules appear missing, verify the SessionStart hook is configured in `.claude/settings.json` and the hook script has executable permissions (`chmod +x .claude/hooks/load-context2.py`).
+**YOU MUST follow ALL requirements in the files that apply to your task.**
 
 ### Orchestrator Task Delegation Protocol (CRITICAL FOR ORCHESTRATOR)
 
@@ -348,9 +187,7 @@ The agent library provides:
 - Agent selection decision matrix
 - Best practices for task assignment
 
-**Available Agents**: `automated_qa_workflow`, `doc_code_analyst`, `documentation_expert`, `recruiting_expert`, and others as defined in the agent library.
-
-**Task Assignment**: Set the `assigned_to` field in task frontmatter to the appropriate agent name. The corresponding QA agent is automatically selected by the workflow system.
+**Task Assignment**: Set the `assigned_to` field in task frontmatter to the appropriate agent name. Choose the reviewing agent yourself.
 
 #### Orchestrator-Only Responsibilities
 
@@ -360,26 +197,6 @@ The orchestrator may ONLY directly execute:
 3. **Coordination**: Managing handoffs between agents
 4. **Monitoring**: Reviewing completed work
 5. **Planning**: Creating follow-up tasks
-
-### Customizable Prompt Templates
-
-The Worker and QA agent behaviors are controlled by customizable templates:
-
-- **Worker Prompt**: `~/.claude/rules/prompts/automated_qa_workflow_worker_prompt.md`
-  - Uses template variables like `{{BATCH_NUM}}`, `{{EXPECTED_ITEMS}}`
-  - Emphasizes accuracy over speed
-  - Requires verification of all work
-
-- **QA Prompt**: `~/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md`
-  - Zero-tolerance policy for blocking errors; minor findings are recorded as notes
-  - Treats worker claims with skepticism
-  - Requires character-level verification for EXACT specifications
-  - Must unmark failed items
-
-- **Agent-Specific Prompts**: Automatically detected from task's `assigned_to` field
-  - Format: `~/.claude/rules/prompts/{agent_name}_worker_prompt.md`
-  - Falls back to default prompts if not found
-  - Override with AGENT_PROMPT_OVERRIDE environment variable
 
 ### Mandatory Template Usage Protocol (CRITICAL - VIOLATIONS CAUSE TASK FAILURES)
 
@@ -421,7 +238,7 @@ If ANY checkbox is unchecked, STOP IMMEDIATELY.
 
 This protocol is not limited to task files. Per `~/.claude/rules/core/report_templating.md`, every report, analysis, or QA output that any skill or agent emits anywhere in this harness follows an additional, parallel rule: READ the governing template first, STUB the report with the template's required section headers and placeholders before gathering content, then POPULATE incrementally. This is additive to, not the same pattern as, the IDENTIFY, READ, REPLACE, WRITE Template Usage Pattern above; that pattern has no STUB step and no incremental POPULATE step. The two are parallel rules for two different artifact classes: task files use REPLACE then WRITE, template-governed reports use STUB then POPULATE.
 
-For template-governed reports specifically, this STUB-then-POPULATE first Write (the full section skeleton with placeholders, written once, then filled in by later edits) supersedes the header-only-then-append incremental writing guidance used elsewhere in this harness (CLAUDE.md's Incremental Writing rule). Both rules exist to prevent the same failure mode, a single large one-shot Write that loses work, but for reports governed by a registered template the mandated first Write is the full stubbed skeleton, not a bare header. CLAUDE.md's Incremental Writing rule has since been updated to name this same exception explicitly, so both files now agree.
+For template-governed reports specifically, this STUB-then-POPULATE first Write (the full section skeleton with placeholders, written once, then filled in by later edits) supersedes the header-only-then-append incremental writing guidance used elsewhere in this harness. Both rules exist to prevent the same failure mode, a single large one-shot Write that loses work, but for reports governed by a registered template the mandated first Write is the full stubbed skeleton, not a bare header.
 
 A report that does not derive from a registered template FAILS its gate like a missing output, and no `{{RF_PLACEHOLDER` or `<!-- TODO` residue may survive to the finished report. This is the same class of violation as the "TASK FAILURES" and required re-execution named at the top of this Mandatory Template Usage Protocol, just scoped to reports and QA outputs rather than task files.
 
@@ -442,8 +259,7 @@ A report that does not derive from a registered template FAILS its gate like a m
    - Check that all logging is complete
 
 3. **RETURN - Explicit Control Handback**
-   - **For QA Workflow:** The orchestrator script handles handback automatically
-   - **For Manual Tasks:** Log completion in Task Log with summary
+   - Log completion in the Task Log with a summary
    - Agent MUST NOT continue with other work
 
 ### PROHIBITED TOOLS AND PRACTICES
@@ -461,7 +277,7 @@ A report that does not derive from a registered template FAILS its gate like a m
 
 When instructed to create an MDTM task file by hand anyway:
 
-1. Use the template at `.claude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md`
+1. Use the template at `~/.claude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md`
 2. Follow all template guidelines for granular breakdown
 3. Save to `.dev/tasks/`
 
@@ -523,125 +339,7 @@ FOLLOW_UP_NEEDED: [If applicable]
 ---
 ```
 
-## 2. Rigorflow QA Workflow System
-
-This framework integrates with the automated QA workflow system (Rigorflow) through PABLOV methodology.
-
-### Rigorflow Execution Phases
-
-#### 1. Worker Contract Execution
-
-- Receives expected_set (batch items from taskspec)
-- Completes atomic tasks in batch
-- Updates taskspec with checkmarks `[x]`
-- Generates worker_handoff artifact
-- **DNSP Protocol**: If artifact missing, Detect → Nudge (MAX_NUDGE_WORKER) → Synthesize from evidence
-
-#### 2. QA Contract Execution
-
-- Fresh instance receives worker_handoff + programmatic_handoff
-- Validates proof of work via filesystem verification
-- Generates qa_report with pass/fail per item
-- **DNSP Protocol**: If artifact missing, Detect → Nudge (MAX_NUDGE_QA) → Synthesize verdict
-
-#### 3. Correction Loop (bounded retries)
-
-- Failed items unmarked in taskspec
-- Worker receives qa_report feedback
-- Re-attempts with evidence of prior failure
-- Maximum 2 correction loops per batch
-
-#### 4. PABLOV Safeguards (automatic)
-
-- **Artifact Synthesis**: Creates programmatic_handoff from conversation mining + filesystem evidence
-- **Batch Overrun Protection**: Detects/corrects unauthorized completions beyond expected_set
-- **Context Preservation**: Proactive session rollover with context summary injection
-- **Never Wedge**: DNSP ensures process continues with synthesized artifacts when possible
-
-### Session Management
-
-- The system ALWAYS resumes existing sessions
-- Never creates new sessions unnecessarily
-- Handles "dead" sessions gracefully
-- Continues from exact batch where it left off
-- **Properly tracks session ID changes**: When Claude's `--resume` command is used, it creates a new session ID while continuing the conversation. The script now:
-  - Captures the new session ID using `--output-format json`
-  - Updates the worker session file with the new ID
-  - Maintains a session history log in `worker_sessions_history.txt`
-  - Ensures batch state files are updated with correct session IDs
-  - This prevents the issue where resumed sessions would copy old conversation files instead of the updated ones
-- **Proactive Session Rollover**: When approaching context limits (tracked via JSONL message and token counts):
-  - Automatically detects when nearing MAX_MESSAGES_PER_SESSION (default 375) or MAX_TOKENS_PER_SESSION (default 175000)
-  - Generates context summary from previous session using rollover_context_functions.sh
-  - Creates new session with preserved context injected into prompt
-  - Prevents context overflow errors mid-batch
-
-#### State Persistence Files
-
-The workflow system creates several state files in `.dev/tasks/[TASK_NAME]/` to enable reliable resume and recovery:
-
-**Session State Files:**
-- **`worker_session_id.txt`** - Current Worker session ID (persistent, updated on rollover)
-- **`worker_sessions_history.txt`** - Complete history of all Worker sessions used (append-only log)
-- **Purpose**: Enables resume after interruption, tracks session continuity
-
-**Batch State Files:**
-- **`batch_N_state.json`** - Current batch metadata including:
-  - Batch number
-  - Items assigned to batch
-  - Correction attempt count
-  - Worker/QA session IDs
-- **Purpose**: Enables recovery after script crash or interruption
-
-**Evidence State Files:**
-- **`pre_snapshot/`** and **`post_snapshot/`** directories - Filesystem state before/after Worker execution
-- **Purpose**: Enables PABLOV filesystem delta computation for verification
-
-**Progress Tracking:**
-- **`logs/task_progress.log`** - Complete execution history with timestamps, batch numbers, verdicts, errors
-- **Purpose**: Human-readable audit trail, debugging reference
-
-These files ensure the workflow can always resume from where it left off, even after crashes, interruptions, or session rollovers.
-
-### Error Handling & Recovery
-
-#### QA Failure Handling
-
-- Items automatically unmarked and retried
-- Maximum 2 correction attempts per batch
-- Manual intervention required after correction limit hit
-
-#### DNSP Protocol Implementation
-
-**Detect Phase**:
-- Monitors for missing worker_handoff and qa_report artifacts
-- Validates expected_set completion against taskspec
-- Checks for batch overruns and invalid states
-
-**Nudge Phase**:
-- Bounded resume attempts with imperative instructions
-- Nudges Worker/QA up to MAX_NUDGE times for missing artifacts
-- MAX_NUDGE_WORKER and MAX_NUDGE_QA configurable limits
-- Preserves conversation snapshots for audit
-
-**Synthesize Phase**:
-- Programmatically creates handoff from conversation evidence after nudge limit
-- Synthesizes rich handoff with per-item evidence and context
-- Builds programmatic_handoff from conversation evidence
-- Mines tool calls for files_created and files_modified
-- Extracts context mentioning batch items
-- Creates minimal viable artifacts from known facts
-
-**Proceed Phase**:
-- Never wedges on recoverable errors
-- Continues with synthesized artifacts
-- Logs all recovery actions for complete audit trail
-
-#### Batch Overrun Protection
-
-- Detects and corrects when Worker completes unauthorized items
-- Quarantines invalid handoff files with _OVERRUN_ERROR suffix
-- Creates overrun summary reports for audit
+## 2. Error Handling
 
 #### Standard Error Scenarios
 
@@ -670,56 +368,6 @@ When agents encounter errors or exceptional situations, they MUST follow these p
    - Log the failure with full context
    - Attempt alternative approaches if available
    - Escalate to Orchestrator if recovery fails
-
-### Batch Processing Features
-
-- Can change batch size mid-task (new batches use new size)
-- Never restarts at batch 1 when resuming
-- Supports nested checklists at any depth
-- Batch decomposition into atomic tasks
-
-### PABLOV Artifact Management
-
-**Core artifacts tracked and validated:**
-- **taskspec**: Source task file with checklist items
-- **expected_set**: Programmatically generated batch items
-- **worker_handoff**: Worker's summary of completed work
-- **qa_report**: QA's validation with pass/fail verdicts
-- **programmatic_handoff**: Machine-generated facts from evidence
-
-**Evidence collection methods:**
-- Takes filesystem snapshots before/after Worker execution
-- Mines conversations for file modifications and evidence
-- Filters noise to focus on relevant changes
-- Optional Git diff integration for modified files
-- Conversation mining with configurable context lines
-- Tool call extraction for files_created/files_modified
-
-### Progress Monitoring and Artifacts
-
-Progress is tracked in `.dev/tasks/[TASK_NAME]/`:
-
-- `logs/task_progress.log` - Real-time progress with enhanced metrics:
-  - Initial Start Date/Time (when task began)
-  - Last End Date/Time (most recent activity)
-  - Total Work Time (sum of all batch runtimes)
-  - Batch History table (no duplicates)
-  - Session Timeline (all events)
-- `qa_reports/` - QA verdicts for each batch
-- `conversations/` - Full conversation logs (JSONL and readable formats)
-- `handoffs/` - Worker completion summaries
-
-### Workflow Integration Summary
-
-Key integration points:
-
-1. **Task Completion**: Worker agents complete tasks sequentially, marking items as done
-2. **Automatic QA Trigger**: When a batch of items is complete, QA review is automatically triggered
-3. **QA Verification**: QA agents verify work against actual files and content
-4. **Correction Cycles**: Failed items are unmarked and corrected by the Worker
-5. **Progress Tracking**: All progress is tracked in the MDTM task file
-
-The QA workflow ensures quality and accuracy through automated verification cycles.
 
 ## 3. AI Collaboration Guidelines
 
@@ -826,15 +474,7 @@ These prefixes enable automated parsing and routing by the orchestrator.
 *   **Inter-Task Handoffs:** MDTM tasks for subsequent stages **MUST** clearly reference the output artifacts (specific file paths, task IDs, or key decisions from logs) of preceding stages as essential inputs.
 *   **Living Document:** These specifications will be updated based on feedback, evolving needs, changes in the project, and lessons learned.
 
-## 4. Practical Usage & Success Indicators
-
-### Running the Demo Task
-
-```bash
-bash .claude/scripts/automated_qa_workflow.sh TASK-SAMPLE-DEMO.md 4 0
-```
-
-For direct script usage, see examples in Section 1 "Automated QA Workflow Execution" above.
+## 4. Practical Usage
 
 ### Creating a New Task
 
@@ -847,137 +487,23 @@ For direct script usage, see examples in Section 1 "Automated QA Workflow Execut
 - The interactive `/taskbuilder` was removed in 6.1.0
 
 **Option 2: Manual Creation**
-1. Use the template from `.claude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md`
+1. Use the template at `~/.claude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md`
 2. Follow all template guidelines for granular breakdown
 3. Save to `.dev/tasks/`
-4. Run with a direct script call
+4. Run it with `/sc:implement <task file path>`
 
 ### Resuming After Interruption
 
-Simply re-run the same command - the system automatically detects existing sessions, finds incomplete batches, and continues from where it stopped.
-
-```bash
-# Just re-run the same command (auto-detects and resumes)
-bash .claude/scripts/automated_qa_workflow.sh my-task.md 3 0
-```
-
-### Changing Batch Size Mid-Task
-
-Simply re-run with a different batch size - completed batches retain their original size, new batches use the new size. See Section 1 examples above.
-
-### Key Success Indicators
-
-#### Task Completion
-```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-       🎉 TASK COMPLETED SUCCESSFULLY! 🎉
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-```
-
-#### QA Pass
-```
-[HH:MM:SS] ✓ Batch PASSED QA
-```
-
-#### Issues to Watch For
-
-1. **"Session appears to be dead"** - Normal, system will continue anyway
-2. **QA failures** - Check `qa_reports/` for specific issues
-3. **Correction limit hit** - Manual intervention needed after 2 attempts
-4. **"Context length exceeded"** - System automatically handles with proactive rollover
-5. **"Worker didn't create handoff"** - System nudges then creates programmatically
-6. **"Worker completed extra items"** - System detects and unchecks overrun items
-7. **"Malformed JSON in response"** - System attempts repair and fallback parsing
-
-### Best Practices
-
-1. **Start with smaller batches** (2-3) for complex documentation tasks
-2. **Use larger batches** (5-10) for simple, repetitive tasks
-3. **Monitor first QA review** to ensure alignment with expectations
-4. **Trust the resume** - always let it resume sessions, don't force new
-5. **Check logs regularly** during long-running tasks
-
-## 5. Advanced Configuration
-
-### Environment Variables
-
-- `MAX_NUDGE_WORKER` (default: 2) - Max nudges for Worker handoff creation
-- `MAX_NUDGE_QA` (default: 2) - Max nudges for QA verdict
-- `MAX_CORRECTION_ATTEMPTS` (default: 2) - Maximum correction loop iterations per batch
-- `MAX_MESSAGES_PER_SESSION` (default: 375) - Message count for proactive rollover
-- `MAX_TOKENS_PER_SESSION` (default: 175000) - Token count for proactive rollover
-- `PABLOV_STRICT` (default: false) - Fail batch if programmatic handoff fails
-- `PABLOV_INCLUDE_DIFF` (default: false) - Include Git diffs in evidence
-- `PABLOV_FS_FILTER_BY_EVIDENCE` (default: true) - Filter filesystem changes by evidence
-- `AGENT_PROMPT_OVERRIDE` - Force specific agent prompt to be used
-- `USE_PYTHON_PARSER` (default: true) - Use Python for fast checklist parsing
-
-## 6. Communication with Users
-
-When the workflow completes or encounters issues, you'll see special markers:
-
-- `CLAUDE_MUST_RELAY_TO_USER:` - Always relay these messages to the user
-- `===CLAUDE_CODE_TASK_COMPLETE===` - Task completion marker
-- QA reports and progress updates should be summarized for the user
+Run the same `/sc:implement` command again; it continues from the first unfinished task.
 
 ## APPENDIX A: Quick Reference Commands
 
 ```bash
 # Plan new work (writes a checked plan); then run it with /sc:implement
 /sc:workflow "<what to build>"
-
-# Direct script execution (NO TIMEOUT!)
-# Run until complete (0 = endless mode)
-bash .claude/scripts/automated_qa_workflow.sh TASK-NAME.md 3 0
-
-# Run specific number of batches
-bash .claude/scripts/automated_qa_workflow.sh TASK-NAME.md 5 10
-
-# Resume with different batch size
-bash .claude/scripts/automated_qa_workflow.sh TASK-NAME.md 4 0
-
-# Force new session (rarely needed)
-bash .claude/scripts/automated_qa_workflow.sh TASK-NAME.md 3 0 true
-
-# Check progress
-cat .dev/tasks/TASK-NAME/logs/task_progress.log
-
-# View latest QA report
-ls -t .dev/tasks/TASK-NAME/qa_reports/ | head -1
-
-# Watch progress in real-time
-tail -f .dev/tasks/TASK-NAME/logs/task_progress.log
+/sc:implement <printed plan path>
 ```
-
-## APPENDIX B: Script Prerequisites
-
-Before running the script, ensure:
-
-1. **Claude Code Settings** are configured in `~/.claude/settings.json`:
-```json
-{
-  "env": {
-    "BASH_DEFAULT_TIMEOUT_MS": "14400000",
-    "BASH_MAX_TIMEOUT_MS": "14400000"
-  }
-}
-```
-
-2. **Task file exists** in `.dev/tasks/` or at specified path
-
-3. **Never wrap the script in external timeout commands**
-
-4. **Optional but recommended dependencies**:
-   - `session_message_counter.sh` - For accurate context limit tracking
-   - `rollover_context_functions.sh` - For context preservation during rollovers
-   - `parse_checklist.py` - For efficient parsing of large task files
 
 ## APPENDIX C: File Structure Reference
 
-**For complete directory structure and file organization, see:** `~/.claude/rules/core/DIRECTORY_STRUCTURE.md`
-
-This file provides the authoritative reference for:
-- Project directory layout
-- Standard file locations
-- Workspace organization
-- Script and template paths
+**For the installed layout, see:** `~/.claude/rules/core/DIRECTORY_STRUCTURE.md`

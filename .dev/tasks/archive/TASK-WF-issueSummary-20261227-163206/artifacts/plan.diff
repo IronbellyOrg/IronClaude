@@ -1,0 +1,50 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-161938
++slug: TASK-WF-issueSummary-20261227-163206
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -44,12 +44,12 @@
+ 
+ ## Task 2: Report an unwritable --out instead of crashing
+ 
+-In `src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py`, `write_out` (line 1479) is called by `main` (line 1527) after the GitHub writes and its `OSError` is not caught. Catch it in `main` and print one `note:` line saying the file was not written and why; the exit code stays what `report.issue_read` gives, because exit 1 is documented as "nothing written". `refs/prepare.md` already tells the orchestrator to print `note:` lines; check its `--out` wording and the reader of `prepare.json` in `refs/claim.md` (line 62) and `refs/create.md` (line 145), and correct any sentence the change makes false.
++In `src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py`, `write_out` (line 1479) is called by `main` (line 1527) after the GitHub writes and its `OSError` is not caught. In `main`, run `write_out` before the print loop, catch `OSError` and give `report.note` (it adds `note:`) a text saying the file was not written and why, so `prepare: <state>` stays last (M1); the exit code stays what `report.issue_read` gives, because exit 1 is documented as "nothing written". `refs/prepare.md` already tells the orchestrator to print `note:` lines; check its `--out` wording and the reader of `prepare.json` in `refs/claim.md` (line 62) and `refs/create.md` (line 145), and correct any sentence the change makes false.
+ 
+ Covers: REQ-1777002
+ 
+ Acceptance criteria:
+-- With `--out` pointing at a path that cannot be written, the run prints its result lines, then the note, raises nothing and exits 0; this test (in `tests/skills/test_issue_prepare.py`) fails without the fix.
++- With `--out` pointing at a path that cannot be written, the run prints the note among its result lines with `prepare: <state>` last (M1), raises nothing and exits 0; this test (in `tests/skills/test_issue_prepare.py`) fails without the fix.
+ - A stale `--out` file left by an earlier run is not presented as this run's result: the note names that the file was not written.
+ - A writable `--out` behaves as before.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:1527
+@@ -64,7 +64,7 @@
+ Covers: REQ-1777002
+ 
+ Acceptance criteria:
+-- `parse_breakdown` reports invalid for the ids `Complexity:`, `spec-route:brainstorm` and `Total:`; these tests (in `tests/skills/test_issue_estimate_lookup.py`) fail without the fix.
++- `parse_breakdown` reports invalid for the ids `Complexity:`, `spec-route:brainstorm` and `Type:` (M3); these tests (in `tests/skills/test_issue_estimate_lookup.py`) fail without the fix.
+ - Ids of the form used by `src/superclaude/agents/issue-estimator.md` (`p1`) stay valid.
+ - The `validate-breakdown` callers still pass: `tests/skills/test_issue_estimate_agent.py` and `tests/skills/test_issue_estimate_apply.py`.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:360
+@@ -88,12 +88,12 @@
+ 
+ Depends on: Task 4
+ 
+-Write `./artifacts/t5-dispositions.md`: one line per C-number of the issue's Findings list (C-0720 to C-0723, C-0797 to C-0818, C-0856 to C-0860), saying fixed (Task 1 to 4), already fixed (C-0811), or open in Part 2, 3 or 4 of this issue as listed under Constraints. It is the text for the pull request body, which names the issue with `Refs`, not `Fixes`, and is opened by `/sc:pr-submit --monitor 3` against the fork `IronbellyOrg/IronClaude`.
++Write `./artifacts/t5-dispositions.md`: one line per C-number of the issue's Findings list (C-0720 to C-0723, C-0797 to C-0818, C-0856 to C-0860), saying fixed (Task 1 to 4, with the slot `<commit>`), already fixed (C-0811, commit 19739c3ac8) (M2), or open in Part 2, 3 or 4 of this issue as listed under Constraints. It is the text for the pull request body, which names the issue with `Refs`, not `Fixes`, and is opened by `/sc:pr-submit --monitor 3` against the fork `IronbellyOrg/IronClaude`. After `/sc:implement` and the regression gate, the launch step that makes the one commit puts its id in place of every `<commit>` in the body and checks none is left before `/sc:pr-submit`; fix commits from review rounds are added to the body (M2).
+ 
+ Covers: REQ-1777001, REQ-1777003, REQ-1777004, REQ-1777005
+ 
+ Acceptance criteria:
+-- The file has exactly 31 finding lines, one per C-number.
++- The file has exactly 31 finding lines, one per C-number; each fixed line has the `<commit>` slot and C-0811 names 19739c3ac8 (M2).
+ - No file is removed, moved or merged, and the file says so.
+ - `uv run pytest tests/skills -q -k issue`, `make lint` and `make sync-dev && make verify-sync` pass, with the summaries recorded in the file.
+ - Only files under `src/superclaude/skills/sc-issue-protocol/`, `tests/skills/`, `tests/hooks/` and `.dev/tasks/` are changed.

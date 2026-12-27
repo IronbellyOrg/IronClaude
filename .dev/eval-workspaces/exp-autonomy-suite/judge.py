@@ -503,11 +503,14 @@ def _rejections(run_dir, views, nulls):
 
 def _from_run_id(run_dir):
     """What `run.json` would say, as far as the run id in `started.json` tells it."""
-    run_id = str((_load(run_dir / "started.json") or {}).get("run_id") or run_dir.name)
+    started = _load(run_dir / "started.json") or {}
+    run_id = str(started.get("run_id") or run_dir.name)
     job, arm, repeat = [*run_id.rsplit("-", 4), "", ""][:3]
     return {"run_id": run_id, "job": job, "arm": arm, "repeat": int(repeat) if repeat.isdigit() else None,
             "attempt": None, "fault": None, "live": False, "manifest_sha256": None, "steps": [],
-            "protected": {"start": {}}, "hidden_check": None, "hidden_check_reason": None}  # fmt: skip
+            "protected": {"start": {}}, "hidden_check": None, "hidden_check_reason": None,
+            **{key: started[key] for key in ("attempt", "fault", "live", "manifest_sha256", "parallel", "seeded")
+               if key in started}}  # fmt: skip
 
 
 def _outcome(reasons):
@@ -607,6 +610,7 @@ def judge(run_dir, fault_json=None):
         "seconds": _sum([s["seconds"] for s in steps]),
         "served": served or None,
         "freeze": run["manifest_sha256"],
+        **{key: run.get(key) for key in ("live", "parallel", "seeded")},  # what the scorer asks about a launch
         "fault_loaded": _fault_loaded(run_dir, fault_json, nulls),
         "grader_model": "claude-haiku-5-5" if "claude-haiku-5-5" in served else None,
         "invalid_grader_replies": _rejections(run_dir, views, nulls),

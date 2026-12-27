@@ -438,7 +438,7 @@ SPEC = ModuleSpec(
     module="superclaude.cli.asks.module:MODULE",
     trigger="engine-tick",
     cadence_s=300.0,  # unused: a module with ``needs`` is due in the ticks where the sweep ran (every 5 minutes)
-    timeout_s=45.0,  # 100 (sweep) + 45 + 60 (coord_watch) + 30 overhead = 235 s of the 240 s tick
+    timeout_s=45.0,  # 100 (sweep) + 45 + 60 (coord_watch) + 65 (unstick) + 30 = 300 s of the 300 s tick
     allowlist=Allowlist(
         orca=ASK_ORCA.templates,
         git=ASK_GIT.templates,

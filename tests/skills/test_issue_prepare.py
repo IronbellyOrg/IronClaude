@@ -1639,6 +1639,17 @@ def test_an_ignored_field_write_is_a_field_mismatch_and_the_run_is_partial(tmp_p
     assert lines[-1] == "prepare: partial"
 
 
+def test_an_unwritable_out_is_a_note_and_prepare_stays_last(tmp_path):
+    """The GitHub writes are made by then, so no traceback and no exit 1."""
+    (tmp_path / "file").write_text("x")
+    out = tmp_path / "file" / "prepare.json"
+    code, lines = run(World(), tmp_path, "--status", "research", "--out", str(out))
+    assert code == 0
+    (note,) = [line for line in lines if line.startswith("note: --out")]
+    assert note.startswith("note: --out was not written (") and str(out) in note
+    assert lines[-1] == "prepare: complete"
+
+
 def test_the_json_out_carries_the_priority_rows(tmp_path):
     world = World()
     out = tmp_path / "priority.json"

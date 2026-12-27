@@ -1,0 +1,31 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-removeFixCore-20261227-192709
++slug: TASK-WF-removeFixCore-20261227-193057
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -59,10 +59,10 @@
+ 
+ Over the tests that passed with the fix:
+ - `proved`: one has a failure in both runs without the fix whose message does not start with a missing-name error (`ImportError:`, `ModuleNotFoundError:`, `AttributeError:`, `NameError:`, or `TypeError:` containing `unexpected keyword argument`). No flag.
+-- `inconclusive`: none is proved and some test errors, fails for a missing name, does not appear (a file that cannot load included), or differs between the two runs. No flag.
++- `inconclusive`: none is proved and some test errors, fails for a missing name, does not appear (a file whose result file exists and holds a load error included) (F1), or differs between the two runs. No flag.
+ - `not_proved`: none fails without the fix in either run. One flag with `id`, `kind`, `where` = `src` and `evidence`.
+ 
+-State `left_out` with a reason and outcome `none`: no selected file; no selected test passes with the fix; a run over the time limit. A test that fails or skips with the fix is ignored. State `broken`: the probe fails, a run with the fix writes no result file (reason holds the exit code), or a step raises (a test file that does not parse included).
++State `left_out` with a reason and outcome `none`: no selected file; no selected test passes with the fix; a run over the time limit. A test that fails or skips with the fix is ignored. State `broken`: the probe fails; any run, with or without the fix, writes no result file and was not stopped by the time limit (reason holds the exit code) (F1); or a step raises (a test file that does not parse included).
+ 
+ Acceptance criteria:
+ - On the made-up repository, a fix with a real test gives `proved` and the same fix with an always-passing test gives `not_proved` with one flag whose `where` has a non-empty diff between the case and its first parent.
+@@ -71,5 +71,6 @@
+ - A parametrized test and a class method are matched and can give `proved`.
+ - A case whose tests are all skipped, and a case with no selected file, give `left_out`.
+ - A run over the limit gives `left_out` and leaves no process of that run alive.
++- A run without the fix that writes no result file gives `broken`, with the exit code in the reason (F1).
+ - `common.write_row` accepts the row for each outcome, and `uv run pytest .dev/eval-workspaces/exp-proof-checks/tests -q` and `uv run ruff check .dev/eval-workspaces/exp-proof-checks` pass.
+ - `proof.py` already imports `fix_removed.check` by name; with `proof.py` unchanged, `proof.py prepare --check fix_removed` still stops by name because `screen` is not written yet.

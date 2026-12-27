@@ -42,7 +42,7 @@ flowchart TD
 
     C --> D[CLI package<br/>superclaude.cli.main:main]
     C --> E[Pytest plugin<br/>superclaude.pytest_plugin]
-    C --> F[Framework assets<br/>commands/, skills/, agents/, core/, mcp/, modes/]
+    C --> F[Framework assets<br/>commands/, skills/, agents/, core/]
     C --> G[Support logic<br/>pm_agent/, execution/, hooks/, scripts/]
 
     H[pyproject.toml] --> D
@@ -80,7 +80,7 @@ flowchart TD
 
     C --> D[CLI package<br/>superclaude.cli.main:main]
     C --> E[Pytest plugin<br/>superclaude.pytest_plugin]
-    C --> F[Framework assets<br/>commands/, skills/, agents/, core/, mcp/, modes/]
+    C --> F[Framework assets<br/>commands/, skills/, agents/, core/]
     C --> G[Support logic<br/>pm_agent/, execution/, hooks/, scripts/]
 
     H[pyproject.toml] --> D
@@ -204,8 +204,6 @@ flowchart TB
     ROOT --> SKILLS[skills/]
     ROOT --> AGENTS[agents/]
     ROOT --> CORE[core/]
-    ROOT --> MCP[mcp/]
-    ROOT --> MODES[modes/]
     ROOT --> HOOKS[hooks/]
     ROOT --> SCRIPTS[scripts/]
     ROOT --> EXAMPLES[examples/]
@@ -224,8 +222,6 @@ flowchart TB
     SKILLS --> SKILLS_DESC[skill packages with SKILL.md<br/>rules, templates, refs, scripts]
     AGENTS --> AGENTS_DESC[agent definition markdown]
     CORE --> CONTENT[framework content layers]
-    MCP --> CONTENT
-    MODES --> CONTENT
 ```
 
 ## CLI runner and subsystem map

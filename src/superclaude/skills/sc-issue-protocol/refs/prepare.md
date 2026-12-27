@@ -47,7 +47,7 @@ not set: field <Complexity | Priority> <value>: <field not found in org | option
 not set: Project Priority <value>: <project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | field not found | option not found | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 priority check: field <value|unset> | project <value|unset|n/a> | labels <none|value> | body <value>: <agree|mismatch (<places>)>
 not set: Iteration current: <no iteration covers today | more than one iteration covers today | field or option not found | project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | write denied (<error>) | not applied after write | lookup failed | issue is closed>
-note: Ready with no Pipeline never starts | watcher config: not found
+note: Ready with no Pipeline never starts | watcher config: not found | --out was not written (<reason>): <path>
 fix: gh auth refresh -s project
 ```
 

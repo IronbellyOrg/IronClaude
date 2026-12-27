@@ -124,7 +124,7 @@ The v1 surface used `--type task --analyze|--validate`. The v2 protocol preserve
 | `/sc:reflect --type task --analyze` | `--mode pre` (pre-execution analysis audit) |
 | `/sc:reflect --type task --validate` | `--mode post` (post-execution validation audit) |
 
-Legacy callers do not need to be migrated. Mixing legacy + new flags (e.g., `--type task --analyze --mode post`) is a STOP condition — explicit `--mode` wins and `--type/--analyze/--validate` are reported as ignored in the contract.
+Legacy callers do not need to be migrated. Mixing legacy + new flags (e.g., `--type task --analyze --mode post`) does not stop the run: explicit `--mode` wins and `--type/--analyze/--validate` are ignored.
 
 ## Behavioral Summary
 

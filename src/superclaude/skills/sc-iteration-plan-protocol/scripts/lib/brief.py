@@ -3,6 +3,10 @@
 The brief is built whole from run files by a class B template (`templates/build/approval-brief.md`), from what the plan writes, what
 the review left open and what the live read shows now. `check_brief` is the self-check: a brief that lacks a part the design requires is
 refused, never written. The approval line is the one exact line the approver answers with, bound to the plan code. Standard library only.
+
+What the approval checks do not prove: they stop mistakes and stale previews, but they do not prove that a person
+approved, because the calling agent supplies every value they compare. The protection is the skill's instructions and
+the account that is allowed to write.
 """
 
 from __future__ import annotations

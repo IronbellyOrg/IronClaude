@@ -6,6 +6,7 @@ import pytest
 
 from . import planrun, world
 from .kit import TOKEN, Flow, fill_texts, iterclick
+from .loader import load_lib
 
 REPO = planrun.REPO_NAME
 
@@ -104,10 +105,12 @@ def test_a_task_that_does_not_read_back_as_planned_is_reported_not_called_a_succ
         else real(t)
     )
     done = f.apply("create")
+    assert done.code == 1 and "ITERCLICK apply stop" in done.text
     assert (
         "outcome: partial" in done.text
         and "did not match the plan: assignee" in done.text
     )
+    assert "partial" in (f.run_dir / "result.md").read_text(encoding="utf-8")
 
 
 def test_a_lost_reply_is_found_by_name_on_the_rerun_and_nothing_is_created_twice(
@@ -475,3 +478,278 @@ def test_the_token_is_never_printed_or_written(tmp_path, monkeypatch):
         p.read_text(errors="ignore") for p in f.run_dir.rglob("*") if p.is_file()
     )
     assert TOKEN not in blob
+
+
+def test_a_story_list_of_the_planning_skills_shape_reaches_preview_and_settles_old_items(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    old_world(w)
+    folder = tmp_path / "handoff-now"
+    folder.mkdir()
+    rows = [
+        {"key": f"web-{n}", "repo": REPO, "number": n, "owner": "ceri"} for n in (1, 2)
+    ]
+    (folder / "stories.json").write_text(json.dumps(rows), encoding="utf-8")
+    f = Flow(tmp_path, monkeypatch, w=w)
+    f.to_preview(previous=folder)
+    assert f.load("previous.json")["warnings"] == []
+    assert f.load("preview.json")["settle"]
+
+
+def reformatted(w):
+    """The fake ClickUp answers descriptions the way a service may rewrite them."""
+    real = w._view
+
+    def view(task):
+        seen = real(task)
+        text = seen.get("markdown_description") or ""
+        text = text.replace("- ", "*   ").replace(".", "\\.").replace("_", "\\_")
+        text = text.replace("\n", "\n\n")
+        return {**seen, "markdown_description": text}
+
+    w._view = view
+
+
+def rerun(f, tmp_path):
+    """A second run of the same plan against the same ClickUp list."""
+    f.clock += 100
+    assert f.intake().code == 0 and f.verb("read").code == 0
+    done = f.verb("derive")
+    assert done.code == 0, done.text
+    return done
+
+
+def test_the_skills_own_items_are_still_recognised_after_clickup_rewrites_their_text(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    assert f.apply("create").code == 0
+    reformatted(f.world)
+    assert rerun(f, tmp_path).field("creates") == "0"
+
+
+def test_a_lost_reply_is_adopted_although_clickup_rewrote_the_text(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    f.world.lose_next_create = True
+    assert f.apply("create").code == 1
+    reformatted(f.world)
+    again = f.apply("create")
+    assert "E-CLK-UNCERTAIN" not in again.text and "created=5/5" in again.text
+    assert len(f.world.tasks) == 5
+
+
+def test_a_hand_made_task_of_a_wanted_name_is_not_taken_and_its_subtasks_are_left_alone(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    mine = w.add("Sample iteration 4: Alpha work", description="made by hand")
+    under = w.add(
+        "Ceri: by hand", parent=mine, description=f"- {link(1)}", assignees=[9000201]
+    )
+    deeper = w.add("deeper", parent=under, description=f"- {link(2)}")
+    f = Flow(tmp_path, monkeypatch, w=w)
+    f.to_preview(previous=handoff(tmp_path))
+    items = f.load("items.json")["items"]
+    assert not any(i["live"] for i in items)
+    preview = f.load("preview.json")
+    offered = {a["task_id"] for a in preview["settle"] + preview["handmade"]}
+    assert not offered & {mine, under, deeper}
+    findings = " ".join(f.load("review.json")["findings"])
+    assert "with other text" in findings and "2 tasks under it" in findings
+    done = f.apply("create")
+    assert not any(t["parent"] == mine and t["id"] != under for t in w.tasks.values())
+    assert "other text" in done.text
+
+
+def test_a_feature_is_still_adopted_after_an_issue_is_added_to_it(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    assert f.apply("create").code == 0
+    for task in f.world.tasks.values():
+        task["markdown_description"] = task["markdown_description"].replace(
+            "GitHub issues in this feature", "GitHub issues, one more, in this feature"
+        )
+    rerun(f, tmp_path)
+    items = f.load("items.json")["items"]
+    assert all(i["live"] for i in items if i["kind"] == "feature")
+
+
+def test_a_saved_live_read_without_the_ownership_result_asks_for_read_again(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    w.add("anything")
+    f = Flow(tmp_path, monkeypatch, w=w)
+    assert f.intake().code == 0 and f.verb("read").code == 0
+    live = f.load("live.json")
+    for row in live["tasks"]:
+        del row["own"]
+    (f.run_dir / "live.json").write_text(json.dumps(live), encoding="utf-8")
+    done = f.verb("derive")
+    assert done.code == 1 and "E-CLK-STEP-ORDER" in done.text
+
+
+def test_an_uncertain_create_beside_a_same_name_task_of_other_text_adopts_nothing(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    f.world.lose_next_create = True
+    assert f.apply("create").code == 1
+    for task in f.world.tasks.values():
+        task["markdown_description"] = "made by hand"
+    again = f.apply("create")
+    assert "E-CLK-UNCERTAIN" in again.text and "rename or remove" in again.text
+    assert len(f.world.tasks) == 1
+
+
+def stopped_apply(tmp_path, monkeypatch):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    f.world.lose_next_create = True
+    assert f.apply("create").code == 1
+    return f, f.run_dir / "record.jsonl"
+
+
+def test_a_half_written_last_record_line_is_cut_off_and_nothing_is_made_twice(
+    tmp_path, monkeypatch
+):
+    f, record = stopped_apply(tmp_path, monkeypatch)
+    lines = record.read_text(encoding="utf-8").splitlines(keepends=True)
+    record.write_text("".join(lines) + lines[-1][:20], encoding="utf-8")
+    again = f.apply("create")
+    assert again.code == 0 and "outcome: complete" in again.text
+    assert "half written" in again.text and len(f.world.tasks) == 5
+
+
+def test_a_last_record_line_that_lost_its_newline_is_kept(tmp_path, monkeypatch):
+    f, record = stopped_apply(tmp_path, monkeypatch)
+    record.write_text(record.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
+    assert f.apply("create").code == 0
+    for line in record.read_text(encoding="utf-8").splitlines():
+        json.loads(line)
+
+
+def test_a_damaged_record_line_in_the_middle_still_stops(tmp_path, monkeypatch):
+    f, record = stopped_apply(tmp_path, monkeypatch)
+    record.write_text("{cut\n" + record.read_text(encoding="utf-8"), encoding="utf-8")
+    again = f.apply("create")
+    assert again.code == 1 and "E-CLK-STATE" in again.text
+
+
+def test_a_create_answer_with_no_id_is_never_recorded_as_created(tmp_path, monkeypatch):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    real = f.world._create
+
+    def no_id(req, body):
+        real(req, body)
+        f.world._create = real
+        return world._Resp({})
+
+    f.world._create = no_id
+    first = f.apply("create")
+    assert first.code == 1 and "no task id" in first.text
+    rows = [
+        json.loads(ln) for ln in (f.run_dir / "record.jsonl").read_text().splitlines()
+    ]
+    assert [r["state"] for r in rows] == ["creating", "unknown"]
+    second = f.apply("create")
+    assert second.code == 0 and len(f.world.tasks) == 5
+
+
+def test_a_refused_settle_write_is_a_stop_and_not_ok(tmp_path, monkeypatch):
+    w = world.World()
+    old_world(w)
+    w.ignore_status_change = True
+    f = Flow(tmp_path, monkeypatch, w=w)
+    f.to_preview(previous=handoff(tmp_path))
+    done = f.apply("create", "settle")
+    assert done.code == 1 and "ITERCLICK apply ok" not in done.text
+    assert "ITERCLICK apply stop" in done.text and "outcome: partial" in done.text
+    assert "outcome: partial" in (f.run_dir / "result.md").read_text(encoding="utf-8")
+
+
+def test_preparing_the_texts_again_keeps_what_was_written(tmp_path, monkeypatch):
+    f = Flow(tmp_path, monkeypatch)
+    assert f.intake().code == 0
+    for verb in ("read", "derive"):
+        assert f.verb(verb).code == 0
+    assert f.verb("texts", "--prepare").code == 0
+    fill_texts(f.run_dir)
+    assert f.verb("texts", "--check").code == 0
+    path = f.run_dir / "texts.md"
+    written = path.read_text(encoding="utf-8").split("\n## ")
+    # one block is gone, as for an item that is new in the second run
+    path.write_text("\n## ".join(written[:-1]), encoding="utf-8")
+    assert f.verb("texts", "--prepare").code == 0
+    again = path.read_text(encoding="utf-8")
+    assert again.startswith("Status: incomplete")
+    blocks = again.split("\n## ")
+    assert [b.strip() for b in blocks[1:-1]] == [b.strip() for b in written[1:-1]]
+    assert "{{FILL}}" in blocks[-1] and "{{FILL}}" not in "".join(blocks[1:-1])
+
+
+def test_an_escaped_underscore_is_the_same_text():
+    items_lib = load_lib("items")
+    assert items_lib.same_text("*   snake\\_case stays", "- snake_case stays")
+
+
+def test_a_feature_item_with_a_changed_fixed_line_keeps_its_subtasks_from_being_closed(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    assert f.apply("create").code == 0
+    features = {t["id"] for t in f.world.tasks.values() if t["parent"] is None}
+    under = {t["id"] for t in f.world.tasks.values() if t["parent"] in features}
+    for tid in features:
+        task = f.world.tasks[tid]
+        task["markdown_description"] = task["markdown_description"].replace(
+            "Every task below is closed", "Edited by hand"
+        )
+    f.clock += 100
+    f.to_preview(previous=handoff(tmp_path))
+    preview = f.load("preview.json")
+    offered = {a["task_id"] for a in preview["settle"] + preview["handmade"]}
+    assert under and not offered & (under | features)
+
+
+def test_a_hand_made_feature_beside_ours_is_reported_and_its_subtasks_are_left_alone(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    f = Flow(tmp_path, monkeypatch, w=w)
+    f.to_preview()
+    assert f.apply("create").code == 0
+    mine = w.add("Sample iteration 4: Alpha work", description="made by hand")
+    under = w.add("Ceri: by hand", parent=mine, description=f"- {link(1)}")
+    f.clock += 100
+    f.to_preview(previous=handoff(tmp_path))
+    preview = f.load("preview.json")
+    offered = {a["task_id"] for a in preview["settle"] + preview["handmade"]}
+    assert not offered & {mine, under}
+    assert "with other text" in " ".join(f.load("review.json")["findings"])
+
+
+def test_subtasks_of_a_hand_made_person_task_are_not_offered(tmp_path, monkeypatch):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    assert f.apply("create").code == 0
+    by_name = {t["name"]: t for t in f.world.tasks.values()}
+    ours = by_name["Ceri: iteration 4, Alpha work (2 issues)"]
+    mine = f.world.add(ours["name"], parent=ours["parent"], description="made by hand")
+    under = f.world.add("by hand", parent=mine, description=f"- {link(1)}")
+    deeper = f.world.add("deeper", parent=under, description=f"- {link(2)}")
+    f.clock += 100
+    f.to_preview(previous=handoff(tmp_path))
+    preview = f.load("preview.json")
+    offered = {a["task_id"] for a in preview["settle"] + preview["handmade"]}
+    assert not offered & {mine, under, deeper}

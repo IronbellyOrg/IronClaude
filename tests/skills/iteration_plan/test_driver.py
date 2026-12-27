@@ -104,3 +104,35 @@ def test_a_ruling_clears_the_waves_its_kind_feeds(run, capsys):
     bad[3] = "nonsense"
     assert drive(capsys, *bad, "--run", str(run.path))[0] == 2
     assert state.ended_waves(run) == [0, 1, 2, 3, 4, 5, 6]
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError, KeyError])
+def test_an_unexpected_error_is_one_line_and_one_record(
+    run, capsys, monkeypatch, error
+):
+    def boom(ctx):
+        raise error("private text")
+
+    monkeypatch.setattr(iterplan.VERBS["ruling list"], "run", boom)
+    run.p("record.md").write_text("Status: incomplete\n")
+    code, lines, out = drive(capsys, "ruling", "list", "--run", str(run.path))
+    assert code == 2 and len(lines) == 1 and "Traceback" not in out
+    assert "E-ITER-INTERNAL" in lines[0] and error.__name__ in lines[0]
+    assert "private text" not in lines[0]
+    assert " ruling list error exit=2 " in state.record_text(run).splitlines()[1]
+
+
+def test_a_github_answer_that_is_not_json_is_a_failed_read():
+    class Html:
+        def run(self, args):
+            return iterplan.ghmod.Result(0, "<html>", "")
+
+    cfg = {
+        "organization": "o",
+        "project_number": 1,
+        "repositories": [{"key": "web", "repo": "o/r"}],
+    }
+    g = iterplan.ghmod.Gh(cfg, transport=Html())
+    with pytest.raises(iterplan.ghmod.GhError) as caught:
+        g.api_json("repos/o/r")
+    assert (caught.value.code, caught.value.exit_code) == ("E-ITER-GH-READ", 3)

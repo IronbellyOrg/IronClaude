@@ -82,6 +82,14 @@ def wrap(body: str) -> str:
     return "\n".join(out)
 
 
+def defuse(text: str) -> str:
+    """A backslash before each line that would read as one of the judge file's fences."""
+    return "\n".join(
+        "\\" + line if line.lstrip().startswith("========") else line
+        for line in text.split("\n")
+    )
+
+
 def group_text(g: int, records: list[dict]) -> str:
     """The text of one judge group: each issue's state, title, url and whole body."""
     numbers = ", ".join(f"#{r['number']}" for r in records)
@@ -99,7 +107,7 @@ def group_text(g: int, records: list[dict]) -> str:
             f"Title: {title}",
             f"URL: {r['url']}",
             "",
-            wrap(r["body"]),
+            defuse(wrap(r["body"])),
             "",
             f"======== end of issue #{r['number']} ========",
             "",

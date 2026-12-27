@@ -788,7 +788,6 @@ _SURFACE_DIRS = (
     "src/superclaude/templates",
     "src/superclaude/rules",
     "src/superclaude/output-styles",
-    "src/superclaude/modes",
 )
 # A name token: a path or word ending in .md that is not followed by another
 # extension (REPORT.md.draft is an allowed draft name, not a refused one).

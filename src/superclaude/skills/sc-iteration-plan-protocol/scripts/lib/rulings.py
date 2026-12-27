@@ -4,6 +4,10 @@ A ruling is one row: id, time, kind, key, before, value, reason, source, by, sup
 correction is a new row that names the one it supersedes. An approver-only kind carries the approver's own quoted words
 as its source and the approver's id as `by`. A ruling clears
 the waves that read its kind (the driver calls state.clear_from).
+
+What the approval checks do not prove: they stop mistakes and stale previews, but they do not prove that a person
+approved, because the calling agent supplies every value they compare. The protection is the skill's instructions and
+the account that is allowed to write.
 """
 
 from __future__ import annotations
@@ -183,9 +187,17 @@ def _check_value(
         if head not in VOCAB["card_gate_kinds"]:
             _bad(f"gate: the value starts with one of {VOCAB['card_gate_kinds']}")
     elif kind == "card":
-        field = key.partition(":")[2]
-        if field not in VOCAB["card_fields"]:
+        story, _, field = key.partition(":")
+        m = keymod.RE_KEY.fullmatch(story)
+        repos = {r["key"] for r in cfg["repositories"]}
+        if not m or m.group(1) not in repos or field not in VOCAB["card_fields"]:
             _bad("card: the key is <story key>:<card field>")
+        if field == "gate":
+            word, allowed = value.split(":", 1)[0].strip(), "card_gate_kinds"
+        else:
+            word, allowed = value, VOCAB["card_field_words"].get(field)
+        if allowed and word not in VOCAB[allowed]:
+            _bad(f"card: {field} takes one of {VOCAB[allowed]}")
     elif kind == "move":
         if not value.strip():
             _bad("move: the value names the iteration or person the story moves to")

@@ -40,7 +40,7 @@ Key behaviors:
 - Multi-persona coordination (architect, quality, security) based on cleanup type
 - Framework-specific cleanup patterns via Context7 MCP integration
 - Systematic analysis via native reasoning for complex cleanup operations
-- Safety-first approach with backup and rollback capabilities
+- Safety-first approach: commit first and review `git diff` afterwards; backup and rollback are not verified
 
 ## MCP Integration
 
@@ -112,7 +112,7 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
 **Will:**
 
 - Systematically clean code, remove dead code, and optimize project structure
-- Provide comprehensive safety validation with backup and rollback capabilities
+- Provide comprehensive safety validation (backup and rollback are not verified)
 - Apply intelligent cleanup algorithms with framework-specific pattern recognition
 
 **Will Not:**

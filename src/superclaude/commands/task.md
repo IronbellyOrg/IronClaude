@@ -53,10 +53,10 @@ Key flags: `--strategy`, `--compliance`, `--verify`, `--skip-compliance`, `--for
 
 **CRITICAL RULES:**
 
-1. **TEXT-ONLY**: Do NOT invoke ANY tools (Skill, Read, Grep, etc.) for classification. Tool invocation begins AFTER classification.
+1. **SKILL FIRST, THEN TEXT-ONLY CLASSIFICATION**: The skill call in Activation comes before any other output, for every tier. Classify in text only: invoke no other tool (Read, Grep, etc.) until the classification header is written.
 2. **EXACT FORMAT**: Use the HTML comment block below EXACTLY. Do NOT use `**CLASSIFICATION: ...**` or any other format.
 3. **VALID TIERS ONLY**: The ONLY valid TIER values are: `STRICT`, `STANDARD`, `LIGHT`, `EXEMPT`. Values like "ITERATIVE", "SIMPLE", "IMPLEMENT", "COMPLEX" are INVALID and MUST NOT be used.
-4. **FIRST OUTPUT**: This header MUST be your very first output, before any other text.
+4. **FIRST OUTPUT**: This header MUST be your first text output, before any other text. Only the skill call of rule 1 comes before it.
 
 Emit this EXACT header format (replace bracketed values only):
 
@@ -98,9 +98,9 @@ If confidence <0.70, prompt user: "Override with `--compliance [tier]`"
 
 After emitting the classification header as text, proceed based on tier:
 
-- **EXEMPT**: Execute immediately — answer the question or perform the read-only operation. No Skill invocation needed.
-- **LIGHT**: Execute the change directly. No Skill invocation needed for trivial changes. Do a quick scope check and a sanity check; no tests run and no checking agent starts unless the change touches `auth/`, `security/`, `crypto/`, `models/` or `migrations/`.
-- **STANDARD / STRICT**: Invoke the full protocol for tier-appropriate workflow:
+- **EXEMPT**: Execute immediately — answer the question or perform the read-only operation. The loaded skill adds no protocol step, check or agent. A commit or push still needs the person's go, whatever the tier.
+- **LIGHT**: Execute the change directly. The loaded skill adds no protocol step or agent for trivial changes. Do a quick scope check and a sanity check; no tests run and no checking agent starts unless the change touches `auth/`, `security/`, `crypto/`, `models/` or `migrations/`.
+- **STANDARD / STRICT**: Follow the full protocol for tier-appropriate workflow:
   > Skill sc:task-protocol
 
 ## Classification Output Examples
@@ -157,7 +157,7 @@ RATIONALE: Typical feature addition, moderate scope
 
 ## Activation
 
-**MANDATORY**: Before executing any protocol steps, invoke:
+**MANDATORY**: Before any other output, for every tier, invoke:
 > Skill sc:task-protocol
 
 Do NOT proceed with protocol execution using only this command file. The full behavioral specification — classification rubric, tier logic, TFEP escalation protocol, sub-agent delegation, MCP compliance enforcement — is defined in the protocol skill at `~/.claude/skills/sc-task-protocol/SKILL.md`.

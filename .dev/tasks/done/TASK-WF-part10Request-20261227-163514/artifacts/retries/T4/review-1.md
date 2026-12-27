@@ -1,0 +1,2 @@
+7d373f410dd73ab74e26fdb8180117f744183cca tree=c064696ce9f4a29090b428531853e43b1aad1a32
+F1.1 sev=blocking trigger=B2 ac=scope at=.dev/tasks/to-do/TASK-WF-part10Request-20261227-163514/artifacts/t4-all-tests.md:5 anchor="Save, each with `superclaude evidence capture --kind command`: `uv run pytest F -q`" chk=n,n,n,y family=capture-kind fix=capture the full experiment-folder test run again with --kind command covers="each with `superclaude evidence capture --kind command`" first=A1 origin=new: the saved full test run is labelled kind=pytest, the task asked for --kind command

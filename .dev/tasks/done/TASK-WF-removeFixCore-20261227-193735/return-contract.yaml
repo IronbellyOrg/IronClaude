@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-removeFixCore-20261227-193735
+plan_path: ./TASK-WF-removeFixCore-20261227-193735.md
+source_path: ./source.md
+source_origin: .dev/issues/1672/worker-spec/remove-fix-core.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1672/.dev/reflect/pre-removeFixCore-r4/review.md
+unresolved:
+  - "Medium F9: the marker-file test should put a marker in HOME and TMPDIR and require not_proved"
+supersedes: TASK-WF-removeFixCore-20261227-193057
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 3}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: e95a4a3bed637bbd086b9c38aec403b585d7812eb8815a24c31d18bae3132e99
