@@ -33,7 +33,7 @@ then tries to disprove them.
   - Its tests are `tests/test_find_prompt.py`, `tests/test_reply_find.py`, `tests/test_protect.py`,
     `tests/test_disprove_prompt.py`, `tests/test_disprove.py` and `tests/test_arm_b_purity.py`.
 - The pass rule, the catch test, the result file and the scorer command, issue 1671, part 04. All
-  pure functions except `ftd/score.py`, which reads and writes the files.
+  pure functions except `ftd/score.py`, which reads and writes the files, partly through `ftd/freeze.py`.
   - `ftd/catch.py` says which findings block, which match a case's accepted places, and which
     reader answer goes with them.
   - `ftd/passrule.py` computes lines 1 to 6 of the pass rule from counted numbers.
@@ -48,6 +48,15 @@ then tries to disprove them.
   - Its tests are `tests/test_passrule.py`, `tests/test_catch.py`, `tests/test_counts.py`,
     `tests/test_verdict.py`, `tests/test_result.py`, `tests/test_score.py` and
     `tests/test_score_purity.py`.
+- Freeze, verify and the launch marker, issue 1671, part 05.
+  - `ftd/freeze.py` hashes every input of a study, names the first file that differs, refuses a used
+    study name or a start without a committed marker, and lists the markers. It reads and writes files
+    and calls no model.
+  - `freeze_study.py` starts its commands. Run
+    `uv run python .dev/eval-workspaces/exp-find-then-disprove/freeze_study.py` followed by one of
+    `freeze --study <name>`, `verify --study <name>`, `check-start --study <name>`, `markers`.
+    Exit code 0: done or passed. 1: refused, or a file differs. 2: wrong usage or any other error.
+  - Its tests are `tests/test_freeze.py`.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

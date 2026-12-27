@@ -122,7 +122,7 @@ These are the decisions D1 to D10 of the first plan of part 04, which the coordi
 These are the decisions P1 to P14 of the second plan of part 04, which the coordinator approved (message msg_29cf60fc150e). The markers-folder clause of P11 was added later at the coordinator's word (message msg_86ab18cce046). They are not owner rulings.
 
 - P1: the freeze file is a JSON object, and like the marker and pass-rule files it may not write a key twice. The command reads its `study` and `root_hash`, two texts, and ignores other keys.
-- P2: a marker is a `.json` file in the markers folder with a `study` key. Its outcome is the last line of `<results folder>/<study>/result.md` when that line is `PASS` or `FAIL`, else `no result`. The outcome of the study being scored is this run's verdict.
+- P2: a marker is a `.json` file in the markers folder with a `study` key. Its outcome is the last line of `<results folder>/<study>/result.md`, as committed in `HEAD` when that file lies in a git repository and as on disk outside one, when that line is `PASS` or `FAIL`, else `no result`. The outcome of the study being scored is this run's verdict.
 - P3: the find-only numbers count every find-step finding of an arm B row whose stored grade is `blocking`. A catch needs the place match only. No label is used.
 - P4: a B-today catch needs the reader's `yes`; a B-today block on a clean case needs no label.
 - P5: tokens in are input plus cache-read plus cache-write, tokens out are output. A run with an unknown counter shows `unknown`. Seconds are shown with one decimal, `unknown` when one call has none.
@@ -140,3 +140,28 @@ Known limits:
 
 - A failed arm B run whose `disprove` call was never recorded is not noticed: its row does not say which step failed.
 - A changed pass rule or a case list that is not 15 planted, 15 clean and 5 security cases only gives a warning, until part 11.
+
+## Freeze, verify and the launch marker
+
+These are the decisions P1 to P11 of the plan of part 05, which the coordinator approved with one change, to P9. They are not owner rulings.
+
+- P1: the frozen files of this folder are `plan/analysis-plan.md`, `plan/pass-rule.json`, `plan/arms.json`, `cases/case-list.jsonl`, every file under `cases/scored/` and `prompts/`, `wordlist.txt`, every `ftd/**/*.py` and every `*.py` file directly in the folder. A freeze is refused when one of the five named files is missing, or `cases/scored/` or `prompts/` holds no file. Pilot cases are left out.
+- P2: outside this folder, the file of every `superclaude` module that a frozen Python file imports with an `import` statement is frozen, with the `__init__.py` of its packages, and a fixed list: `runner_supervisor.py`, `runner_env.py`, `evidence.py`, `proxy.py` and `calls.py` of `src/superclaude/cli/review/decide/eval/`, `src/superclaude/cli/pipeline/process.py`, and `local-gateway-alias-proxy.py`, `models.py` and `ccsession-models.json` of `src/superclaude/skills/ccsession-tag/`. An import of a module that is no file under `src/`, or a missing file of the list, refuses the freeze.
+- P3: the root hash is the sha256 over one line per file (path, NUL, sha256, newline), sorted by path. The study name is not part of it.
+- P4: the freeze file is `plan/freeze.json`, with `format`, `study`, `root_hash` and `files`, sorted keys, replaced in one step. A study name is letters, digits, dot, dash and underscore, first a letter or digit.
+- P5: verify takes the expected study name and root hash and returns them unchanged, with passed or failed and the first differing file. A link in another frozen path, or in `cases/scored/`, `prompts/` or `ftd/`, is a failure that names the link. The freeze file is named when it is a link or lies behind one, is missing, cannot be read, is for another study or root hash, or its `root_hash` does not follow from its `files`. The recorded files are compared first, in path order, then a new file of the set is looked for.
+- P6: a freeze is refused when the study has a marker on disk or in any commit of any branch, in a shallow clone, when a file or link exists under `private/<study>/`, when `results/<study>/rows.jsonl` holds a scored row or cannot be read, and outside a git repository. A link under `cases/scored/`, `prompts/` or `ftd/`, or in a frozen path below the repository, is refused at freeze and at verify, and so is a folder under those three that cannot be read.
+- P7: the freeze file is written first, then the marker `markers/<study>.json`, which holds `study` and `root_hash` and is never replaced. When the marker write fails, the earlier freeze file is put back, or the new one removed.
+- P8: the start check refuses unless the marker names the study, the marker and the freeze file have the same bytes as in `HEAD`, verify passes with the marker's root hash, and the loaded `superclaude` package lies under `src/`.
+- P9: the listing shows every `markers/*.json` in file-name order. The outcome is the last line of `results/<study>/result.md` when it is `PASS` or `FAIL`, else `no result`. In a git repository the file is read as committed in `HEAD`, so a file that is not committed shows `no result`; outside one it is read from disk. The scorer uses the same function.
+- P10: the commands are `freeze`, `verify`, `check-start` and `markers`. `verify` takes the root hash from the study's marker.
+- P11: no check record is written here. The runner of part 10 calls verify and writes them. Part 11 runs the case checker before the freeze.
+
+Known limits:
+
+- Python, third-party packages, imports of imports, dynamic imports and the served model are not frozen.
+- The proxy may load a newer model list that was downloaded into the user's cache; part 10 settles that.
+- The scorer reads the study and root hash from the `--freeze` file, and a damaged or replaced `plan/freeze.json` can make it exit 2 with no result, so the scored run of part 12 passes the committed copy of its own freeze file.
+- A folder under `private/<study>/` that cannot be read is skipped, so a launch record in it is not seen.
+- A failure after the marker is created, or a full disk while the earlier freeze file is put back, can leave the marker and the freeze file out of step; a start is then refused.
+- A results folder that is a link from outside any repository into one is read from disk.
