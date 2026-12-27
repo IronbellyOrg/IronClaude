@@ -1,0 +1,3 @@
+8ff910117cf3accea737acb9178ccf96c70db213
+A1 r1-1 F1.1 minor ./artifacts/t2-two-cycle-census.md:23 ac=T2.AC1 n,n,n,n The whole-repository totals moved slightly after the list was written (search 1: 2858 lines against 2859 recorded; search 3: 826 against 824; .dev: 4150 against 4148), because this package's own staged files changed; the list says so at line 13, and the counts outside the three areas, which the criteria rest on, match exactly.
+A1 r1-1 F1.2 minor ./artifacts/t2-two-cycle-census.md:227 ac=T2.AC4 n,n,n,n The reviewer could not check the coordinator's ruling message msg_f7975693ff0d itself: its id appears in no other file of the package; the list carries the Rulings section with the message id and two quoted sentences, so nothing is missing.

@@ -3112,8 +3112,7 @@ def test_workflow_wording_states_the_medium_pass():
         "Everything else is recorded and never blocks, never starts a fix pass and "
         "never appears in a reviser brief, except that the `/sc:workflow` plan review "
         "repairs its Medium findings in one separate Medium pass after no blocking "
-        "finding is open, and then runs one final review outside the cap of 2 fix "
-        "cycles."
+        "finding is open, and then runs one final review outside the fix-cycle cap."
     ) in style
     assert (
         "it never fails a review and, outside the `/sc:workflow` plan review, never "

@@ -328,12 +328,16 @@ _BODY_SHA256 = {
     # reflect-reviewer was refreshed again for issue 1454 (two grading bullets): owner
     # 2026-12-22, relayed by the coordinator in chat, "1454 and 1301 - yes the plans can
     # change the extra files" (decision D-3 of the plan, which names this agent file).
-    "reflect-reviewer": "139a8bbd7a6d39850c356ecc53e9aba55d7a445273649caf48afebe84843d2b6",
+    # All three were refreshed again for issue 1413 (one clause became "outside the
+    # fix-cycle cap"): owner 2026-12-26 22:03 UTC, relayed by the coordinator in chat,
+    # "A4 - d1-b and yes.  Confirm that these are the only locations where the fixed
+    # cycle was still listed as two."
+    "reflect-reviewer": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
     "repo-index": "d87d317bca699811b7e71ba7c7565178d651322795f5570a9ddb85778843a9e5",
     "requirements-analyst": "ff8ce4da3a648a5d23650f250a0c7f0866b36f0cfc8d7b81cd6b30a376ae0627",
     "reuse-auditor": "7b6e91be4a00082b086249170caced7511c7eb0508aa916aa893946838ded07e",
-    "rf-qa-qualitative": "bcc82fb66ca0ab590cd4fc5270aeaaed7645641c23f9b717f80e0fe8ec27147e",
-    "rf-qa": "822ef6683e5ac2c46693fcc1330b2f4ef544e55e7501b41ebfceeac20c7a9166",
+    "rf-qa-qualitative": "6ca0a52b515fa78a81cb5c03fa256a4b9e62751efe7bd5fac01defded3cd4089",
+    "rf-qa": "7a8e559912061a3f0fe0afaa0832725a566564a283a8fc959e7a095ddfc2e532",
     "root-cause-analyst": "102d1e2d5893572fa9c776f248864fd783900fcc0809690416454f9b74841aa5",
     "security-engineer": "65ed915eb893bff8e2ef553e3151d239a561afac762958aeb2a05cf290e6f35a",
     "self-review": "d6c683372c918b6699703ee27001087b2d675c144a6fc6d5de1c0a771cfccc5f",

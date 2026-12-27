@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261226-123312
+plan_path: ./TASK-WF-issueSummary-20261226-123312.md
+source_path: ./source.md
+source_origin: .dev/issues/1413/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success; final review after the Medium pass: PASS, scope = changed sections (Task 1) and the dependencies they touch, not a full review of the plan"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1413/.dev/reflect/final-issueSummary1413-20261226123312/REPORT.md
+unresolved:
+  - "Follow-up candidate (Medium, final review F1, not repaired): Task 1 puts two owner decisions into one question and the answer file does not keep the question text, so a bare yes would not show which wording was chosen."
+  - "Follow-up candidate (Note, first review F2): the plan does not repeat the 'after the owner's typed go' condition on the pull request."
+  - "SUPERSEDED by TASK-WF-issueSummaryR2-20261226-224547: do not run /sc:implement on this package."
+supersedes: TASK-WF-issueSummary-20261226-120028
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 1}
+medium_pass: used
+fix_cycles: 0
+reviewed_plan_sha256: 410288949a0c0e31e759234444d65d3028f32d414e26d29bc78aff9f1c8fd8e6
+superseded_by: TASK-WF-issueSummaryR2-20261226-224547
