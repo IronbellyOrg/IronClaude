@@ -250,7 +250,12 @@ class Project:
         return _slug(self.main) if self.main else None
 
     def hosts(self) -> set[str | None]:
-        return {"github.com", _host(self.main) if self.main else None}
+        """The hosts that name this project's repository."""
+        own = _host(self.main) if self.main else None
+        # An SSH alias or the port 443 address still means github.com.
+        if own and "." in own and own != "ssh.github.com":
+            return {own}
+        return {"github.com", own}
 
 
 def coordinator_worktree(env) -> Path | None:
@@ -711,7 +716,9 @@ class Guard:
                 raise Refuse("the command could not be read")
             return
         stack: list[str | None] = []
-        exported: dict[str, str] = dict(inherited or {})
+        if inherited is None:  # the outermost shell starts with the session's own
+            inherited = {k: v for k, v in self.env.items() if k == "GH_REPO" and v}
+        exported: dict[str, str] = dict(inherited)
         piped: list[str] = []  # the words of the earlier commands of this pipeline
         current: list[str] = []
         before, moved = cwd, False  # the folder before the last command; any cd so far
@@ -856,9 +863,12 @@ class Guard:
             if eq and name == "GH_REPO":
                 local[name] = value
                 local.pop("GH_REPO?", None)
+                plain = all("=" in w for w in head)
                 if head[:1] == ["export"] or "-x" in head[1:2]:
                     exported[name] = value
-                elif all("=" in w for w in head):
+                elif plain and name in exported:
+                    exported[name] = value
+                elif plain:
                     # Not exported: gh sees it only if the name already was.
                     exported["GH_REPO?"] = value
         if head[:1] == ["unset"] and "GH_REPO" in head:

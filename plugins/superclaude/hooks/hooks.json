@@ -87,7 +87,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"$HOME/.claude/hooks/coordinator-project-guard.py\" ] || python3 \"$HOME/.claude/hooks/coordinator-project-guard.py\"",
+            "command": "[ ! -f \"$HOME/.claude/hooks/coordinator-project-guard.py\" ] || python3 -I \"$HOME/.claude/hooks/coordinator-project-guard.py\"",
             "timeout": 20
           }
         ]

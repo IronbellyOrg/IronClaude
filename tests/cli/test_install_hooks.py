@@ -915,7 +915,8 @@ def test_coordinator_project_guard_is_listed_mirrored_and_registered():
     assert name in install_hooks._FRESHNESS_SCRIPTS
     assert source.read_bytes() == mirror.read_bytes()
     script = f'"$HOME/.claude/hooks/{name}"'
-    command = f"[ ! -f {script} ] || python3 {script}"
+    # -I: an inherited PYTHONPATH must not supply the modules the hook imports.
+    command = f"[ ! -f {script} ] || python3 -I {script}"
     for tree in ("src", "plugins"):
         data = json.loads((root / tree / "superclaude/hooks/hooks.json").read_text())
         matchers = [

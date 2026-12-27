@@ -618,3 +618,19 @@ def test_a_next_cursor_without_a_page_object_is_followed(world):
     done = world.bash("orca orchestration worker-stop --dispatch ctx_far")
     assert_refused(done)
     assert "outside this project" in done.stderr
+
+
+def test_an_inherited_repository_variable_is_the_target(world):
+    env = {"GH_REPO": "acme/Beta"}
+    assert_refused(world.bash("gh issue comment 1 -b x", env=env))
+    assert_refused(world.bash("bash -c 'gh issue comment 1 -b x'", env=env))
+    assert_allowed(world.bash("unset GH_REPO; gh issue comment 1 -b x", env=env))
+    assert_allowed(world.bash("GH_REPO=acme/Alpha; gh issue comment 1 -b x", env=env))
+
+
+def test_github_com_is_another_host_for_an_enterprise_origin(world):
+    (world.main / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = git@ghe.example.com:acme/Alpha.git\n'
+    )
+    assert_refused(world.bash("gh issue close 1 --repo github.com/acme/Alpha"))
+    assert_allowed(world.bash("gh issue close 1 --repo ghe.example.com/acme/Alpha"))
