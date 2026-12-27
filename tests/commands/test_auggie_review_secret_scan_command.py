@@ -514,3 +514,37 @@ def test_a_repeated_file_is_scanned_once_and_the_total_is_capped(
     result = repo.collect("diff")
     assert result.exit_code == secret_scan.FAILED_GIT, result.output
     assert "too large to scan" in result.output and repo.saved() == before
+
+
+def test_a_replaced_body_under_an_unchanged_first_line_is_added_and_removed(
+    repo, scanner
+):
+    old = "header-line-kept\nold-body-of-the-secret"
+    new = old.replace("old-body", "new-body")
+    scanner(stand_in([old, new]))
+    repo.write("multi.txt", old + "\n")
+    repo.base = repo.save()
+    repo.write("multi.txt", new + "\n")
+    repo.head = repo.save()
+    assert repo.collect("diff").exit_code == 0
+    found = {(f["line"], f["label"]) for f in report(repo)["findings"]}
+    assert found == {(1, "added"), (1, "removed")}
+
+
+def test_content_that_makes_the_scanner_raise_is_tried_once_in_the_sweep(repo, scanner):
+    seen = []
+
+    def scan(data: bytes):
+        seen.append(data)
+        if data == b"bad words\n":
+            raise RuntimeError("boom")
+        return stand_in()(data)
+
+    scanner(scan)
+    for name in ("r1.txt", "r2.txt", "r3.txt"):
+        repo.write(name, "bad words\n")
+    repo.base = repo.save()
+    repo.write("app.py", "x = 2\n")
+    repo.head = repo.save()
+    assert repo.collect("diff").exit_code == secret_scan.FAILED
+    assert seen.count(b"bad words\n") == 1

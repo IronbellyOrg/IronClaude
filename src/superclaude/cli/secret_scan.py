@@ -332,13 +332,13 @@ class _Run:
             if data is None or key in self.fingerprints:
                 continue
             digest = hashlib.sha256(data).hexdigest()
-            try:
-                if digest not in done:
+            if digest not in done:
+                done[digest] = []  # also when the scan raises: one try per content
+                try:
                     done[digest] = self.scan(data)
-            except Exception as error:
-                click.echo(f"secret-scan: {path}: {type(error).__name__}", err=True)
-                self.states.add("failed")
-                continue
+                except Exception as error:
+                    click.echo(f"secret-scan: {path}: {type(error).__name__}", err=True)
+                    self.states.add("failed")
             if found := done[digest]:
                 self.fingerprints[key] = digest
                 self._learn(data, side, path, found)
@@ -361,7 +361,8 @@ class _Run:
     def _learn(self, data: bytes, side: str, path: str, found) -> None:
         for start, end, line, rule in found:
             self.values |= _variants(data[start:end])
-            self.hits.add((path, side, line, rule))
+            last = line + data[start:end].rstrip(b"\n").count(b"\n")
+            self.hits.add((path, side, line, rule, last))
 
     def _changed_lines(self):
         added: set[tuple[str, int]] = set()
@@ -560,12 +561,15 @@ class _Run:
                 return state
         return "completed"
 
-    def label(self, path: str, side: str, line: int) -> str:
-        if side == "old":
-            return "removed" if (path, line) in self.removed else "context"
-        if not self.base:
+    def label(self, path: str, side: str, line: int, last: int) -> str:
+        """By every line of the value: its first line alone may be unchanged."""
+        if side == "new" and not self.base:
             return "file"
-        return "added" if (path, line) in self.added else "context"
+        changed, name = (
+            (self.removed, "removed") if side == "old" else (self.added, "added")
+        )
+        touched = any((path, at) in changed for at in range(line, last + 1))
+        return name if touched else "context"
 
     def save(self) -> str:
         state = self.state()
@@ -582,12 +586,12 @@ class _Run:
                     "path": path,
                     "line": line,
                     "rule": rule,
-                    "label": self.label(path, side, line),
+                    "label": self.label(path, side, line, last),
                 }
-                for path, side, line, rule in sorted(self.hits)
+                for path, side, line, rule, last in sorted(self.hits)
                 if f"{side}:{path}" in self.reviewed
-                # A removed-side hit on an unchanged line is the new side's hit again.
-                and (side == "new" or (path, line) in self.removed)
+                # A removed-side hit on unchanged lines is the new side's hit again.
+                and (side == "new" or self.label(path, side, line, last) == "removed")
             ],
         }
         _write(self.report_path, (json.dumps(report, indent=1) + "\n").encode())
