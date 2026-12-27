@@ -59,8 +59,8 @@ def install(target: str, force: bool, list_only: bool):
     Installs the framework to ~/.claude/ and, as a required user-level phase,
     the pinned, checksum-verified codegraph binary registered as a user-scope
     MCP server (a failure there exits 1; --force is not forwarded to it). It then
-    retires stale MCP registrations and the commands, skills and agents this release
-    no longer ships, removing only what IronClaude can prove it installed.
+    retires stale MCP registrations of known shapes and the commands, skills and
+    agents this release no longer ships (only copies it can prove it installed).
 
     Examples:
         superclaude install
@@ -265,7 +265,7 @@ def install(target: str, force: bool, list_only: bool):
         )
     click.echo(codegraph_message, err=not codegraph_success)
 
-    # Step 9: retire stale MCP registrations IronClaude can prove it wrote.
+    # Step 9: retire stale MCP registrations of known shapes.
     # Non-fatal by design: nothing here may change the exit code.
     click.echo("\n📦 Retiring stale MCP registrations...")
     try:
