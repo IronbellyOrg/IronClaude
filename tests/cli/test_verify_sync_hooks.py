@@ -42,13 +42,13 @@ class SerialOnlyError(RuntimeError):
 
 
 # Collection inside a worker would let the tests below race on the shared repository files. The
-# serial step of the `lint` job (.github/workflows/test.yml) runs this file without `-n`, and
-# every parallel run passes `--ignore=tests/cli/test_verify_sync_hooks.py`.
+# serial step of the `lint` job (.github/workflows/test.yml) and of `make test` runs this file
+# without `-n`, and every parallel run passes `--ignore=tests/cli/test_verify_sync_hooks.py`.
 if os.environ.get("PYTEST_XDIST_WORKER"):
     raise SerialOnlyError(
         "tests/cli/test_verify_sync_hooks.py must run serially: it mutates real repository files "
-        "and cannot run inside an xdist worker. Run it without -n (the serial step of the `lint` "
-        "job in .github/workflows/test.yml does) and pass "
+        "and cannot run inside an xdist worker. Run it without -n (`make test` and the serial step "
+        "of the `lint` job in .github/workflows/test.yml do) and pass "
         "--ignore=tests/cli/test_verify_sync_hooks.py to every parallel run."
     )
 

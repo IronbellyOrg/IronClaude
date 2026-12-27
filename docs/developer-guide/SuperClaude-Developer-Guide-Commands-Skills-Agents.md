@@ -302,7 +302,7 @@ Run these steps in this order from the repository root:
 1. `make sync-dev` copies the command, the skill folder and the agent into `.claude/commands/sc/`, `.claude/skills/` and `.claude/agents/`.
 2. Make the two test edits. Print the hash of the body, then put it into `_BODY_SHA256` as the row for `greeter`. Add `"hello"` to the set `_POST_REFRESH_ADDITIONS` in `tests/recommend/test_routing_refresh.py`: `test_command_dispositions_trace_appendix_c_and_inventory` fails for a new command file that the set does not name.
 3. `make verify-sync` checks that `src/superclaude/` and `.claude/` agree, and it fails when they differ.
-4. `uv run pytest` runs the whole test suite; `make test` runs the same command.
+4. `make test` runs the whole test suite: a parallel step, then the serial-only files.
 
 ```bash plain
 make sync-dev
@@ -1047,7 +1047,7 @@ Run `make verify-sync` before you commit. CI runs `make sync-dev` and then `make
 
 7. **Try it in Claude Code.** Invoke the command, skill or agent with the arguments its file documents. Check that it does what it says, that a missing or wrong argument is handled, and that it does not do what its boundaries say it will not do. [Section 2.4](#24-sync-and-test) shows the sequence on a small example.
 
-8. **Run the checks.** The second line below runs a chosen set of test folders and files. `make test` runs the whole suite (`uv run pytest`).
+8. **Run the checks.** The second line below runs a chosen set of test folders and files. `make test` runs the whole suite (a parallel step, then the serial-only files).
 
    ```bash plain
    make lint

@@ -10,10 +10,18 @@ install:
 	@echo "✅ Installation complete!"
 	@echo "   Run 'make verify' to check installation"
 
-# Run tests
+# Files that must not run beside other tests: left out of the parallel step, then run alone.
+# The first rewrites real files; the other two time out or miss a timing limit on a loaded machine.
+SERIAL_TESTS := tests/cli/test_verify_sync_hooks.py tests/engine/test_worker.py \
+	tests/hooks/test_launch_level_guard_speed.py
+
+# Run tests: a parallel step, then the serial files; both run even if the first fails
 test:
 	@echo "Running tests..."
-	uv run pytest
+	@rc=0; \
+	uv run --extra dev pytest -n auto --dist worksteal $(addprefix --ignore=,$(SERIAL_TESTS)) || rc=1; \
+	uv run --extra dev pytest $(SERIAL_TESTS) || rc=1; \
+	exit $$rc
 
 # CI test selection (issue 1420): the file inventory, the ledger and the plan phase of the completeness check
 ci-check:
