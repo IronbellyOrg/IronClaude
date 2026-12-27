@@ -261,6 +261,17 @@ def test_bad_call_id_or_reply_folder_raises_and_writes_nothing(tmp_path, call_id
     assert [path.name for path in tmp_path.iterdir()] == ["record.jsonl"]
 
 
+def test_a_link_at_the_reply_part_name_is_never_written_through(tmp_path):
+    victim, folder = tmp_path / "victim", tmp_path / "local/replies"
+    victim.write_text("mine", encoding="utf-8")
+    folder.mkdir(parents=True)
+    (folder / "c1.json.part").symlink_to(victim)
+    reply = answers("f1", "f2")
+    call(tmp_path, said("m1", text(reply)))
+    assert victim.read_text(encoding="utf-8") == "mine"
+    assert (folder / "c1.json").read_bytes() == reply.encode("utf-8") and not (folder / "c1.json").is_symlink()
+
+
 def test_collect_has_one_write(tmp_path):
     source = pathlib.Path(collect.__file__).read_text(encoding="utf-8")
     assert source.count(".write_bytes(") == 1

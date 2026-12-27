@@ -419,6 +419,17 @@ def test_the_real_scan_passes_a_harmless_draft(tmp_path):
     assert drafts.run_scan(tmp_path / "no-such-file.md")[0] == 2
 
 
+def test_a_link_at_a_draft_part_name_is_never_written_through(tmp_path):
+    victim, out = tmp_path / "victim", tmp_path / "out"
+    victim.write_text("mine", encoding="utf-8")
+    out.mkdir()
+    found = note(1, "alpha bravo charlie", problem="P", consequence="C", quote=QUOTE)
+    (out / f"{draft_id(found[0])}.md.part").symlink_to(victim)
+    made, _, _ = wrote(out, found)
+    assert victim.read_text(encoding="utf-8") == "mine" and len(made) == 1
+    assert names(out) == [f"{made[0]['draft_id']}.md"] and not (out / names(out)[0]).is_symlink()
+
+
 def test_a_problem_without_a_put_off_source_gets_no_draft(tmp_path):
     waiting = note(1, "alpha bravo charlie delta", final="needs a decision", problem="P", quote=QUOTE)
     late = note(2, "alpha bravo charlie echo", stage="2", problem="late", quote=QUOTE)
