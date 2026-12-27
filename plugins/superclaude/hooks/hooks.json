@@ -83,6 +83,16 @@
         ]
       },
       {
+        "matcher": "^(Bash|Read|Grep|Glob)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/hooks/coordinator-project-guard.py\" ] || python3 \"$HOME/.claude/hooks/coordinator-project-guard.py\"",
+            "timeout": 20
+          }
+        ]
+      },
+      {
         "matcher": "^(Bash|Skill|Agent|Task|Edit|Write|NotebookEdit|Monitor|Workflow|RemoteTrigger|SendMessage|Cron[A-Za-z]*|Schedule[A-Za-z]*)$|^mcp__.*(merge|push|commit|pull_request|create_or_update_file|delete_file|update_ref|create_ref|create_branch)",
         "hooks": [
           {

@@ -436,6 +436,7 @@ Orca can run IronClaude commands as workers. The rules live in `~/.claude/WORKER
   - A title match such as `issue-` MUST NOT be taken as proof that a session belongs to the project.
   - A coordinator MUST ignore a foreign session: it MUST NOT monitor it, relay for it, resume it or start it, and MUST NOT relay a foreign worker's question as its own project's.
   - The only exception is the read-only peer question of WC-18, which reads none of the other project's sessions.
+  - In a `Coordinator` worktree session a hook refuses most of these actions on another project; `/sc:closeout` and the other gaps listed in WC-19 are not checked.
 - **A coordinator asks the peer project's coordinator, read-only, before it asks a human.** WC-18 in `~/.claude/WORKER-CONTRACT.md` has the full rule, the question template and the receiving-side refusal. In short:
   - A coordinator that needs information that lives in another project MUST try to identify the open coordinator session of that project from the session information it can read, and, when it identifies one, MUST ask that coordinator before it asks a human.
   - The question MUST be read-only: it says it is read-only, asks for facts with file:line evidence, and asks the peer to change nothing, open no issue, post nothing, launch nothing and merge nothing.
