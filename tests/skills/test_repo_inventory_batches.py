@@ -117,9 +117,7 @@ def test_test_files_and_top_level_folders_are_classified(tmp_path: Path) -> None
 
 def test_blank_exclude_line_does_not_empty_the_list(tmp_path: Path) -> None:
     _write(tmp_path, "keep.py", "drop.log", ".claude-audit/SCOPE.md")
-    (tmp_path / ".claude-audit/SCOPE.md").write_text(
-        "EXCLUDE: \\.log$\nEXCLUDE:    \n"
-    )
+    (tmp_path / ".claude-audit/SCOPE.md").write_text("EXCLUDE: \\.log$\nEXCLUDE:    \n")
 
     result = _run(tmp_path, ".")
 
