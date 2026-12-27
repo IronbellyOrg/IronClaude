@@ -1,0 +1,1 @@
+{"created_contract": false, "made_artifacts": false, "ops": [["ins", 18, "  - \"SUPERSEDED by TASK-WF-removeFixCore-20261227-193735: do not run /sc:implement on this package.\""], ["ins", 25, "superseded_by: TASK-WF-removeFixCore-20261227-193735"]]}

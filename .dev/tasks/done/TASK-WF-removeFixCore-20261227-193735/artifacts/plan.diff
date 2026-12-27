@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-removeFixCore-20261227-193057
++slug: TASK-WF-removeFixCore-20261227-193735
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -29,11 +29,11 @@
+ 
+ Create `.dev/eval-workspaces/exp-proof-checks/fix_removed/check.py` and `rules/fix_removed.json`. A case id is a merge commit; before is its first parent. A copy is a `git clone --no-hardlinks` of the source repository into the box, checked out at the case commit, with every remote removed. Two copies are made: one keeps the fix, and in the second the fix is removed before any code runs in it.
+ 
+-Removing the fix: from `git diff -z --name-status --no-renames <case>^1 <case>`, every path outside `tests/`, `.dev/` and `*.md` goes back to its first-parent state, with `git checkout <case>^1 -- <path>` for modified and deleted files and `git rm` for added ones. No file content is written by hand. Git calls use `common.git_env()`; a case that starts with `-` is refused, as in `common.git_show`.
++Removing the fix: from `git diff -z --name-status --no-renames <case>^1 <case>`, every path outside `tests/`, `.dev/` and `*.md` goes back to its first-parent state, with `git rm` for status `A` and `git checkout <case>^1 -- <path>` for every other status (a change of file type included), removals first. No file content is written by hand. Git calls use `common.git_env()`, and those that take a path use `git --literal-pathspecs`; a case that starts with `-` is refused, as in `common.git_show`.
+ 
+-Every command that runs copied code gets an environment built from a short allow list (`PATH`, `LANG`, `LC_ALL`) plus `HOME` and `TMPDIR` inside the box, `PYTHONPATH` set to that copy's `src`, `PYTHONDONTWRITEBYTECODE=1` and `UV_OFFLINE=1`. A probe runs the current Python in each copy, prints where `superclaude` and `superclaude.pytest_plugin` are imported from, and marks the case broken when either is outside that copy. The module's opening comment states that this is not a sandbox and that a test starting Python with its own environment can import today's installed code.
++Every command that runs copied code gets an environment built from a short allow list (`PATH`, `LANG`, `LC_ALL`) plus `HOME` and `TMPDIR` inside the box (each pytest call gets its own new empty pair (C1)), `PYTHONPATH` set to that copy's `src`, `PYTHONDONTWRITEBYTECODE=1` and `UV_OFFLINE=1`. A probe runs the current Python in each copy, prints where `superclaude` and `superclaude.pytest_plugin` are imported from, and marks the case broken when either is outside that copy. The module's opening comment states that this is not a sandbox that old code can still read the user's files and the parent process's tokens under `/proc`, that a fixed path outside `HOME` and `TMPDIR` can carry state between runs, that removing the fix leaves staged changes (so a test that needs a clean tree fails only without the fix), and that a test starting Python with its own environment can import today's installed code.
+ 
+-The rule file holds `since` 2026-11-27, `scored` 40, `pilot` 5, `plants` 10, `plants_caught_min` 10, `median_seconds_max` 300, `test_run_seconds_max` 600 and `case_seconds_below` 100000 (`proof.py` `run_cases` requires the key and times a case again above it).
++The rule file holds `since` `2026-11-27 00:00:00 +0000`, `frozen_extra` (the same list as `rules/weaker_tests.json`), `scored` 40, `pilot` 5, `plants` 10, `plants_caught_min` 10, `median_seconds_max` 300, `test_run_seconds_max` 600 and `case_seconds_below` 100000 (`proof.py` `run_cases` requires the key and times a case again above it).
+ 
+ Write the tests first in `tests/test_fix_removed.py`, on a made-up repository built in `tmp_path` whose `src/superclaude/` holds `__init__.py` and `pytest_plugin.py`, and see them fail before the code exists.
+ 
+@@ -49,7 +49,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `fix_removed/check.py`, add `run(case, box, repo=common.REPO)` returning a row with exactly `common.ROW_KEYS`, shaped like `hook_replay/check.py` `_row` (`role` and `freeze` `pilot`, `seconds` 0; `proof.py` overwrites them later).
++In `fix_removed/check.py`, add `run(case, box, repo=common.REPO)` returning a row with exactly `common.ROW_KEYS`, shaped like `hook_replay/check.py` `_row` (`role` and `freeze` `pilot`, `seconds` 0; `proof.py` overwrites them later). Write this task's tests first and see them fail before the code exists.
+ 
+ Selection: for each added or modified `tests/**/test_*.py`, `testdiff.changed_tests(before, after)` (before is empty for a new file). The file is selected when `tests` is not empty or `helper_changed` is true. With `helper_changed` or a new file every test of the file counts, else only the changed ones.
+ 
+@@ -69,6 +69,7 @@
+ - A test that fails without the fix only for a missing name gives `inconclusive`.
+ - With two changed test files of which one cannot load without the fix, a real failure in the other still gives `proved`.
+ - A parametrized test and a class method are matched and can give `proved`.
++- A test, written first, whose made-up test creates a marker file in `HOME` and fails when it already exists, does not come out `proved` (C1).
+ - A case whose tests are all skipped, and a case with no selected file, give `left_out`.
+ - A run over the limit gives `left_out` and leaves no process of that run alive.
+ - A run without the fix that writes no result file gives `broken`, with the exit code in the reason (F1).
