@@ -32,7 +32,7 @@ GOLDEN = Path(__file__).parent / "golden_questions_linkoff.json"
 HEIGHT = 40
 WIDTHS = (160, 116, 80)
 # The shown key list (Task 15): the dropped keys (Up/Down, Esc, m, d/u) still work.
-KEYS_LITERAL = "j/k move  Enter detail  / filter  h history  e export  q quit"
+KEYS_LITERAL = "j/k move  Enter open  / filter  h hist  v view  e export  q quit"
 
 
 def _view(clock, rows):
@@ -63,7 +63,7 @@ def capture(clock):
 
 
 def test_the_link_off_keys_line_is_the_pinned_literal(fake_clock):
-    assert QUESTIONS_KEYS_LINE == KEYS_LITERAL and len(KEYS_LITERAL) == 61
+    assert QUESTIONS_KEYS_LINE == KEYS_LITERAL and len(KEYS_LITERAL) == 64
     assert _view(fake_clock, make_question_rows(2)).help_line == KEYS_LITERAL
 
 

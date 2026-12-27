@@ -105,12 +105,30 @@ If the height is too small for the desk, the desk is replaced by a one-line noti
 | `h` | Show or hide historical rows. |
 | `m` | Mark now. Workers that change afterwards are starred and `changed since HH:MM (n)` appears. |
 | `n` / `p` | Select the next or previous question (questions screen only). |
+| `v` | Switch between the worker list and the [one-line view](#the-one-line-view). |
 | `e` | Export: write the plain-text record to a new file. It does not write the JSON snapshot, which a live session rewrites by itself (see [Files](#files-it-writes)). The file name carries the time to the whole second, so two exports in the same second overwrite each other. |
 | `q` or Ctrl-C | Quit. The terminal is restored; Ctrl-Z then `fg` also repaints correctly. |
 
 There is no refresh key. The observer reads Orca once every 15 seconds, with at most 5 Orca calls per read, and repaints at least twice a second so ages move.
 
 The shown key list is shortened to the most used keys; the others still work.
+
+## Session fields and the one-line view
+
+With the sweep group shown, the row detail also says what each session is doing: `task`, `done`, `left` and `needs you`, its `pull request` (number and address, `(draft)` when it is one), each plan step by name with its state word (`done`, `running`, `failed`, `open`) and the `next step`. A step line is coloured by that word. A value with no source reads `unknown`; old data is marked `stale`. A package lists at most 40 step names, each cut to 80 characters, and a worktree with several packages lists each under its key. Sources are in [Where each session field comes from](#where-each-session-field-comes-from).
+
+### The one-line view
+
+`v` draws one line per session: dispatch id, `#<issue>`, `PR#<number>`, lifecycle, phase, state and `stale` when the data is old. A missing issue or pull request shows `-`. The full addresses are in the row detail. The state is the first that applies:
+
+| State | When |
+|---|---|
+| `blocked` | the session waits on a person, its plan has a blocked task, or Orca reports it `failed` or `stopped` |
+| `stuck` | the sweep marked it `hung` or `helper_hung` |
+| `at-pr` | an open pull request is linked |
+| `done` | it settled with a `succeeded` or `partial` result |
+| `running` | its lifecycle is `running` |
+| `unknown` | none of the above |
 
 ## Widths, colour and ASCII
 
@@ -161,10 +179,10 @@ PROJECT 2 active +?  [######----]  3/5 known tasks  open 2  blocked 0
   issue-1301              stage ?        plan changed
 ```
 
-The example is the 80 column form, with two active worktrees (a specification run and a plan under way) and one worktree whose plan changed: that one is unknown, not active, so the sums cover the counted plan only (`known tasks`) and the `+?` says so. Rows are ordered by stage and the unknown one comes last. From 116 columns the bars are 14 cells (20 from 160) and the project row also holds `known`, `awaiting final` and `age`; the worktree rows add their signals (for example `1 blocked  retries 1  20m`).
+The example is the 80 column form, with two active worktrees (a specification run and a plan under way) and one worktree whose plan changed: that one is unknown, not active, so the sums cover the counted plan only (`known tasks`) and the `+?` says so. Rows are ordered by stage and the unknown one comes last. From 116 columns the bars are 14 cells (20 from 160) and the project row also holds `known`, `awaiting final` and `age`; the worktree rows add their signals (for example `1 blocked  20m`).
 
 - **The project row** counts what the sweep could measure. `active` is the number of worktrees that have work in progress; `+?` is added when the coverage is partial or some worktree is unknown. The fraction is done over total tasks, summed over the packages that could be counted once each, and it is labelled `known tasks` when coverage is partial. `open` is total minus done (it includes blocked and not-started tasks); `blocked` is a part of `open`, not an addition to it. At 80 columns the row shows active, the fraction, open and blocked; from 116 columns it also shows `known`, `awaiting final` and `age`. When the screen has no room for every worktree row the rest is counted as `+k more` on the project row; that text and the fraction are never the part that is cut.
-- **A worktree row** shows its label (24 cells, cut with `>`), `stage N/3`, a bar with its count (`3/5 tasks`, or `2/4 milestones` for a specification run), and, from 116 columns, `blocked`, `retries` and the time of the last change (`last change 20m` at 160 columns). The bar's filled cells are the floor of its width times done over total. Rows are ordered blocked first, then by stage, then by the worktree's own key; they never move because a ratio changed. A row that is cut to the width keeps its fraction and state word, and drops the signals first. Milestones show only while no plan is bound to the worktree; once one is, the row shows that plan's tasks, or why they cannot be counted.
+- **A worktree row** shows its label (24 cells, cut with `>`), `stage N/3`, a bar with its count (`3/5 tasks`, or `2/4 milestones` for a specification run), and, from 116 columns, `blocked` and the time of the last change (`last change 20m` at 160 columns). The bar's filled cells are the floor of its width times done over total. Rows are ordered blocked first, then by stage, then by the worktree's own key; they never move because a ratio changed. A row that is cut to the width keeps its fraction and state word, and drops the signals first. Milestones show only while no plan is bound to the worktree; once one is, the row shows that plan's tasks, or why they cannot be counted.
 - **No percent.** No percent is stored anywhere in the data and none is shown; the bar and the numbers are counts. There is no velocity, no estimate of the finish time and no effort figure, because the inputs do not measure them.
 - **Unknown is shown as unknown.** A package or worktree the sweep could not count shows its reason in words (`plan changed`, `source changed`, `ledger too large`, `ledger nonconforming`, `package unbound`, `no evidence`) or the single word `unknown`, never `0`. A worktree row that has one counted and one uncounted package draws its bar from the counted one only; the project row's `+?` and the `known tasks` label are the warning that the sums cover the known packages. A ledger line that names a task which is not in the plan marks the package as a conflict with no counts. A project with no active worktree shows `0 active` and no bar; a project whose task total is 0 while worktrees are active shows the active count and no bar.
 - **Why `plan changed`.** Each package's ledger records a hash of its plan and of its source when work starts. If the plan or source file is edited after work began, the old completions no longer belong to the new text, so the row shows `plan changed` or `source changed` instead of a number.
@@ -184,7 +202,7 @@ The example is the 80 column form, with two active worktrees (a specification ru
 | `known n/m` | Fully measurable active worktrees over active plus unknown worktrees; a finished or idle worktree is in neither number |
 | `awaiting final` | Bound packages whose tasks are all done but whose final review line is not written yet |
 | `age` | Time since the document's own `observedAt`; it is a freshness label, not a productivity score |
-| `retries`, `last change` | On worktree rows only: the count of retry attempts (the ledger's `retry` lines with `step=open`) and the time of the ledger's last change |
+| `last change` | On worktree rows only: the time of the ledger's last change |
 
 ### How fresh the numbers are
 
@@ -192,7 +210,7 @@ A number is as old as one sweep run plus one observer poll, and the age is on th
 
 ### Where the contract lives
 
-The data contract is `src/superclaude/contracts/progress.schema.json` (`schemaVersion` 1, marked as proposed, not an Orca contract) with its producer in `src/superclaude/contracts/progress.py`. Two rules keep it stable: **additive compatibility** (a new optional field is allowed inside a major version; a reader ignores fields it does not know, and keeps them in the snapshot copy) and **closed enums** (the values of `phase`, `state`, step state and worktree `reason` are closed lists; a value outside the list is an error for the producer and is shown as raw text by a reader). An unknown major version is refused for the progress object only: the rest of the sweep file is read as before. The producer derives the numbers from each package's ledger (`progress.md`) and plan; it needs no report entry and no work report skill, and `/sc:implement` is not changed. The snapshot export (`snapshot.json`) carries the same document, unchanged, under an optional root key `progress`; the snapshot `schemaVersion` stays 1.
+The data contract is `src/superclaude/contracts/progress.schema.json` (`schemaVersion` 1, marked as proposed, not an Orca contract) with its producer in `src/superclaude/contracts/progress.py`. Two rules keep it stable: **additive compatibility** (a new optional field is allowed inside a major version; a reader ignores fields it does not know, and keeps them in the snapshot copy) and **closed enums** (the values of `phase`, `state`, step state and worktree `reason` are closed lists; a value outside the list is an error for the producer and is shown as raw text by a reader). An unknown major version is refused for the progress object only: the rest of the sweep file is read as before. The producer derives the numbers from each package's ledger (`progress.md`) and plan; it needs no report entry and no work report skill, and `/sc:implement` is not changed. The snapshot export (`snapshot.json`) carries the same document, without the plan step names (`taskSteps`), under an optional root key `progress`; the snapshot `schemaVersion` stays 1.
 
 ### Where the numbers are stored: the options compared
 
@@ -209,6 +227,32 @@ The data contract is `src/superclaude/contracts/progress.schema.json` (`schemaVe
 ### Owner decisions that stay open
 
 The design uses a default for each of these and nothing here has been decided by the owner: a **central database** (default no), a **new per-task write** by the executor (no), a **writer for a specification record** (no; brainstorm artifacts only), the **host timer** (assumed present, stated as a dependency), **other services** such as an observer-side derivation (no), the **item scope** (plan tasks only, not issues or pull requests), the **stage meaning** (1 specification, 2 tasks, 3 review and closeout), the **activity rule** (a stage file alone, or finished work, counts as finished or idle), **orphan completion** (a `complete` line for a task that has no `start` line: it counts as done and is recorded as `unstarted`, which is the design's default; the strict alternative would show the package as `orphan-complete`), **nonconforming ledger lines** (unknown, not ignored), **rollout coverage** (legacy and unsupported plans show unknown) and the **specification route scope** (brainstorm only; a skipped artifact is not counted).
+
+## Where each session field comes from
+
+No new transcript reading, no new model call and no new hosting-service call is added for these fields. `needs you` and `stuck` rest on values the sweep already derives partly from session transcripts.
+
+| Field | Source | `unknown` when |
+|---|---|---|
+| what the task is | the open pull request's title, else the issue number from the branch name | neither is known |
+| what is done | the matched plan package's task counts and step names | no worktree match or no counted package |
+| what is left | the same counts and names | the same |
+| needs you | the sweep row's `waiting_kind` and class | the session has no sweep row, or nothing is waiting and the class is missing or `could not determine` |
+| issue link | the branch name (`detail.links.issue`) | the branch has no issue number; the address is left out for a repository that is not linkable |
+| pull request link | the sweep's open pull request list, matched by branch | no open pull request, several on one branch, an unknown branch, a repository that is not linkable, or the list was not read |
+| step names and states | plan task headings and ledger records, published by the sweep | no worktree match, facts unknown or in conflict, or the names were dropped to fit the sweep file's size limit |
+| next step | the first open step after the last done or running one, in plan order | no such step, or it is past the published limit |
+| lifecycle | the sweep row's `lifecycle` | the session has no sweep row |
+| phase | the `phase` of the matched progress package | no package, or several that differ |
+| stuck | the sweep row's `retry` mark | the session has no sweep row |
+
+Limits:
+
+- Only open pull requests are listed; a merged or closed one disappears.
+- A manual `sweep run` reads no pull requests; only the scheduled tick does.
+- Sessions that share one worktree show the same steps.
+- A finished plan moved to the done folder is not measured, so its steps show `unknown`.
+- Step names are stored under `.dev/sweeps` and printed by `sweep run`. Pull request titles are stored there by the scheduled tick, which is the only run that reads them. The observer's export leaves both out.
 
 ## What the screen will not tell you
 
@@ -236,5 +280,6 @@ The observer is built so that missing data is shown as missing:
 ## Not built
 
 - **Remote fleet** (`--include-remote`, rows grouped by host): not built. It is tracked as a backlog item in issue [#604](https://github.com/IronbellyOrg/IronClaude/issues/604). Every count the observer shows covers the local host only.
-- **Per-session plain-English summaries, issue and pull-request links, named steps, and opening a session from the view:** not built. The observer shows the facts Orca reports and navigation only.
+- **Opening a session from the view:** not built.
+- **A written summary of what a session has said or done:** not built. The task, done, left and needs-you lines are assembled from the data in [Where each session field comes from](#where-each-session-field-comes-from).
 - **Any action.** The observer never approves, retries, terminates, dispatches, merges or messages. It also never sends anything through the issue watcher or a workspace listener.

@@ -97,10 +97,10 @@ QUESTIONS_LATEST_EMPTY = "latest read returned 0 questions; the rows below are o
 QUESTIONS_EMPTY_COUNT = "0 (source window only; not proof none exist)"
 QUESTIONS_AGE_SKEW = "age unknown (clock skew)"
 # The shown key list names the keys most used; the dropped ones (Up/Down, Esc, m, d/u) still work.
-QUESTIONS_KEYS_LINE = "j/k move  Enter detail  / filter  h history  e export  q quit"
+QUESTIONS_KEYS_LINE = "j/k move  Enter open  / filter  h hist  v view  e export  q quit"
 # With the R3 question link on the keys line also names n/p.
 QUESTIONS_LINK_KEYS_LINE = (
-    "j/k move  Enter detail  / filter  n/p question  h history  e export  q quit"
+    "j/k move  Enter open  / filter  n/p question  h hist  v view  e export  q quit"
 )
 # R3 Decision Desk (one stacked block under the question list); literals defined once.
 DESK_TITLE = "DECISION DESK"
@@ -151,6 +151,10 @@ SWEEP_NO_ROW = "unknown (no sweep row)"
 SWEEP_OUTSIDE_SCOPE = "unknown (outside sweep scope)"
 SWEEP_UNAVAILABLE = "sweep data unavailable"
 SWEEP_PR_UNKNOWN = "unknown (no source)"
+# The sweep's class for a row it could not read: no answer about a person either.
+_UNDECIDED_CLASS = "could not determine"
+# The sweep's two hung marks, copied (the observer does not import the sweep); a test pins them.
+_HUNG_MARKS = ("hung", "helper_hung")
 # The desk shows these sweep fields (labels apart from the inspector's "sweep" label, which
 # would collapse into one key); the collapsible items and the open-session line stay in the
 # inspector, where the keys that open them work.
@@ -191,6 +195,7 @@ class Session:
     selected_row: Any = None  # last-known ``Row`` of the selected identity
     filter_text: str = ""
     show_historical: bool = False
+    lines_view: bool = False  # ``v``: the one-line-per-session view (issue 1173)
     baseline: Mapping | None = (
         None  # identity -> the four change-flag values; None before the first look
     )
@@ -238,6 +243,8 @@ class RowView:
     # The one sweep fact the export carries per row (None unless the sweep is shown): the
     # lifecycle word, one of the sweep's closed set, else "unknown". Never the group's text.
     sweep_lifecycle: str | None = None
+    # The one-line view (issue 1173): issue, pull request, lifecycle, phase, state, age mark.
+    line: tuple[str, ...] = ("-", "-", "unknown", "unknown", "unknown", "")
 
 
 @dataclass(frozen=True)
@@ -491,6 +498,7 @@ class View:
     # r, w and x work and the inspector footer names them.
     sweep_keys: bool = False
     inspector_help: str = INSPECTOR_HELP
+    lines_view: bool = False
     # The two sweep facts the export carries at the root (None unless the sweep is shown, and
     # the age None when the read is skewed, absent or has no collected.end).
     sweep_state: str | None = None
@@ -822,6 +830,26 @@ class _SweepContext:
     file_line: str  # the stage 1 sweep file line
     observer_rows: int  # the rows the observer collected
     expanded: frozenset = frozenset()  # the collapsible items the person opened
+    progress: Any = (
+        None  # the believed progress object of ``read`` (``progress_for_view``)
+    )
+    progress_stale: bool = False  # the band's own stale rule
+    old: bool = False  # the joined rows are older than the limit, or the last good read
+
+
+def _with_progress(
+    ctx: _SweepContext, now: float, max_age: float | None
+) -> _SweepContext:
+    swept = ctx.read.collected_end
+    old = bool(ctx.label) or (
+        max_age is not None and swept is not None and now - swept > max_age
+    )
+    ctx = replace(ctx, old=old)
+    progress, _state = progress_for_view(ctx.read, now)
+    if progress is None:
+        return ctx
+    stale = old or bool(ctx.read.progress_stale)
+    return replace(ctx, progress=progress, progress_stale=stale)
 
 
 def _sweep_context(
@@ -838,11 +866,13 @@ def _sweep_context(
     if (
         read.state == "OK"
     ):  # a stale or skewed read still joins; only its file line says so
-        return _SweepContext(read, None, sweep_text, len(rows), expanded)
+        ctx = _SweepContext(read, None, sweep_text, len(rows), expanded)
+        return _with_progress(ctx, now, max_age)
     if _last_good_usable(read, now, max_age, rows):
         last = read.last_good
         label = f"stale (last good, read {_sweep_age(last, now)} ago)"
-        return _SweepContext(last, label, sweep_text, len(rows), expanded)
+        ctx = _SweepContext(last, label, sweep_text, len(rows), expanded)
+        return _with_progress(ctx, now, max_age)
     return _SweepContext(None, None, sweep_text, len(rows), expanded)  # no usable rows
 
 
@@ -903,6 +933,125 @@ def _known(value: Any) -> str:
     return "unknown" if value is None else str(value)
 
 
+def session_packages(facts: Any, ctx: _SweepContext) -> tuple[Any, ...]:
+    """The counted packages of the one progress worktree named like the session's worktree
+    folder; none when the folder is unknown or zero or two worktrees carry that name."""
+    if ctx.progress is None or not facts.worktree_path:
+        return ()
+    name = facts.worktree_path.rstrip("/").rsplit("/", 1)[-1]
+    found = [w for w in ctx.progress.worktrees if w.worktree_key == name]
+    if len(found) != 1:
+        return ()
+    return tuple(
+        p for p in found[0].packages if p.state == "ok" and p.tasks is not None
+    )
+
+
+def _next_step(package: Any) -> str:
+    """The first open step after the last done or running one, in plan order."""
+    steps = package.task_steps
+    last = max(
+        (i for i, s in enumerate(steps) if s[2] in ("done", "running")), default=-1
+    )
+    for _id, name, state in steps[last + 1 :]:
+        if state == "open":
+            return name
+    hidden = package.tasks.total - len(steps)
+    return f"unknown ({hidden} more tasks not listed)" if hidden > 0 else "unknown"
+
+
+def _summary_lines(facts: Any, packages: tuple[Any, ...]) -> list[str]:
+    """What the task is, what is done and left, and whether it needs the person."""
+    if facts.pr_title:
+        task = facts.pr_title
+    elif facts.issue_number is not None:
+        task = f"issue #{facts.issue_number}"
+    else:
+        task = "unknown"
+    out = [f"task: {task}"]
+    for p in packages:
+        key = f" ({p.package_key})" if len(packages) > 1 else ""
+        hidden = max(p.tasks.total - len(p.task_steps), 0)
+        more = f" (names cover the first {len(p.task_steps)} tasks)" if hidden else ""
+        done = ", ".join(n for _i, n, s in p.task_steps if s == "done")
+        left = ", ".join(n for _i, n, s in p.task_steps if s != "done")
+        out.append(
+            f"done{key}: {p.tasks.complete} of {p.tasks.total} tasks"
+            + (f": {done}" if done else "")
+            + more
+        )
+        out.append(
+            f"left{key}: {p.tasks.total - p.tasks.complete} tasks"
+            + (f": {left}" if left else "")
+            + more
+        )
+    if not packages:
+        out += ["done: unknown", "left: unknown"]
+    if facts.waiting_kind is not None:
+        needs = f"yes ({_known(facts.cls)})"
+    else:
+        needs = "unknown" if facts.cls in (None, _UNDECIDED_CLASS) else "no"
+    return out + [f"needs you: {needs}"]
+
+
+def _step_lines(packages: tuple[Any, ...]) -> list[str]:
+    """Each step by name with its state word, then the next one, per package."""
+    out: list[str] = []
+    for p in packages:
+        if len(packages) > 1:
+            out.append(f"package {p.package_key}:")
+        out += [f"step {state}: {name}" for _i, name, state in p.task_steps]
+        out.append(f"next step: {_next_step(p)}")
+    if not any(p.task_steps for p in packages):
+        out = ["steps: unknown", "next step: unknown"]
+    return out
+
+
+def _pull_request_text(facts: Any) -> str:
+    if facts.pr_number is None:
+        return SWEEP_PR_UNKNOWN
+    text = f"#{facts.pr_number}"
+    if facts.pr_url:
+        text += f" {facts.pr_url}"
+    return text + (" (draft)" if facts.pr_draft else "")
+
+
+def _line_facts(row: Row, ctx: "_SweepContext | None") -> tuple[str, ...]:
+    """(issue, pull request, lifecycle, phase, state, age mark) of one one-line row. The
+    state is the first that applies: blocked, stuck, at-pr, done, running, else unknown."""
+    facts = (
+        None if ctx is None or ctx.read is None else _sweep_outcome(row, ctx.read)[1]
+    )
+    stopped = text_of(row.outcome) in ("failed", "stopped")
+    if facts is None:
+        state = "blocked" if stopped else "unknown"
+        return ("-", "-", "unknown", "unknown", state, "")
+    packages = session_packages(facts, ctx)
+    phases = {p.phase for p in packages}
+    if (
+        stopped
+        or facts.waiting_kind is not None
+        or any(p.tasks.blocked for p in packages)
+    ):
+        state = "blocked"
+    elif facts.retry in _HUNG_MARKS:
+        state = "stuck"
+    elif facts.pr_number is not None:
+        state = "at-pr"
+    elif facts.lifecycle == "settled" and facts.result in ("succeeded", "partial"):
+        state = "done"
+    else:
+        state = "running" if facts.lifecycle == "running" else "unknown"
+    return (
+        "-" if facts.issue_number is None else f"#{facts.issue_number}",
+        "-" if facts.pr_number is None else f"PR#{facts.pr_number}",
+        _known(facts.lifecycle),
+        _known(phases.pop() if len(phases) == 1 else None),
+        state,
+        "stale" if ctx.old or (packages and ctx.progress_stale) else "",
+    )
+
+
 def _sweep_group_lines(
     row: Row, ctx: _SweepContext, items: tuple[tuple[str, str], ...] = ()
 ) -> tuple[tuple[str, str], ...]:
@@ -941,9 +1090,15 @@ def _sweep_group_lines(
                 ("sweep", f"summary: {_known(facts.summary)}{suffix}"),
                 ("sweep", f"lifecycle: {_known(facts.lifecycle)}{suffix}"),
                 ("sweep", f"issue: {issue}{suffix}"),
-                ("sweep", f"pull request: {SWEEP_PR_UNKNOWN}{suffix}"),
+                ("sweep", f"pull request: {_pull_request_text(facts)}{suffix}"),
                 ("sweep", f"branch: {_known(facts.branch)}{suffix}"),
                 ("sweep", f"worktree path: {_known(facts.worktree_path)}{suffix}"),
+            ]
+            packages = session_packages(facts, ctx)
+            stale = " (stale)" if packages and ctx.progress_stale else suffix
+            lines += [
+                ("sweep", f"{text}{stale}")
+                for text in _summary_lines(facts, packages) + _step_lines(packages)
             ]
         lines.append(("sweep", f"dispatch id: {_field(row, 'dispatch_id')}{suffix}"))
         if facts is not None and facts.duplicate_note:
@@ -1104,6 +1259,7 @@ def _row_view(
         ),
         raw=row,
         sweep_lifecycle=_row_lifecycle(row, sweep_ctx) if sweep_shown else None,
+        line=_line_facts(row, sweep_ctx),
     )
 
 
@@ -1701,6 +1857,7 @@ def build_view(
         if panel is None
         else (QUESTIONS_LINK_KEYS_LINE if panel.link_on else QUESTIONS_KEYS_LINE),
         inspector_scroll=session.inspector_scroll,
+        lines_view=session.lines_view,
         screen_header2=screen_header2,
         screen_header1=screen_header1,
         screen_counts_tokens=tuple(screen_tokens),
@@ -1844,6 +2001,8 @@ def apply_key(
         return replace(session), Effect.QUIT
     if char == "e":
         return replace(session), Effect.EXPORT
+    if char == "v" and not inspecting:
+        return replace(session, lines_view=not session.lines_view), Effect.NONE
     if char == "m":
         rows = tuple(rv.raw for rv in view.all_rows)
         return (

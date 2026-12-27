@@ -4,6 +4,7 @@ task 6)."""
 from __future__ import annotations
 
 import dataclasses
+from datetime import datetime, timezone
 
 import pytest
 from rich.cells import cell_len
@@ -21,6 +22,7 @@ from superclaude.cli.observe.view import (
     apply_key,
     build_view,
 )
+from superclaude.contracts.progress import parse_consumer
 from tests.observe import test_adapter
 from tests.observe.test_render import framed_screen_lines, policy_for
 from tests.observe.test_sweep_join import (
@@ -238,3 +240,133 @@ def test_the_inspector_footer_names_the_keys_only_with_the_group_and_still_fits(
         _view(fake_clock, read, show=True),
     )
     assert plain.help_line == grouped.help_line  # the list footer is unchanged
+
+
+# --------------------------------------------------------------------------- issue 1173
+
+
+def _package(key, names_states, total=None):
+    steps = [
+        {"id": str(i), "name": n, "state": s} for i, (n, s) in enumerate(names_states)
+    ]
+    total = len(steps) if total is None else total
+    done = sum(1 for _, s in names_states if s == "done")
+    return {
+        "packageKey": key,
+        "phase": "running",
+        "state": "ok",
+        "tasks": {
+            "total": total,
+            "complete": done,
+            "open": total - done,
+            "blocked": 0,
+            "ruled": 0,
+        },
+        "taskSteps": steps,
+    }
+
+
+def _progress_read(clock, packages, facts=None):
+    doc = {
+        "schemaVersion": 1,
+        "observedAt": _iso(clock.wall() - 30),
+        "generatedAt": _iso(clock.wall() - 30),
+        "coverage": "complete",
+        "worktrees": [{"worktreeKey": "issue-1", "packages": packages}],
+    }
+    read = _read(clock, {"w-001": facts or _facts(1)})
+    return dataclasses.replace(read, progress=parse_consumer(doc))
+
+
+def _iso(wall):
+    return datetime.fromtimestamp(wall, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _detail(clock, read):
+    return _lines(_inspecting(clock, read)[1])
+
+
+def test_the_detail_names_the_task_the_steps_and_the_next_one(fake_clock):
+    facts = _facts(
+        1, pr_number=7, pr_title="add the thing", pr_url=None, waiting_kind="a"
+    )
+    package = _package(
+        "pk",
+        [("one", "done"), ("two", "running"), ("three", "open"), ("four", "failed")],
+    )
+    lines = _detail(fake_clock, _progress_read(fake_clock, [package], facts))
+    for line in (
+        "task: add the thing",
+        "done: 1 of 4 tasks: one",
+        "left: 3 tasks: two, three, four",
+        "needs you: yes (working)",
+        "pull request: #7",
+        "step done: one",
+        "step running: two",
+        "step open: three",
+        "step failed: four",
+        "next step: three",
+    ):
+        assert line in lines
+
+
+def test_two_packages_are_listed_under_their_keys(fake_clock):
+    packages = [_package("a", [("x", "open")]), _package("b", [("y", "done")])]
+    lines = _detail(fake_clock, _progress_read(fake_clock, packages))
+    assert lines.index("package a:") < lines.index("step open: x")
+    assert lines.index("package b:") < lines.index("step done: y")
+    assert "done (b): 1 of 1 tasks: y" in lines
+
+
+def test_tasks_past_the_step_limit_are_counted_not_guessed(fake_clock):
+    package = _package("pk", [(f"t{n}", "done") for n in range(40)], total=45)
+    lines = _detail(fake_clock, _progress_read(fake_clock, [package]))
+    assert "next step: unknown (5 more tasks not listed)" in lines
+    assert "left: 5 tasks (names cover the first 40 tasks)" in lines
+
+
+def test_stale_progress_is_marked_and_skewed_progress_is_not_shown(fake_clock):
+    read = _progress_read(fake_clock, [_package("pk", [("x", "open")])])
+    stale = dataclasses.replace(read, progress_stale=True)
+    assert "step open: x (stale)" in _detail(fake_clock, stale)
+    skewed = dataclasses.replace(read, collected_end=fake_clock.wall() + 600)
+    assert "steps: unknown" in _detail(fake_clock, skewed)
+
+
+def test_a_session_with_no_source_reads_unknown_on_every_new_line(fake_clock):
+    facts = _facts(
+        1, cls=None, issue_number=None, worktree_path=None, waiting_kind=None
+    )
+    lines = _detail(fake_clock, _read(fake_clock, {"w-001": facts}))
+    for line in (
+        "task: unknown",
+        "done: unknown",
+        "left: unknown",
+        "needs you: unknown",
+        "steps: unknown",
+        "next step: unknown",
+    ):
+        assert line in lines
+
+
+@pytest.mark.parametrize("width", (160, 116, 80))
+def test_the_step_lines_are_plain_ascii_in_ascii_mode(fake_clock, width):
+    read = _progress_read(
+        fake_clock, [_package("pk", [("caf\u00e9 \u2014 step", "open")])]
+    )
+    session, view = _inspecting(fake_clock, read)
+    text = "\n".join(
+        framed_screen_lines(view, policy_for(width, height=80, ascii=True))
+    )
+    assert "step open:" in text
+    assert text.isascii()
+
+
+def test_an_undecided_row_does_not_say_it_needs_nobody_and_a_link_shows_its_address(
+    fake_clock,
+):
+    url = "https://github.com/ironbellyorg/ironclaude/pull/7"
+    facts = _facts(1, cls="could not determine", pr_number=7, pr_url=url, pr_draft=True)
+    lines = _detail(fake_clock, _read(fake_clock, {"w-001": facts}))
+    assert "needs you: unknown" in lines
+    assert f"pull request: #7 {url} (draft)" in lines

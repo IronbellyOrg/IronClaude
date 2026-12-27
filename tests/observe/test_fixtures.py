@@ -241,7 +241,15 @@ def test_fake_runner_and_discover_share_one_log_and_refuse_other_argv(
     fake_runner, fake_discover, argv_log
 ):
     orca = fake_discover()
-    template = [orca, "orchestration", "worker-list", "--json", "--limit", "100"]
+    template = [
+        orca,
+        "orchestration",
+        "worker-list",
+        "--json",
+        "--limit",
+        "100",
+        "--full",
+    ]
     fake_runner(template, 10.0)
     fake_runner([*template, "--run", "run-a", "--cursor", "abc"], 10.0)
     assert argv_log == [
@@ -269,7 +277,15 @@ def test_fake_runner_responses_repeat_the_last_and_can_raise(argv_log):
     runner = FakeRunner(
         argv_log, [(0, "a"), TimeoutError("slow"), lambda argv, t: (2, "b")]
     )
-    argv = ["orca", "orchestration", "worker-list", "--json", "--limit", "100"]
+    argv = [
+        "orca",
+        "orchestration",
+        "worker-list",
+        "--json",
+        "--limit",
+        "100",
+        "--full",
+    ]
     assert runner(argv, 1.0) == (0, "a")
     with pytest.raises(TimeoutError):
         runner(argv, 1.0)
