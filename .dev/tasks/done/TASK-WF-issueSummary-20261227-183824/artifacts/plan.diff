@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-183312
++slug: TASK-WF-issueSummary-20261227-183824
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -28,7 +28,7 @@
+ 
+ ## Task 1: Fix failure reporting, engine paths and the memory file (K1)
+ 
+-Fix these statements in `src/superclaude/execution/`, each with a test in the new file `tests/unit/test_execution_engines.py` that fails before the fix (K1). C-0741, `__init__.py`: `intelligent_execute` treats a returned None as failure and drops the real exception. Decide failures from each task's status and pass `str(task.error)` to the correction engine as the failure's `error`; a returned None is success (K1). C-0744, `reflection.py`: `_reflect_mistakes` reads a `mistake` field the writer never stores; read `error_message` (K1). C-0745: `get_reflection_engine` and `get_self_correction_engine` ignore `repo_path` after the first call; a call with a different `repo_path` returns an engine for that path (K1). C-0746, `self_correction.py`: the memory file is rewritten in place and a damaged file crashes the error handler. Write a temporary file in the same folder and `os.replace` it; on a damaged file, rename it aside without deleting it and start a new memory, without raising (K1). C-0740 is not a defect (pull request 1993); its example stays in `__init__.py` (K1).
++Fix these statements in `src/superclaude/execution/`, each with a test in the new file `tests/unit/test_execution_engines.py` that fails before the fix (K1). C-0741, `__init__.py`: `intelligent_execute` treats a returned None as failure and drops the real exception. Decide failures from each task's status and pass `str(task.error)` to the correction engine as the failure's `error`; a returned None is success (K1). C-0744, `reflection.py`: `_reflect_mistakes` reads a `mistake` field the writer never stores; read `error_message` (K1). C-0745: `get_reflection_engine` and `get_self_correction_engine` ignore `repo_path` after the first call; a call with a different `repo_path` returns an engine for that path (K1). C-0746, `self_correction.py`: the memory file is rewritten in place and a damaged file crashes the error handler. Write a temporary file in the same folder and `os.replace` it; on a damaged file, rename it aside without deleting it, to a name that does not exist yet (S1), and start a new memory, without raising (K1). C-0740 is not a defect (pull request 1993); its example stays in `__init__.py` (K1).
+ 
+ Covers: REQ-1776002
+ 
+@@ -36,7 +36,7 @@
+ - An operation that returns None gives status `success` with no failures; one that raises gives `partial_failure`, and the stored `error_message` is the exception's message (K1).
+ - A reflection on a task similar to a stored failure lists that failure's `error_message` in its mistake concerns (K1).
+ - After a first call, each of the two getters called with a different `repo_path` returns an engine for that path (K1).
+-- The memory file is written through a temporary file and `os.replace`; with a `reflexion.json` holding invalid JSON, `learn_and_prevent` does not raise, the damaged content is kept under another name, and the new memory holds the new failure (K1).
++- The memory file is written through a temporary file and `os.replace`; with a `reflexion.json` holding invalid JSON, `learn_and_prevent` does not raise, the damaged content is kept under another name, and the new memory holds the new failure; after two damaged files in a row, both damaged contents are still on disk (S1) (K1).
+ - The tests for these fail on the code before the change and pass after it (K1).
+ - `uv run pytest tests/unit/test_execution_engines.py tests/unit/test_reflection_context.py -q` passes (K1).
+ 
