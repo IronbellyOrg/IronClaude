@@ -510,10 +510,10 @@ def rulings(answer: str, count: int, numbers: list[str]) -> tuple[list[str], lis
 
 
 def read_lines(folder: Path, name: str) -> list[str]:
-    """The lines of a regular file of a folder a model may have written to; none for a link, a path that leads out
-    of the folder or a file that is not there."""
+    """The lines of a regular file of a folder a model may have written to; none for a path through a link (the file
+    or a folder above it), a path that leads out of the folder or a file that is not there."""
     path = folder / name
-    if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(folder.resolve()):
+    if path.resolve() != folder.resolve() / name or not path.is_file():
         return []
     lines = path.read_bytes().decode(errors="replace").split("\n")  # as git counts: a form feed ends no line
     return [line.removesuffix("\r") for line in lines[:-1] + ([lines[-1]] if lines[-1] else [])]

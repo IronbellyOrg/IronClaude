@@ -249,6 +249,13 @@ def test_a_removed_part_came_back_only_where_the_file_holds_more_copies_than_at_
     assert sides.came_back(run) == back
 
 
+@pytest.mark.parametrize("name", ["f", "src/f"], ids=["a linked file", "a linked parent folder"])
+def test_a_path_through_a_link_gives_no_lines(tmp_path, name):
+    put(tmp_path / "other/f", "x\n")
+    os.symlink("other/f", tmp_path / "f") if name == "f" else os.symlink("other", tmp_path / "src")
+    assert sides.read_lines(tmp_path, name) == []
+
+
 def test_a_line_number_of_git_picks_the_same_line_after_a_form_feed_or_a_line_end_of_windows(tmp_path):
     put(tmp_path / "f", "a\x0cb\r\nremoved\r\n")
     assert sides.removed_parts(tmp_path, ["f:2-2"], ["B1 remove | x"]) == [("f", ("removed",))]
