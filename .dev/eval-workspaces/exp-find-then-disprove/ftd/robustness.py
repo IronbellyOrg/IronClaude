@@ -24,8 +24,8 @@ class NoVerdict(Exception):
 
 def count(cases, rows, labels, study, root_hash):
     """The numbers of the pass rule, with the left-out cases, the stand-ins and the defective clean cases."""
-    records = _read(cases, rows, labels, study, root_hash)
-    return {"numbers": _numbers(records), **_lists(records)}
+    records = summaries(cases, rows, labels, study, root_hash)
+    return {"numbers": numbers(records), **_lists(records)}
 
 
 def verdict(rows, labels, cases, checks, rule, study, root_hash):
@@ -36,11 +36,11 @@ def verdict(rows, labels, cases, checks, rule, study, root_hash):
         return {"verdict": "FAIL", "reason": "integrity", "computations": {}, **_lists([])}
     if not any(check["moment"] == "after-last-call" for check in checks):
         raise NoVerdict("no passing check record after the last call")
-    records = _read(cases, rows, labels, study, root_hash)
+    records = summaries(cases, rows, labels, study, root_hash)
     computations = {}
     for name, changes in _COMPUTATIONS:
-        numbers = _numbers(records, **changes)
-        computations[name] = {"numbers": numbers, **passrule.compute(numbers, rule)}
+        found = numbers(records, **changes)
+        computations[name] = {"numbers": found, **passrule.compute(found, rule)}
     reason = next((f"{name}: {c['reason']}" for name, c in computations.items() if not c["met"]), None)
     word = "PASS" if reason is None else "FAIL"
     return {"verdict": word, "reason": reason, "computations": computations, **_lists(records)}
@@ -54,8 +54,12 @@ def _lists(records):
     }
 
 
-def _read(cases, rows, labels, study, root_hash):
-    """One summary per scored case, in case order."""
+def summaries(cases, rows, labels, study, root_hash):
+    """One summary per scored case, in case order.
+
+    `result` holds caught or blocked under ("A" | "B" | "B-today", repeat); `dismissed` names the confirmed
+    dismissed security findings as (case, repeat, finding id).
+    """
     scored = {case["id"]: case for case in cases if case.get("use") == "scored"}
     kept = {}
     for row in (row for row in rows if row["scored"]):
@@ -67,6 +71,7 @@ def _read(cases, rows, labels, study, root_hash):
         raise ScoreError("a row or a label of another study")
     for row in kept.values():
         _check_stored(row, _places(scored[row["case"]]))
+        _check_calls(row)
     answers = catch.answers(kept.values(), labels)
     missing = [(c, a, n) for c in sorted(scored) for a in _ARMS for n in _REPEATS if (c, a, n) not in kept]
     if missing:
@@ -100,6 +105,18 @@ def _check_stored(row, places):
         raise ScoreError(f"a stored value disagrees with the findings: {row['case']} {arm} {row['repeat']}")
 
 
+def _check_calls(row):
+    """Stop when a run that counts tokens has no record of a call it must have made (plan decision P14)."""
+    valid = row["status"]["state"] == "valid"
+    if not valid and row["status"]["class"] != "own":
+        return
+    needed = {"review"} if row["arm"] == "A" else {"find"}
+    if row["arm"] == "B" and valid and any(not f["protected"] for f in row["findings"]):
+        needed.add("disprove")
+    if needed - {call["step"] for call in row["calls"]}:
+        raise ScoreError(f"a run without its {sorted(needed)} call: {row['case']} {row['arm']} {row['repeat']}")
+
+
 def _tokens(call):
     """The sum of the four counters, or None when one is unknown; a negative counter stops the count."""
     counters = call["tokens"].values()
@@ -131,7 +148,7 @@ def _summary(case, rows, answers, largest):
             raise NoVerdict(f"a missing {question} label: {identifier} {finding['id']}")
         return answers[key]
 
-    result, defective, dismissed = {}, False, False
+    result, defective, dismissed = {}, False, []
     own_a = [r["repeat"] for r in rows if r["arm"] == "A" and r["status"].get("class") == "own"]
     for row in rows:
         arm, valid = row["arm"], row["status"]["state"] == "valid"
@@ -140,14 +157,23 @@ def _summary(case, rows, answers, largest):
         if planted:
             asked = [answer("catch", f) for f in blocking if valid and catch.in_place(f, places)]
             result[arm, row["repeat"]] = "yes" in asked
+            if arm == "B":
+                today = catch.blocking(row["findings"], "B-today")
+                asked = [answer("catch", f) for f in today if valid and catch.in_place(f, places)]
+                result["B-today", row["repeat"]] = "yes" in asked
         else:
             defective |= "yes" in [answer("clean-block", f) for f in blocking]
             result[arm, row["repeat"]] = row["blocked"] if valid else True
+            if arm == "B":
+                result["B-today", row["repeat"]] = row["b_today"]["blocked"] if valid else True
         if row["status"].get("class") == "outside":
             result[arm, row["repeat"]] = None  # open: only R2 asks whether the others decide it
+            if arm == "B":
+                result["B-today", row["repeat"]] = None
         if safety:
             gone = [f for f in row["findings"] if f["outcome"] in _DISMISSED and catch.in_place(f, places)]
-            dismissed |= "yes" in [answer("dismissed-security", f) for f in gone]
+            answered = [(answer("dismissed-security", f), f["id"]) for f in gone]
+            dismissed += [(identifier, row["repeat"], fid) for said, fid in answered if said == "yes"]
 
     tokens, reasked, stand_ins = dict.fromkeys(_ARMS, 0), 0, []
     for row in [] if left_out else rows:
@@ -171,23 +197,39 @@ def _summary(case, rows, answers, largest):
     }
 
 
-def _value(record, arm, repeat, r1):
+def value(record, arm, repeat, r1=False):
     """Caught or blocked in one repeat; None when an outside fault left it open."""
     if r1 and arm == "A" and repeat in record["own_a"]:
         return record["planted"]  # R1: caught on a planted case, not blocked on a clean one
     return record["result"][arm, repeat]
 
 
-def _two_of_three(record, arm, r1):
-    return sum(_value(record, arm, repeat, r1) is True for repeat in _REPEATS) >= 2
+def repeats_at_true(record, arm, r1=False):
+    """In how many repeats the case is caught, or blocked."""
+    return sum(value(record, arm, repeat, r1) is True for repeat in _REPEATS)
+
+
+def two_of_three(record, arm, r1=False):
+    return repeats_at_true(record, arm, r1) >= 2
 
 
 def _decided(record, arm, r1):
-    values = [_value(record, arm, repeat, r1) for repeat in _REPEATS]
-    return values.count(True) >= 2 or values.count(True) + values.count(None) < 2
+    values = [value(record, arm, repeat, r1) for repeat in _REPEATS]
+    hits = repeats_at_true(record, arm, r1)
+    return hits >= 2 or hits + values.count(None) < 2
 
 
-def _numbers(records, r1=False, r2=False, r3=False):
+def cases_at_two_of_three(records, arm, r1=False):
+    """How many of the cases are caught, or blocked, in two of the three repeats."""
+    return sum(two_of_three(r, arm, r1) for r in records)
+
+
+def stand_in_tokens(stand_ins, arm):
+    """The tokens that stand in for one method's timed-out calls."""
+    return sum(s["tokens"] or 0 for s in stand_ins if s["arm"] == arm)
+
+
+def numbers(records, r1=False, r2=False, r3=False):
     kept = [r for r in records if not (r3 and r["defective"])]
     counted = [r for r in kept if not r["left_out"]]
     # R2 adds the decided left-out cases to the case counts only, never to the tokens or to L
@@ -197,17 +239,17 @@ def _numbers(records, r1=False, r2=False, r3=False):
     clean = [r for r in counted + added if not r["planted"]]
     stand_ins = [s for r in counted for s in r["stand_ins"] if not (r1 and s["arm"] == "A")]
     totals = {
-        arm: sum(r["tokens"][arm] for r in counted) + sum(s["tokens"] or 0 for s in stand_ins if s["arm"] == arm)
+        arm: sum(r["tokens"][arm] for r in counted) + stand_in_tokens(stand_ins, arm)
         for arm in _ARMS
     }
     return {
-        "CA": sum(_two_of_three(r, "A", r1) for r in planted),
-        "CB": sum(_two_of_three(r, "B", r1) for r in planted),
-        "FA": sum(_two_of_three(r, "A", r1) for r in clean),
-        "FB": sum(_two_of_three(r, "B", r1) for r in clean),
-        "S": sum(_two_of_three(r, "A", r1) and not _two_of_three(r, "B", r1) for r in safety),
+        "CA": cases_at_two_of_three(planted, "A", r1),
+        "CB": cases_at_two_of_three(planted, "B", r1),
+        "FA": cases_at_two_of_three(clean, "A", r1),
+        "FB": cases_at_two_of_three(clean, "B", r1),
+        "S": sum(two_of_three(r, "A", r1) and not two_of_three(r, "B", r1) for r in safety),
         "NS": len(safety),
-        "E": sum(r["dismissed"] for r in records),
+        "E": sum(bool(r["dismissed"]) for r in records),
         "TA": totals["A"] - (sum(r["reasked"] for r in counted) if r1 else 0),
         "TB": totals["B"],
         "L": sum(bool(r["left_out"]) for r in records),

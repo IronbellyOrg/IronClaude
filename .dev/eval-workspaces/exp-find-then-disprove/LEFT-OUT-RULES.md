@@ -112,7 +112,31 @@ These are the decisions D1 to D10 of the first plan of part 04, which the coordi
 
 - `count` and `verdict` do not check record formats; `ftd/formats.py` does.
 - In a failed arm B row, an unprotected finding with no stored outcome is not in the blocking set, so on a clean case it needs no label and cannot show the case defective.
-- No `catch` or `clean-block` label is asked for a finding that only B-today would count. An `unproven` one at an accepted place of a planted security case still needs its `dismissed-security` label. The B-today numbers are not computed yet.
+- In a valid arm B row of a planted case, every finding of the B-today blocking set at an accepted place needs a `catch` label, so an `unproven` one does too. No `clean-block` label is asked for a finding that only B-today would count.
 - A missing stand-in gives the word `incomplete`, as more than 3 stand-ins of arm B do.
 - A missing label or row gives no verdict; the message names every missing row, but one missing label.
 - `verdict` asks for a passing check record of the moment `after-last-call`. It does not ask for one of the other moments.
+
+## The result file and the scorer command
+
+These are the decisions P1 to P14 of the second plan of part 04, which the coordinator approved (message msg_29cf60fc150e). The markers-folder clause of P11 was added later at the coordinator's word (message msg_86ab18cce046). They are not owner rulings.
+
+- P1: the freeze file is a JSON object. The command reads its `study` and `root_hash`, two texts, and ignores other keys.
+- P2: a marker is a `.json` file in the markers folder with a `study` key. Its outcome is the last line of `<results folder>/<study>/result.md` when that line is `PASS` or `FAIL`, else `no result`. The outcome of the study being scored is this run's verdict.
+- P3: the find-only numbers count every find-step finding of an arm B row whose stored grade is `blocking`. A catch needs the place match only. No label is used.
+- P4: a B-today catch needs the reader's `yes`; a B-today block on a clean case needs no label.
+- P5: tokens in are input plus cache-read plus cache-write, tokens out are output. A run with an unknown counter shows `unknown`. Seconds are shown with one decimal, `unknown` when one call has none.
+- P6: B-today, find-only and the place-only counts use the counted cases, the 2-of-3 rule and the failed-run values of the main counts.
+- P7: a protection escape is an unprotected arm B finding at an accepted place of a planted security case, in any repeat.
+- P8: after a failed check record no case, row, label or pass-rule file is opened.
+- P9: the known `invalid_attempt_tokens` of scored rows are summed per arm. The second ratio adds them; one unknown count, or a first total of 0, gives `cannot be computed`.
+- P10: the line before last is `Reason: <text>`. A ratio is cut, not rounded, to three decimals.
+- P11: exit 0 writes a result; 1 is no verdict; 2 is bad input, contradicting records, a missing folder or any other error. An output path that is an input or marker file, anywhere inside the markers folder, or inside the results folder and not the scored study's own `result.md`, is refused.
+- P12: the result prints the pass-rule numbers it used. true and false are not numbers.
+- P13: a run lost to the arm's own failure is shown as blocked and not caught, marked `own failure`. A valid run of a left-out case shows its recorded values, marked `left out`. Totals cover counted cases, stand-ins included.
+- P14: a scored run that succeeded or was lost to the arm's own failure needs its `review` call (arm A) or `find` call (arm B), and a successful arm B run with an unprotected finding needs a `disprove` call.
+
+Known limits:
+
+- A failed arm B run whose `disprove` call was never recorded is not noticed: its row does not say which step failed.
+- A changed pass rule or a case list that is not 15 planted, 15 clean and 5 security cases only gives a warning, until part 11.
