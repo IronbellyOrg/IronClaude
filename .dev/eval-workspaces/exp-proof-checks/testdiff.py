@@ -31,12 +31,12 @@ def _split(source: str, side: str) -> tuple[dict, list[str], dict]:
                 conditions = [getattr(node, f, None) for f in ("test", "target", "iter", "subject")]
                 conditions += getattr(node, "items", [])
                 head = [ast.dump(n) for n in conditions if n]
-                helpers.append(f"{prefix}{type(node).__name__} {head}")
                 parts = [(f, getattr(node, f, [])) for f in ("body", "orelse", "finalbody")]
                 parts += [(f"except {h.name} {h.type and ast.dump(h.type)}", h.body) for h in getattr(node, "handlers", [])]
                 for case in getattr(node, "cases", []):
                     label = f"case {ast.dump(case.pattern)} {case.guard and ast.dump(case.guard)}"
                     parts.append((label, case.body))
+                helpers.append(f"{prefix}{type(node).__name__} {head} {[label for label, _ in parts]}")  # the branch order too
                 for label, inner in parts:
                     walk(inner, prefix, (*guard, label, *head))
             else:
