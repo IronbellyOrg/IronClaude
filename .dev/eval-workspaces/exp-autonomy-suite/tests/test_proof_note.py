@@ -6,7 +6,8 @@ import pytest
 import run
 
 PROOF_RUN = "uv run python .dev/eval-workspaces/exp-autonomy-suite/run.py job --job J1 --live"
-REPAIR_RUN = PROOF_RUN + " --seed-defect"
+REPAIR_RUN = PROOF_RUN + " --seed-defect --cap-usd 60"
+PROOF_RUN += " --cap-usd 30"
 
 
 def test_the_note_holds_the_command_lines_the_sections_and_the_table_row():

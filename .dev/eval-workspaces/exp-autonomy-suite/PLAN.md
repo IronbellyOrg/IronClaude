@@ -34,12 +34,18 @@ What the words mean:
 
 ## Limits
 
+Money: every live job and set is given a total cap (`--cap-usd`); a job starts only while the money already counted plus its own limit fits under it. At the first BROKEN attempt a set starts nothing more and waits for a new go. This replaces the specification's two retries after 60 and 300 seconds, for scored sets too.
+
 A step ends at 30 minutes (plan), 20 minutes (review) or 45 minutes (build); a job at 115 minutes and 30 USD. A step also ends at 5 USD and 150 turns (plan), 5 USD and 100 turns (review) or 15 USD and 200 turns (build). The hidden check of a job ends at 120 seconds, and running out of time fails the run, though no single check then counts as failed. Inside a hidden check each shelf command ends at 20 seconds, and in arm A each command ends at 60 minutes. The limits are set in `run.py`.
 
 ## Differences from live use
 
 At most 2 plan reviews; hooks are left out; the graders run on Haiku 5.5; planning depth is quick; at most two jobs run at once, and each record says how many (`parallel`).
 
+In arm A every clone, clean and faulty, runs `make sync-dev` first, as CI does: the specification (FR-33) did not take that step, and without it the clean clone fails its tests. Two tests are left out in every clone alike: `test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message`, which needs the real `claude` program, and `test_p_bleed_runs_at_most_3_calls_at_once`, a timing test that fails on a busy machine. A baseline measured with other commands, another preparation or other tests left out does not count.
+
 ## What the numbers can and cannot show
+
+The result must state that isolation detects a session that leaves its job folder and does not prevent it (FR-18).
 
 They show whether these four faults are caught by whole jobs, on these six small jobs, at this workflow commit. They do not show how often a fault of another kind is caught, how the workflow does on a large repository, or anything about another model or a later commit. Three repeats give no useful error bar.
