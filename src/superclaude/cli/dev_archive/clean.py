@@ -595,7 +595,9 @@ def summarize(name: str, data: bytes) -> str:
             if isinstance(record, dict):
                 key = next((k for k in ("type", "event", "kind") if k in record), None)
                 if key:
-                    counts[f"{key}={str(record[key])[:80]}"] += 1
+                    # a JSON escape can give a lone surrogate, which cannot be written
+                    value = str(record[key])[:80].encode("utf-8", "replace").decode()
+                    counts[f"{key}={value}"] += 1
         stamps = _STAMP.findall(text)
         per = ", ".join(f"{v}: {n}" for v, n in counts.most_common(10))
         when = f"first timestamp {stamps[0]}, last {stamps[-1]}" if stamps else ""

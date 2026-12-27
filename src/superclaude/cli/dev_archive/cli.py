@@ -413,6 +413,12 @@ def restore_command(item: str, write: bool) -> None:
         )
     targets = {}
     for name in names:
+        # a crafted index must not reach .git or any code outside .dev
+        parts = [p.lower() for p in PurePosixPath(name).parts]
+        if parts[0] != ".dev" or ".git" in parts:
+            raise click.ClickException(
+                f"{_show(name)}: restore writes only below .dev/; nothing restored"
+            )
         target = safe_target(root, name)
         if target is None:
             raise click.ClickException(

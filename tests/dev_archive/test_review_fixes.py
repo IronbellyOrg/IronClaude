@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import zipfile
+
 import pytest
+from click.testing import CliRunner
 
 from superclaude.cli.dev_archive import clean, core
+from superclaude.cli.main import main
 
 from .conftest import TODAY, Repo
 from .test_clean import log, reason, share
@@ -91,3 +95,56 @@ def test_a_linked_output_path_is_not_followed(repo: Repo, tmp_path, linked: str)
     with pytest.raises(core.Refused, match="symbolic link"):
         core.write_output(repo.root, target, "new\n")
     assert (outside / "out.list").read_text() == "keep\n"
+
+
+@pytest.mark.parametrize("item", ["old-item.", "old-item "])
+def test_an_item_folder_restore_would_refuse_is_skipped(repo: Repo, item: str):
+    path = repo.item(item, {"a.md": "a\n"})
+    found = core.plan(repo.root, ".dev/tasks/done", 7, today=TODAY)
+    assert (
+        next(i for i in found.items if i.path == path).reason
+        == "a name ends in a dot or a space"
+    )
+
+
+def test_index_rows_refuses_a_linked_archive_folder(repo: Repo, tmp_path):
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    (outside / "2026-W01.index.tsv").write_text(core.INDEX_HEAD)
+    folder = core.archive_dir(repo.root)
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    folder.symlink_to(outside)
+    with pytest.raises(core.Refused, match="symbolic link"):
+        core.index_rows(repo.root)
+
+
+def test_a_record_with_a_lone_surrogate_is_summarised():
+    out = clean.summarize("a.jsonl", b'{"type": "\\ud800"}\n')
+    out.encode("utf-8")
+    assert "type=?: 1" in out
+
+
+@pytest.mark.parametrize(
+    "member", [".git/hooks/post-commit", "src/x.py", ".dev/x/.GIT/config"]
+)
+def test_restore_writes_only_below_dev(repo: Repo, monkeypatch, member: str):
+    item = member.rsplit("/", 1)[0]
+    folder = core.archive_dir(repo.root)
+    folder.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(folder / "2026-W01.zip", "w") as archive:
+        archive.writestr(member, "#!/bin/sh\n")
+    row = [
+        item,
+        "2026-W01.zip",
+        core.sha256_file(folder / "2026-W01.zip"),
+        "d",
+        "1",
+        "10",
+        "t",
+    ]
+    (folder / "2026-W01.index.tsv").write_text(core.INDEX_HEAD + "\t".join(row) + "\n")
+    monkeypatch.chdir(repo.root)
+    before = (repo.root / member).exists()
+    done = CliRunner().invoke(main, ["dev-archive", "restore", item, "--write"])
+    assert done.exit_code != 0 and "only below .dev/" in done.output
+    assert (repo.root / member).exists() == before

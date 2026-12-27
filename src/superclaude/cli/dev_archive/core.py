@@ -261,7 +261,9 @@ def _refuse_linked_archive(root: Path) -> None:
         raise Refused(f"{ARCHIVE_DIR} is, or is below, a symbolic link")
     for index in folder.glob("*.index.tsv"):
         if index.is_symlink():
-            raise Refused(f"{index.name} is a symbolic link; nothing was written")
+            raise Refused(
+                f"{index.name} is a symbolic link; nothing was read or written"
+            )
 
 
 def write_output(root: Path, target: Path, text: str, errors: str = "strict") -> None:
@@ -282,9 +284,10 @@ def write_output(root: Path, target: Path, text: str, errors: str = "strict") ->
 def index_rows(root: Path) -> dict[str, list[str]]:
     """Item path -> its latest index row (as fields)."""
     rows: dict[str, list[str]] = {}
+    _refuse_linked_archive(
+        root
+    )  # before reading: a link may lead to another tree or a device
     for index in sorted(archive_dir(root).glob("*.index.tsv")):
-        if index.is_symlink():  # a link to a device would be read without end
-            raise Refused(f"{index.name} is a symbolic link; nothing was read")
         for line in index.read_text(encoding="utf-8").splitlines()[1:]:
             cells = line.split("\t")
             if len(cells) == 7:
