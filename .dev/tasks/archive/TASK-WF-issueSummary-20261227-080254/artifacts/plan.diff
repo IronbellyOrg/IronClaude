@@ -1,0 +1,31 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-075806
++slug: TASK-WF-issueSummary-20261227-080254
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -16,8 +16,8 @@
+ 
+ ## Constraints
+ 
+-- The work is split into numbered parts inside issue 1790, one pull request per part, no sub-issues, because the 11 borrowed guides hold 5,316 lines and each pull request stays under 1,500 changed lines of delivery files (guides, docs, tests, ignore rule; deleted files not counted). The `.dev/tasks` records that the repository requires to be staged are not counted, and the pull request description states that and their size. This plan is part 1 only.
+-- Part 1: audit log rule, retention rule, guides D07 and D12, findings outcomes. Part 2: guides D09 and D14, rewording the sentence on line 5 of release/G15-freshness-hooks.md. Part 3: guides D03 and D16. Part 4: guides D05, D06 and E01. Part 5: guides D08 and E02, rewording the sentence on line 5 of release/G17-session-ccsession.md, and the guide location statements in docs/designs/sc-release-testing.md. The count of old-folder `reuse:` lines reaches 0 only after part 5, so the part 1 pull request says `Refs`, not `Fixes`.
++- The work is split into numbered parts inside issue 1790, one pull request per part, no sub-issues, because the 11 borrowed guides hold 5,316 lines and each pull request stays under 1,500 changed lines of delivery files (guides, docs, tests, ignore rule; deleted files not counted). The `.dev/tasks` records that the repository requires to be staged are not counted: (R1:R1) this is this plan's reading of the issue's limit (the issue names only deleted files), and the pull request description says so and states their size. This plan is part 1 only.
++- Part 1: audit log rule, retention rule, guides D07 and D12, findings outcomes. Part 2: guides D09 and D14, rewording the sentence on line 5 of release/G15-freshness-hooks.md and (R1:R4) line 5 of release/G09-swarm.md. Part 3: guides D03 and D16, and (R1:R4) rewording line 5 of release/G12-graph-context.md. Part 4: guides D05, D06 and E01. Part 5: guides D08 and E02, rewording the sentence on line 5 of release/G17-session-ccsession.md, and the guide location statements in docs/designs/sc-release-testing.md. The count of old-folder `reuse:` lines reaches 0 only after part 5, so the part 1 pull request says `Refs`, not `Fixes`.
+ - Keep every release record and delete none. Chosen by an automated decision run that the coordinator reported on 2026-12-27 as the owner's order for open questions; it is not the owner's own ruling on this question.
+ - Old records under docs/testing/v*/ and docs/testing/master-51f0c9a1/ are not edited by this plan. Do not delete or move any file.
+ - File no follow-up issues. What is left open is written as a known note.
+@@ -56,7 +56,7 @@
+ Copy `docs/testing/v5.0.0/user/D07-pr-submit.md` and `D12-reflect.md` byte for byte to `docs/testing/release/guides/` under the same names, leaving the originals. Repoint the `reuse:` line at line 64 of `docs/testing/release/G06-pr-git-closeout.md` and the three at lines 19, 341 and 448 of `G03-review-reflect.md`, keeping the step numbers and the rest of each line. In `tests/skills/test_model_alias_policy.py`, make `test_d12_manual_test_does_not_pin_the_old_reflect_model` check the original and the copy. Add a test to `tests/skills/test_release_testing_step_files.py` for the reuse targets. Before editing, save the output of `git grep -n -F '<file name>' -- . ':!.dev' ':!.claude-audit'` for both names to `./artifacts/t3-references.md`.
+ 
+ Acceptance criteria:
+-- `cmp` reports no difference between each copy and its original, also after `uv run pre-commit run --files` on the two copies (the markdown fixer runs on docs/).
++- `cmp` reports no difference between each copy and its original, and (R1:R5) `cmp` must still report no difference after the change is committed.
+ - `grep -rn 'reuse:' docs/testing/release | grep -c 'v5.0.0'` prints 37.
+ - A new test asserts that every path on a `reuse:` line under `docs/testing/release/*.md` exists and that no such line names the `v5.0.0` file of a guide present in `release/guides/`; it fails when one of the four lines is reverted.
+ - The model alias test fails if the D12 copy names `claude-opus-4-8`.

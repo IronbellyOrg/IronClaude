@@ -1,0 +1,2 @@
+- Ledger note: the full-suite runs written in Task 1 and Task 4 are replaced by targeted tests, lint, verify-sync and tests/cli/test_verify_sync_hooks.py (coordinator approval of 2026-12-27). Baseline and after-change results are summaries under ./artifacts/.
+- After task 3: docs/developer-guide/review-severity-rule.md is a further recorded exception to the allowed files (it named the removed folders); listed in pr-body.md. The staged .dev/tasks records are the package itself.

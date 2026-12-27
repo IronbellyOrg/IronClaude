@@ -1,0 +1,7 @@
+contract_version: "1.1"
+supersedes: TASK-WF-exploreRecorderG-20261227-063457
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 0, "note": 0}
+unresolved:
+  - "SUPERSEDED by TASK-WF-exploreRecorderG-20261227-070122: do not run /sc:implement on this package."
+superseded_by: TASK-WF-exploreRecorderG-20261227-070122

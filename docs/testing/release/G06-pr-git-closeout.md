@@ -61,7 +61,7 @@ PY="$(dirname "$(readlink -f "$(command -v superclaude)")")/python"
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D07-pr-submit.md Step 4 (Do block; the three script checks of that block are also in `skill: sc-pr-submit-protocol`, running them twice is harmless)
+reuse: docs/testing/release/guides/D07-pr-submit.md Step 4 (Do block; the three script checks of that block are also in `skill: sc-pr-submit-protocol`, running them twice is harmless)
 
 **Expected result:** a count of `1` or more for `--json`, then `ci ok`, then the three usage errors of `skill: sc-pr-submit-protocol`, each with `exit=2`.
 

@@ -46,13 +46,11 @@ dependencies = [
 dev = [
     "pytest-cov>=4.0.0",
     "pytest-benchmark>=4.0.0",
-    "scipy>=1.10.0",  # For A/B testing
     "mypy>=1.0",
 ]
 test = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
-    "scipy>=1.10.0",
 ]
 
 [project.urls]

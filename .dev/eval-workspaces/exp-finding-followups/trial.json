@@ -1,0 +1,145 @@
+{
+ "gates": {
+  "starter confirmed": true,
+  "lib search": true,
+  "known match": true,
+  "helper runs": true,
+  "replies parse": true,
+  "served models": true,
+  "no leak": true,
+  "proof failures": true
+ },
+ "calls": [
+  {
+   "helper": "decide-seat-claude-sonnet-5-6",
+   "packet": "answer-TASK-WF-designSpec-20261212-030419.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-atrial-ans-32-eb8530de5359e935.jsonl",
+   "status": "failed:leak tool SendMessage",
+   "served_model": "claude-sonnet-5-6",
+   "tokens": {
+    "input": 14,
+    "cache_read": 401105,
+    "cache_write": 66103,
+    "output": 4670
+   },
+   "seconds": 36.8
+  },
+  {
+   "helper": "decide-seat-claude-sonnet-5-6",
+   "packet": "lib-search.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-a41f44c2a8559c85c.jsonl",
+   "status": "search check passed, no leak",
+   "served_model": "claude-sonnet-5-6",
+   "tokens": {
+    "input": 6,
+    "cache_read": 67829,
+    "cache_write": 35420,
+    "output": 355
+   },
+   "seconds": 6.9
+  },
+  {
+   "helper": "decide-seat-claude-sonnet-5-6",
+   "packet": "answer-TASK-WF-fixRound2Source-20261216-235309.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-a45dac232b0e454a4.jsonl",
+   "status": "valid",
+   "served_model": "claude-sonnet-5-6",
+   "tokens": {
+    "input": 16,
+    "cache_read": 380672,
+    "cache_write": 66436,
+    "output": 4175
+   },
+   "seconds": 30.9
+  },
+  {
+   "helper": "decide-seat-claude-sonnet-5-6",
+   "packet": "answer-TASK-WF-designSpec-20261212-030419.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-a435aa97843133875.jsonl",
+   "status": "valid",
+   "served_model": "claude-sonnet-5-6",
+   "tokens": {
+    "input": 10,
+    "cache_read": 165682,
+    "cache_write": 43128,
+    "output": 2012
+   },
+   "seconds": 16.3
+  },
+  {
+   "helper": "decide-seat-claude-sonnet-5-6",
+   "packet": "answer-TASK-WF-buildI2BRequest-20261215-031052.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-a16255ad99782a9a9.jsonl",
+   "status": "valid",
+   "served_model": "claude-sonnet-5-6",
+   "tokens": {
+    "input": 20,
+    "cache_read": 1688160,
+    "cache_write": 247638,
+    "output": 20673
+   },
+   "seconds": 128.0
+  },
+  {
+   "helper": "decide-seat-qwen4-max",
+   "packet": "reader-trial-2.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-ace6caf56513c1b37.jsonl",
+   "status": "valid",
+   "served_model": "qwen4-max",
+   "tokens": {
+    "input": 44521,
+    "cache_read": 340224,
+    "cache_write": 0,
+    "output": 7494
+   },
+   "seconds": 123.3
+  },
+  {
+   "helper": "decide-seat-qwen4-max",
+   "packet": "reader-trial-1.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-a730488d75c7df385.jsonl",
+   "status": "valid",
+   "served_model": "qwen4-max",
+   "tokens": {
+    "input": 79229,
+    "cache_read": 1167360,
+    "cache_write": 0,
+    "output": 15371
+   },
+   "seconds": 234.8
+  },
+  {
+   "helper": "decide-seat-gpt-6-1-sol",
+   "packet": "reader-trial-1.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-aba6675f71464c015.jsonl",
+   "status": "valid",
+   "served_model": "gpt-6.1-sol",
+   "tokens": {
+    "input": 60399,
+    "cache_read": 1038874,
+    "cache_write": 0,
+    "output": 3039
+   },
+   "seconds": 111.1
+  },
+  {
+   "helper": "decide-seat-gpt-6-1-sol",
+   "packet": "reader-trial-2.md",
+   "record": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1674/5cb5f5fe-e036-42c6-ad55-77f6c076549d/subagents/agent-a5c78f80d464a2bcb.jsonl",
+   "status": "valid",
+   "served_model": "gpt-6.1-sol",
+   "tokens": {
+    "input": 40484,
+    "cache_read": 300021,
+    "cache_write": 0,
+    "output": 1194
+   },
+   "seconds": 49.4
+  }
+ ],
+ "served_models": {
+  "answer": "claude-sonnet-5-6",
+  "reader-1": "gpt-6.1-sol",
+  "reader-2": "qwen4-max"
+ }
+}

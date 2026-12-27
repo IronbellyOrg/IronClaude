@@ -402,7 +402,8 @@ def test_only_a_complete_run_can_pass():
     # stage 1 incomplete (2 of 14 findings have no answer) although every line is met
     short = cases_for(answers, extra=[("pZ", "stage1", ["pZ/T1:1", "pZ/T1:2"])])
     got = score.outcome(answers, ratings, short, RULE)
-    assert (got["verdict"], got["status"], got["label"], got["left_out"]) == ("FAIL", "incomplete", "", [])
+    second = [[each["package"], "stage 1 incomplete"] for each in short["packages"] if each["role"] == "stage2"]
+    assert second and (got["verdict"], got["status"], got["label"], got["left_out"]) == ("FAIL", "incomplete", "", second)
     assert got["lines"] == BASE and "2 of 14 findings" in got["reason"]
     # an incomplete stage 1 that would also meet the stop rule is incomplete, not stopped
     assert score.outcome(answers, few, short, easy)["status"] == "incomplete"
@@ -658,6 +659,28 @@ def test_result_files_are_all_written_or_none(tmp_path):
     score.write_result(tmp_path, got, answers, ratings, [], rows, [], cases, RULE)  # the repository's own comment scan
     texts = [path.read_text(encoding="utf-8") for path in tmp_path.iterdir()]
     assert len(texts) == 3 and not any(TOKEN in text for text in texts) and "it prints " in "".join(texts)
+
+
+def test_a_second_call_never_removes_an_earlier_result_set(tmp_path):
+    answers, ratings, cases = full()
+    result(tmp_path, answers, ratings, cases)
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    got = score.outcome(answers, ratings, cases, RULE)
+    with pytest.raises(RuntimeError, match=re.escape(str(tmp_path))):
+        score.write_result(tmp_path, got, answers, ratings, [], [], [], cases, RULE, scan=lambda path: HIT)
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == before
+
+
+@pytest.mark.parametrize("voided, line", [([("void-1", "scored")], "- void-1: scored"), ([], "- voided runs: none")])
+def test_voided_runs_are_the_last_block_and_the_verdict_stays_last(tmp_path, voided, line):
+    answers, ratings, cases = full()
+    got = score.outcome(answers, ratings, cases, RULE)
+    findings = [found(row["finding_id"]) for row in answers]
+    score.write_result(tmp_path, got, answers, ratings, [], [], findings, cases, RULE, scan=fine, voided=voided)
+    text = (tmp_path / "result.md").read_text(encoding="utf-8")
+    blocks = json.loads((tmp_path / "result.json").read_text(encoding="utf-8"))["blocks"]
+    assert [title for title, _ in blocks] == [*TITLES, "Voided runs"] and last(text) == got["verdict"]
+    assert f"## Voided runs\n\n{line}\n" in text and len(blocks[-1][1]) == 1
 
 
 def test_score_has_one_writer():
