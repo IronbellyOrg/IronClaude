@@ -413,3 +413,27 @@ def test_a_huge_file_is_cut_without_being_held_whole(
 
     assert got.cut and got.incomplete
     assert max(held) < 10_000
+
+
+def test_a_newline_name_in_history_is_not_read_as_another_file(repo) -> None:
+    repo.write("\n.env.local", "ordinary")
+    repo.commit()
+
+    got = repo.collect()
+
+    assert not got.withheld
+    assert ".env.local" not in [p for p, _ in got.left_out]
+
+
+@pytest.mark.parametrize("committed", [False, True])
+def test_an_edited_ignore_file_sends_no_untracked_file(repo, committed) -> None:
+    repo.write(".gitignore", "")  # stops ignoring ignored.py
+    if committed:
+        repo.commit()
+    repo.write("ignored.py", "x = 'local-only'\n")
+
+    got = repo.collect()
+
+    assert "local-only" not in got.text
+    assert "ignored.py" in [p for p, _ in got.left_out]
+    assert got.incomplete

@@ -144,25 +144,27 @@ def _collect(config: ReflectConfig) -> ReviewInput:
             )
         )
     )
-    # ``--format=``: without it a commit's first file name is glued to its header.
-    # ``log`` may put a newline before a commit's first name. A name that really
-    # starts with one is in the other listings.
-    history = {
-        name.lstrip("\n")
-        for name in _names(
-            git_bytes(
-                root,
-                "log",
-                "-m",
-                "--no-renames",
-                "--ignore-submodules=none",
-                "--name-only",
-                "-z",
-                "--format=",
-                f"{base}..HEAD",
-            )  # fmt: skip
+    # One ``diff-tree`` per commit: its output holds names only, byte for byte,
+    # where ``log`` puts separator newlines in front of them.
+    history: set[str] = set()
+    for commit in git_bytes(root, "rev-list", f"{base}..HEAD").split():
+        history.update(
+            _names(
+                git_bytes(
+                    root,
+                    "diff-tree",
+                    "-r",
+                    "-m",
+                    "--root",
+                    "--no-commit-id",
+                    "--no-renames",
+                    "--ignore-submodules=none",
+                    "--name-only",
+                    "-z",
+                    commit.decode(),
+                )  # fmt: skip
+            )
         )
-    }
 
     result = ReviewInput(root=root)
     task_rel = _relative(task, root)
@@ -194,6 +196,11 @@ def _collect(config: ReflectConfig) -> ReviewInput:
 
     skipped: list[str] = []
     candidates: list[tuple[str, bool]] = []
+    # The change under review must not decide which local files leave the machine:
+    # when it edits an ignore file, no untracked file is sent.
+    ignore_edited = any(
+        path.rpartition("/")[2].lower() == ".gitignore" for path in (*tracked, *new)
+    )
     for path, is_new in [(p, False) for p in tracked] + [(p, True) for p in new]:
         if (
             path == task_rel
@@ -201,6 +208,12 @@ def _collect(config: ReflectConfig) -> ReviewInput:
             or (is_new and out_rel and _under(path, out_rel))
         ):
             skipped.append(path)
+            continue
+        if is_new and ignore_edited:
+            skipped.append(path)
+            result.left_out.append(
+                (_printable(path), "untracked, and the change edits an ignore file")
+            )
             continue
         candidates.append((path, is_new))
 
