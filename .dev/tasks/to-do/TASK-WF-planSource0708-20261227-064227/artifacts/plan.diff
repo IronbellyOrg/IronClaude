@@ -1,0 +1,52 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planSource0708-20261227-025559
++slug: TASK-WF-planSource0708-20261227-064227
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -20,11 +20,11 @@
+ - Words used in every task. A usage row is the saved row of one collected call in `local/rows/usage-<stage>.json`, with its call id, status (`valid` or a `failed:` reason), served model, tokens and seconds. The call id of a call is `<role>-<packet file name without its ending>`, for example `answer-answer-<package>` or `reader-2-reader-1-3`. A void moves the outputs of a run into `local/void-<n>/` after a frozen file changed or before a fix round of the trial.
+ - Stop point A: Tasks 1 to 6 make no network call and start no model. Task 7 gets no start line until a message of the coordinator's own (never an automatic reply) allows the model calls of the trial. Without it the run stops after Task 6 and the worker reports.
+ - Stop point B: Task 10 gets no start line until part 07 is merged and a message of the coordinator's own allows the scored run on the written projection. Between Task 9 and Task 10 the worker runs the submit steps of part 07 outside the tasks. The package stays in `.dev/tasks/to-do/` and the same `/sc:implement` command continues it.
+-- Owner answer on the size limit, his words in chat to the coordinator, 2026-12-26 08:45 UTC: "code only with cuts". The limit of 2,000 lines (merged requirements NFR-1) counts only code and prompt files; test files, plans (`PLAN.md` included), `trial.json`, `freeze.json` and result files do not count. Counted so far: 1,640 (`issues.py` 138, `notes.py` 306, `schema.py` 55, `answer.py` 253, `prompts/answer.md` 43, `drafts.py` 185, `collect.py` 120, `readers.py` 165, `prompts/reader.md` 30, `score.py` 345). Aims: `freeze.py` at most 180, `steps.py` at most 160, net change of the already counted files at most 20; 360 in all. Every task that changes a counted file records the counted total in its evidence. If the total looks set to pass 2,000, the work stops and the coordinator is told before anything more is built; fixes of the trial count too, and the aims leave no spare line for them. Estimated review fixes by file, none measured: about 19 to 23 counted lines in all; `steps.py` about 9 to 14 against its aim of 160, `freeze.py` about 3 to 4 against 180, the already counted files about 5 to 6 against 20, of which Task 3 uses a part that is not given. The three aims and the 360 stay. When a file comes close to its aim, the fall-back order is: first the hand-order form of the export rebuild (B2), where the hand steps delete the export and run `steps.py export` before `freeze`, `freeze` rebuilds nothing and `make_freeze` also refuses an empty export list (about 3 lines fewer in `steps.py`, 2 more in `freeze.py`); then, only with the coordinator's word, a sentence under the limits in place of the code that refuses a changed reply file (B5). A file that still looks set to pass its aim falls under the stop rule of this line: the work stops and the coordinator is told before anything more is built (M10).
++- Owner answer on the size limit, his words in chat to the coordinator, 2026-12-26 08:45 UTC: "code only with cuts". The limit of 2,200 lines (merged requirements NFR-1; R1) counts only code and prompt files; test files, plans (`PLAN.md` included), `trial.json`, `freeze.json` and result files do not count. Counted so far: 1,640 (`issues.py` 138, `notes.py` 306, `schema.py` 55, `answer.py` 253, `prompts/answer.md` 43, `drafts.py` 185, `collect.py` 120, `readers.py` 165, `prompts/reader.md` 30, `score.py` 345). Aims: `freeze.py` at most 180, `steps.py` at most 273 (its built size; R1), net change of the already counted files at most 20. Every task that changes a counted file records the counted total in its evidence. If the total looks set to pass 2,200, the work stops and the coordinator is told before anything more is built; fixes of the trial count too. A file that looks set to pass its aim falls under the stop rule of this line: the work stops and the coordinator is told before anything more is built (M10).
+ - Cut d: no resume after a failed model call and no second send. A scored call that returned nothing or whose reply is rejected is recorded once as failed with its reason and counts toward the "incomplete" limits. Collecting a call again from its saved session record is no second send. In the trial, which is not scored, a new helper call is started again only as part of one of the 2 fix rounds.
+ - Cut f: there is no file `run.py` and no command-line parser. `steps.py` holds one plain function per step and one last line that calls the function named by the first argument. It holds no rule of its own: every decision is a call into `notes.py`, `issues.py`, `answer.py`, `drafts.py`, `collect.py`, `readers.py`, `score.py` or `freeze.py`.
+ - Cut g: only `result.md` and `result.json` are committed by part 08. `answers.csv`, `ratings.csv`, `usage.csv`, `drafts-worth-filing.md`, packets, drafts and raw replies stay in the git-ignored `local/` folder and are listed with their sha256 in `result.json`. Reading R14: after a void in the scored run, the fix, its test and the new `freeze.json` are committed with part 08 too and are named in the report to the coordinator.
+-- Model seats: answering helper `decide-seat-claude-sonnet-5-6` (Sonnet 5.6); readers `decide-seat-gpt-6-1-sol` (GPT 6.1 Sol) and `decide-seat-grok-4-7` (Grok 4.7); one seat each. No GLM model and no Opus model is called or named in a frozen file. Owner, relayed by the coordinator, 2026-12-25: "Opus 5.6 should be avoided in general with sonnet 5.6 being the go to"; 2026-12-23: "remove glm 5.4 from all testing."
++- Model seats: answering helper `decide-seat-claude-sonnet-5-6` (Sonnet 5.6); readers `decide-seat-gpt-6-1-sol` (GPT 6.1 Sol) and `decide-seat-qwen4-max` (Qwen 4 Max; R2); one seat each. No GLM model and no Opus model is called or named in a frozen file. Owner, relayed by the coordinator, 2026-12-25: "Opus 5.6 should be avoided in general with sonnet 5.6 being the go to"; 2026-12-23: "remove glm 5.4 from all testing."
+ - The worker session starts every helper by name with the Agent tool, one packet per call, at most 5 running at the same time. The prompt of a call is one sentence that names the packet file as the whole input. No script starts a model or an agent session, and no helper reply is typed or edited by hand: `collect.collect_call` writes each reply file from the helper's saved session record. `steps.py collect` commands are run one at a time, never two at once, because every one rewrites the usage file of its stage.
+ - Rows between steps are saved as JSON files below `local/rows/` (they hold reply text unmasked and never leave `local/`). A row file that does not exist reads as no rows, each file by itself. The step `score` writes the three CSV files through `score.write_rows` into `local/` and decides the verdict from the rows read back with `score.read_rows`. `result.md` and `result.json` are written only through `score._write`.
+ - Tests are written before the code they test and must fail first. They use made-up repositories (helpers `git` and `save` of `test_notes.py`, imported, not copied), made-up session records and made-up replies, write only into a pytest temporary directory, use no network, start no model and read no real session record.
+@@ -147,7 +147,7 @@
+ - A test freezes, changes a frozen file, runs `void`, finds that `verify` exits 1 and that `collect` for stage `1` stops, then runs `answer_packets`, `freeze`, and `verify` exits 0; the export frozen by the second `freeze` holds the content built after the change (B2).
+ - A test reads `steps.py` and `freeze.py` and finds no call that starts a model or an agent session, no network call and no `gh` call (the one in `issues.py` stays the only one of the folder).
+ - Start state: none, reads no runtime id at start: .dev/eval-workspaces/exp-finding-followups/collect.py:82
+-- `./artifacts/t5-red.md`, `./artifacts/t5-green.md`, `./artifacts/t5-lint.md`; `steps.py` has at most 160 lines and the counted total is at most 2,000.
++- `./artifacts/t5-red.md`, `./artifacts/t5-green.md`, `./artifacts/t5-lint.md`; `steps.py` has at most 273 lines and the counted total is at most 2,200 (R1).
+ 
+ ## Phase 3: The experiment's plan file
+ 
+@@ -201,7 +201,7 @@
+ Acceptance criteria:
+ - Each of the three helpers has one run recorded whose reads and searches lie only in the export and its own packet; every trial reply of the last round parses; no leak is recorded; at most 20 percent of the trial answers failed their proof.
+ - The served model of each helper is written to `trial.json`; when its spelling differs from `pass-rule.json`, the spelling there is corrected (reading R5) and the tests pass; no pass-rule number changed, shown by a diff of `pass-rule.json` in the evidence.
+-- The number of fix rounds is 0, 1 or 2, each fix has a test that failed before it, and each round has its own `local/void-<n>/` folder; the counted total after the fixes is in the evidence and at most 2,000.
++- The number of fix rounds is 0, 1 or 2, each fix has a test that failed before it, and each round has its own `local/void-<n>/` folder; the counted total after the fixes is in the evidence and at most 2,200 (R1).
+ - `./artifacts/t8-trial.md` lists every call with role, status, served model, tokens and seconds, the outcome of each R6 point, and the sha256 of packets and replies; no reply text, no finding text.
+ - `./artifacts/t8-green.md` and `./artifacts/t8-lint.md` show the test and lint commands passing on the final files.
+ 
+@@ -217,7 +217,7 @@
+ - Neither `local/rows/usage-1.json` nor `local/rows/usage-2.json` exists.
+ - The projected number of calls of both stages together is not above 300, the number that the size test of Task 5 uses; if it is, that test is raised and passes before the freeze, and the evidence shows it.
+ - With the new files staged and nothing below `local/` staged, `uv run superclaude evidence check --staged` passes, and `uv run superclaude evidence check --range origin/integration...HEAD` passes.
+-- `./artifacts/t9-freeze.md` holds the projection figures, the output of `verify`, and the counted total (at most 2,000).
++- `./artifacts/t9-freeze.md` holds the projection figures, the output of `verify`, and the counted total (at most 2,200; R1).
+ 
+ ## Phase 5: The scored run (only after stop point B)
+ 
