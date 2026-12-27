@@ -16,7 +16,7 @@ Not run here: the window scans of RB12 and RB16 of the 5.0.0 runbook (they need 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Steps 1 to 3 (Do blocks)
+reuse: docs/testing/release/guides/D05-routing-core-files-issue-templates.md Steps 1 to 3 (Do blocks)
 
 D05 Step 4 only reads a recorded 5.0.0 transcript, so it is not reused. Instead, in the throwaway HOME where the candidate was installed (its `~/.claude` holds only what that install put there), run:
 
@@ -100,7 +100,7 @@ The JSON line holds `"outcome": "miss"`, `"cache_result": "miss_no_key"` and `"n
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Step 5 (Do block)
+reuse: docs/testing/release/guides/D05-routing-core-files-issue-templates.md Step 5 (Do block)
 
 **Expected result:** `/tmp/d05/real.cksum` has 5 lines, `/tmp/d05/proj` is a git repository with `src/utils/timefmt.py` and three report modules, `/tmp/d05/plain` is empty.
 
@@ -153,7 +153,7 @@ Details: the table has the three rows of `~/.claude/HOW-WE-WORK.md` between its 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Step 8 (Do block; needs Step 5)
+reuse: docs/testing/release/guides/D05-routing-core-files-issue-templates.md Step 8 (Do block; needs Step 5)
 
 This step runs in an `orca terminal create` shell on the test workspace, through `scripts/live-session.sh open --shell`: the start line is the one of D05 Step 8, ending `; exit`, because the step sets the environment Claude starts with (`HOME=/tmp/d05/home`). That home is new to Claude Code, so its first-run screens (theme, security notes, folder trust) would each need an answer and each `send` that answers one ends `LIVE blocked`. Seed the answers first, with `live-session.sh check`, so the session opens at its prompt:
 
@@ -171,7 +171,7 @@ The Commands group shows only `/sc:help`, and Skills and Project-local show thei
 
 **Do:** the three prompts of D05 Steps 9 to 11, typed one after the other into one session started in `/tmp/d05/proj` (needs Step 5):
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Steps 9 to 11 (Do blocks)
+reuse: docs/testing/release/guides/D05-routing-core-files-issue-templates.md Steps 9 to 11 (Do blocks)
 
 **Expected result:** the one-file rename routes to row `small-change` (level 2: `/sc:implement "<change>"` or a plain edit, then run the related test), the multi-file feature routes to level 3 (`/sc:workflow`, then `/sc:implement <printed plan path>` only when execution is asked for).
 
@@ -201,7 +201,7 @@ Behaviour of the command with good arguments is covered by C1 (`tests/commands/t
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Step 12 (Do block)
+reuse: docs/testing/release/guides/D05-routing-core-files-issue-templates.md Step 12 (Do block)
 
 **Expected result:** typing `/ccsession` and `/sc:READ` at the prompt offers no `/ccsession-tag` entry and no `/sc:README` entry.
 
@@ -275,7 +275,7 @@ Differences from the 5.0.0 text: the request names the template, because Core Ru
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Step 16 (Do block)
+reuse: docs/testing/release/guides/D05-routing-core-files-issue-templates.md Step 16 (Do block)
 
 **Expected result:** `real-unchanged`.
 
