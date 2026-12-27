@@ -61,6 +61,9 @@ def _degraded(data: dict) -> bool:
     # A second tier counts only with its adversarial merge, and a one-tier
     # `partial` is what a review whose second tier failed looks like.
     tier, merge = data.get("tier_reached"), data.get("merge_method")
+    # `True == 1`, so compare the type first.
+    if type(tier) is not int:
+        return True
     if tier == 2:
         if merge != "adversarial":
             return True

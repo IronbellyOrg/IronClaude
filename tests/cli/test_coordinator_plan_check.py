@@ -261,6 +261,8 @@ def test_passing_result_without_an_audit_log_is_refused(trees, monkeypatch, audi
         {"tier_reached": 1, "merge_method": "inline"},
         {"tier_reached": ...},
         {"tier_reached": 3},
+        # YAML `true` equals 1 in Python and is not a tier
+        {"tier_reached": True},
     ],
 )
 def test_degraded_review_is_not_a_pass(trees, monkeypatch, changes):
