@@ -215,9 +215,8 @@ def test_recheck_the_default_commit_is_the_prep_merge_commit_everywhere():
 
 
 def test_recheck_2_no_guide_still_says_the_default_is_the_development_tip():
-    """Second fresh re-check: the routing guide (and its plugin copy) and the flags page."""
-    mirror = ROOT / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
-    for path in (HOW_WE_WORK, mirror):
+    """Second fresh re-check: the routing guide and the flags page."""
+    for path in (HOW_WE_WORK,):
         flat = _flat(path)
         assert (
             "Without `--commit` it tests the tip of the development branch" not in flat

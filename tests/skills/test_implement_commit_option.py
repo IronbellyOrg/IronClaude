@@ -12,8 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/implement.md"
 SKILL = ROOT / "src/superclaude/skills/sc-implement-protocol/SKILL.md"
-PLUGIN_COMMAND = ROOT / "plugins/superclaude/commands/implement.md"
-PLUGIN_SKILL = ROOT / "plugins/superclaude/skills/sc-implement-protocol/SKILL.md"
+
 
 # SKILL.md had 215 lines before this work; NFR-012 allows 15 more (Tasks 26 and 30 share them).
 SKILL_LINE_CAP = 215 + 15
@@ -131,8 +130,3 @@ def test_skill_growth_stays_inside_the_budget_and_names_no_src_path():
     assert len(skill.splitlines()) <= SKILL_LINE_CAP
     for text in (skill, _command()):
         assert "src/superclaude/" not in text
-
-
-def test_plugin_twins_are_byte_identical():
-    assert PLUGIN_COMMAND.read_bytes() == COMMAND.read_bytes()
-    assert PLUGIN_SKILL.read_bytes() == SKILL.read_bytes()

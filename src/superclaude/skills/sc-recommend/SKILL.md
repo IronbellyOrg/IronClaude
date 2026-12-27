@@ -49,7 +49,7 @@ Local mode only; skip this step when `--plugin` is set. Read the IronClaude rout
 
 When the guide is found, add its path to `verified_sources` and extract four blocks by their markers, never by line number or heading text:
 
-- **Level table:** the text between `<!-- level-table:v1 -->` and `<!-- /level-table -->` (the six levels and the hard limit).
+- **Level table:** the text between `<!-- level-table:v1 -->` and `<!-- /level-table -->` (the three levels and the hard limit).
 - **Routing table:** the text between `<!-- routing-table:v1 -->` and `<!-- /routing-table -->`. Columns: `id | intent | level | steps | mandatory_flags | changes_files | section | notes`. `steps` holds ordered steps separated by `<br>`, each starting with its label (`1.`, `2.`, `3a.`). `mandatory_flags` holds `-` or `;`-separated `<step label>: <flags>` entries.
 - **Other commands:** the text between `<!-- other-commands:v1 -->` and `<!-- /other-commands -->` (installed commands no workflow routes to, with when to use each). Use it only when no routing row matches (`no_match`): a command it names whose "when to use it" text fits the goal becomes a candidate for Phase 0 Step C. On a cache miss, pass this block to the cold-path subagent (Cold-Path Write-Back, step 1), which runs Phase 0 for you.
 - **Start rule:** the text between `<!-- start-rule:v1 -->` and `<!-- /start-rule -->` (the evidence and approval definitions, the 15-row rule table of where an issue or document goal starts, and its precedence). It is not a routing row. Pass it to the cold-path subagent together with the Other-commands block. Applying it is described under "Match the whole requested outcome" below.
@@ -226,7 +226,7 @@ If the recommendation is "use native tooling", drop the prompt block and emit th
 ````text
 Goal: <one-line restatement of the user's intent>
 
-Level: <the row's level; when the level is `-`, write "not on the six-level scale (a supporting task)"> — guide section <the row's section>, row `<the row's id>`
+Level: <the row's level; when the level is `-`, write "not on the three-level scale (a supporting task)"> — guide section <the row's section>, row `<the row's id>`
 
 Changes files: <effects of the selected steps; disclose report/memory/external effects separately>
 

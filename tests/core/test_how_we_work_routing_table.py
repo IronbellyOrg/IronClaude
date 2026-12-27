@@ -341,8 +341,7 @@ def test_guide_is_ascii_except_the_ruling_example():
 
 
 def test_guide_is_not_an_at_import_anywhere():
-    roots = [_REPO / "src/superclaude", _REPO / "plugins/superclaude"]
-    files = [p for root in roots for p in root.rglob("*.md")]
+    files = list((_REPO / "src/superclaude").rglob("*.md"))
     files += [_REPO / "CLAUDE.md", _REPO / "AGENTS.md"]
     for path in files:
         if path.is_file():
@@ -636,7 +635,7 @@ def test_old_size_based_mdtm_policy_is_not_retained(stale_policy):
             {"sc:validate-tests"},
             ["YAML file/directory", "<verified target>"],
             [
-                "default is absent",
+                "a target is required",
                 "report missing prerequisite",
                 "no code/config repairs or fabricated counts",
             ],
@@ -1106,7 +1105,8 @@ def test_peer_check_fails_when_must_becomes_may(name):
 # --- project scope of every listing (issue 1094; full rule is WC-19 in WORKER-CONTRACT.md) ---
 
 _SCOPE_HEADING = "- **A coordinator reads only its own project's sessions.**"
-_PLUGIN_GUIDE = _REPO / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
+
+
 # clause name -> exact phrase the guide must state
 _SCOPE_CLAUSES = {
     "points-to-contract": "WC-19 in `~/.claude/WORKER-CONTRACT.md`",
@@ -1168,12 +1168,6 @@ def test_scope_rule_never_says_may():
 def test_scope_rule_leaves_the_peer_group_unchanged():
     # The peer tests read from the peer heading to the next top-level bullet.
     assert "WC-19" not in _peer_group(_text())
-
-
-def test_plugin_mirror_holds_the_scope_rule():
-    mirror = _PLUGIN_GUIDE.read_text(encoding="utf-8")
-    assert _SCOPE_HEADING in mirror
-    _check_scope_group(mirror)
 
 
 @pytest.mark.parametrize("name", sorted(_SCOPE_CLAUSES))

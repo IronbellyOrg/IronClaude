@@ -64,6 +64,7 @@ Auto-activates whenever a reviewer-side, structurally-independent audit is neede
 /sc:reflect --mode post --diff HEAD~1..HEAD --depth deep --remediate
 
 # Headless wrapper (superclaude reflect run --fix):
+#   no effect yet: the wrapper's review route does not fail on reviewer findings, so nothing is applied
 #   plan route at every depth; contract field remediation_plan_path; the wrapper auto-runs /sc:implement <tasklist path>
 # Headless runs auto-accept (AUTO-FIXABLE registers only) and skip the plan-route refactor prompt and execution gate;
 # sc:workflow's built-in advisory pre-review still runs but is not gated on; the wrapper's bounded re-audit is the verification.
@@ -123,7 +124,7 @@ The v1 surface used `--type task --analyze|--validate`. The v2 protocol preserve
 | `/sc:reflect --type task --analyze` | `--mode pre` (pre-execution analysis audit) |
 | `/sc:reflect --type task --validate` | `--mode post` (post-execution validation audit) |
 
-Legacy callers do not need to be migrated. Mixing legacy + new flags (e.g., `--type task --analyze --mode post`) is a STOP condition — explicit `--mode` wins and `--type/--analyze/--validate` are reported as ignored in the contract.
+Legacy callers do not need to be migrated. Mixing legacy + new flags (e.g., `--type task --analyze --mode post`) does not stop the run: explicit `--mode` wins and `--type/--analyze/--validate` are ignored.
 
 ## Behavioral Summary
 

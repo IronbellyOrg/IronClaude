@@ -2460,8 +2460,8 @@ def test_handback_sentence_is_in_the_settle_reference() -> None:
     text = (REFS_DIR / "settle.md").read_text(encoding="utf-8")
     sentence = (
         "The issue is not done and stays open with one note of what remains. "
-        "The orchestrator takes the rest from here; by hand, run "
-        "`/sc:issue --plan <N>` and start a worker on what remains."
+        "The orchestrator takes the rest from here; by hand, "
+        "plan the remaining work and start a worker on what remains."
     )
     assert sentence in text
     for name in deny_names():
@@ -3430,12 +3430,8 @@ def test_no_entry_step_text_remains() -> None:
         "--issue-open",
         "settle.sh entry",
     )
-    roots = (
-        REPO_ROOT / "src" / "superclaude" / "skills" / "sc-closeout-protocol",
-        REPO_ROOT / "plugins" / "superclaude" / "skills" / "sc-closeout-protocol",
-    )
+    roots = (REPO_ROOT / "src" / "superclaude" / "skills" / "sc-closeout-protocol",)
     files = [REPO_ROOT / "src" / "superclaude" / "commands" / "closeout.md"]
-    files.append(REPO_ROOT / "plugins" / "superclaude" / "commands" / "closeout.md")
     for root in roots:
         files += [p for p in sorted(root.rglob("*")) if p.is_file()]
     assert len(files) > 10
@@ -4626,8 +4622,8 @@ AUDIT_WHY_TOKENS = (
 AUDIT_SENTENCE = (
     "This pull request names the issue with a closing word, but the done-check "
     "lists <k> criteria that are not delivered. Closeout reopened nothing and edited "
-    "nothing; the orchestrator takes the rest from here; by hand, run "
-    "`/sc:issue --plan <N>` and start a worker on what remains."
+    "nothing; the orchestrator takes the rest from here; by hand, "
+    "plan the remaining work and start a worker on what remains."
 )
 
 

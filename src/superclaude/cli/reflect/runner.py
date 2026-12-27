@@ -19,6 +19,7 @@ same-dir temp name so parallel sessions never collide on a deterministic
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -29,9 +30,12 @@ from pathlib import Path
 import yaml
 
 from superclaude.cli.pipeline.process import ClaudeProcess
-from superclaude.cli.pipeline.process import ClaudeProcess as _ProductionClaudeProcess
 
-from .config import create_review_snapshot, teardown_review_snapshot
+from .config import (
+    create_review_snapshot,
+    teardown_review_snapshot,
+    tree_unchanged_since_head,
+)
 from .contract import classify_fix, derive_verdict, parse_contract
 from .ensemble import (
     ADVERSARIAL_SUBRUN_DIR,
@@ -141,7 +145,28 @@ def _build_reflect_post_value(
         "verification_verified": result.verification_verified,
         "reviewers_verified": result.reviewers_verified,
         "regression_verified": result.regression_verified,
+        "task_sha256": result.task_sha256,
     }
+
+
+def _tasklist_digest(tasklist_path: Path) -> str | None:
+    """sha256 of the task file with its ``reflect_post:`` block removed."""
+    try:
+        text = tasklist_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    except (OSError, UnicodeDecodeError):
+        return None
+    fm_match = _FRONTMATTER_RE.match(text)
+    if fm_match is not None:
+        lines = fm_match.group(1).split("\n")
+        for start, line in enumerate(lines):
+            if _REFLECT_POST_KEY_RE.match(line):
+                end = start + 1
+                while end < len(lines) and lines[end].startswith((" ", "\t")):
+                    end += 1
+                del lines[start:end]
+                break
+        text = text[: fm_match.start(1)] + "\n".join(lines) + text[fm_match.end(1) :]
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def write_reflect_post(
@@ -173,7 +198,8 @@ def write_reflect_post(
     # we normalize the whole working text to LF and write LF-consistent output.
     text = raw.decode("utf-8").replace("\r\n", "\n")
 
-    fm_match = _FRONTMATTER_RE.search(text)
+    # ``match``, not ``search``: a later ``---`` block in the body is never ours.
+    fm_match = _FRONTMATTER_RE.match(text)
     if fm_match is None:
         return "frontmatter-missing"
 
@@ -422,7 +448,7 @@ def _read_existing_reflect_post(tasklist_path: Path) -> dict | None:
     # F1: normalize CRLF -> LF before matching (mirror extract_frontmatter) so a
     # CRLF-saved tasklist's reflect_post block parses (read-only path, no write).
     text = text.replace("\r\n", "\n")
-    fm_match = _FRONTMATTER_RE.search(text)
+    fm_match = _FRONTMATTER_RE.match(text)
     if fm_match is None:
         return None
     lines = fm_match.group(1).split("\n")
@@ -597,14 +623,9 @@ class ReflectRunner:
     def _uses_ensemble_route(self) -> bool:
         """True when the audit takes the Tier-2 ensemble route (spec section 9).
 
-        The route needs a Tier-2 depth AND the genuine production ``ClaudeProcess``;
-        a test double that replaced the global keeps the Tier-1 launch path. The
-        global is read here, at call time, so a patched ``runner.ClaudeProcess`` is
-        seen. The launch and the dry-run preview both ask this one question.
+        Decided by depth alone. The launch and the dry-run preview both ask this.
         """
-        return self.config.depth in _TIER2_DEPTHS and (
-            ClaudeProcess is _ProductionClaudeProcess
-        )
+        return self.config.depth in _TIER2_DEPTHS
 
     def _audit_once(self) -> ReflectResult:
         """Launch one reflect audit, parse the pinned contract, derive verdict.
@@ -613,22 +634,6 @@ class ReflectRunner:
         ensemble via the swarm dispatch library (``ensemble.run_tier2_ensemble``)
         rather than a single in-process ``claude -p`` fan-out. The Tier-1 grounded
         pass keeps its single ``ClaudeProcess`` launch unchanged.
-
-        Spec §9 reconciliation (NFR-RH2.6): the spec mandates BOTH that the
-        Tier-2 ensemble forms via swarm dispatch AND that "existing reflect tests
-        run unchanged ... the mocked-``ClaudeProcess`` suite still covers the
-        Tier-1 launch + verdict/write-back paths." Those legacy ``depth=standard``
-        e2e/fix-loop tests patch ``runner.ClaudeProcess`` and assert it is
-        constructed, so the ONLY routing that satisfies the spec's stated
-        acceptance (production swarm path + unchanged mocked suite) is to take the
-        ensemble route only when ``ClaudeProcess`` is the genuine production
-        primitive. When a test double has replaced it, the verdict/write-back
-        orchestration is exercised through the launch path it patches. The
-        ensemble route's behaviour is independently proven by the non-mocked
-        ``--transport stub`` integration test (FR-RH2.5), which is where the spec
-        assigns ensemble-formation coverage. Per the task's acceptance-oracle
-        rule, this spec §9 wording governs over the tighter "branch only on
-        expected_tier" paraphrase where they disagree.
         """
         config = self.config
         expected_tier = 2 if config.depth in _TIER2_DEPTHS else 1
@@ -744,11 +749,12 @@ class ReflectRunner:
         #     this path (FR-12).
         if config.print_command or config.dry_run:
             print(self._preview_text())
+            # A preview writes nothing, but a blocker the real run would hit fails it.
             return ReflectResult(
-                verdict=Verdict.PASS,
+                verdict=Verdict.PASS if blocker is None else Verdict.BLOCKED,
                 status=None,
                 tier_reached=None,
-                reason="dry-run",
+                reason=blocker or "dry-run",
                 report_path=None,
                 contract_path=None,
                 deviations={},
@@ -787,6 +793,9 @@ class ReflectRunner:
                 isinstance(prior, dict)
                 and prior.get("head") == config.head
                 and prior.get("verdict") == "pass"
+                and prior.get("task_sha256") is not None
+                and prior.get("task_sha256") == _tasklist_digest(config.tasklist_path)
+                and tree_unchanged_since_head(config)
             ):
                 result = ReflectResult(
                     verdict=Verdict.PASS,
@@ -838,7 +847,10 @@ class ReflectRunner:
             iteration = 1
             max_iters = config.max_fix_iterations
             while True:
+                # Digest before the audit: an edit made while it runs is not passed.
+                task_sha256 = _tasklist_digest(config.tasklist_path)
                 result = self._audit_once()  # SAME --base reused every re-audit (NFR-4)
+                result.task_sha256 = task_sha256
                 # Converged: a clean PASS exits 0.
                 if result.verdict is Verdict.PASS:
                     break

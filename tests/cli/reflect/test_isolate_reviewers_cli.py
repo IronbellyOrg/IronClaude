@@ -82,7 +82,7 @@ def test_audit_tree_dirty_checks_repo_root_scope(tmp_path) -> None:
     task_dir.mkdir(parents=True)
     calls: list[tuple[str, tuple[str, ...]]] = []
 
-    def _fake_git(cwd, *args):
+    def _fake_git(cwd, *args, **kwargs):
         calls.append((str(cwd), args))
         if args == ("rev-parse", "--show-toplevel"):
             return str(repo_root)
@@ -130,7 +130,7 @@ def test_base_does_not_resolve_stops_no_committable_ref(tmp_path) -> None:
     config = _SnapshotConfig(tmp_path)
     calls: list[tuple[str, ...]] = []
 
-    def _fake_git(cwd, *args):
+    def _fake_git(cwd, *args, **kwargs):
         calls.append(args)
         # The base committability probe: rev-parse --verify <base>^{commit}.
         if args[:2] == ("rev-parse", "--verify"):
@@ -153,7 +153,7 @@ def test_base_resolves_proceeds_past_base_check(tmp_path) -> None:
     """
     config = _SnapshotConfig(tmp_path)
 
-    def _fake_git(cwd, *args):
+    def _fake_git(cwd, *args, **kwargs):
         if args[:2] == ("rev-parse", "--verify"):
             return config.base  # base resolves
         if args[0] == "rev-parse":  # rev-parse HEAD
@@ -166,3 +166,47 @@ def test_base_resolves_proceeds_past_base_check(tmp_path) -> None:
     # Proceeded past the base + HEAD checks to a successful snapshot.
     assert reason is None
     assert snapshot == config.output_dir / "_review-snapshot"
+
+
+def test_snapshot_calls_get_the_long_time_limit(tmp_path, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    import superclaude.cli.reflect.config as config_mod
+
+    limits = {}
+
+    def fake(cwd, *args, timeout=10):
+        if args[0] == "worktree":
+            limits[args[1]] = timeout
+        return "head"
+
+    monkeypatch.setattr(config_mod, "_git", fake)
+    config = SimpleNamespace(
+        tasklist_path=tmp_path / "TASK.md",
+        output_dir=tmp_path / "out",
+        base="base",
+        head="head",
+    )
+
+    snapshot, reason = config_mod.create_review_snapshot(config)
+    config_mod.teardown_review_snapshot(config, snapshot)
+
+    assert reason is None
+    assert limits["add"] > 10 and limits["remove"] > 10
+
+
+def test_first_unstaged_status_line_reads_as_dirty(tmp_path, monkeypatch) -> None:
+    """The status column starts with a space; the path must not lose a letter."""
+    import superclaude.cli.reflect.config as config_mod
+
+    def fake_run(argv, **kwargs):
+        out = {"rev-parse": f"{tmp_path}\n", "diff": "a.py\n", "status": " M a.py\n"}
+        return SimpleRun(out[argv[3]])
+
+    class SimpleRun:
+        def __init__(self, stdout):
+            self.stdout = stdout
+
+    monkeypatch.setattr(config_mod.subprocess, "run", fake_run)
+
+    assert config_mod._audit_tree_dirty(tmp_path, "base") is True

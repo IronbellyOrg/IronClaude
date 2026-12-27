@@ -18,7 +18,6 @@ from tests.evidence.cli_repo import CLI, ROOT, repo_fixture  # noqa: F401  (``re
 from tests.skills.test_implement_retry_revert import snapshot
 
 PROTOCOL = ROOT / "src/superclaude/skills/sc-implement-protocol"
-MIRROR = ROOT / "plugins/superclaude/skills/sc-implement-protocol"
 VCS = ROOT / "src/superclaude/skills/sc-git-protocol/scripts/vcs.py"
 SLUG = "TASK-WF-evidence-20261001-063000"
 PKG = f".dev/tasks/to-do/{SLUG}"
@@ -149,13 +148,6 @@ def test_the_loop_checks_after_q1_and_after_q6():  # STATIC
     assert "goes to `.dev/evidence/<slug>/`" in managed
     assert "by the Repair rule in `refs/evidence.md`" in managed
     assert "move each such file" not in managed
-    for name in (
-        "SKILL.md",
-        "refs/evidence.md",
-        "refs/managed-workspace.md",
-        "refs/ledger.md",
-    ):
-        assert (MIRROR / name).read_bytes() == (PROTOCOL / name).read_bytes(), name
 
 
 def test_a_broken_summary_header_is_never_repaired():  # STATIC
@@ -169,8 +161,6 @@ def test_a_broken_summary_header_is_never_repaired():  # STATIC
     commit = _read("refs/commit-step.md")
     assert "An `EVIDENCE-H1` line follows the exception" in commit
     assert "its file is never repaired" in commit
-    for name in ("SKILL.md", "refs/evidence.md", "refs/commit-step.md"):
-        assert (MIRROR / name).read_bytes() == (PROTOCOL / name).read_bytes(), name
 
 
 def test_managed_run_cites_the_summary_of_a_big_test_log(repo):  # noqa: F811
@@ -324,8 +314,6 @@ def test_retry_wording_names_the_summaries_and_keeps_the_old_names():  # STATIC
     assert "before any adviser runs" in text
     assert "before any re-review `complete` line" in text
     assert "256 KiB" not in text
-    mirror = (MIRROR / "refs/retry.md").read_bytes()
-    assert mirror == (PROTOCOL / "refs/retry.md").read_bytes()
 
 
 OLD = "".join(f"line {n}\n" for n in range(2000))

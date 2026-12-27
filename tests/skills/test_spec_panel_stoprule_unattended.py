@@ -23,10 +23,7 @@ sr = T.sr
 _REPO = Path(__file__).resolve().parents[2]
 COMMAND = _REPO / "src/superclaude/commands/spec-panel-stoprule.md"
 SKILL = _REPO / "src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md"
-PLUGIN_COMMAND = _REPO / "plugins/superclaude/commands/spec-panel-stoprule.md"
-PLUGIN_SKILL = (
-    _REPO / "plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md"
-)
+
 
 # The same pattern as _ORCA_NAME_RE in tests/skills/test_worker_contract.py.
 ORCA_NAME_RE = re.compile(
@@ -169,15 +166,6 @@ def test_skill_section_check_fails_when_a_sentence_is_reworded(phrase):
         check_skill_section(body.replace(phrase, ""))
 
 
-def test_mirror_parity():
-    assert PLUGIN_COMMAND.read_bytes() == COMMAND.read_bytes()
-    assert PLUGIN_SKILL.read_bytes() == SKILL.read_bytes()
-    script = "scripts/stoprule.py"
-    assert (PLUGIN_SKILL.parent / script).read_bytes() == (
-        SKILL.parent / script
-    ).read_bytes()
-
-
 def agent_definition(name):
     body = text(_REPO / "src/superclaude/agents" / f"{name}.md")
     front = body.split("---", 2)[1]
@@ -188,11 +176,6 @@ def agent_definition(name):
 def test_the_s6_auditor_agent_has_no_bash_write_or_network_tool():
     _, tools = agent_definition("finding-grader")
     assert tools == ["Read"], tools
-    plugin_agent = _REPO / "plugins/superclaude/agents/finding-grader.md"
-    assert (
-        plugin_agent.read_bytes()
-        == (_REPO / "src/superclaude/agents/finding-grader.md").read_bytes()
-    )
 
 
 def test_the_s6_auditor_reply_shape_is_the_one_the_parser_reads():

@@ -1,0 +1,41 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-100246
++slug: TASK-WF-issueSummary-20261227-100624
+ version: "1"
+ priority: High
+ created_date: "2026-12-27"
+@@ -64,11 +64,11 @@
+ 
+ ## Task 4: Correct the other agent texts
+ 
+-Align the conflicting fallback reason codes of src/superclaude/agents/deep-research.md (around line 71) and deep-research-agent.md (around lines 145 to 147); keep both files, which have different tool sets. In socratic-mentor.md remove the /sc:socratic commands that do not exist (lines 174 and 298 to 300). In reuse-auditor.md line 115 remove the claim that a prd package imports from cli.pipeline. In eval-docs-loader.md make the Model Preference section agree with the model line. In decide-collector.md (lines 20 and 23) keep the single allowed repository, IronbellyOrg/IronClaude, and say plainly that a GitHub source in any other repository is reported as unreadable. Apply each change to the plugin copy where one exists and refresh only those body hashes.
++Align the conflicting fallback reason codes of src/superclaude/agents/deep-research.md (around line 71) and deep-research-agent.md (around lines 145 to 147); keep both files, which have different tool sets. In socratic-mentor.md remove the /sc:socratic commands that do not exist (lines 174 and 298 to 300). In reuse-auditor.md line 115 remove the claim that a prd package imports from cli.pipeline. In eval-docs-loader.md make the Model Preference section agree with the model line. In decide-collector.md leave line 20 unchanged (T1), keep the single allowed repository, IronbellyOrg/IronClaude, and say plainly on a new line (T1) that a GitHub source in any other repository is reported as unreadable. Apply each change to the plugin copy where one exists and refresh only those body hashes.
+ 
+ Acceptance criteria:
+ - Each of the five statements now matches the repository.
+-- tests/agents, tests/skills/test_codegraph_adoption.py and tests/unit/test_cli_install.py pass.
++- tests/agents, tests/skills/test_codegraph_adoption.py, tests/skills/test_worker_contract.py (T1) and tests/unit/test_cli_install.py pass.
+ - Start state: none, launch path unchanged: src/superclaude/agents/deep-research.md:2
+ 
+ ## Phase 2: Medium command findings
+@@ -80,7 +80,7 @@
+ Covers: REQ-1783002
+ 
+ Acceptance criteria:
+-- No command, skill, guide or release test names tests/sc-task as a default.
++- No command, skill, routing guide or release test names tests/sc-task as a default.
+ - A new test under tests/commands fails on the old text and passes now.
+ - tests/core/test_how_we_work_routing_table.py, tests/identity/test_no_typed_names.py and tests/skills/test_release_testing_coverage.py pass.
+ - Start state: none, launch path unchanged: src/superclaude/commands/validate-tests.md:22
+@@ -152,5 +152,6 @@
+ - One line per listed C-number, each matching the diff or the cited line.
+ - Open findings are listed, so the pull request refers to the issue without closing it.
+ - uv run pytest tests/agents tests/commands tests/skills tests/audit -q, make lint and make sync-dev && make verify-sync pass (R2), their results are recorded, and changed files outside the agent and command folders each carry a one-line reason.
++- The description text lists each refreshed agent-text hash by file.
+ - The file states it is the pull request description text, and that after this run each fixed line gets the commit of its fix once made, before the pull request is opened through /sc:pr-submit --monitor 3 (R3).
+ - Start state: none, launch path unchanged: src/superclaude/commands/agent.md:12

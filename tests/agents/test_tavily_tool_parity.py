@@ -24,6 +24,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 _AGENTS_DIR = _REPO_ROOT / "src" / "superclaude" / "agents"
 _SKILLS_DIR = _REPO_ROOT / "src" / "superclaude" / "skills"
 
+# Review agents with no web tools (issue 1783).
+_RF_NO_WEB = {"rf-qa", "rf-qa-qualitative"}
 _TAVILY_ID = re.compile(r"mcp__(?:tavily__tavily|litellm__Tavily-tavily)_[a-z]+")
 _TOOL_ENTRY = re.compile(r"mcp__[A-Za-z0-9_-]+")
 _TOOL_SURFACE_KEY = re.compile(r"^\s*(tools|allowed-tools):", re.MULTILINE)
@@ -146,6 +148,9 @@ def test_rf_fallback_provenance_present():
     assert rf_files, "expected rf-* agent files to exist"
     for f in rf_files:
         text = f.read_text(encoding="utf-8")
+        if f.stem in _RF_NO_WEB:
+            assert not re.search(r"(?i)tavily|websearch|webfetch", text), f.name
+            continue
         has_tavily = "mcp__tavily__tavily_search" in text
         has_provenance = (
             "Tavily-first" in text

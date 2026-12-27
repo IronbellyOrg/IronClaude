@@ -20,10 +20,12 @@ Self-validation skill that enables Claude to test its own tier classification an
 
 ### Explicit Invocation
 
+The target is required; there is no default. With no target, say that a target is required and stop.
+
 ```bash
-/sc:validate-tests tests/sc-task/
-/sc:validate-tests tests/sc-task/test_tier_classification.yaml
-/sc:validate-tests --all
+/sc:validate-tests <test-dir>
+/sc:validate-tests <test-dir>/test_tier_classification.yaml
+/sc:validate-tests <test-dir> --all
 ```
 
 ### Auto-Suggest
@@ -44,7 +46,7 @@ Self-validation skill that enables Claude to test its own tier classification an
 
 | Flag | Description |
 |------|-------------|
-| `--all` | Run all test files in `tests/sc-task/` |
+| `--all` | Run all test files in the target directory |
 | `--verbose` | Show detailed results for each test case |
 | `--summary` | Show only pass/fail counts (default) |
 | `--category [name]` | Run specific test category only |
@@ -308,7 +310,7 @@ rules:
   /sc:validate-tests Report
 ═══════════════════════════════════════════════════════════
 
-Test Suite: tests/sc-task/
+Test Suite: <test-dir>
 Timestamp:  2025-01-23 14:30:00
 
 RESULTS
@@ -384,7 +386,7 @@ Recommendation:
 ### Run All Tests
 
 ```bash
-/sc:validate-tests --all
+/sc:validate-tests <test-dir> --all
 
 # Output: Summary of all 300 tests
 ```
@@ -392,7 +394,7 @@ Recommendation:
 ### Run Specific Category
 
 ```bash
-/sc:validate-tests --category classification
+/sc:validate-tests <test-dir> --category classification
 
 # Output: 100 tier classification tests
 ```
@@ -400,7 +402,7 @@ Recommendation:
 ### Verbose Single File
 
 ```bash
-/sc:validate-tests tests/sc-task/test_compound_phrases.yaml --verbose
+/sc:validate-tests <test-dir>/test_compound_phrases.yaml --verbose
 
 # Output: Detailed trace for each of 30 compound phrase tests
 ```
@@ -408,7 +410,7 @@ Recommendation:
 ### Save Report
 
 ```bash
-/sc:validate-tests --all --report claudedocs/validation-report.md
+/sc:validate-tests <test-dir> --all --report claudedocs/validation-report.md
 
 # Output: Full report saved to file
 ```
@@ -416,7 +418,7 @@ Recommendation:
 ### Stop on First Failure
 
 ```bash
-/sc:validate-tests --all --stop-on-fail
+/sc:validate-tests <test-dir> --all --stop-on-fail
 
 # Output: Stops and shows detail at first failure
 ```

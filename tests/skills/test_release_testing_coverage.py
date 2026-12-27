@@ -51,7 +51,7 @@ CROSS_COMPLEXITY = {
     ),
 }
 # A folder a step names on purpose because it does not exist (G10, `cmd: validate-tests`).
-ABSENT_ON_PURPOSE = {"tests/sc-task/"}
+ABSENT_ON_PURPOSE: set[str] = set()
 
 GROUP_ID = re.compile(r"G\d\d")
 ROW_LINE = re.compile(r"^\| [A-Z][0-9A-Za-z]* \|")

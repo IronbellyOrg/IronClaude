@@ -104,4 +104,4 @@ A profile is considered missing if any of the 8 fields is absent or contains onl
 
 ## Incremental Save Protocol
 
-Save after every 5-10 files. Never accumulate more than 10 unwritten results.
+You cannot write files. Audit in mini-batches of 5-10 files and return your complete report, header first, as your final message; the orchestrator saves it. Name any assigned file you did not audit.

@@ -130,7 +130,6 @@ For IronClaude, the branch model has three roles named in `.github/branch-roles.
 - [Branch Roles and the Release Pipeline](release-pipeline.md) - The three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing` and `/sc:release` (added in 6.4.0)
 - [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md) - How `/sc:pr-submit` holds a pull request as a draft until one final decision, and the frozen-head form (added in 6.4.0)
 - [Test Suite Layout and CI](test-suite-and-ci.md) - How `tests/` is laid out, which tests pin text byte for byte and what CI runs (added in 6.4.0)
-- [The Plugin Mirror](plugin-mirror.md) - What `plugins/superclaude/` holds, which files a test ties to the source, and what to do when a source primitive changes (added in 6.4.0)
 - [The Pragmatic Output Style and Its Generated Helper](pragmatic-helper-style.md) - Why the style has a generated 9,600-character helper and the gates that keep it current (added in 6.4.0)
 - [Orca run-use Test](orca-run-use-test.md) - Isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
 - [Agent Dispositions](agent-dispositions.md) - The keep, refactor or remove decision for each agent file, with the callers found by search

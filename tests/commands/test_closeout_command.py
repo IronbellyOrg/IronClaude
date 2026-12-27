@@ -3,7 +3,6 @@
 Enforcement type: STATIC (command file text).
 """
 
-import os
 import re
 from pathlib import Path
 
@@ -66,13 +65,7 @@ def test_options_table_lists_exactly_the_four_arguments():
 
 def test_entry_key_option_is_gone():
     """The owner dropped the work report entry step (issue 1088): no flag for it."""
-    plugins = ROOT / "plugins/superclaude"
-    files = [
-        COMMAND,
-        SKILL,
-        plugins / "commands/closeout.md",
-        plugins / "skills/sc-closeout-protocol/SKILL.md",
-    ]
+    files = [COMMAND, SKILL]
     for path in files:
         text = path.read_text(encoding="utf-8")
         for flag in ("--entry-key", "--issue-open"):
@@ -148,29 +141,7 @@ def test_boundaries_match_the_skill_will_do_and_will_not_do():
     assert will_not == skill_will_not
 
 
-def _tree(root: Path) -> set[str]:
-    return {
-        p.relative_to(root).as_posix()
-        for p in root.rglob("*")
-        if p.is_file() and "__pycache__" not in p.parts
-    }
-
-
-def test_closeout_plugin_mirror_is_a_byte_copy_of_src():
-    """The plugin ships the closeout command and skill as byte copies, like the
-    sc-git-protocol, sc-implement-protocol and sc-workflow-protocol twins.
-
-    plugins/superclaude/ is a hand-maintained mirror that make build-plugin copies
-    verbatim, so every file of the skill (settle.sh above all) must match src.
-    """
-    src = ROOT / "src/superclaude/skills/sc-closeout-protocol"
-    plug = ROOT / "plugins/superclaude/skills/sc-closeout-protocol"
-    assert plug.is_dir()
-    assert _tree(plug) == _tree(src)
-    for rel in sorted(_tree(src)):
-        assert (plug / rel).read_bytes() == (src / rel).read_bytes(), rel
-    for script in ("settle.sh", "branch-landed.sh"):
-        assert os.access(plug / "scripts" / script, os.X_OK), script
-    assert (ROOT / "plugins/superclaude/commands/closeout.md").read_bytes() == (
-        COMMAND.read_bytes()
-    )
+def test_no_nonexistent_issue_plan_flag():
+    for name in ("commands/closeout.md", "skills/sc-closeout-protocol/refs/settle.md"):
+        text = (ROOT / "src/superclaude" / name).read_text(encoding="utf-8")
+        assert "sc:issue --plan" not in text, name

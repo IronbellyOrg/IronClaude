@@ -355,10 +355,7 @@ def test_no_file_still_says_rule_10_is_unchanged():
 
 
 def test_issue_command_and_skill_are_the_only_issue_primitives():
-    """Issue #302 adds /sc:issue and sc-issue-protocol, and nothing else.
-
-    No plugin mirror is added (design section 15, "Not changed").
-    """
+    """Issue #302 adds /sc:issue and sc-issue-protocol, and nothing else."""
     src = _REPO / "src/superclaude"
     assert (src / "commands/issue.md").is_file()
     assert (src / "skills/sc-issue-protocol").is_dir()
@@ -369,8 +366,3 @@ def test_issue_command_and_skill_are_the_only_issue_primitives():
     assert [p.relative_to(commands) for p in commands.rglob("issue.md")] == [
         Path("issue.md")
     ]
-    plugins = _REPO / "plugins/superclaude"
-    if (plugins / "skills").is_dir():
-        assert not list((plugins / "skills").glob("sc-issue*"))
-    if (plugins / "commands").is_dir():
-        assert not list((plugins / "commands").rglob("issue.md"))

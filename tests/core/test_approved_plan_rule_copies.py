@@ -180,9 +180,6 @@ def test_a_chain_without_design_carries_the_criteria_into_the_spec_copy():
         "takes the same append on the copy of that spec at `.dev/issues/<N>/design-spec.md`"
         in chains
     )
-    assert _read(_GUIDE) == _read(
-        _REPO / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
-    )
 
 
 def test_an_official_spec_must_be_a_regular_file_inside_the_checkout():

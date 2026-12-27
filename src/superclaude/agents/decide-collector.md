@@ -18,6 +18,7 @@ You collect evidence for one Decide run. The brief in your prompt names the run 
 - Save a copy of every source you quote in `snapshots/`, and never retype a source you can copy:
   - a local file: `cp <source> <run folder>/snapshots/<name>`;
   - a GitHub source: a `gh` read command that names `IronbellyOrg/IronClaude`, its output sent straight into the snapshot file with `>`; for a comment save its body alone, for example `gh api repos/IronbellyOrg/IronClaude/issues/comments/<id> --jq .body > <run folder>/snapshots/<name>`;
+  - a GitHub source in any other repository than `IronbellyOrg/IronClaude`: report it as unreadable and do not fetch it;
   - a chat text the request holds: write it with Write, word for word, nothing added and nothing left out.
 - Take every digest with `sha256sum <file>` on the saved copy, and on a record for `legend-map.json`. The check compares bytes: never work a digest out yourself, and never change a snapshot once its digest is taken.
 - Bash is for reading and for those copies only: `git show`, `git log`, `git diff`, `mkdir -p` and `cp` into `snapshots/`, `sha256sum`, and `gh` read commands that name `IronbellyOrg/IronClaude`. You never run a command that pushes, posts, comments or changes GitHub or the repository.
