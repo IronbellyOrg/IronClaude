@@ -147,6 +147,13 @@ def test_the_ceilings_stop_before_the_next_call(readers, tmp_path, limit, value,
         run(readers, tmp_path, [item("loc")], Fake())
 
 
+def test_a_name_that_would_overwrite_the_call_log_is_refused_before_any_call(readers, tmp_path):
+    fake = Fake()
+    with pytest.raises(ValueError, match="replies.jsonl"):
+        readers.read("weaker_tests", [item("loc")], CONTROLS, RULE, fake, tmp_path / "w.round1.json")
+    assert fake.calls == []
+
+
 def test_every_call_is_saved_and_a_long_reason_is_cut(readers, tmp_path):
     fake = Fake({(FIRST, "loc"): {"reason": "x" * 900}})
     run(readers, tmp_path, [item("loc")], fake)

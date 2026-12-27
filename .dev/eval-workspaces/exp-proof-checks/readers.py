@@ -122,6 +122,8 @@ def read(check: str, locations: list[dict], controls: list[dict], rule: dict,
     """Ask the readers, save every call to `out`, and write the decided locations beside it."""
     models = dict(zip(SEATS, seats(rule), strict=True))
     out = Path(out)
+    if not out.name.endswith(".replies.jsonl"):  # else the locations file below would overwrite the call log
+        raise ValueError(f"{out}: the file name must end with .replies.jsonl")
     if out.exists():
         raise ValueError(f"{out} exists: these items were already sent")
     first_round = packets(check, locations, controls, rule)
