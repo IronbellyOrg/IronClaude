@@ -457,3 +457,15 @@ def test_wave0_evidence_range_check_bullet_names_the_command_and_the_stop():
     assert "src/superclaude" not in bullet
     assert skill.index("- **Wave 0 (all ordinals):**") < skill.index(bullet)
     assert skill.index(bullet) < skill.index("- **Wave 0 head binding")
+
+
+def test_origin_suffix_other_than_git_is_refused():
+    assert (
+        origin_ok("https://github.com/acme/widgets.github.io", "acme/widgets") is False
+    )
+
+
+def test_pr_url_ending_in_the_target_needs_a_slash():
+    assert (
+        pr_target_ok("https://example.test/evilacme/widgets", "acme/widgets") is False
+    )

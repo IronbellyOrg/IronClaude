@@ -255,7 +255,7 @@ Existing grounding rejects a null current line; it cannot authorize an automatic
 | PR context (`--head`, `--base`, `--title`, `--body`) OR an existing PR number (`--pr <N>`) | Yes | To open or attach to the PR. |
 | `--max-rounds` | No (default 4, hard cap 6) | Reject `> 6`. |
 | `--poll-interval` | No (default 30) | Reject `< 30` with "minimum is 30 seconds". |
-| `--timeout` | No (default 600s) | Wall-clock since entering wait. The observed CI matrix has run longer than 600s: for a CI wait, pass a `--timeout` that covers the full check run. No indefinite wait. |
+| `--timeout` | No (default 600s) | Wall-clock since entering wait. Reject `< 30`. The observed CI matrix has run longer than 600s: for a CI wait, pass a `--timeout` that covers the full check run. No indefinite wait. |
 | `--silence-timeout` | No (default 300s) | No-Augment-activity window. Reject `< 30`. Clamped to `--timeout`. L3 may re-request once. |
 | `--resume <abs-run-log-path>` | No | Reconstruct state from JSONL (§12). |
 | `--conflict-max-tier {0,1,2}` | No (default 0) | Highest merge-conflict tier the skill may act on: 0 (default) detect and report only, 1 also regenerate a conflicted root `uv.lock` (Tier 1, opt-in because `uv lock` can run the PR's build code), 2 also resolve text conflicts by stated intent (Tier 2, off by default). Tier 3 never resolves. |

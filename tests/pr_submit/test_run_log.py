@@ -806,3 +806,84 @@ def test_sync_concluded_payload_is_redacted(tmp_path):
     dropped = json.loads(raw.splitlines()[-1])["dropped"]
     assert dropped[1] == "[REDACTED]"
     assert "[REDACTED]" in dropped[0]
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        {"access_key": "made-up-value"},
+        {"passwd": "made-up-value"},
+        {"token": ["made-up-value"]},
+        {"items": ({"Api-Key": "made-up-value"},)},
+        {"headers": {"Authorization": 12345}},
+    ],
+)
+def test_a_value_under_a_secret_key_is_redacted(tmp_path, event):
+    log = RunLog(1, tmp_path)
+    log.append({"event_type": "round_incremented", **event})
+    written = log.jsonl_path.read_text(encoding="utf-8")
+    assert "made-up-value" not in written
+    assert "12345" not in written
+    assert "[REDACTED]" in written
+
+
+def test_harmless_key_names_are_written_unchanged(tmp_path):
+    fields = {
+        "authorized": True,
+        "idempotency_key": "one",
+        "fix_key": "two",
+        "key": "three",
+        "degraded_tokens": ["graph:absent"],
+    }
+    record = RunLog(1, tmp_path).append({"event_type": "round_incremented", **fields})
+    assert {name: record[name] for name in fields} == fields
+
+
+def test_the_log_own_fields_win_over_the_caller(tmp_path):
+    log = RunLog(1, tmp_path)
+    log.append(
+        {"event_type": "round_incremented", "event_id": 99, "schema_version": "9"}
+    )
+    (record,) = log.read_events()
+    assert (record["schema_version"], record["event_id"]) == ("1.0", 1)
+    assert list(record)[:2] == ["schema_version", "event_id"]
+
+
+def test_check_idempotent_reads_the_log_only_after_it_changes(tmp_path, monkeypatch):
+    log = RunLog(1, tmp_path)
+    log.append({"event_type": "round_incremented"})
+    reads = []
+    real = log.read_events
+    monkeypatch.setattr(log, "read_events", lambda: reads.append(1) or real())
+    assert log.check_idempotent("resolved_thread_ids", "t")
+    assert log.check_idempotent("resolved_thread_ids", "t")
+    assert len(reads) == 1
+    log.append({"event_type": "thread_resolved", "thread_id": "t"})
+    assert not log.check_idempotent("resolved_thread_ids", "t")
+    assert len(reads) == 2
+
+
+def test_check_idempotent_sees_a_write_by_a_second_object(tmp_path):
+    first = RunLog(1, tmp_path)
+    assert first.check_idempotent("resolved_thread_ids", "t")
+    RunLog(1, tmp_path).append({"event_type": "thread_resolved", "thread_id": "t"})
+    assert not first.check_idempotent("resolved_thread_ids", "t")
+
+
+def test_a_failed_snapshot_replace_keeps_the_old_one(tmp_path, monkeypatch):
+    log = RunLog(1, tmp_path)
+    log.materialize_snapshot()
+    old = log.snapshot_path.read_text(encoding="utf-8")
+    log.append({"event_type": "round_incremented"})
+
+    def fail(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("superclaude.pr_submit.run_log.os.replace", fail)
+    with pytest.raises(OSError):
+        log.materialize_snapshot()
+    assert log.snapshot_path.read_text(encoding="utf-8") == old
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "monitor-run-1.jsonl",
+        "state.snapshot.json",
+    ]

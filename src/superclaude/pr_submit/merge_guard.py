@@ -13,8 +13,8 @@ calls these functions, appends the run-log events and performs the mutation.
 That is the same split as the push triad and the re-trigger (NFR-6).
 
 Core-purity (NFR-6 / AC-9): this module imports only ``enum``, ``dataclasses``,
-``re`` and ``is_conflict_cycle`` from ``.conflicts``, and contains no
-version-control or hosting command word on any line.
+``re`` and, from ``.conflicts``, ``is_conflict_cycle`` and the three ``BRANCH_*``
+words, and contains no version-control or hosting command word on any line.
 
 Guard state is the plain dict returned by :func:`fold_draft_guard` (or ``None``
 when the run log holds no guard record); decisions read it with ``.get`` so a
@@ -27,19 +27,17 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 
-from .conflicts import is_conflict_cycle
+from .conflicts import (
+    BRANCH_AMBIGUOUS,
+    BRANCH_LANDED,
+    BRANCH_NOT_LANDED,
+    is_conflict_cycle,
+)
 
 # Event names of the two guard events (the members of ``EventType`` carry the
 # same values; a test pins the equality because this module cannot import them).
 REQUESTED = "draft_guard_requested"
 SETTLED = "draft_guard_settled"
-
-# The strings crash recovery returns for a dangling push (see ``recovery.py``).
-# ``recovery`` imports ``run_log``, which imports this module, so the values are
-# repeated here and a test asserts they equal the ``recovery`` constants.
-BRANCH_LANDED = "landed"
-BRANCH_NOT_LANDED = "not_landed"
-BRANCH_AMBIGUOUS = "ambiguous"
 
 _CYCLE_KINDS = ("fix", "ci")
 _MIN_ORDINAL = 3  # the guard acts only at --monitor 3

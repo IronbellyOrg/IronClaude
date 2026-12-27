@@ -10,11 +10,11 @@ Module rules (design section 5.1):
 
 - Standard library only (``base64``, ``re``, ``dataclasses``, ``typing`` and, on
   Python 3.11 and later, ``tomllib``; on 3.10 ``tomllib`` is ``None`` and the lock
-  trust gate fails closed); the only internal imports are ``MonitorState`` from ``.models`` and, for the validation
-  status helper, ``run_validation_gates`` from ``.fsm``, and ``local_references``
-  from ``.lock_references``. This module never imports
-  ``recovery`` (``recovery`` imports this module), so it defines its own branch
-  literals.
+  trust gate fails closed); the only internal imports are ``MonitorState`` and the
+  three ``BRANCH_*`` words from ``.models``, for the validation status helper
+  ``run_validation_gates`` from ``.fsm``, and ``local_references`` from
+  ``.lock_references``. This module never imports ``recovery`` (``recovery``
+  imports this module), so the branch words live in ``.models``.
 - No I/O, no clock, no environment reads, and no version-control command names
   anywhere in this file. The probe, the merge and the merge-tree command are named
   in words.
@@ -34,7 +34,12 @@ except ImportError:  # Python 3.10: no TOML parser; lock_trust_findings fails cl
 
 from .fsm import run_validation_gates
 from .lock_references import local_references
-from .models import MonitorState
+from .models import (
+    BRANCH_AMBIGUOUS,
+    BRANCH_LANDED,
+    BRANCH_NOT_LANDED,
+    MonitorState,
+)
 
 # ---------------------------------------------------------------------------
 # Constants (design section 5.2)
@@ -183,10 +188,6 @@ HALT_REASONS: frozenset[str] = frozenset(
 # another. The intersection is exactly {"tier_above_cap", "conflict_tier3", "probe_failed",
 # "merge_tree_unsupported", "github_disagrees", "sync_cap", "late_conflict", "router_unreachable"},
 # pinned by a test so a new reason must be placed deliberately.
-
-BRANCH_LANDED: str = "landed"  # equal to recovery.BRANCH_A_LANDED (pinned by a test)
-BRANCH_NOT_LANDED: str = "not_landed"  # equal to recovery.BRANCH_B_NOT_LANDED
-BRANCH_AMBIGUOUS: str = "ambiguous"  # equal to recovery.BRANCH_C_AMBIGUOUS
 
 
 # ---------------------------------------------------------------------------
@@ -937,6 +938,8 @@ def _router_domain_ok(
     if hook == "c_initial" and ordinal != 3:
         return False
     echoed = plan_tier is None or (plan_tier == 0 and hook == "wave0")
+    if not isinstance(plan_reason, str):
+        return False
     if echoed and plan_reason not in _ECHO_PLAN_REASONS[plan_tier]:
         return False
     return True

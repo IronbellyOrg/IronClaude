@@ -33,28 +33,39 @@ the close to the SKILL after the re-driven push.
 from __future__ import annotations
 
 from .conflicts import ResumePlan, crash_resume_plan, is_conflict_cycle
-from .models import EventType, MonitorState
+from .models import (
+    BRANCH_AMBIGUOUS,
+    BRANCH_LANDED,
+    BRANCH_NOT_LANDED,
+    EventType,
+    MonitorState,
+)
 from .run_log import RunLog
 
 # Branch outcomes.
-BRANCH_A_LANDED = "landed"
-BRANCH_B_NOT_LANDED = "not_landed"
-BRANCH_C_AMBIGUOUS = "ambiguous"
+BRANCH_A_LANDED = BRANCH_LANDED
+BRANCH_B_NOT_LANDED = BRANCH_NOT_LANDED
+BRANCH_C_AMBIGUOUS = BRANCH_AMBIGUOUS
 
 
 def resume(run_log_path) -> dict:
-    """Reconstruct state from a run-log path's JSONL (the NFR-6 authority rule)."""
+    """Reconstruct state from a run-log path's JSONL (the NFR-6 authority rule).
+
+    ``run_log_path`` is a run-log file, or a folder holding exactly one
+    ``monitor-run-<PR>.jsonl``. A path that does not exist raises
+    ``FileNotFoundError``; nothing is created on disk.
+    """
     from pathlib import Path
 
     path = Path(run_log_path)
-    # A path that looks like a run-log file (``.jsonl`` suffix) OR is an existing
-    # file resolves to its parent dir. The suffix check is load-bearing: a
-    # not-yet-created ``monitor-run-<PR>.jsonl`` (resume before the file exists, or
-    # a typo'd path) returns False from ``is_file()`` and would otherwise be
-    # mis-detected as a directory — RunLog would then ``mkdir`` the file path and
-    # look for the JSONL *inside* it.
-    is_file_path = path.is_file() or path.suffix == ".jsonl"
-    output_dir = path.parent if is_file_path else path
+    if not path.exists():
+        raise FileNotFoundError(f"no run log at {path}")
+    if path.is_dir():
+        logs = sorted(path.glob("monitor-run-*.jsonl"))
+        if len(logs) != 1:
+            raise ValueError(f"expected one run log in {path}, found {len(logs)}")
+        path = logs[0]
+    output_dir = path.parent
     # Recover the PR number from the filename ``monitor-run-<PR>.jsonl`` when present.
     pr_number = 0
     if path.name.startswith("monitor-run-") and path.name.endswith(".jsonl"):
@@ -71,6 +82,9 @@ def detect_crash_window(run_log: RunLog) -> dict | None:
 
     Matches on ``idempotency_key``: a ``push_initiated`` whose key has no later
     ``push_completed`` (or ``push_aborted_or_not_landed``) is the crash window.
+    A later ``push_initiated`` reopens a finalized key when its ``kind`` is
+    ``fix``, ``ci`` or absent (a re-driven push that may have crashed again);
+    ``sync`` and ``merge`` keys stay finalized, so those re-drives are not retried.
     """
     initiated: dict[str, dict] = {}
     finalized: set[str] = set()
@@ -81,6 +95,8 @@ def detect_crash_window(run_log: RunLog) -> dict | None:
         et = ev.get("event_type")
         if et == EventType.PUSH_INITIATED.value:
             initiated[key] = ev
+            if ev.get("kind") in (None, "fix", "ci"):
+                finalized.discard(key)
         elif et in (
             EventType.PUSH_COMPLETED.value,
             EventType.PUSH_ABORTED_OR_NOT_LANDED.value,

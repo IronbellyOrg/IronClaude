@@ -1199,6 +1199,7 @@ _DOMAIN_VIOLATIONS = [
     {"plan_tier": 0, "plan_reason": ""},
     {"plan_tier": 0, "plan_reason": "probe_failed"},
     {"hook": "wave8a", "entering": "clean", "plan_tier": None, "plan_reason": ""},
+    {"plan_tier": None, "plan_reason": ["probe_failed"]},
 ]
 
 
@@ -2524,7 +2525,12 @@ def test_triad_decision_of_neither_shape_raises_attribute_error():
 
 _ALLOWED_STDLIB = {"base64", "re", "dataclasses", "typing", "tomllib"}
 _ALLOWED_INTERNAL = {
-    "models": {"MonitorState"},
+    "models": {
+        "MonitorState",
+        "BRANCH_AMBIGUOUS",
+        "BRANCH_LANDED",
+        "BRANCH_NOT_LANDED",
+    },
     "fsm": {"run_validation_gates"},
     "lock_references": {"local_references"},
 }
@@ -3004,3 +3010,30 @@ def test_lock_trust_refuses_what_the_lock_command_cannot_read(requirement):
 def test_lock_trust_accepts_long_digit_runs_the_lock_command_reads(requirement):
     text = f'[project]\nname = "a"\ndependencies = ["{requirement}"]\n'
     assert c.lock_trust_findings(text) == []
+
+
+def test_shared_words_and_round_defaults_are_literals_only_in_models():
+    shared = {
+        "BRANCH_LANDED",
+        "BRANCH_A_LANDED",
+        "BRANCH_NOT_LANDED",
+        "BRANCH_B_NOT_LANDED",
+        "BRANCH_AMBIGUOUS",
+        "BRANCH_C_AMBIGUOUS",
+        "DEFAULT_MAX_ROUNDS",
+        "HARD_CAP_MAX_ROUNDS",
+    }
+    found = set()
+    for source in CONFLICTS_PY.parent.rglob("*.py"):
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+                continue
+            if not isinstance(node.value, ast.Constant):
+                continue
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            found.update(
+                source.name
+                for target in targets
+                if isinstance(target, ast.Name) and target.id in shared
+            )
+    assert found == {"models.py"}

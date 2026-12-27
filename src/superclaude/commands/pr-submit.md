@@ -48,7 +48,7 @@ Explicit only — two activation paths:
 | `--monitor {0,1,2,3}` | 3 | Capability ceiling (G-arm/G-edit/G-push gates). |
 | `--max-rounds N` | 4 | Remediation cycles; hard cap 6 (reject >6). |
 | `--poll-interval S` | 30 | Poll interval; minimum 30 seconds (reject <30). |
-| `--timeout S` | 600 | Per-wait wall-clock timeout (~10 min). CI runs can exceed this; size it to the full check run. |
+| `--timeout S` | 600 | Per-wait wall-clock timeout (~10 min); min 30s. CI runs can exceed this; size it to the full check run. |
 | `--silence-timeout S` | 300 | No-activity window per reviewer; min 30s; clamped to `--timeout`. Augment silence: L3 at most one poke via INV-S1 write-ahead. Codex with no activity by then (or once Augment has settled) is recorded absent and ignored; Codex is never poked. |
 | `--base <branch>` | repo default branch | PR base branch; defaults to the repo's actual default (`gh repo view "$REPO" --json defaultBranchRef`), overridable here. |
 | `--head <branch>` | — | PR head branch. |
