@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-hookCommands-20261227-134329
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 4, "note": 0}
+regenerations: 1
+status: success
+slug: TASK-WF-hookCommands-20261227-134621
+plan_path: ./TASK-WF-hookCommands-20261227-134621.md
+source_path: ./source.md
+source_origin: .dev/issues/1672/worker-spec/hook-commands.md
+strategy: systematic
+depth: quick
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-hookCommands-r3/review.md
+handoff_requested: none
+handoff_status: none
+unresolved:
+  - "After the last review the coordinator asked for one added sentence in Task 1 (the hand-added reach control for the worktree hook). It was not re-reviewed; reviewed_plan_sha256 is the hash of the text before it."
+  - "Five medium findings (.dev/reflect/pre-hookCommands-r2/review.md M1 to M4 and the .git/hooks one of r3) were not repaired in the plan: the repair script could not read them."
+fix_cycles: 2
+reviewed_plan_sha256: 4316fbf0d502a0e7669af23d7d6f42746aa98508e8f48a25ed5b8a27be97a93a

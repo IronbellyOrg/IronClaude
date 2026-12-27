@@ -1,5 +1,5 @@
 """Command line of the proof checks runner (issue 1672). A step with no code yet fails by name.
-A check module `<name>.check` has `pool(repo, rule)`, `screen(case, box)`, `run(case, box)` and `controls(box)`."""
+A check module `<name>.check` has `pool(repo, rule)` or `cases(repo, rule)`, `screen(case, box)`, `run(case, box)` and `controls(box)`."""
 
 from __future__ import annotations
 
@@ -30,14 +30,16 @@ def _module(check: str, step: str, need: str, root: Path):
 
 def prepare(check: str, root: Path) -> None:
     """Draw the cases, replace those that cannot run from the reserve, and write them once."""
-    module = _module(check, "prepare", "pool", root)
+    module = _module(check, "prepare", "screen", root)
     target = root / check / "cases.json"
     if target.exists():
         raise ValueError(f"already prepared: {target.name}")
+    listed = hasattr(module, "cases")  # a check that lists its cases draws nothing
     rule = {**common.load_rule(root / "rules" / "shared.json"),
-            **common.load_rule(root / "rules" / f"{check}.json", ("scored", "pilot"))}
-    pool = module.pool(getattr(module, "REPO", common.REPO), rule)
-    drawn = common.draw(check, pool, rule)
+            **common.load_rule(root / "rules" / f"{check}.json", () if listed else ("scored", "pilot"))}
+    repo = getattr(module, "REPO", common.REPO)
+    pool = [] if listed else module.pool(repo, rule)
+    drawn = module.cases(repo, rule) if listed else common.draw(check, pool, rule)
     reserve, replaced, chosen = iter(drawn["reserve"]), [], {"scored": [], "pilot": []}
     for role in chosen:
         for case in drawn[role]:
@@ -51,7 +53,7 @@ def prepare(check: str, root: Path) -> None:
     parts = [f'"{name}": [\n' + ",\n".join(map(json.dumps, items)) + "\n]"
              for name, items in {**chosen, "replaced": replaced}.items()]
     target.write_text("{\n" + ",\n".join(parts) + "\n}\n", encoding="utf-8")
-    print(f"pool {len(pool)}, scored {len(chosen['scored'])}, pilot {len(chosen['pilot'])}, replaced {len(replaced)}")
+    print(f"pool {len(pool) or len(drawn['scored'])}, scored {len(chosen['scored'])}, pilot {len(chosen['pilot'])}, replaced {len(replaced)}")
 
 
 def pilot(check: str, root: Path) -> None:
