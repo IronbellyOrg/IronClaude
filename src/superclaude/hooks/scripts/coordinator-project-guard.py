@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -442,10 +443,14 @@ def simple_commands(text: str):
             for c in token:
                 if c in "()":
                     yield c, []
+            if not token.strip("()"):
+                continue  # a bracket alone ends no list
             if "|" in token.replace("||", ""):
                 yield "|", []
+            elif "&" in token.replace("&&", ""):
+                yield "&", []
             else:
-                yield "&" if "&" in token.replace("&&", "") else ";", []
+                yield "&&" if "&&" in token else "||" if "||" in token else ";", []
         elif redirected:
             kind, redirected = redirected, ""
             yield kind, [token]
@@ -481,8 +486,7 @@ class Guard:
     def _listing(self, program: str, args: tuple[str, ...], key: str) -> list:
         if args in self.listed:
             return self.listed[args]
-        if program.startswith("$"):
-            program = self.env.get("ORCA_CLI_COMMAND") or "orca"
+        program = self._program(program)
         rows, cursor = [], None
         for _ in range(50):
             extra = ["--cursor", cursor] if cursor else []
@@ -520,9 +524,18 @@ class Guard:
                 return row.get("worktreePath")
         return None
 
+    def _program(self, program: str) -> str:
+        """The Orca to run for a command written as a variable."""
+        if not program.startswith("$"):
+            return program
+        return (
+            self.env.get("ORCA_CLI_COMMAND")
+            or shutil.which("orca-ide", path=self.env.get("PATH"))
+            or "orca"
+        )
+
     def own_run(self, program: str) -> str | None:
-        if program.startswith("$"):
-            program = self.env.get("ORCA_CLI_COMMAND") or "orca"
+        program = self._program(program)
         done = subprocess.run(
             [program, "orchestration", "run-current"],
             capture_output=True,
@@ -726,22 +739,44 @@ class Guard:
         before, moved = cwd, 0  # the folder before the last command; cds so far
         held = dict(exported)  # the variables before the last command
         groups: list[tuple] = []  # what held when each brace group, loop or if opened
+        chain = ""  # "&&" or "||" once the current list has one
+        listed = pending = function = False  # a change in this list; one to forget
+
+        def forget() -> None:
+            """From here on neither the folder nor the repository can be told."""
+            nonlocal cwd, before, exported, held
+            cwd = before = None
+            exported = {**exported, "GH_REPO": UNTOLD}
+            held = dict(exported)
+
         for at, (kind, words) in enumerate(parsed):
             if kind == "|":
                 piped, current = piped + current, []
                 cwd, exported = before, dict(held)
                 continue
+            if kind in ("&&", "||"):
+                chain = "||" if "||" in (kind, chain) else "&&"
+                piped, current = [], []
+                following = next((w for k, w in parsed[at + 1 :] if k == "cmd"), [""])
+                if kind == "||" and listed and following[0] not in ("exit", "return"):
+                    forget()
+                continue
             if kind == "&":
                 cwd, exported = before, dict(held)
             if kind in (";", "&"):
+                if pending:  # part of the list may not have run
+                    forget()
+                chain, listed, pending = "", False, False
                 piped, current = [], []
                 continue
             if kind == "(":
-                stack.append((cwd, dict(exported)))
+                function = function or parsed[at + 1 : at + 2] == [(")", [])]
+                stack.append((cwd, dict(exported), chain, listed, pending))
+                chain, listed, pending = "", False, False
                 continue
             if kind == ")":
                 if stack:
-                    cwd, exported = stack.pop()
+                    cwd, exported, chain, listed, pending = stack.pop()
                     before, held = cwd, dict(exported)
                 continue
             for word in words:
@@ -754,11 +789,17 @@ class Guard:
             if kind == "here":
                 fed.append(words[0])
                 continue
+            if words[0] == "function" and "{" in words:
+                function, words = True, words[words.index("{") :]
             for word in words:
                 if word in GROUP_OPENERS:
-                    groups.append((bool(piped), cwd, dict(exported), moved))
+                    # A brace group alone always runs; every other group may not.
+                    maybe = word != "{" or function or bool(chain)
+                    groups.append((bool(piped), cwd, dict(exported), moved, maybe))
                 elif word not in CD_PREFIXES:
                     break
+            function = False
+            folder_was = cwd
             held = dict(exported)
             local = self.command(words, cwd, exported, subs)
             current, before = words, cwd
@@ -766,22 +807,27 @@ class Guard:
             if piped:  # a later stage of a pipeline keeps nothing either
                 exported = dict(held)
             if words[0] in ("}", "done", "fi", "esac") and groups:
-                later, folder, variables, count = groups.pop()
+                later, folder, variables, count, _ = groups.pop()
                 follows = next(
                     (k for k, _ in parsed[at + 1 :] if k not in ("file", "here")), ""
                 )
                 changed = moved > count or cwd != folder or exported != variables
                 if changed and (later or follows in ("|", "&")):
                     # A subshell may have dropped the change: nothing can be told.
-                    cwd = before = None
-                    exported = {**exported, "GH_REPO": UNTOLD}
-                    held = dict(exported)
+                    forget()
             while words and (words[0] in CD_PREFIXES or "=" in words[0]):
                 words = words[1:]
             if words[:1] in (["cd"], ["pushd"]):
                 moved += 1
                 if not piped:
                     cwd = self._moved(words[1:], cwd)
+            popped = words[:1] == ["popd"] and not piped  # the stack is not tracked
+            if popped or cwd != folder_was or exported != held:
+                listed = True
+                if popped or chain == "||" or any(group[4] for group in groups):
+                    forget()
+                elif chain:  # true for the rest of this && chain only
+                    pending = True
 
     def wrapped(self, words, cwd, piped, fed, subs, depth, exported) -> None:
         """A command inside another: read it again, or refuse what cannot be read."""
@@ -858,7 +904,7 @@ class Guard:
                 if f"{parent.name}/{folder.name}/" in text + "/":
                     raise refused
         lowered = text.lower()
-        for row in self._listing("orca", ("repo", "list"), "repos"):
+        for row in self._listing("$ORCA_CLI_COMMAND", ("repo", "list"), "repos"):
             path = str(row.get("path") or "")
             if not path or self.project.inside(path):
                 continue
@@ -883,7 +929,19 @@ class Guard:
         head = words
         while head and head[0] in CD_PREFIXES:
             head = head[1:]
-        for word in words:
+        # An argument of gh such as --body GH_REPO=x assigns nothing.
+        end = next(
+            (i for i, w in enumerate(words) if os.path.basename(w) == "gh"), len(words)
+        )
+        if head[:1] and head[0] in (
+            "export",
+            "declare",
+            "typeset",
+            "local",
+            "readonly",
+        ):
+            end = len(words)
+        for word in words[:end]:
             name, eq, value = word.partition("=")
             if eq and name == "GH_REPO":
                 local[name] = value

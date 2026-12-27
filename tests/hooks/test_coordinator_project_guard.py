@@ -93,6 +93,8 @@ class World:
             FAKE_ORCA.format(python=sys.executable, data=str(self.data_file))
         )
         fake.chmod(0o755)
+        # So an installed orca-ide of this machine is never the one asked.
+        (self.bin / "orca-ide").symlink_to(fake)
 
     @staticmethod
     def worker(dispatch, path):
@@ -633,6 +635,62 @@ def test_github_com_is_another_host_for_a_single_label_origin(world):
     )
     assert_refused(world.bash("gh issue close 1 --repo github.com/acme/Alpha"))
     assert_allowed(world.bash("gh issue close 1 --repo acme/Alpha"))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "if true; then export GH_REPO=acme/Beta; else export GH_REPO=acme/Alpha; fi",
+        "export GH_REPO=acme/Beta; if false; then export GH_REPO=acme/Alpha; fi",
+        "export GH_REPO=acme/Beta; case x in x) :;; y) export GH_REPO=acme/Alpha;; esac",
+        "export GH_REPO=acme/Beta; false && export GH_REPO=acme/Alpha",
+        "export GH_REPO=acme/Beta; true || unset GH_REPO",
+        "export GH_REPO=acme/Beta; while false; do export GH_REPO=acme/Alpha; done",
+        "export GH_REPO=acme/Beta; f() { export GH_REPO=acme/Alpha; }",
+        "export GH_REPO=acme/Beta; function f { export GH_REPO=acme/Alpha; }",
+        "export GH_REPO=acme/Beta; false && { export GH_REPO=acme/Alpha; }",
+        "if true; then cd <foreign>; else cd <own>; fi",
+        "case x in x) cd <foreign>;; y) cd <own>;; esac",
+        "cd <foreign>; false && cd <own>",
+        "cd <foreign> || cd <own>",
+        "cd <foreign>; false && cd <own> && (true; true)",
+        "cd <foreign>; false &&\ncd <own>",
+        "cd <foreign>; f() { cd <own>; }",
+        "cd <foreign>; for x in; do cd <own>; done",
+        "cd <own> || true",
+        "cd <foreign>; pushd <own>; popd",
+    ],
+)
+def test_a_conditional_change_is_unknown(world, change):
+    assert_refused(world.bash(f"{change}; gh issue comment 1 -b x"))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd <own>; gh issue comment 1 -b x",
+        "cd <own> && gh issue comment 1 -b x",
+        "true && cd <own> && gh issue comment 1 -b x",
+        "cd <own> || exit 1; gh issue comment 1 -b x",
+        "export GH_REPO=acme/Alpha; gh issue comment 1 -b x",
+        "if true; then echo a; fi; gh issue comment 1 -b x",
+        "true && echo a; cd <own>; gh issue comment 1 -b x",
+        "gh issue comment 1 --body GH_REPO=acme/Beta",
+        "echo GH_REPO=acme/Beta; gh issue comment 1 -b x",
+    ],
+)
+def test_straight_line_commands_still_pass(world, command):
+    assert_allowed(world.bash(command))
+
+
+def test_the_configured_orca_lists_the_repositories(world):
+    (world.bin / "orca").rename(world.bin / "my-orca")
+    assert_allowed(
+        world.bash(
+            "python3 -c 'print(\"/tmp/notes\")'",
+            env={"ORCA_CLI_COMMAND": "my-orca", "PATH": str(world.bin)},
+        )
+    )
 
 
 def test_a_variable_set_in_a_subshell_or_pipeline_does_not_leak(world):
