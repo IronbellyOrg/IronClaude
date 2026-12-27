@@ -57,6 +57,10 @@ def prepare(check: str, root: Path) -> None:
 def pilot(check: str, root: Path) -> None:
     """Run the controls, then the pilot cases; a failed control stops before any case."""
     module = _module(check, "pilot", "run", root)
+    listed = root / check / "cases.json"
+    if not listed.is_file():  # before the old results are removed
+        raise ValueError(f"no {listed}: run prepare first")
+    cases = json.loads(listed.read_text(encoding="utf-8"))["pilot"]
     out = root / "results" / f"{check}.pilot.jsonl"
     out.unlink(missing_ok=True)
     with common.box() as box:
@@ -65,7 +69,7 @@ def pilot(check: str, root: Path) -> None:
         common.write_row(out, row)
     if failed := [row["case"] for row in rows if row["state"] != "ok"]:
         raise ValueError(f"a control failed: {', '.join(failed)}")
-    for case in json.loads((root / check / "cases.json").read_text(encoding="utf-8"))["pilot"]:
+    for case in cases:
         with common.box() as box:
             start = time.monotonic()
             row = module.run(case, box)

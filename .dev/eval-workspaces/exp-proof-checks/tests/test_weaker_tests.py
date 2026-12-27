@@ -74,6 +74,19 @@ def test_two_checks_joined_by_and_are_not_a_loss(check):
     assert kinds(check, "tests/test_a.py", two, "def test_a():\n    assert f() and g()\n") == ([], [])
 
 
+@pytest.mark.parametrize("path, before, after, expected", [
+    ("tests/test_a.py", "def test_a():\n    assert f()\n    assert f()\n", "def test_a():\n    assert f()\n", ["looser"]),
+    ("tests/test_a.py", "def test_a():\n    r(timeout=5)\n    s(timeout=10)\n",
+     "def test_a():\n    r(timeout=10)\n    s(timeout=5)\n", ["time_limit"]),
+    (".github/workflows/ci.yml", "run: x --timeout 30 --retries 1\n", "run: x --timeout 30 --retries 5\n", []),
+    (".github/workflows/ci.yml", "a: {timeout: 30, retries: 1}\n", "a: {timeout: 90, retries: 1}\n", ["time_limit"]),
+    ("tests/test_a.py", "def test_a():\n    f()\n", "ALLOWED = ['a']\ndef test_a():\n    f()\n", ["exception"]),
+    ("tests/test_a.py", "", "ALLOWED = ['a']\ndef test_a():\n    f()\n", []),
+])
+def test_shapes_the_reviewers_found(check, path, before, after, expected):
+    assert kinds(check, path, before, after)[0] == expected
+
+
 @pytest.mark.parametrize("path", [".dev/test_a.py", "tests/fixtures/test_a.py"])
 def test_ignored_folders_are_never_read(check, path):
     assert kinds(check, path, OLD, "def test_a():\n    pass\n") == ([], [])
@@ -186,3 +199,8 @@ def test_prepare_replaces_a_broken_case_and_pilot_writes_rows(check, history, tm
     assert proof.main(["pilot", *args], root) == 1
     assert [common.json.loads(line)["role"] for line in out.read_text().splitlines()] == ["control"]
     assert "control" in capsys.readouterr().err
+    kept = out.read_text()
+    monkeypatch.setattr(check, "controls", lambda box: [])
+    (root / "weaker_tests" / "cases.json").unlink()
+    assert proof.main(["pilot", *args], root) == 1
+    assert out.read_text() == kept

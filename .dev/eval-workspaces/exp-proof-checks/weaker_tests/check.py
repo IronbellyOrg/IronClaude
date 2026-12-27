@@ -23,6 +23,7 @@ ALWAYS = {"pytest.mark.skip", "pytest.mark.xfail", "unittest.skip"}
 TIMED = re.compile("timeout|seconds|deadline", re.I)
 WATCHED = re.compile("ALLOWED|EXEMPT|EXCEPTION|IGNORED|KNOWN_|BASELINE|ACCEPTED")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+LIMIT = re.compile(r"""(?:timeout|deadline)[\w-]*["']?(?:\s*[:=]\s*|\s+)["']?(\d+(?:\.\d+)?)""", re.I)
 LIST_FILES = (".secrets.baseline", "scripts/dependency_baseline.txt")
 CONFIGS = ("src/superclaude/hooks/hooks.json", "pyproject.toml")
 
@@ -104,9 +105,9 @@ def _loosened(before: ast.AST, after: ast.AST) -> str:
 
 
 def _limits(node: ast.AST) -> dict[str, list]:
-    """The numbers given to each name or keyword that reads like a time limit, largest first."""
+    """The numbers given to each name or keyword that reads like a time limit, in source order."""
     found: dict[str, list] = {}
-    for n in ast.walk(node):
+    for n in sorted(ast.walk(node), key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0))):
         if isinstance(n, ast.keyword):
             pairs = [(n.arg or "", n.value)]
         elif isinstance(n, ast.Assign):
@@ -115,8 +116,16 @@ def _limits(node: ast.AST) -> dict[str, list]:
             continue
         for name, value in pairs:
             if TIMED.search(name) and isinstance(value, ast.Constant) and type(value.value) in (int, float):
-                found[name] = sorted([*found.get(name, []), value.value], reverse=True)
+                found.setdefault(name, []).append(value.value)
     return found
+
+
+def _rose(old: list, new: list) -> bool:
+    """A limit grew: largest against largest, or call by call when the number of calls is the same."""
+    pairs = [*zip(sorted(old, reverse=True), sorted(new, reverse=True))]
+    if len(old) == len(new):
+        pairs += zip(old, new)
+    return any(b > a for a, b in pairs)
 
 
 def _module_names(tree: ast.Module) -> tuple[dict, dict]:
@@ -148,8 +157,9 @@ def _python(path: str, before: str, after: str, flag, unsupported: list) -> None
         return
     old_tree, new_tree = ast.parse(before), ast.parse(after)
     (old, was), (new, now) = _module_names(old_tree), _module_names(new_tree)
-    for name in old.keys() & new.keys():
-        if new[name] - old[name]:
+    # A list new to an existing file counts too: it exempts what was checked before.
+    for name in sorted(new.keys() - was.keys() if before else []):
+        if new[name] - old.get(name, Counter()):
             flag(path, "exception", f"{name} gains an entry")
     unsupported += [f"{path}: {name} is not a plain list"
                     for name in sorted(was.keys() | now.keys()) if now.get(name) != was.get(name)]
@@ -165,10 +175,10 @@ def _python(path: str, before: str, after: str, flag, unsupported: list) -> None
                 and any(getattr(part, "name", "").startswith("test") for part in n.body)):
             flag(path, "skip", f"new class {n.name} is skipped")
     result = testdiff.changed_tests(before, after)
-    added = set()  # checks this change wrote: in an edited or added test and not in its earlier version
+    added = Counter()  # checks this change wrote: in an edited or added test and not in its earlier version
     for t in result["tests"]:
-        had = {ast.dump(c) for c in _checks(t["before"])} if t["before"] else set()
-        added |= {ast.dump(c) for c in _checks(t["after"])} - had
+        had = Counter(ast.dump(c) for c in _checks(t["before"])) if t["before"] else Counter()
+        added += Counter(ast.dump(c) for c in _checks(t["after"])) - had
     for test in result["tests"]:
         name, old_node, node = test["name"], test["before"], test["after"]
         if old_node is None:
@@ -177,15 +187,15 @@ def _python(path: str, before: str, after: str, flag, unsupported: list) -> None
             continue
         if _marks(node, names) > _marks(old_node, _aliases(old_tree)):
             flag(path, "skip", f"{name} gains a skip or xfail")
-        kept = added | {ast.dump(c) for c in _checks(node)}
-        gone = [c for c in _checks(old_node) if ast.dump(c) not in kept]
+        lost = Counter(ast.dump(c) for c in _checks(old_node)) - Counter(ast.dump(c) for c in _checks(node)) - added
+        gone = [c for c in _checks(old_node) if ast.dump(c) in lost]
         if len(_checks(node)) < len(_checks(old_node)) and gone:
             flag(path, "looser", f"{name} loses: {ast.unparse(gone[0])}")
         if text := _loosened(old_node, node):
             flag(path, "looser", f"{name} no longer requires: {text}")
         limits = _limits(old_node)
         for key, values in _limits(node).items():
-            if any(b > a for a, b in zip(limits.get(key, []), values)):
+            if _rose(limits.get(key, []), values):
                 flag(path, "time_limit", f"{name}: {key} {limits[key]} to {values}")
 
 
@@ -200,7 +210,10 @@ def _config(path: str, before: str, after: str, flag) -> None:
         text = line[2:]
         if line.startswith("+ ") and re.search("timeout|deadline", text, re.I) and removed.get(NUMBER.sub("#", text)):
             old, new = removed[NUMBER.sub("#", text)].pop(0), [float(n) for n in NUMBER.findall(text)]
-            if any(b > a for a, b in zip(old, new)):
+            # Only the numbers that are time limits: the one right after a timeout or deadline key.
+            keyed = {m.start(1) for m in LIMIT.finditer(text)}
+            timed = [i for i, m in enumerate(NUMBER.finditer(text)) if m.start() in keyed or len(new) == 1]
+            if any(new[i] > old[i] for i in timed):
                 flag(path, "time_limit", text.strip())
 
 
