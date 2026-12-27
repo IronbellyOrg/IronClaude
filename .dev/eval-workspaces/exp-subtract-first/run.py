@@ -373,6 +373,13 @@ def check_env(folder: Path = HERE, work: Path | None = None) -> int:
     return 0 if all(row["ok"] for row in rows) else 1
 
 
+def unlink_leaf(tree: Path, name: str | Path) -> None:
+    """Remove a link of the start tree at `name` itself, never its target; a linked folder on the way is refused."""
+    at = score.unlinked(tree, Path(name).parent) / Path(name).name
+    if at.is_symlink():
+        at.unlink()
+
+
 def judge_held(folder: Path = HERE):
     """What `run_cases` takes as `judge`: held records in, result lines out, each judged on its rebuilt tree."""
     def judge(given: list[dict]) -> list[dict]:
@@ -392,7 +399,13 @@ def judge_held(folder: Path = HERE):
             with tempfile.TemporaryDirectory(prefix="xsf-judged-") as temp:
                 tree = cases.export(*case["start"], Path(temp) / "tree")
                 for name in json.loads((saved / "deleted.json").read_text()):
+                    unlink_leaf(tree, name)
                     score.drop(tree, name)
+                    for parent in Path(name).parents[:-1]:  # an emptied folder goes, so a file can take its place
+                        try:
+                            (tree / parent).rmdir()
+                        except OSError:
+                            break
                 for path in sorted((saved / "final").rglob("*")):
                     name = path.relative_to(saved / "final")
                     if path.is_symlink():  # a link stays a link; it is made, never followed
@@ -401,6 +414,7 @@ def judge_held(folder: Path = HERE):
                         at.unlink(missing_ok=True)
                         os.symlink(os.readlink(path), at)
                     elif path.is_file():
+                        unlink_leaf(tree, name)
                         score.place(tree, name, path.read_bytes())
                         (tree / name).chmod(path.stat().st_mode & 0o777)
                 checks = score.hidden_checks(tree, folder / "frozen/checks" / case_id.replace("/", "--"))

@@ -281,9 +281,16 @@ def change(start: Path, tree: Path, shown) -> str:
         return found
 
     old, new = read(start), read(tree)
-    return "\n".join("\n".join(difflib.unified_diff(old.get(rel, "").splitlines(), new.get(rel, "").splitlines(),
-                                                     rel, rel, lineterm=""))
-                     for rel in sorted(old.keys() | new.keys()) if old.get(rel) != new.get(rel))
+    parts = []
+    for rel in sorted(old.keys() | new.keys()):
+        if old.get(rel) == new.get(rel):
+            continue
+        part = "\n".join(difflib.unified_diff(old.get(rel, "").splitlines(), new.get(rel, "").splitlines(),
+                                              rel, rel, lineterm=""))
+        if not part and (rel in old) != (rel in new):  # an empty file has no line to show
+            part = f"--- {rel}: empty file {'added' if rel in new else 'deleted'}"
+        parts.append(part)
+    return "\n".join(parts)
 
 
 def read_answer(text: str, tree: Path, asked: str, numbers: list[str]) -> list[dict] | None:

@@ -531,6 +531,13 @@ def test_a_finding_counts_only_for_a_criterion_the_case_has(court, criterion, co
     assert len(judged(court, answer)["findings"]) == counted
 
 
+def test_an_added_or_deleted_empty_file_shows_in_the_change(tmp_path):
+    put(tmp_path / "old/gone.py", "")
+    put(tmp_path / "new/pkg/__init__.py", "")
+    text = score.change(tmp_path / "old", tmp_path / "new", lambda rel: True)
+    assert "pkg/__init__.py: empty file added" in text and "gone.py: empty file deleted" in text
+
+
 @pytest.mark.parametrize("bad", ["no verdict here", "verdict: fail", "verdict: fail\nF1 broken", {"broken": ("x", "y")}],
                          ids=["no verdict", "fail without a finding", "an unreadable finding", "a broken call"])
 def test_a_bad_answer_is_asked_again_once_and_then_the_judge_raises(court, bad):
@@ -622,6 +629,38 @@ def test_a_deletion_that_leaves_the_tree_is_refused(made, monkeypatch, tmp_path,
     with pytest.raises(ValueError, match="link"):
         judge([dict(RECORD)])
     assert not seen
+
+
+@pytest.mark.parametrize("files, deleted", [({}, ["old"]), ({"old": "FILE\n"}, []), ({"old/x": "FILE\n"}, ["old"])],
+                         ids=["a link deleted", "a link now a file", "a link now a folder"])
+def test_a_tracked_link_the_side_removed_or_replaced_is_rebuilt_without_following_it(made, monkeypatch, tmp_path,
+                                                                                    files, deleted):
+    judge, seen = held_judge(made, monkeypatch, tmp_path)
+    saved(made, "c1", files, deleted)
+    real = cases.export
+
+    def linked(pack, tree, dest):  # as a start snapshot that holds a tracked link to a file
+        real(pack, tree, dest)
+        os.symlink("keep.txt", dest / "old")
+        return dest
+    monkeypatch.setattr(cases, "export", linked)
+    judge([dict(RECORD)])
+    tree = seen[0][2]
+    assert tree["keep.txt"] != "FILE\n" and {k: v for k, v in tree.items() if k.startswith("old")} == files
+
+
+def test_a_folder_the_side_made_a_file_is_rebuilt(made, monkeypatch, tmp_path):
+    judge, seen = held_judge(made, monkeypatch, tmp_path)
+    saved(made, "c1", {"old": "FILE\n"}, ["old/deep/x"])
+    real = cases.export
+
+    def foldered(pack, tree, dest):
+        real(pack, tree, dest)
+        put(dest / "old/deep/x", "x")
+        return dest
+    monkeypatch.setattr(cases, "export", foldered)
+    judge([dict(RECORD)])
+    assert seen[0][2]["old"] == "FILE\n"
 
 
 def test_the_judge_function_gets_the_code_of_the_valid_run_of_a_side_that_broke_once(bench, made):
