@@ -76,7 +76,9 @@ def test_the_section_claims_no_more_than_the_code_does():
         "before the first key means the session is not touched",
         "can then be left interrupted and not resumed",
         "a row built from a session log alone has no attempt to check",
-        "(`expect_silence_min`) or a retry-after time is not read",
+        "(`expect_silence_min`) is not read and is covered only by the age in P2",
+        "a retry-after time is not read and does not stop the job",
+        "45 minutes is the longest silence a worker may declare",
         "a message with no single coordinator Run to go to is dropped",
     ):
         assert words in SECTION, words

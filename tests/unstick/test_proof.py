@@ -63,9 +63,9 @@ def test_p1_an_unmarked_row_is_not_a_candidate():
 @pytest.mark.parametrize(
     ("first_age", "newest_age", "reason"),
     [
-        (1799, 60, "run_too_young"),
-        (1860, 421, "newest_request_too_old"),
-        (1860, -1, "newest_request_after_scan"),
+        (2699, 60, "run_too_young"),
+        (2760, 421, "newest_request_too_old"),
+        (2760, -1, "newest_request_after_scan"),
     ],
 )
 def test_p2_the_age_of_the_run(first_age, newest_age, reason):
@@ -76,10 +76,16 @@ def test_p2_the_age_of_the_run(first_age, newest_age, reason):
     assert judge(output, seen(output)) == no(reason)
 
 
+def test_p2_a_run_older_than_every_declared_quiet_period():
+    # a worker may declare up to 45 minutes of silence (``expect_silence_min``); the sweep does
+    # not read it, so the run must be older than any such window declared before it began
+    assert proof.RUN_MIN_AGE_S == 45 * 60
+
+
 def test_p2_the_age_limits_are_inclusive():
     output = scan()
     loop = output["rows"][0]["detail"]["request_loop"]
-    loop["first_request_at"] = (NOW - timedelta(seconds=1800)).isoformat()
+    loop["first_request_at"] = (NOW - timedelta(seconds=2700)).isoformat()
     loop["newest_request_at"] = (NOW - timedelta(seconds=420)).isoformat()
     assert judge(output) == (proof.CANDIDATE, "proven")
 
@@ -162,7 +168,7 @@ def test_p6_a_row_not_known_to_be_current(build):
 @pytest.mark.parametrize("build", [scan, worker_scan])
 def test_p6_a_declared_wait_or_sleep_ends_the_run(build):
     """A wait is started by a tool call, an ``assistant`` record: the row is no longer marked."""
-    output = build(log([*records(), reply(1910)]))
+    output = build(log([*records(), reply(2810)]))
     assert judge(output) == no("not_marked")
 
 
@@ -238,7 +244,7 @@ def test_a_kind_with_no_source_for_a_state_is_reported_only():
 
 def test_a_failed_check_goes_behind_a_newer_incident():
     older = scan()
-    newer = scan(log(records(first=130, last=1930)))
+    newer = scan(log(records(first=130, last=2830)))
     second = copy.deepcopy(newer["rows"][0])
     second["row_id"] = "transcript:s2"
     second["detail"]["request_loop"]["session_id"] = "s2"

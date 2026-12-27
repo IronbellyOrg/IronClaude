@@ -164,7 +164,7 @@ Steps for a person, after the owner's go in chat. Nothing here has been run. The
 Switching the job on lets it type into **every** session of the project that it proves hung, not only the one being watched. That includes a session a person runs, when it has a terminal record.
 
 1. Check that the build the engine line runs has the job: `superclaude engine status`, run with that binary, lists `unstick`; the engine line must also have no `--module sweep`, or the job never runs.
-2. Pick a session that is really hung: the sweep report lists it under "Sessions in a request loop" with `hung`. The sweep marks a loop after 15 minutes and the job needs 30, so wait until the loop is at least 30 minutes old.
+2. Pick a session that is really hung: the sweep report lists it under "Sessions in a request loop" with `hung`. The sweep marks a loop after 15 minutes and the job needs 45, so wait until the loop is at least 45 minutes old.
 3. Read "Recent recovery outcomes" in the report, which can be up to 30 minutes old, or the file `outcomes.jsonl` in `$XDG_STATE_HOME/superclaude/engine/<key of the main checkout>/unstick/` (`~/.local/state` when the variable is unset). Go on only when it holds a `would_act` entry for that session. A `not_sent` entry names the check that failed; stop there. No entry at all also means stop: the session was turned down on the scan's data, or an older candidate took the tick.
 4. Copy the crontab (`crontab -l > crontab.before`), then add `SUPERCLAUDE_UNSTICK_SEND=/absolute/path/of/the/main/checkout` before the command on the engine line, in the same place as `ORCA_CLI_COMMAND`.
 5. Watch the session for two ticks of the sweep (up to 10 minutes).

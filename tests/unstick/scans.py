@@ -12,12 +12,12 @@ from superclaude.cli.unstick import proof
 from tests.sweep.test_classify import HOUR, entry, make_ctx, pane_row, sweep_input
 from tests.sweep.test_request_loop_facts import T0, _record, _tail, request
 
-#: the newest request of the standard log is at 1900 s; the scan is 60 s later
-NOW = T0 + timedelta(seconds=1960)
+#: the newest request of the standard log is at 2800 s; the scan is 60 s later
+NOW = T0 + timedelta(seconds=2860)
 SID = "s1"
 
 
-def records(first: int = 100, last: int = 1900) -> list[dict]:
+def records(first: int = 100, last: int = 2800) -> list[dict]:
     return [_record("user", 0), *(request(s) for s in range(first, last + 1, 300))]
 
 

@@ -17,8 +17,10 @@ CANDIDATE = "candidate"
 REPORT_ONLY = "report_only"
 NOT_CANDIDATE = "not_candidate"
 
-# P2: the run's first request is at least this old (source.md fact 2) ...
-RUN_MIN_AGE_S = 1800
+# P2: the run's first request is at least this old. 45 minutes is the longest silence a worker
+# may declare (``expect_silence_min``), and a session declares nothing once its run has begun,
+# so every declared window has then ended (decide run 20261227T131315Z-1264-silence-age).
+RUN_MIN_AGE_S = 2700
 # ... and its newest request at most this old, so the client is still retrying.
 NEWEST_REQUEST_MAX_AGE_S = 420
 
