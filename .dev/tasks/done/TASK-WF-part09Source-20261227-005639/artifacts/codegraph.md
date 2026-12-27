@@ -1,0 +1,3 @@
+index_state=fresh access=mcp checked_at=2026-12-27T01:07:20Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1775 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1775
+note: the Q0 private-index snapshot command is refused by the launch guard (seen in the build of part 08, see .dev/tasks/done/TASK-WF-plan08JobIdentit-20261226-005536/artifacts/q0-snapshot-command.md); start is the HEAD fallback for every task, so finding origins are unknown and no reviewed tree is pinned
+note: evidence owner is the current package name TASK-WF-part09Source-20261227-005639, as the plan Constraints quote
