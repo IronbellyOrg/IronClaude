@@ -8,5 +8,12 @@
       "has_findings": true
     }
   ],
-  "comments": []
+  "comments": [
+    {
+      "user": {"login": "github-actions[bot]"},
+      "path": "a.py",
+      "line": 1,
+      "body": "CI annotation."
+    }
+  ]
 }
