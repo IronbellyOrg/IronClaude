@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import cases as past
+import freeze
 import pytest
 import run
 import score
@@ -1146,6 +1147,7 @@ def test_held_records_of_another_kind_or_another_freeze_text_are_left_alone(benc
     pilot = held(folder)
     drawn = json.loads((folder / "frozen/cases.json").read_text())
     put(folder / "frozen/cases.json", json.dumps({**drawn, "scored": ["PKG/T1"], "pilot": []}))
+    monkeypatch.setattr(freeze, "verify", lambda folder: [])  # the made-up manifest lists nothing
     put(folder / "frozen/manifest.json", json.dumps({"overall": "freeze-one"}))
     stale = {"case": "PKG/T1", "side": "A", "repeat": 1, "state": "valid", "freeze": "freeze-zero"}
     put(folder / "private/held/scored/0000.json", json.dumps(stale))

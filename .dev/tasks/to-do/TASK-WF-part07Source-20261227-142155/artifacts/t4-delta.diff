@@ -1,0 +1,374 @@
+diff --git a/.dev/eval-workspaces/exp-subtract-first/freeze.py b/.dev/eval-workspaces/exp-subtract-first/freeze.py
+index 7e2f4004d4..0c77e633da 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/freeze.py
++++ b/.dev/eval-workspaces/exp-subtract-first/freeze.py
+@@ -102,6 +102,36 @@ def verify(folder: Path) -> list[str]:
+     return wrong
+ 
+ 
++def require(folder: Path, expect: str | None = None) -> str:
++    """The overall hash, or a refusal that names every reason `verify` finds; with `expect`, a manifest written
++    again since that hash was read is refused too."""
++    wrong = verify(folder)
++    if wrong:
++        raise ValueError("the freeze check failed: " + "; ".join(wrong))
++    now = json.loads(score.take(folder, MANIFEST))["overall"]
++    if expect and now != expect:
++        raise ValueError("the freeze check failed: the manifest was rewritten during this run")
++    return now
++
++
++def tie(folder: Path, write: bool = False) -> str | None:
++    """The overall hash `results.freeze` holds for the result lines that are not superseded; refuses lines of
++    another freeze. With no such line a runner (`write`) records the current hash."""
++    import run  # here, because run imports this module
++
++    now = require(folder)
++    mark, target = folder / "results.freeze", folder / "results.jsonl"
++    held = score.take(folder, mark.name).decode().strip() if mark.exists() else None
++    if target.exists() and any(isinstance(x, dict) and not x.get("superseded") for x in run.records(target)):
++        if held != now:
++            raise ValueError(f"{target.name} holds lines of another freeze than {now} ({mark.name}: {held})")
++        return held
++    if write:
++        runner_env.atomic_write(mark, now + "\n")
++        return now
++    return None
++
++
+ def redraw(folder: Path) -> list[str]:
+     """PLAN.md, "Rerun rule": why a fresh draw on a throwaway copy of `frozen/` differs from the frozen case lists."""
+     import run  # here, because run imports this module
+diff --git a/.dev/eval-workspaces/exp-subtract-first/run.py b/.dev/eval-workspaces/exp-subtract-first/run.py
+index c2b3fea2e3..9c0de607f3 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/run.py
++++ b/.dev/eval-workspaces/exp-subtract-first/run.py
+@@ -217,6 +217,9 @@ def loaded(folder: Path) -> tuple[dict, list, dict]:
+ @scored
+ def verdict(folder: Path) -> int:
+     """Print the counts, the four pass lines and the verdict of the recorded result lines. It writes nothing."""
++    import freeze  # here, because freeze imports this module
++
++    freeze.tie(folder)
+     plan, lines, drawn = loaded(folder)
+     rule = score.pass_rule(lines, plan, drawn)
+     print("\n".join([
+@@ -233,8 +236,14 @@ def verdict(folder: Path) -> int:
+ @scored
+ def write_report(folder: Path) -> int:
+     """Write `results.md` from the recorded result lines and print its path and its last word."""
++    import freeze  # here, because freeze imports this module
++
++    before = freeze.tie(folder)
+     plan, lines, drawn = loaded(folder)
+-    text = score.report(lines, plan, drawn)
++    *head, last = score.report(lines, plan, drawn).rstrip("\n").split("\n")
++    hashes = [f"Freeze hash recorded before the run: {before or 'none, no result line yet'}",
++              f"Freeze hash computed now: {freeze.require(folder)}", ""]
++    text = "\n".join([*head, *hashes, last]) + "\n"
+     atomic_write(folder / "results.md", text)
+     print(f"{folder / 'results.md'}: {text.splitlines()[-1]}")
+     return 0
+@@ -380,9 +389,14 @@ def unlink_leaf(tree: Path, name: str | Path) -> None:
+         at.unlink()
+ 
+ 
+-def judge_held(folder: Path = HERE):
++def judge_held(folder: Path = HERE, scored: bool = False):
+     """What `run_cases` takes as `judge`: held records in, result lines out, each judged on its rebuilt tree."""
+     def judge(given: list[dict]) -> list[dict]:
++        check = None
++        if scored:  # ahead of every judge try: the files are still those of the freeze this batch started under
++            import freeze  # here, because freeze imports this module
++
++            check = functools.partial(freeze.require, folder, freeze.require(folder))
+         drawn = json.loads((folder / "frozen/cases.json").read_text())
+         snapshots = json.loads((folder / "frozen/snapshots.json").read_text())
+         plan = sides.seats(score.plan_values(folder / "PLAN.md"))
+@@ -418,7 +432,7 @@ def judge_held(folder: Path = HERE):
+                         score.place(tree, name, path.read_bytes())
+                         (tree / name).chmod(path.stat().st_mode & 0o777)
+                 checks = score.hidden_checks(tree, folder / "frozen/checks" / case_id.replace("/", "--"))
+-                verdict = score.judge(code, tree, case, plan)
++                verdict = score.judge(code, tree, case, plan, check)
+             line = {**one, "checks": checks, "judge": verdict}
+             lines.append({**line, "accepted": score.accepted(line)})
+         return lines
+@@ -514,7 +528,8 @@ def judge_trial(folder: Path = HERE, pilot: bool = False, artifacts: Path | None
+ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge=None) -> int:
+     """Make every planned run that is not finished, held or left out, in the drawn order. A finished run is held
+     under `private/held/` until `judge` (part 06) turns it into a valid line; 3 when a side broke twice."""
+-    import sides  # here, because sides imports this module
++    import freeze as lock  # here, because freeze and sides import this module
++    import sides
+ 
+     kind, target = ("pilot", folder / "pilot.jsonl") if pilot else ("scored", folder / "results.jsonl")
+     manifest = folder / "frozen/manifest.json"
+@@ -549,12 +564,17 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
+ 
+     judging: list = []
+ 
++    def sound() -> None:  # a scored call starts only while the files are the frozen ones
++        if not pilot:
++            lock.require(folder, freeze)
++
+     def judged(keys=None) -> None:
+         wanted = dict(sorted(waiting(keys).items(), key=lambda item: (*key(item[1])[::2], item[1]["side"])))
+         if judge is None or not wanted or (keys and len(wanted) < len(keys)):
+             return
+         # the judge needs each record's code to find its saved files; it never stands in a result line
+         given = [{**{k: v for k, v in one.items() if k != "freeze"}, "code": code} for code, one in wanted.items()]
++        sound()
+         judging.append(1)  # stays set when the judging itself is stopped: the exit path does not start it again
+         for (code, one), line in zip(wanted.items(), judge(given), strict=True):
+             write_json_atomic(held_dir / f"{code}.json", {**one, "line": line})  # the mark first, then the line
+@@ -562,6 +582,8 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
+         judging.clear()
+ 
+     with working(work) as place:
++        if not pilot:
++            lock.tie(folder, write=True)
+         present = [{k: v for k, v in x.items() if k != "superseded"} for x in (records(target) if target.exists() else [])]
+         for one in held().values():  # a stop between the mark and the append is made good
+             if one.get("freeze") == freeze and "line" in one and one["line"] not in present:
+@@ -589,7 +611,9 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
+                                                   code: {"case": case_id, "side": side, "repeat": repeat}})
+                         case = {"id": case_id, "snapshots": snapshots[case_id],
+                                 "inputs": cases.inputs(drawn["cases"][case_id], cases.ROOT)}
++                        sound()
+                         record = sides.run_side(case, side, repeat, plan, folder, place, code)
++                        sound()  # a side that ran while a file changed is not kept
+                         if record["state"] != "broken":
+                             write_json_atomic(held_dir / f"{code}.json", {**record, "freeze": freeze})
+                             print(f"ran: {name}")
+@@ -602,6 +626,7 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
+                     judged({(case_id, s, repeat) for s in "AB"})
+         finally:  # however the run ends (pause, error, interruption), every finished side still held is judged
+             judging or judged()
++            sound()  # once more after the last call
+         other = sum(one.get("freeze") != freeze for one in held().values())
+         print(f"valid lines {sum(x.get('state') == 'valid' for x in live())}, held records waiting {len(waiting())}, "
+               f"held records of another freeze text {other}")
+@@ -666,7 +691,7 @@ def main(argv: list[str] | None = None) -> int:
+             print("error: run is refused: the executor and fixer seats have no sandbox (PLAN.md, Limits of the runner); "
+                   "nothing started", file=sys.stderr)
+             return 2
+-        return run_cases(pilot=args.pilot, work=args.work, judge=judge_held())
++        return run_cases(pilot=args.pilot, work=args.work, judge=judge_held(scored=not args.pilot))
+     if args.command == "judge-trial":
+         return judge_trial(pilot=args.pilot)
+     if args.command == "check-env":
+diff --git a/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py b/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
+index 921dc985cd..0da6b70579 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
++++ b/.dev/eval-workspaces/exp-subtract-first/tests/test_checks.py
+@@ -12,6 +12,7 @@ import threading
+ from pathlib import Path
+ 
+ import cases
++import freeze
+ import pytest
+ import run
+ import score
+@@ -739,6 +740,7 @@ def test_the_judge_function_gets_the_code_of_the_valid_run_of_a_side_that_broke_
+ 
+ 
+ def test_no_further_side_starts_when_pass_is_out_of_reach_also_after_a_restart(bench, made, monkeypatch):
++    monkeypatch.setattr(freeze, "verify", lambda folder: [])  # the made-up manifest lists nothing
+     put(made[1] / "frozen/manifest.json", json.dumps({"overall": run.SEED}))
+     cases_file = json.loads((made[1] / "frozen/cases.json").read_text())
+     put(made[1] / "frozen/cases.json", json.dumps({**cases_file, "scored": ["PKG/T1"], "pilot": []}))
+diff --git a/.dev/eval-workspaces/exp-subtract-first/tests/test_freeze.py b/.dev/eval-workspaces/exp-subtract-first/tests/test_freeze.py
+index e22ab285c2..2831ef277a 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/tests/test_freeze.py
++++ b/.dev/eval-workspaces/exp-subtract-first/tests/test_freeze.py
+@@ -10,6 +10,7 @@ import freeze
+ import pytest
+ import run
+ import score
++import sides
+ from test_sides import bench, judge_of, made, parent, put, sides_run  # noqa: F401
+ 
+ from superclaude.cli.review.decide.eval import runner_env
+@@ -95,6 +96,127 @@ def test_the_scored_runner_orders_its_runs_by_the_hash_freeze_wrote(bench, whole
+     assert len(records) == 4 and {record["freeze"] for record in records} == {used}
+ 
+ 
++@pytest.fixture
++def ready(bench, whole, monkeypatch):
++    """The made-up folder frozen, its one case scored, and the runner starter."""
++    redraw(monkeypatch)
++    drawn = json.loads((whole / "frozen/cases.json").read_text())
++    put(whole / "frozen/cases.json", json.dumps({**drawn, "scored": ["PKG/T1"], "pilot": []}))
++    assert freeze.freeze(whole) == 0
++    monkeypatch.setattr(score, "reachable", lambda *_: True)
++    return bench, whole
++
++
++def change(folder):
++    put(folder / "prompts/judge.md", "another judge\n")
++
++
++def test_a_scored_run_starts_no_side_while_verify_fails(ready, monkeypatch):
++    bench, folder = ready
++    change(folder)
++    monkeypatch.setattr(sides, "run_side", lambda *a: pytest.fail("a side was started"))
++    code, models, out = bench(pilot=False, judge=judge_of([]))
++    assert code == 2 and "changed: prompts/judge.md" in out.err and not (folder / "results.freeze").exists()
++
++
++def test_a_file_changed_between_two_sides_stops_the_run_before_the_second(ready, monkeypatch):
++    bench, folder = ready
++    real, started = sides.run_side, []
++
++    def once(*args):
++        started.append(args)
++        record = real(*args)
++        change(folder)
++        return record
++    monkeypatch.setattr(sides, "run_side", once)
++    seen = []
++    code, _, out = bench(pilot=False, judge=judge_of(seen))
++    assert code == 2 and len(started) == 1 and not seen and "changed: prompts/judge.md" in out.err
++    assert not list((folder / "private/held/scored").glob("*.json"))  # the side ran on changed files: it runs again
++
++
++def test_a_freeze_rewritten_while_the_run_goes_on_stops_it(ready, monkeypatch):
++    bench, folder = ready
++    real, started = sides.run_side, []
++
++    def refreeze(*args):
++        started.append(args)
++        record = real(*args)
++        change(folder)
++        assert freeze.freeze(folder) == 0
++        return record
++    monkeypatch.setattr(sides, "run_side", refreeze)
++    code, _, out = bench(pilot=False, judge=judge_of([]))
++    assert code == 2 and len(started) == 1 and "rewritten" in out.err
++
++
++def test_no_second_judge_call_starts_after_a_file_changed_during_the_first(ready, monkeypatch):
++    bench, folder = ready
++    tries = []
++
++    def judge(code, tree, case, plan, before=None):
++        for _ in range(2):
++            before()
++            tries.append(code)
++            change(folder)
++    monkeypatch.setattr(score, "judge", judge)
++    monkeypatch.setattr(score, "hidden_checks", lambda *a: {"passed": True, "failed": []})
++    code, _, out = bench(pilot=False, judge=run.judge_held(folder, scored=True))
++    assert code == 2 and len(tries) == 1 and "changed: prompts/judge.md" in out.err
++
++
++@pytest.mark.parametrize("flags, scored", [([], True), (["--pilot"], False)])
++def test_the_run_command_checks_the_freeze_before_each_judge_call_of_a_scored_run(monkeypatch, flags, scored):
++    seen = []
++    monkeypatch.setattr(run, "UNCONFINED_SEATS_ALLOWED", True)
++    monkeypatch.setattr(run, "judge_held", lambda *a, **given: seen.append(given) or None)
++    monkeypatch.setattr(run, "run_cases", lambda **given: 0)
++    assert run.main(["run", *flags]) == 0 and seen == [{"scored": scored}]
++
++
++def test_a_file_changed_while_the_last_sides_are_judged_refuses_the_run(ready):
++    bench, folder = ready
++    seen = []
++
++    def judge(records):
++        seen.append(1)
++        if len(seen) == 2:
++            change(folder)
++        return judge_of([])(records)
++    code, _, out = bench(pilot=False, judge=judge)
++    assert code == 2 and len(seen) == 2 and "changed: prompts/judge.md" in out.err
++
++
++@pytest.mark.parametrize("mark", ["0" * 64, None], ids=["another freeze", "the record deleted"])
++def test_result_lines_of_another_freeze_are_neither_run_scored_nor_reported(ready, monkeypatch, capsys, mark):
++    bench, folder = ready
++    assert bench(pilot=False, judge=judge_of([]))[0] == 0
++    used = json.loads((folder / "frozen/manifest.json").read_text())["overall"]
++    assert (folder / "results.freeze").read_text() == used + "\n"
++    if mark:
++        put(folder / "results.freeze", mark + "\n")
++    else:
++        (folder / "results.freeze").unlink()
++    monkeypatch.setattr(sides, "run_side", lambda *a: pytest.fail("a side was started"))
++    code, _, out = bench(pilot=False, judge=judge_of([]))
++    assert code == 2 and "another freeze" in out.err
++    for command in (run.verdict, run.write_report):
++        assert command(folder) == 2
++        got = capsys.readouterr()
++        assert got.out == "" and "another freeze" in got.err
++    assert not (folder / "results.md").exists()
++
++
++def test_the_report_holds_both_hashes_above_the_verdict_and_prints_as_before(ready, monkeypatch, capsys):
++    bench, folder = ready
++    assert bench(pilot=False, judge=judge_of([]))[0] == 0
++    used = json.loads((folder / "frozen/manifest.json").read_text())["overall"]
++    monkeypatch.setattr(score, "report", lambda *a: "# Result\n\nPASS\n")
++    assert run.write_report(folder) == 0 and capsys.readouterr().out == f"{folder / 'results.md'}: PASS\n"
++    assert (folder / "results.md").read_text() == (
++        f"# Result\n\nFreeze hash recorded before the run: {used}\nFreeze hash computed now: {used}\n\nPASS\n")
++
++
+ def test_freeze_redraws_on_a_copy_and_writes_a_manifest_that_verifies(whole, monkeypatch, capsys):
+     seen = redraw(monkeypatch)
+     drawn = (whole / "frozen/cases.json").read_bytes()
+diff --git a/.dev/eval-workspaces/exp-subtract-first/tests/test_score.py b/.dev/eval-workspaces/exp-subtract-first/tests/test_score.py
+index 8d1c38aa95..0067cba2ac 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/tests/test_score.py
++++ b/.dev/eval-workspaces/exp-subtract-first/tests/test_score.py
+@@ -5,6 +5,7 @@ import random
+ import re
+ 
+ import cases as past
++import freeze
+ import pytest
+ import run
+ import score
+@@ -618,11 +619,20 @@ def test_report_opens_in_plain_words_and_holds_no_checkbox():
+     assert not any(row.lstrip().startswith(("- [", "* [")) for row in rows)
+ 
+ 
++@pytest.fixture(autouse=True)
++def as_frozen(monkeypatch):
++    """The made-up folders pass the freeze check; `tests/test_freeze.py` tests the check itself."""
++    monkeypatch.setattr(freeze, "verify", lambda folder: [])
++
++
+ def folder(tmp_path, lines, text=None):
+-    """An experiment folder under tmp_path: plan file, case file and, unless `lines` is None, the result lines."""
++    """An experiment folder under tmp_path: plan file, case file, a freeze and, unless `lines` is None, the result
++    lines."""
+     plan_file(tmp_path)
+     (tmp_path / "frozen").mkdir()
+     (tmp_path / "frozen/cases.json").write_text(json.dumps(CASES))
++    (tmp_path / "frozen/manifest.json").write_text(json.dumps({"overall": "made-up"}))
++    (tmp_path / "results.freeze").write_text("made-up\n")
+     if lines is not None:
+         (tmp_path / "results.jsonl").write_text(text or "".join(json.dumps(x) + "\n" for x in lines))
+     return tmp_path
+diff --git a/.dev/eval-workspaces/exp-subtract-first/tests/test_sides.py b/.dev/eval-workspaces/exp-subtract-first/tests/test_sides.py
+index 8918803535..54fef731d5 100644
+--- a/.dev/eval-workspaces/exp-subtract-first/tests/test_sides.py
++++ b/.dev/eval-workspaces/exp-subtract-first/tests/test_sides.py
+@@ -10,6 +10,7 @@ import time
+ from pathlib import Path
+ 
+ import cases as past
++import freeze
+ import pytest
+ import run
+ import score
+@@ -1146,6 +1147,7 @@ def test_held_records_of_another_kind_or_another_freeze_text_are_left_alone(benc
+     pilot = held(folder)
+     drawn = json.loads((folder / "frozen/cases.json").read_text())
+     put(folder / "frozen/cases.json", json.dumps({**drawn, "scored": ["PKG/T1"], "pilot": []}))
++    monkeypatch.setattr(freeze, "verify", lambda folder: [])  # the made-up manifest lists nothing
+     put(folder / "frozen/manifest.json", json.dumps({"overall": "freeze-one"}))
+     stale = {"case": "PKG/T1", "side": "A", "repeat": 1, "state": "valid", "freeze": "freeze-zero"}
+     put(folder / "private/held/scored/0000.json", json.dumps(stale))
