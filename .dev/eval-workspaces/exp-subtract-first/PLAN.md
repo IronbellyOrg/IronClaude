@@ -69,8 +69,11 @@ The owner decided both in chat to the coordinator on 2026-12-25 21:16 UTC. The o
 
 ## Limits
 
-- The scorer cannot see which freeze a result line belongs to. The `verify` step of part 07 must tie the lines of
-  `results.jsonl` to one freeze, and must control who marks a line `superseded`.
+- A result line carries no freeze hash. `results.freeze` ties the lines of `results.jsonl` that are not superseded
+  to one freeze as a whole.
+- Who may mark a line `superseded` is a rule for the coordinator that no code enforces.
+- The pilot has not run. The limits of the seats and the chance figures are first values.
+- The pilot runs both repeats of the two pilot cases (8 side runs), where the specification's run plan says 4.
 - A left-out pair stays left out, whatever line is added later. The only way back is that the coordinator has that
   pair's lines marked `superseded` and the pair run again.
 - The stop test (`reachable` in `score.py`) was checked by hand only: its formula was worked through by hand and is
@@ -200,13 +203,14 @@ The scorer reads these values from this block. It has no default for any of them
     "adviser_b": {"turns": 30, "seconds": 900},
     "executor": {"turns": 100, "seconds": 3600},
     "fixer": {"turns": 100, "seconds": 3600},
-    "reviewer": {"turns": 30, "seconds": 900}
+    "reviewer": {"turns": 30, "seconds": 900},
+    "judge": {"turns": 30, "seconds": 900}
   },
   "differences": [
     "A scripted program replays the step instead of a live session.",
     "Every seat uses one fixed model id instead of the session's models.",
     "There is no fourth and no fifth attempt.",
-    "Adviser b substitution: not decided yet; part 07 writes the final entry before the freeze."
+    "Adviser b is claude-opus-5-5, chosen by the owner; its trial call was served under that id, so the fallback is not used."
   ]
 }
 ```
@@ -249,9 +253,38 @@ the pilot before the freeze, and then writes the new chance figures here.
 Limits of the figures: they hold only for the assumed values; left-out pairs and the stop are not simulated; the
 two pairs of one case are not independent, so 24 pairs are less evidence than 24 separate cases.
 
-## What later parts add to this file
+## Seeds and the second repeat
 
-- the final entry on adviser b;
-- the seeds, and what the second seed of a case means;
-- how added lines are counted;
-- the hash lines of the freeze.
+The case draw uses the fixed seed `exp-subtract-first` (`run.prepare`). The order of the runs uses `run_order` with
+the overall hash of the freeze and the repeat number (the pilot uses the fixed seed in place of the hash): it sets the
+order of the cases and which side of each goes first. The second repeat of a case is a separate run of both sides
+from the same snapshot. No model is given a seed: a model sees no difference between the two repeats. The repeat
+number also says which two results form a pair.
+
+## How added lines are counted
+
+Added lines are the lines present in a side's final files and not in the start snapshot (`size.added_lines`), over
+the files the side created or changed. Binary files count nothing. The paths of `sides.EXCLUDE` are not counted: the
+cache and tool folders named under "Limits of the runner", compiled `.pyc` files, and the records a building run
+writes about itself (`run.PAST`). `total` is the added lines of every counted file and is the number the pass rule
+uses; `tests` is the part in a `tests` folder, and `code` the part in code files outside one.
+
+## The freeze
+
+- `run.py freeze` redraws the cases on a copy of `frozen/`, checks the plan's model and limit values and, for each
+  planned case, its goal file, check list (`map.json`), saved archives and judge entry, and writes
+  `frozen/manifest.json`: the sha256 of each input on its list and one hash over them, under `overall`. The built
+  container, the `claude` program and other package code are not on the list. `run.py verify` names every difference.
+- A scored `run`, `score` and `report` refuse while `verify` finds a difference. The pilot needs no manifest.
+- A scored run that finds no result line that is not superseded writes the overall hash to `results.freeze`. Such
+  lines are only run further, scored or reported under that hash. `results.md` prints the hash recorded before the
+  run (or says that there is no result line yet) and the one computed when the report is written.
+- A frozen item that changes after the first scored call means a new freeze and a full rerun of the scored runs.
+- The freeze has not been made: no `frozen/manifest.json` exists yet.
+
+## Stop rules
+
+1. Fewer than 12 valid cases after the reserves: stop and report.
+2. A pilot run cannot finish because of the runner: fix and repeat the pilot, at most twice, then stop and report.
+3. No followed removal after the one helper prompt fix: stop and report.
+4. The hidden judge still misses more than 2 of 28 grades after its one prompt fix: stop and report.

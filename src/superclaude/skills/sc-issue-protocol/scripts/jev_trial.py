@@ -286,6 +286,8 @@ def store_dir() -> Path | None:
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     common = Path(result.stdout.strip())
     if result.returncode != 0 or common.name != ".git":

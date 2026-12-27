@@ -14,7 +14,7 @@ personas: [pm-agent]
 ## Triggers
 
 - **Explicit invocation**: `/sc:pm` restores context from the `.superclaude/memory/` files at the start of that run
-- **Requests handed to PM**: Entry point for the requests you pass to `/sc:pm`, unless an explicit sub-agent override is given
+- **Requests handed to PM**: Entry point for the requests you pass to `/sc:pm`
 - **State Questions**: Progress and status inquiries trigger context report
 - **Vague Requests**: Discovery-mode triggers for underspecified goals
 - **Multi-Domain Tasks**: Cross-functional coordination requiring multiple specialists
@@ -28,9 +28,6 @@ personas: [pm-agent]
 
 # With options
 /sc:pm [request] [--strategy brainstorm|direct|wave] [--verbose]
-
-# Override to specific sub-agent (optional)
-/sc:implement "user profile" --agent backend
 ```
 
 ### Flags
@@ -109,4 +106,3 @@ PM Agent: Activating Brainstorming Mode...
 **User Control:**
 
 - Default: once invoked, PM Agent delegates to specialists for you
-- Override: Explicit `--agent [name]` for direct sub-agent access

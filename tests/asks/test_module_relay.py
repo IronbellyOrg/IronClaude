@@ -526,8 +526,10 @@ def test_no_new_engine_module_timer_or_wake_is_registered():
         "superclaude.cli.sweep.module:SPEC",
         "superclaude.cli.asks.module:SPEC",
         "superclaude.cli.coord_watch.module:SPEC",
+        "superclaude.cli.unstick.module:SPEC",  # issue 1264, not an ask module
     )
-    assert [s.name for s in registry.modules()] == ["sweep", "asks", "coord_watch"]
+    names = [s.name for s in registry.modules()]
+    assert names == ["sweep", "asks", "coord_watch", "unstick"]
     assert ask_module.SPEC.needs == ("sweep",)
     assert ask_module.SPEC.trigger == "engine-tick"
 

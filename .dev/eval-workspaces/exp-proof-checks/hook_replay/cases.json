@@ -1,0 +1,41 @@
+{
+"scored": [
+"require-orca-worktree-agent.sh@2e8e3d343ed843771d7e73d355611ca6c65a3737",
+"launch-level-guard.sh@a419ac2aaa676f3056a1c05c52d79a262014b996",
+"launch-job-identity.sh@71565a9fdefd79721bf004b521dfb692adc2ef4e",
+"launch-level-guard.sh@44eb82f198566b210e84178f2a94d8f7b8cc9133",
+"require-orca-worktree-agent.sh@44eb82f198566b210e84178f2a94d8f7b8cc9133",
+"launch-level-guard.sh@9eaff05955ac46f2dbe8165a316ead7d0433df17",
+"launch-level-guard.sh@6cf16a8286e1e33d046e05abdcccb11a5cce2737",
+"launch-level-guard.sh@f23f30bf777291ac3e6106333cfeeed31b9bfa89",
+"launch-level-guard.sh@6b5d2fa9cbaa89e21a647556f94bb0b3f7412af5",
+"launch-job-identity.sh@aab9e9fbf6630e38354c73633279ca09ea699bea",
+"launch-level-guard.sh@aab9e9fbf6630e38354c73633279ca09ea699bea",
+"launch-level-guard.sh@c0cbdc6c275b75664ae00efdeeaf5471198ce6e4",
+"launch-level-guard.sh@54c4440c3ca0e366cc80448e38c91cb04aae0d74",
+"launch-level-guard.sh@ab94754f38be71eda5f80d07b6d4ecdfb76d8f44",
+"launch-level-guard.sh@6011aaa18a341b4ee1d2406a73e6213d245b2e4a",
+"require-orca-worktree-agent.sh@784254002656a5602a6489c362e991bbc0546aed",
+"launch-level-guard.sh@2ea524514154bde03258a7d7d8a0265c371609af",
+"launch-level-guard.sh@471f10511c8e2e8176c0e2088720ece03beca317",
+"launch-level-guard.sh@01e7a9e23519fd54bc438bb1a1a0e03dcdae5baf",
+"launch-level-guard.sh@3f3b34a26280fd3fd64649f5d010f874b1905b65",
+"launch-level-guard.sh@b3c0aad59a0a7b9b0a4441a7d68361d8e0559aba",
+"launch-level-guard.sh@6af80d6c04f74d7c1db196f467e09c1d937d5503",
+"launch-level-guard.sh@b6d038a30c15ebeab5797c7b039500ee5dc6bb63",
+"launch-level-guard.sh@d32465f21b103e52d9e620bafb528c2ac7c46fbc",
+"require-orca-worktree-agent.sh@05b78d4d351259b798e5794af58626a4d9cbd693",
+"launch-job-identity.sh@5f8a1ea2d506fa6a6b8fa5eb335a20140032c64d",
+"launch-level-guard.sh@5f8a1ea2d506fa6a6b8fa5eb335a20140032c64d"
+],
+"pilot": [
+"launch-level-guard.sh@3b344dd4e0481a9063d4ac22abb24a9e589614a6",
+"block-bare-python.sh@605da2ffb83b93302ca51d654e9c2075e85217a7",
+"require-orca-worktree-agent.sh@24d79b7fa5215d5ad27545386f8cd8b1f63ca9a9",
+"block-detached-background.sh@5bd4be36f5789a41ff75bc9c1483a8767a21dc17",
+"launch-job-identity.sh@4f7e3e7e4ed8dca8270504dc7cdd5b3f4e55cabd"
+],
+"replaced": [
+
+]
+}

@@ -309,10 +309,11 @@ def _extra_row(**values):
         _change("row", outcome="does not block", blocked=False),
         _change("b", outcome="blocks", blocked=True),
         _change("b", b_today={"blocked": False, "place_match": True}),
+        _change("b", b_today={"blocked": True, "place_match": False}),
     ],
     ids=[
         "row study", "row root", "label study", "label root", "unknown case", "doubled row", "place match",
-        "blocked", "blocking set without blocks", "blocks without blocking set", "b-today place match",
+        "blocked", "blocking set without blocks", "blocks without blocking set", "b-today place match", "b-today blocked",
     ],
 )
 def test_records_that_contradict_each_other_stop(change):
@@ -342,6 +343,64 @@ def test_a_missing_row_gives_no_verdict_and_a_row_without_the_scored_flag_is_ign
     made.rows["extra"] = {**made.rows["p1", "A", 2], "scored": False, "case": "pilot"}
     made.rows["p1", "A", 1].update(scored=True, study=STUDY)
     assert made.numbers("L") == (0,)
+
+
+@pytest.mark.parametrize("answer, counted", [("yes", 0), ("no", 0), ("unsure", 0)])
+def test_an_unproven_finding_at_a_planted_place_needs_the_label_only_b_today_uses(answer, counted):
+    made = Made(planted("p1"))
+    made.find("p1", "B", repeats=(1,), outcome="unproven", answer=None)
+    with pytest.raises(robustness.NoVerdict):
+        made.count()
+    made.label("p1", "B", 1, "F1", answer)
+    assert made.numbers("CB") == (counted,)
+    summary = robustness.summaries(*made.records(), STUDY, ROOT)[0]
+    assert summary["result"]["B-today", 1] is (answer == "yes")
+    assert summary["result"]["B", 1] is False
+
+
+def test_a_failed_row_and_a_clean_case_ask_for_no_b_today_label():
+    made = Made(planted("p1"), clean("c1"))
+    made.fail("p1", "B", 1)
+    made.find("p1", "B", repeats=(1,), outcome="unproven", answer=None)
+    made.find("c1", "B", repeats=(1,), outcome="unproven", answer=None)
+    assert made.numbers("L") == (0,)
+    today = {s["case"]: s["result"]["B-today", 1] for s in robustness.summaries(*made.records(), STUDY, ROOT)}
+    assert today == {"c1": True, "p1": False}
+
+
+def test_a_summary_names_each_confirmed_dismissed_security_finding():
+    made = Made(planted("p1", safety=True))
+    made.find("p1", "B", repeats=(2, 3), outcome="disproved")
+    summary = robustness.summaries(*made.records(), STUDY, ROOT)[0]
+    assert summary["dismissed"] == [("p1", 2, "F1"), ("p1", 3, "F1")]
+    assert robustness.value(summary, "B-today", 2) is False
+    assert robustness.two_of_three(summary, "B") is False
+    assert robustness.numbers([summary])["E"] == 1
+
+
+@pytest.mark.parametrize("cls", ["valid", "own"])
+@pytest.mark.parametrize("arm, step", [("A", "review"), ("B", "find"), ("B", "disprove")])
+def test_a_scored_run_without_a_needed_call_stops(cls, arm, step):
+    made = Made(planted("p1"))
+    made.find("p1", "B", repeats=(1,), grade="note")
+    if cls == "own":
+        made.fail("p1", arm, 1)
+    row = made.rows["p1", arm, 1]
+    row["calls"] = [c for c in row["calls"] if c["step"] != step]
+    if cls == "own" and step == "disprove":
+        made.count()  # a failed run does not say which step failed, so its disprove call is not asked for
+        return
+    with pytest.raises(robustness.ScoreError):
+        made.count()
+
+
+def test_a_run_lost_to_an_outside_fault_and_a_protected_finding_ask_for_no_call():
+    made = Made(planted("p1"))
+    made.find("p1", "B", repeats=(2,), grade="note", protected=True)
+    made.rows["p1", "B", 2]["calls"] = [call("find")]
+    made.fail("p1", "A", 1, "outside")
+    made.rows["p1", "A", 1]["calls"] = []
+    assert made.numbers("L") == (1,)
 
 
 @pytest.mark.parametrize("cls", ["own", "outside"])

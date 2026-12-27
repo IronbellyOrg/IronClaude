@@ -30,10 +30,6 @@ model_settings: ""
 related_links:
 - text: IB Agent Core Rules
   link: ~/.claude/rules/core/ib_agent_core.md
-- text: Task Builder Command
-  link: .claude/commands/rf/taskbuilder.md
-- text: Automated QA Workflow Script
-  link: .claude/scripts/automated_qa_workflow.sh
 related_task_id: []
 review_info:
   last_reviewed_by: "framework-team"
@@ -251,20 +247,6 @@ When creating a task:
 
 ---
 
-## QA Agent Pairing
-
-**Important**: Each worker agent has a corresponding QA agent that specializes in validating the same type of work.
-
-**Automatic Pairing**: The workflow script (`automated_qa_workflow.sh`) automatically uses the matching QA agent:
-- Worker: `doc_code_analyst_worker_prompt.md` → QA: `doc_code_analyst_qa_prompt.md`
-- Worker: `documentation_expert_worker_prompt.md` → QA: `documentation_expert_qa_prompt.md`
-- Worker: `recruiting_expert_worker_prompt.md` → QA: `recruiting_expert_qa_prompt.md`
-- Worker: `automated_qa_workflow_worker_prompt.md` → QA: `automated_qa_workflow_qa_prompt.md`
-
-**No Manual Assignment Required**: You only need to specify the worker agent in the task's `assigned_to` field. The QA agent is automatically selected based on naming convention.
-
----
-
 ## Creating Custom Agents
 
 To create a new specialized agent:
@@ -285,8 +267,7 @@ To create a new specialized agent:
 ## Related Documentation
 
 - **Delegation Matrix**: See `~/.claude/rules/core/ib_agent_core.md` for delegation decision framework
-- **Task Creation**: See `.claude/commands/rf/taskbuilder.md` for interactive task creation with agent selection
-- **Workflow Script**: See `.claude/scripts/automated_qa_workflow.sh` for agent prompt loading logic
+- **Task Creation**: Plan with `/sc:workflow`, then run the plan with `/sc:implement`
 - **Prompt Templates**: See `.claude/templates/` for worker and QA prompt templates
 
 ---

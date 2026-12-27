@@ -1,0 +1,33 @@
+--- a/cli.py
++++ b/cli.py
+@@ -25,7 +25,8 @@
+     back.add_argument("title")
+     back.add_argument("--today", help="date of the return, YYYY-MM-DD (default: today)")
+ 
+-    commands.add_parser("list", help="list the lent books, oldest loan first")
++    listing = commands.add_parser("list", help="list the lent books, oldest loan first")
++    listing.add_argument("--by-title", action="store_true", help="sort by title")
+     return parser
+ 
+ 
+--- a/store.py
++++ b/store.py
+@@ -25,7 +25,7 @@
+         missing = [name for name in FIELDS if name not in loan]
+         if missing:
+             raise ValueError(f"{path}: loan without {', '.join(missing)}")
+-    return loans
++    return sorted(loans, key=lambda loan: loan["title"].casefold())
+ 
+ 
+ def save(loans, path=None):
+--- a/README.md
++++ b/README.md
+@@ -10,6 +10,7 @@
+ python cli.py return "Dune" --today 2026-01-12   # prints: returned: Dune (fee 0.50)
+ ```
+ 
++- `list --by-title` prints the loans sorted by title.
+ - `list` prints one line per lent book, oldest loan first, or `no loans` when nothing is lent.
+ - `return` prints the late fee: 0.25 per day after the due date, at most 10.00.
+ - The loans are kept in `shelf.json` in the current folder; the variable `SHELF_FILE` names another file.

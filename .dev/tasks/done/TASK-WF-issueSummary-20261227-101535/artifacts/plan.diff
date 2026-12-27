@@ -1,0 +1,70 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-100624
++slug: TASK-WF-issueSummary-20261227-101535
+ version: "1"
+ priority: High
+ created_date: "2026-12-27"
+@@ -22,7 +22,7 @@
+ - Remove no file, move no file, merge no file. File no follow-up issue (owner's standing order of 2026-12-27, "No follow up issues are to be filed anymore").
+ - Do not change the path of release-spec-template.md (issue 1037 owns it).
+ - Edit only under src/, plugins/, tests/, docs/testing/release/ and this package. Where plugins/superclaude holds a copy of an edited file, the same change goes there. Run make sync-dev after source edits and never stage anything under .claude.
+-- The four audit agents audit-scanner, audit-analyzer, audit-comparator and audit-validator keep their present tools, because /sc:post-release relies on audit-scanner being read-only.
++- The five audit agents keep their present tools and permissionMode: plan; none gets looser permissions. /sc:post-release relies on audit-scanner being read-only.
+ 
+ ## Phase 1: Agent files
+ 
+@@ -41,13 +41,13 @@
+ 
+ ## Task 2: Let the cleanup audit save its reports
+ 
+-In src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md (around lines 68, 78, 101) say that audit-scanner, audit-analyzer, audit-comparator and audit-validator cannot write files: each returns its complete report as its final message and the orchestrator writes it unchanged under .claude-audit/. Change the save instructions in those four agent texts to match, keeping the heading text "Incremental Save Protocol" in audit-scanner, and in the skill files rules/pass1-surface-scan.md (lines 92 to 97), rules/pass2-structural-audit.md (105 to 107), rules/pass3-cross-cutting.md (89 to 91), rules/verification-protocol.md (85) and SKILL.md line 76. In audit-consolidator.md, which has Write, delete permissionMode: plan and name its two templates by their installed path under ~/.claude/skills/sc-cleanup-audit-protocol/templates/ with the project .claude copy as second place. Refresh the five body hashes. Apply the skill change to any plugin copy.
++In src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md (around lines 68, 78, 101) say that audit-scanner, audit-analyzer, audit-comparator and audit-validator cannot write files: each returns its complete report as its final message and the orchestrator writes it unchanged under .claude-audit/. Change the save instructions in those four agent texts to match, keeping the heading text "Incremental Save Protocol" in audit-scanner, and in the skill files rules/pass1-surface-scan.md (lines 92 to 97), rules/pass2-structural-audit.md (105 to 107), rules/pass3-cross-cutting.md (89 to 91), rules/verification-protocol.md (85) and SKILL.md line 76. audit-consolidator works the same way: keep its permissionMode: plan line and tools, change its text so it returns each pass summary and the final report as text in its final message, and have SKILL.md step 5 (around line 70), its only caller, save that text unchanged under .claude-audit/. In audit-consolidator.md also name its two templates by their installed path under ~/.claude/skills/sc-cleanup-audit-protocol/templates/ with the project .claude copy as second place. Refresh the five body hashes. Apply the skill change to any plugin copy.
+ 
+ Covers: REQ-1783002
+ 
+ Acceptance criteria:
+-- No text in the skill or the four read-only agents says a read-only agent writes a file.
+-- audit-consolidator has Write, no permissionMode line, and template paths that exist after install.
++- No text in the skill or the five audit agents says an audit agent writes a file.
++- The settings blocks of all five audit agents are unchanged, and the consolidator's template paths exist after install.
+ - New tests fail on the old text and pass now; tests/audit/test_agent_regression.py and tests/skills/test_post_release_contract.py pass.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:68
+ 
+@@ -75,7 +75,7 @@
+ 
+ ## Task 5: Remove the missing default folder from validate-tests
+ 
+-src/superclaude/commands/validate-tests.md:22 gives tests/sc-task/ as default and line 45 uses it as an example; the folder does not exist. Make the target required: with none, the command says so and stops. Change the same in src/superclaude/skills/sc-validate-tests-protocol/SKILL.md (lines 24, 25, 47, 311, 403), the two rows of src/superclaude/core/HOW-WE-WORK.md (around lines 241 and 406) with the byte copy at plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md, and the release test docs/testing/release/G10-eval.md (lines 9, 93, 99).
++src/superclaude/commands/validate-tests.md:22 gives tests/sc-task/ as default and line 45 uses it as an example; the folder does not exist. Make the target required: with none, the command says so and stops. Change the same in src/superclaude/skills/sc-validate-tests-protocol/SKILL.md (lines 24, 25, 47, 311, 403), the two rows of src/superclaude/core/HOW-WE-WORK.md (around lines 241 and 406) with the byte copy at plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md, and the release test docs/testing/release/G10-eval.md (lines 9, 93, 99). If no release test then names tests/sc-task/, empty the ABSENT_ON_PURPOSE exception at tests/skills/test_release_testing_coverage.py line 54.
+ 
+ Covers: REQ-1783002
+ 
+@@ -99,12 +99,12 @@
+ 
+ ## Task 7: State one order for the Skill call and classification in task
+ 
+-src/superclaude/commands/task.md lines 56 to 59 forbid tools before the classification header, while the project rule requires a command's skill to be invoked before any other output. State that the sc:task-protocol Skill call comes first, the classification header is the first text output, and no other tool runs before it. Align lines 100 to 102, the Activation section and the note in skills/sc-task-protocol/SKILL.md (lines 9 to 11 and 54 to 56). Under EXEMPT add that a commit or push needs the person's go whatever the tier. Keep exactly two matches of "Skill sc:task-protocol" in commands/task.md (docs/testing/release/G02-plan-implement.md line 59) and update the comments at src/superclaude/cli/eval/suites/task_classification_contract.yaml lines 14, 15, 59 and 60. Apply to plugin copies.
++src/superclaude/commands/task.md lines 56 to 59 forbid tools before the classification header, while the project rule requires a command's skill to be invoked before any other output. State that the sc:task-protocol Skill call comes first, the classification header is the first text output, and no other tool runs before it. This applies to every tier: read-only (EXEMPT) and trivial (LIGHT) requests now load the skill too, unlike today; the skill adds no protocol step, check or agent for them. Align lines 100 to 102, the Activation section and the note in skills/sc-task-protocol/SKILL.md (lines 9 to 11 and 54 to 56). Under EXEMPT add that a commit or push needs the person's go whatever the tier. Keep exactly two matches of "Skill sc:task-protocol" in commands/task.md (docs/testing/release/G02-plan-implement.md line 59) and update the comments at src/superclaude/cli/eval/suites/task_classification_contract.yaml lines 14, 15, 59 and 60. Apply to plugin copies.
+ 
+ Covers: REQ-1783002
+ 
+ Acceptance criteria:
+-- No sentence in the command or skill contradicts that order.
++- No sentence in the command or skill contradicts that order; lines 100 and 101 no longer say the skill is not loaded for EXEMPT or LIGHT.
+ - The EXEMPT text says commit and push need approval.
+ - A new test fails on the old text and passes now; tests/skills/test_implement_commit_rules.py passes.
+ - Start state: none, launch path unchanged: src/superclaude/commands/task.md:56
+@@ -144,7 +144,7 @@
+ 
+ Depends on: Task 10
+ 
+-Write ./artifacts/t11-outcomes.md with one line for each of the 38 findings: C-0874, C-0875, C-0876, C-0877, C-0878, C-0879, C-0881, C-0882, C-0900, C-0901, C-0902, C-0903, C-0904, C-0905, C-0906, C-0907, C-0908, C-0909, C-0910, C-0911, C-0912, C-0978, C-0985, C-0986, C-0987, C-1258, C-1260, C-1339, C-1346, C-1348, C-1349, C-1350, C-1351, C-1352, C-1356, C-1357, C-1358, C-1359. Each says fixed (task and file), not a defect (file and line: C-0900 at decide-collector.md line 5; C-0978 names the kept 472-line base), or known note with its reason. Known notes include: the stop-rule copy left as it is; docs/user-guide/commands.md lines 295 and 1045 left as they are; the Bash grant of worktrees.md; the template path owned by issue 1037; the other relative paths. State that known notes replace the follow-up issue outcome under the owner's order "No follow up issues are to be filed anymore", that no file was removed, moved or merged, and that in a session already running with bypass the two review agents inherit it, so the tool cut is what protects there.
++Write ./artifacts/t11-outcomes.md with one line for each of the 38 findings: C-0874, C-0875, C-0876, C-0877, C-0878, C-0879, C-0881, C-0882, C-0900, C-0901, C-0902, C-0903, C-0904, C-0905, C-0906, C-0907, C-0908, C-0909, C-0910, C-0911, C-0912, C-0978, C-0985, C-0986, C-0987, C-1258, C-1260, C-1339, C-1346, C-1348, C-1349, C-1350, C-1351, C-1352, C-1356, C-1357, C-1358, C-1359. Each says fixed (task and file), not a defect (file and line: C-0900 at decide-collector.md line 5; C-0978 names the kept 472-line base), or known note with its reason. Known notes include: the stop-rule copy left as it is; docs/user-guide/commands.md lines 295 and 1045 left as they are; the Bash grant of worktrees.md; the template path owned by issue 1037; the other relative paths. State that known notes replace the follow-up issue outcome under the owner's order "No follow up issues are to be filed anymore", that no file was removed, moved or merged, and that in a session already running with bypass the two review agents inherit it, so the tool cut is what protects there. Also state that the installed task-builder skill (~/.claude/skills/task-builder/SKILL.md lines 1323 and 1486, not part of this repository) still asks for bypassPermissions when it starts both review agents, so they may now stop at permission prompts; and that read-only and trivial /sc:task requests now load the task skill.
+ 
+ Covers: REQ-1783001, REQ-1783003, REQ-1783005, REQ-1783006
+ 

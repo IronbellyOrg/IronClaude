@@ -72,14 +72,14 @@ def seats(plan: dict) -> dict:
     for seat in SEATS:  # the fixer may share the executor's id; the six others hold six different ids
         if seat != "fixer" and f"seats.{seat}" not in wrong and held.setdefault(ids[seat], seat) != seat:
             wrong.append(f"seats.{seat}")
-    for seat in LIMITED:
+    for seat in (*LIMITED, "judge"):
         if not isinstance(limits.get(seat), dict):
             wrong.append(f"limits.{seat}")
             continue
         wrong += [f"limits.{seat}.{key}" for key in ("turns", "seconds") if not whole(limits[seat].get(key), 1)]
     if wrong:
         raise ValueError(f"plan value missing or wrong: {' '.join(wrong)}")
-    return {"seats": {seat: ids[seat] for seat in SEATS}, "limits": {seat: dict(limits[seat]) for seat in LIMITED}}
+    return {"seats": {seat: ids[seat] for seat in SEATS}, "limits": {seat: dict(limits[seat]) for seat in (*LIMITED, "judge")}}
 
 
 def criteria_ids(criteria: str) -> list[str]:

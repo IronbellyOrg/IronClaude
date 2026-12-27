@@ -1,8 +1,8 @@
-"""Edge-case catalog tests (spec §8, EC-1..EC-16).
+"""Edge-case catalog tests (spec §8, EC-1..EC-15).
 
-Every edge case has a concrete assertion. EC-9 asserts the STRUCTURAL drop (missing
-file:line → dropped, distinct from the FR-3.5 false-positive demote). No test
-fabricates behavior beyond the §8 catalog.
+EC-1..EC-15 each have a concrete assertion; EC-16 (a missing ``--base`` branch) has
+no test here. EC-9 asserts the STRUCTURAL drop (missing file:line → dropped,
+distinct from the FR-3.5 false-positive demote).
 """
 
 from __future__ import annotations
@@ -259,9 +259,15 @@ def test_ec15_gh_not_installed_guarded_in_poll_script():
     assert "command -v gh" in text  # the guard that HALTs when gh is absent
 
 
-def test_ec16_base_branch_halt_documented():
-    """EC-16: a `--base` branch absent on the fork → HALT — documented in the SKILL error handling."""
+def test_misrouted_pr_url_halt_documented():
+    """A created PR whose URL names another repository → HALT, per the SKILL.
+
+    Catalog case EC-16 (a missing ``--base`` branch) has no sentence in the SKILL
+    and is not checked here.
+    """
     skill = REPO_ROOT / "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
     text = skill.read_text(encoding="utf-8")
-    # Wave 0 verifies the PR target / branch before arming (the HALT path).
-    assert "Wrong origin" in text or "behind" in text or "wrong-owner" in text
+    assert (
+        "verify the returned URL's `owner/repo` equals `$REPO` (a misroute → HALT)"
+        in text
+    )

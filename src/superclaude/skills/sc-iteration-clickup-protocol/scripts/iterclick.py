@@ -10,8 +10,13 @@
     resume   say which steps ended and which verb comes next
 
 A verb prints one line ``ITERCLICK <verb> <ok|wait|stop> key=value ...`` and exits 0 (ok), 5 (wait), 1 (stop)
-or 2 (usage). Only ``apply`` sends a write to ClickUp, and nothing is ever deleted. The token is read from the
+or 2 (usage). An ``apply`` that left work undone is
+``stop`` with ``outcome=partial`` and exit 1. Only ``apply`` sends a write to ClickUp, and nothing is ever deleted. The token is read from the
 environment by ``lib/clickup_api.py`` alone and is never printed or written.
+
+What the approval checks do not prove: they stop mistakes and stale previews, but they do not prove that a person
+approved, because the calling agent supplies every value they compare. The protection is the skill's instructions and
+the account that is allowed to write.
 """
 
 import argparse
@@ -63,8 +68,9 @@ STOPS = {
     "E-CLK-APPROVAL-REFUSED": "The approval line is not one of the exact lines of the preview, or not from the approver",
     "E-CLK-APPROVAL-STALE": "The approval is for an older preview; read the new preview and approve again",
     "E-CLK-UNCERTAIN": (
-        "A create may or may not have worked and the task is not in the list; nothing was sent again. "
-        "Look in ClickUp, then run apply again with --resend <item key> to send it again"
+        "A create may or may not have worked and no task with that name and text is in the list; nothing was sent "
+        "again. Look in ClickUp, rename or remove a task of that name with other text, then run apply again with "
+        "--resend <item key> to send it again"
     ),
     "E-CLK-BUSY": "Another apply is running for this run folder; wait for it to end, then run again",
     "E-CLK-RESEND": "--resend names no item to create in this preview; use the item key the stop printed",
@@ -230,8 +236,9 @@ def _strings(value):
     return [] if value is None or isinstance(value, bool) else [str(value)]
 
 
-def _task_row(task):
-    """One task of ``live.json``: the issue links of its text, never the text itself."""
+def _task_row(task, templates=None):
+    """One task of ``live.json``: the issue links of its text and, with ``templates``, which of this skill's item
+    kinds the text is (``own``), never the text itself."""
     status = task.get("status") if isinstance(task.get("status"), dict) else {}
     text = task.get("markdown_description") or task.get("description") or ""
     searched = [text if isinstance(text, str) else ""]
@@ -248,7 +255,9 @@ def _task_row(task):
         a["id"] if isinstance(a, dict) else a for a in task.get("assignees") or []
     ]
     tags = [t.get("name") if isinstance(t, dict) else t for t in task.get("tags") or []]
+    own = {"own": items_lib.own_kind(text, templates)} if templates else {}
     return {
+        **own,
         "id": str(task["id"]),
         "name": task.get("name"),
         "parent": str(task["parent"]) if task.get("parent") else None,
@@ -393,10 +402,10 @@ def _read(ctx):
         raise _stop_for(error) from None
     if not complete:
         raise Stop("E-CLK-PAGE-CAP")
-    rows = {}
+    rows, templates = {}, _templates()
     for task in tasks:
         if isinstance(task, dict) and task.get("id") is not None:
-            rows.setdefault(str(task["id"]), _task_row(task))
+            rows.setdefault(str(task["id"]), _task_row(task, templates))
     refs = list(
         dict.fromkeys(
             [s["ref"] for s in plan["stories"]]
@@ -433,6 +442,18 @@ def _read(ctx):
 
 
 # ---------------------------------------------------------------- derive
+def _under(rows, ids):
+    """The ids of the tasks under ``ids``, at any depth."""
+    found, grew = set(), True
+    while grew:
+        grew = False
+        for row in rows:
+            if row["id"] not in found and row["parent"] in ids | found:
+                found.add(row["id"])
+                grew = True
+    return found
+
+
 def _derive(ctx):
     config = _use_run(ctx)
     run = ctx.run
@@ -445,6 +466,8 @@ def _derive(ctx):
     refs = [s["ref"] for s in plan["stories"]] + [s["ref"] for s in previous["stories"]]
     canon = {r.casefold(): r for r in refs}
     rows = live["tasks"]
+    if any("own" not in row for row in rows):
+        raise Stop("E-CLK-STEP-ORDER", "run read first")
     for row in rows:
         row["links"] = [
             canon[x.casefold()] for x in row["links"] if x.casefold() in canon
@@ -457,6 +480,7 @@ def _derive(ctx):
     except ValueError as error:
         raise Stop("E-CLK-DUE", str(error)) from None
     findings, by_name, live_id = [], {}, {}
+    foreign, foreign_features = set(), {}
     for row in rows:
         by_name.setdefault((row["parent"], row["name"]), []).append(row)
     for item in items:
@@ -470,15 +494,36 @@ def _derive(ctx):
             if (parent or item["kind"] == "feature")
             else []
         )
-        item["live"] = {"id": hits[0]["id"], "url": hits[0]["url"]} if hits else None
-        if hits:
-            live_id[items_lib.key_text(item["key"])] = hits[0]["id"]
-        if len(hits) > 1:
+        ours = [h for h in hits if h["own"] == item["kind"]]
+        item["live"] = {"id": ours[0]["id"], "url": ours[0]["url"]} if ours else None
+        if ours:
+            live_id[items_lib.key_text(item["key"])] = ours[0]["id"]
+        others = [h for h in hits if h["own"] != item["kind"]]
+        if others:
+            foreign |= {h["id"] for h in others}
+            if item["kind"] == "feature":
+                foreign_features[item["name"]] = {h["id"] for h in others}
+            else:
+                findings.append(
+                    f"ClickUp holds a task named '{item['name']}' with other text; it is not taken as this "
+                    "iteration's item"
+                )
+        if len(ours) > 1:
             findings.append(
-                f"ClickUp holds {len(hits)} tasks named '{item['name']}'; only the first is used"
+                f"ClickUp holds {len(ours)} tasks named '{item['name']}'; only the first is used"
             )
+    for name, ids in foreign_features.items():
+        under = _under(rows, ids)
+        foreign |= under
+        findings.append(
+            f"ClickUp holds a task named '{name}' with other text; it is not taken as this iteration's item, "
+            f"and the {len(under)} tasks under it are left alone"
+        )
+    foreign |= _under(rows, foreign)  # nothing below a task that is not ours is offered
     existing = {i["live"]["id"] for i in items if i["live"]}
-    old = rollover.old_items(rows, [s["ref"] for s in previous["stories"]], existing)
+    old = rollover.old_items(
+        rows, [s["ref"] for s in previous["stories"]], existing | foreign
+    )
     names = {p["id"]: p["name"] for p in plan["people"]}
     people = {
         pid: {
@@ -493,7 +538,7 @@ def _derive(ctx):
     held = {a for i in old for a in rollover.assignee_ids(by_id[i["clickup_id"]])}
     handmade = rollover.handmade(
         rows,
-        existing | {i["clickup_id"] for i in old},
+        existing | foreign | {i["clickup_id"] for i in old},
         {e["clickup_user_id"] for e in config["people"].values()},
         held,
         refs,
@@ -534,7 +579,13 @@ def _texts(ctx):
     items = [i for i in _load(run, "items.json")["items"] if not i["live"]]
     if ctx.args.prepare:
         if items:
-            _put(run / "texts.md", items_lib.make_stub(items))
+            path = run / "texts.md"
+            prior = (
+                items_lib.read_text_file(path.read_text(encoding="utf-8"))
+                if path.is_file()
+                else {}
+            )
+            _put(path, items_lib.make_stub(items, prior))
             _mark(
                 run, "derive"
             )  # a new stub is not checked text: texts and preview must run again
@@ -761,31 +812,53 @@ def _preview(ctx):
 
 # ---------------------------------------------------------------- apply
 class Record:
-    """``record.jsonl``: one line before and one after each write, so a rerun makes no duplicate."""
+    """``record.jsonl``: one line before and one after each write, so a rerun makes no duplicate.
+
+    The file is read once. A process killed inside ``add`` leaves a last line with no newline: a line that parses is
+    kept and gets its newline; one that does not is cut off (the key's line before it stands) and named in
+    ``notice``. Any other line that does not parse is a damaged record."""
 
     def __init__(self, path, ctx):
-        self.path, self.ctx = path, ctx
+        self.path, self.ctx, self.notice = path, ctx, None
+        self._last = {}
+        data = path.read_bytes() if path.is_file() else b""
+        if data and not data.endswith(b"\n"):
+            tail = data[data.rfind(b"\n") + 1 :]
+            try:
+                json.loads(tail)
+            except ValueError:
+                data = data[: -len(tail)]
+                os.truncate(path, len(data))
+                self.notice = (
+                    "the last line of record.jsonl was half written and was cut off"
+                )
+            else:
+                data += b"\n"
+                with open(path, "ab") as fh:
+                    fh.write(b"\n")
+        for raw in data.decode("utf-8").splitlines():
+            if raw.strip():
+                self._keep(json.loads(raw))
+
+    def _keep(self, row):
+        # an earlier version recorded a create answer with no id as created, with the id "None"
+        if row.get("state") == "created" and row.get("id") in (None, "None"):
+            row = {**row, "state": "unknown"}
+        self._last[row["key"]] = row
 
     def add(self, key, state, **fields):
-        line = json.dumps(
-            {"at": _now_iso(self.ctx), "key": key, "state": state, **fields},
-            sort_keys=True,
-        )
+        row = {"at": _now_iso(self.ctx), "key": key, "state": state, **fields}
+        line = json.dumps(row, sort_keys=True)
         if clickup_api.holds_token(line):
             raise ValueError("the record would hold the token")
         with open(self.path, "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
             fh.flush()
             os.fsync(fh.fileno())
+        self._keep(row)
 
     def last(self):
-        found = {}
-        if self.path.is_file():
-            for raw in self.path.read_text(encoding="utf-8").splitlines():
-                if raw.strip():
-                    row = json.loads(raw)
-                    found[row["key"]] = row
-        return found
+        return dict(self._last)
 
 
 def _parse_line(line, code, valid):
@@ -896,6 +969,8 @@ def _apply_locked(ctx, config, run, pv, di, words):
         return _dry_run(ctx, config, rows, actions)
     client = ctx.client(config)
     record = Record(run / "record.jsonl", ctx)
+    if record.notice:
+        ctx.say(f"- notice: {record.notice}")
     findings, urls, ids = [], {}, {}
     state = {"stopped": None}
     for item in di["items"]:
@@ -959,10 +1034,6 @@ def _live_tasks(client, config):
     return tasks
 
 
-def _same_text(live, planned):
-    return " ".join(str(live or "").split()) == " ".join(str(planned or "").split())
-
-
 def _still_done(client, config, act):
     """A settle action recorded done still holds on ClickUp now: its comment is there and a close reads closed."""
     try:
@@ -977,12 +1048,25 @@ def _still_done(client, config, act):
     return posted and (closed or act["kind"] != "close")
 
 
-def _find_live(client, config, name, parent_id, tasks=None):
-    for task in tasks if tasks is not None else _live_tasks(client, config):
-        parent = str(task["parent"]) if task.get("parent") else None
-        if task.get("name") == name and parent == parent_id:
-            return task
-    return None
+def _find_live(tasks, name, parent_id):
+    return [
+        task
+        for task in tasks
+        if task.get("name") == name
+        and (str(task["parent"]) if task.get("parent") else None) == parent_id
+    ]
+
+
+def _ours(tasks, description):
+    """The first task whose description is the planned one, or ``None``."""
+    return next(
+        (
+            t
+            for t in tasks
+            if items_lib.same_text(t.get("markdown_description"), description)
+        ),
+        None,
+    )
 
 
 def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, state):
@@ -1005,7 +1089,8 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
         if before and before["state"] == "created":
             made = {"id": before["id"], "url": before.get("url")}
         elif before and before["state"] in ("creating", "unknown") and kt not in resend:
-            found = _find_live(client, config, name, parent_id)
+            hits = _find_live(_live_tasks(client, config), name, parent_id)
+            found = _ours(hits, row["body"]["markdown_description"])
             if found is None:
                 state["stopped"] = ("E-CLK-UNCERTAIN", f"{name} (item key {kt})")
                 return
@@ -1021,10 +1106,9 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
             # a preview from another run folder may already have made it: look in the list before any fresh create
             if live is None:
                 live = _live_tasks(client, config)
-            found = _find_live(client, config, name, parent_id, live)
-            if found is not None and _same_text(
-                found.get("markdown_description"), row["body"]["markdown_description"]
-            ):
+            hits = _find_live(live, name, parent_id)
+            found = _ours(hits, row["body"]["markdown_description"])
+            if found is not None:
                 made = {"id": str(found["id"]), "url": found.get("url")}
                 record.add(
                     f"create:{kt}",
@@ -1034,7 +1118,7 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
                     found="by name, already in the list",
                 )
             elif (
-                found is not None
+                hits
             ):  # same name and parent, other text: not ours, and not to be made twice
                 findings.append(
                     f"'{name}' was not created: a task with that name and parent is already in the list with other text; check it in ClickUp"
@@ -1055,7 +1139,14 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
                 )
                 state["stopped"] = ("E-CLK-WRITE-FAILED", f"{name}: {error.reason}")
                 return
-            made = {"id": str(answer.get("id")), "url": answer.get("url")}
+            if answer.get("id") in (None, ""):
+                record.add(f"create:{kt}", "unknown", reason="no id in the reply")
+                state["stopped"] = (
+                    "E-CLK-WRITE-FAILED",
+                    f"{name}: the reply held no task id",
+                )
+                return
+            made = {"id": str(answer["id"]), "url": answer.get("url")}
             record.add(f"create:{kt}", "created", id=made["id"], url=made["url"])
             if live is not None:
                 live.append({"id": made["id"], "name": name, "parent": parent_id})
@@ -1187,8 +1278,8 @@ def _finish_apply(ctx, rows, actions, record, findings, state, config):
     if stopped:
         ctx.say(f"- progress: {counts}")
         raise Stop(stopped[0], stopped[1])
-    ctx.line("apply", "ok", outcome="partial", counts=counts, findings=len(findings))
-    return OK, {
+    ctx.line("apply", "stop", outcome="partial", counts=counts, findings=len(findings))
+    return STOP, {
         "step": "apply",
         "outcome": "partial",
         "counts": counts,

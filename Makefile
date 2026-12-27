@@ -1,4 +1,4 @@
-.PHONY: install test ci-check ci-lane test-plugin doctor verify verify-deps clean lint format sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
+.PHONY: install test test-exp-subtract-first ci-check ci-lane test-plugin doctor verify verify-deps clean lint format sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
 SHELL := /bin/bash
 RUFF := scripts/ruff.sh
 
@@ -22,6 +22,10 @@ test:
 	uv run --extra dev pytest -n auto --dist worksteal $(addprefix --ignore=,$(SERIAL_TESTS)) || rc=1; \
 	uv run --extra dev pytest $(SERIAL_TESTS) || rc=1; \
 	exit $$rc
+
+# Tests of the "remove first" experiment (issue 1670): no test target above collects them
+test-exp-subtract-first:
+	uv run pytest .dev/eval-workspaces/exp-subtract-first/
 
 # CI test selection (issue 1420): the file inventory, the ledger and the plan phase of the completeness check
 ci-check:
@@ -117,7 +121,7 @@ sync-dev:
 		cp "$$cmd" ".claude/commands/sc/$$name"; \
 	done
 	@mkdir -p .claude/hooks
-	@for hook in src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js; do \
+	@for hook in src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js src/superclaude/hooks/scripts/*.py; do \
 		[ -f "$$hook" ] || continue; \
 		name=$$(basename "$$hook"); \
 		cp "$$hook" ".claude/hooks/$$name"; \
@@ -243,7 +247,7 @@ verify-sync:
 	done; \
 	echo ""; \
 	echo "=== Hooks ==="; \
-	for hook in src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js; do \
+	for hook in src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js src/superclaude/hooks/scripts/*.py; do \
 		[ -f "$$hook" ] || continue; \
 		name=$$(basename "$$hook"); \
 		if [ ! -f ".claude/hooks/$$name" ]; then \
@@ -258,7 +262,7 @@ verify-sync:
 			fi; \
 		fi; \
 	done; \
-	for hook in .claude/hooks/*.sh .claude/hooks/*.js; do \
+	for hook in .claude/hooks/*.sh .claude/hooks/*.js .claude/hooks/*.py; do \
 		[ -f "$$hook" ] || continue; \
 		name=$$(basename "$$hook"); \
 		case "$$name" in session-init.sh) continue;; esac; \
@@ -323,7 +327,7 @@ verify-sync:
 	done; \
 	echo ""; \
 	echo "=== Installer Registration ==="; \
-	src_hooks=$$(ls src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js 2>/dev/null | xargs -n1 basename | sort); \
+	src_hooks=$$(ls src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js src/superclaude/hooks/scripts/*.py 2>/dev/null | xargs -n1 basename | sort); \
 	registered=$$(uv run python -c "from superclaude.cli.install_hooks import _FRESHNESS_SCRIPTS; print('\n'.join(sorted(_FRESHNESS_SCRIPTS)))" 2>/dev/null); \
 	missing_from_list=$$(comm -23 <(echo "$$src_hooks") <(echo "$$registered")); \
 	extra_in_list=$$(comm -13 <(echo "$$src_hooks") <(echo "$$registered")); \
@@ -553,6 +557,7 @@ help:
 	@echo ""
 	@echo "🔧 Development:"
 	@echo "  make test            - Run test suite"
+	@echo "  make test-exp-subtract-first - Run the tests of the remove-first experiment"
 	@echo "  make ci-check        - Check the CI test selection (inventory, ledger, plan phase)"
 	@echo "  make ci-lane LANE=<name> - Run one lane of tests/ci_support/lanes.yaml (shard-<i>, swarm-imm, swarm-inv, lint-serial)"
 	@echo "  make test-plugin     - Test pytest plugin auto-discovery"

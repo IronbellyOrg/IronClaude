@@ -32,6 +32,7 @@ import pytest
 
 from superclaude.pr_submit.contract_setup.candidate import derive_candidate
 from superclaude.pr_submit.contract_setup.evidence import load_evidence
+from superclaude.pr_submit.contract_setup.lockgate import _dest_under_pr_monitor
 from superclaude.pr_submit.contract_setup.validation import validate_candidate
 from superclaude.pr_submit.contract_setup.writer import (
     ContractSetupRefused,
@@ -422,3 +423,36 @@ def test_confirmed_write_performs_no_pr_side_effects(repo_root, monkeypatch):
 
     assert result.exists()
     assert tripped == []
+
+
+# --- issue 1774, C-0706: the guard follows the path below the root only -------
+
+
+def test_write_lock_works_under_a_parent_folder_named_src(tmp_path, monkeypatch):
+    root = tmp_path / "src" / "project"
+    root.mkdir(parents=True)
+    monkeypatch.chdir(root)
+    candidate, evidence, report = _passing_bundle(root)
+    result = write_lock(candidate, evidence, report, confirmed=True)
+    assert result == root.resolve() / _LOCAL_OVERRIDE_REL
+
+
+@pytest.mark.parametrize("shipped", ["src", ".claude"])
+@pytest.mark.parametrize("linked", ["folder", "file"])
+def test_write_lock_refuses_a_symlinked_lock_path(repo_root, shipped, linked):
+    candidate, evidence, report = _passing_bundle(repo_root)
+    (repo_root / shipped).mkdir()
+    if linked == "folder":
+        target = repo_root / shipped / "moved" / _LOCAL_OVERRIDE_REL.name
+        monitor = repo_root / _LOCAL_OVERRIDE_REL.parent
+        monitor.rename(target.parent)
+        monitor.symlink_to(target.parent, target_is_directory=True)
+    else:
+        target = repo_root / shipped / "shipped.md"
+        (repo_root / _LOCAL_OVERRIDE_REL).symlink_to(target)
+    target.write_text("original", encoding="utf-8")
+
+    with pytest.raises(ContractSetupRefused, match="lock destination"):
+        write_lock(candidate, evidence, report, confirmed=True)
+    assert not _dest_under_pr_monitor(_LOCAL_OVERRIDE_REL).passed
+    assert target.read_text(encoding="utf-8") == "original"

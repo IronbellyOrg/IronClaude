@@ -71,7 +71,7 @@ Where it is registered (this repository's project `.claude/settings.json`), a Pr
 /sc:recommend "Critique this release spec before we build it: docs/specs/release-spec.md"
 
 # Output (illustrative — actual paths/flags verified at runtime):
-#   Level: not on the six-level scale (a supporting task) — guide section 3.6, row `critique-spec`
+#   Level: not on the three-level scale (a supporting task) — guide section 3.6, row `critique-spec`
 #   Changes files: no
 #   Run these in order:
 #   1. /sc:spec-panel @docs/specs/release-spec.md --mode critique

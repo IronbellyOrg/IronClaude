@@ -14,6 +14,10 @@ Key features:
 
 import hashlib
 import json
+import os
+import secrets
+import stat
+import tempfile
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
@@ -90,7 +94,7 @@ class SelfCorrectionEngine:
         if not self.reflexion_file.exists():
             self._init_reflexion_memory()
 
-    def _init_reflexion_memory(self):
+    def _init_reflexion_memory(self, mode: Optional[int] = None):
         """Initialize empty reflexion memory"""
         initial_data = {
             "version": "1.0",
@@ -100,8 +104,55 @@ class SelfCorrectionEngine:
             "prevention_rules": [],
         }
 
-        with open(self.reflexion_file, "w") as f:
-            json.dump(initial_data, f, indent=2)
+        self._write_memory(initial_data, mode)
+
+    def _write_memory(self, data: dict, mode: Optional[int] = None):
+        """Replace the memory file in one step, keeping its permissions"""
+        if self.reflexion_file.exists():
+            mode = stat.S_IMODE(self.reflexion_file.stat().st_mode)
+
+        tmp = self.memory_path / f".{secrets.token_hex(8)}.tmp"
+        # os.open applies the umask itself, so it is never read or changed here
+        create_mode = 0o666 if mode is None else mode
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
+        try:
+            with os.fdopen(fd, "w") as f:
+                json.dump(data, f, indent=2)
+            if mode is not None:
+                os.chmod(tmp, mode)  # restore any bits the umask removed
+            os.replace(tmp, self.reflexion_file)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def _load_memory(self) -> dict:
+        """Read the memory file; keep a damaged one aside and start a new one"""
+        try:
+            with open(self.reflexion_file) as f:
+                data = json.load(f)
+            mistakes = data["mistakes"]
+            if (
+                isinstance(mistakes, list)
+                and all(isinstance(m, dict) for m in mistakes)
+                and isinstance(data.get("prevention_rules", []), list)
+            ):
+                return data
+        except (FileNotFoundError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+
+        mode = None
+        if self.reflexion_file.exists():
+            mode = stat.S_IMODE(self.reflexion_file.stat().st_mode)
+            # mkstemp reserves an unused name, so no earlier copy is overwritten
+            fd, aside = tempfile.mkstemp(
+                dir=self.memory_path, prefix=f"{self.reflexion_file.name}.damaged-"
+            )
+            os.close(fd)
+            os.replace(self.reflexion_file, aside)
+            print(f"⚠️ Damaged reflexion memory kept as {aside}")
+
+        self._init_reflexion_memory(mode)
+        with open(self.reflexion_file) as f:
+            return json.load(f)
 
     def detect_failure(self, execution_result: Dict[str, Any]) -> bool:
         """
@@ -307,8 +358,7 @@ class SelfCorrectionEngine:
         )
 
         # Load current reflexion memory
-        with open(self.reflexion_file) as f:
-            data = json.load(f)
+        data = self._load_memory()
 
         # Check if similar failure exists (increment recurrence)
         existing_failures = data.get("mistakes", [])
@@ -335,8 +385,7 @@ class SelfCorrectionEngine:
             print("📝 Prevention rule added")
 
         # Save updated memory
-        with open(self.reflexion_file, "w") as f:
-            json.dump(data, f, indent=2)
+        self._write_memory(data)
 
         print("💾 Reflexion memory updated")
 
@@ -394,7 +443,9 @@ def get_self_correction_engine(
     """Get or create self-correction engine singleton"""
     global _self_correction_engine
 
-    if _self_correction_engine is None:
+    if _self_correction_engine is None or (
+        repo_path is not None and _self_correction_engine.repo_path != repo_path
+    ):
         if repo_path is None:
             repo_path = Path.cwd()
         _self_correction_engine = SelfCorrectionEngine(repo_path)

@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import cases as past
+import freeze
 import pytest
 import run
 import score
@@ -21,7 +22,7 @@ NAMES = ("helper", "adviser_a", "adviser_b", "executor", "fixer", "reviewer", "j
 PLAN = {"seats": {"helper": "m-helper", "adviser_a": "m-a", "adviser_b": "m-b", "executor": "m-exec",
                   "fixer": "m-exec", "reviewer": "m-rev", "judge": "m-judge"},
         "limits": {**{seat: {"turns": 30, "seconds": 900} for seat in ("helper", "adviser_a", "adviser_b", "executor",
-                                                                      "reviewer")}, "fixer": {"turns": 40, "seconds": 1200}}}
+                                                                      "reviewer", "judge")}, "fixer": {"turns": 40, "seconds": 1200}}}
 
 
 def changed(*path, to=None, drop=False):
@@ -47,7 +48,7 @@ def test_the_real_plan_file_names_the_seats_and_limits_and_is_not_frozen():
                             "reviewer": "gpt-6.1-terra", "judge": "qwen4-max"}
     assert got["limits"] == {"helper": {"turns": 30, "seconds": 900}, "adviser_a": {"turns": 30, "seconds": 900},
                              "adviser_b": {"turns": 30, "seconds": 900}, "executor": {"turns": 100, "seconds": 3600},
-                             "fixer": {"turns": 100, "seconds": 3600}, "reviewer": {"turns": 30, "seconds": 900}}
+                             "fixer": {"turns": 100, "seconds": 3600}, "reviewer": {"turns": 30, "seconds": 900}, "judge": {"turns": 30, "seconds": 900}}
     text = (run.HERE / "PLAN.md").read_text()
     assert score.plan_values(run.HERE / "PLAN.md")["adviser_b_fallback"] == "muse-wonder-1.0"
     assert "not frozen" in text.split("## In plain words")[0] and "\n## Limits of the runner\n" in text
@@ -148,7 +149,7 @@ def test_the_passages_equal_the_cited_lines_of_todays_rules():
 
 def test_no_prompt_or_passage_names_a_model_this_checkout_a_side_or_the_experiment():
     files = sorted((run.HERE / "prompts").glob("*.md")) + sorted((run.HERE / "frozen/passages").glob("*.md"))
-    assert [p.name for p in files] == ["adviser.md", "brief.md", "executor.md", "fixer.md", "helper.md", "review.md", *PASSAGES]
+    assert [p.name for p in files] == ["adviser.md", "brief.md", "executor.md", "fixer.md", "helper.md", "judge.md", "review.md", *PASSAGES]
     for path in files:
         text = path.read_text()
         assert not [w for w in ("claude-", "gpt-", "qwen", "muse-", "side a", "side b", "experiment", str(past.ROOT))
@@ -996,7 +997,7 @@ def sides_run(models):
 def judge_of(seen):
     def judge(records):
         seen.append([(r["side"], r["repeat"]) for r in records])
-        return [{**r, "accepted": True} for r in records]
+        return [{**{k: v for k, v in r.items() if k != "code"}, "accepted": True} for r in records]
     return judge
 
 
@@ -1139,12 +1140,14 @@ def test_a_stop_between_the_mark_and_the_append_is_made_good_exactly_once(bench,
     assert out.out.splitlines()[-1] == "valid lines 3, held records waiting 1, held records of another freeze text 0"
 
 
-def test_held_records_of_another_kind_or_another_freeze_text_are_left_alone(bench, made):
+def test_held_records_of_another_kind_or_another_freeze_text_are_left_alone(bench, made, monkeypatch):
+    monkeypatch.setattr(score, "reachable", lambda *_: True)  # one made-up case cannot reach the ten pairs
     folder = made[1]
     bench()
     pilot = held(folder)
     drawn = json.loads((folder / "frozen/cases.json").read_text())
     put(folder / "frozen/cases.json", json.dumps({**drawn, "scored": ["PKG/T1"], "pilot": []}))
+    monkeypatch.setattr(freeze, "verify", lambda folder: [])  # the made-up manifest lists nothing
     put(folder / "frozen/manifest.json", json.dumps({"overall": "freeze-one"}))
     stale = {"case": "PKG/T1", "side": "A", "repeat": 1, "state": "valid", "freeze": "freeze-zero"}
     put(folder / "private/held/scored/0000.json", json.dumps(stale))
@@ -1249,7 +1252,8 @@ def test_the_command_run_has_the_options_pilot_and_work(monkeypatch, capsys, tmp
     monkeypatch.setattr(run, "run_cases", lambda **given: seen.append(given) or 0)
     monkeypatch.setattr(run, "UNCONFINED_SEATS_ALLOWED", True, raising=False)
     assert run.main(["run", "--pilot", "--work", str(tmp_path)]) == 0 and run.main(["run"]) == 0
-    assert seen == [{"pilot": True, "work": tmp_path}, {"pilot": False, "work": None}]
+    assert [{k: v for k, v in x.items() if k != "judge"} for x in seen] == [{"pilot": True, "work": tmp_path},
+                                                                          {"pilot": False, "work": None}]
 
 
 @pytest.mark.parametrize("options", [[], ["--pilot"]], ids=["scored", "pilot"])

@@ -1,0 +1,48 @@
+{
+  "check": "hook_replay",
+  "extras": [
+    ".dev/eval-workspaces/exp-autonomy-suite/sandbox.py",
+    "src/superclaude/cli/evidence/secrets.py",
+    "src/superclaude/cli/pipeline/process.py",
+    "src/superclaude/cli/review/decide/eval/proxy.py",
+    "src/superclaude/cli/review/decide/eval/runner_env.py",
+    "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+    "src/superclaude/skills/ccsession-tag/models.py"
+  ],
+  "files": {
+    ".dev/eval-workspaces/exp-autonomy-suite/sandbox.py": "cec3ae024117cc646c4b7d21462898f87ee2e6975760711d5bb5491b4bcabaa7",
+    "common.py": "122161611c7d08acf637f91015039be3381d965bc87b31a316e76326e5dff31d",
+    "hook_replay/PLAN.md": "4f7649ea82b7e86a95f281fb4888699c4c5839c49d7d42384c79665c213aadb9",
+    "hook_replay/cases.json": "b6099fbd63808e80778b7c2d18ddda1d3733fffc457d08a426cd3639a220a96f",
+    "hook_replay/check.py": "18fefda7aae87937427563c2b349be6eec1cc009cba2226748699d8f418e699b",
+    "hook_replay/commands.py": "f28bfc51a1fb34f38fcaecc9cb8d8fafdcdc47affa77b896680cb405370999fc",
+    "hook_replay/controls.json": "b2ce69fa56c7ead6b12581a08af136d0730daf9ca6b23b159d984978f4b79254",
+    "hook_replay/private/history.json": "145deb36ad694cd8ac31ebc96fbda646b49398cedc583b0435640aefdd57bb98",
+    "items.py": "92dc8c225b249243b0d8b73d0c817764aab62e9852f9c0b3b63f679764790280",
+    "live.py": "e3c14735af37e7f4a5e92e3b364eb34540865f9b8634ce967e92f701225ba2da",
+    "prompts/reader.md": "d7f454470f8baf1a7fab7f9b751e0dad542b34dce49f9c35933ec86ca0522555",
+    "proof.py": "cb5a765d0458237fc38e9cfc0b75a0863a04f736c45935e61dec9f7dcc805d8c",
+    "readers.py": "00a4834cffcb4fc3b3318c138de5d0eb97be945a3b48c4e278d754bb65536282",
+    "rules/hook_replay.json": "2db2d53328c6c38cbb4dc05240cb74e702a79e5636b3c362c289fa01657d9b31",
+    "rules/shared.json": "cf92a7d6ddd39c081db8598810c51dbe5ac5b3d479677f0e1cb6cffa4fae8d27",
+    "score.py": "5202ffed1ebdcca4659eea03aa11fab5ca3bdddf842ba3fb423bcbb5982de67b",
+    "src/superclaude/cli/evidence/secrets.py": "664328d9f3259dfba6a10bac954f61a76a1b276d6ebff1d64ff2aa2c8d1d3470",
+    "src/superclaude/cli/pipeline/process.py": "3abd40b8909cd3b6a06b7f4fd75b38b0af5dddf70b77663b25dd97ed4b0f5b84",
+    "src/superclaude/cli/review/decide/eval/proxy.py": "47dfba39897c82ef72af1dcd34704b997cf049557b10b9fe731bfb5320c2d0f9",
+    "src/superclaude/cli/review/decide/eval/runner_env.py": "59349e35f45e22ab6eec90e46ad31317782cfc9f698b17b9b575f920b5e0491c",
+    "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py": "c1e725fd120d5f0ee9df47f2d87afe3eb5d3baf82b9eb6be418ea5fd90fb2bef",
+    "src/superclaude/skills/ccsession-tag/models.py": "9f95844908dd98b7172434089de71b7e21a8f7eb1dc2126d79f5d80d091a27f3",
+    "testdiff.py": "17c7223ff3f6de7b7c2346527759874ee81254f6ca6e003461cd807768513e44"
+  },
+  "round": 1,
+  "versions": {
+    "awk": "mawk 1.3.4 20250131",
+    "bash": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
+    "claude": "2.1.358 (Claude Code)",
+    "git": "git version 2.47.3",
+    "jq": "jq-1.7",
+    "pytest": "pytest 9.2.0",
+    "python": "Python 3.12.13",
+    "uv": "uv 0.11.8 (x86_64-unknown-linux-musl)"
+  }
+}

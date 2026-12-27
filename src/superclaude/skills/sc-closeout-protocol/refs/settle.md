@@ -135,7 +135,7 @@ These two lists are documentation, not a data file: the script accepts any `--ki
 
 A `not_done` run is not an escalation, so its sentence has no `why` token and is not in the table. When `issue.handback` is `remaining`, `issue.handback_text` holds exactly this sentence, with the issue's number filled in by the printing step and nothing else changed:
 
-The issue is not done and stays open with one note of what remains. The orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
+The issue is not done and stays open with one note of what remains. The orchestrator takes the rest from here; by hand, plan the remaining work and start a worker on what remains.
 
 `settle.sh check` does not read this sentence (it checks the two item lines); a test does.
 
@@ -143,7 +143,7 @@ The issue is not done and stays open with one note of what remains. The orchestr
 
 When the `audit` field of the result is `flagged` and the issue item did not itself end with the hand-back above (`issue.handback` would be `none`: in practice an issue that was already closed when this run read it), `issue.handback_text` holds exactly this sentence, with the issue's number and the count filled in by the printing step and nothing else changed:
 
-This pull request names the issue with a closing word, but the done-check lists <k> criteria that are not delivered. Closeout reopened nothing and edited nothing; the orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
+This pull request names the issue with a closing word, but the done-check lists <k> criteria that are not delivered. Closeout reopened nothing and edited nothing; the orchestrator takes the rest from here; by hand, plan the remaining work and start a worker on what remains.
 
 The count is the `remaining=<k>` value of the `AUDIT` line. A test reads this sentence too.
 

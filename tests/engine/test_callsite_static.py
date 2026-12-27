@@ -379,3 +379,28 @@ def test_a_literal_outside_the_policy_is_flagged(tmp_path: Path):
         ledger + '\n\ndef added():\n    return ["orchestration", "send", "--to", "x"]\n'
     )
     assert len(misfits(worse_ledger, "ledger")) == 1
+
+
+def test_the_sender_starts_no_process_and_builds_a_send_only_in_its_send_function():
+    # Every terminal call of ``unstick`` (issue 1264) goes through a checked runner of its
+    # ``policy.py``; the argv literals are built in two helpers of ``act.py``.
+    senders = []
+    for path in sorted((CLI / "unstick").glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        calls = [ast.unparse(c.func) for c in ast.walk(tree) if isinstance(c, ast.Call)]
+        assert not set(calls) & STARTERS, path.name
+        assert "orca.orca_runner" not in calls, path.name
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef):
+                continue
+            words = [
+                node.elts[:2]
+                for node in ast.walk(function)
+                if isinstance(node, ast.List) and len(node.elts) > 1
+            ]
+            if any(
+                [getattr(e, "value", None) for e in pair] == ["terminal", "send"]
+                for pair in words
+            ):
+                senders.append((path.name, function.name))
+    assert senders == [("act.py", "_send")]

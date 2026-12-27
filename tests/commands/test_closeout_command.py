@@ -139,3 +139,9 @@ def test_boundaries_match_the_skill_will_do_and_will_not_do():
     assert will and will_not
     assert will == skill_will
     assert will_not == skill_will_not
+
+
+def test_no_nonexistent_issue_plan_flag():
+    for name in ("commands/closeout.md", "skills/sc-closeout-protocol/refs/settle.md"):
+        text = (ROOT / "src/superclaude" / name).read_text(encoding="utf-8")
+        assert "sc:issue --plan" not in text, name

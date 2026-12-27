@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261227-101428
+plan_path: ./TASK-WF-issueSummary-20261227-101428.md
+source_path: ./source.md
+source_origin: .dev/issues/1784/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1784/.dev/reflect/pre-issue1784-20261227/REPORT.md
+unresolved:
+  - "Deviation from the protocol: review repairs were edited in place before approval, not through the Wave 4R copy route, and reflect Tier 2 adversarial merge was not run; the final check is one independent reviewer (PASS)."
+  - "Medium: Task 4 acceptance names only the level-2 row; the task text also requires the routing-table row."
+reviewed_plan_sha256: bd6601f25776bdb1eab6930b22724e7b3a3b32458651b283020b7b0dba3416d1

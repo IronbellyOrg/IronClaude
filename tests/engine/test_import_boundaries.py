@@ -216,3 +216,14 @@ def test_the_sweep_module_takes_only_the_contract_and_policy_types_from_the_engi
         "superclaude.cli.engine.allowlist",  # Policy, for RUN_LEDGER_ORCA (Task 15)
         "superclaude.cli.engine.contract",
     ]
+
+
+@pytest.mark.parametrize("package", ["sweep", "coord_watch"])
+def test_the_sweep_and_the_watcher_never_import_the_sender(package):
+    hits = [
+        (path.name, name)
+        for path in sorted((SRC / package).glob("*.py"))
+        for name in names_in(path, top_level_only=False)
+        if name.startswith("superclaude.cli.unstick")
+    ]
+    assert hits == []

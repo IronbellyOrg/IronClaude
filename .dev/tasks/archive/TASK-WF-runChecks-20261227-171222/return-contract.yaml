@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-runChecks-20261227-170834
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: f5765cd1ae36c012435c990935829c1491b3e4f8f75ef8c8b7214de16c1f2321
+status: success
+slug: TASK-WF-runChecks-20261227-171222
+plan_path: ./TASK-WF-runChecks-20261227-171222.md
+source_path: ./source.md
+source_origin: .dev/issues/1672/worker-spec/run-checks-3-4.md
+strategy: systematic
+depth: quick
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-runChecks-r3/review.md
+handoff_requested: none
+handoff_status: none
+unresolved:
+  - "Three Medium findings and one Note of .dev/reflect/pre-runChecks-r3/review.md were not repaired in the plan (the one Medium pass was used). They are handled while building."
+  - "SUPERSEDED by TASK-WF-runChecks-20261227-172021: do not run /sc:implement on this package."
+superseded_by: TASK-WF-runChecks-20261227-172021

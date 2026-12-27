@@ -40,7 +40,7 @@ def edit(run, **changes):
 FIELDS = {
     "schema", "run_id", "arm", "job", "fault", "repeat", "attempt", "outcome", "reasons", "questions", "checks",
     "steps", "tokens", "seconds", "served", "freeze", "fault_loaded", "grader_model", "invalid_grader_replies",
-    "review_failed", "refused_edits", "nulls",
+    "review_failed", "refused_edits", "nulls", "live", "parallel", "seeded",
 }  # fmt: skip
 
 

@@ -28,6 +28,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from superclaude.pr_submit.classifier import STATE_POLLING
+from superclaude.pr_submit.contract_setup import (
+    ContractState,
+    diagnose,
+)
 from superclaude.pr_submit.contract_setup import candidate as candidate_mod
 from superclaude.pr_submit.contract_setup import diagnosis as diagnosis_mod
 from superclaude.pr_submit.contract_setup import lockgate as lockgate_mod
@@ -39,6 +43,10 @@ from superclaude.pr_submit.contract_setup.candidate import (
 )
 from superclaude.pr_submit.contract_setup.evidence import EvidenceBundle
 from superclaude.pr_submit.contract_setup.questions import SetupAnswers
+from tests.pr_submit.test_contract_setup_diagnosis import (
+    _write_evidence,
+    _write_override,
+)
 
 # ---------------------------------------------------------------------------
 # HELPER_TEST_MAP — the enforced registry (dotted helper -> negative/differential
@@ -148,6 +156,17 @@ def _human_only_evidence() -> EvidenceBundle:
         reviews=[{"user": {"login": "human-user"}, "body": "hi"}],
         combined_payload=payload,
     )
+
+
+def _lock_failures(candidate, evidence, tmp_path) -> set[str]:
+    """Names of the checks ``LockGate.evaluate`` fails for this candidate."""
+    report = validation_mod.validate_candidate(
+        candidate, evidence, expected_result="findings"
+    )
+    result = lockgate_mod.LockGate.evaluate(
+        candidate, evidence, report, confirmed=True, dest=tmp_path / "lock.md"
+    )
+    return {check.name for check in result.failures}
 
 
 def _no_surface_evidence() -> EvidenceBundle:
@@ -365,18 +384,18 @@ def test_paths_resolve_unobserved_locus_fails_gate() -> None:
 
 
 def test_paths_resolve_differential_presence_not_observation_flips_gate(
-    monkeypatch,
+    monkeypatch, tmp_path
 ) -> None:
-    candidate = derive_candidate(_all_none_reviews_evidence())
-    assert (
-        lockgate_mod._paths_resolve(candidate).passed is False
-    )  # real: unobserved fails
+    evidence = _all_none_reviews_evidence()
+    candidate = derive_candidate(evidence)
+    # Real: present-but-unobserved provenance fails the gate.
+    assert "paths_resolve" in _lock_failures(candidate, evidence, tmp_path)
 
     monkeypatch.setattr(
         lockgate_mod, "_paths_resolve", _naive_paths_resolve_presence_only
     )
-    # The mutant treats present-but-unobserved provenance as resolved → gate wrongly passes.
-    assert lockgate_mod._paths_resolve(candidate).passed is True
+    # The mutant treats presence as observation, so the gate drops the failure.
+    assert "paths_resolve" not in _lock_failures(candidate, evidence, tmp_path)
 
 
 # ===========================================================================
@@ -389,16 +408,18 @@ def test_emission_shape_observed_unobserved_fails_gate() -> None:
 
 
 def test_emission_shape_observed_differential_presence_not_observation_flips_gate(
-    monkeypatch,
+    monkeypatch, tmp_path
 ) -> None:
-    candidate = derive_candidate(_no_surface_evidence())
-    assert lockgate_mod._emission_shape_observed(candidate).passed is False
+    evidence = _no_surface_evidence()
+    candidate = derive_candidate(evidence)
+    assert "emission_shape_observed" in _lock_failures(candidate, evidence, tmp_path)
 
     monkeypatch.setattr(
         lockgate_mod, "_emission_shape_observed", _naive_emission_shape_presence_only
     )
-    # The mutant treats a present-but-unobserved provenance entry as observed → wrongly passes.
-    assert lockgate_mod._emission_shape_observed(candidate).passed is True
+    assert "emission_shape_observed" not in _lock_failures(
+        candidate, evidence, tmp_path
+    )
 
 
 # ===========================================================================
@@ -413,17 +434,17 @@ def test_resolve_optional_path_none_and_empty_return_none() -> None:
 
 
 def test_resolve_optional_path_differential_dropping_guard_flips_empty(
-    monkeypatch,
+    monkeypatch, tmp_path
 ) -> None:
-    base = Path("/tmp/base")
-    assert diagnosis_mod._resolve_optional_path("", base) is None  # real: empty → None
+    _write_override(tmp_path, 'locked: true\nprobe_evidence: ""')
+    # Real: an empty value is no evidence.
+    assert diagnose(cwd=tmp_path).state is ContractState.EVIDENCE_MISSING
 
     monkeypatch.setattr(
         diagnosis_mod, "_resolve_optional_path", _naive_resolve_optional_path
     )
-    # Dropping the `if not value` guard makes an empty value resolve to `base`
-    # (a real path) instead of None — a silent mis-resolve the guard prevents.
-    assert diagnosis_mod._resolve_optional_path("", base) == base
+    # Without the guard, "" resolves to the repo root, which exists.
+    assert diagnose(cwd=tmp_path).state is ContractState.VALIDATION_MISSING
 
 
 # ===========================================================================
@@ -523,16 +544,30 @@ def test_stale_blockers_empty_report_no_blockers() -> None:
 
 
 def test_stale_blockers_differential_dropping_hash_check_flips_mismatch(
-    monkeypatch,
+    monkeypatch, tmp_path
 ) -> None:
-    data = {"evidence_sha256": "aaa"}
-    assert diagnosis_mod._stale_blockers(
-        data, None, None, "bbb"
-    )  # real: hash mismatch blocks
+    probe_dir = tmp_path / ".dev" / "pr-monitor" / "probes" / "p1"
+    _write_evidence(probe_dir, repo="IronbellyOrg/IronClaude", pr_number=42)
+    _write_override(
+        tmp_path,
+        "locked: true\nprobe_evidence: .dev/pr-monitor/probes/p1/combined-payload.json",
+    )
+    (probe_dir / "validation-report.yaml").write_text(
+        "result: passed\nrepo: IronbellyOrg/IronClaude\n"
+        "pr_number: 42\nevidence_sha256: aaa\n",
+        encoding="utf-8",
+    )
+
+    def state() -> ContractState:
+        return diagnose(
+            repo="IronbellyOrg/IronClaude", pr_number=42, cwd=tmp_path
+        ).state
+
+    assert state() is ContractState.STALE  # real: hash mismatch blocks
 
     monkeypatch.setattr(diagnosis_mod, "_stale_blockers", _naive_stale_blockers)
-    # Dropping the hash comparison loses the blocker → a stale report wrongly passes.
-    assert diagnosis_mod._stale_blockers(data, None, None, "bbb") == []
+    # Dropping the hash comparison lets a stale report pass.
+    assert state() is ContractState.READY
 
 
 # ===========================================================================
@@ -557,15 +592,21 @@ def test_negative_control_checks_flags_permissive_empty_classification(
 
 def test_negative_control_checks_differential_constant_true_flips(monkeypatch) -> None:
     candidate = _augment_candidate()
+    evidence = _no_surface_evidence()
     monkeypatch.setattr(validation_mod, "classify", _non_polling_classify)
-    real = {c.name: c for c in validation_mod._negative_control_checks(candidate)}
-    assert (
-        real["empty_negative_control"].passed is False
-    )  # real control catches the permissive contract
+
+    def empty_control_passed() -> bool:
+        report = validation_mod.validate_candidate(
+            candidate, evidence, expected_result="findings"
+        )
+        controls = {c.name: c for c in report.negative_controls}
+        return controls["empty_negative_control"].passed
+
+    # Real control catches the permissive contract.
+    assert empty_control_passed() is False
 
     monkeypatch.setattr(
         validation_mod, "_negative_control_checks", _naive_negative_control_checks
     )
-    mutated = {c.name: c for c in validation_mod._negative_control_checks(candidate)}
-    # The constant-True mutant reports a pass even though the empty payload mis-classified.
-    assert mutated["empty_negative_control"].passed is True
+    # The constant-True mutant reports a pass.
+    assert empty_control_passed() is True

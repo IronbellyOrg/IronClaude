@@ -106,6 +106,7 @@ def collect_call(record_path, packet, export, out_dir, call_id, stage, role, mod
         out.mkdir(parents=True, exist_ok=True)
         part = out / f"{call_id}.json.part"
         try:
+            part.unlink(missing_ok=True)  # a link left here would be written through
             part.write_bytes(reply.encode("utf-8"))
             part.replace(out / f"{call_id}.json")
         finally:

@@ -54,6 +54,7 @@ def pr(number, title="", body="", head=HEAD, base=BASE, merged=False, state_="op
         "body": body,
         "state": "closed" if merged else state_,
         "merged_at": "2026-12-05T10:00:00Z" if merged else None,
+        "updated_at": "2026-12-05T10:00:00Z",
         "head": {"ref": head},
         "base": {"ref": base},
     }
@@ -236,12 +237,28 @@ class World:
             )
         path = next(a for a in args[1:] if not a.startswith("-"))
         paged = "--paginate" in args
-        m = re.match(r"repos/([^/]+/[^/?]+)/(issues|pulls|branches)\?", path)
+        m = re.match(r"repos/([^/]+/[^/?]+)/pulls\?(.*)$", path)
+        if m:
+            repo, query = (
+                m.group(1),
+                dict(p.split("=", 1) for p in m.group(2).split("&")),
+            )
+            rows = [
+                copy.deepcopy(p)
+                for p in self.pulls[repo]
+                if query.get("state") in (p["state"], "all")
+            ]
+            if query.get("sort") == "updated":
+                rows.sort(key=lambda p: p.get("updated_at", ""), reverse=True)
+            if paged:
+                return gh.Result(0, json.dumps([rows]))
+            size, page = int(query.get("per_page", 30)), int(query.get("page", 1))
+            return gh.Result(0, json.dumps(rows[size * (page - 1) : size * page]))
+        m = re.match(r"repos/([^/]+/[^/?]+)/(issues|branches)\?", path)
         if m and paged:
             repo, kind = m.groups()
             data = {
                 "issues": self.issues,
-                "pulls": self.pulls,
                 "branches": self.branches,
             }[kind][repo]
             payload = (

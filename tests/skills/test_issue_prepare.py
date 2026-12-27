@@ -139,6 +139,7 @@ class World:
             org_field(102, "Priority", ["Urgent", "High", "Medium", "Low"]),
         ]
         self.org_lookup_ok = True
+        self.values_reads_ok = 99  # reads of the issue's values that succeed
         self.field_values: dict[int, str] = {}  # field id -> selected option name
         self.field_posts: list[tuple[list[str], dict]] = []  # argv, body of each POST
         WORLDS.append(self)
@@ -213,6 +214,9 @@ class World:
                     return 1, "", "HTTP 404: Not Found"
                 return 0, json.dumps(self.org_fields), ""
             if argv[4].endswith("/issue-field-values"):
+                if self.values_reads_ok <= 0:
+                    return 1, "", "HTTP 502: Bad Gateway"
+                self.values_reads_ok -= 1
                 return 0, json.dumps(self._field_rows()), ""
             if "/collaborators/" in argv[4]:
                 permission = self.permissions.get(argv[4].split("/")[-2])
@@ -1639,6 +1643,17 @@ def test_an_ignored_field_write_is_a_field_mismatch_and_the_run_is_partial(tmp_p
     assert lines[-1] == "prepare: partial"
 
 
+def test_an_unwritable_out_is_a_note_and_prepare_stays_last(tmp_path):
+    """The GitHub writes are made by then, so no traceback and no exit 1."""
+    (tmp_path / "file").write_text("x")
+    out = tmp_path / "file" / "prepare.json"
+    code, lines = run(World(), tmp_path, "--status", "research", "--out", str(out))
+    assert code == 0
+    (note,) = [line for line in lines if line.startswith("note: --out")]
+    assert note.startswith("note: --out was not written (") and str(out) in note
+    assert lines[-1] == "prepare: complete"
+
+
 def test_the_json_out_carries_the_priority_rows(tmp_path):
     world = World()
     out = tmp_path / "priority.json"
@@ -1881,3 +1896,47 @@ def test_every_watcher_prompt_stops_matching_once_the_flags_are_appended():
 def test_a_prepare_flag_on_a_stage_prompt_is_not_allowed():
     prompt = "/sc:issue --claim 9 --pipeline none --stage research --prepare"
     assert not launch.prompt_allowed(prompt)
+
+
+@pytest.mark.parametrize("watcher_repo", [REPO.upper(), REPO.lower()])
+def test_a_watcher_config_in_another_letter_case_still_applies(tmp_path, watcher_repo):
+    world = World()
+    config = write_config(
+        tmp_path, watcher={"repo": watcher_repo, "project_id": "PVT_kwDOelsewhere"}
+    )
+    _, lines = run(world, tmp_path, "--status", "research", config=config)
+    reason = "project not resolved (project_mismatch)"
+    assert f"not set: Status Research: {reason}" in lines
+    assert world.mutations == []
+
+
+def test_a_defaults_entry_in_another_letter_case_is_used(tmp_path):
+    world = World(projects=("PVT_kwDOother001", PROJECT))
+    config = write_config(tmp_path, defaults={"projects": {REPO.upper(): PROJECT}})
+    _, lines = run(world, tmp_path, "--status", "research", config=config)
+    assert "prepared: Status Research" in lines
+
+
+@pytest.mark.parametrize("repo", [None, 7, ["x"]])
+def test_a_watcher_config_whose_repo_is_not_text_is_ignored(tmp_path, repo):
+    world = World()
+    config = write_config(tmp_path, watcher={"repo": repo, "project_id": PROJECT})
+    code, lines = run(world, tmp_path, "--status", "research", config=config)
+    assert "note: watcher config: not found" in lines
+
+
+@pytest.mark.parametrize("broken", ["fields", "values", "read-back"])
+def test_a_failed_field_read_is_never_reported_as_unset(tmp_path, broken):
+    world = World()
+    if broken == "fields":
+        world.org_lookup_ok = False
+    else:
+        world.values_reads_ok = 0 if broken == "values" else 1
+    _, lines = run(world, tmp_path, *BOTH)
+    if broken != "read-back":
+        assert "not set: field Priority High: lookup failed" in lines
+        assert world.field_posts == []
+    check = next(line for line in lines if "priority check:" in line)
+    assert "field unread" in check
+    assert check.endswith("unchecked (field not checked)")
+    assert "field unset" not in check and "mismatch (field)" not in check

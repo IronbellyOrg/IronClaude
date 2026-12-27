@@ -188,6 +188,8 @@ Full option list: `~/.claude/commands/sc/adversarial.md`.
 
 **MCP servers:** litellm, codegraph
 
+**Secret scan (optional):** with the scanner library installed, the review checks the reviewed files for secrets offline, reports each hit as a finding, saves only masked copies of its inputs, and is instructed to read only those. Install it with `pipx install --force "superclaude[secret-scan] @ git+https://github.com/IronbellyOrg/IronClaude"`, or `uv pip install -e ".[dev,secret-scan]"` in a checkout. Without it the review works as before and the report says the scan was not run. A scan with no hit is not proof that there is no secret; see [the limits](../developer-guide/auggie-review-secret-scan.md).
+
 ---
 
 ### `/sc:cleanup-audit` - Multi-Pass Repository Audit
@@ -1039,16 +1041,16 @@ A failure at any step keeps the worktree and shows the cause.
 **Syntax:**
 
 ```
-/sc:validate-tests [target] [flags]
+/sc:validate-tests <target> [flags]
 ```
 
-`target` is a test file or folder (default `tests/sc-task/`).
+`target` is a test file or folder. It is required.
 
 **Options:**
 
 | Flag | What it does |
 |------|--------------|
-| `--all` | Run every test file |
+| `--all` | Run every test file in the target folder |
 | `--category <name>` | One category: classification, routing, compound, boosters, comparison, edge, integration |
 | `--verbose` | Detailed trace for each test |
 | `--summary` | Pass/fail counts only (the default) |
@@ -1058,8 +1060,8 @@ A failure at any step keeps the worktree and shows the cause.
 **Examples:**
 
 ```bash
-/sc:validate-tests --all
-/sc:validate-tests --category classification --verbose
+/sc:validate-tests path/to/tier-tests/ --all
+/sc:validate-tests path/to/tier-tests/ --category classification --verbose
 ```
 
 **MCP servers:** none

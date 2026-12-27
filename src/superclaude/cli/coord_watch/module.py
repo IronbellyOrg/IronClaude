@@ -147,7 +147,7 @@ SPEC = ModuleSpec(
     module="superclaude.cli.coord_watch.module:MODULE",
     trigger="engine-tick",
     cadence_s=300.0,  # unused: a module with ``needs`` is due in the ticks where the sweep ran
-    timeout_s=60.0,  # 100 (sweep) + 60 + 30 overhead = 190 s of the 240 s tick
+    timeout_s=60.0,  # 100 (sweep) + 60 + 30 overhead = 190 s of the 300 s tick
     allowlist=Allowlist(
         orca=WATCH_ORCA.templates,
         git=WATCH_READ_GIT.templates,

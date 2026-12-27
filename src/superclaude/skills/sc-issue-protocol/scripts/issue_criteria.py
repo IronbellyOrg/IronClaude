@@ -48,6 +48,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -474,6 +475,8 @@ def _atomic_write(path: Path, text: str) -> None:
         try:
             with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
                 stream.write(text)
+            if path.exists():  # mkstemp makes 0600: keep the mode the file had
+                shutil.copymode(path, temp)
             os.replace(temp, path)
         except BaseException:
             Path(temp).unlink(missing_ok=True)
@@ -502,6 +505,8 @@ def _fetch_body(repo: str, number: int) -> str:
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
     except OSError as exc:
@@ -589,6 +594,11 @@ def cmd_append(args: argparse.Namespace) -> int:
         if result and result[-1].strip():
             result.append("\n")
         result.extend(new_block)
+    if not find_blocks(result):
+        raise CriteriaError(
+            EXIT_INTEGRITY,
+            "the block would sit inside an unclosed code fence; nothing was written",
+        )
     record = _handed_off_lines(Path(args.criteria))
     if record:
         end = find_blocks(result)[0][1]

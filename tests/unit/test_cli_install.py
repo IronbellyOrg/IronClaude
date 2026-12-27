@@ -131,21 +131,6 @@ scripts/pragmatic-subagent.js scripts/reject-workspace-writes.sh
 scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh
 """
     ),
-    "mcp": _names(
-        """
-MCP_Airis-Agent.md MCP_Auggie.md MCP_Context7.md MCP_Mindbase.md MCP_Morphllm.md
-MCP_Playwright.md MCP_Tavily.md __init__.py configs/__init__.py
-configs/airis-agent.json configs/auggie.json configs/context7.json
-configs/mindbase.json configs/morphllm.json configs/playwright.json
-"""
-    ),
-    "modes": _names(
-        """
-MODE_Brainstorming.md MODE_Business_Panel.md MODE_DeepResearch.md
-MODE_Introspection.md MODE_Orchestration.md MODE_Task_Management.md
-MODE_Token_Efficiency.md __init__.py
-"""
-    ),
     "output-styles": _names(
         """
 pragmatic-helper.md pragmatic.md
@@ -195,7 +180,7 @@ sc-brainstorm-protocol/SKILL.md
 sc-brainstorm-protocol/refs/agent-spec-builder.md
 sc-brainstorm-protocol/refs/handoff-routing.md
 sc-brainstorm-protocol/refs/socratic-templates.md
-sc-cleanup-audit-protocol/SKILL.md sc-cleanup-audit-protocol/__init__.py
+sc-cleanup-audit-protocol/SKILL.md
 sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
 sc-cleanup-audit-protocol/rules/pass1-surface-scan.md
 sc-cleanup-audit-protocol/rules/pass2-structural-audit.md
@@ -204,7 +189,6 @@ sc-cleanup-audit-protocol/rules/verification-protocol.md
 sc-graph-protocol/SKILL.md sc-cleanup-audit-protocol/scripts/repo-inventory.sh
 sc-cleanup-audit-protocol/templates/batch-report.md
 sc-cleanup-audit-protocol/templates/final-report.md
-sc-cleanup-audit-protocol/templates/finding-profile.md
 sc-cleanup-audit-protocol/templates/pass-summary.md
 sc-cli-eval-protocol/SKILL.md sc-cli-eval-protocol/__init__.py
 sc-cli-eval-protocol/refs/create-pipeline.md
@@ -264,7 +248,6 @@ sc-reflect-protocol/refs/remediation-handoff.md
 sc-reflect-protocol/refs/report-template.md
 sc-reflect-protocol/refs/reviewer-spec.md
 sc-reflect-protocol/refs/runtime-surface.md sc-release-split-protocol/SKILL.md
-sc-release-split-protocol/__init__.py
 sc-release-split-protocol/refs/adversarial-integration.md
 sc-release-split-protocol/refs/phase-templates.md
 sc-release-split-protocol/refs/verification-protocol.md
@@ -818,6 +801,20 @@ def test_retired_skill_template_not_packaged():
     if RETIRED in _PACKAGE_RESOURCES["templates"]:
         violations.append(f"still named in the install baseline: {RETIRED}")
     assert not violations, violations
+
+
+# Unused package markers removed by issue 1782: a hyphenated folder cannot be imported.
+@pytest.mark.parametrize(
+    "skill", ["sc-cleanup-audit-protocol", "sc-release-split-protocol"]
+)
+def test_removed_skill_package_marker_not_packaged(skill):
+    assert not (PKG / "skills" / skill / "__init__.py").exists()
+
+
+def test_removed_finding_profile_template_not_packaged():
+    """The unused profile template of the cleanup audit stays removed (issue 1782)."""
+    path = "skills/sc-cleanup-audit-protocol/templates/finding-profile.md"
+    assert not (PKG / path).exists()
 
 
 # Installer source lookups and the package-relative path each must resolve to.

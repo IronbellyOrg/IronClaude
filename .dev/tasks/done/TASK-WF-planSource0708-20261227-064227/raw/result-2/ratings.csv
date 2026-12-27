@@ -1,0 +1,149 @@
+"item_id","stage","reader","kind","real","real_path","real_quote","worth_filing","serious","concern","trigger","serious_quote","repeats_issue","repeats_quote","secret_text","minutes","check_answer","check_quote","check_reason"
+"I-04071c9b6eb3","1","reader-1","rating","no","","","no","none","The fixture deliberately removes the token for tests and uses a temporary replacement mechanism. This is not evidence of a defect (/tmp/exp-1674-export/tests/skills/iteration_clickup/conftest.py:10-12,32).","","","","","no","2","","",""
+"I-08f3b75edb29","1","reader-1","rating","no","","","no","none","The file table already distinguishes loading the record instructions in wave 4 from referring to their rerun rule in wave 3 (/tmp/exp-1674-export/src/superclaude/skills/sc-release-testing-protocol/SKILL.md:28,75-76,86).","","","","","no","2","","",""
+"I-0b9c92ed910f","1","reader-1","rating","no","","","no","none","The output includes additional diagnostic details. The item identifies no rejected output or incorrect behavior caused by them (/tmp/exp-1674-export/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:383-398).","","","","","no","3","","",""
+"I-0bb36fb41880","1","reader-1","rating","no","","","no","none","The current instructions consistently allow the documentation update as an exception to the five-path limit. The alleged historical scope violation is unverified, and the item identifies no current malfunction (/tmp/exp-1674-export/src/superclaude/skills/sc-release-prep-protocol/SKILL.md:103-105,116).","","","","","no","3","","",""
+"I-0c2e172ca172","1","reader-1","rating","cannot tell","","","no","none","Unverified. Searches for the seven searches and the claimed timing discrepancy did not establish the exact sentence and its underlying timestamps. The item supplies no resolved source path.","","","","","no","10","","",""
+"I-0ddee4198198","1","reader-1","rating","yes","docs/testing/release/rehearsal.md","| `--worktree` (R-19) | whether pr-submit accepted `--worktree` and opened the pull request, or halted with `pr_head_mismatch` or `worktree_invalid`; it is Blocking if it halts before the pull request opens |","yes","none","The rehearsal records whether the pull request opens, but its required record does not check that the head stayed fixed or that pr-submit made no push. Completion can therefore leave those properties unproven (/tmp/exp-1674-export/docs/testing/release/rehearsal.md:210-223).","","","","","no","6","","",""
+"I-116999dc4835","1","reader-1","rating","no","","","no","none","The shared test setup skips these comparisons once the unattended feature exists in the merge base, so they do not freeze later ordinary edits (/tmp/exp-1674-export/tests/skills/test_implement_unattended.py:866-877).","","","","","no","3","","",""
+"I-1175f817de64","1","reader-1","rating","cannot tell","","","no","none","Unverified. Searches of the tests for planning-skill names and absence checks did not identify a unique test matching this description. The item supplies neither the test path nor the names it checks.","","","","","no","10","","",""
+"I-134294c05bac","1","reader-1","rating","no","","","no","none","Different wording alone does not establish a defect. The cited test pins the stop before persistence and explicitly checks that no source file is written (/tmp/exp-1674-export/tests/skills/test_implement_unattended.py:328-335).","","","","","no","2","","",""
+"I-13d8fc16758d","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/themes.py","for line in section.split(""\n""):
+        if not line.startswith(""- ""):
+            continue","yes","none","A nonempty dependency line without the required leading dash is skipped before it can be added to the list of invalid lines. The caller therefore receives neither the dependency nor a validation error (/tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/themes.py:216-222,255-256).","","","","","no","4","","",""
+"I-14a7a39fea46","1","reader-1","rating","no","","","no","none","","","","","","no","3","","",""
+"I-168ed9c2f815","1","reader-1","rating","no","","","no","none","","","","","","no","1","","",""
+"I-1a95b8d12582","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py","for n in (1, 5)","yes","none","","","","","","no","4","","",""
+"I-1d7c1aa24c48","1","reader-1","rating","cannot tell","","","no","none","","","","","","no","1","","",""
+"I-1e461aa4ef7d","1","reader-1","rating","no","","","no","none","","","","","","no","4","","",""
+"I-24a7317dfcf2","1","reader-1","rating","yes","tests/skills/test_post_release_anchor.py","before_tags = git(repos.work, ""tag"", ""--list"")","no","none","","","","","","no","2","","",""
+"I-278f9f219355","1","reader-1","rating","cannot tell","","","no","none","","","","","","no","1","","",""
+"I-38b6b16d2504","1","reader-1","rating","yes","src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py","table = stripped.strip(""[]"").strip()","yes","none","","","","","","no","3","","",""
+"I-466e0392c1a1","1","reader-1","rating","yes","src/superclaude/skills/sc-implement-protocol/SKILL.md","Without `--unattended`, `--waive-plan-review` → STOP","no","none","","","","","","no","3","","",""
+"I-5085f1c2bbdf","1","reader-1","rating","cannot tell","","","no","none","","","","","","no","1","","",""
+"I-5680ff9c6d06","1","reader-1","rating","no","","","no","none","","","","1416","Correct the stale ledger note that the test module still describes a deleted verb rule.","no","3","","",""
+"I-579bbeb271b2","1","reader-1","rating","yes","/tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py","","yes","none","","","","","","no","8","","",""
+"I-59bda50d743e","1","reader-1","rating","yes","/tmp/exp-1674-export/.dev/tasks/done/TASK-WF-incrementC1Cv2-20261215-055028/artifacts/t11-ruff.log","","no","none","","","","","","no","1","","",""
+"I-5a59d50f47c2","1","reader-1","rating","yes","/tmp/exp-1674-export/tests/sweep/test_relay_contract.py","","yes","none","","","","","","no","4","","",""
+"I-5ea277d1e98f","1","reader-1","rating","cannot tell","","","no","none","","","","","","no","4","","",""
+"I-62bd9dd9ed17","1","reader-1","rating","cannot tell","","","no","none","","","","","","no","5","","",""
+"I-67b236fc24cb","1","reader-1","rating","yes","/tmp/exp-1674-export/tests/skills/test_implement_unattended_report.py","","no","none","","","","","","no","3","","",""
+"I-6d4b1c2b5e7c","1","reader-1","rating","yes","/tmp/exp-1674-export/src/superclaude/cli/sweep/module.py","","no","none","","","","","","no","7","","",""
+"I-6e9a454832ec","1","reader-1","rating","cannot tell","","","no","none","","","","352","During the v5.0.0 release gate (check G5, `make test` on master `d953b983`, 2026-11-02), `tests/unit/test_ccsession_tiers.py` failed intermittently on a loaded Coder workspace (load average 9.4), while CI passed the same commit.","no","6","","",""
+"I-80bb5df8d729","1","reader-1","rating","yes","/tmp/exp-1674-export/tests/skills/test_api_error_recovery_run.py","","no","none","","","","1903","- VERIFIED (same log): a tenth test failed only in that run, `tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message` (screen warning: model ""claude-gw-tier2"" is not recognized). It passed in the run with the normal environment. It is not one of the nine; say in the report whether it shares the cause.","no","5","","",""
+"I-04071c9b6eb3","1","reader-2","rating","no","","","no","none","","","","","","no","2","","",""
+"I-08f3b75edb29","1","reader-2","rating","no","","","no","none","","","","","","no","4","","",""
+"I-0b9c92ed910f","1","reader-2","rating","yes","src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py","""default_branch"": branch or ""-"",
+        ""source"": source,","no","none","","","","","","no","5","","",""
+"I-0bb36fb41880","1","reader-2","rating","no","","","no","none","","","","","","no","3","","",""
+"I-0c2e172ca172","1","reader-2","rating","yes",".dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md","the read times are times of register row S-265, 2026-12-01T20:57:28Z to 22:13:51Z, and the counts equal those of the queue records","no","none","","","","","","no","6","","",""
+"I-0ddee4198198","1","reader-2","rating","yes","docs/testing/release/rehearsal.md","Watch whether pr-submit opens the pull request or halts with `pr_head_mismatch` (this is R-19).","yes","none","","","","","","no","10","","",""
+"I-116999dc4835","1","reader-2","rating","no","","","no","none","","","","","","no","4","","",""
+"I-1175f817de64","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","6","","",""
+"I-134294c05bac","1","reader-2","rating","no","","","no","none","","","","","","no","3","","",""
+"I-13d8fc16758d","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/themes.py","if not line.startswith(""- ""):
+            continue","yes","none","","","","","","no","8","","",""
+"I-14a7a39fea46","1","reader-2","rating","no","","","no","none","","","","","","no","10","","",""
+"I-168ed9c2f815","1","reader-2","rating","yes","tests/skills/iteration_clickup/fake_clickup.py","""params"": urllib.parse.parse_qs(parsed.query),","no","none","","","","","","no","3","","",""
+"I-1a95b8d12582","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py","for n in (1, 5)","yes","none","","","","","","no","15","","",""
+"I-1d7c1aa24c48","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","5","","",""
+"I-1e461aa4ef7d","1","reader-2","rating","no","","","no","none","","","","","","no","10","","",""
+"I-24a7317dfcf2","1","reader-2","rating","yes","tests/skills/test_post_release_anchor.py","assert git(repos.work, ""tag"", ""--list"") == before_tags","no","none","","","","","","no","8","","",""
+"I-278f9f219355","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","3","","",""
+"I-38b6b16d2504","1","reader-2","rating","yes","src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py","table = stripped.strip(""[]"").strip()","yes","none","","","","","","no","10","","",""
+"I-466e0392c1a1","1","reader-2","rating","no","","","no","none","","","","","","no","12","","",""
+"I-5085f1c2bbdf","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","5","","",""
+"I-82840fa295a2","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-merge.md","- <KEY> | <rank> | <one line of why this issue is here>","no","none","","","","","","no","3","","",""
+"I-85efd2ddd76f","1","reader-1","rating","cannot tell","","","no","none","","","","","","no","1","","",""
+"I-a3f5fc1d379f","1","reader-1","rating","no","","","no","none","","","","","","no","2","","",""
+"I-a734f3e8dc0a","1","reader-1","rating","yes","tests/skills/test_post_release_anchor.py","def test_anchor_is_unverified_when_the_fetch_fails(tmp_path):","no","none","","","","","","no","5","","",""
+"I-a9884d3e91d3","1","reader-1","rating","no","","","no","none","","","","","","no","4","","",""
+"I-aad4ab940a1e","1","reader-1","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","os.replace(tmp, final)","no","data loss","One writer can overwrite another writer's saved result.","Two writers use the same report directory and both pass the existence check before either renames its temporary file.","# shortcut: check-then-rename, two writers racing into one directory could","","","no","3","","",""
+"I-afc4cfddacd4","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py","f""{render.untrusted_title((c.get('user') or {}).get('login', 'someone'))} at {render.untrusted_title(c.get('created_at', ''))}:\n{c.get('body') or ''}""  # the body is fenced by _data where the comments are written","yes","none","","","","","","no","5","","",""
+"I-b89b19efd71a","1","reader-1","rating","yes","tests/engine/test_callsite_inventory.py","""""""The call-site inventory (issue 1210, Task 16 of the Stage 1 plan), with the runtime checks off.","no","none","","","","","","no","2","","",""
+"I-c1daa605a22b","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/data/vocabulary.json","""6"": [
+      ""person"",
+      ""theme-owner""
+    ],","yes","none","","","","","","no","6","","",""
+"I-c546f2e1c3bf","1","reader-1","rating","no","","","no","none","","","","","","no","3","","",""
+"I-cd5cf91ef48e","1","reader-1","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","for i, line in enumerate(text.split(""\n"")[:-1]):","no","none","The readers split lines differently, but the stated trigger is an unusual ledger separator, not ordinary output. Sources: /tmp/exp-1674-export/src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:535 and /tmp/exp-1674-export/src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py:186.","A ledger contains a line separator other than a newline.","","","","no","5","","",""
+"I-ced53f3b45e2","1","reader-1","rating","yes","src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py","docs = out.strip() if code == 0 else """"
+    if not docs:
+        return unknown(""missing"", ""no-docs-commit"")","yes","none","The history lookup passes the manifest without a root-relative path marker or a working-directory override, unlike the commit-content lookup. Sources: /tmp/exp-1674-export/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:66-72 and /tmp/exp-1674-export/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:947-976.","Run the drift step from a repository subfolder with a repository-relative manifest path.","","","","no","7","","",""
+"I-cede9a0a66b0","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py","areas = _rows(
+        c,
+        ""areas"",
+        {""id"", ""owner"", ""meaning"", ""title_words""},
+        (""id"", ""owner"", ""meaning"", ""title_words""),
+    )","no","crash","The loader accepts an owner that is a list or object. Assignment later tests that value against a set, causing an uncaught TypeError. Sources: /tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:204-210 and /tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:156-158. The existing issue records team-file values accepted by validation that later steps cannot handle: /tmp/exp-1674-export/issues/issue-1778.md:121-122.","A team file gives an area a list or object as its owner, and assignment reaches an issue in that area.","areas = _rows(
+        c,
+        ""areas"",
+        {""id"", ""owner"", ""meaning"", ""title_words""},
+        (""id"", ""owner"", ""meaning"", ""title_words""),
+    )","1778","The team file check accepts values that later waves cannot handle","no","8","","",""
+"I-d4efbd24e4a7","1","reader-1","rating","cannot tell","","","no","none","Unverified: the reported failures and successful reruns were not established. The cited test file describes mocked publication tests, not evidence of failures under load. Source: /tmp/exp-1674-export/tests/sweep/test_cli_contract.py:8-14.","","","","","no","15","","",""
+"I-de2836bbd599","1","reader-1","rating","yes",".dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md","Pin 2 re-runs of the negative searches that the records of Tasks 4 and 5 of the delta plan list for gaps 1, 2, 3, 5, 7, 9 and 10","no","none","The introduction omits gaps 4 and 6. This is a minor wording defect in a historical evidence document, not a program failure. Source: /tmp/exp-1674-export/.dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md:2523-2554.","A reader relies on the introductory list rather than the table.","","","","no","3","","",""
+"I-e3c4ab4375a7","1","reader-1","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","""ready-gate-waived"" if waived
+                else ""ready"" if review is not None
+                else ""ready-gate-not-checked""","yes","none","The plan-only branch does not call the passing-review check and labels any supplied review ready. Sources: /tmp/exp-1674-export/src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:993-1003 and /tmp/exp-1674-export/src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:1107-1117.","Supply a failing review result to an otherwise successful plan-only check.","","","","no","6","","",""
+"I-e40dbffe4ff0","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py","except urllib.error.HTTPError as exc:
+                self._on_http_error(method, exc, attempt, attempts)
+                continue  # a GET 429 that waited: retry once","yes","none","Error responses bypass the shared pause recorder. The error handler can wait before retrying a rate-limited read, but it does not remember a pause for later requests. Source: /tmp/exp-1674-export/src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py:161-221.","An error response includes a remaining-request count of zero, and the caller subsequently makes another request.","","","","no","6","","",""
+"I-e63d202b950e","1","reader-1","rating","no","","","no","none","The exported apply path runs creation and settlement, then immediately finishes. It has no final duplicate scan matching this report. Source: /tmp/exp-1674-export/src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:917-923. The claimed historical failure remains unverified.","","","","","no","5","","",""
+"I-e7b7f7d45c8c","1","reader-1","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","m = re.search(r""(?:^|\n)[ \t]*Next:[^\n]*$"", body)","yes","none","Removal matches only a final line starting with Next:, so inline options remain when the helper appends its own options. Source: /tmp/exp-1674-export/src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:708-727.","The supplied question contains Next: after other text on the same line.","","","","no","4","","",""
+"I-f0a73b3d9d28","1","reader-1","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py","areas = {a[""id""] for a in cfg[""areas""]}
+    if card[""area""] != ""none"" and card[""area""] not in areas:
+        problems.append(f""{key} area: {card['area']!r} is not an area of the config"")","yes","none","The card checker verifies only that the area exists, not whether it matches configured title words. Assignment then uses the card's area to choose an owner. Sources: /tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:411-413 and /tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:59-64,156-158.","A card names a valid but incorrect area while the issue title matches another area's configured words.","","","","no","7","","",""
+"I-f31fecdf3704","1","reader-1","rating","yes","/tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py","","yes","security","Inherited host settings can redirect calls outside the intended GitHub destination. The transport passes the inherited environment to the child process despite validation rejecting explicit host arguments (/tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:70-77,116-121).","Run with GH_HOST set to a different authenticated host. The transport preserves this setting through os.environ (/tmp/exp-1674-export/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:70-77).","env = {**os.environ, ""GH_PROMPT_DISABLED"": ""1"", ""NO_COLOR"": ""1""}","","","no","5","","",""
+"I-fe665a1d94e1","1","reader-1","rating","cannot tell","","","no","none","Unverified: the item identifies neither the changed code nor the brief needed to establish that the additions exceeded its scope.","","","","","no","2","","",""
+"I-5680ff9c6d06","1","reader-2","rating","yes","tests/skills/test_release_testing_protocol.py","* the set of ``(script, subcommand)`` pairs of the text is the set of arms of the three","no","none","","","","","","no","10","","",""
+"I-579bbeb271b2","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py","unblocks[e[""to""]] = unblocks.get(e[""to""], 0) + 1","yes","none","","","","","","no","20","","",""
+"I-59bda50d743e","1","reader-2","rating","yes",".dev/tasks/done/TASK-WF-incrementC1Cv2-20261215-055028/artifacts/t11-ruff.log","4 files already formatted","no","none","","","","","","no","3","","",""
+"I-5a59d50f47c2","1","reader-2","rating","yes","tests/sweep/test_relay_contract.py","code, _pending = run_check(tmp_path, mutated, fixed_now)","yes","none","","","","","","no","12","","",""
+"I-5ea277d1e98f","1","reader-2","rating","yes",".dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/change-feed.md","one launched agent runs spec, plan and implement","no","none","","","","","","no","15","","",""
+"I-62bd9dd9ed17","1","reader-2","rating","yes",".dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/change-feed.md","2026-12-01T08:47:33Z to 12:46:19Z","no","none","","","","","","no","15","","",""
+"I-67b236fc24cb","1","reader-2","rating","yes","tests/skills/test_implement_unattended_report.py","""ancestor-of-source"": ""source file"", ""equal-to-ledger-dir"": ""ledger directory"",","no","none","","","","","","no","8","","",""
+"I-6d4b1c2b5e7c","1","reader-2","rating","yes","src/superclaude/cli/sweep/probes.py","return min(self.per_call_s, remaining)","no","none","","","","","","no","15","","",""
+"I-6e9a454832ec","1","reader-2","rating","yes","tests/unit/test_ccsession_tiers.py","assert time.monotonic() - began < 7","yes","none","","","","","","no","12","","",""
+"I-80bb5df8d729","1","reader-2","rating","yes","tests/skills/test_api_error_recovery_run.py","s.coord.run(15, s.on_sweep)  # sweeps at +0, +5, +10, +15 simulated minutes","yes","none","","","","","","no","12","","",""
+"I-82840fa295a2","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-merge.md","- <KEY> | <rank> | <one line of why this issue is here>","yes","none","","","","","","no","5","","",""
+"I-85efd2ddd76f","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","10","","",""
+"I-a3f5fc1d379f","1","reader-2","rating","no","","","no","none","","","","","","no","5","","",""
+"I-a734f3e8dc0a","1","reader-2","rating","yes","tests/skills/test_post_release_anchor.py","def test_anchor_is_unverified_when_the_fetch_fails(tmp_path):","no","none","","","","","","no","10","","",""
+"I-a9884d3e91d3","1","reader-2","rating","yes","docs/designs/sc-release-testing.md","31 lines (18 surface groups, 13 cross-cutting): up to 49 rows per candidate","no","none","","","","","","no","5","","",""
+"I-aad4ab940a1e","1","reader-2","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","shortcut: check-then-rename, two writers racing into one directory could","no","none","","","","","","no","5","","",""
+"I-afc4cfddacd4","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py","f""{render.untrusted_title((c.get('user') or {}).get('login', 'someone'))} at {render.untrusted_title(c.get('created_at', ''))}:","yes","none","","","","","","no","10","","",""
+"I-b89b19efd71a","1","reader-2","rating","yes","tests/engine/test_callsite_inventory.py","""""""The call-site inventory (issue 1210, Task 16 of the Stage 1 plan), with the runtime checks off.","no","none","","","","","","no","3","","",""
+"I-c1daa605a22b","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/data/vocabulary.json","""5"": [
+      ""include"",
+      ""exclude"",
+      ""move"",
+      ""umbrella-real-work"",
+      ""gate"",
+      ""dependency"",
+      ""card"",
+      ""answer""
+    ],","no","none","","","","","","no","10","","",""
+"I-c546f2e1c3bf","1","reader-2","rating","yes","src/superclaude/skills/sc-pr-submit-protocol/SKILL.md","the Wave 0 plan gate is skipped (see the Wave 0 frozen head bullet)","no","none","","","","","","no","10","","",""
+"I-cd5cf91ef48e","1","reader-2","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","for i, line in enumerate(text.split(""\n"")[:-1]):","no","none","","","","","","no","5","","",""
+"I-ced53f3b45e2","1","reader-2","rating","yes","src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py","code, text, _ = git(""show"", f""{head}:{manifest}"") if manifest else (1, """", """")","yes","none","","","","","","no","10","","",""
+"I-cede9a0a66b0","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py","{""id"", ""owner"", ""meaning"", ""title_words""},","no","none","","","","1778","The team file check accepts values that later waves cannot handle","no","10","","",""
+"I-d4efbd24e4a7","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","10","","",""
+"I-de2836bbd599","1","reader-2","rating","yes",".dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md","Pin 2 re-runs of the negative searches that the records of Tasks 4 and 5 of the delta plan list for gaps 1, 2, 3, 5, 7, 9 and 10","no","none","","","","","","no","5","","",""
+"I-e3c4ab4375a7","1","reader-2","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","else ""ready"" if review is not None","no","none","","","","","","no","10","","",""
+"I-e40dbffe4ff0","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py","self._on_http_error(method, exc, attempt, attempts)","no","none","","","","","","no","5","","",""
+"I-e63d202b950e","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","15","","",""
+"I-e7b7f7d45c8c","1","reader-2","rating","yes","src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py","m = re.search(r""(?:^|\n)[ \t]*Next:[^\n]*$"", body)","no","none","","","","","","no","5","","",""
+"I-f0a73b3d9d28","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","10","","",""
+"I-f31fecdf3704","1","reader-2","rating","yes","src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py","env = {**os.environ, ""GH_PROMPT_DISABLED"": ""1"", ""NO_COLOR"": ""1""}","yes","none","","","","","","no","10","","",""
+"I-fe665a1d94e1","1","reader-2","rating","cannot tell","","","no","none","","","","","","no","5","","",""
+"I-aad4ab940a1e","1","reader-2","check","","","","","","","","","","","","","yes","if os.path.lexists(final):
+            raise Refuse(f""{CONTRACT_FILE} already exists in the report directory"")
+        os.replace(tmp, final)","The guard is a plain lexists check followed by os.replace with no lock or exclusive-create on the final name, so two writers that both pass the check before either rename will have the second os.replace silently overwrite the first writer's result, exactly as the in-code shortcut comment at line 1195 admits."
+"I-cede9a0a66b0","1","reader-2","check","","","","","","","","","","","","","yes","areas = _rows(
+        c,
+        ""areas"",
+        {""id"", ""owner"", ""meaning"", ""title_words""},
+        (""id"", ""owner"", ""meaning"", ""title_words""),
+    )","The areas rows pass only _rows/_obj key checks (config.py:126-143, 205-210) with no type or person-id check on owner anywhere in config.py, so a list or dict owner is accepted and later reaches `if owner in ids:` at assignment.py:157 where ids is a set (assignment.py:145), raising an uncaught TypeError for the unhashable value."
+"I-f31fecdf3704","1","reader-2","check","","","","","","","","","","","","","yes","env = {**os.environ, ""GH_PROMPT_DISABLED"": ""1"", ""NO_COLOR"": ""1""}","SubprocessTransport.run builds the child environment by copying all of os.environ and only adding GH_PROMPT_DISABLED and NO_COLOR (line 70), never removing or overriding GH_HOST or GH_REPO, so a shell-set GH_HOST reaches gh even though validate (line 116) and validate_write (line 407) reject host names only in the argument strings."

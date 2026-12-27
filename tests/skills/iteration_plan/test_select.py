@@ -291,3 +291,19 @@ def test_select_writes_the_table_and_ends_wave_5(box, capsys, monkeypatch):
 def card_text(key, **changes):
     fields = {**CARD, **changes}
     return f"## {key}\n" + "".join(f"{k}: {v}\n" for k, v in fields.items())
+
+
+def test_a_stopped_first_write_of_select_leaves_its_wave_not_ended(
+    box, capsys, monkeypatch
+):
+    state.end_wave(box, 4)
+    state.end_wave(box, 5)
+    inp = build({"WEB-1": {}})
+    monkeypatch.setattr(selection, "load_inputs", lambda run, cfg, facts: inp)
+
+    def stop(*args, **kwargs):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(tables, "write", stop)
+    assert drive(box, capsys)[0] == 2
+    assert not state.ended(box, 5)

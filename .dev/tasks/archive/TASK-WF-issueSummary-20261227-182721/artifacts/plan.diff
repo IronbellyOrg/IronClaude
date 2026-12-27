@@ -1,0 +1,52 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-182512
++slug: TASK-WF-issueSummary-20261227-182721
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -45,13 +45,14 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/execution/parallel.py`, change `ParallelExecutor.execute` and `_execute_group`. Statement C-0743: today a task that raises gets result None and the tasks that depend on it still run. A task whose `depends_on` names a task that failed or was skipped in this run must not be called; it gets status `FAILED`, an `error` naming the dependency, and result None, so the skip carries through a chain. Tasks without a failed dependency still run, and every task id stays a key of the returned dict. Track failures per `execute` call, so running a plan again does not inherit old status. Statement C-0742: `actual_speedup` divides by the measured run time, which can be zero; use 1.0 in that case. Add both regression tests to `tests/unit/test_execution_parallel.py`. The only product caller, `src/superclaude/cli/swarm/dispatch.py`, passes `depends_on=[]` and is unchanged.
++In `src/superclaude/execution/parallel.py`, change `ParallelExecutor.execute` and `_execute_group`. Statement C-0743: today a task that raises gets result None and the tasks that depend on it still run. A task whose `depends_on` names a task that failed or was skipped in this run must not be called; it gets status `FAILED`, an `error` naming the dependency, and result None, so the skip carries through a chain. Tasks without a failed dependency still run, and every task id stays a key of the returned dict. Track failures per `execute` call, so running a plan again does not inherit old status. A success also clears an old `error`, and a failure or skip sets the task's `result` to None (R2:F3). Statement C-0742: `actual_speedup` divides by the measured run time, which can be zero; use 1.0 in that case. Add both regression tests to `tests/unit/test_execution_parallel.py`. The only product caller, `src/superclaude/cli/swarm/dispatch.py`, passes `depends_on=[]` and is unchanged.
+ 
+ Covers: REQ-1776002
+ 
+ Acceptance criteria:
+ - With a plan where A raises, B depends on A, C depends on B and D depends on nothing: B and C are never called, both have status `FAILED` with an error naming the dependency and result None, and D runs and returns its value.
+ - With `time.time` in the module patched to a constant, `execute` returns the results without raising.
++- A test runs one plan twice: a task that failed or was skipped the first time and succeeds the second ends with `error` None, and one that succeeded the first time and fails or is skipped the second ends with result None (R2:F3).
+ - Both tests fail on the code before the change and pass after it.
+ - `uv run pytest tests/unit/test_execution_parallel.py tests/swarm -q` passes.
+ 
+@@ -61,7 +62,7 @@
+ 
+ Depends on: Task 1
+ 
+-Update the three files under `docs/generated/contributor-knowledge-base/` that list the removed modules: `architecture-guide.md` (the file list of the execution folder and any text describing reflection or self-correction there), `components-guide.md` (the execution subsystem file list and its description) and `visual-architecture-summary.md` (the `EXEC_FILES` node). In `docs/developer-guide/technical-architecture.md` the line naming the modules sits inside a pinned fence: leave the fence unchanged and add one sentence outside it, next to it, saying that `execution/` now holds only `parallel.py` and `__init__.py`. These four files are outside the source's allowed list except `technical-architecture.md`: record each with its reason in `./artifacts/t3-docs.md`.
++Update the three files under `docs/generated/contributor-knowledge-base/` that list the removed modules: `architecture-guide.md` (the file list of the execution folder and any text describing reflection or self-correction there), `components-guide.md` (the execution subsystem file list and its description) and `visual-architecture-summary.md` (the `EXEC_FILES` node). In `docs/developer-guide/technical-architecture.md` the line naming the modules sits inside a pinned fence: leave the fence unchanged and add one sentence outside it, next to it, saying that `execution/` now holds only `parallel.py` and `__init__.py`. Also drop the reflection and self-correction wording for `execution/` at `README.md:175`, `docs/generated/contributor-knowledge-base/repository-overview.md:46` and line 12 of `components-guide.md` (R2:F2). Record each changed file with its reason in `./artifacts/t3-docs.md`; all but `technical-architecture.md` and `README.md` are outside the source's allowed list (R2:F2).
+ 
+ Covers: REQ-1776003
+ 
+@@ -77,13 +78,13 @@
+ Depends on: Task 2
+ Depends on: Task 3
+ 
+-Write `./artifacts/pr-description.md`, the text the pull request description is built from. It holds one line for each of the 27 statements of the issue's Findings list: the eight already settled by pull request 2035 (C-0704, C-0707, C-0708, C-0004, C-1163, C-0737 fixed there; C-0992 and C-1002 not a defect); for part 2, C-1221, C-1222, C-0744, C-0745, C-0746, C-0741 and C-0870 as fixed by removal, C-0742 and C-0743 as fixed, and C-0740 as not a defect since pull request 1993, its function now removed; for the other nine, `known note: planned in part 3` or `part 4` as Constraints say. Each fixed line names the commit that holds the fix; this part's say `commit: pending` until that commit exists, and its id replaces the marker before the text goes into the pull request (F1). Each not-a-defect line names the file and line that shows it and the commit that line is read at; for C-0740 that is `src/superclaude/execution/__init__.py:14` at the commit before Task 1, which rewrites it (F1). It also holds the list of removed public names marked as a breaking change, the reference search of Task 1, the line `Refs IronbellyOrg/IronClaude#1776`, and one line for each changed file outside the source's allowed list with the reason. The pull request itself is opened later with `/sc:pr-submit --monitor 3` against `IronbellyOrg/IronClaude`, base `integration`, not by this task.
++Write `./artifacts/pr-description.md`, the text the pull request description is built from. It holds one line for each of the 27 statements of the issue's Findings list: the eight already settled by pull request 2035 (C-0704, C-0707, C-0708, C-0004, C-1163, C-0737 fixed there; C-0992 and C-1002 not a defect); for part 2, C-1221, C-1222, C-0744, C-0745, C-0746, C-0741 and C-0870 as fixed by removal, C-0742 and C-0743 as fixed, and C-0740 as not a defect since pull request 1993, its function now removed; for the other nine, `known note: planned in part 3` or `part 4` as Constraints say. Each fixed line names the commit that holds the fix; this part's say `commit: pending` until that commit exists, and its id replaces the marker before the text goes into the pull request (F1). Each not-a-defect line names the file and line that shows it and the commit that line is read at; for C-0740 that is `src/superclaude/execution/__init__.py:14` at the commit before Task 1, which rewrites it (F1). C-0992 and C-1002 instead quote their own statement as the evidence: "No forbidden src/superclaude read or run instruction found in the refs that were checked" and "No secrets were found" (R1:N1). It also holds the list of removed public names marked as a breaking change, the reference search of Task 1, the line `Refs IronbellyOrg/IronClaude#1776`, and one line for each changed file outside the source's allowed list with the reason. The pull request itself is opened later with `/sc:pr-submit --monitor 3` against `IronbellyOrg/IronClaude`, base `integration`, not by this task.
+ 
+ Covers: REQ-1776001, REQ-1776004, REQ-1776005, REQ-1776006
+ 
+ Acceptance criteria:
+ - The artifact holds exactly 27 statement lines, one per C-number: 8 settled in pull request 2035, 9 fixed in this part (7 by removal), 1 not a defect, 9 known notes naming part 3 or 4.
+-- Each fixed line has a commit id (`commit: pending` for this part's), and each not-a-defect line has a file, line and the commit read at (F1).
++- Each fixed line has a commit id (`commit: pending` for this part's), and each not-a-defect line has a file, line and the commit read at (F1), except C-0992 and C-1002, which quote their statement (R1:N1).
+ - It names issue 1776 on exactly one line, with `Refs`, and names `/sc:pr-submit --monitor 3` against `IronbellyOrg/IronClaude` as the way the pull request is opened.
+ - `uv run python -c 'import superclaude; print(superclaude.__version__)'` prints the version of `pyproject.toml`.
+ - `uv run pytest tests/unit tests/integration tests/swarm -q`, `make lint` and `make sync-dev && make verify-sync` pass; `git status --short` lists, outside `.dev/`, only the files named by these tasks (M2).

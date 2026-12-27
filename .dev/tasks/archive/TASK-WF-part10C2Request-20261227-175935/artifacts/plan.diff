@@ -1,0 +1,49 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part10C2Request-20261227-174955
++slug: TASK-WF-part10C2Request-20261227-175935
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -20,7 +20,7 @@
+ - Fewer than 1,500 counted changed lines, without `.dev/tasks/`; the estimate is about 750 (code 220, tests 480, documents 50). At 1,500, stop and tell the coordinator before anything is published.
+ - Each task writes its tests first and saves the failing run under `./artifacts/` before it writes the code.
+ - No real or paid model call and no network connection. Tests use the fake process and proxy of `F/tests/test_run_call.py`. No model name in code, tests or documents; the model is an argument with no default.
+-- `F/SPEC.md` wins over `F/DESIGN.md`. No module under `F/ftd/` changes; the only new module is `F/ftd/rows.py`. Prompts, reply readers, grading, protection, disprove and catch logic are imported, never written again.
++- `F/SPEC.md` wins over `F/DESIGN.md`. No module under `F/ftd/` changes, except `F/ftd/reply.py` as P11 says (F1); the only new module is `F/ftd/rows.py`. Prompts, reply readers, grading, protection, disprove and catch logic are imported, never written again.
+ - Not in this change: commands, resume or order of a run, freeze checks, check records, the label sheet, the size report.
+ 
+ Plan decisions, for the coordinator to confirm or change:
+@@ -35,14 +35,18 @@
+ - P8, criteria for the disprove step: the lines of the brief from `Acceptance criteria:` to its end, as `split_task` numbers them.
+ - P9, a refused disprove prompt: `build_prompt` raises `DisproveError` when the findings section would hold an answer or a safety tag. It is not turned into a class and stops the run, as an error of the reader does.
+ - P10, seen identifiers: each row function takes `seen`, never changes it, and returns the reply identifiers of the row's listed and discarded attempts, without null ones. The disprove step gets `seen` plus those of the find step. The caller of change 3 adds the returned set after each row.
++- P11, claim on later lines (F1): today's review saves an empty claim when the claim follows the finding line, so it loses a catch and empty claims share a label. `parse_review` in `F/ftd/reply.py` adds to a finding's text the lines after its finding line, as `parse_find` does (joined by one space; blank lines and bare code fences skipped). It stops at the next finding line, a mark line, a line that starts with a criterion id, or a line of wrapped finding ids of an unmet mark. Only the text field changes; errors, marks and grades do not.
++- P12, safety tags (F2): a tag on a later line stays in the claim and tells the blind reader the method. `ftd/rows.py` removes every `safety=` tag with its value (`y`, `n`, `yes`, `no`, any letter case, with or without bold or code marks) from the claim text and fix text of every finding, before the claim is hashed and before either is saved to the private file.
+ 
+ ## Phase 1: Records from findings and calls
+ 
+ ## Task 1: Turn findings and attempt entries into the parts of a row
+ 
+-Create `F/ftd/rows.py` with pure functions for: the renumbering of P5; the short finding of `_SHORT_FINDING` in `F/ftd/formats.py` from a finding record, its grade, its protection signals and its disprove result (`claim_sha256` by P6, `protected` is true when the signals are not empty, `find_tag` is true only when the record's `safety_tag` is true, `cites_added_line` through `_touches` of `F/ftd/grade.py` with `added`); and the split of the call entries of one `StepResult` of `F/ftd/calls.py` into listed and discarded attempts with `invalid_attempt_tokens` (P2). Create `F/tests/test_rows.py`.
++Create `F/ftd/rows.py` with pure functions for: the renumbering of P5; the short finding of `_SHORT_FINDING` in `F/ftd/formats.py` from a finding record, its grade, its protection signals and its disprove result (`claim_sha256` by P6, `protected` is true when the signals are not empty, `find_tag` is true only when the record's `safety_tag` is true, `cites_added_line` through `_touches` of `F/ftd/grade.py` with `added`); and the split of the call entries of one `StepResult` of `F/ftd/calls.py` into listed and discarded attempts with `invalid_attempt_tokens` (P2). Create `F/tests/test_rows.py`. Make the P11 change and its test (F1). Do the tag removal of P12 (F2).
+ 
+ Acceptance criteria:
++- A two-step finding whose second line ends in `safety=y` gives a claim without it and the same `claim_sha256` as the finding without the tag, and the claim and fix text given for the private file hold no `safety=` (F2).
++- A claim on the line after the finding line is kept, a following mark line is not part of it, and `F/tests/test_reply.py` passes (F1).
+ - Three findings `F1.1`, `F1.1`, `F1.2` keep their order and get the ids `F1.1`, `F1.3`, `F1.2`; findings with different ids are unchanged.
+ - Each short finding passes the row check inside a row written with `formats.write_records`, and holds no `text` key.
+ - Two findings with the same claim and place get the same `claim_sha256`; a changed line, file or claim text gives another one; the four place forms of P6 are each tested.
+@@ -94,7 +98,7 @@
+ 
+ Depends on: Task 3
+ 
+-Add to `F/README.md` the lines for `ftd/rows.py` and `tests/test_rows.py`, and to `F/LEFT-OUT-RULES.md` a section with P2 to P10 and the known limits. Add the new files to a model-name test as `F/tests/test_run_step.py` does. Save, each with `superclaude evidence capture --kind command`: `uv run pytest F -q`, `make lint`, `make verify-sync`, `uv run ruff check F`. A failure is recorded and reported. `make test` is not run: quote the coordinator's message msg_ecaebc9d578e.
++Add to `F/README.md` the lines for `ftd/rows.py` and `tests/test_rows.py`, and to `F/LEFT-OUT-RULES.md` a section with P2 to P12 (F1, F2) and the known limits. Add the new files to a model-name test as `F/tests/test_run_step.py` does. Save, each with `superclaude evidence capture --kind command`: `uv run pytest F -q`, `make lint`, `make verify-sync`, `uv run ruff check F`. A failure is recorded and reported. `make test` is not run: quote the coordinator's message msg_ecaebc9d578e.
+ 
+ Acceptance criteria:
+ - Each statement about the code in the new `LEFT-OUT-RULES.md` section is checked by running the code; the check script is saved under `./artifacts/` and `./artifacts/t4-doc-checks.md` holds its run.

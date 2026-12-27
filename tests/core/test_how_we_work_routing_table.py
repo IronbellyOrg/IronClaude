@@ -635,7 +635,7 @@ def test_old_size_based_mdtm_policy_is_not_retained(stale_policy):
             {"sc:validate-tests"},
             ["YAML file/directory", "<verified target>"],
             [
-                "default is absent",
+                "a target is required",
                 "report missing prerequisite",
                 "no code/config repairs or fabricated counts",
             ],
@@ -986,18 +986,14 @@ def test_task_and_implement_verification_claims_are_not_universal_test_guarantee
     """T73: static route claims distinguish manual checks, sanity and extras."""
     small = next(r for r in _routing_rows() if r["id"] == "small-change")
     assert "run the related test if it has not run" in small["steps"]
-    assert (
-        "STANDARD permits affected tests or documented manual verification"
-        in small["notes"]
-    )
-    assert "LIGHT includes scope/sanity checks" in small["notes"]
+    assert "records a spec-compliance verdict" in small["notes"]
+    assert "LIGHT" not in small["notes"]
     assert "manual verification as an observed test pass" in small["notes"]
     level_block = _block(_text(), _LEVEL_BEGIN, _LEVEL_END)
     direct = _cells(_table_rows(level_block)[3])
-    assert (
-        "STANDARD permits affected tests or documented manual verification" in direct[2]
-    )
-    assert "LIGHT includes scope/sanity checks" in direct[2]
+    assert "records a spec-compliance verdict" in direct[2]
+    assert "report manual verification as a test pass" in direct[2]
+    assert "LIGHT" not in direct[2]
     assert "Run the related test if it has not run" in direct[2]
     assert "it runs the affected tests itself" not in direct[2]
     assert "it skipped checking" not in direct[2]

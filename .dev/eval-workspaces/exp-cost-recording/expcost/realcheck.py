@@ -40,7 +40,13 @@ def candidates(projects_folder, names, folder_name):
     folders = [path for path in sorted(Path(projects_folder).iterdir()) if path.is_dir() and folder_name in path.name]
     for folder in folders:
         for session in sorted(folder.glob("*.jsonl")):
-            texts = [path.read_bytes() for path in (session, *sessions.helper_files(session).values())]
+            try:
+                texts = [path.read_bytes() for path in (session, *sessions.helper_files(session).values())]
+            except OSError:
+                # An unreadable file may write any record: list it under every name, so the caller meets the error.
+                for name in names:
+                    found[name].append(session)
+                continue
             for name in names:
                 if any(name.encode() in data for data in texts):
                     found[name].append(session)

@@ -213,6 +213,22 @@ case "$DIFF_EXIT" in
     *) cat -- "$TMP/err" >&2; fail tree_dirty "git diff --quiet exited $DIFF_EXIT" ;;
 esac
 
+# Step 3b: every path the merge of HEAD and the base tip conflicts on is named in the
+# manifest, so step 4 counts its markers. A conflicted file staged as the merge left
+# it equals the merge-tree result, so step 5 alone would let its markers through.
+# merge-tree writes objects only; exit 1 means conflicts.
+git merge-tree --write-tree --name-only -z --no-messages HEAD "$BASE_SHA" \
+    >"$TMP/conflicts" 2>"$TMP/err"
+MT_EXIT=$?
+[ "$MT_EXIT" -le 1 ] \
+    || { cat -- "$TMP/err" >&2; fail markers "cannot list the conflicted paths (git merge-tree exited $MT_EXIT)"; }
+read_nul_list "$TMP/conflicts"
+# The first entry is the tree id; the rest are the conflicted paths.
+for path in ${LIST[@]+"${LIST[@]:1}"}; do
+    in_list "$path" ${M_PATHS[@]+"${M_PATHS[@]}"} \
+        || fail markers "conflicted path $path is not named in the manifest"
+done
+
 # marker_widths <path> : print the conflict-marker width(s) git may use for <path>.
 # Older git reads the conflict-marker-size attribute as C atoi() does (leading
 # blanks, an optional sign, then the leading digits) and uses 7 when that is not

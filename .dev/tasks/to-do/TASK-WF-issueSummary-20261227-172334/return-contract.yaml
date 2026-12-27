@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261227-171704
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: d7163912b15249860c1b5dbf77a66e41340fa17687a4673b9e0d2fae503364f4
+status: success
+slug: TASK-WF-issueSummary-20261227-172334
+plan_path: ./TASK-WF-issueSummary-20261227-172334.md
+source_path: ./source.md
+source_origin: .dev/issues/1774/issue-summary.md
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1774/.dev/reflect/re-review-20261227172600/REPORT.md
+handoff_requested: none
+handoff_status: skipped
+unresolved:
+- "scoped review of changed lines and prior blockers; follow-up notes F1 to F4 in the report"

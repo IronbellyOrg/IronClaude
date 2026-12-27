@@ -140,7 +140,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-pipeline`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -1122,6 +1122,7 @@ NEVER_AS_WORKER = (
     "/sc:pm",
     "/sc:post-release",
     "/sc:release",
+    "/sc:release-pipeline",
     "/sc:release-prep",
     "/sc:release-testing",
     "/sc:swarm-wizard",
@@ -3784,7 +3785,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr+gh api",
-        "allowed-tools: Read, Grep, Glob, Write, Edit, TodoWrite, Task, Skill, Bash(git rev-parse *), Bash(git remote get-url origin), Bash(git fetch --no-tags origin *), Bash(git cat-file -e *), Bash(git merge-base *), Bash(git diff --output=*), Bash(git diff --name-status -z *), Bash(git diff --numstat *), Bash(git diff --no-renames --name-only *), Bash(git diff --no-index --stat *), Bash(git diff --merge-base *), Bash(git show *), Bash(git grep *), Bash(git status --porcelain*), Bash(git hash-object --stdin-paths*), Bash(gh auth status), Bash(gh pr view *), Bash(gh pr review * --comment --body-file *), Bash(gh api repos/*/pulls/*/comments --input *), Bash(mkdir *), Bash(find *), Bash(wc *), Bash(printf *), mcp__litellm__augment_code-augment_code_search, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers",
+        "allowed-tools: Read, Grep, Glob, Write, Edit, TodoWrite, Task, Skill, Bash(git rev-parse *), Bash(git remote get-url origin), Bash(git fetch --no-tags origin *), Bash(git cat-file -e *), Bash(git merge-base *), Bash(git diff --output=*), Bash(git diff --name-status -z *), Bash(git diff --numstat *), Bash(git diff --no-renames --name-only *), Bash(git diff --no-index --stat *), Bash(git diff --merge-base *), Bash(git show *), Bash(git grep *), Bash(git status --porcelain*), Bash(git hash-object --stdin-paths*), Bash(gh auth status), Bash(gh pr view *), Bash(gh pr review * --comment --body-file *), Bash(gh api repos/*/pulls/*/comments --input *), Bash(mkdir *), Bash(find *), Bash(wc *), Bash(printf *), Bash(superclaude secret-scan *), mcp__litellm__augment_code-augment_code_search, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers",
     ): (
         "deferred:P2",
         "the allowed-tools line lists every command the review skill may run; its posting entries (gh pr review --comment, gh api comments) are off under --unattended (WC-9); the deferral is in force",
@@ -6818,7 +6819,8 @@ def test_not_done_duty_pins_both_stop_lines_and_the_fresh_branch_clause():
         "HANDBACK STOPPED issue=<N> pr=<PR> round=<n> why=worktree_unusable: "
         "the issue's worktree is missing or not clean; no worker started",
         "HANDBACK STOPPED issue=<N> pr=<PR> round=<n> why=replan_failed: "
-        "/sc:workflow --plan --remaining failed; no worker started",
+        "the worker's run for the remaining criteria "
+        "failed or was blocked; no worker started",
         "`issue-<N>-r<n>`",
         "--untracked-files=no",
     ]

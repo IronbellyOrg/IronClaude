@@ -1,0 +1,18 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part10C2Request-20261227-180206
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 7778e0fe77bbe7e9671de6c5eb635f2d65f33b6091f88c00019702ff98c78015
+status: success
+slug: TASK-WF-part10C2Request-20261227-181649
+plan_path: ./TASK-WF-part10C2Request-20261227-181649.md
+source_path: ./source.md
+source_origin: .dev/issues/1671/worker-spec/part10c2-request.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/reflect/coordinator-part10C2Request-20261227181700/rereview-1.md

@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-hookCommands-20261227-134329
+supersedes: TASK-WF-hookCommands-20261227-134041
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 0, "medium": 3, "note": 0}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-hookCommands-20261227-134621: do not run /sc:implement on this package."
+superseded_by: TASK-WF-hookCommands-20261227-134621

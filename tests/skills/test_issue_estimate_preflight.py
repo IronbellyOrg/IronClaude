@@ -46,6 +46,12 @@ class World:
             self.bin,
         ):
             folder.mkdir(parents=True)
+        self.origin("git@github.com:IronbellyOrg/IronClaude.git")
+
+    def origin(self, url):
+        folder = self.root / ".git"
+        folder.mkdir(exist_ok=True)
+        (folder / "config").write_text(f'[remote "origin"]\n\turl = {url}\n')
 
     def hook(self, executable=True):
         path = self.home / ".claude" / "hooks" / "estimate-agent-guard.sh"
@@ -114,6 +120,43 @@ def test_an_identical_project_copy_runs_whether_or_not_a_user_level_file_exists(
     world.shipped()
     world.user(AGENT + "another\n")
     assert world.run()["copy"] == "project"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "git@github.com:someone/IronClaude.git",
+        "git@github.com:IronbellyOrg/IronClaude-x.git",
+        "https://github.com.example.org/IronbellyOrg/IronClaude",
+        None,
+    ],
+)
+def test_the_in_checkout_copy_counts_only_in_this_projects_checkout(world, url):
+    if url is None:
+        (world.root / ".git" / "config").unlink()
+    else:
+        world.origin(url)
+    world.project()
+    world.shipped()
+    result = world.run()
+    assert result["run"] is False
+    assert "differs from the user-level file" in result["cause"]
+
+
+def test_the_origin_of_a_linked_checkout_is_read_from_the_shared_folder(world):
+    shared = world.root.parent / "shared"
+    own = shared / "worktrees" / "one"
+    own.mkdir(parents=True)
+    (own / "commondir").write_text("../..\n")
+    (shared / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/ironbellyorg/ironclaude\n'
+    )
+    (world.root / ".git" / "config").unlink()
+    (world.root / ".git").rmdir()
+    (world.root / ".git").write_text(f"gitdir: {own}\n")
+    world.project()
+    world.shipped()
+    assert world.run() == {"run": True, "copy": "project", "cause": None}
 
 
 def test_a_project_copy_identical_to_the_user_level_file_runs_in_any_repository(world):

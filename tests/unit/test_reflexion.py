@@ -4,6 +4,10 @@ Unit tests for ReflexionPattern
 Tests error learning and prevention functionality.
 """
 
+import hashlib
+import json
+from datetime import datetime, timedelta
+
 import pytest
 
 from superclaude.pm_agent.reflexion import ReflexionPattern
@@ -60,13 +64,29 @@ class TestReflexionPattern:
 
         reflexion.record_error(error_info)
 
-        # Try to get solution for similar error
-        error_signature = "ImportError: No module named 'pytest'"
-        solution = reflexion.get_solution(error_signature)
+        # Try to get solution for the same error
+        found = reflexion.get_solution(
+            {
+                "error_type": "ImportError",
+                "error_message": "No module named 'pytest'",
+            }
+        )
 
-        # Note: Actual implementation might return None if not implemented yet
-        # This test documents expected behavior
-        assert solution is None or isinstance(solution, str)
+        assert found["solution"] == "Install pytest: pip install pytest"
+
+    def test_unsolved_error_is_not_a_known_solution(self):
+        """An error recorded without a solution is not reported as known"""
+        reflexion = ReflexionPattern()
+        error = {"error_type": "KeyError", "error_message": "missing key port"}
+
+        reflexion.record_error(dict(error))
+        assert reflexion.get_solution(error) is None
+
+        reflexion.record_error({**error, "solution": ""})
+        assert reflexion.get_solution(error) is None
+
+        reflexion.record_error({**error, "solution": "Add port to the config"})
+        assert reflexion.get_solution(error)["solution"] == "Add port to the config"
 
     def test_error_pattern_matching(self):
         """Test error pattern matching functionality"""
@@ -89,11 +109,15 @@ class TestReflexionPattern:
         for error in errors:
             reflexion.record_error(error)
 
-        # Test pattern matching (implementation-dependent)
-        error_signature = "TypeError"
-        solution = reflexion.get_solution(error_signature)
-
-        assert solution is None or isinstance(solution, str)
+        # Each lookup returns the solution of the matching record
+        for error in errors:
+            found = reflexion.get_solution(
+                {
+                    "error_type": error["error_type"],
+                    "error_message": error["error_message"],
+                }
+            )
+            assert found["solution"] == error["solution"]
 
     def test_reflexion_memory_persistence(self, temp_memory_dir):
         """Test that reflexion can work with memory directory"""
@@ -127,12 +151,92 @@ class TestReflexionPattern:
 
         reflexion.record_error(error_info)
 
-        # Session 2: Retrieve solution
-        error_signature = "FileNotFoundError: config.json"
-        solution = reflexion.get_solution(error_signature)
+        # Session 2: a new instance retrieves the solution
+        found = ReflexionPattern().get_solution(
+            {
+                "error_type": "FileNotFoundError",
+                "error_message": "config.json not found",
+            }
+        )
 
-        # Implementation may or may not persist across instances
-        assert solution is None or isinstance(solution, str)
+        assert found["solution"] == "Create config.json in project root"
+
+
+def _solved(test_name):
+    return {
+        "test_name": test_name,
+        "error_type": "ValueError",
+        "error_message": "bad value",
+        "solution": "fix it",
+    }
+
+
+def test_unsafe_test_names_stay_inside_mistakes_folder(tmp_path):
+    reflexion = ReflexionPattern(memory_dir=tmp_path / "docs" / "memory")
+    digest = hashlib.sha256(b"a/b").hexdigest()
+    # names that clean up alike, a safe name that looks like a cleaned one, and
+    # two names whose hashes share their first 8 characters
+    names = ["a/b", "a\\b", f"a-b-{digest}"[:100], "../../escape", "/abs/x"]
+    names += ["x" * 300, 42, "x/%+!y", "x!`<!y"]
+
+    for name in names:
+        reflexion.record_error(_solved(name))
+
+    written = list(tmp_path.rglob("*.md"))
+    assert len(written) == len(names)
+    assert {p.parent for p in written} == {reflexion.mistakes_dir}
+
+
+def test_nothing_is_created_until_an_error_is_recorded(tmp_path):
+    reflexion = ReflexionPattern(memory_dir=tmp_path / "docs" / "memory")
+
+    assert reflexion.get_solution(_solved("test_x")) is None
+    assert reflexion.get_statistics()["total_errors"] == 0
+    assert list(tmp_path.iterdir()) == []
+
+    reflexion.record_error(_solved("test_x"))
+    assert reflexion.solutions_file.exists()
+
+
+def test_timestamp_is_utc(tmp_path):
+    reflexion = ReflexionPattern(memory_dir=tmp_path / "docs" / "memory")
+    error = _solved("test_x")
+
+    reflexion.record_error(error)
+
+    stamp = datetime.fromisoformat(error["timestamp"])
+    assert stamp.utcoffset() == timedelta(0)
+
+
+def test_mistake_file_name_uses_the_utc_date(tmp_path, monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # just after midnight UTC, while the local clock is a day behind
+            if tz is None:
+                return cls(2030, 1, 1, 23, 30)
+            return cls(2030, 1, 2, 0, 30, tzinfo=tz)
+
+    monkeypatch.setattr("superclaude.pm_agent.reflexion.datetime", Clock)
+    reflexion = ReflexionPattern(memory_dir=tmp_path / "docs" / "memory")
+
+    reflexion.record_error(_solved("test_x"))
+
+    assert [p.name for p in reflexion.mistakes_dir.iterdir()] == [
+        "test_x-2030-01-02.md"
+    ]
+
+
+def test_lookup_skips_a_line_that_is_not_an_object(tmp_path):
+    memory_dir = tmp_path / "docs" / "memory"
+    memory_dir.mkdir(parents=True)
+    (memory_dir / "solutions_learned.jsonl").write_text(
+        '[]\n"abc"\n' + json.dumps(_solved("test_x")) + "\n"
+    )
+
+    found = ReflexionPattern(memory_dir=memory_dir).get_solution(_solved("test_x"))
+
+    assert found["solution"] == "fix it"
 
 
 @pytest.mark.reflexion

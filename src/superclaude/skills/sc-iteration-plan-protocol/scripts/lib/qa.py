@@ -18,7 +18,7 @@ with open(state.SKILL_BASE / "data" / "qa-reads.json", encoding="utf-8") as _fh:
 
 PARTS = ("PLAN.md", "apply-plan.tsv")
 PLAN_STALE = (
-    "apply-plan.tsv is missing or older than the last build or ruling: run "
+    "apply-plan.tsv is missing or was not made from the current map, rulings and live read: run "
     "`live`, then `plan-writes`, and prepare the review again"
 )
 DECISION = (
@@ -28,6 +28,7 @@ DECISION = (
 )
 BLOCKING = "E-ITER-REVIEW-BLOCKING"
 STALE = "E-ITER-REVIEW-STALE"
+INPUTS = "apply-plan.inputs.json"
 FENCE = re.compile(r"```findings-v1\n(.*?)```", re.S)
 
 
@@ -40,18 +41,38 @@ class QaRefused(Exception):
         self.exit_code, self.wait = exit_code, wait
 
 
+def _hash(path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "absent"
+
+
+def plan_inputs(run: state.Run) -> dict:
+    """What a write plan is built from, by content: the map, the rulings and both files of the newest live read."""
+    reads = live.reads_in_order(run)
+    newest = reads[-1] if reads else None
+    return {
+        "map": _hash(run.p("plan", "map.json")),
+        "rulings": _hash(run.p("rulings.tsv")),
+        "read": newest.name if newest else "absent",
+        "read-summary": _hash(newest) if newest else "absent",
+        "read-rows": _hash(newest.with_suffix(".tsv")) if newest else "absent",
+    }
+
+
+def record_inputs(run: state.Run) -> None:
+    """Written by `plan-writes` after the write plan itself, so a stop leaves a record that does not match."""
+    state.write_file(run.p(INPUTS), json.dumps(plan_inputs(run)) + "\n")
+
+
 def plan_stale(run: state.Run) -> str | None:
-    """`apply-plan.tsv` is missing, or older than the map, rulings or newest read."""
-    plan, reads = run.p("apply-plan.tsv"), live.reads_in_order(run)
-    if not plan.is_file() or not reads:
+    """`apply-plan.tsv` is missing, or was not built from the current map, rulings and newest live read."""
+    record = run.p(INPUTS)
+    if not run.p("apply-plan.tsv").is_file() or not record.is_file():
         return PLAN_STALE
-    made = plan.stat().st_mtime_ns
-    newer = [run.p("plan", "map.json"), run.p("rulings.tsv"), reads[-1]]
-    return (
-        PLAN_STALE
-        if any(f.is_file() and f.stat().st_mtime_ns > made for f in newer)
-        else None
-    )
+    try:
+        built_from = json.loads(record.read_text(encoding="utf-8"))
+    except ValueError:
+        return PLAN_STALE
+    return None if built_from == plan_inputs(run) else PLAN_STALE
 
 
 # ---------------------------------------------------------------- the rounds
@@ -182,12 +203,13 @@ def prepare(run: state.Run, cfg: dict, g: ghmod.Gh, recheck: bool) -> dict:
         raise QaRefused("E-ITER-LIVE-STALE", reason, 4)
     n = next_round(run, recheck)
     text = candidate_text(run)
+    state.clear_from(run, 9)  # a new round must pass before the wave counts again
     live_files = qareads.run_reads(run, cfg, g)
     report_rel, cand_rel, prompt_rel = rel(n)
     for stale in rel(2) if n == 1 else ():  # a new first round drops an old re-check
         run.p(stale).unlink(missing_ok=True)
     run.p("prompts").mkdir(exist_ok=True)
-    run.p(cand_rel).write_text(text, encoding="utf-8")
+    state.write_file(run.p(cand_rel), text)
     stub = (TEMPLATES / "qa-report.md").read_text(encoding="utf-8")
     machine = {
         "m_round": str(n),
@@ -209,7 +231,7 @@ def prepare(run: state.Run, cfg: dict, g: ghmod.Gh, recheck: bool) -> dict:
         "RUN_FILES": bullet(READS["run_files"]),
         "CHECKS": checks.strip(),
     }
-    run.p(prompt_rel).write_text(cards.fill_prompt(template, values), encoding="utf-8")
+    state.write_file(run.p(prompt_rel), cards.fill_prompt(template, values))
     return {"round": n, "candidate": cand_rel, "worker": f"qa-plan-r{n}"}
 
 
@@ -235,7 +257,7 @@ def check(run: state.Run, n: int) -> dict:
         raise QaRefused("", f"{len(bad)} problem(s), first: {bad[0]}", 1)
     if not text.startswith("Status: complete\n"):
         flipped = "Status: complete\n" + text.split("\n", 1)[1]
-        run.p(report_rel).write_text(flipped, encoding="utf-8")
+        state.write_file(run.p(report_rel), flipped)
     if verdict_of(text) == "PASS":
         state.end_wave(run, 9)
     hard = sum(f["grade"] == "blocking" for f in findings)

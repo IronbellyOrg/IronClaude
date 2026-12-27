@@ -1,0 +1,61 @@
+argv: git status --porcelain
+exit code: 0
+result: pass
+complete: yes
+summary: kind=command kept=54 of=54 truncated=no
+raw: .dev/evidence/TASK-WF-issue1666Part10T-20261227-142124/t0-untracked-20261227T142941Z-e5cdec32.log sha256=e5cdec322e2a94036829e900bee2ef7f3631b83f782601034625f65131b4d414 bytes=3426 lines=54 redactions=0
+@@ raw 1-54 sha256=e5cdec322e2a94036829e900bee2ef7f3631b83f782601034625f65131b4d414
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141600/TASK-WF-issue1666Part10T-20261227-141600.md
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141600/artifacts/archive-undo.txt
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141600/artifacts/codegraph-grounding.md
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141600/return-contract.yaml
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141600/source.md
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/TASK-WF-issue1666Part10T-20261227-141834.md
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/artifacts/archive-undo.txt
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/artifacts/old-plan.md
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/artifacts/plan.diff
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/artifacts/prior-findings.md
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/artifacts/revision-log.md
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/return-contract.yaml
+A  .dev/tasks/archive/TASK-WF-issue1666Part10T-20261227-141834/source.md
+A  .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/TASK-WF-issue1666Part10T-20261227-142124.md
+A  .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/artifacts/old-plan.md
+A  .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/artifacts/plan.diff
+A  .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/artifacts/prior-findings.md
+A  .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/artifacts/revision-log.md
+A  .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/return-contract.yaml
+A  .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/source.md
+?? .dev/brainstorms/20261226-121050-exp-cost-recording/
+?? .dev/decide/
+?? .dev/decisions/
+?? .dev/issues/1666/
+?? .dev/issues/1937/
+?? .dev/issues/1947/
+?? .dev/reflect/coord-exploreRecorderG-20261227065400/
+?? .dev/reflect/final-exploreRecorderG-20261227070500/
+?? .dev/reflect/final-recorderWalk-20261227103900/
+?? .dev/reflect/final-ruleCheck-20261227080600/
+?? .dev/reflect/finalreview-issue1937-20261227022619/
+?? .dev/reflect/finalreview-issue1947-20261226215312/
+?? .dev/reflect/finalreview-plan01SessionRea-20261226145800/
+?? .dev/reflect/pre-exploreRecorderG-20261227063245/
+?? .dev/reflect/pre-issue1666Part10-20261227141700/
+?? .dev/reflect/pre-issue1937-20261227002231/
+?? .dev/reflect/pre-issue1937-20261227012300/
+?? .dev/reflect/pre-issue1947-20261226213813/
+?? .dev/reflect/pre-plan01SessionRea-20261226130823/
+?? .dev/reflect/pre-plan01SessionRea-20261226135200/
+?? .dev/reflect/pre-recorderWalk-20261227103200/
+?? .dev/reflect/pre-ruleCheck-20261227074600/
+?? .dev/reflect/rereview-exploreRecorderG-20261227063800/
+?? .dev/reflect/rereview-issue1666Part10-20261227142100/
+?? .dev/reflect/rereview-issue1937-20261227021520/
+?? .dev/reflect/rereview-plan01SessionRea-20261226144111/
+?? .dev/reflect/rereview-plan01SessionRea-20261226144837/
+?? .dev/reflect/rereview-recorderWalk-20261227103500/
+?? .dev/reflect/rereview-ruleCheck-20261227075300/
+?? .dev/reflect/rereview2-exploreRecorderG-20261227065900/
+?? .dev/reflect/rereview3-exploreRecorderG-20261227070100/
+?? .dev/tasks/to-do/TASK-WF-issue1666Part10T-20261227-142124/progress.md
+?? .dev/troubleshoot/logic-medium-ids-skipped-row-20261227060950/
+?? docs/memory/reflect/deviation-patterns-issue-1666.md

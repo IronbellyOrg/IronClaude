@@ -1,0 +1,78 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-095828
++slug: TASK-WF-issueSummary-20261227-100246
+ version: "1"
+ priority: High
+ created_date: "2026-12-27"
+@@ -16,7 +16,8 @@
+ 
+ ## Constraints
+ 
+-- Agent text is locked by tests/agents/test_agent_frontmatter_policy.py. Changing it needs the issue 769 owner's yes. Approval of this plan is asked as that yes for exactly these agents: rf-qa, rf-qa-qualitative, audit-scanner, audit-analyzer, audit-comparator, audit-validator, audit-consolidator, pm-agent, deep-research, deep-research-agent, socratic-mentor, reuse-auditor, eval-docs-loader. Refresh only the hashes of those files, with a comment that quotes the approval as received. Without it no agent text changes.
++- Agent text is locked by tests/agents/test_agent_frontmatter_policy.py. The coordinator decided with /sc:decide, on 2026-12-27, under the owner's chat words "for my approvals coming up, run /sc:decide and decide for yourself", to fix the findings in exactly these agents and refresh only their hashes: rf-qa, rf-qa-qualitative, audit-scanner, audit-analyzer, audit-comparator, audit-validator, audit-consolidator, pm-agent, deep-research, deep-research-agent, socratic-mentor, reuse-auditor, eval-docs-loader, decide-collector. Each hash comment says it was decided by /sc:decide under those words; none says the owner approved the new text. The pull request lists each refreshed hash.
++- Each changed agent sentence and its finding is listed in ./artifacts/changed-sentences.md. A sentence that must change and is missing there is added to it in the same task.
+ - The spec-panel-stoprule command, its skill, its script and their plugin copies stay unchanged.
+ - Remove no file, move no file, merge no file. File no follow-up issue (owner's standing order of 2026-12-27, "No follow up issues are to be filed anymore").
+ - Do not change the path of release-spec-template.md (issue 1037 owns it).
+@@ -27,7 +28,7 @@
+ 
+ ## Task 1: Restrict the two review agents and fix their text
+ 
+-In src/superclaude/agents/rf-qa.md and rf-qa-qualitative.md: delete the permissionMode line and set tools to Read, Write, Edit, Bash, Glob, Grep and SendMessage. SendMessage stays because both texts report through it when spawned as a teammate (rf-qa.md around lines 17 and 442). Remove the web research sections and every instruction to use Tavily, WebSearch or WebFetch; state once that the agent has no web tools, never fetches the web through Bash either, and reports a claim that needs the web as unverified for the caller to check. Replace the references to the absent skills/task-builder/SKILL.md with the rule stated in the agent text itself, or with a file that exists. Replace the wrong self-cited line numbers 766-775 in rf-qa-qualitative.md with the block's heading name. Refresh the two body hashes. Update docs/testing/release/G14-specialist-agents.md (around lines 217 to 233) and the line citations in src/superclaude/cli/eval/suites/agent_grounding_drift.yaml. Add tests under tests/agents.
++In src/superclaude/agents/rf-qa.md and rf-qa-qualitative.md: delete the permissionMode line and set tools to Read, Write, Edit, Bash, Glob, Grep and SendMessage. Keep these seven only; SendMessage stays because both texts report through it when spawned as a teammate (rf-qa.md around lines 50 and 475). Remove the web research sections and every instruction to use Tavily, WebSearch or WebFetch; state once that the agent has no web tools, never fetches the web through Bash either, and reports a claim that needs the web as unverified for the caller to check. Replace the references to the absent skills/task-builder/SKILL.md with the rule stated in the agent text itself, or with a file that exists. Replace the wrong self-cited line numbers 766-775 in rf-qa-qualitative.md with the block's heading name. Refresh the two body hashes. Update docs/testing/release/G14-specialist-agents.md (around lines 217 to 233) and the line citations in src/superclaude/cli/eval/suites/agent_grounding_drift.yaml. Add tests under tests/agents. In tests/agents/test_tavily_tool_parity.py (lines 142-159), exempt rf-qa and rf-qa-qualitative and assert they name no web tool (R1).
+ 
+ Covers: REQ-1783002, REQ-1783004
+ 
+@@ -40,7 +41,7 @@
+ 
+ ## Task 2: Let the cleanup audit save its reports
+ 
+-In src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md (around lines 68, 78, 101) say that audit-scanner, audit-analyzer, audit-comparator and audit-validator cannot write files: each returns its complete report as its final message and the orchestrator writes it unchanged under .claude-audit/. Change the save instructions in those four agent texts to match. In audit-consolidator.md, which has Write, delete permissionMode: plan and name its two templates by their installed path under ~/.claude/skills/sc-cleanup-audit-protocol/templates/ with the project .claude copy as second place. Refresh the five body hashes. Apply the skill change to any plugin copy.
++In src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md (around lines 68, 78, 101) say that audit-scanner, audit-analyzer, audit-comparator and audit-validator cannot write files: each returns its complete report as its final message and the orchestrator writes it unchanged under .claude-audit/. Change the save instructions in those four agent texts to match, keeping the heading text "Incremental Save Protocol" in audit-scanner, and in the skill files rules/pass1-surface-scan.md (lines 92 to 97), rules/pass2-structural-audit.md (105 to 107), rules/pass3-cross-cutting.md (89 to 91), rules/verification-protocol.md (85) and SKILL.md line 76. In audit-consolidator.md, which has Write, delete permissionMode: plan and name its two templates by their installed path under ~/.claude/skills/sc-cleanup-audit-protocol/templates/ with the project .claude copy as second place. Refresh the five body hashes. Apply the skill change to any plugin copy.
+ 
+ Covers: REQ-1783002
+ 
+@@ -63,10 +64,10 @@
+ 
+ ## Task 4: Correct the other agent texts
+ 
+-Align the conflicting fallback reason codes of src/superclaude/agents/deep-research.md (around line 71) and deep-research-agent.md (around lines 145 to 147); keep both files, which have different tool sets. In socratic-mentor.md remove the /sc:socratic commands that do not exist (lines 174 and 298 to 300). In reuse-auditor.md line 115 remove the claim that a prd package imports from cli.pipeline. In eval-docs-loader.md make the Model Preference section agree with the model line. Apply each change to the plugin copy where one exists and refresh only those body hashes.
++Align the conflicting fallback reason codes of src/superclaude/agents/deep-research.md (around line 71) and deep-research-agent.md (around lines 145 to 147); keep both files, which have different tool sets. In socratic-mentor.md remove the /sc:socratic commands that do not exist (lines 174 and 298 to 300). In reuse-auditor.md line 115 remove the claim that a prd package imports from cli.pipeline. In eval-docs-loader.md make the Model Preference section agree with the model line. In decide-collector.md (lines 20 and 23) keep the single allowed repository, IronbellyOrg/IronClaude, and say plainly that a GitHub source in any other repository is reported as unreadable. Apply each change to the plugin copy where one exists and refresh only those body hashes.
+ 
+ Acceptance criteria:
+-- Each of the four statements now matches the repository.
++- Each of the five statements now matches the repository.
+ - tests/agents, tests/skills/test_codegraph_adoption.py and tests/unit/test_cli_install.py pass.
+ - Start state: none, launch path unchanged: src/superclaude/agents/deep-research.md:2
+ 
+@@ -98,7 +99,7 @@
+ 
+ ## Task 7: State one order for the Skill call and classification in task
+ 
+-src/superclaude/commands/task.md lines 56 to 59 forbid tools before the classification header, while the project rule requires a command's skill to be invoked before any other output. State that the sc:task-protocol Skill call comes first, the classification header is the first text output, and no other tool runs before it. Align lines 100 to 102, the Activation section and the note in skills/sc-task-protocol/SKILL.md (lines 9 to 11 and 54 to 56). Under EXEMPT add that a commit or push needs the person's go whatever the tier. Apply to plugin copies.
++src/superclaude/commands/task.md lines 56 to 59 forbid tools before the classification header, while the project rule requires a command's skill to be invoked before any other output. State that the sc:task-protocol Skill call comes first, the classification header is the first text output, and no other tool runs before it. Align lines 100 to 102, the Activation section and the note in skills/sc-task-protocol/SKILL.md (lines 9 to 11 and 54 to 56). Under EXEMPT add that a commit or push needs the person's go whatever the tier. Keep exactly two matches of "Skill sc:task-protocol" in commands/task.md (docs/testing/release/G02-plan-implement.md line 59) and update the comments at src/superclaude/cli/eval/suites/task_classification_contract.yaml lines 14, 15, 59 and 60. Apply to plugin copies.
+ 
+ Covers: REQ-1783002
+ 
+@@ -143,13 +144,13 @@
+ 
+ Depends on: Task 10
+ 
+-Write ./artifacts/t11-outcomes.md with one line for each of the 38 findings: C-0874, C-0875, C-0876, C-0877, C-0878, C-0879, C-0881, C-0882, C-0900, C-0901, C-0902, C-0903, C-0904, C-0905, C-0906, C-0907, C-0908, C-0909, C-0910, C-0911, C-0912, C-0978, C-0985, C-0986, C-0987, C-1258, C-1260, C-1339, C-1346, C-1348, C-1349, C-1350, C-1351, C-1352, C-1356, C-1357, C-1358, C-1359. Each says fixed (task and file), not a defect (file and line: C-0900 at decide-collector.md line 5; C-0978 names the kept 472-line base), or known note with its reason. Known notes include: the stop-rule copy left as it is; the repository name in decide-collector kept as the fork guard; the Bash grant of worktrees.md; the template path owned by issue 1037; the other relative paths. State that known notes replace the follow-up issue outcome under the owner's order "No follow up issues are to be filed anymore", that no file was removed, moved or merged, and that in a session already running with bypass the two review agents inherit it, so the tool cut is what protects there.
++Write ./artifacts/t11-outcomes.md with one line for each of the 38 findings: C-0874, C-0875, C-0876, C-0877, C-0878, C-0879, C-0881, C-0882, C-0900, C-0901, C-0902, C-0903, C-0904, C-0905, C-0906, C-0907, C-0908, C-0909, C-0910, C-0911, C-0912, C-0978, C-0985, C-0986, C-0987, C-1258, C-1260, C-1339, C-1346, C-1348, C-1349, C-1350, C-1351, C-1352, C-1356, C-1357, C-1358, C-1359. Each says fixed (task and file), not a defect (file and line: C-0900 at decide-collector.md line 5; C-0978 names the kept 472-line base), or known note with its reason. Known notes include: the stop-rule copy left as it is; docs/user-guide/commands.md lines 295 and 1045 left as they are; the Bash grant of worktrees.md; the template path owned by issue 1037; the other relative paths. State that known notes replace the follow-up issue outcome under the owner's order "No follow up issues are to be filed anymore", that no file was removed, moved or merged, and that in a session already running with bypass the two review agents inherit it, so the tool cut is what protects there.
+ 
+ Covers: REQ-1783001, REQ-1783003, REQ-1783005, REQ-1783006
+ 
+ Acceptance criteria:
+ - One line per listed C-number, each matching the diff or the cited line.
+ - Open findings are listed, so the pull request refers to the issue without closing it.
+-- Results of uv run pytest tests/agents tests/commands tests/skills tests/audit -q, make lint and make sync-dev && make verify-sync are recorded, and changed files outside the agent and command folders each carry a one-line reason.
+-- The file states that the pull request is opened after this run through /sc:pr-submit --monitor 3.
++- uv run pytest tests/agents tests/commands tests/skills tests/audit -q, make lint and make sync-dev && make verify-sync pass (R2), their results are recorded, and changed files outside the agent and command folders each carry a one-line reason.
++- The file states it is the pull request description text, and that after this run each fixed line gets the commit of its fix once made, before the pull request is opened through /sc:pr-submit --monitor 3 (R3).
+ - Start state: none, launch path unchanged: src/superclaude/commands/agent.md:12

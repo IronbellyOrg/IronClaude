@@ -1,7 +1,7 @@
 ---
 name: sc:auggie-review-protocol
 description: "Code review protocol for PRs, local diffs, and file snapshots: the session's own model reviews the change, grounded by code search and local files, checks every finding against real lines, posts to the PR, and offers a remediation handoff chain"
-allowed-tools: Read, Grep, Glob, Write, Edit, TodoWrite, Task, Skill, Bash(git rev-parse *), Bash(git remote get-url origin), Bash(git fetch --no-tags origin *), Bash(git cat-file -e *), Bash(git merge-base *), Bash(git diff --output=*), Bash(git diff --name-status -z *), Bash(git diff --numstat *), Bash(git diff --no-renames --name-only *), Bash(git diff --no-index --stat *), Bash(git diff --merge-base *), Bash(git show *), Bash(git grep *), Bash(git status --porcelain*), Bash(git hash-object --stdin-paths*), Bash(gh auth status), Bash(gh pr view *), Bash(gh pr review * --comment --body-file *), Bash(gh api repos/*/pulls/*/comments --input *), Bash(mkdir *), Bash(find *), Bash(wc *), Bash(printf *), mcp__litellm__augment_code-augment_code_search, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers
+allowed-tools: Read, Grep, Glob, Write, Edit, TodoWrite, Task, Skill, Bash(git rev-parse *), Bash(git remote get-url origin), Bash(git fetch --no-tags origin *), Bash(git cat-file -e *), Bash(git merge-base *), Bash(git diff --output=*), Bash(git diff --name-status -z *), Bash(git diff --numstat *), Bash(git diff --no-renames --name-only *), Bash(git diff --no-index --stat *), Bash(git diff --merge-base *), Bash(git show *), Bash(git grep *), Bash(git status --porcelain*), Bash(git hash-object --stdin-paths*), Bash(gh auth status), Bash(gh pr view *), Bash(gh pr review * --comment --body-file *), Bash(gh api repos/*/pulls/*/comments --input *), Bash(mkdir *), Bash(find *), Bash(wc *), Bash(printf *), Bash(superclaude secret-scan *), mcp__litellm__augment_code-augment_code_search, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers
 ---
 
 <!-- Extended metadata (for documentation, not parsed):
@@ -30,7 +30,7 @@ The skill receives one of three target modes from `/sc:auggie-review`:
 | Mode | Required | Resolved Form |
 |------|----------|---------------|
 | **PR** | `<PR-num>` or `<PR-URL>` | `gh pr view <N> --repo <owner>/<repo> --json number,headRefName,baseRefName,title,body,url,headRepositoryOwner,headRepository,headRefOid,baseRefOid,state,mergeCommit,changedFiles,isCrossRepository` |
-| **Diff** | `--diff <base>...HEAD` | `git diff --merge-base <base>` (validate that `<base>` exists) |
+| **Diff** | `--diff <base>...HEAD` | `git diff --merge-base <base> --no-ext-diff --no-textconv` (validate that `<base>` exists) |
 | **Snapshot** | `--snapshot <path>` | `find <path> -type f` (one readable file, or one directory) |
 
 **STOP** if:
@@ -81,6 +81,37 @@ Wave 4: Post & Handoff       ← loads refs/remediation-handoff.md
 - A value taken from the reviewed change (a name, a path, a branch name, a line of text) is never typed into command text. It reaches a command only through a file, or as a quoted shell variable read from a file.
 - Every file the lead writes (the names file, `paths.tsv`, each findings file, each `inline-<n>.json`, `REVIEW.md`, `audit.log`) is written with the Write tool, not through the shell.
 - A path is used in a command only in single quotes.
+
+### Secret scan
+
+The `secret-scan` commands of `superclaude` scan the reviewed files offline for secrets and mask what they find. Wave 0 runs `superclaude secret-scan check` once. When the command is missing or does not exit 0, **the scan is off**: every wave runs as written below, and the report says the scan did not run. When it exits 0, **the scan is on**, and these rules replace the matching steps below.
+
+`<scan>` stands for `--evidence '<evidence>' --report '<evidence>/scan.json'`, plus `--head <head> --base <merge base>` for a pull request, or `--base <base>` for a local diff. A snapshot passes neither.
+
+- **Saved inputs come only from `collect`**, which reads with git, masks in memory and only then writes. It replaces the diff commands of Wave 1 step 1 and the copy block of step 7, in every mode. The order is:
+  1. `superclaude secret-scan collect diff <scan>` (not for a snapshot).
+  2. Write `<evidence>/paths.tsv` (status, tab, path; a snapshot writes one path per line), then `superclaude secret-scan collect copies <scan> --list '<evidence>/paths.tsv'`. It adds the numbered copies and their `manifest.tsv` lines.
+  3. Write `<evidence>/names.txt` from the masked diff and copies, then `superclaude secret-scan collect search <scan> --names '<evidence>/names.txt'`.
+- **Copies added later** (Wave 2 and Wave 3) are made by the same `collect copies` call, with only the new paths in `paths.tsv`.
+- **The reviewed content is the numbered copies, in every mode.** The lead reads files and checks cited lines only there, and calls no `codegraph_node`. The reviewer brief passes `manifest_path` and `checkout_is_reviewed: no` for local and snapshot reviews too, passes `name_search_path` in every mode, says that `content_source` is the numbered copies, and says to read and Grep only those, never the checkout.
+- **Every later text search** by the lead, answers to reviewer questions included, runs through `collect search` with `--out <new name>.txt`: no `git grep`, no `git show` and no content Grep on the checkout. The impact call of Wave 1 step 9 is skipped, because it reads the checkout.
+- **Metadata.** `<output-dir>/inputs/metadata.json` holds neither the pull request title nor its body.
+- **Comparison (Wave 3 step 1, local diff).** Run `collect diff` again with `--out diff-again.patch`, then `git diff --no-index --stat <evidence>/diff.patch.sha256 <evidence>/diff-again.patch.sha256`: the marks are of the unmasked content, so a changed secret is still seen. A reviewed file that changed makes that call exit `7`, which names it.
+- **Exit codes of `collect`.** `0` completed, `3` scanner not available, `4` failed, `5` incomplete: the files are written, with a `[NOT SCANNED]` placeholder where a file was not scanned. `1` a git step failed and `7` a reviewed file changed during the review: nothing was written; the run is `partial` for `7`, and the changed file is named.
+- **Hits become findings.** Each entry of `findings` in `scan.json` is a `security` finding, graded High or above, with the excerpt `[REDACTED]`. It skips the excerpt match of Wave 3 step 3, because the scanner gives the location, and it is never dropped for having no visible text. A lead finding on the same line is merged into it. Hits labelled `context` or `removed` are listed apart from `added` ones, and a `removed` hit has `in_diff: false` and no inline comment.
+- **Report line.** After the coverage status line the report always has one of:
+
+  ```text
+  **Secret scan**: completed (<N> hits)
+  **Secret scan**: not run (<reason>)
+  **Secret scan**: failed (<reason>)
+  **Secret scan**: incomplete (<files not scanned>)
+  ```
+
+  `<N>` is the number of entries in `findings` of `scan.json`, not the count `collect` prints, which also includes hits elsewhere in the tree.
+
+  `failed` or `incomplete` makes the run `partial`. `not run` does not lower the status. A completed scan with no hit is not proof that there is no secret.
+- **Output check.** After the secrets check of Wave 3 step 9 and before anything is posted, run `superclaude secret-scan outputs --dir '<output-dir>'`, with one `--wrote '<file>'` for every file this run wrote there, `inputs/` files and inline comment files included, and for no other file. So write every `inline-<n>.json` of Wave 4 step 1 before this command, before the summary is posted too. After any later change to an output file (such as the moved-head note), run it again before posting. Unless it exits 0, post nothing and set the run `partial`. Under `--unattended` the coordinator does not post after a non-zero exit, and the run's `reason` says `secret output check failed`.
 
 ---
 
@@ -142,8 +173,8 @@ revagent: <opus|sonnet|haiku|fable|default>
 **Steps**:
 
 1. Collect the **diff body** (skip if `--snapshot`) and save it as `diff.patch` in the evidence folder:
-   - PR: `git diff --output=<evidence>/diff.patch <merge base> <head>`
-   - Diff: `git diff --output=<evidence>/diff.patch --merge-base <base>`. This holds committed, staged and unstaged work: local or unpushed content is read from the working tree, never from a pushed copy.
+   - PR: `git diff --output=<evidence>/diff.patch --no-ext-diff --no-textconv <merge base> <head>`
+   - Diff: `git diff --output=<evidence>/diff.patch --no-ext-diff --no-textconv --merge-base <base>`. This holds committed, staged and unstaged work: local or unpushed content is read from the working tree, never from a pushed copy.
    - Record at collection, for the comparison of Wave 3: for a pull request, write the head commit, the base side and the merge base to `audit.log`; for a local diff, save `HEAD` (`git rev-parse HEAD`).
 2. Collect the **changed-file list** (skip if `--snapshot`) from the diff, never from a file list reported by GitHub: `git diff --name-status -z <range>` and `git diff --numstat <range>`. Mark each file added, changed, renamed, deleted or binary.
    - PR: after collecting, read `headRefOid` again. If it moved, restart Wave 1 once with the new head; if it moves again, stop with status `failed`.
@@ -211,7 +242,7 @@ revagent: <opus|sonnet|haiku|fable|default>
 
 ### Wave 2: Review Pass
 
-**Preconditions**: Wave 1 complete. The session's own model does the review; no other program is run for it.
+**Preconditions**: Wave 1 complete. The session's own model does the review; no other program is run for it (the secret scan only prepares and checks files).
 
 **Depth**:
 
@@ -272,7 +303,7 @@ The numbers are starting values, not measured ones. Using up the allowance is wr
 **Steps**:
 
 1. **Compare local content again** (local diff and snapshot; a pull request is pinned to its commits and needs no comparison):
-   - Local diff: take the diff again (`git diff --output=<evidence>/diff-again.patch --merge-base <base>`) and `git rev-parse HEAD`, and compare both with the diff and the `HEAD` saved in Wave 1 (`git diff --no-index --stat <evidence>/diff.patch <evidence>/diff-again.patch` prints nothing when the two are equal). The saved `HEAD` and the saved snapshot hashes are kept in `<output-dir>/inputs/metadata.json`.
+   - Local diff: take the diff again (`git diff --output=<evidence>/diff-again.patch --no-ext-diff --no-textconv --merge-base <base>`) and `git rev-parse HEAD`, and compare both with the diff and the `HEAD` saved in Wave 1 (`git diff --no-index --stat <evidence>/diff.patch <evidence>/diff-again.patch` prints nothing when the two are equal). The saved `HEAD` and the saved snapshot hashes are kept in `<output-dir>/inputs/metadata.json`.
    - Snapshot: take one content hash per file again with one `git hash-object --stdin-paths` call over `<output-dir>/inputs/files.txt`, and compare with the hashes saved in Wave 1.
    - A mismatch gives status `partial` and names the files in the report, also when there are zero findings. Every finding that cites one of the named files is checked once more against the current content by the match rule of step 3, and dropped when it no longer matches.
 2. Read `refs/severity-rubric.md`, then read every findings file. Each finding carries the fields of `## Finding shape` in `refs/auggie-prompts.md`. Findings missing `file` and `line` go to a `needs-grounding` bucket (not auto-dropped; see step 3).
@@ -414,7 +445,7 @@ The numbers are starting values, not measured ones. Using up the allowance is wr
 | Status | When |
 |---|---|
 | `success` | Every pass finished, every file in scope was read and no finding was dropped. This includes zero findings after a complete review and a truly empty diff |
-| `partial` | Any of: a finding was dropped; all findings were dropped (a notice says the review is inconclusive, and nothing is posted); a pass failed or a chunk was not finished; an agent chunk is missing or invalid; `.dev/**` was left out; a file was not read (binary, unusual name, over limit, not reached under `--force`); fewer files here than at GitHub; local content changed during the run; the pull request moved before posting; the token-shape check still hits; posting failed |
+| `partial` | Any of: a finding was dropped; all findings were dropped (a notice says the review is inconclusive, and nothing is posted); a pass failed or a chunk was not finished; an agent chunk is missing or invalid; `.dev/**` was left out; a file was not read (binary, unusual name, over limit, not reached under `--force`); fewer files here than at GitHub; local content changed during the run; the pull request moved before posting; the token-shape check still hits; the secret scan failed or was incomplete; its output check did not exit 0; posting failed |
 | `failed` | Any of: the target or a commit cannot be resolved; the repository does not match; no changed files here while GitHub reports some; the head moved twice during collection; the size stop, including when leaving out `.dev/**` would leave nothing; a target with only binary files; every pass failed |
 
 Missing search alone does not lower the status; the header states it. Zero findings after a complete review is a different result from all findings dropped or everything skipped, and the report says which one it is. A `failed` run with a usable output folder still writes a short `REVIEW.md` and `audit.log` that give the reason.

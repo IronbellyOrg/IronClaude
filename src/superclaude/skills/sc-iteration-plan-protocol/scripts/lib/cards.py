@@ -359,17 +359,7 @@ def check_card(
             )
     except keymod.KeysError as exc:
         problems.append(f"{key}: {exc.message}")
-    simple = {
-        "review-check": "card_review_check",
-        "kind": "card_kinds",
-        "still-relevant": "card_still_relevant",
-        "size": "card_sizes",
-        "architecture-change": "card_architecture_change",
-        "priority-proposal": "card_priority",
-        "priority-change": "card_priority_change",
-        "iteration-fit": "card_fit",
-    }
-    for f, vk in simple.items():
+    for f, vk in VOCAB["card_field_words"].items():
         if not _in(card[f], VOCAB[vk]):
             problems.append(
                 f"{key} {f}: {card[f]!r} is not one of {', '.join(VOCAB[vk])}"
@@ -456,7 +446,7 @@ def write_stub(run: state.Run, rel: str, text: str) -> None:
     """Write a stub for a worker and keep a copy under `stubs/`: the checker compares the filled file with that copy."""
     for base in (run.p(rel), run.p("stubs", rel)):
         base.parent.mkdir(parents=True, exist_ok=True)
-        base.write_text(text, encoding="utf-8")
+        state.write_file(base, text)
 
 
 def batch_state(run: state.Run, stub_rel: str) -> tuple[str, str | None]:
@@ -549,4 +539,4 @@ def flip(run: state.Run, rel: str) -> None:
     f = run.p(rel)
     head, sep, rest = f.read_text(encoding="utf-8").partition("\n")
     if head != "Status: complete":
-        f.write_text("Status: complete" + sep + rest, encoding="utf-8")
+        state.write_file(f, "Status: complete" + sep + rest)

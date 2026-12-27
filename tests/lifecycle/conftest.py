@@ -302,6 +302,17 @@ class Row:
         runs = {P, Q, X} | {lr.id for lr in world.ledger_runs}
         replies: dict[str, dict] = {
             "worktree ps --json": reply_of(worktree_ps(self)),
+            "terminal list --json --limit 10000": reply_of(
+                {
+                    "ok": True,
+                    "result": {
+                        "terminals": [],
+                        "totalCount": 0,
+                        "truncated": False,
+                        "hostScope": {"hostIds": ["local"]},
+                    },
+                }
+            ),
         }
         for run in sorted(runs):
             mine = [lr for lr in world.ledger_runs if lr.id == run]

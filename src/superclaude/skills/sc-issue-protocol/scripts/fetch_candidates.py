@@ -21,10 +21,11 @@ hoping a keyword search returns it. It writes:
   <files and commands it names>``. Every issue is in exactly one part, and a line
   never holds a line break, so a title cannot add a line of its own.
 
-The output is integers only (issues read, pull requests skipped, index parts), plus
-the line ``check did not run: the issues could not be read`` when the read failed,
-and then exits 1: a failed read is never an empty list of issues, so the caller must
-stop before it posts. It never prints a title, a body or an error text of GitHub.
+The output is integers only (issues read, pull requests skipped, index parts). When
+the read failed it prints only ``check did not run: the issues could not be read``,
+writes and deletes nothing, and exits 1: a failed read is never an empty list of
+issues, so the caller must stop before it posts. It never prints a title, a body or
+an error text of GitHub.
 Exit 2 with a one-line message on bad arguments or a directory that cannot be written.
 
 shortcut: the index line holds the first 500 characters of the cleaned body; the
@@ -178,7 +179,11 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as err:
         _fail(f"cannot create {args.out}: {err.strerror or err}")
     result = read_issues(args.repo)
-    records, skipped = result if result is not None else ([], 0)
+    if result is None:
+        # A failed read writes and deletes nothing: earlier files stay as they were.
+        print("check did not run: the issues could not be read")
+        return 1
+    records, skipped = result
     try:
         (out_dir / "candidates.json").write_text(json.dumps(records), encoding="utf-8")
         parts = write_parts(records, out_dir)
@@ -187,9 +192,6 @@ def main(argv: list[str] | None = None) -> int:
     print(f"issues read: {len(records)}")
     print(f"pull requests skipped: {skipped}")
     print(f"index parts: {parts}")
-    if result is None:
-        print("check did not run: the issues could not be read")
-        return 1
     return 0
 
 
