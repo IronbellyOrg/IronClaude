@@ -130,6 +130,22 @@ def test_wave4_names_the_estimate_job_and_what_it_runs():
     assert "leaves `Complexity:`, `Effort estimate:` and `spec-route:` alone" in wave4
 
 
+def test_the_estimator_is_never_started_with_a_name():
+    # a named start can become a team member, where the agent's own guard hook is off
+    wave4 = _wave(CLAIM_MD.read_text(encoding="utf-8"), 4)
+    assert (
+        "Never pass the `name` parameter either: in an interactive session with agent"
+        " teams on, a named spawn from the main conversation starts as a team member,"
+        " and the guard hook declared in the agent's own file does not run for it."
+    ) in wave4
+    (item,) = [
+        ln
+        for ln in SKILL_MD.read_text(encoding="utf-8").splitlines()
+        if ln.startswith("5. **Wave 4, accuracy check and summary.**")
+    ]
+    assert "and never a `name`" in item
+
+
 def test_step_4b_sits_between_the_worker_bullets_and_the_missing_file_paragraph():
     claim = CLAIM_MD.read_text(encoding="utf-8")
     wave4 = _wave(claim, 4)
@@ -174,7 +190,8 @@ def test_the_claim_defines_the_repository_root_and_the_checkout_text():
         "Run the preflight, steps a to e and the spawn from the claim session's own"
         " working folder, with no cd from session start to the spawn.",
         "estimate job: guard hook did not run` (possible causes: estimator started"
-        " outside the root, hook disabled, or workspace not trusted)",
+        " outside the root, the agent was started with a name, hook disabled, or"
+        " workspace not trusted)",
     ):
         assert needle in wave4, needle
 

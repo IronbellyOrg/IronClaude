@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261227-072926
+plan_path: ./TASK-WF-issueSummary-20261227-072926.md
+source_path: ./source.md
+source_origin: .dev/issues/1961/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+supersedes: TASK-WF-issueSummary-20261227-070227
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1961/.dev/reflect/pre-issue1961-20261227070347/REPORT.md
+unresolved:
+  - "Reflect report is for the superseded plan; the changed lines are reviewed by the coordinator."
+  - "Put the named-start finding sentence in the pull request body and check it is there."
+reviewed_plan_sha256: 2238ba6c807057955d61e2ab0a014e6c9d1124884d45ed37ff9b353ab2054f61

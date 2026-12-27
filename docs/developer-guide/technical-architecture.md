@@ -89,6 +89,8 @@ The lists below give counts rather than every file name. The counts are for tag 
 │   │                               # in the Run ledger (`superclaude sweep ledger --add`), always exit 0
 │   ├── estimate-agent-guard.sh     # Copied, not in hooks.json: PreToolUse(Read|Grep|Glob|Write) guard declared in the
 │   │                               # frontmatter of the issue-estimator agent, so it runs only while that agent runs
+│   │                               # (not when, in an interactive session with agent teams on, the agent is
+│   │                               # started with a `name` from the main conversation; the claim never passes one)
 │   ├── pragmatic-subagent.js       # SubagentStart: injects output-styles/pragmatic-helper.md (needs node)
 │   ├── reject-workspace-writes.sh  # Copied; registered only by this repo's .claude/settings.json
 │   └── sc-recommend-phase0.sh      # Copied; registered only by this repo's .claude/settings.json

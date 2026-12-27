@@ -149,7 +149,9 @@ registered in `~/.claude/settings.json` by `superclaude install`:
   separate step; see the [Run ledger guide](run-ledger.md).
 - `estimate-agent-guard.sh` (new in 6.4.0): the `PreToolUse`
   guard of the `issue-estimator` agent. It is declared in that agent's own
-  frontmatter, so Claude Code runs it only while that agent runs. It keeps the
+  frontmatter, so Claude Code runs it only while that agent runs. It does not
+  run when, in an interactive session with agent teams on, the agent is started
+  with a `name` from the main conversation, so the claim never passes one. It keeps the
   agent to its two input files, the repository's code and one output file. Unlike
   the other hooks it fails closed (exit 2) when `jq` or another tool it needs is
   missing.
