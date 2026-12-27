@@ -392,40 +392,6 @@ rows:
     kind: both
     occurrences: 1
   # ---------------------------------------------------------------- prd-core
-  - id: C-153
-    file: src/superclaude/rules/core/ib_agent_core.md
-    line: 574
-    group: prd-core
-    old: "Maximum 5 correction loops per batch"
-    new: "Maximum 2 correction loops per batch"
-    kind: cap
-    occurrences: 1
-    note: "P2-B6"
-  - id: C-154
-    file: src/superclaude/rules/core/ib_agent_core.md
-    line: 633
-    group: prd-core
-    old: "Maximum 5 correction attempts per batch"
-    new: "Maximum 2 correction attempts per batch"
-    kind: cap
-    occurrences: 1
-  - id: C-155
-    file: src/superclaude/rules/core/ib_agent_core.md
-    line: 913
-    group: prd-core
-    old: "Manual intervention needed after 3 attempts"
-    new: "Manual intervention needed after 2 attempts"
-    kind: cap
-    occurrences: 1
-  - id: C-156
-    file: src/superclaude/rules/core/ib_agent_core.md
-    line: 933
-    group: prd-core
-    old: "`MAX_CORRECTION_ATTEMPTS` (default: 5)"
-    new: "`MAX_CORRECTION_ATTEMPTS` (default: 2)"
-    kind: cap
-    occurrences: 1
-    note: "documents automated_qa_workflow.sh, which is not in this repo; doc-only change"
   # ---------------------------------------------------------------- resolved flagged_for_decision items (orchestrator, 2026-11-02, under rule B1: never pass open blocking findings at the cap)
   - id: C-161
     file: src/superclaude/templates/workflow/01_mdtm_template_generic_task.md

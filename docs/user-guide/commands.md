@@ -1039,16 +1039,16 @@ A failure at any step keeps the worktree and shows the cause.
 **Syntax:**
 
 ```
-/sc:validate-tests [target] [flags]
+/sc:validate-tests <target> [flags]
 ```
 
-`target` is a test file or folder (default `tests/sc-task/`).
+`target` is a test file or folder. It is required.
 
 **Options:**
 
 | Flag | What it does |
 |------|--------------|
-| `--all` | Run every test file |
+| `--all` | Run every test file in the target folder |
 | `--category <name>` | One category: classification, routing, compound, boosters, comparison, edge, integration |
 | `--verbose` | Detailed trace for each test |
 | `--summary` | Pass/fail counts only (the default) |
@@ -1058,8 +1058,8 @@ A failure at any step keeps the worktree and shows the cause.
 **Examples:**
 
 ```bash
-/sc:validate-tests --all
-/sc:validate-tests --category classification --verbose
+/sc:validate-tests path/to/tier-tests/ --all
+/sc:validate-tests path/to/tier-tests/ --category classification --verbose
 ```
 
 **MCP servers:** none

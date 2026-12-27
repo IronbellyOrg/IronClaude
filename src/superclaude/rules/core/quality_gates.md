@@ -116,21 +116,6 @@ All task outputs must pass appropriate quality gates before being considered com
 | **Structure**       | Clear summary provided?                                                         | Executive summary present                                          |
 |                     | Actionable recommendations?                                                     | Clear next steps identified                                        |
 
-### Anti-Sycophancy Opinion Analysis Outputs (/rf:opinion command)
-
-| Check Category           | Specific Check                                                                 | Pass Criteria                                                      |
-| :----------------------- | :----------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **Risk Assessment**      | Risk score and level documented?                                               | Score (0.0-1.0) and level (Low/Medium/High/Critical) present      |
-| **Layer Activation**     | Which analysis layers were applied?                                            | Activated layers explicitly listed ([1][2][3])                     |
-| **Layer 1 Analysis**     | Constitutional AI directives applied?                                          | Core principles documented (if Layer 1 activated)                  |
-| **Layer 2 Analysis**     | Fact-checking verification results present?                                    | CoVe verification results documented (if Layer 2 activated)        |
-| **Layer 3 Analysis**     | Multi-perspective analysis provided?                                           | Alternative viewpoints presented (if Layer 3 activated)            |
-| **Evidence**             | Citations and sources provided?                                                | Verifiable sources cited for factual claims                        |
-| **Confidence Level**     | Uncertainty explicitly stated?                                                 | High/Medium/Low confidence documented                              |
-| **Synthesis**            | Objective conclusion with balanced perspective?                                | Final synthesis acknowledges valid points from multiple sides      |
-
-**Note**: This category applies only to outputs from the `/rf:opinion` command (Tier 2 anti-sycophancy analysis). Standard responses follow Tier 1 behavioral requirements checked under Evidence Verification and Analysis/Report categories.
-
 ## Evidence Verification Requirements
 
 For any task output making technical claims:

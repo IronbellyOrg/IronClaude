@@ -125,21 +125,6 @@ scripts/pragmatic-subagent.js scripts/reject-workspace-writes.sh
 scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh
 """
     ),
-    "mcp": _names(
-        """
-MCP_Airis-Agent.md MCP_Auggie.md MCP_Context7.md MCP_Mindbase.md MCP_Morphllm.md
-MCP_Playwright.md MCP_Tavily.md __init__.py configs/__init__.py
-configs/airis-agent.json configs/auggie.json configs/context7.json
-configs/mindbase.json configs/morphllm.json configs/playwright.json
-"""
-    ),
-    "modes": _names(
-        """
-MODE_Brainstorming.md MODE_Business_Panel.md MODE_DeepResearch.md
-MODE_Introspection.md MODE_Orchestration.md MODE_Task_Management.md
-MODE_Token_Efficiency.md __init__.py
-"""
-    ),
     "output-styles": _names(
         """
 pragmatic-helper.md pragmatic.md
@@ -388,20 +373,6 @@ scripts/freshness-file-changed.sh scripts/freshness-post-read.sh
 scripts/freshness-pre-edit.sh scripts/freshness-session-start.sh
 scripts/freshness-subagent-start.sh scripts/freshness-subagent-stop.sh
 scripts/freshness-user-prompt.sh
-"""
-    ),
-    "mcp": _names(
-        """
-MCP_Context7.md MCP_Morphllm.md MCP_Playwright.md MCP_Tavily.md
-__init__.py configs/__init__.py configs/context7.json configs/morphllm.json
-configs/playwright.json
-"""
-    ),
-    "modes": _names(
-        """
-MODE_Brainstorming.md MODE_Business_Panel.md MODE_DeepResearch.md
-MODE_Introspection.md MODE_Orchestration.md MODE_Task_Management.md
-MODE_Token_Efficiency.md __init__.py
 """
     ),
     "scripts": _names(

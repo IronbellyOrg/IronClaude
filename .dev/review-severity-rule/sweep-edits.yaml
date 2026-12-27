@@ -212,12 +212,4 @@ rows:
     old: "zero-tolerance policy for errors or omissions"
     new: "zero-tolerance policy for blocking errors or omissions (minor findings are recorded as notes)"
     occurrences: 1
-  - id: S-135
-    file: src/superclaude/rules/core/ib_agent_core.md
-    line: 390
-    group: zero-tolerance
-    finding: sweep
-    old: "Zero-tolerance policy for errors"
-    new: "Zero-tolerance policy for blocking errors; minor findings are recorded as notes"
-    occurrences: 1
   # Added by the orchestrator after the site-sweep disposition pass (pattern "if issues remain" / at-cap log of all issues).

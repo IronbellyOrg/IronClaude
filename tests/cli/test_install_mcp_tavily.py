@@ -43,9 +43,9 @@ def test_default_parameters_field():
 
 
 def test_tavily_json_absent():
-    """The orphan src/ config was deleted in Phase 2 (X2)."""
-    orphan = _REPO_ROOT / "src" / "superclaude" / "mcp" / "configs" / "tavily.json"
-    assert not orphan.exists(), f"deleted config still present: {orphan}"
+    """No copy of the deleted config comes back anywhere in the package."""
+    found = list((_REPO_ROOT / "src" / "superclaude").rglob("tavily.json"))
+    assert not found, f"deleted config still present: {found}"
 
 
 @pytest.fixture(autouse=True)

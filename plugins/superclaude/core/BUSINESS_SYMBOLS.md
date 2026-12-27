@@ -173,42 +173,6 @@ frameworks:
   'four actions framework': 'ERRC'
 ```
 
-## Mode Configuration
-
-### Default Settings
-
-```yaml
-business_panel_config:
-  # Expert Selection
-  max_experts: 5
-  min_experts: 3
-  auto_select: true
-  diversity_optimization: true
-  
-  # Analysis Depth
-  phase_progression: adaptive
-  synthesis_required: true
-  cross_framework_validation: true
-  
-  # Output Control
-  symbol_compression: true
-  structured_templates: true
-  expert_voice_preservation: 0.85
-  
-  # Integration
-  mcp_sequential_primary: true
-  mcp_context7_patterns: true
-  persona_coordination: true
-```
-
-### Performance Optimization
-
-- **Token Budget**: 15-30K tokens for comprehensive analysis
-- **Expert Caching**: Store expert personas for session reuse
-- **Framework Reuse**: Cache framework applications for similar content
-- **Synthesis Templates**: Pre-structured output formats for efficiency
-- **Parallel Analysis**: Where possible, run expert analysis in parallel
-
 ## Quality Assurance
 
 ### Authenticity Validation

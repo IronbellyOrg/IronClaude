@@ -67,18 +67,18 @@
 
 ## Integration with SuperClaude Commands
 
-### Combined with /analyze
+### Combined with /sc:analyze
 
 ```bash
-/analyze @business_model.md --business-panel
+/sc:analyze @business_model.md
 
 # Technical analysis followed by business expert panel review
 ```
 
-### Combined with /design
+### Combined with /sc:design
 
 ```bash
-/design business-model --business-panel --experts "drucker,porter,kim_mauborgne"
+/sc:design business-model
 
 # Business model design with expert guidance
 ```
@@ -192,7 +192,7 @@ workflow_stages:
   stage_1: "/sc:business-panel @market_research.pdf --mode discussion"
   stage_2: "/sc:business-panel @competitive_analysis.md --mode debate"  
   stage_3: "/sc:business-panel 'synthesize findings' --mode socratic"
-  stage_4: "/design strategy --business-panel --experts 'porter,kim_mauborgne'"
+  stage_4: "/sc:design strategy"
 ```
 
 ### Innovation Pipeline Assessment
@@ -200,7 +200,7 @@ workflow_stages:
 ```yaml
 workflow_stages:
   stage_1: "/sc:business-panel @innovation_portfolio.xlsx --focus innovation"
-  stage_2: "/analyze @market_opportunities.pdf --business-panel --think"
+  stage_2: "/sc:analyze @market_opportunities.pdf --think"
 ```
 
 ### Risk Management Review
@@ -209,46 +209,7 @@ workflow_stages:
 workflow_stages:
   stage_1: "/sc:business-panel @risk_register.pdf --experts 'taleb,meadows,porter'"
   stage_2: "/sc:business-panel 'challenge risk assumptions' --mode debate"
-  stage_3: "/implement risk_mitigation --business-panel --validate"
-```
-
-## Customization Options
-
-### Expert Behavior Modification
-
-```bash
-# Focus specific expert on particular aspect
-/sc:business-panel @doc.pdf --christensen-focus "disruption-potential"
-/sc:business-panel @doc.pdf --porter-focus "competitive-moats"
-
-# Adjust expert interaction style  
-/sc:business-panel @doc.pdf --interaction "collaborative" # softer debate mode
-/sc:business-panel @doc.pdf --interaction "challenging" # stronger debate mode
-```
-
-### Output Customization
-
-```bash
-# Symbol density control
-/sc:business-panel @doc.pdf --symbols minimal  # reduce symbol usage
-/sc:business-panel @doc.pdf --symbols rich     # full symbol system
-
-# Analysis depth control
-/sc:business-panel @doc.pdf --depth surface    # high-level overview
-/sc:business-panel @doc.pdf --depth detailed   # comprehensive analysis
-```
-
-### Time and Resource Management
-
-```bash
-# Quick analysis for time constraints
-/sc:business-panel @doc.pdf --quick --experts-max 3
-
-# Comprehensive analysis for important decisions  
-/sc:business-panel @doc.pdf --comprehensive --all-experts
-
-# Resource-aware analysis
-/sc:business-panel @doc.pdf --budget 10000  # token limit
+  stage_3: "/sc:implement risk_mitigation --validate"
 ```
 
 ## Quality Validation
