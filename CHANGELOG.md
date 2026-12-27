@@ -4,6 +4,11 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Removed: the old top-level `agents/`, `commands/` and `skills/` folders (issue 1787)
+
+- The repository root no longer holds its old copies of agents, commands and skills, or the root `.claude-plugin/plugin.json`. Loading the repository root itself as a Claude Code plugin no longer works; the maintained files are under `src/superclaude/`.
+- `superclaude install-skill` no longer looks in a source checkout's root `skills/` folder.
+
 ### Changed: the installers share one copy step (issue 1766, part 11)
 
 - The step that keeps your file, or saves a copy of it and replaces it, is now written once instead of five times in the installers. Nothing you can see changes.
