@@ -101,8 +101,10 @@ def _check_stored(row, places):
 
 
 def _tokens(call):
-    """The sum of the four counters, or None when one is unknown."""
+    """The sum of the four counters, or None when one is unknown; a negative counter stops the count."""
     counters = call["tokens"].values()
+    if any(value is not None and value < 0 for value in counters):
+        raise ScoreError("a negative token count")
     return None if None in counters else sum(counters)
 
 

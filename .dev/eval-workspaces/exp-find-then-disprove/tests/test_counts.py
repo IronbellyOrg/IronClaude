@@ -246,6 +246,14 @@ def test_an_unknown_counter_of_a_call_in_time_stops_in_a_counted_case_only():
     assert made.numbers("TA", "L") == (0, 1)
 
 
+@pytest.mark.parametrize("counters", [{"input": -100}, {"output": -1}], ids=["negative sum", "positive sum"])
+def test_a_negative_token_counter_stops_the_count(counters):
+    made = Made(planted("p1"))
+    made.rows["p1", "B", 1]["calls"][0]["tokens"].update(counters)
+    with pytest.raises(robustness.ScoreError):
+        made.count()
+
+
 @pytest.mark.parametrize(
     "caught_a, caught_b, missed",
     [((1, 2, 3), (1, 2), 0), ((1, 2, 3), (1,), 1), ((), (), 0), ((1,), (), 0)],
