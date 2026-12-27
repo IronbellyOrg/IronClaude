@@ -87,11 +87,33 @@ puts it in the case's place and a second entry replaces it.
 ## Rules for part 04 (the runner)
 
 - A result line has these fields under exactly these names. On every line: `case`, `side` (`A` or `B`), `repeat`
-  (the whole number 1 or 2), `state` (`valid` or `broken`) and `reason` (a text, may be empty). On a valid line
-  also: `accepted` (true or false), `added` (the whole numbers `total`, `code`, `tests`), `tokens` (the whole
-  numbers `input`, `cache_write`, `cache_read`, `output`) and `seconds`. Read for the report only: `served`,
-  `repair`, `rulings` (the whole numbers `not_keep` and `came_back`, on a side B line) and `added.chars`.
-  `superseded`, when present, is true or false.
+  (the whole number 1 or 2), `state` (`valid` or `broken`) and `reason` (a text, may be empty). `superseded`, when
+  present, is true or false. No line holds the random code of a run.
+- Also on every line: `calls`, a list with one object per call (one start of a model) in call order, adviser a
+  before adviser b. Each object has `role` (the seat), `requested` (the id asked for), `served` (the id that
+  answered, or null when unknown), `tokens` (the whole numbers `input`, `cache_write`, `cache_read`, `output`, or
+  absent when the call reported none), `partial` (true only when the tokens were summed from the replies because
+  the call ended without a final record) and `seconds` (a number with at most three decimals). `served` is the list
+  of the `served` texts of `calls` in the same order, nulls left out. `tokens` is the sum of the calls' tokens per
+  kind. `seconds` is the sum of the calls' seconds, rounded to three decimals: time between calls is not counted
+  and two advisers that ran at the same time both count in full, so it is not the wall time of the run, and an
+  adviser b without a final record also counts its wait for adviser a.
+- On a valid line also: `accepted` (true or false) and `added` (the whole numbers `total`, `code`, `tests` and
+  `chars`). `reason` on a valid line is empty when the side built its final files, and otherwise exactly one of
+  `rulings`, `dispute`, `advice-rejected`, `limit: <role> turns`, `limit: <role> time` or
+  `limit: <role> time (tokens partial)`. Such a run is "not accepted": its `accepted` is false and its `added`
+  numbers are all 0.
+- On a side B line `rulings` holds `not_keep`, the number of accepted rulings whose word is not `keep`. Part 05 adds
+  `came_back` and the field `repair` (true exactly when a fixer call ran).
+- A broken line has `state` `broken`, no `accepted` and no `added`. Its `reason` is `<cause>: <detail>` with the
+  cause exactly one of `served-model`, `outside-read`, `service-error`, `no-tokens`. Its `tokens` object is present
+  only when every call of the run reported tokens, and is otherwise left out (the scorer counts an absent kind as
+  0). `calls`, `served` and `seconds` cover the calls made up to the break.
+- Broken or not accepted. Broken, and only these four: another model served a call; a call read outside its
+  folders; a service error; no token figures. Everything else that stops a side early is "not accepted": a helper
+  answer refused twice, a valid adviser dispute, three failed adviser answers, a turn or time limit. A side is run
+  again once after its first break. That one rerun is counted over the whole result file and not per start of the
+  command. A second break leaves the pair out and pauses the command.
 - `results.jsonl` holds lines of scored cases only. The pilot's lines go to a file of their own.
 - A valid line is appended once, and only when its `accepted` value is known. A broken line is appended when the
   run breaks. A side that has a valid line is never run again.
@@ -99,6 +121,29 @@ puts it in the case's place and a second entry replaces it.
   the other side broke twice. When the run ends for any reason, every finished side still held is judged and its
   line appended before `report` runs. Until then the runner holds the finished, unjudged run outside
   `results.jsonl` and does not run it again.
+
+## Limits of the runner
+
+What the runner does not claim:
+
+- The model's shell runs as the same user with permission prompts off, so it can read files of this user outside
+  its folders (a credential file, the settings file of the real home, another process's environment). Such a read
+  makes the run broken when its path shows in a tool input, but a value read that way is not a known credential
+  value and can remain in a saved transcript under `private/`, which is never committed.
+- A forced kill of the runner (signal 9, power loss) leaves the raw files in the work folder until the next start
+  of `run` removes them. A second Ctrl-C during the cleanup can cut it short, leaving a model process running or a
+  cleaned transcript unsaved.
+- A path that a model builds at run time inside a shell command (a variable, a command inside a command, a script
+  the model writes and runs) is not seen by the outside-read check.
+- A read through a link that was removed or repointed before the check is not seen either. That no other run's
+  folder exists during a run hides other runs from such a path, not this checkout.
+- A `grep` or `rg` call whose search text the check cannot tell from a path has that word tested like any other
+  word, so a harmless call can count as an outside read.
+- A child process that opened a process group of its own is not stopped.
+- A file the executor delivers inside a folder of the fixed exclude list (`.replay`, `.venv`, `venv`,
+  `__pycache__`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `node_modules`, `.tox`) is not counted.
+- The freeze text of a pilot never changes. A person who repeats a pilot after a prompt change, or reruns a
+  superseded pair, also removes the held records of those runs under `private/held/<kind>/`.
 
 ## Rerun rule
 
@@ -126,6 +171,22 @@ The scorer reads these values from this block. It has no default for any of them
     "link": 0.5
   },
   "no_product_change": {"scored": 1, "pilot": 1},
+  "seats": {
+    "helper": "claude-fable-5-2",
+    "adviser_a": "gpt-6.3-astra",
+    "adviser_b": "claude-opus-5-5",
+    "executor": "claude-sonnet-5-6",
+    "fixer": "claude-sonnet-5-6",
+    "reviewer": "gpt-6.1-terra",
+    "judge": "qwen4-max"
+  },
+  "adviser_b_fallback": "muse-wonder-1.0",
+  "limits": {
+    "helper": {"turns": 30, "seconds": 900},
+    "adviser_a": {"turns": 30, "seconds": 900},
+    "adviser_b": {"turns": 30, "seconds": 900},
+    "executor": {"turns": 100, "seconds": 3600}
+  },
   "differences": [
     "A scripted program replays the step instead of a live session.",
     "Every seat uses one fixed model id instead of the session's models.",
@@ -146,6 +207,13 @@ What the values mean:
   repeats the first.
 - `no_product_change`: how many scored and pilot cases changed no file under `src/`, `scripts/` or `plugins/`,
   counted from the file lists the past tasks recorded. A test computes both numbers again.
+- `seats`: the model id of every seat (the job a model holds). The runner has no default for any seat. No id may
+  contain `glm` or be `claude-opus-5-6`. The fixer shares the executor's id; the six other seats hold six different
+  ids.
+- `adviser_b_fallback`: the id that stands in for adviser b only when a person writes it into `seats.adviser_b`.
+  No code uses it on its own.
+- `limits`: the most turns and seconds one call of a seat may take. These are first values that nothing has
+  measured; part 07 may change them from the pilot before the freeze.
 - `differences`: the differences from today's live step, printed in the result.
 
 ## Chance figures
@@ -166,8 +234,7 @@ two pairs of one case are not independent, so 24 pairs are less evidence than 24
 
 ## What later parts add to this file
 
-- the model ids of every seat, and the final entry on adviser b;
-- the limits of a run (turns and time);
+- the final entry on adviser b;
 - the seeds, and what the second seed of a case means;
 - how added lines are counted;
 - the hash lines of the freeze.

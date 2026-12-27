@@ -1,12 +1,19 @@
-"""Commands of the "remove first" experiment (issue 1670). No command here calls a model."""
+"""Commands of the "remove first" experiment (issue 1670). Only the commands `run` and `trial` start a model."""
 
 from __future__ import annotations
 
 import argparse
+import collections
+import contextlib
 import csv
 import functools
 import json
+import os
+import secrets
+import shutil
+import signal
 import sys
+import tempfile
 from pathlib import Path
 
 import cases
@@ -16,6 +23,7 @@ import size
 
 from superclaude.cli.review.decide.eval.runner_env import (
     atomic_write,
+    run_order,
     sha256_file,
     write_json_atomic,
 )
@@ -181,15 +189,21 @@ def scored(command):
     return guarded
 
 
-def loaded(folder: Path) -> tuple[dict, list, dict]:
-    """The plan values, the result lines and the case file of the experiment folder."""
-    plan, path, lines = score.plan_values(folder / "PLAN.md"), folder / "results.jsonl", []
+def records(path: Path) -> list:
+    """The result lines of a result file."""
+    lines = []
     # only the newline ends a record: splitlines() would also cut at U+2028, U+2029 and U+0085 inside a text
     for n, text in enumerate(path.read_text().split("\n"), 1):
         try:
             lines += [json.loads(text)] if text.strip() else []
         except ValueError as err:
             raise ValueError(f"{path} line {n} is not JSON ({err})") from None
+    return lines
+
+
+def loaded(folder: Path) -> tuple[dict, list, dict]:
+    """The plan values, the result lines and the case file of the experiment folder."""
+    plan, lines = score.plan_values(folder / "PLAN.md"), records(folder / "results.jsonl")
     drawn = json.loads((folder / "frozen" / "cases.json").read_text())
     if not isinstance(drawn, dict):
         raise ValueError(f"{folder / 'frozen' / 'cases.json'} holds no object")
@@ -241,6 +255,170 @@ def chances(folder: Path, runs: int = 200_000) -> int:
     return 0
 
 
+def tidy(work: Path) -> None:
+    """Remove the entries of the work folder that the runner made: those named `xsf-...`, and no other."""
+    for entry in work.glob("xsf-*"):
+        shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()
+
+
+@contextlib.contextmanager
+def working(work: Path | None):
+    """The work folder of one start of `run` or `trial`, for one process at a time: its `xsf-` entries are
+    removed at the start and at the end, also after an error, an interruption or a terminate signal."""
+    work = (work or Path(tempfile.gettempdir()) / "exp-subtract-first-work").resolve()
+    root, home = cases.ROOT.resolve(), Path.home().resolve()
+    if root in (work, *work.parents) or work in (home, *root.parents, *home.parents):
+        raise ValueError(f"the work folder {work} lies inside this checkout, or is or contains it or the home folder")
+    work.mkdir(parents=True, exist_ok=True, mode=0o700)
+    made = work.stat()  # the default name lies in the shared temporary folder, where any user can make it first
+    if work.is_symlink() or made.st_uid != os.getuid() or made.st_mode & 0o022:
+        raise ValueError(f"the work folder {work} belongs to another user or others may write to it; name your own with --work")
+    work.chmod(0o700)
+    lock = work / "xsf-run.lock"
+    owner = lock.read_text().strip() if lock.is_file() else ""
+    if owner.isdigit():
+        try:
+            os.kill(int(owner), 0)
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            owner = "alive"  # a process of another user
+        else:
+            owner = "alive"
+    if owner == "alive":
+        raise ValueError(f"one run at a time: the process named in {lock} is alive")
+    tidy(work)
+    lock.write_text(str(os.getpid()))  # shortcut: check and write are two steps, two starts in the same instant both pass
+    before = signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    try:
+        yield work
+    finally:
+        signal.signal(signal.SIGTERM, before)
+        tidy(work)
+
+
+@scored
+def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge=None) -> int:
+    """Make every planned run that is not finished, held or left out, in the drawn order. A finished run is held
+    under `private/held/` until `judge` (part 06) turns it into a valid line; 3 when a side broke twice."""
+    import sides  # here, because sides imports this module
+
+    kind, target = ("pilot", folder / "pilot.jsonl") if pilot else ("scored", folder / "results.jsonl")
+    manifest = folder / "frozen/manifest.json"
+    freeze = SEED if pilot else json.loads(manifest.read_text()).get("overall") if manifest.is_file() else None
+    if not (isinstance(freeze, str) and freeze):
+        raise ValueError(f"the scored run needs the freeze of part 07 ({manifest} with a text under overall)")
+    plan, drawn = score.plan_values(folder / "PLAN.md"), json.loads((folder / "frozen/cases.json").read_text())
+    planned = score.planned_cases(drawn, pilot=pilot)
+    absent = [str(p) for p in (folder / "frozen/goals" / f"{c.replace('/', '--')}.md" for c in planned) if not p.is_file()]
+    if absent:
+        raise ValueError("side B needs the goal file of every planned case; absent: " + ", ".join(absent))
+    snapshots = json.loads((folder / "frozen/snapshots.json").read_text())
+    held_dir, codes = folder / "private/held" / kind, folder / "private/codes.json"
+
+    def key(one: dict) -> tuple:
+        return one.get("case"), one.get("side"), one.get("repeat")
+
+    def held() -> dict:
+        return {p.stem: json.loads(p.read_text()) for p in sorted(held_dir.glob("*.json"))}
+
+    def waiting(keys=None) -> dict:
+        """The held records that count: of this freeze text and of a planned case, without a line, by code."""
+        return {code: one for code, one in held().items() if one.get("freeze") == freeze and "line" not in one
+                and one.get("case") in planned and (keys is None or key(one) in keys)}
+
+    def live() -> list:
+        return [x for x in (records(target) if target.exists() else []) if not x.get("superseded")]
+
+    def append(line: dict) -> None:
+        old = target.read_text() if target.exists() else ""  # the lines that exist are kept byte for byte
+        atomic_write(target, old + ("" if old.endswith("\n") or not old else "\n") + json.dumps(line) + "\n")
+
+    judging: list = []
+
+    def judged(keys=None) -> None:
+        wanted = dict(sorted(waiting(keys).items(), key=lambda item: (*key(item[1])[::2], item[1]["side"])))
+        if judge is None or not wanted or (keys and len(wanted) < len(keys)):
+            return
+        given = [{k: v for k, v in one.items() if k != "freeze"} for one in wanted.values()]
+        judging.append(1)  # stays set when the judging itself is stopped: the exit path does not start it again
+        for (code, one), line in zip(wanted.items(), judge(given), strict=True):
+            write_json_atomic(held_dir / f"{code}.json", {**one, "line": line})  # the mark first, then the line
+            append(line)
+        judging.clear()
+
+    with working(work) as place:
+        present = [{k: v for k, v in x.items() if k != "superseded"} for x in (records(target) if target.exists() else [])]
+        for one in held().values():  # a stop between the mark and the append is made good
+            if one.get("freeze") == freeze and "line" in one and one["line"] not in present:
+                append(one["line"])
+        try:
+            for repeat in (1, 2):
+                for case_id, side in run_order(freeze, repeat, planned, ["A", "B"]):
+                    me, name = (case_id, side, repeat), f"{case_id} repeat {repeat} side {side}"
+                    while True:
+                        lines = live()
+                        broke = collections.Counter(key(x) for x in lines if x.get("state") == "broken")
+                        why = ("it has a valid line" if any(key(x) == me and x.get("state") == "valid" for x in lines)
+                               else "it has a held record" if waiting({me})
+                               else "it broke twice" if broke[me] >= 2
+                               else "the other side of its pair broke twice" if max(broke[(case_id, s, repeat)] for s in "AB") >= 2
+                               else "")
+                        if why:
+                            print(f"skipped: {name}: {why}")
+                            break
+                        code = secrets.token_hex(8)
+                        write_json_atomic(codes, {**(json.loads(codes.read_text()) if codes.exists() else {}),
+                                                  code: {"case": case_id, "side": side, "repeat": repeat}})
+                        case = {"id": case_id, "snapshots": snapshots[case_id],
+                                "inputs": cases.inputs(drawn["cases"][case_id], cases.ROOT)}
+                        record = sides.run_side(case, side, repeat, plan, folder, place, code)
+                        if record["state"] != "broken":
+                            write_json_atomic(held_dir / f"{code}.json", {**record, "freeze": freeze})
+                            print(f"ran: {name}")
+                            break
+                        append(record)
+                        print(f"broken: {name}: {record['reason']}")
+                        if broke[me]:
+                            print(f"paused: {name} broke twice; the pair is left out")
+                            return 3
+                    judged({(case_id, s, repeat) for s in "AB"})
+        finally:  # however the run ends (pause, error, interruption), every finished side still held is judged
+            judging or judged()
+        other = sum(one.get("freeze") != freeze for one in held().values())
+        print(f"valid lines {sum(x.get('state') == 'valid' for x in live())}, held records waiting {len(waiting())}, "
+              f"held records of another freeze text {other}")
+    return 0
+
+
+@scored
+def trial(folder: Path, ids: list[str] | None = None, work: Path | None = None) -> int:
+    """Make one short call per model id (default: the different ids of the seats) and write what answered to
+    `private/trial.json`. 0 when every id was served by itself with the four token kinds of a result record;
+    an id that fails is reported, and no other id is tried in its place."""
+    import sides  # here, because sides imports this module
+
+    seats = sides.seats(score.plan_values(folder / "PLAN.md"))["seats"]
+    order = ("helper", "adviser_a", "adviser_b", "executor", "reviewer", "judge")
+    entries, failed = [], 0
+    with working(work) as place:
+        for n, model in enumerate(ids or dict.fromkeys(seats[seat] for seat in order), 1):
+            cwd = place / f"xsf-trial-{n}"
+            cwd.mkdir()
+            got = sides.call_model(role="trial", model=model, prompt="Reply with the one word: ready", tools="",
+                                   limits={"turns": 1, "seconds": 120}, cwd=cwd, scratch=place / f"xsf-trial-{n}-call",
+                                   keep=folder / "private/trial" / f"{n}.jsonl")
+            keys = ("broken",) if got["broken"] else ("served", "tokens", "partial", "seconds", "models", "timed")
+            entries.append({"requested": model, **{key: got[key] for key in keys}})
+            good = not got["broken"] and got["served"] == model and bool(got["tokens"]) and not got["partial"]
+            failed += not good
+            print(f"{model}: " + ("served by itself, four token kinds" if good else "not confirmed: "
+                                  + (": ".join(got["broken"]) if got["broken"] else f"served {got['served']}, tokens "
+                                     f"{'partial' if got['partial'] else 'reported' if got['tokens'] else 'absent'}")))
+    write_json_atomic(folder / "private/trial.json", entries)
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -253,7 +431,17 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("report", help="write results.md from results.jsonl")
     odds = commands.add_parser("chances", help="print how often the pass rule passes a better and an equal side B")
     odds.add_argument("--runs", type=int, default=200_000, help="simulated runs per figure (default: 200000)")
+    go = commands.add_parser("run", help="make the planned runs that are not finished or held (starts models); restartable")
+    go.add_argument("--pilot", action="store_true", help="run the pilot cases into pilot.jsonl (default: the scored cases)")
+    probe = commands.add_parser("trial", help="make one short call per model id (starts models), write private/trial.json")
+    probe.add_argument("--id", action="append", help="try this model id (may be given several times; default: the ids of the seats)")
+    for one in (go, probe):
+        one.add_argument("--work", type=Path, help="work folder outside this checkout (default: exp-subtract-first-work in the temporary folder)")
     args = parser.parse_args(argv)
+    if args.command == "run":
+        return run_cases(pilot=args.pilot, work=args.work)
+    if args.command == "trial":
+        return trial(ids=args.id, work=args.work)
     if args.command in ("score", "report"):
         return verdict() if args.command == "score" else write_report()
     if args.command == "chances":

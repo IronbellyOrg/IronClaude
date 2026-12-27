@@ -1,0 +1,4 @@
+0d6cd65154798b49b15d670e44c5295d52d26877
+A1 r1-1 F1.1 minor run.py:276 ac=scope n,n,n,n catch OverflowError as not alive and treat an owner of 0 as not alive: A lock file edited by hand to hold a 30-digit number ends the command with an OverflowError traceback instead of the one error line, and one holding `0` is reported as a live process on every start. The runner itself never writes either value; nothing is removed in either case.
+A1 r1-1 F1.2 minor run.py:1 ac=scope n,n,n,n none needed once Task 6 lands: The module's first line and the docstring of `working` name a command `trial` that Task 6 builds.
+A1 r1-1 F1.3 minor run.py:187 ac=scope n,n,n,n none in this task, the brief orders the `scored` wrapper: An error raised in the middle of `run` prints "nothing written" although `private/codes.json` or held records may already be written.
