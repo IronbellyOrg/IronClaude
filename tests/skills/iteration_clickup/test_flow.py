@@ -737,3 +737,19 @@ def test_a_hand_made_feature_beside_ours_is_reported_and_its_subtasks_are_left_a
     offered = {a["task_id"] for a in preview["settle"] + preview["handmade"]}
     assert not offered & {mine, under}
     assert "with other text" in " ".join(f.load("review.json")["findings"])
+
+
+def test_subtasks_of_a_hand_made_person_task_are_not_offered(tmp_path, monkeypatch):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    assert f.apply("create").code == 0
+    by_name = {t["name"]: t for t in f.world.tasks.values()}
+    ours = by_name["Ceri: iteration 4, Alpha work (2 issues)"]
+    mine = f.world.add(ours["name"], parent=ours["parent"], description="made by hand")
+    under = f.world.add("by hand", parent=mine, description=f"- {link(1)}")
+    deeper = f.world.add("deeper", parent=under, description=f"- {link(2)}")
+    f.clock += 100
+    f.to_preview(previous=handoff(tmp_path))
+    preview = f.load("preview.json")
+    offered = {a["task_id"] for a in preview["settle"] + preview["handmade"]}
+    assert not offered & {mine, under, deeper}

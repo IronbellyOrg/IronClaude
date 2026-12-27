@@ -519,6 +519,7 @@ def _derive(ctx):
             f"ClickUp holds a task named '{name}' with other text; it is not taken as this iteration's item, "
             f"and the {len(under)} tasks under it are left alone"
         )
+    foreign |= _under(rows, foreign)  # nothing below a task that is not ours is offered
     existing = {i["live"]["id"] for i in items if i["live"]}
     old = rollover.old_items(
         rows, [s["ref"] for s in previous["stories"]], existing | foreign
