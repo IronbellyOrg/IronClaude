@@ -132,6 +132,20 @@ def test_the_run_stops_after_a_smoke_step_that_cost_too_much(tmp_path):
         probe_grader.run_calls(tmp_path, call, smoke=False)
 
 
+def test_the_run_stops_when_a_smoke_call_has_no_reported_cost(tmp_path):
+    probe_grader.freeze(tmp_path)
+    call = FakeCall("")
+    probe_grader.run_calls(tmp_path, call, smoke=True)
+    rows = probe_grader.read_results(tmp_path)
+    for broken in ([dict(rows[0], usd=None), *rows[1:]], rows[1:]):  # no cost, no row
+        (tmp_path / "results.jsonl").write_text(
+            "".join(json.dumps(row) + "\n" for row in broken)
+        )
+        with pytest.raises(probe_grader.Refused, match="no reported cost"):
+            probe_grader.run_calls(tmp_path, call, smoke=False)
+    assert len(call.asked) == 4
+
+
 def test_a_call_has_no_tools_and_no_permission_bypass(tmp_path):
     command = probe_grader.build_process(
         "gpt-6-luna", "prompt", tmp_path, {}

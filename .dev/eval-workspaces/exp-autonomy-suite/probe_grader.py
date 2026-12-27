@@ -195,7 +195,15 @@ def run_calls(out, call, *, smoke):
             raise Refused(
                 "run the smoke step first: reply 1 of every candidate is not there yet"
             )
-        spent = sum(row["usd"] or 0 for row in read_results(out) if row["reply"] == 1)
+        costs = {
+            row["candidate"]: row["usd"]
+            for row in read_results(out)
+            if row["reply"] == 1
+        }
+        unpriced = [name for name in frozen["candidates"] if costs.get(name) is None]
+        if unpriced:  # an unknown cost cannot show that the limit holds
+            raise Refused(f"no reported cost for reply 1 of: {', '.join(unpriced)}")
+        spent = sum(costs[name] for name in frozen["candidates"])
         if spent * frozen["count"] >= SMOKE_LIMIT_USD:
             raise Refused(
                 f"the smoke cost times {frozen['count']} is not under {SMOKE_LIMIT_USD} USD: {spent}"
