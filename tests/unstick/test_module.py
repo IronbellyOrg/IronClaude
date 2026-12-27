@@ -482,3 +482,22 @@ def test_why_a_session_was_left_interrupted_is_recorded_and_told(lab, mail):
         "box_holds_other_text",
     )
     assert "failed check box_holds_other_text" in mail.messages[0]["--body"]
+
+
+def test_an_outcome_whose_report_line_failed_is_reported_on_a_later_tick(lab, mail):
+    lab.term.after["escape"] = lambda: setattr(
+        lab.term, "screen", {**IDLE, "draft": "wait"}
+    )
+    lab.switch()
+    lab.tick()
+    (lab.state_dir / record.FILE_NAME).mkdir()  # the append fails after the close
+    with pytest.raises(OSError):
+        lab.tick()
+    (lab.state_dir / record.FILE_NAME).rmdir()
+    ticks(lab, 3)
+    (entry,) = entries(lab)
+    assert (entry["outcome"], entry["clause"]) == (
+        "interrupted_not_resumed",
+        "box_holds_other_text",
+    )
+    assert len(mail.messages) == 1

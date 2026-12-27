@@ -145,12 +145,21 @@ class SenderState:
     def outcome(self, key: str) -> str | None:
         return self._state()["incidents"].get(key, {}).get("outcome")
 
-    def close(self, key: str, outcome: str) -> None:
+    def unreported(self) -> tuple[tuple[str, str, str | None], ...]:
+        """Closed incidents whose outcome has no report line: a crash or a failed write."""
+        return tuple(
+            (key, value["outcome"], value.get("clause"))
+            for key, value in self._state()["incidents"].items()
+            if value["outcome"] is not None
+            and value["outcome"] not in value.get("noted", ())
+        )
+
+    def close(self, key: str, outcome: str, clause: str | None = None) -> None:
         data = self._state()
         incident = data["incidents"].setdefault(
             key, {"session_id": key.rpartition("@")[0], "steps": [], "outcome": None}
         )
-        incident["outcome"] = outcome
+        incident.update(outcome=outcome, clause=clause)
         self._save()
 
     def store_scan(self, verdicts: Iterable[Verdict]) -> None:

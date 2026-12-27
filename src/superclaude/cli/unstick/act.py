@@ -426,5 +426,5 @@ def act(
         outcome, clause = stop.outcome, stop.clause
     else:
         outcome, clause = RESUMED, None
-    state.close(target.key, outcome)
+    state.close(target.key, outcome, clause)
     return Result(outcome, clause)

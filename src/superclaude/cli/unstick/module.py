@@ -101,7 +101,8 @@ class UnstickModule:
         sending = may_send(ctx.root)
         for key in state.unfinished():  # no continuation: report it, send nothing
             state.close(key, INTERRUPTED)
-            record.note(state, key, INTERRUPTED, self.now(), owe=sending)
+        for key, ended, clause in state.unreported():
+            record.note(state, key, ended, self.now(), clause=clause, owe=sending)
         done = self._act(result, state, ctx, sending)
         if sending:  # after the keys, so message work never stops them (M-05)
             record.send_owed(ctx, state)
