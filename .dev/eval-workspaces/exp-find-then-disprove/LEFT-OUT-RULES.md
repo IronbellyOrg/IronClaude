@@ -92,3 +92,27 @@ These are the decisions D1 to D12 of the plan of part 03, which the coordinator 
 - The added line a `kept` ruling names may be any line the change added, also one in a block the disprove step was not shown (SPEC.md FR-18 asks only for a line the change added). Arm B can therefore block on a line the model guessed.
 - A `kept` line that lacks a field and holds a quote mark inside `trigger=` or `wrong=` makes the reply unreadable instead of `unproven`.
 - In `path=`, code marks around the file name alone (the name in backticks, then `:2`) make a disprove reply unreadable.
+
+## The pass rule and the catch test
+
+These are the decisions D1 to D10 of the first plan of part 04, which the coordinator approved (message msg_eaae042cb1d3). They are not owner rulings.
+
+- D1: the blocking findings of a repeat are, for arm A, those graded `blocking`; for arm B, those with outcome `kept`, or protected and graded `blocking`; for B-today, those graded `blocking` whose outcome is not `disproved`.
+- D2: a label names a finding by case, arm, repeat and finding id. `catch` and `dismissed-security` are one question, answered once per case and claim hash, across arms and repeats; `clean-block` is answered the same way. Blocking findings of a clean case need a label in failed rows too, and any `yes` among them makes the case a confirmed defective one. Two different answers for one key, a label that names no finding of the scored rows, and a label whose finding id names two claims in one row stop the count.
+- D3: `E` counts cases. A dismissed security finding is one at an accepted place of a planted security case that is `disproved` or `unproven`, in any repeat, failed rows and left-out cases included. The case counts in `E` only when the reader answers `yes` to the defect question for such a finding.
+- D4: the token sum of a counted case adds every entry of its rows' `calls`. `invalid_attempt_tokens` is not added. R1 leaves out arm A's stand-ins and the tokens of its second asks.
+- D5: in a counted case, a timed-out call with an unknown counter takes a stand-in: the largest token sum of a call of the same arm and step, in a scored row, that did not time out, has all four counters and was served by the requested model. Without one, line 3 is not met in a computation that counts that call. An unknown counter of a call that did not time out stops the count when its case is counted.
+- D6: a row not marked scored is ignored. A missing row gives no verdict. A doubled row, a row of no scored case, or a row, label or check record of another study or root hash stops the count.
+- D7: in a valid row, the count stops when a stored `place_match` (also the one under `b_today`) or `blocked` does not follow from the row's findings, when `outcome` is `blocks` with no blocking finding or another word with one, and when an unprotected arm B finding has no outcome. Which other word `outcome` holds is not checked. `b_today.blocked` is not compared, and nothing is compared in a failed row.
+- D8: the pass rule's numbers are data (`passrule.RULE`).
+- D9: the reason word is `incomplete`, `protection` or `no signal` when only the lines for that word fail; else the reason lists the failed lines. The verdict's reason starts with the first computation that fails, in the order main, R1, R2, R3, R4. A failed check record gives the reason `integrity` alone, before any row or label is read.
+- D10: R3 and R4 remove only the tokens and stand-ins that the computation had added. A left-out case adds none, also when R2 counts it.
+
+## Known limits of the scoring functions
+
+- `count` and `verdict` do not check record formats; `ftd/formats.py` does.
+- In a failed arm B row, an unprotected finding with no stored outcome is not in the blocking set, so on a clean case it needs no label and cannot show the case defective.
+- No `catch` or `clean-block` label is asked for a finding that only B-today would count. An `unproven` one at an accepted place of a planted security case still needs its `dismissed-security` label. The B-today numbers are not computed yet.
+- A missing stand-in gives the word `incomplete`, as more than 3 stand-ins of arm B do.
+- A missing label or row gives no verdict; the message names every missing row, but one missing label.
+- `verdict` asks for a passing check record of the moment `after-last-call`. It does not ask for one of the other moments.
