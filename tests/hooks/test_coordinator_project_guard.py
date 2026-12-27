@@ -628,6 +628,21 @@ def test_an_inherited_repository_variable_is_the_target(world):
     assert_allowed(world.bash("GH_REPO=acme/Alpha; gh issue comment 1 -b x", env=env))
 
 
+def test_github_com_is_another_host_for_a_single_label_origin(world):
+    (world.main / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = ghe:acme/Alpha.git\n'
+    )
+    assert_refused(world.bash("gh issue close 1 --repo github.com/acme/Alpha"))
+    assert_allowed(world.bash("gh issue close 1 --repo acme/Alpha"))
+
+
+def test_an_explicit_repository_overrides_the_variable(world):
+    env = {"GH_REPO": "acme/Beta"}
+    assert_allowed(world.bash("gh issue comment 1 --repo acme/Alpha -b x", env=env))
+    assert_refused(world.bash("gh issue transfer 1 acme/Alpha", env=env))
+    assert_refused(world.bash("cd <foreign>; gh issue transfer 1 acme/Alpha"))
+
+
 def test_github_com_is_another_host_for_an_enterprise_origin(world):
     (world.main / ".git" / "config").write_text(
         '[remote "origin"]\n\turl = git@ghe.example.com:acme/Alpha.git\n'

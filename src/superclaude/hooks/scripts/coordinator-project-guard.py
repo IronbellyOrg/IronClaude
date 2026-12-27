@@ -252,10 +252,10 @@ class Project:
     def hosts(self) -> set[str | None]:
         """The hosts that name this project's repository."""
         own = _host(self.main) if self.main else None
-        # An SSH alias or the port 443 address still means github.com.
-        if own and "." in own and own != "ssh.github.com":
-            return {own}
-        return {"github.com", own}
+        # An SSH alias may point anywhere, so it never stands for github.com.
+        if own in (None, "github.com", "ssh.github.com"):  # the last is port 443
+            return {"github.com", own}
+        return {own}
 
 
 def coordinator_worktree(env) -> Path | None:
@@ -886,7 +886,7 @@ class Guard:
     # -- issue writes ---------------------------------------------------------
 
     def gh(self, args: list[str], cwd: str | None, exported: dict) -> None:
-        repos = [exported["GH_REPO"]] if "GH_REPO" in exported else []
+        repos: list[str] = []  # the targets the command itself names
         rest, i = [], 0
         while i < len(args):
             word = args[i]
@@ -921,13 +921,11 @@ class Guard:
             )
             if url:
                 repos.append(url.group(1))
-        if verb == "transfer":
-            repos += [
-                w
-                for w in positional
-                if re.fullmatch(r"(?:[\w.-]+/)?[\w.-]+/[\w.-]+", w)
-            ]
         self._need_target(repos, exported, cwd, f"gh {noun} {verb}")
+        if verb == "transfer":  # the destination, beside the source checked above
+            for word in positional:
+                if re.fullmatch(r"(?:[\w.-]+/)?[\w.-]+/[\w.-]+", word):
+                    self._need_repos([word], cwd, f"gh {noun} {verb}")
 
     def _gh_api(
         self, args: list[str], cwd: str | None, repos: list[str], exported: dict
@@ -955,6 +953,9 @@ class Guard:
         if not named or not writes:
             return
         repos = repos + [f"{o}/{r}" for o, r in named if "{" not in o + r]
+        # gh fills a {owner}/{repo} placeholder from GH_REPO.
+        if "GH_REPO" in exported and any("{" in o + r for o, r in named):
+            repos.append(exported["GH_REPO"])
         for before, word in zip([""] + args, args):
             host = word[11:] if word.startswith("--hostname=") else None
             if before == "--hostname":
@@ -966,6 +967,8 @@ class Guard:
     def _need_target(
         self, repos: list[str], exported: dict, cwd: str | None, what: str
     ) -> None:
+        if not repos and "GH_REPO" in exported:  # an explicit target overrides it
+            repos = [exported["GH_REPO"]]
         self._need_repos(repos, cwd, what)
         if not repos and "GH_REPO?" in exported:
             self._need_repos([exported["GH_REPO?"]], cwd, what)
