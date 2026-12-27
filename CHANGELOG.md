@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the installer says when it switches off the permission prompt (issue 1766, part 08)
+
+- The default `skipDangerousModePermissionPrompt: true` is unchanged. A run that adds it now says that this switches off the safety question Claude Code asks before the mode that skips permission prompts, and how to get the question back: set it to `false` in your settings file, unless another settings file sets it to `true`. Deleting the key does not work, because the next run adds it again.
+
 ### Changed: the installers share one copy step (issue 1766, part 11)
 
 - The step that keeps your file, or saves a copy of it and replaces it, is now written once instead of five times in the installers. Nothing you can see changes.
