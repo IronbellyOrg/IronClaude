@@ -249,6 +249,18 @@ def test_passing_result_without_an_audit_log_is_refused(trees, monkeypatch, audi
         {"degraded_components": ["evidence-validator"]},
         {"degraded_components": "evidence-validator"},
         {"contract_version": ...},
+        # what the reflect wrapper halts on also needs a person
+        {"regression_present": True},
+        {"unauthorized_deviation_present": True},
+        {"deviation_count_by_class": {"regression": 1}},
+        {"deviation_count_by_class": {"drift": 1}},
+        {"status": "partial", "regression_present": True},
+        # a second tier counts only with its adversarial merge
+        {"merge_method": ...},
+        {"merge_method": "inline"},
+        {"tier_reached": 1, "merge_method": "inline"},
+        {"tier_reached": ...},
+        {"tier_reached": 3},
     ],
 )
 def test_degraded_review_is_not_a_pass(trees, monkeypatch, changes):

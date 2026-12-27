@@ -57,22 +57,29 @@ def _is_count(value: object) -> bool:
 
 
 def _degraded(data: dict) -> bool:
-    """True when the review process itself lost something the verdict rests on."""
+    """True when the review found something for a person, or lost its own footing."""
+    # A second tier counts only with its adversarial merge, and a one-tier
+    # `partial` is what a review whose second tier failed looks like.
+    tier, merge = data.get("tier_reached"), data.get("merge_method")
+    if tier == 2:
+        if merge != "adversarial":
+            return True
+    elif tier != 1 or merge not in (None, "adversarial"):
+        return True
+    elif data.get("status") == "partial":
+        return True
     # The reflect wrapper's own reading of a result. A plan review may stop at
-    # one tier and runs on one vendor, so neither counts against it here.
-    # Verification belongs to the post-build review, so it is left out too.
-    verdict = derive_verdict(
-        {**data, "verification_ran": None},
+    # one tier, runs on one vendor and has no verification stage, so none of
+    # those counts against it. `partial` is judged above; it is set to `success`
+    # here because the wrapper stops at it before it looks at anything else.
+    result = derive_verdict(
+        {**data, "status": "success", "verification_ran": None},
         expected_tier=1,
         allow_single_vendor=True,
         child_rc=0,
-    ).verdict
-    if verdict in (Verdict.BLOCKED, Verdict.DEGRADED):
-        return True
-    # A review whose second-tier reviewers all failed is a one-tier `partial`.
-    return data.get("status") == "partial" and not (
-        data.get("tier_reached") == 2 and data.get("merge_method") == "adversarial"
     )
+    # "tier-mismatch" only says a second tier ran where one was enough.
+    return result.verdict is not Verdict.PASS and result.reason != "tier-mismatch"
 
 
 def _word(plan: str, review: str, plan_sha256: str | None) -> str:
