@@ -577,6 +577,9 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
         assert "`superclaude coordinator plan-check` (built" in commands, (
             f"{name}: plan-check is not marked built"
         )
+    assert "the worker never runs it" in chain, (
+        "chain: plan-check reads as a command of the worker's chain"
+    )
     row6 = next((ln for ln in skill.splitlines() if ln.startswith("| 6 |")), "")
     assert "(O2, O3)" in row6 and "launch guard blocks it" in row6, (
         "SKILL.md wave 6: orders O2 and O3 missing"
