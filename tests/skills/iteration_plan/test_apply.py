@@ -2,6 +2,7 @@
 """`apply` (wave 11): the dry run, the refusals before any write, and the rows of an approved run with their log."""
 
 import json
+import os
 import re
 import sys
 import types
@@ -21,7 +22,7 @@ SKILL = (
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import apply as applymod  # noqa: E402
 from lib import gh as ghmod  # noqa: E402
-from lib import state, tables  # noqa: E402
+from lib import live, qa, state, tables  # noqa: E402
 
 from .conftest import FakeGh  # noqa: E402
 from .snapworld import World, issue, item, single  # noqa: E402
@@ -839,3 +840,60 @@ def test_the_apply_notes_get_one_heading(tmp_path):
     applymod.notes(run, "second")
     text = (tmp_path / "apply-notes.md").read_text(encoding="utf-8")
     assert text == "# Apply notes\nfirst\nsecond\n"
+
+
+def test_a_stopped_write_of_a_changed_write_plan_leaves_wave_9_not_ended(
+    planned, capsys, monkeypatch
+):
+    planned.p("apply-plan.tsv").write_text("another plan\n")
+    state.end_wave(planned, 9)
+
+    def stop(*args, **kwargs):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(tables, "write", stop)
+    assert verb(capsys, planned, "plan-writes")[0] == 2
+    assert not state.ended(planned, 9)
+
+
+def _touch(run, seconds):
+    for rel in ("plan/map.json", "rulings.tsv"):
+        os.utime(run.p(rel), (seconds, seconds))
+    newest = live.reads_in_order(run)[-1]
+    os.utime(newest, (seconds, seconds))
+
+
+def test_the_write_plan_is_current_by_content_not_by_file_time(planned):
+    assert qa.plan_stale(planned) is None
+    _touch(planned, 4_000_000_000)
+    assert qa.plan_stale(planned) is None
+    read = live.reads_in_order(planned)[-1]
+    content = [planned.p("plan/map.json"), planned.p("rulings.tsv")]
+    for path in [*content, read, read.with_suffix(".tsv")]:
+        before, stamp = path.read_bytes(), path.stat().st_mtime_ns
+        path.write_bytes(before + b"\n")
+        os.utime(path, ns=(stamp, stamp))
+        assert qa.plan_stale(planned) == qa.PLAN_STALE, path.name
+        path.write_bytes(before)
+    newest = read
+    later = newest.with_name("29990101T000000Z.json")
+    later.write_bytes(newest.read_bytes())
+    assert qa.plan_stale(planned) == qa.PLAN_STALE
+    later.unlink()
+    assert qa.plan_stale(planned) is None
+    planned.p("apply-plan.inputs.json").unlink()
+    assert qa.plan_stale(planned) == qa.PLAN_STALE
+
+
+def test_plan_writes_stopped_before_its_record_leaves_the_plan_stale(
+    planned, capsys, monkeypatch
+):
+    add_ruling(planned, "note", "WEB-12", "later", "R9")
+    assert run_live(planned, capsys)[0] == 0
+
+    def stop(run):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(qa, "record_inputs", stop)
+    assert verb(capsys, planned, "plan-writes")[0] == 2
+    assert qa.plan_stale(planned) == qa.PLAN_STALE

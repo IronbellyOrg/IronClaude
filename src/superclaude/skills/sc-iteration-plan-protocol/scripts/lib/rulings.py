@@ -238,6 +238,7 @@ def add(
     ctx: dict | None = None,
     supersedes: str = "",
     now: datetime | None = None,
+    before_append=None,
 ) -> dict:
     """Append one ruling; returns the row. Refuses with E-ITER-RULING-INVALID (exit 2; exit 4 for a missing approver quote)."""
     ctx = ctx or {}
@@ -288,5 +289,8 @@ def add(
         "by": who,
         "supersedes": supersedes,
     }
+    tables.check_row(FILE, row)  # a refused row unfinishes nothing
+    if before_append:
+        before_append()
     tables.append(run.p(FILE), row)
     return row

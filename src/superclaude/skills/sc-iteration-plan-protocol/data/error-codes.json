@@ -129,7 +129,7 @@
     {
       "code": "E-ITER-LIVE-STALE",
       "wave": "9-11",
-      "when": "there is no live read, the map or the rulings changed after the newest live read, the newest live read found drift, `apply-plan.tsv` is missing or older than the map, the rulings or the newest live read (also in `prepare qa`), `brief` builds plan rows that differ from the file, or at wave 11 the newest live read is not later than the approval; a plain `apply` (the dry run) makes none of these checks",
+      "when": "there is no live read, the map or the rulings changed after the newest live read, the newest live read found drift, `apply-plan.tsv` is missing or was not made from the current map, rulings and newest live read (also in `prepare qa`), `brief` builds plan rows that differ from the file, or at wave 11 the newest live read is not later than the approval; a plain `apply` (the dry run) makes none of these checks",
       "effect": "stop",
       "exit": 4
     },

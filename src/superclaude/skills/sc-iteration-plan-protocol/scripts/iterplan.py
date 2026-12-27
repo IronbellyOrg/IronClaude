@@ -280,9 +280,21 @@ def _main(argv: list[str] | None = None) -> int:
             {"code": "E-ITER-USAGE", "message": f"{name!r} is not a verb"},
         )
         return 2
+    held: list = []
+    try:
+        return _call(name, verb, rest, held)
+    finally:
+        for lock in held:
+            lock.close()
+
+
+def _call(name: str, verb: Verb, rest: list[str], held: list) -> int:
+    """One verb: run it, print its line, log it."""
     run = None
     try:
         args = build_parser(verb, name).parse_args(rest)
+        if args.run and (lock := state.lock_run(args.run)):
+            held.append(lock)
         if verb.needs_run:
             if not args.run:
                 raise UsageError("--run <run dir> is required")
@@ -366,6 +378,14 @@ def _ruling_add(ctx: Ctx) -> Result:
     prior = rulings.latest(ctx.run, a.kind, a.key)
     if prior:
         rctx["before"] = prior["value"]
+    fed = [
+        int(w) for w, kinds in VOCAB["ruling_kinds_by_wave"].items() if a.kind in kinds
+    ]
+
+    def unfinish():  # a ruling clears the waves it feeds, before it is recorded
+        if fed:
+            state.clear_from(ctx.run, min(fed))
+
     row = rulings.add(
         ctx.run,
         cfg,
@@ -378,12 +398,8 @@ def _ruling_add(ctx: Ctx) -> Result:
         ctx=rctx,
         supersedes=a.supersedes,
         now=ctx.now,
+        before_append=unfinish,
     )
-    fed = [
-        int(w) for w, kinds in VOCAB["ruling_kinds_by_wave"].items() if a.kind in kinds
-    ]
-    if fed:
-        state.clear_from(ctx.run, min(fed))  # a ruling clears the waves it feeds
     return Result(
         "ok",
         0,
@@ -507,8 +523,8 @@ def _pull(ctx: Ctx) -> Result:
         )
     if old is not None:
         return _refresh(ctx, cfg, facts, g, old, out)
+    state.clear_from(ctx.run, 1)  # before the first write: a stop leaves less finished
     snapshot.write_pull(ctx.run, out)
-    state.clear_from(ctx.run, 1)
     return Result(
         "ok",
         0,
@@ -530,8 +546,10 @@ def _refresh(ctx: Ctx, cfg: dict, facts: dict, g, old: dict, out: dict) -> Resul
     known = {r["repo"].lower() for r in cfg["repositories"]}
     named = snapshot.named_pull_requests(cards.load_cards(ctx.run), known)
     text, counts = snapshot.refresh_text(g, cfg, facts, ctx.run.id, old, out, named)
+    tables_read = all(ctx.run.p(n).is_file() for n in ("carryover.tsv", "ongoing.tsv"))
+    state.clear_from(ctx.run, 1)  # ended again below, once both tables are rebuilt
     snapshot.write_pull(ctx.run, out)
-    ctx.run.p("refresh.md").write_text(text, encoding="utf-8")
+    state.write_file(ctx.run.p("refresh.md"), text)
     snap = snapshot.load_current(ctx.run)
     if ctx.run.p("carryover.tsv").is_file():
         tables.write(
@@ -544,7 +562,8 @@ def _refresh(ctx: Ctx, cfg: dict, facts: dict, g, old: dict, out: dict) -> Resul
         tables.write(
             ctx.run.p("ongoing.tsv"), snapshot.ongoing_rows(g, cfg, facts, snap)
         )
-    state.clear_from(ctx.run, 2)
+    if tables_read:
+        state.end_wave(ctx.run, 1)  # waves 2 and later stay not ended
     return Result(
         "ok",
         0,
@@ -574,8 +593,8 @@ def _carryover(ctx: Ctx) -> Result:
     rows = snapshot.carryover_rows(
         ghmod.Gh(cfg), cfg, facts, snap, tables.read(ctx.run.p("board.tsv"))
     )
-    tables.write(ctx.run.p("carryover.tsv"), rows)
     state.clear_from(ctx.run, 1)
+    tables.write(ctx.run.p("carryover.tsv"), rows)
     return Result(
         "ok",
         0,
@@ -600,6 +619,7 @@ def _ongoing(ctx: Ctx) -> Result:
             r["in_scope"] and r["key"] == keymod_prefix(k) for r in cfg["repositories"]
         )
     )
+    state.clear_from(ctx.run, 1)  # a count that differs leaves wave 1 not ended too
     tables.write(ctx.run.p("ongoing.tsv"), rows)
     if len(rows) != open_in_scope:
         return Result(
@@ -688,7 +708,7 @@ def _prepare(ctx: Ctx) -> Result:
             ongoing.get(r["key"]),
         )
         ctx.run.p(rel).parent.mkdir(parents=True, exist_ok=True)
-        ctx.run.p(rel).write_text(text, encoding="utf-8")
+        state.write_file(ctx.run.p(rel), text)
         info[r["key"]] = {
             "key": r["key"],
             "title": r["title"],
@@ -725,8 +745,8 @@ def _prepare(ctx: Ctx) -> Result:
     if reused:
         ctx.run.p("cards").mkdir(parents=True, exist_ok=True)
         blocks = [reused[k] for k in sorted(reused, key=keymod.parse_key)]
-        ctx.run.p(cards.REUSED_FILE).write_text(
-            cards.reused_text(ctx.run.id, blocks), encoding="utf-8"
+        state.write_file(
+            ctx.run.p(cards.REUSED_FILE), cards.reused_text(ctx.run.id, blocks)
         )
         manifest += [
             {"key": k, "input_file": info[k]["input"], "batch": cards.REUSED}
@@ -769,7 +789,7 @@ def _prepare(ctx: Ctx) -> Result:
                 {"message": str(exc)},
             )
         ctx.run.p("prompts").mkdir(exist_ok=True)
-        ctx.run.p(prompt_rel).write_text(prompt, encoding="utf-8")
+        state.write_file(ctx.run.p(prompt_rel), prompt)
         jobs.append((wid, prompt_rel, stub_rel, [it["input"] for it in items]))
     tables.write(ctx.run.p("manifest.tsv"), manifest)
     return Result(
@@ -869,7 +889,7 @@ def _merge_prompt(
     except ValueError as exc:
         return Result("failed", 1, {"message": str(exc)})
     ctx.run.p("prompts").mkdir(exist_ok=True)
-    ctx.run.p(f"prompts/{wid}.md").write_text(prompt, encoding="utf-8")
+    state.write_file(ctx.run.p(f"prompts/{wid}.md"), prompt)
     return None
 
 
@@ -886,7 +906,7 @@ def _prepare_place(ctx: Ctx) -> Result:
     if cur.is_file() and cur.read_text(encoding="utf-8").startswith(
         "Status: complete\n"
     ):
-        base.write_text(cur.read_text(encoding="utf-8"), encoding="utf-8")
+        state.write_file(base, cur.read_text(encoding="utf-8"))
     if not base.is_file():
         return Result(
             "failed",
@@ -987,11 +1007,12 @@ def _pairs(ctx: Ctx) -> Result:
         ).hexdigest()
         for k in keys
     }
-    old_issue, old_pair = links.judged_before(ctx.run)
+    old_issue, old_pair = links.keep_judgments(ctx.run)
     shutil.rmtree(ctx.run.p("plan", "links"), ignore_errors=True)
     shutil.rmtree(ctx.run.p("stubs", "plan", "links"), ignore_errors=True)
     if not found:
         tables.write(ctx.run.p("plan", "pairs.tsv"), [])
+        links.apply_links(ctx.run, {}, False)  # no judged pair: empty the old ones
         state.end_wave(ctx.run, 4)  # no pairs, no report to check
         return Result(
             "ok",
@@ -1011,8 +1032,9 @@ def _pairs(ctx: Ctx) -> Result:
         for p in ordered
     }
     ctx.run.p("plan", "links").mkdir(parents=True, exist_ok=True)
-    ctx.run.p("plan", "links", "sigs.json").write_text(
-        json.dumps({"issues": isig, "pairs": psig}), encoding="utf-8"
+    state.write_file(
+        ctx.run.p("plan", "links", "sigs.json"),
+        json.dumps({"issues": isig, "pairs": psig}),
     )
     tables.write(
         ctx.run.p("plan", "pairs.tsv"),
@@ -1083,7 +1105,7 @@ def _pairs(ctx: Ctx) -> Result:
                 {"message": str(exc)},
             )
         prompt_rel = f"prompts/{wid}.md"
-        ctx.run.p(prompt_rel).write_text(prompt, encoding="utf-8")
+        state.write_file(ctx.run.p(prompt_rel), prompt)
         jobs.append((wid, prompt_rel, stub_rel, input_rels))
     return Result(
         "ok",
@@ -1167,6 +1189,8 @@ def _apply_links(ctx: Ctx) -> Result:
             1,
             {"message": "the link reports are not complete: run check links first"},
         )
+    if not ctx.args.dry_run:
+        state.clear_from(ctx.run, 4)
     changed = links.apply_links(ctx.run, got["pairs"], ctx.args.dry_run)
     if not ctx.args.dry_run:
         state.end_wave(ctx.run, 4)
@@ -1210,6 +1234,7 @@ def _select(ctx: Ctx) -> Result:
             {"problems": len(problems), "first": problems[0]},
         )
     ctx.run.p("plan").mkdir(exist_ok=True)
+    state.clear_from(ctx.run, 5)
     tables.write(ctx.run.p("plan", "selection.tsv"), rows)
     state.end_wave(ctx.run, 5)
     kept = sum(r["in_out"] == "in" for r in rows)
@@ -1245,6 +1270,7 @@ def _assign(ctx: Ctx) -> Result:
                 "message": "a selected story has no candidate: fix the input and rerun from wave 5",
             },
         )
+    state.clear_from(ctx.run, 6)
     tables.write(ctx.run.p("plan", "assignment.tsv"), out.rows)
     tables.write(ctx.run.p("plan", "themes.tsv"), out.themes)
     state.end_wave(ctx.run, 6)
@@ -1301,12 +1327,9 @@ def _build_map(ctx: Ctx) -> Result:
     ctx.run.p("plan").mkdir(exist_ok=True)
     blob = workmap.dumps(data)
     mp = ctx.run.p("plan", "map.json")
-    if (
-        not mp.is_file() or mp.read_bytes() != blob
-    ):  # an unchanged map keeps its time: `qa.plan_stale` compares times
-        mp.write_bytes(blob)
     state.clear_from(ctx.run, 7)
-    ctx.run.p("PLAN.md").write_text(plan, encoding="utf-8")
+    state.write_file(mp, blob)
+    state.write_file(ctx.run.p("PLAN.md"), plan)
     c = data["counts"]
     return Result(
         "ok",
@@ -1395,7 +1418,7 @@ def _build_handoffs(ctx: Ctx) -> Result:
             stale.unlink()  # a person or story that left the plan has no file
     for rel, text in files.items():
         ctx.run.p(rel).parent.mkdir(parents=True, exist_ok=True)
-        ctx.run.p(rel).write_text(text, encoding="utf-8")
+        state.write_file(ctx.run.p(rel), text)
     return Result(
         "ok",
         0,
@@ -1453,7 +1476,7 @@ def _live(ctx: Ctx) -> Result:
             )
         return Result("ok", 0, {"fresh": "yes"})
     cfg, facts = ctx.config(), _facts(ctx)
-    if not ctx.run.p("keys.tsv").is_file():
+    if snapshot.load_current(ctx.run) is None or not ctx.run.p("keys.tsv").is_file():
         return _no_snapshot()
     absent = live.missing_plan_files(ctx.run)
     if absent:
@@ -1486,9 +1509,9 @@ def _live(ctx: Ctx) -> Result:
         "live-drift.md"
     )  # the drift as text, one line each; absent when the read is clean
     if lines:
-        drift_file.write_text(
+        state.write_file(
+            drift_file,
             "# Drift since the snapshot\n\n" + "".join(f"- {ln}\n" for ln in lines),
-            encoding="utf-8",
         )
     else:
         drift_file.unlink(missing_ok=True)
@@ -1545,17 +1568,16 @@ def _plan_writes(ctx: Ctx) -> Result:
             {"message": f"the live read does not cover {absent[0]}: run live again"},
         )
     plan = writeplan.build(inp)
-    changed = tables.write(ctx.run.p("apply-plan.tsv"), plan.rows)
-    os.utime(
-        ctx.run.p("apply-plan.tsv")
-    )  # written now, even when its bytes did not change: `qa.plan_stale` compares times
-    ctx.run.p("start-left.txt").write_text(
-        "".join(f"{x}\n" for x in plan.start_left), encoding="utf-8"
-    )
+    target = ctx.run.p("apply-plan.tsv")
+    new_text = tables.render("apply-plan.tsv", plan.rows)
+    changed = not target.is_file() or target.read_text(encoding="utf-8") != new_text
     if changed:
-        state.clear_from(
-            ctx.run, 9
-        )  # the review and the approval stood on the old write plan
+        state.clear_from(ctx.run, 9)  # the review and approval stood on the old plan
+    tables.write(target, plan.rows)
+    state.write_file(
+        ctx.run.p("start-left.txt"), "".join(f"{x}\n" for x in plan.start_left)
+    )
+    qa.record_inputs(ctx.run)  # last: what the plan was built from
     kinds = [writeplan.classify(r) for r in plan.rows]
     return Result(
         "ok",
@@ -1702,7 +1724,7 @@ def _brief(ctx: Ctx) -> Result:
             1,
             {"problems": len(problems), "first": problems[0]},
         )
-    run.p("approval-brief.md").write_text(text, encoding="utf-8")
+    state.write_file(run.p("approval-brief.md"), text)
     line = brief.approval_line(run)
     return Result(
         "wait",
@@ -1815,19 +1837,19 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
         tables.read(run.p("approvals.tsv")) if run.p("approvals.tsv").is_file() else []
     )
     aid = f"A{len(existing) + 1}"
-    tables.append(
-        run.p("approvals.tsv"),
-        {
-            "id": aid,
-            "time": a.at,
-            "approver": a.by,
-            "plan_code": code,
-            "line": parsed["line"],
-            "channel": a.channel,
-            "relayed_by": a.relayed_by.strip(),
-            "without": ",".join(parsed["without"]),
-        },
-    )
+    row = {
+        "id": aid,
+        "time": a.at,
+        "approver": a.by,
+        "plan_code": code,
+        "line": parsed["line"],
+        "channel": a.channel,
+        "relayed_by": a.relayed_by.strip(),
+        "without": ",".join(parsed["without"]),
+    }
+    tables.check_row("approvals.tsv", row)  # a refused row unfinishes nothing
+    state.clear_from(run, 10)
+    tables.append(run.p("approvals.tsv"), row)
     state.end_wave(run, 10)
     state.set_approval(run, aid)
     return Result(
@@ -1949,7 +1971,7 @@ def _status(ctx: Ctx) -> Result:
     values = closeout.values_for(run, a.stop or None)
     block = closeout.render_block(values)
     if a.final:
-        run.p("result.md").write_text(block, encoding="utf-8")
+        state.write_file(run.p("result.md"), block)
     resume = state.next_wave(run)
     kv = {
         "run": run.id,
@@ -1961,7 +1983,7 @@ def _status(ctx: Ctx) -> Result:
         "final": "yes" if a.final else "no",
         "next": values["next"] or "none",
     }
-    return Result("ok", 0, kv, block=block)
+    return Result("ok", 0, kv, block=block, run=run)  # the driver logs it
 
 
 register("status", _status, None, _status_args, needs_run=False)

@@ -12,6 +12,8 @@ import hashlib
 import json
 import os
 import re
+import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -96,10 +98,43 @@ def create_run(run_root: str | os.PathLike, iteration_title: str, now: datetime)
 
 
 # ---------------------------------------------------------------- the waves
+def write_file(path, data) -> None:
+    """Replace a run file whole: a temporary file (mode 0600, ending `.tmp`), then a rename."""
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".write-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data.encode("utf-8") if isinstance(data, str) else data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def lock_run(folder):
+    """Hold `.lock` of a run folder until the returned file is closed, so two verbs never read and write it at once.
+    None for a folder that is not a run, and where the standard library has no `fcntl`."""
+    try:
+        import fcntl
+    except ImportError:
+        return None
+    folder = Path(
+        folder
+    ).expanduser()  # as `Run` reads it: `--run=~/...` stays unexpanded
+    if not (folder / "state.json").is_file():
+        return None
+    fh = open(folder / ".lock", "a", encoding="utf-8")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.stderr.write("iterplan: waiting for another step on this run to finish\n")
+        sys.stderr.flush()
+        fcntl.flock(fh, fcntl.LOCK_EX)
+    return fh
+
+
 def save_state(run: Run, state: dict) -> None:
-    tmp = run.p("state.json.tmp")
-    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, run.p("state.json"))
+    write_file(run.p("state.json"), json.dumps(state, indent=2, sort_keys=True) + "\n")
 
 
 def load_state(run: Run) -> dict:

@@ -347,3 +347,21 @@ def test_recorded_fixtures_carry_provenance_and_no_token_or_real_name():
             text,
             re.I,
         ), f.name
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["api", "repos/sample-org/web", "-XDELETE"],
+        ["api", "repos/sample-org/web", "-iXPOST"],
+        ["api", "repos/sample-org/web", "-ifq=1"],
+        ["api", "repos/sample-org/web", "-iFq=1"],
+        ["issue", "view", "1", "--repo", "sample-org/web", "-Rother/repo"],
+        ["pr", "view", "1", "--repo", "sample-org/web", "-wRother/repo"],
+    ],
+)
+def test_a_glued_write_or_repository_flag_is_refused(team_config, args):
+    g = gh.Gh(team_config, transport=FakeGh(), sleep=lambda s: None)
+    with pytest.raises(gh.GhError) as caught:
+        g.validate(args)
+    assert caught.value.code == "E-ITER-REPO-REFUSED"

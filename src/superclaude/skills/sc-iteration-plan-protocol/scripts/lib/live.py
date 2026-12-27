@@ -363,8 +363,8 @@ def write(
         "drift": drift_lines,
         "plan_digest": _digest(run),
     }
-    (folder / f"{stamp}.json").write_text(
-        json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    state.write_file(
+        folder / f"{stamp}.json", json.dumps(doc, indent=2, sort_keys=True) + "\n"
     )
     return [f"live/{stamp}.tsv", f"live/{stamp}.json"]
 
