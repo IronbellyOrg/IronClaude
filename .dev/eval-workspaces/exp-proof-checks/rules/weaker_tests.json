@@ -1,4 +1,5 @@
 {
+  "coverage": "Python tests under tests/; list entries in Python under scripts/ and in the two list files; time limits in hooks.json, pyproject.toml and workflow files. .dev/ and fixtures folders are never read, a deleted test is not flagged and renamed files are not followed.",
   "since": "2026-11-27 00:00:00 +0000",
   "scored": 100,
   "pilot": 20,

@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import common
+import score
 
 CHECKS = {name: f"{name}.check" for name in ("weaker_tests", "hook_replay", "fix_removed", "repro_first")}
 COMMANDS = ("prepare", "pilot", "freeze", "run", "read", "score", "report")
@@ -79,11 +80,32 @@ def pilot(check: str, root: Path) -> None:
     print(out)
 
 
+def _judge(check: str, round_: int, root: Path, rerun: bool) -> tuple[dict, dict]:
+    """The verdict of one round from the saved files, and the rule values it used."""
+    results, freeze = root / "results", f"{check}-{round_}"
+    paths = {"rows": results / f"{check}.jsonl", "cases": root / check / "cases.json",
+             "shared": root / "rules" / "shared.json", "rule": root / "rules" / f"{check}.json"}
+    if check != "repro_first":
+        paths["locations"] = results / f"{check}.round{round_}.locations.json"
+    for path in paths.values():
+        if not path.is_file():
+            raise ValueError(f"no {path}")
+    rows = [json.loads(line) for line in paths["rows"].read_text(encoding="utf-8").splitlines()]
+    locations = json.loads(paths["locations"].read_text(encoding="utf-8")) if "locations" in paths else []
+    cases = json.loads(paths["cases"].read_text(encoding="utf-8"))["scored"]
+    rule = {**common.load_rule(paths["shared"], ()), **common.load_rule(paths["rule"], ())}
+    path = results / f"{check}.round{round_}.figures.json"
+    figures = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    rows = [row for row in rows if row["freeze"] == freeze and row["role"] in ("scored", "control")]
+    return score.score(check, rows, locations, cases, rule, figures, rerun), rule
+
+
 def main(argv: list[str] | None = None, root: Path = common.ROOT) -> int:
     parser = argparse.ArgumentParser(prog="proof.py")
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("--check", required=True, choices=CHECKS)
     parser.add_argument("--round", type=int)
+    parser.add_argument("--rerun", action="store_true")
     args = parser.parse_args(argv)
     if args.round is None and args.command in ("freeze", *VERIFIED):
         parser.error(f"{args.command} needs --round")
@@ -101,6 +123,17 @@ def main(argv: list[str] | None = None, root: Path = common.ROOT) -> int:
             common.verify(args.check, args.round, root)
             sys.path.insert(0, str(root))
             importlib.import_module(CHECKS[args.check])
+        if args.command in ("score", "report"):
+            result, rule = _judge(args.check, args.round, root, args.rerun)
+            if args.command == "score":
+                out = root / "results" / f"{args.check}.round{args.round}.verdict.json"
+                out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+                print(result["verdict"])
+            else:
+                text = score.report(result, args.check, rule) + f"Freeze: {args.check}-{args.round}"
+                common.verify(args.check, args.round, root)  # nothing changed while the files were read
+                print(text)
+            return 0
         raise ValueError(f"the {args.command} step for {args.check} is not written yet")
     except ValueError as err:
         print(f"proof.py: {err}", file=sys.stderr)
