@@ -1313,22 +1313,30 @@ def _block(
     return "\n".join([BEGIN_MARKER, *body, END_MARKER])
 
 
+# A backtick fence has no backtick after it, so ```x``` on one line opens nothing.
+_FENCE_OPENING = re.compile(r"(`{3,}(?=[^`]*$)|~{3,})")
+
+
 def _marker_lines(lines: list[str]) -> list[tuple[int, str]]:
     """``(line index, marker)`` of the marker lines that are not quoted in code.
 
-    A backtick or ``~~~`` block runs to the next line that starts with the same
-    fence; a fence with no closing line hides nothing.
+    A backtick or ``~~~`` block runs to the next line made of the same character
+    only, at least as many of them as opened it; a fence with no closing line
+    hides nothing.
     """
     found: list[tuple[int, str]] = []
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        if line.startswith((FENCE, "~~~")):
+        opening = _FENCE_OPENING.match(line)
+        if opening:
+            fence = opening[1]
             close = next(
                 (
                     j
                     for j in range(i + 1, len(lines))
-                    if lines[j].lstrip().startswith(line[:3])
+                    if lines[j].strip().startswith(fence)
+                    and not lines[j].strip().strip(fence[0])
                 ),
                 None,
             )

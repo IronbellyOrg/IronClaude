@@ -1944,6 +1944,9 @@ QUOTED = [
     f"```\n{BEGIN}\n```",
     f"~~~\n{BEGIN}\nold\n{END}\n~~~",
     f"~~~\n```\n~~~\n```\n{END}\n```",
+    f"````\n```\n{BEGIN}\n````",
+    f"~~~~\n~~~\n{BEGIN}\n~~~~",
+    f"```\n```python\n{BEGIN}\n```",
 ]
 
 
@@ -1968,3 +1971,15 @@ def test_the_real_block_is_replaced_beside_quoted_markers(tmp_path, quoted):
     assert "stale\n" not in text
     assert text.startswith(SUMMARY + f"\n{quoted}\n\n{BEGIN}\n")
     assert text.endswith(f"{END}\n{tail}")
+
+
+@pytest.mark.parametrize(
+    "before", ["````\n```\n````", "~~~~\n~~~\n~~~~", "```x``` inline\n"]
+)
+def test_the_real_block_is_replaced_after_a_longer_fence(tmp_path, before):
+    env = _write_env(tmp_path)
+    tail = "```\ncode\n```\n"
+    env.summary.write_text(SUMMARY + f"\n{before}\n{BEGIN}\nstale\n{END}\n{tail}")
+    assert _apply(env)["status"] == "ok"
+    text = env.summary.read_text()
+    assert "stale\n" not in text and text.count(BEGIN) == 1
