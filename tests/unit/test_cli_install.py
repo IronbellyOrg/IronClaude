@@ -153,7 +153,7 @@ prompts/recruiting_expert_worker_prompt.md
     ),
     "scripts": _names(
         """
-README.md __init__.py clean_command_names.py ic session-init.sh
+README.md __init__.py ic session-init.sh
 """
     ),
     "skills": _names(
@@ -815,6 +815,11 @@ def test_removed_finding_profile_template_not_packaged():
     """The unused profile template of the cleanup audit stays removed (issue 1782)."""
     path = "skills/sc-cleanup-audit-protocol/templates/finding-profile.md"
     assert not (PKG / path).exists()
+
+
+def test_removed_clean_command_names_script_not_packaged():
+    """The command-name cleaner that cannot run stays removed (issue 1775)."""
+    assert not (PKG / "scripts/clean_command_names.py").exists()
 
 
 # Installer source lookups and the package-relative path each must resolve to.
