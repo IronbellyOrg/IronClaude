@@ -714,9 +714,10 @@ def _load_review_target(config: ReflectConfig, review: ReviewInput) -> str:
         body = ""
     change = review.text or "(no content)\n"
     if review.left_out:
-        change += "\nNot shown: " + ", ".join(
-            f"{path} ({reason})" for path, reason in review.left_out
-        )
+        # A count only: the names of local or secret files stay on this machine,
+        # in the findings file.
+        count = len(review.left_out)
+        change += f"\n{count} file{' is' if count == 1 else 's are'} not shown."
     if review.cut:
         change += "\nThe change is cut off: it is longer than the limit."
     return f"{header}{body}\n\n# Change under review\n\n{change}"

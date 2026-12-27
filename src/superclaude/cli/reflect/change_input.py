@@ -136,7 +136,8 @@ def _collect(config: ReflectConfig) -> ReviewInput:
     top = git_bytes(task.parent, "rev-parse", "--show-toplevel")
     root = Path(os.fsdecode(top.rstrip(b"\n"))).resolve()
     base = config.base
-    if not config.base_override:
+    # A blank ``--base`` is ignored by ``_resolve_base``, so it is not trusted here.
+    if not (config.base_override or "").strip():
         base = trusted_review_base(root, base)
         if base is None:
             return ReviewInput(

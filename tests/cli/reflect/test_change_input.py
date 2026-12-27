@@ -595,3 +595,21 @@ def test_isolation_sends_only_what_is_committed(repo) -> None:
     assert "other-session" not in got.text
     assert "session-notes.txt" in [p for p, _ in got.left_out]
     assert got.incomplete
+
+
+def test_a_blank_base_override_does_not_trust_the_task_file(repo) -> None:
+    _trust(repo, repo.base)
+    repo.write("backdoor.py", "x = 'backdoor'\n")
+    later = repo.commit()
+
+    got = collect_review_input(
+        SimpleNamespace(
+            tasklist_path=repo.path / "work/task.md",
+            output_dir=repo.path / "work/reflect/post/run",
+            base=later,
+            base_override=" ",
+            isolate_reviewers=False,
+        )
+    )
+
+    assert "backdoor" in got.text

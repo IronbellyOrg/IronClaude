@@ -319,3 +319,12 @@ def test_one_unreadable_answer_beside_two_readable_starts_no_backup(
 )
 def test_a_spaced_or_indented_block_is_read(answer) -> None:
     assert parse_answer(answer).verdict == "pass"
+
+
+def test_the_brief_names_no_file_that_was_not_sent(config, change) -> None:
+    change.left_out.append(("other-session-notes.txt", "untracked"))
+
+    brief = build_worker_prompt(config)
+
+    assert "other-session-notes" not in brief
+    assert "1 file is not shown" in brief
