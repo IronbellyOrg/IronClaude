@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-proofBase-20261227-043236
+plan_path: ./TASK-WF-proofBase-20261227-043236.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-proofBase-20261227-043609: do not run /sc:implement on this package."
+superseded_by: TASK-WF-proofBase-20261227-043609
