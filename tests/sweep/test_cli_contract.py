@@ -998,6 +998,20 @@ _ROW = {
             "summary": str,
             "recommendation": str,
         },
+        # Issue 1264, additive: what the sender's proof reads; unknown values are null.
+        "request_loop": {
+            "session_id": (str, type(None)),
+            "log_path": (str, type(None)),
+            "terminals": list,
+            "kind": str,
+            "log_complete": (bool, type(None)),
+            "first_request_at": (str, type(None)),
+            "newest_request_at": (str, type(None)),
+            "last_reply_at": (str, type(None)),
+            "helper_newest_write_at": (str, type(None)),
+            "helpers_complete": bool,
+            "replaced": (bool, type(None)),
+        },
     },
 }
 _WORKTREE = {

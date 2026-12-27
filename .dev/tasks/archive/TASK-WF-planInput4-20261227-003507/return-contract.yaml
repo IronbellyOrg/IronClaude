@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planInput4-20261227-003507
+plan_path: ./TASK-WF-planInput4-20261227-003507.md
+source_path: ./source.md
+source_origin: .dev/issues/1264/worker-plan/plan-input-4.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review PASS; scope: changed sections plus addressed blockers, blocking stays with the changed hunks of those sections)"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1264/.dev/reflect/rereview-issue1264-d2/review-final.md
+unresolved:
+  - "Medium findings M-20, M-21 and M-22 of .dev/reflect/pre-issue1264-20261226231901/REPORT.md could not be read by medium-ids and were not repaired."
+  - "Not repaired, recorded as follow-up candidates: R3-4, R3-5, R3-6, R3-8 of .dev/reflect/rereview-issue1264-d2/review-3.md and RF-1 (Medium), RF-2 (Note) of .dev/reflect/rereview-issue1264-d2/review-final.md."
+  - "Seven safety repairs rest on observations Task 2 must make on a live throwaway client; no client or terminal behaviour was observed by any review."
+  - "SUPERSEDED by TASK-WF-planInput4-20261227-063116: do not run /sc:implement on this package."
+supersedes: TASK-WF-planInput4-20261227-001722
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 4}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: a8fff17d6ca1eb347012113055a34d004f1d2d155b6296c039c6e2eff9bbf685
+superseded_by: TASK-WF-planInput4-20261227-063116

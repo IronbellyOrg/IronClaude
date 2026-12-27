@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-planInput4-20261226-231200
+supersedes: TASK-WF-planInput3-20261226-221102
+remediation_route: regenerate
+finding_counts: {"blocking": 16, "label_high": 0, "medium": 4, "note": 1}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-planInput4-20261227-001722: do not run /sc:implement on this package."
+superseded_by: TASK-WF-planInput4-20261227-001722

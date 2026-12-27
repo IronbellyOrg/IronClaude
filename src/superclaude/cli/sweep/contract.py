@@ -74,6 +74,25 @@ WATCH_CONSUMED_FIELDS = (
 # subset of ``WATCH_CONSUMED_FIELDS`` without ``observed_at``.
 QUIET_FINGERPRINT_FIELDS = tuple(p for p in WATCH_CONSUMED_FIELDS if p != "observed_at")
 
+# The paths the sender (``cli/unstick``, issue 1264) reads besides the watched ones. In neither list
+# above: a request time that moves every few minutes must not publish a report or wake anyone.
+UNSTICK_CONSUMED_FIELDS = tuple(
+    f"rows[].detail.request_loop.{name}"
+    for name in (
+        "session_id",
+        "log_path",
+        "terminals",
+        "kind",
+        "log_complete",
+        "first_request_at",
+        "newest_request_at",
+        "last_reply_at",
+        "helper_newest_write_at",
+        "helpers_complete",
+        "replaced",
+    )
+)
+
 
 def field_values(data: object, path: str) -> list:
     """Every value the path points at, in document order; ``[]`` in a step means "each entry"."""

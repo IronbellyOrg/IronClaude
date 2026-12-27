@@ -1,7 +1,9 @@
 """Pure renderer for ``superclaude sweep``: Markdown report and JSON v1 (DESIGN 7.1, 7.4, 7.5).
 
 Every function here is a pure function of a ``SweepResult`` and a ``SweepContext``: it
-reads no clock, no file and no environment variable, and it starts no process. Only the
+reads no clock, no file and no environment variable, and it starts no process. The one
+exception is the list of recovery outcomes (issue 1264): it reads the unstick job's
+``outcomes.jsonl``, in the state folder that ``XDG_STATE_HOME`` names. Only the
 standard library ``re`` and ``unicodedata`` and the ``models`` module are imported. The
 publication of the report (the one write) lives in ``commands``, never here.
 
@@ -49,6 +51,7 @@ import unicodedata
 from datetime import datetime
 
 from superclaude import __version__
+from superclaude.cli.engine.state import engine_dir, root_key
 from superclaude.contracts import progress as progress_contract
 
 from .models import (
@@ -736,7 +739,74 @@ REQUEST_LOOP_LIMITS = (
     "A worker row that is still hung and turns live but silent after 45 minutes without a reply "
     "wakes once more.",
     "Rows in these cases still appear in this section.",
+    "A session the sweep did not read completely is not helped by the recovery job.",
+    "A session with no single recorded terminal is reported and never typed into.",
+    "A loop that is only in a helper log is never acted on.",
 )
+
+RECOVERY_HEADING = "### Recent recovery outcomes ({n})"
+RECOVERY_LINE = (
+    "What the unstick job recorded in the last 24 hours. This list can be up to 1800 seconds "
+    "old, because a quiet tick reuses the last report."
+)
+RECOVERY_UNREAD = "The recovery job's record could not be read."
+RECOVERY_WINDOW_S = 24 * 3600
+RECOVERY_READ_CAP = 1024 * 1024  # the newest entries; a day of them is far smaller
+
+
+def _recovery_outcomes(ctx: SweepContext) -> list[str]:
+    """The unstick job's entries of the last 24 hours for this checkout (issue 1264).
+
+    Read only. No file is normal and prints nothing.
+    """
+    path = engine_dir(root_key(ctx.root)) / "unstick" / "outcomes.jsonl"
+    try:
+        with open(path, "rb") as handle:
+            size = handle.seek(0, 2)
+            handle.seek(max(0, size - RECOVERY_READ_CAP))
+            lines = handle.read().decode("utf-8", "replace").splitlines()
+    except FileNotFoundError:
+        return []
+    except OSError:
+        return ["", RECOVERY_UNREAD]
+    if size > RECOVERY_READ_CAP:
+        lines = lines[1:]
+    body, unread = [], False
+    for line in lines:
+        try:
+            entry = json.loads(line)
+            at = datetime.fromisoformat(entry["at"])
+            age = (ctx.now - at).total_seconds()
+            cells = (
+                sanitize(entry["at"]),
+                sanitize(str(entry["row_id"])),
+                sanitize(str(entry["kind"])),
+                sanitize(
+                    f"{entry['outcome']} ({entry['clause']})"
+                    if entry.get("clause")
+                    else str(entry["outcome"])
+                ),
+                str(int(entry["escapes"]))
+                + (
+                    f" (+{int(entry['escapes_unknown'])} unknown)"
+                    if entry.get("escapes_unknown")
+                    else ""
+                ),
+                {True: "yes", False: "no", None: "unknown"}[entry["typed"]],
+            )
+        except (ValueError, TypeError, KeyError):
+            unread = True
+            continue
+        if age <= RECOVERY_WINDOW_S:
+            body.append(cells)
+    out = []
+    if body:
+        headers = ("Time", "ID", "Kind", "Outcome", "Escapes", "Line typed")
+        out += ["", RECOVERY_HEADING.format(n=len(body)), "", RECOVERY_LINE, ""]
+        out.append(_table(headers, body))
+    if unread:
+        out += ["", RECOVERY_UNREAD]
+    return out
 
 
 def _run_text(run: RequestRun, now: datetime) -> str:
@@ -786,7 +856,8 @@ def _request_loops(result: SweepResult, ctx: SweepContext) -> list[str]:
 
 
 def _sessions(result: SweepResult, ctx: SweepContext) -> str:
-    return "\n".join([_sessions_table(result, ctx), *_request_loops(result, ctx)])
+    parts = [_sessions_table(result, ctx), *_request_loops(result, ctx)]
+    return "\n".join([*parts, *_recovery_outcomes(ctx)])
 
 
 def _sessions_table(result: SweepResult, ctx: SweepContext) -> str:
@@ -1066,6 +1137,31 @@ def _row_detail(
             NEXT_INSPECTION.get(r.classification.rule, _NEXT_DEFAULT)
         ),
         "source": dict(_DETAIL_SOURCE),
+        "request_loop": _request_loop(r),
+    }
+
+
+def _request_loop(r: ClassifiedRow) -> dict[str, object]:
+    """The facts the sender's proof reads (issue 1264). In no watched or fingerprinted field."""
+    loop, run = r.row.loop, r.row.request_run
+
+    def stamp(value: datetime | None) -> str | None:
+        return None if value is None else value.isoformat()
+
+    return {
+        "session_id": None if loop.session_id is None else sanitize(loop.session_id),
+        "log_path": None
+        if r.row.transcript_path is None
+        else sanitize(r.row.transcript_path),
+        "terminals": [sanitize(t) for t in loop.terminals],
+        "kind": loop.kind,
+        "log_complete": loop.log_complete,
+        "first_request_at": stamp(None if run is None else run.first_ts),
+        "newest_request_at": stamp(None if run is None else run.newest_ts),
+        "last_reply_at": stamp(loop.last_reply_at),
+        "helper_newest_write_at": stamp(loop.helper_newest_write_at),
+        "helpers_complete": loop.helpers_complete,
+        "replaced": loop.replaced,
     }
 
 

@@ -36,9 +36,9 @@ def _unreadable(cause: str) -> Discovery:
     return Discovery("unreadable", message=cause)
 
 
-def _no_time(ctx: ModuleContext) -> bool:
+def _no_time(ctx: ModuleContext, per_call_s: float | None = None) -> bool:
     """True when less time is left than the Orca call that follows needs (it cannot be cut short)."""
-    wanted = orca.ORCA_TIMEOUT_SECONDS
+    wanted = orca.ORCA_TIMEOUT_SECONDS if per_call_s is None else per_call_s
     return call_timeout(ctx, wanted) < wanted
 
 
@@ -63,17 +63,27 @@ def _origin_name(ctx: ModuleContext) -> tuple[str | None, str]:
     return repo_name_from_origin(proc.stdout)
 
 
-def find_coordinator_run(ctx: ModuleContext) -> Discovery:
-    """The coordinator Run of this checkout: ``found`` with its id, or why none was chosen."""
-    if _no_time(ctx):
+def find_coordinator_run(
+    ctx: ModuleContext, runner=None, per_call_s: float | None = None
+) -> Discovery:
+    """The coordinator Run of this checkout: ``found`` with its id, or why none was chosen.
+
+    ``runner`` and ``per_call_s`` are for a caller with its own checked runner and time limit
+    (issue 1264); without them the watcher's runner and the 30 s of the Orca call apply.
+    """
+    if _no_time(ctx, per_call_s):
         return _unreadable(NO_TIME)
     name, cause = _origin_name(ctx)
     if name is None:
         return _unreadable(cause)
-    if _no_time(ctx):  # the git read took time: the Orca read must still fit
+    if _no_time(
+        ctx, per_call_s
+    ):  # the git read took time: the Orca read must still fit
         return _unreadable(NO_TIME)
     try:
-        rows = orca.read_run_list(read_runner, ready=lambda: not _no_time(ctx))
+        rows = orca.read_run_list(
+            runner or read_runner, ready=lambda: not _no_time(ctx, per_call_s)
+        )
     except ArgvRejected:
         raise  # a bug in this file, not a lookup failure
     except FileNotFoundError:

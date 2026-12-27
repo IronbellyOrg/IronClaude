@@ -22,6 +22,7 @@ Stage 3 (issue 1399) moves the ask relay onto the tick as the `asks` module: it 
 8. [Follow-ups FU-1 to FU-9](#follow-ups-fu-1-to-fu-9)
 9. [Open items for the owner](#open-items-for-the-owner)
 10. [The decision ledger](#the-decision-ledger)
+11. [The unstick job](#the-unstick-job)
 
 ## The four answers
 
@@ -52,8 +53,9 @@ Stage 3 (issue 1399) moves the ask relay onto the tick as the `asks` module: it 
 | `sweep` | `engine-tick` | 300 | 100 |
 | `asks` | `engine-tick`, `needs` `sweep` | 300 (not used: it is due in each tick where the sweep ran) | 45 |
 | `coord_watch` | `engine-tick`, `needs` `sweep` | 300 (not used: it is due in each tick where the sweep ran) | 60 |
+| `unstick` (issue 1264) | `engine-tick`, `needs` `sweep` | 300 (not used: it is due in each tick where the sweep ran) | 65 |
 
-`engine/registry.py` `validate` rejects a set of tick modules unless each has `timeout_s < cadence_s` and the timeouts plus 30 s fit in 240 s (Stage 1: 100 + 30 = 130; with `coord_watch`: 100 + 60 + 30 = 190; with `asks` too: 100 + 45 + 60 + 30 = 235, which is `TICK_OVERHEAD_S` plus the three `timeout_s` values). It also rejects a `needs` entry that names the module itself, an unknown module, a module that is not `engine-tick`, or one that comes later in `MODULES`.
+`engine/registry.py` `validate` rejects a set of tick modules unless each has `timeout_s < cadence_s` and the timeouts plus 30 s fit in 300 s (Stage 1: 100 + 30 = 130; with `coord_watch`: 100 + 60 + 30 = 190; with `asks` too: 100 + 45 + 60 + 30 = 235; with `unstick` too: 100 + 45 + 60 + 65 + 30 = 300, which is `TICK_OVERHEAD_S` plus the four `timeout_s` values). It also rejects a `needs` entry that names the module itself, an unknown module, a module that is not `engine-tick`, or one that comes later in `MODULES`.
 
 **The hand-off (issue 1347).** A module with `needs` is due exactly in a tick where every need was due, and `--module NAME` also runs the modules `NAME` needs. The worker keeps each module's `ModuleOutput` in memory for the rest of the tick and gives it to the dependent as `ctx.upstream`; a dependent whose need did not end `success` or `degraded` is skipped and its record stays as it was. The sweep module puts its parsed scan in `payload["sweep"]`; `coord_watch` reads that and writes nothing under the checkout. The watcher's own data is `watch.json` in its state folder. Its reason tokens, shown by `superclaude engine status`, are `state_invalid`, `send_refused`, `send_uncertain`, `not_seeded` (a first scan that was read but is not complete, so no `watch.json` exists yet), `run_mismatch`, `input_unusable`, `watch_degraded` and `stuck_partial` (a row left unread for 6 scans in a row, so the watcher's coverage has stalled). `run_mismatch` means the coordinator Run named `COORD-<RepoName>` was not found, was ambiguous (two or more), could not be read, or there was no time to look for it (under 30 s of the module's time left), so nothing is sent and no state changes; the payload `detail` says which. The watcher finds that Run itself, with every page of `orchestration run-list --json --limit 100 [--cursor <c>]` (`read_run_list` in `engine/orca.py`: at most 20 pages; a page that cannot be read, or a later page that would start with under 30 s of the module's time left, makes the lookup unreadable, never "not found") and `git -C <root> remote get-url origin` (`target.py`, once per tick that has a usable scan), so the number of Runs in the scan no longer matters (the sweep's inbox source, `sweep/inbox_source.py`, runs the same lookup inside the sweep Budget: the git read takes up to 10 s and each Orca page up to 30 s, and the peek after it keeps `per_call_s`, so the Budget must hold 30 s plus `per_call_s` when the lookup starts, and a Budget that does not is reported as unscanned with the Budget reason); the lookup also finds a coordinator Run that has been idle for more than 7 days, which the sweep's own ledger fallback would leave out. An unusable scan still ends `input_unusable` before any lookup, and a pending wake is resent to the Run it was first addressed to. A damaged `watch.json` (an unreadable file, an unknown version, or an entry the detector could not read) is left untouched and ends as `state_invalid` until the owner runs the recovery entry of the runbook; a `watch.json.invalid-*` file is renamed to `watch.json.recovered-*` by the first tick that finds a valid state with no recovery bootstrap waiting, so a run that died after the bootstrap was accepted does not leave it behind.
 
@@ -90,7 +92,7 @@ Stage 3 (issue 1399) moves the ask relay onto the tick as the `asks` module: it 
 
 `<root-key>` is the SHA-256 hex digest of the resolved checkout root, so two worktrees never share stamps or the lock. The `state.json` record has `schema_version` (integer 1), `module_id`, `root_key`, `attempt_id`, `started_at`, `finished_at`, `cycle_started_at`, `last_success_at`, `last_complete_scan_at`, `status` (`running`, `success`, `degraded`, `failed`, `interrupted`), `failure_count`, `reason_code` (a bounded token, never raw output), `last_attempt_was_retry` and `degraded_since` (null, or the time of the first `degraded` end with no `success` since; a `failed` attempt keeps it and never starts one; a record without it reads as null). An unreadable, non-object or unknown-version file counts as absent.
 
-**The decision ledger files (issue 989) add files, not a module.** The ledger runs inside the existing `asks` module: `record_scan` runs before the relay send, and the forward transcript reader and the mirror copy run after it, on the time the module has left. It adds no engine module, timer or wake, and `MODULES` in `engine/registry.py` still lists only `sweep`, `asks` and `coord_watch`. The Coordinator folder (`<Coordinator root>/.dev/decisions/`) holds byte mirrors of the worktree sources, and `Coordinator.jsonl` in it is a registered source: `asks answer`, `asks decided` and the `source_retired` lines of `asks retire-copy --annotate` write to it, and it is read like any other source. Nothing in the ledger code stages, commits or pushes. Its only git calls are the two read shapes `git -C <root> worktree list --porcelain` and `git -C <root> remote get-url origin` (`decision_store.default_git_runner`, checked against `ASK_WORKTREE_GIT` and `ASK_ROOT_GIT` in `asks/policy.py`); `scripts/worktree_cleanup.py` runs `superclaude asks retire-copy` before it removes a worktree, and that command writes only mirrors and `source_retired` lines.
+**The decision ledger files (issue 989) add files, not a module.** The ledger runs inside the existing `asks` module: `record_scan` runs before the relay send, and the forward transcript reader and the mirror copy run after it, on the time the module has left. It adds no engine module, timer or wake, and `MODULES` in `engine/registry.py` listed `sweep`, `asks` and `coord_watch` at that time (`unstick` was added by issue 1264). The Coordinator folder (`<Coordinator root>/.dev/decisions/`) holds byte mirrors of the worktree sources, and `Coordinator.jsonl` in it is a registered source: `asks answer`, `asks decided` and the `source_retired` lines of `asks retire-copy --annotate` write to it, and it is read like any other source. Nothing in the ledger code stages, commits or pushes. Its only git calls are the two read shapes `git -C <root> worktree list --porcelain` and `git -C <root> remote get-url origin` (`decision_store.default_git_runner`, checked against `ASK_WORKTREE_GIT` and `ASK_ROOT_GIT` in `asks/policy.py`); `scripts/worktree_cleanup.py` runs `superclaude asks retire-copy` before it removes a worktree, and that command writes only mirrors and `source_retired` lines.
 
 **Due rule** (`schedule.is_due`): a module is due when its state is absent or unusable, when `cycle_started_at` is in the future, when `now - cycle_started_at >= cadence_s - 30`, or when the last attempt ended `failed`, `degraded` or `interrupted` and was not itself a retry. A failing module therefore gets at most two attempts per 300 s cycle.
 
@@ -195,3 +197,64 @@ Design details still to confirm: the exit codes of `engine tick`, the names `Tic
 ## The decision ledger
 
 The outstanding-decision ledger (issue 989) keeps the owner's unresolved questions and the owner's own answers in append-only files under `.dev/decisions/`. The record format, the flag reasons, the event ids, the exit tokens of the ledger commands and worked examples are in `docs/reference/decision-ledger.md`; this guide lists only the files the ledger adds to the engine's state. The ledger commands (`outstanding`, `answer`, `decided`, `repair` and `retire-copy`) are on the existing `superclaude asks` group.
+
+## The unstick job
+
+Issue 1264. A session can stay busy for hours on a model request that is never answered. `unstick` is the fourth tick module (`src/superclaude/cli/unstick/`): it presses Escape and types one fixed line into a session that is proven hung. It is built and it is off. It has not been run on a real hung session.
+
+**What it reads.** The sweep's scan of the same tick (the object `detail.request_loop` of each row), then, for one candidate, that session's log and helper logs, the terminal records, the terminal's details and its screen. The sweep and the change watcher stay read-only: they gain no send or key command and never import the job.
+
+**The switch.** `SUPERCLAUDE_UNSTICK_SEND` in the engine's process must hold the absolute path of the project's main checkout. That names the one checkout that sends. A worktree checkout, another project and an unknown project never send, also with the variable set. Without it the job runs the first check on a candidate, records what it would do and sends no key and no message.
+
+### The proof rule
+
+A session is **proven hung** only when every clause holds. A clause that is false, unknown, unreadable or missing before the first key means the session is not touched and nothing is typed. A check that fails after the first Escape stops every further key; the session can then be left interrupted and not resumed, with the fixed line typed but not sent, and it is reported as such. Two words are exact here. The log was **read completely** when it was read without an error and the part read starts at the first byte or holds an `assistant` or `user` record before the run's first request. A **real reply** is an `assistant` record whose model is not `<synthetic>`, so an API-error notice is not one.
+
+- **P1 Mark.** The sweep row's retry state is `hung` (the session's own log). A `helper_hung` row is never touched; it is reported only.
+- **P2 Age.** The run's first request is at least 1800 s old and its newest request at most 420 s old and not dated after the scan.
+- **P3 Confirmed.** The same incident (same session id and same first request time of the run) was marked on the previous scan too, and the session's own log was read completely on both scans.
+- **P4 Fresh log.** Read again immediately before every key, the session log holds no `assistant` or `user` record of the session itself (helper records are P7's) after the run's first request and no message is queued. Before the first Escape the run must also still be the current one. After the job's own Escape the client's one interrupt notice is excepted.
+- **P5 Fresh screen and same conversation.** Read again immediately before the first key: exactly one terminal record names the session and it is the record the scan saw, no other session log in the same log folder was written after the run's first request, the program in the terminal is the client, the screen shows the client's busy status line and the input box holds no unsent text.
+- **P6 Protected states.** The row does not wait on a person or a permission prompt, has no open ask and is not a replaced attempt; a worker row's attempt is also running, not settled (a row built from a session log alone has no attempt to check). A wait or sleep started by a tool call ends the request run, so it is never marked; a silence window declared in a heartbeat (`expect_silence_min`) or a retry-after time is not read and does not stop the job.
+- **P7 Helpers.** No helper log of the session was written after the run's first request, and no helper log written less than 7200 s ago ends in a tool call without a result.
+- **P8 Limits.** No step is recorded for this incident, and no earlier attempt on this session is left without a real reply after it.
+- **P9 Uncertainty.** Uncertain delivery or evidence never counts as proof.
+
+**Limits.** At most 2 Escapes, 1 clearing of the input box and 1 resume line per incident, ever. A send with an unknown result is spent. One attempt per session until it has had a reply. The box is cleared only when it is empty or holds the old request, and Enter is pressed only when it holds exactly the fixed line:
+
+```text
+[coordinator automatic recovery] Your model request got no answer and was interrupted by a fixed rule, not by a person. Continue the task you were doing from the first unfinished step; check any uncertain tool effect before repeating it.
+```
+
+### The sequence
+
+At most one candidate per tick: first those whose fresh check did not fail on the last tick, then the oldest first request.
+
+1. Check, before any key: the log, the helper logs, the terminal records, the other logs of the folder, the program in the terminal and the screen.
+2. Escape. Then the log and the screen again. If the screen still says busy, one second Escape.
+3. The box must hold nothing or the old request. Clear it, then check it is empty.
+4. Type the fixed line without Enter. Press Enter only when the box holds exactly that line.
+5. The outcome is `resumed` only when the log holds the line as a new `user` record.
+
+Every terminal call is limited to 4 s and is never retried. A send with no clear answer ends the incident as `uncertain`. Other final outcomes are `interrupted_not_resumed`, `still_busy` and `refused`.
+
+**The seconds.** 11 terminal calls of at most 4 s, 5 waits of 2 s and 5 s for reading the logs make 59 s; with 6 s for what runs before, the job's time limit is 65 s. The tick limit is 300 s: 100 (sweep), 45 (asks), 60 (watcher), 65 (unstick) and 30 of overhead.
+
+**Record and report.** Recorded in `outcomes.jsonl` of the job's state folder, and listed in the sweep report under "Recent recovery outcomes" for 24 hours, are: each final outcome, each first failure of a given check in the fresh check run on the chosen session and, with the switch off, what the job would have done (`would_act`). A session the proof turns down on the scan's data alone is not recorded. With the switch on, each final outcome and the first failure of that fresh check on an incident are sent to the coordinator Run at most once as a `[UNSTICK]` status message, so one incident can get two. Nothing of a switched-off run and no `would_act` entry is sent (a check failure already recorded with the switch off is not recorded or sent again), and a message with no single coordinator Run to go to is dropped. The list can be up to 1800 s old, because a quiet tick reuses the last report. No entry or message holds log or screen text.
+
+### Limits
+
+- One run on one client version against a scripted gateway stands behind the key behaviour.
+- The busy check and the empty-prompt check read screen text that a client update can change. A changed busy status line stops the job before the first Escape, so nothing is sent. A changed empty prompt is only seen after the Escape, so the session is then left interrupted and not resumed.
+- A session the sweep did not read completely is not helped.
+- A session with no single recorded terminal is reported only. A person's session that has a terminal record can be typed into.
+- Helpers are never acted on. A parent whose helper wrote since the run began, or whose helper log holds a tool call without a result and was last written less than 7200 s before the check, is not touched. This is a safe-side rule whose need was not observed.
+- A helper silent for more than 2 hours inside one tool call can be interrupted along with its parent.
+- A session can end interrupted and not resumed. That is reported.
+- One attempt per session until it has had a reply.
+- A box that shows a large paste or a slash command does not match the old request: the job stops after the Escape.
+- A message the person queued is submitted by Escape, so a session with a queued message is not touched.
+- The program check uses the terminal program's name for the running client; it was not observed to change when another program takes over.
+- A worker session resumed in another terminal can read as not replaced, and nothing excludes it.
+- A retry made as a new Task with no link to the old one is not seen either.
+- In the sweep report read on the build machine on 2026-12-27, none of the running worker rows carried a session log, so the job could not have acted on a worker there.

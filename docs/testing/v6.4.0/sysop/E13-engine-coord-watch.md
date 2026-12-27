@@ -214,7 +214,7 @@ flock -n "$T/home/.local/state/superclaude/engine/$K/tick.lock" -c "env -i HOME=
 ec status --root "$T/root" --json | jq -r '.modules[] | "\(.name) \(.trigger) \(.cadence_s)"'
 ```
 
-**Expected result:** `sweep engine-tick 300.0`, `asks orca-automation 300.0`, `coord_watch engine-tick 300.0` (real run; the cadence is a float in the JSON). The module limits are not printed by any command; they come from the source (`SPEC` blocks), read by the tester if wanted: `sweep` timeout 100 s (`sweep/module.py:382-389`); `asks` timeout 120 s, not run by `tick` (`asks/module.py:95-110`); `coord_watch` timeout 60 s, `needs=("sweep",)`, and its own cadence is unused (it is due in the ticks where the sweep ran, `coord_watch/module.py:145-158`). The whole tick budget is 240 s (`registry.py:19-20`): `100 + 60 s` plus 30 s overhead is 190 s.
+**Expected result:** `sweep engine-tick 300.0`, `asks orca-automation 300.0`, `coord_watch engine-tick 300.0` (real run; the cadence is a float in the JSON). The module limits are not printed by any command; they come from the source (`SPEC` blocks), read by the tester if wanted: `sweep` timeout 100 s (`sweep/module.py:382-389`); `asks` timeout 120 s, not run by `tick` (`asks/module.py:95-110`); `coord_watch` timeout 60 s, `needs=("sweep",)`, and its own cadence is unused (it is due in the ticks where the sweep ran, `coord_watch/module.py:145-158`). The whole tick budget is 300 s (`registry.py:19-20`; 240 s at the tag, raised by issue 1264): `100 + 60 s` plus 30 s overhead is 190 s.
 
 **Pass/Fail:** ☐ PASS ☐ FAIL: notes: `______`
 
@@ -234,7 +234,7 @@ env -i HOME="$T/home" PATH="$T/bin" "$SC" asks relay --help | sed -n 1,12p
 
 **Do:** on a host where Orca runs, with a checkout of the repository whose `origin` is a GitHub URL: `superclaude engine tick --root <checkout>`, then `superclaude engine status --root <checkout>`.
 
-**Expected result:** UNVERIFIED (not run: needs a running Orca; the writer was told never to run `tick` against a real Orca). Per code: one JSON line with `schema_version` 1, `status` `ran`, `root`, and one row per due module; `exit=0` even when a module's own attempt failed (`cli.py:46-69`). Afterwards `status` shows `status=<s> reason_code=<c>` on each tick-module line, and `healthy` while the last complete scan is at most 600 s old (`cli.py:125-137`). A sweep that completes writes `last_success_at` and `last_complete_scan_at` (`state.py:250-267`). A tick takes at most 240 s: at that age the controller ends the worker's process group, waits 5 s, kills what is left, and a record left at `running` becomes `interrupted` at the next tick (`worker.py:54-59,260-282`; `state.py:281-295`).
+**Expected result:** UNVERIFIED (not run: needs a running Orca; the writer was told never to run `tick` against a real Orca). Per code: one JSON line with `schema_version` 1, `status` `ran`, `root`, and one row per due module; `exit=0` even when a module's own attempt failed (`cli.py:46-69`). Afterwards `status` shows `status=<s> reason_code=<c>` on each tick-module line, and `healthy` while the last complete scan is at most 600 s old (`cli.py:125-137`). A sweep that completes writes `last_success_at` and `last_complete_scan_at` (`state.py:250-267`). A tick takes at most 300 s (240 s at the tag, raised by issue 1264): at that age the controller ends the worker's process group, waits 5 s, kills what is left, and a record left at `running` becomes `interrupted` at the next tick (`worker.py:54-59,260-282`; `state.py:281-295`).
 
 **Pass/Fail:** ☐ PASS ☐ FAIL: notes: `______`
 
