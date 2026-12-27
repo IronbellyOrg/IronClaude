@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part10C2Request-20261227-175935
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 1, "note": 0}
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 6c745a6f1149269d4e52cb28d1dc73e5b34b905272ec070ea61662566ba96dc1
+status: success
+slug: TASK-WF-part10C2Request-20261227-180206
+plan_path: ./TASK-WF-part10C2Request-20261227-180206.md
+source_path: ./source.md
+source_origin: .dev/issues/1671/worker-spec/part10c2-request.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/reflect/coordinator-part10C2Request-20261227175900/rereview-2.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-part10C2Request-20261227-181649: do not run /sc:implement on this package."
+superseded_by: TASK-WF-part10C2Request-20261227-181649

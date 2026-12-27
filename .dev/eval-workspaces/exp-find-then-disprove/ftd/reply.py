@@ -202,16 +202,28 @@ def _marks(line):
     return [Mark(n, met, _citations(rest), list(dict.fromkeys(_FIDS.findall(rest)))) for n, met, rest in found]
 
 
+def _continued(originals, lines, number, text):
+    """`text` of the finding line `number` with the lines of the claim that follow it, as the find reader keeps them."""
+    for original, (line, lead) in zip(originals[number + 1 :], lines[number + 1 :]):
+        if not original.strip() or _FENCE.fullmatch(original.strip()):
+            continue
+        if (lead and lead[2]) or _marks(line) or _wrapped(line):
+            break
+        text = f"{text} {original.strip()}".strip()
+    return text
+
+
 def parse_review(text):
     """Return Review(error, marks, findings) for the reply of one review, for any text."""
-    lines = [_clean(line) for line in text.split("\n")]
+    originals = text.split("\n")
+    lines = [_clean(line) for line in originals]
     findings, known, errors, keyed = [], set(), set(), set()
     for number, (line, lead) in enumerate(lines):
         values = _values(line[lead.end() :]) if lead and lead[2] else None
         if values:
             keyed.add(number)
             known.add(lead[2])
-            findings.append(_record(lead[2], *values))
+            findings.append(_record(lead[2], values[0], _continued(originals, lines, number, values[1])))
     if None in findings:
         errors.add(ERRORS[0])
     marks, last = [], None  # last: the unmet mark that wrapped finding ids on the next lines belong to

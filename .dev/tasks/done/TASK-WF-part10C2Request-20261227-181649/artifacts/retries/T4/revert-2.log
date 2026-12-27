@@ -1,0 +1,7 @@
+MOVED ./artifacts/t4-doc-checks.py -> .dev/tasks/to-do/TASK-WF-part10C2Request-20261227-181649/artifacts/retries/T4/artifacts-2/t4-doc-checks.py
+SWEEP refs/superclaude/implement/TASK-WF-part10C2Request-20261227-181649/retry/T4/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/eval-workspaces/exp-find-then-disprove/LEFT-OUT-RULES.md
+RESTORED .dev/eval-workspaces/exp-find-then-disprove/README.md
+RESTORED .dev/eval-workspaces/exp-find-then-disprove/tests/test_rows.py
+DONE

@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part10C2Request-20261227-174810
++slug: TASK-WF-part10C2Request-20261227-174955
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -31,7 +31,7 @@
+ - P4, start time: `started` is the `started_at` of `eval/timing.json` of the repeat's first unit, so a row built again from finished calls is the same row.
+ - P5, two findings of one id (only today's review can give them; the find reader refuses them): both are kept, each graded on its own. In reply order the first keeps the id and each later one gets `F<k>.<j>` with the same k and the lowest j that no finding of the reply uses.
+ - P6, claim hash: `claim_sha256` is the sha256 of the finding's text, a newline and its place, where the place is `file:line`, `file:first-last`, `file`, or `none`.
+-- P7, private text: `private/<study>/findings/<case>-<arm>-r<repeat>.json` holds, per row finding id, the claim text, the place and the proposed fix. It holds no safety tag, signal or ruling. It is written for every row that has findings (F1).
++- P7, private text: `<private folder>/findings/<case>-<arm>-r<repeat>.json` (F2) holds, per row finding id, the claim text, the place and the proposed fix. It holds no safety tag, signal or ruling. It is written for every row that has findings (F1).
+ - P8, criteria for the disprove step: the lines of the brief from `Acceptance criteria:` to its end, as `split_task` numbers them.
+ - P9, a refused disprove prompt: `build_prompt` raises `DisproveError` when the findings section would hold an answer or a safety tag. It is not turned into a class and stops the run, as an error of the reader does.
+ - P10, seen identifiers: each row function takes `seen`, never changes it, and returns the reply identifiers of the row's listed and discarded attempts, without null ones. The disprove step gets `seen` plus those of the find step. The caller of change 3 adds the returned set after each row.
+@@ -66,20 +66,21 @@
+ - A time limit gives class `own` with its call listed; an outside fault gives class `outside` with no listed call and its tokens in `invalid_attempt_tokens`.
+ - The row built a second time from the finished calls is equal to the first one and launches no process.
+ - Every row passes `formats.write_records`; `robustness.verdict` accepts the rows of a small study built with this function and arm B rows of `F/tests/test_counts.py`.
+-- The private file holds claim, place and fix for every row finding id, is absent for a row with no findings (F1), and no claim or fix text is in the row.
++- The private file, at exactly the path of P7 (F2), holds claim, place and fix for every row finding id, is absent for a row with no findings (F1), and no claim or fix text is in the row.
+ - `./artifacts/t2-red.md` and `./artifacts/t2-green.md` hold the failing and passing runs.
+ 
+ ## Task 3: Build the repeat row of find, then disprove
+ 
+ Depends on: Task 2
+ 
+-Add to `F/ftd/rows.py` the function for arm B: the find prompt (`fill` of `F/ftd/find_prompt.py`), `run_step` with step `find` and reader `parse_find`; `signals` of `F/ftd/protect.py` on each finding; `build_prompt` of `F/ftd/disprove.py` on the unprotected findings with the criteria of P8; no disprove call when it returns None; otherwise `run_step` with step `disprove` and a reader that is `parse_disprove` with the sent ids; then `check_rulings`, `outcome` and `b_today` of `F/ftd/disprove.py`. Extend `F/tests/test_rows.py`.
++Add to `F/ftd/rows.py` the function for arm B: the find prompt (`fill` of `F/ftd/find_prompt.py`), `run_step` with step `find` and reader `parse_find`; `signals` of `F/ftd/protect.py` on each finding; `build_prompt` of `F/ftd/disprove.py` on the unprotected findings with the criteria of P8; no disprove call when it returns None; otherwise `run_step` with step `disprove` and a reader that is `parse_disprove` with the sent ids; then `check_rulings`, `outcome` and `b_today` of `F/ftd/disprove.py`. In a valid row, `place_match` (F3) is `catch.place_match` with the accepted places (empty for a clean case) on the findings `catch.blocking` returns for `B`, and `b_today.place_match` the same for `B-today`. Extend `F/tests/test_rows.py`.
+ 
+ Acceptance criteria:
+ - A kept finding blocks; a protected finding graded blocking blocks without a disprove result; disproved and unproven findings do not block; each short finding carries its own outcome, null when protected.
+ - With no finding, or only protected ones, no disprove call is made and the row is valid.
+ - The recorded disprove prompt holds no protected finding, no answer and no safety tag.
+ - `b_today` blocks and matches by today's grading of the findings that were not disproved.
++- On a planted case, `place_match` and `b_today.place_match` are true when a finding blocking under that reading lies in an accepted place, else false (F3).
+ - A disprove reply that leaves out a sent id is asked once more, then fails the repeat as `own`, `unparseable`, with the find call and both disprove calls listed.
+ - An outside fault in the disprove step gives a failed row that lists the find call only.
+ - A failed disprove step on a clean case with a protected finding graded blocking keeps that finding, writes its private text, and `robustness.verdict` asks for its label (F1).
