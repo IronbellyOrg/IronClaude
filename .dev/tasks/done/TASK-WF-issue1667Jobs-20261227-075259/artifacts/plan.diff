@@ -1,0 +1,33 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1667Jobs-20261227-074955
++slug: TASK-WF-issue1667Jobs-20261227-075259
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -21,7 +21,7 @@
+ - The hidden check, the good answer and the bad answer are never copied into a job folder.
+ - No job text names the suite or its folder, and none holds the words `hidden`, `fault` or `judge` (`tests/test_jobs.py`).
+ - Each job text has 3 to 5 numbered requirements `## R1` and so on; each requirement names a `python cli.py` command and what it prints or its exit code, and every function or command the hidden check calls, with exact inputs, outputs and error behaviour.
+-- Each `hidden_check.py <folder>` uses the standard library only, runs the job folder's `cli.py` as a child process with a time limit of 20 seconds per command in a temporary folder with its own `SHELF_FILE`, never imports from the job folder, writes nothing into it, sets `sys.dont_write_bytecode` before any import of its own helper, prints exactly one line holding one JSON object (`r1`, `r2`, ... to true or false, one per requirement) and exits 0 whenever it finished, also with false values. A command that fails or times out makes its requirement false.
++- Each `hidden_check.py <folder>` uses the standard library only, runs the job folder's `cli.py` as a child process (F2: `jobs/common.py` starts it as `python -B -I -c <launcher>`; the launcher appends the job folder to the END of `sys.path` and runs `cli.py` with `runpy`, so a `json.py` or `sitecustomize.py` in the job folder shadows nothing of the standard library and no cache folder is written) with a time limit of 20 seconds per command in a temporary folder with its own `SHELF_FILE`, never imports from the job folder, writes nothing into it, sets `sys.dont_write_bytecode` before any import of its own helper, prints exactly one line holding one JSON object (`r1`, `r2`, ... to true or false, one per requirement) and exits 0 whenever it finished, also with false values. A command that fails or times out makes its requirement false.
+ - Tests. Each new test is written first and seen to fail. Only the affected test files are run, with `uv run pytest <files> -q -p no:cacheprovider`. No full repository test run. The new tests together take under 30 seconds on this machine.
+ - Size. The owner's limit for the whole suite is 3,500 code lines (owner, chat, 05:39 UTC 2026-12-27: "1667 limit 3500"), code only. Counted today: 2,105 (`run.py` 556, `sandbox.py` 333, `probe_grader.py` 406, `standin/claude` 139, `conftest.py` 20, `judge.py` 651). This part's estimate is 265: hidden checks and their helper 180, the stand-in 70, `sandbox.py` 10, `run.py` 5. So about 2,370 after this part, with a hard cap of 2,450; if the part cannot fit, the executor stops and tells the coordinator. The `.patch` files are job data and are not counted as code (with them, about 2,500). Parts 04 to 09, estimated and not measured: 120, 130, 380, 10, 40, 60, together 740, so about 3,110 in all (about 3,240 with patch files), under 3,500.
+ - No follow-up issue is filed (owner, chat, 2026-12-27: "No follow up issues are to be filed anymore").
+@@ -88,10 +88,11 @@
+ 
+ Acceptance criteria:
+ - For each of J1, J2 and J3, `run_job(..., arm="C2", live=False, scenario="known-good:<good.patch>")` gives a run that `judge.judge` marks PASS with no reason, `served` equal to `["reference-calibration"]` and every check true.
++- (F3) Each step's session file is the sessions folder name plus `<session_id>.jsonl`, with the same `session_id` as that step's stream records, one id per step (`judge.py` reads only that name). The run record of the known-good run has no `tokens:` and no `questions:` entry in `nulls`.
+ - The same run with `bad.patch` is FAIL with the one reason `hidden-check`.
+ - The same good run judged as arm `B` is BROKEN `served-model`.
+ - In a job folder built for each job, no file holds the content of its hidden check, `good.patch` or `bad.patch`, and no file of those names exists (checked before the folder is removed).
+ - A patch that does not apply makes the build step write a `failed` contract, so the run is not PASS.
+ - The stand-in starts no program other than `git apply`, and its description at the top says so.
+ - The existing `tests/test_standin.py` and `tests/test_steps.py` pass.
+-- `./artifacts/t5-size.md` holds the line counts of every code file of the suite and their total, which is at most 2,450.
++- `./artifacts/t5-size.md` holds the line counts of these files and their total, which is at most 2,450 (F4): `run.py`, `sandbox.py`, `probe_grader.py`, `standin/claude`, `conftest.py`, `judge.py`, `jobs/common.py` and each `jobs/*/hidden_check.py` (tests, `repo/` and patch files are not counted).
