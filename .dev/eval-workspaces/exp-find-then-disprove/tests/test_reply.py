@@ -96,12 +96,21 @@ def test_the_four_answers_are_read_in_three_forms(chk):
         (MARK + "## F1.1 **chk**=y,n,n,y", "finding-no-answers"),
         (KNOWN.replace("F1.1", "F1.2") + "## __F1.1__ chk=y,n,n,n", "finding-no-answers"),
         (MARK + "T1.AC2: __unmet__ b.py:2", "unmet-no-finding"),
+        (MARK + "- ac=T1.AC1 at=a.py:1 chk=y,n,n,n fix=f: T", "finding-no-answers"),
+        (MARK + "F1 at=a.py:1 **chk**=y, n, n, n fix=f: T", "finding-no-answers"),
+        (MARK + 'chk=yes,no,no,no anchor="x"', "finding-no-answers"),
+        (MARK + 'at=a.py:1 chk="y n n n"', "finding-no-answers"),
         (SHORT, "no-mark"),
         ("", "no-mark"),
     ],
 )
 def test_an_unparseable_reply_gives_its_code_and_nothing_else(reply, code):
     assert parse_review(reply) == Review(code, [], [])
+
+
+@pytest.mark.parametrize("line", ["the code reads chk=None here", "cfg[chk=0] is the default", "each line needs a chk= key"])
+def test_a_line_that_quotes_code_with_chk_but_no_four_answers_is_ignored(line):
+    assert parse_review(f"{PLAIN}\n{line}").error is None
 
 
 def test_the_keys_of_the_parent_session_and_lines_about_a_known_finding_are_ignored():

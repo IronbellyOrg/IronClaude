@@ -149,6 +149,11 @@ def _answers(value):
     return form and dict(zip(NAMES, (answer[0] in "yY" for answer in form.groups() if answer)))
 
 
+def _answered(line):
+    """True when a `chk=` on the line is followed by four readable answers; quoted code like `chk=None` is not."""
+    return any(_CHK.match(re.sub(r"""[\s*`"']""", "", line[key.end() :])) for key in _TIGHT_CHK.finditer(line))
+
+
 def _record(fid, values, text):
     """The finding record of one finding line, or None when its four answers cannot be read."""
     answers = _answers(values.get("chk", ""))
@@ -218,6 +223,8 @@ def parse_review(text):
             errors.add(ERRORS[0])  # a finding under a heading mark, in brackets, after a label, in a table row
         elif not lead and ids and _TIGHT_CHK.search(line) and not set(ids) <= known:
             errors.add(ERRORS[0])  # the same in a tight form, unless every id on the line has its finding line
+        elif not lead and not ids and number not in keyed and _answered(line):
+            errors.add(ERRORS[0])  # four answers without a readable finding id
         if not wrapped:
             new = [] if number in keyed else _marks(line)
             marks += new
