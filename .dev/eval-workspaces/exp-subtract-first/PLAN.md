@@ -153,6 +153,10 @@ What the runner does not claim:
 - A required outcome that is missing does not bar a repair, unlike `retry.md` line 159.
 - After a fixer limit `came_back` is counted in the folder the fixer left half done, while `final/` holds the files
   saved before the repair.
+- No real run of the executor or fixer seat before a sandbox confines them or the owner says so in their own words.
+  Both run a shell with permission prompts off and the service credentials in their environment, and the fixer's
+  prompt holds the reviewer's findings word for word, which text in an old case could steer. Until then `run.py run`
+  is refused; lifting it means a reviewed change of `UNCONFINED_SEATS_ALLOWED` in `run.py`.
 
 ## Rerun rule
 

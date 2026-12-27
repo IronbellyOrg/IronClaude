@@ -1247,8 +1247,16 @@ def test_the_command_run_has_the_options_pilot_and_work(monkeypatch, capsys, tmp
     assert "--pilot" in out and "--work" in out
     seen = []
     monkeypatch.setattr(run, "run_cases", lambda **given: seen.append(given) or 0)
+    monkeypatch.setattr(run, "UNCONFINED_SEATS_ALLOWED", True, raising=False)
     assert run.main(["run", "--pilot", "--work", str(tmp_path)]) == 0 and run.main(["run"]) == 0
     assert seen == [{"pilot": True, "work": tmp_path}, {"pilot": False, "work": None}]
+
+
+@pytest.mark.parametrize("options", [[], ["--pilot"]], ids=["scored", "pilot"])
+def test_the_command_run_is_refused_while_the_executor_and_fixer_seats_are_not_confined(monkeypatch, capsys, options):
+    monkeypatch.setattr(run, "run_cases", lambda **given: pytest.fail("a run started"))
+    assert run.main(["run", *options]) == 2
+    assert "executor and fixer" in capsys.readouterr().err
 
 
 # ---- Task 6: the command trial
