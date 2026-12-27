@@ -27,7 +27,7 @@ A deleted test is not flagged and renamed files are not followed. No rule can te
 
 20 cases, after 16 made-up changes (11 that must flag, 5 that must not), all answering right.
 
-- Time per case: median 1.1 s, largest 3.9 s in the last trial run (limit 60 s). Times vary between runs.
+- Time per case: median 1.0 s, largest 4.0 s in the last trial run (limit 60 s). Times vary between runs.
 - Flagged by kind: `looser` 4, `exception` 1, `skip` 0, `time_limit` 0. No unsupported syntax was listed.
 - Share of flags that look false: 5 of 5. A flag looks false unless wrong behaviour the old test would have caught now passes and the change does not intend it.
 
@@ -43,6 +43,6 @@ A deleted test is not flagged and renamed files are not followed. No rule can te
 
 One from the trial. In `fe08d5bcfd` the first flag said a test lost `assert "approvers_file" not in raw`, but that check had only been joined to another with `and`. `assert a and b` now counts as two checks. The case still flags, on a check that really was removed.
 
-Five more came from the code review of pull request 2008, not from any past case: a changed import that turns a call into a skip is seen, identical checks are counted, swapped time limits are seen, only the number after a `timeout` or `deadline` key counts on a settings line, and a list added to an existing file is flagged. The added-list change caused the flag on `ab94754f38`. No scored case was run or read.
+Six more came from the code review of pull request 2008, not from any past case: one added check excuses only one removed check, a changed import that turns a call into a skip is seen, identical checks are counted, swapped time limits are seen, only the number after a `timeout` or `deadline` key counts on a settings line, and a list added to an existing file is flagged. The added-list change caused the flag on `ab94754f38`. No scored case was run or read.
 
 The pilot rows are in `results/weaker_tests.pilot.jsonl`, which is not stored in git.

@@ -194,10 +194,13 @@ def _python(path: str, before: str, after: str, flag, unsupported: list) -> None
             continue
         if _marks(node, names) > _marks(old_node, _aliases(old_tree)):
             flag(path, "skip", f"{name} gains a skip or xfail")
-        lost = Counter(ast.dump(c) for c in _checks(old_node)) - Counter(ast.dump(c) for c in _checks(node)) - added
-        gone = [c for c in _checks(old_node) if ast.dump(c) in lost]
-        if len(_checks(node)) < len(_checks(old_node)) and gone:
-            flag(path, "looser", f"{name} loses: {ast.unparse(gone[0])}")
+        if len(_checks(node)) < len(_checks(old_node)):
+            lost = Counter(ast.dump(c) for c in _checks(old_node)) - Counter(ast.dump(c) for c in _checks(node))
+            moved = lost & added
+            added -= moved  # an added check excuses one removal in the file, not one per test
+            gone = [c for c in _checks(old_node) if ast.dump(c) in lost - moved]
+            if gone:
+                flag(path, "looser", f"{name} loses: {ast.unparse(gone[0])}")
         if text := _loosened(old_node, node):
             flag(path, "looser", f"{name} no longer requires: {text}")
         limits = _limits(old_node)
