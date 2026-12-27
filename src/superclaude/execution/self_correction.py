@@ -15,6 +15,7 @@ Key features:
 import hashlib
 import json
 import os
+import secrets
 import stat
 import tempfile
 from dataclasses import asdict, dataclass
@@ -109,19 +110,19 @@ class SelfCorrectionEngine:
         """Replace the memory file in one step, keeping its permissions"""
         if self.reflexion_file.exists():
             mode = stat.S_IMODE(self.reflexion_file.stat().st_mode)
-        elif mode is None:
-            umask = os.umask(0)
-            os.umask(umask)
-            mode = 0o666 & ~umask
 
-        fd, tmp = tempfile.mkstemp(dir=self.memory_path, suffix=".tmp")
+        tmp = self.memory_path / f".{secrets.token_hex(8)}.tmp"
+        # os.open applies the umask itself, so it is never read or changed here
+        create_mode = 0o666 if mode is None else mode
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
         try:
             with os.fdopen(fd, "w") as f:
                 json.dump(data, f, indent=2)
-            os.chmod(tmp, mode)  # mkstemp creates owner-only files
+            if mode is not None:
+                os.chmod(tmp, mode)  # restore any bits the umask removed
             os.replace(tmp, self.reflexion_file)
         finally:
-            Path(tmp).unlink(missing_ok=True)
+            tmp.unlink(missing_ok=True)
 
     def _load_memory(self) -> dict:
         """Read the memory file; keep a damaged one aside and start a new one"""

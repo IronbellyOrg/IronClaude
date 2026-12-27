@@ -1,6 +1,7 @@
 """Failure reporting, engine paths and the reflexion memory file (issue 1776)."""
 
 import json
+import os
 import stat
 
 import pytest
@@ -88,6 +89,20 @@ def test_memory_that_replaces_a_damaged_one_keeps_its_permissions(tmp_path):
     _learn(engine)
 
     assert stat.S_IMODE(_memory(tmp_path).stat().st_mode) == 0o600
+
+
+def test_new_memory_follows_the_umask_without_changing_it(tmp_path, monkeypatch):
+    previous = os.umask(0o027)
+    try:
+        with monkeypatch.context() as patched:
+            patched.setattr(
+                self_correction.os, "umask", lambda mask: pytest.fail("umask changed")
+            )
+            SelfCorrectionEngine(tmp_path)
+    finally:
+        os.umask(previous)
+
+    assert stat.S_IMODE(_memory(tmp_path).stat().st_mode) == 0o640
 
 
 def test_two_damaged_files_are_both_kept(tmp_path):
