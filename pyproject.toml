@@ -52,6 +52,10 @@ test = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
 ]
+# Offline scanner for `superclaude secret-scan` (/sc:auggie-review); optional.
+secret-scan = [
+    "kingfisher-secret-scanner==1.7.5",
+]
 
 [project.urls]
 Homepage = "https://github.com/SuperClaude-Org/SuperClaude_Framework"

@@ -13,6 +13,12 @@ All notable changes to IronClaude are documented in this file.
 
 - The step that keeps your file, or saves a copy of it and replaces it, is now written once instead of five times in the installers. Nothing you can see changes.
 
+### Added: offline secret scan in `/sc:auggie-review` (issue 1854)
+
+- With the optional extra `secret-scan` installed (`kingfisher-secret-scanner` 1.7.5), the review scans the reviewed files offline, reports hits as security findings, and saves only masked copies of its inputs. A new command group `superclaude secret-scan` does the work.
+- Without the extra the review works as before and its report says the scan was not run.
+- The commit hook is unchanged. Results and limits: `docs/developer-guide/auggie-review-secret-scan.md`.
+
 ### Changed: Understand-Anything is no longer installed by default (issue 1766, part 13)
 
 - The settings defaults no longer switch the Understand-Anything plugin on, so a fresh install neither writes its `enabledPlugins` entry nor installs it.
