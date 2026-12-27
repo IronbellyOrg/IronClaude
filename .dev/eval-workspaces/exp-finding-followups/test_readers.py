@@ -65,7 +65,7 @@ def test_pass_rule_file():
     assert RULE["serious_words"][0] == "secur" and RULE["serious_words"][-1] == "deadlock"
     assert RULE["seed"] == CASES["seed"] == notes.SEED == "1674"
     assert RULE["pool_commit"] == CASES["pool_commit"] == notes.POOL_COMMIT
-    assert RULE["models"] == {"answer": "claude-sonnet-5-6", "reader-1": "gpt-6.1-sol", "reader-2": "grok-4.7"}
+    assert RULE["models"] == {"answer": "claude-sonnet-5-6", "reader-1": "gpt-6.1-sol", "reader-2": "qwen4-max"}
     assert len(set(RULE["models"].values())) == 3
     text = (HERE / "pass-rule.json").read_text(encoding="utf-8").lower()
     assert "opus" not in text and "glm" not in text
@@ -392,6 +392,8 @@ def test_reply_values_become_text(one):
     assert (row["real"], row["worth_filing"], row["serious"], row["concern"], row["trigger"]) == (
         "yes", "yes", "data loss", "c", "t")
     assert rate(one, entry(serious="data-loss"))[0]["serious"] == "data-loss"  # not `none`: a serious mark
+    # "no" and "n/a" mean not serious; kept as written, two of them would be a mark of both readers with no check
+    assert [rate(one, entry(serious=said))[0]["serious"] for said in ("no", " N/A ")] == ["none", "none"]
     assert rate(one, entry(secret_text=True))[0]["secret_text"] == "yes"
     assert rate(one, entry(secret_text="maybe"))[0]["secret_text"] == "yes"
     for reply in (entry(serious="security", secret_text=None), {"item": 1, "serious": "security"}):

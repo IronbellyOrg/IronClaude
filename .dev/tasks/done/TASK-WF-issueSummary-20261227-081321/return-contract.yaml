@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261227-081321
+supersedes: TASK-WF-issueSummary-20261227-075549
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 2, "medium": 5, "note": 3}
+regenerations: 1
+reviewed_plan_sha256: 0a7c4dd87a6fed47973cf7d37a8a77458a45e8609a8fc3d46bbb5c0e4f359f70
+plan_path: ./TASK-WF-issueSummary-20261227-081321.md
+source_path: ./source.md
+source_origin: .dev/issues/1789/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1789/.dev/reflect/pre-issueSummary-20261227080500/re-review-2.md
+unresolved:
+  - "Re-review 2 of 4 passed with two notes, scoped to changed lines and prior blockers: N1 docstring line range on the release page, N2 no file named for the final check summaries"

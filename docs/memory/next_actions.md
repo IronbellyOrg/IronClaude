@@ -19,18 +19,17 @@
 ```bash
 # Option 1: Docker環境でセットアップ (推奨)
 docker compose exec workspace sh
-pip install pytest pytest-cov scipy
+pip install pytest pytest-cov
 
 # Option 2: 仮想環境でセットアップ
 python -m venv .venv
 source .venv/bin/activate
-pip install pytest pytest-cov scipy
+pip install pytest pytest-cov
 ```
 
 **Success Criteria**:
 
 - ✅ pytest実行可能
-- ✅ scipy (t-test) 動作確認
 - ✅ pytest-cov (カバレッジ) 動作確認
 
 **Estimated Time**: 30分
@@ -88,9 +87,7 @@ All Tests: PASS
 
 2. **初回週次分析**:
 
-   ```bash
-   python scripts/analyze_workflow_metrics.py --period week
-   ```
+   `scripts/analyze_workflow_metrics.py` was removed in issue 1789.
 
 3. **結果レビュー**:
    - タスクタイプ別トークン使用量
@@ -127,12 +124,7 @@ All Tests: PASS
 
 3. **20試行後の統計分析**:
 
-   ```bash
-   python scripts/ab_test_workflows.py \
-     --variant-a progressive_v3_layer2 \
-     --variant-b experimental_eager_layer3 \
-     --metric tokens_used
-   ```
+   `scripts/ab_test_workflows.py` was removed in issue 1789.
 
 4. **判定**:
    - p < 0.05 → 統計的有意
@@ -259,8 +251,8 @@ Metrics:
 
 **Analysis**:
 
-- ✅ `scripts/analyze_workflow_metrics.py` (週次分析)
-- ✅ `scripts/ab_test_workflows.py` (A/Bテスト)
+- `scripts/analyze_workflow_metrics.py` (週次分析; removed in issue 1789)
+- `scripts/ab_test_workflows.py` (A/Bテスト; removed in issue 1789)
 
 ---
 
@@ -293,7 +285,6 @@ Month 2-3 (Dec - Jan):
 **Technical Blockers**:
 
 - pytest未インストール → Docker環境で解決
-- scipy依存 → pip install scipy
 - なし（その他）
 
 **Risks**:
@@ -314,7 +305,7 @@ Month 2-3 (Dec - Jan):
 
 **External Dependencies**:
 
-- Python packages: pytest, scipy, pytest-cov
+- Python packages: pytest, pytest-cov
 - Docker環境: (Optional but recommended)
 
 **Internal Dependencies**:

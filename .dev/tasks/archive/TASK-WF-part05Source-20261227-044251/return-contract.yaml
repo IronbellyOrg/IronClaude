@@ -1,0 +1,25 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part05Source-20261227-043803
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 14, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: ee879b83ae11fd717131c1db9621d01d91d6123459a2ab433fb1e6a8c37599a3
+status: partial
+slug: TASK-WF-part05Source-20261227-044251
+plan_path: ./TASK-WF-part05Source-20261227-044251.md
+source_path: ./source.md
+source_origin: .dev/issues/1670/worker-spec/part05-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/reflect/pre-part05Source-20261227042215/REPORT.md
+unresolved:
+  - "Medium findings R1 to R6 of the second review, in a form the router could not read and not repaired: fix prompt file rules, no diff for the reviewer, identical removed blocks, fix prompt save time, missing-outcome bar, count after a fix limit (REPORT.md of pre-part05Source-20261227042215)"
+  - "Final review R1 (Medium): no acceptance check for the fresh copy at the second save (artifacts/final-review.md)"
+  - "No task may start before the owner's line-limit answer is recorded in artifacts/owner-line-answer.md"
+  - "SUPERSEDED by TASK-WF-part05Source-20261227-062808: do not run /sc:implement on this package."
+superseded_by: TASK-WF-part05Source-20261227-062808

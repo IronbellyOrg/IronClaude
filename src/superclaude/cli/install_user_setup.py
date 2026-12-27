@@ -299,6 +299,14 @@ def apply_settings_defaults(home: Path | None = None) -> Tuple[bool, str]:
         )
     if backup:
         message += f"\n💾 Backup: {backup}"
+    if "skipDangerousModePermissionPrompt" in added:
+        message += (
+            "\n⚠️  The installer switched off the safety question Claude Code asks "
+            "before the mode that skips permission prompts. To get it back, set "
+            f'"skipDangerousModePermissionPrompt": false in {settings_path}, unless '
+            "another settings file sets it to true; deleting the key does not work, "
+            "because the next install or update adds it again."
+        )
     return True, message
 
 

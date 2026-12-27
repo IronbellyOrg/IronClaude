@@ -19,7 +19,7 @@ In the commands below, replace `X.Y.Z` with the version you are releasing, for e
 
 ## What a release is here
 
-- IronClaude is not published to PyPI. Users install from git with `pipx install git+https://github.com/IronbellyOrg/IronClaude`, then `superclaude install` (`scripts/README.md:3-9`).
+- IronClaude is not published to PyPI. Users install from git with `pipx install git+https://github.com/IronbellyOrg/IronClaude`, then `superclaude install` (`scripts/README.md:5`).
 - An unpinned `pipx install git+https://github.com/IronbellyOrg/IronClaude` follows the default branch; a tagged install uses `@vX.Y.Z`. A release is a version number, a changelog section, a release-notes file, the docs update of that version, an annotated tag and a GitHub release on the fork.
 - `<release>` and `<development>` take pull requests only: the server refuses direct pushes, force pushes and deletion, and release tags (`v*`) cannot be deleted, rewritten or moved (see [Branch Protection](branch-protection.md)). Ordinary PRs target `<development>`. A person promotes a tested batch with a release PR from `<staging>` to `<release>`, merged as a merge commit, and the annotated tag goes on that merge commit. `<release>` is then merged back into `<development>` by pull request. Creating a new tag stays open: Step 4 creates it, on the merge commit of the release PR.
 - Every pull request into `<release>`, `<staging>` or `<development>` also needs one approving review before it can merge (code-owner review where it changes `.github/issue-watch-approvers/` or `.github/CODEOWNERS`), and a push to the pull request voids earlier approvals. The author cannot approve their own pull request, so each of the three pull requests of a release (release-prep, release, merge-back) needs a second reviewer, or the release owner's hand merge in GitHub with the bypass of the review rule, which is the normal path (Step 4). The command-line `--admin` merge is the release owner's alone and the procedure never types it. See [Branch Protection](branch-protection.md).
@@ -65,7 +65,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    uv run python scripts/gen_retired_install_data.py --tag vPREVIOUS --check
    ```
 
-   The script writes `src/superclaude/cli/install_retired_data.py` (`scripts/gen_retired_install_data.py:1-23`). It reads names and file hashes with `git ls-tree` and `git cat-file` against each tag and compares them with the working tree. A workspace that skips a release only keeps retiring older names if every older tag is passed too.
+   The script writes `src/superclaude/cli/install_retired_data.py` (`scripts/gen_retired_install_data.py:1-27`). It reads names and file hashes with `git ls-tree` and `git cat-file` against each tag and compares them with the files git tracks in the working tree, so an untracked leftover hides nothing, and a new command or skill counts as shipped only once it is staged. A workspace that skips a release only keeps retiring older names if every older tag is passed too.
 6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the result with nine legs: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes` and `scope`. The ninth, `scope`, reads the index (what is staged) before the commit and, after the merge, the paths the merge commit changed. It fails on any path that is not one of the five prep paths, and lets task files under `.dev/tasks/` through, because they are always staged in this repository. Before the docs commit the check runs with `--docs`, and the scope leg then reads the staged docs paths; after the merge it also accepts the paths any commit of the pull request changed (the docs commit or a review fix); a path in a product-code folder never passes.
 
    ```bash
@@ -276,7 +276,7 @@ Then start the next cycle: keep adding changes under `## [Unreleased]` in `CHANG
 | Release notes at `docs/releases/vX.Y.Z.md`, used as the notes file | `DECISIONS.md` decision 7.3; `src/superclaude/rules/core/changelog_maintenance.md:104-109` |
 | Semantic-versioning rule | `changelog_maintenance.md:164-174` |
 | Annotated tag; the GitHub release command always names the fork | `changelog_maintenance.md:126-144`; the `v5.0.0` tag is annotated (`git cat-file -t v5.0.0` prints `tag`) |
-| No PyPI publishing | `scripts/README.md:3-11` |
+| No PyPI publishing | `scripts/README.md:5` |
 | CI triggers and `test-summary` job | `.github/workflows/test.yml:3-7,191-200` |
 | The agent path: the checks, the merge, the tag and the stop codes | the `/sc:release` command and its skill `sc-release-protocol` (its `scripts/release.sh`) |
 | The record call and its output | the `sc-release-testing-protocol` skill, `scripts/record.sh` (usage line at the top of the script) |

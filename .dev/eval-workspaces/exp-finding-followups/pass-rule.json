@@ -9,7 +9,7 @@
   "stage_packages": 15,
   "packet_size": 10,
   "quote_min_chars": 20,
-  "models": {"answer": "claude-sonnet-5-6", "reader-1": "gpt-6.1-sol", "reader-2": "grok-4.7"},
+  "models": {"answer": "claude-sonnet-5-6", "reader-1": "gpt-6.1-sol", "reader-2": "qwen4-max"},
   "controls": {"fixed_or_refuted": 10, "before_landing": 5, "recorded": 5},
   "p1_min": 10,
   "p2_min_percent": 60,
