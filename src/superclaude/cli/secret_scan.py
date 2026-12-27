@@ -30,6 +30,7 @@ _EXIT = {"completed": 0, "not available": NOT_AVAILABLE, "failed": FAILED}
 _EXIT["incomplete"] = INCOMPLETE
 _MAX_BYTES = 16 * 1024 * 1024
 _SEARCH_LIMIT = 256 * 1024
+_BATCH_BYTES = 64 * 1024 * 1024
 _NAME = re.compile(r"[A-Za-z0-9._/@+ -]+")
 _MASK = b"[REDACTED]"
 _UNSCANNED = b"[NOT SCANNED]"
@@ -183,6 +184,42 @@ def _write(path: Path, data: bytes) -> None:
             os.unlink(temporary)
 
 
+def _committed_blobs(specs: list[str]):
+    """Each spec's bytes in order, or None when it is not a file of allowed size.
+
+    Sizes are asked first, so no oversized file is read and one batch at most is held.
+    """
+    if not specs:
+        return
+    asked = "".join(f"{s}\n" for s in specs).encode("utf-8", "surrogateescape")
+    batches: list[list[bytes | None]] = [[]]
+    total = 0
+    for row in _git("cat-file", "--batch-check", data=asked).split(b"\n")[: len(specs)]:
+        fields = row.split()
+        oid = None
+        # "<oid> blob <size>"; a missing spec or a submodule is neither.
+        if len(fields) == 3 and fields[1] == b"blob" and fields[2].isdigit():
+            size = int(fields[2])
+            if size <= _MAX_BYTES:
+                if total and total + size > _BATCH_BYTES:
+                    batches.append([])
+                    total = 0
+                oid, total = fields[0], total + size
+        batches[-1].append(oid)
+    for batch in batches:
+        wanted = b"".join(oid + b"\n" for oid in batch if oid)
+        raw = _git("cat-file", "--batch", data=wanted) if wanted else b""
+        at = 0
+        for oid in batch:
+            if not oid:
+                yield None
+                continue
+            end = raw.index(b"\n", at)
+            size = int(raw[at:end].split()[2])
+            yield raw[end + 1 : end + 1 + size]
+            at = end + size + 2
+
+
 class _Run:
     """One ``collect`` call: the range, the report so far and the values in memory."""
 
@@ -201,6 +238,8 @@ class _Run:
         self.fingerprints: dict[str, str] = old.get("fingerprints", {})
         self.hits = {tuple(hit) for hit in old.get("hits", [])}
         self.expected = set(old.get("expected", []))
+        # The files in the diff or a copy: only their hits are findings.
+        self.reviewed = set(old.get("reviewed", []))
         self.unscanned = set(old.get("unscanned", []))
         self.states = {old["state"]} if old else set()
         self.scan = _load_scanner()
@@ -279,28 +318,19 @@ class _Run:
                 self._learn(data, side, path, found)
 
     def _blobs(self, wanted):
-        """The bytes of each wanted file, read with one ``git`` call for a commit."""
-        specs = [
-            f"{self.base if side == 'old' else self.head}:{path}"
-            for side, path in wanted
-            if side == "old" or self.head
-        ]
-        raw = _git("cat-file", "--batch", data="".join(f"{s}\n" for s in specs).encode(
-            "utf-8", "surrogateescape"
-        )) if specs else b""  # fmt: skip
-        at = 0
+        """The bytes of each wanted file, read from commits in size-bounded batches."""
+        committed = _committed_blobs(
+            [
+                f"{self.base if side == 'old' else self.head}:{path}"
+                for side, path in wanted
+                if side == "old" or self.head
+            ]
+        )
         for side, path in wanted:
             if side == "new" and not self.head:
                 yield self._read(side, path)
-                continue
-            end = raw.index(b"\n", at)
-            header, at = raw[at:end].split(), end + 1
-            if len(header) != 3 or not header[2].isdigit():  # "<spec> missing"
-                yield None
-                continue
-            size = int(header[2])
-            data, at = raw[at : at + size], at + size + 1
-            yield data if header[1] == b"blob" and size <= _MAX_BYTES else None
+            else:
+                yield next(committed)
 
     def _learn(self, data: bytes, side: str, path: str, found) -> None:
         for start, end, line, rule in found:
@@ -399,8 +429,10 @@ class _Run:
         self.masked[key] = _lines(_mask_spans(data, spans))
         return self.masked[key]
 
-    def line(self, side: str, path: str, number: int) -> bytes:
+    def line(self, side: str, path: str, number: int, shown: bool = False) -> bytes:
         lines = self.source(side, path)
+        if not shown:  # a row of the name search is shown, not reviewed
+            self.reviewed.add(f"{side}:{path}")
         if not 0 < number <= len(lines):
             return _UNSCANNED
         # Before a diff marker or ``name:number:`` goes in front of the row.
@@ -444,7 +476,9 @@ class _Run:
 
     def copies(self, paths: Path) -> list[tuple[str, bytes]]:
         """``(manifest line, content)`` for each listed file."""
-        number = len(list(self.evidence.glob("[0-9][0-9][0-9][0-9].txt")))
+        # After the highest number: a count would reuse one when a copy is gone.
+        taken = self.evidence.glob("[0-9][0-9][0-9][0-9].txt")
+        number = max((int(copy.stem) for copy in taken), default=0)
         wanted = []
         for row in paths.read_text("utf-8", "surrogateescape").splitlines():
             status, _, path = row.partition("\t")
@@ -452,6 +486,7 @@ class _Run:
             old = status == "D" and bool(self.base)
             revision = (self.base if old else self.head) or "worktree"
             wanted.append(("old" if old else "new", path, revision))
+        self.reviewed |= {f"{side}:{path}" for side, path, _ in wanted}
         sources = [(self.source(side, path), path, rev) for side, path, rev in wanted]
         result = []
         for lines, path, revision in sources:
@@ -463,7 +498,7 @@ class _Run:
 
     def search(self, names: Path) -> bytes:
         # .dev/ is left out, unless every reviewed file is under it.
-        reviewed = [key.split(":", 1)[1] for key in self.expected]
+        reviewed = [key.split(":", 1)[1] for key in self.reviewed]
         under_dev = bool(reviewed) and all(p.startswith(".dev/") for p in reviewed)
 
         def grep(context: int) -> bytes:
@@ -485,7 +520,7 @@ class _Run:
             path = _text(name)
             if self.head:
                 path = path.partition(":")[2]
-            text = self.line("new", path, int(number))
+            text = self.line("new", path, int(number), shown=True)
             out.append(name + b":" + number + b":" + text)
         return self.safe(b"\n".join(out))
 
@@ -511,6 +546,7 @@ class _Run:
         report = {
             "state": state,
             "expected": sorted(self.expected),
+            "reviewed": sorted(self.reviewed),
             "scanned": sorted(self.expected - self.unscanned),
             "unscanned": sorted(self.unscanned),
             "fingerprints": self.fingerprints,
@@ -523,7 +559,7 @@ class _Run:
                     "label": self.label(path, side, line),
                 }
                 for path, side, line, rule in sorted(self.hits)
-                if f"{side}:{path}" in self.expected
+                if f"{side}:{path}" in self.reviewed
                 # A removed-side hit on an unchanged line is the new side's hit again.
                 and (side == "new" or (path, line) in self.removed)
             ],

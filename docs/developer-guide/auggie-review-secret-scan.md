@@ -62,7 +62,6 @@ Sent to the owner through the coordinator: sent to the coordinator 2026-12-27 09
 - That the reviewers read only the masked copies rests on instructions, not on tool permissions. The second reviewer's own instructions still mention the working folder.
 - Results of code search and `codegraph_search` are not masked.
 - A value the scanner misses is not masked.
-- A hit in a file that the name search only displays is listed as a finding, although that file was not reviewed.
 - A snapshot of a file under `.dev/` searches all of `.dev/` and can end incomplete.
 - The jobs in `.github/workflows/test.yml` install only the `dev` extra, so the tests that use the real library are skipped there.
 - The custom secret hook in `.pre-commit-config.yaml` runs on YAML files only.

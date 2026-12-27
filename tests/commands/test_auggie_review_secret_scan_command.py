@@ -423,3 +423,49 @@ def test_an_unusual_file_shown_after_the_first_look_counts_as_not_scanned(
     assert result.exit_code == secret_scan.INCOMPLETE, result.output
     assert report(repo)["unscanned"] == ["new:page[id].py"]
     no_value(repo.saved())
+
+
+def test_a_hit_in_a_file_the_search_only_shows_is_not_a_finding(repo, scanner):
+    repo.write("other.py", f'def helper_name(): pass\nt = "{TOKEN}"\n')
+    repo.base = repo.save()
+    repo.write("app.py", "x = 2\n")
+    repo.head = repo.save()
+    assert repo.collect("diff").exit_code == 0
+    assert repo.collect("search", "--names", repo.names()).exit_code == 0
+    assert "other.py" in (repo.evidence / "name-search.txt").read_text()
+    assert "other.py" not in {f["path"] for f in report(repo)["findings"]}
+    no_value(repo.saved())
+    listed = repo.listed("M\tother.py")
+    assert repo.collect("copies", "--list", listed).exit_code == 0
+    assert "other.py" in {f["path"] for f in report(repo)["findings"]}
+
+
+def test_a_new_copy_never_reuses_the_number_of_a_present_one(repo, scanner):
+    for name in ("0001.txt", "0003.txt"):
+        (repo.evidence / name).write_text("kept\n")
+    listed = repo.listed("M\tapp.py")
+    assert repo.collect("copies", "--list", listed).exit_code == 0
+    assert (repo.evidence / "0003.txt").read_text() == "kept\n"
+    assert (repo.evidence / "0004.txt").exists()
+
+
+def test_committed_files_are_sized_first_and_read_in_batches(repo, monkeypatch):
+    repo.write("big.txt", "a" * 400)
+    repo.write("one.txt", "b" * 60)
+    repo.write("two.txt", "c" * 60)
+    repo.head = repo.save()
+    monkeypatch.setattr(secret_scan, "_MAX_BYTES", 200)
+    monkeypatch.setattr(secret_scan, "_BATCH_BYTES", 100)
+    real, batches = secret_scan._git, []
+
+    def seen(*args, **kwargs):
+        out = real(*args, **kwargs)
+        if args == ("cat-file", "--batch"):
+            batches.append(len(out))
+        return out
+
+    monkeypatch.setattr(secret_scan, "_git", seen)
+    names = ("one.txt", "big.txt", "gone", "two.txt")
+    found = list(secret_scan._committed_blobs([f"{repo.head}:{n}" for n in names]))
+    assert found == [b"b" * 60, None, None, b"c" * 60]
+    assert len(batches) == 2 and max(batches) < 200
