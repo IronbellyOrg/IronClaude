@@ -1,0 +1,31 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part3Of8OfIssue-20261227-011934
+plan_path: ./TASK-WF-part3Of8OfIssue-20261227-011934.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review after the Medium pass, PASS with 0 blocking; scope: the changed hunks and the dependencies they touch; before it: review 1 FAIL (6 blocking, plan regenerated), review 2 FAIL (4 blocking, repaired), review 3 of 4 PASS
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/final-part3Of8OfIssue-20261227012400/REPORT.md
+unresolved:
+  - "Medium D-M5 of review 2 (.dev/reflect/pre-part3Of8OfIssue-20261227002600/REPORT.md) is not repaired, because the medium-ids helper could not read it: the development branch is fetched too early."
+  - "Medium D-M6 of review 2 is not repaired (unreadable to the helper): the trial pull requests are picked without regard to list length."
+  - "Medium D-M7 of review 2 is not repaired (unreadable to the helper): the keep-the-worktree warning is incomplete and can go unwritten."
+  - "Medium D-M8 of review 2 is not repaired (unreadable to the helper): Task 7 says more about a failed call than the collector knows."
+  - "Medium D-M9 of review 2 is not repaired under that id (unreadable to the helper); its substance was repaired as R3-1 of review 3 in the Medium pass (Task 4 asks the coordinator for a decision on claims that sit on a pull request). Whether GitHub refuses the blocker read for a pull request number is not verified."
+  - "Medium D-M10 of review 2 is not repaired (unreadable to the helper): the rule for the three hand-checked cases has no answer for an empty group."
+  - "Medium RF-1 of the final review (.dev/reflect/final-part3Of8OfIssue-20261227012400/REPORT.md) is not repaired: no acceptance line of Task 4 checks that the pull request decision was recorded."
+  - "Medium RF-2 of the final review is not repaired: when the coordinator orders a collector fix before the freeze, Task 2's required statement that the collector changed by one added command must be reworded to match."
+  - "Medium RF-3 of the final review is not repaired: a check of the pull request risk before the freeze must use a pull request that carries no claim comment."
+  - "Notes R3-2, R3-3 and R3-4 of review 3 (.dev/reflect/re3-part3Of8OfIssue-20261227011900/REPORT.md) and notes M11 to M15 of review 2 are not repaired. R3-2: the marks '(review 2, ...)' and '(review 3, R3-1)' are review marks and must not be copied into plan.md."
+  - "The surgical repair after review 2 used two reviser briefs instead of one (the second replaced the old package name in Task 2); recorded in the revision log of the archived package TASK-WF-part3Of8OfIssue-20261227-010647."
+supersedes: TASK-WF-part3Of8OfIssue-20261227-010647
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 3}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 2b7e227a5acb78258c5961460f9d41fa86b83acf719d47734bb30f612fdecb0f

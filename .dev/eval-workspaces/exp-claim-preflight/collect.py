@@ -31,6 +31,8 @@ SEED = 1673
 START_DATE = "2026-11-04"
 AGE_DAYS = 7
 MAX_WASTED_CASES = 30
+# The presumed-good claims that are read as a check of the filter (plan part 2.6).
+CHECK_SAMPLE_CLAIMS = 30
 TARGET_CASES = 60
 CLAIM_MARKER = "<!-- sc:issue:claim -->"
 
@@ -2171,6 +2173,27 @@ def _numbers(issues):
     return ", ".join(str(issue) for issue in issues)
 
 
+def check_sample_of(cases, seed):
+    """The presumed-good claims that are read as a check, in the seeded order.
+
+    The first ``CHECK_SAMPLE_CLAIMS`` presumed-good claims of the order the draw
+    uses; all of them when there are no more than that. No label is read.
+    """
+    good = {case["issue"] for case in cases if group_of(case) == PRESUMED_GOOD}
+    return [issue for issue in seeded_order(cases, seed) if issue in good][:CHECK_SAMPLE_CLAIMS]
+
+
+def check_sample(seed, out):
+    """Print the pick of ``check_sample_of`` from cases.jsonl; nothing is written."""
+    path = Path(out) / "cases.jsonl"
+    if not path.is_file():
+        raise CollectError("there is no cases.jsonl in %s" % out)
+    picked = check_sample_of(_read_jsonl(path), seed)
+    print("presumed-good claims to read as a check: %d" % len(picked))
+    for issue in picked:
+        print(issue)
+
+
 def draw(seed, out):
     """Draw the scored set from the saved seed and the final labels, and mark it."""
     path = Path(out) / "cases.jsonl"
@@ -2252,6 +2275,11 @@ def main(argv=None):
     drawing = commands.add_parser("draw", help="draw and mark the scored set")
     drawing.add_argument("--seed", type=int, default=SEED, help="the saved seed")
     _folders(drawing)
+    sample = commands.add_parser(
+        "check-sample", help="print the presumed-good claims that are read as a check"
+    )
+    sample.add_argument("--seed", type=int, default=SEED, help="the saved seed")
+    _folders(sample)
     args = parser.parse_args(argv)
     try:
         if args.command == "derive":
@@ -2268,6 +2296,8 @@ def main(argv=None):
             check_labels(args.out, args.trial, args.all_claims)
         elif args.command == "draw":
             draw(args.seed, args.out)
+        elif args.command == "check-sample":
+            check_sample(args.seed, args.out)
     except CollectError as error:
         print("error: %s" % error, file=sys.stderr)
         return 1
