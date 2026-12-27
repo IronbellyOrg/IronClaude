@@ -159,7 +159,7 @@ Run the block as the guide gives it, in `/tmp/d08`, and stop the guide's own tes
 } > /tmp/e01/tiers.sh
 ```
 
-reuse: docs/testing/v5.0.0/sysop/E01-ccsession-tier-policy.md Steps 3 to 8 (Do blocks), with the block above in place of the loop of Step 3
+reuse: docs/testing/release/guides/E01-ccsession-tier-policy.md Steps 3 to 8 (Do blocks), with the block above in place of the loop of Step 3
 
 **Expected result:** every `exit=` matches the guide, and the lists name the tiers of the data: `tier0, tier1a, tier1b, tier2, tier2b, tier3, tier4`.
 

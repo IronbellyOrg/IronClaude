@@ -46,8 +46,7 @@ jobs:
           activate-environment: true
 
       - name: Install dependencies
-        # pytest-xdist is installed here, not in the `dev` extra, so uv.lock and
-        # scripts/dependency_baseline.txt (the `make verify-deps` allow-list) stay unchanged.
+        # The `dev` extra holds pytest-xdist; it is named here too so this step stays equal to the install step of test.yml.
         run: |
           uv pip install -e ".[dev]" "pytest-xdist>=3.5,<4"
           uv pip list

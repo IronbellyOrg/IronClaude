@@ -1,0 +1,52 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-064602
++slug: TASK-WF-issueSummary-20261227-064739
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -29,7 +29,7 @@
+ Add `pytest-xdist>=3.5,<4` to the `dev` extra in `pyproject.toml`, regenerate `uv.lock` with `uv lock`, and add `execnet`, `pytest-xdist` and `py-cpuinfo2` (F1) to `scripts/dependency_baseline.txt` (the allow-list read by `scripts/verify_deps.py`), in the file's existing order. Three texts then become false and are corrected: the install-step comment in `.github/workflows/test.yml` (about line 79) and its twin in `.github/workflows/ci-trial.yml` (about line 46) that say xdist is not in the dev extra, and the module docstring of `tests/ci_support/test_record_xdist.py` (lines 6-7).
+ 
+ Acceptance criteria:
+-- `uv lock --check` passes, and the lock diff adds only pytest-xdist and its own requirement execnet (no other package changes version).
++- Copy `uv.lock` aside before editing `pyproject.toml` (git ignores it, `.gitignore:231`, so there is no committed base; never force-add it). `uv lock --check` passes, and compared with that copy the lock adds only pytest-xdist and its own requirement execnet (no other package changes version) (F3).
+ - After `uv run --extra dev`, `make verify-deps` passes with `py-cpuinfo2` on the allow-list (F1).
+ - `uv run --extra dev pytest tests/identity/test_ci_trial_workflow.py tests/identity/test_workflow_aggregators.py tests/identity/test_split_graph_wired.py tests/ci_support/test_record_xdist.py` passes.
+ - Only comments change in the two workflow files.
+@@ -48,10 +48,9 @@
+ 
+ Acceptance criteria:
+ - The new test shows: exactly two runs, in order; the paths ignored by the parallel run equal the paths run by the serial run; those paths include every `serial-only` entry of `tests/ci_support/lanes.yaml`; the serial run has no `-n`; a failing first run still starts the second; a failure in either run makes the target fail; both succeeding makes it succeed.
+-- The node ids of `pytest --collect-only -q` for the old command equal the union of the ids of the two new steps, with no id in both. The counts are written to `./artifacts/t2-collection.md`.
++- The node ids of `pytest --collect-only -q` for the old command equal the union of the ids of the two new steps, with no id in both; both sides are collected on the same tree after the dev extra is installed (F6). The counts are written to `./artifacts/t2-collection.md`.
+ - `make ci-check` passes with the new test file.
+ - `uv run --extra dev pytest tests/ci_support/test_local_test_target.py tests/ci_support/test_serial_guard.py tests/docs/test_test_suite_and_ci_page.py` passes.
+-- A test file that fails only under parallel workers is either made isolated or added to `SERIAL_TESTS`, and named with its reason in `./artifacts/t4-runs.md`.
+ - Start state: none, reads no runtime id at start: Makefile:14
+ 
+ ## Phase 3: The documents say what the target does
+@@ -60,10 +59,10 @@
+ 
+ Depends on: Task 2
+ 
+-`make test` is no longer the same as a bare `uv run pytest`. Correct that statement in `docs/developer-guide/testing-debugging.md` (about line 347) and in `docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md` (about lines 305, 442 and 1050). In `docs/developer-guide/test-suite-and-ci.md`, in the recording section (about lines 79-81), say that `make test` runs a parallel step and then the serial files, that neither records anything without `--ci-record`, and that the worker count can be lowered with xdist's `PYTEST_XDIST_AUTO_NUM_WORKERS` environment variable.
++`make test` is no longer the same as a bare `uv run pytest`. Correct that statement in `docs/developer-guide/testing-debugging.md` (about line 347) and in `docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md` (about lines 305, 442 and 1050), and in `PROJECT_INDEX.md` (about line 107, F5). In `docs/developer-guide/test-suite-and-ci.md`, in the recording section (about lines 79-81), say that `make test` runs a parallel step and then the serial files, that neither records anything without `--ci-record`, and that the worker count can be lowered with xdist's `PYTEST_XDIST_AUTO_NUM_WORKERS` environment variable.
+ 
+ Acceptance criteria:
+-- No line in the three files says that `make test` runs the same command as `uv run pytest`.
++- No line in the four files (F5) says that `make test` runs the same command as `uv run pytest`.
+ - `uv run --extra dev pytest tests/docs/test_test_suite_and_ci_page.py` passes.
+ - Start state: none, reads no runtime id at start: docs/developer-guide/test-suite-and-ci.md:79
+ 
+@@ -79,5 +78,6 @@
+ 
+ Acceptance criteria:
+ - `./artifacts/t4-runs.md` holds both runs with times and results from the same code state.
++- A test file that fails only under parallel workers is either made isolated or added to `SERIAL_TESTS`, and named with its reason in `./artifacts/t4-runs.md`; a resulting code change means repeating the affected checks and both runs (F4).
+ - Every failure is shown to happen also without this change, or is fixed; none is hidden by an exclusion.
+ - The pull request body carries the two times and results.

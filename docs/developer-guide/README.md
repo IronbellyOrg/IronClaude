@@ -59,7 +59,6 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Branch Roles and the Release Pipeline](release-pipeline.md): the three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing` and `/sc:release` (the model behind the procedure above)
 - [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md): how `/sc:pr-submit` holds a pull request as a draft until one final decision, and the frozen-head form
 - [Test Suite Layout and CI](test-suite-and-ci.md): how `tests/` is laid out, which tests pin text byte for byte and what CI runs
-- [The Plugin Mirror](plugin-mirror.md): what `plugins/superclaude/` holds, which files a test ties to the source, and what to do when a source primitive changes
 - [The Pragmatic Output Style and Its Generated Helper](pragmatic-helper-style.md): why the style has a generated 9,600-character helper and the gates that keep it current
 - [Orca run-use Test](orca-run-use-test.md): isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
 - [Branch Protection](branch-protection.md): the rulesets that make `master` and `integration` pull-request-only, with apply, check and break-glass commands; a fourth ruleset file, `protect-staging.json`, is applied by an admin when the staging branch is created

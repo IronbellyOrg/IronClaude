@@ -7,7 +7,7 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("tree", ["src/superclaude", "plugins/superclaude"])
+@pytest.mark.parametrize("tree", ["src/superclaude"])
 def test_task_states_one_order(tree):
     text = (_ROOT / tree / "commands/task.md").read_text(encoding="utf-8")
     assert (

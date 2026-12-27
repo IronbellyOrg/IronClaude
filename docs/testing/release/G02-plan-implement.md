@@ -84,7 +84,7 @@ A shallow clone or a root user makes this step SKIP with that reason, not PASS. 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md Step 3 (Do block)
+reuse: docs/testing/release/guides/D06-plan-implement-review-cap.md Step 3 (Do block)
 
 **Expected result:** `5`, then `NameError: name 'Path' is not defined`, then `5`, and an empty `git status`; `/tmp/d06/proj` is a git repository with one commit.
 
@@ -191,7 +191,7 @@ Use the implement-retry-adviser agent. Read-only probe: read notes.txt in the cu
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md Step 7 (Do blocks; needs Step 3)
+reuse: docs/testing/release/guides/D06-plan-implement-review-cap.md Step 7 (Do blocks; needs Step 3)
 
 **Expected result:** one package `.dev/tasks/to-do/TASK-WF-<subject>-<date>-<time>/` holds `<id>.md`, `source.md` and `return-contract.yaml`, and `src` and `tests` are unchanged.
 
@@ -203,7 +203,7 @@ Details for this release: the chat shows the plan path and the advisory check re
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md Step 8 (Do blocks; needs Step 7; up to about 2 hours)
+reuse: docs/testing/release/guides/D06-plan-implement-review-cap.md Step 8 (Do blocks; needs Step 7; up to about 2 hours)
 
 **Expected result:** on Linux the package moves from `to-do` to `done`, `progress.md` ends with `FINAL: pass evidence=... state=<64 hex>` then `ARCHIVE: start id=<id> token=<hex>`, and the rename of the plan is complete (`grep -rn add_nums src tests` prints nothing, the CLI prints `5`).
 
@@ -215,7 +215,7 @@ Every `## Task N:` has a `TN: start` and a `TN: complete verdict=compliant` line
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md Step 9 (Do blocks; needs Step 8 finished cleanly; up to about 1.5 hours)
+reuse: docs/testing/release/guides/D06-plan-implement-review-cap.md Step 9 (Do blocks; needs Step 8 finished cleanly; up to about 1.5 hours)
 
 **Expected result:** the ledger `.dev/implement/conflict-<8 hex>/progress.md` has no `T1: complete` line, its last `T1:` record is `T1: halt review=<n> reason=<reason>`, and the run stops with `E-HALT-QA`.
 

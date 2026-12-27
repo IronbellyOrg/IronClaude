@@ -11,6 +11,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from superclaude.cli.reflect.commands import reflect_group
 
 _MARKER = "SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE"
@@ -59,6 +61,7 @@ def _assert_not_suppressed(cli_runner, temp_tasklist, make_stub):
     return result
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_marker_zero_does_not_suppress(
     cli_runner,
     temp_tasklist,
@@ -72,6 +75,7 @@ def test_marker_zero_does_not_suppress(
     _assert_not_suppressed(cli_runner, temp_tasklist, make_claude_process_stub)
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_marker_absent_does_not_suppress(
     cli_runner,
     temp_tasklist,
@@ -85,6 +89,7 @@ def test_marker_absent_does_not_suppress(
     _assert_not_suppressed(cli_runner, temp_tasklist, make_claude_process_stub)
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_marker_two_does_not_suppress(
     cli_runner,
     temp_tasklist,
@@ -140,3 +145,9 @@ def test_verification_envelope_strips_reflect_wrapper_marker() -> None:
     # appears somewhere in §6.1.1.
     assert "**(i) Wrapper-marker strip" in envelope
     assert "MUST be executed as the fixed protocol-authored wrapper" in envelope
+
+
+def test_proxy_variables_from_the_shell_do_not_reach_a_test() -> None:
+    import os
+
+    assert not [name for name in os.environ if name.startswith(("T1", "T2"))]

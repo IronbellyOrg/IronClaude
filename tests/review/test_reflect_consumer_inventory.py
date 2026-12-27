@@ -332,16 +332,15 @@ def test_two_runs_identical_and_out_in_scan_root_skipped(tmp_path: Path) -> None
 
 
 def test_default_out(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert inv.default_out(tmp_path) == Path("artifacts") / "consumer-inventory.md"
-    (tmp_path / inv.PACKAGE).mkdir(parents=True)
-    assert (
-        inv.default_out(tmp_path)
-        == tmp_path / inv.PACKAGE / "artifacts" / "consumer-inventory.md"
-    )
+    old = tmp_path / ".dev/tasks/to-do/TASK-WF-implementStages0-20261111-202912"
+    old.mkdir(parents=True)
     _write(tmp_path, SKILL, "merge_method\n")
-    monkeypatch.chdir(tmp_path)
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
     assert inv.main(["--root", str(tmp_path)]) == 0
-    assert (tmp_path / inv.PACKAGE / "artifacts" / "consumer-inventory.md").is_file()
+    assert (cwd / "artifacts" / "consumer-inventory.md").is_file()
+    assert not (old / "artifacts").exists()
 
 
 def test_missing_root_exits_2(tmp_path: Path) -> None:

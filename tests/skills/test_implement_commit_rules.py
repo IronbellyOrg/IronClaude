@@ -1,7 +1,7 @@
 """Static pins for the `/sc:implement --commit-tasks` rules (Task 34).
 
 Enforcement type: STATIC (the text of `commands/implement.md`, `sc-implement-protocol/SKILL.md`
-and its refs, with the byte-identical plugin copies), plus one behavior check that runs the
+and its refs), plus one behavior check that runs the
 read-only `vcs reconcile` verb on a throwaway repository.
 
 Covers T-09, T-10 (sidecar part), T-15, T-16, T-24, T-25 and FR-050 to FR-053, FR-070, FR-072
@@ -27,7 +27,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src/superclaude"
-PLUGIN = ROOT / "plugins/superclaude"
 PROTOCOL = SRC / "skills/sc-implement-protocol"
 COMMAND = SRC / "commands/implement.md"
 SKILL = PROTOCOL / "SKILL.md"
@@ -36,7 +35,6 @@ LEDGER_REF = PROTOCOL / "refs/ledger.md"
 QA_REF = PROTOCOL / "refs/qa.md"
 MANAGED_REF = PROTOCOL / "refs/managed-workspace.md"
 HELPER = SRC / "skills/sc-git-protocol/scripts"
-PLUGIN_REF = PLUGIN / "skills/sc-implement-protocol/refs/commit-step.md"
 
 REF_LINE_CAP = 250
 PART_ONE = "# Commit step, part one: Reconcile and settle"
@@ -51,27 +49,19 @@ PRIMITIVE_ROOTS = (
     SRC / "core",
     SRC / "hooks",
     SRC / "templates",
-    PLUGIN,
 )
 ALLOWED_FILES = {
     "src/superclaude/commands/implement.md",
     "src/superclaude/core/HOW-WE-WORK.md",
     "src/superclaude/core/WORKER-CONTRACT.md",
-    "plugins/superclaude/commands/implement.md",
-    "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md",
 }
-ALLOWED_PREFIXES = (
-    "src/superclaude/skills/sc-implement-protocol/",
-    "plugins/superclaude/skills/sc-implement-protocol/",
-)
+ALLOWED_PREFIXES = ("src/superclaude/skills/sc-implement-protocol/",)
 # The helper's own docstrings and one `--flag` help string name the flag in the two scripts
 # below (vcs.py lines 83 and 730; vcs_plan.py lines 839 and 2564). FR-052 says no
 # `sc-git-protocol` file holds it, so these are a known gap that Task 34 does not edit.
 KNOWN_HELPER_FILES = {
     "src/superclaude/skills/sc-git-protocol/scripts/vcs.py",
     "src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py",
-    "plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py",
-    "plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py",
 }
 
 
@@ -275,10 +265,8 @@ def test_the_allowed_files_that_exist_are_the_ones_listed():
     assert holders & ALLOWED_FILES == {
         "src/superclaude/commands/implement.md",
         "src/superclaude/core/WORKER-CONTRACT.md",
-        "plugins/superclaude/commands/implement.md",
     }
     assert any(h.startswith(ALLOWED_PREFIXES[0]) for h in holders)
-    assert any(h.startswith(ALLOWED_PREFIXES[1]) for h in holders)
 
 
 @pytest.mark.xfail(
@@ -286,7 +274,7 @@ def test_the_allowed_files_that_exist_are_the_ones_listed():
     reason=(
         "FR-052 and the Task 34 text say no sc-git-protocol file holds the flag, but the "
         "helper scripts vcs.py (docstring line 83, --flag help line 730) and vcs_plan.py "
-        "(docstrings, lines 839 and 2564) name it, in src and in the plugin copy. Not "
+        "(docstrings, lines 839 and 2564) name it. Not "
         "edited in Task 34; remove this mark when those mentions go."
     ),
 )
@@ -576,7 +564,6 @@ def test_new_transient_reason_appears_only_in_the_commit_ref(reason):
             holders.add(path.relative_to(ROOT).as_posix())
     assert holders == {
         "src/superclaude/skills/sc-implement-protocol/refs/commit-step.md",
-        "plugins/superclaude/skills/sc-implement-protocol/refs/commit-step.md",
     }
     transient = (
         _part_one()
@@ -600,10 +587,6 @@ def test_retry_ref_points_at_the_commit_ref_without_naming_the_new_reasons():
     for reason in ("commit-interrupted", "index-locked"):
         assert f"reason={reason}" not in retry
     _has(retry, "`refs/commit-step.md` lists them, with the code each one prints")
-
-
-def test_plugin_copy_of_the_commit_ref_is_byte_identical():
-    assert PLUGIN_REF.read_bytes() == REF.read_bytes()
 
 
 # --- no-flag regression: no `commits.md` is created (T-16), driven through the helper -------

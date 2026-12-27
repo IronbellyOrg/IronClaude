@@ -8,13 +8,10 @@ _REPO = Path(__file__).resolve().parents[2]
 def test_chrome_devtools_mcp_docs_removed_playwright_remains():
     gone = [
         _REPO / "src/superclaude/mcp/MCP_Chrome-DevTools.md",
-        _REPO / "plugins/superclaude/mcp/MCP_Chrome-DevTools.md",
     ]
     stay = [
         _REPO / "src/superclaude/mcp/MCP_Playwright.md",
         _REPO / "src/superclaude/mcp/configs/playwright.json",
-        _REPO / "plugins/superclaude/mcp/MCP_Playwright.md",
-        _REPO / "plugins/superclaude/mcp/configs/playwright.json",
     ]
     still_present = [str(p.relative_to(_REPO)) for p in gone if p.exists()]
     missing = [str(p.relative_to(_REPO)) for p in stay if not p.exists()]

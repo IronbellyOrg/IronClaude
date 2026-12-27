@@ -6,17 +6,13 @@ tamper tokens added for L2 are pinned here, reusing its helpers.
 
 from __future__ import annotations
 
-import filecmp
-
 import pytest
 
 from tests.hooks import test_launch_level_pre_push as l2
 from tests.hooks.test_launch_level_guard import (
     DESIGN,
-    HOOK,
     LEVEL_FILES,
     LEVEL_ORDER,
-    ROOT,
     _assert_decision,
     _bash,
     _bind,
@@ -184,11 +180,6 @@ def test_combined_l2_outcome_is_pinned(command, ids, outcome):
     # A hidden push L1 lets through must be one L2 refuses.
     if ids == ALLOWED:
         assert kind == "refused", command
-
-
-def test_guard_and_plugin_mirror_are_byte_identical():
-    mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
-    assert filecmp.cmp(HOOK, mirror, shallow=False)
 
 
 def test_tamper_message_names_the_pre_push_hook():

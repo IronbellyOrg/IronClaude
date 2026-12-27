@@ -1,0 +1,37 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-source-20261227-103329
++slug: TASK-WF-source-20261227-103735
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -74,7 +74,7 @@
+ 
+ ## Task 5: Cut tests off from live models, then choose the route by depth
+ 
+-First, in `tests/cli/reflect/conftest.py`, add an automatic fixture that removes every `T1*` and `T2*` proxy and model environment variable (read by `src/superclaude/cli/swarm/transports/openai_compat.py` and the fallback ladder), and a separate fixture `single_process_route` that replaces `ReflectRunner._uses_ensemble_route` with one returning False. Do not put that replacement in `patch_runner_env`, which also serves tests that need the multi-reviewer route. Use the new fixture in every test that relies on a replaced `runner.ClaudeProcess` to stay on the single-process route (search the folder for `runner.ClaudeProcess`; they are in `test_runner_e2e.py`, `test_fix_loop.py`, `test_marker_suppression.py`, `test_promote_plumbing.py`, `test_reviewer_isolation_gate.py`, `test_reviewer_swarm_target_grounding.py`, `test_base_precedence.py`, `test_claudeprocess_reflect_children_restricted.py`, `test_cli_smoke.py` and `test_contract_status_cli.py`). Only then change `_uses_ensemble_route` in `src/superclaude/cli/reflect/runner.py` to depend on the depth only, and update `test_uses_ensemble_route_truth_table` and the `_ProductionClaudeProcess` use in `test_preview_matches_process.py`. The `--fix` help in `commands.py` says that on the current review route the check does not yet fail on findings, so there is nothing to fix until part 2; say the same in `docs/guides/reflect-cli-tools-guide.md`, `docs/testing/release/guides/D12-reflect.md`, `docs/user-guide/commands.md`, `src/superclaude/commands/reflect.md` and `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md`, keeping any mirrored copy under `plugins/` in step, then `make sync-dev`. Files outside the source's allowed list are named with this reason. Findings C-0451 and C-0669.
++First, in `tests/cli/reflect/conftest.py`, add an automatic fixture that removes every `T1*` and `T2*` proxy and model environment variable (read by `src/superclaude/cli/swarm/transports/openai_compat.py` and the fallback ladder), and a separate fixture `single_process_route` that replaces `ReflectRunner._uses_ensemble_route` with one returning False. Do not put that replacement in `patch_runner_env`, which also serves tests that need the multi-reviewer route. Use the new fixture in every test that relies on a replaced `runner.ClaudeProcess` to stay on the single-process route (search the folder for `runner.ClaudeProcess`; they are in `test_runner_e2e.py`, `test_fix_loop.py`, `test_marker_suppression.py`, `test_promote_plumbing.py`, `test_reviewer_isolation_gate.py`, `test_reviewer_swarm_target_grounding.py`, `test_base_precedence.py`, `test_claudeprocess_reflect_children_restricted.py`, `test_cli_smoke.py` and `test_contract_status_cli.py`). Use it in `test_legacy_route_preview_is_unchanged_and_equals_the_launch_prompt` (`test_preview_matches_process.py`) too; it patches through `runner_mod`, so that search misses it (R2). Only then change `_uses_ensemble_route` in `src/superclaude/cli/reflect/runner.py` to depend on the depth only, and update `test_uses_ensemble_route_truth_table` and the `_ProductionClaudeProcess` use in `test_preview_matches_process.py`. The `--fix` help in `commands.py` says that on the current review route the check does not yet fail on findings, so there is nothing to fix until part 2; say the same in `docs/guides/reflect-cli-tools-guide.md`, `docs/testing/release/guides/D12-reflect.md`, `docs/user-guide/commands.md`, `src/superclaude/commands/reflect.md` and `src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md`, keeping any mirrored copy under `plugins/` in step, then `make sync-dev`. Files outside the source's allowed list are named with this reason. Findings C-0451 and C-0669.
+ 
+ Acceptance criteria:
+ - A test shows a runner at depth `standard` takes the ensemble route even when `ClaudeProcess` is replaced; it fails without the fix.
+@@ -87,13 +87,13 @@
+ 
+ Depends on: Task 5
+ 
+-The write-back in `src/superclaude/cli/reflect/runner.py` stores in `reflect_post` a hash of the task file's text with the `reflect_post` block removed. The `--resume` short-circuit skips only when the head and pass verdict match as today, the stored hash equals the current one (a record with no hash audits again), and the tree is otherwise unchanged: a call in `src/superclaude/cli/reflect/config.py` (which owns subprocesses) asks git, with exclude pathspecs and without parsing status columns, whether any tracked file other than the task file differs, and whether any untracked file exists outside the task file and the output folder. An output folder equal to the repository root excludes nothing. Any git error means audit. Finding C-0452.
++The write-back in `src/superclaude/cli/reflect/runner.py` stores in `reflect_post` a hash of the task file's text with the `reflect_post` block removed. The `--resume` short-circuit skips only when the head and pass verdict match as today, the stored hash equals the current one (a record with no hash audits again), and the tree is otherwise unchanged: a call in `src/superclaude/cli/reflect/config.py` (which owns subprocesses) asks git, with exclude pathspecs and without parsing status columns, whether any tracked file other than the task file differs, and whether any untracked file exists outside the task file and the output folder. An output folder equal to the repository root or outside the repository excludes nothing (R3). Any git error means audit. Finding C-0452.
+ 
+ Acceptance criteria:
+ - A test with a prior pass on the current head and an uncommitted source change asserts the audit runs; it fails without the fix.
+ - A test asserts an edit to the task body audits again.
+-- A test in a real temporary git repository, where the only changes are the written-back task file and the untracked output folder, asserts the audit is skipped.
+-- `test_e2e_resume_clean_head_skips_launch` in `tests/cli/reflect/test_runner_e2e.py` still skips, and `tests/cli/reflect/test_writeback.py` passes.
++- A test in a real temporary git repository, where the only changes are the written-back task file and the untracked output folder, asserts the audit is skipped; a case with the output folder outside the repository asserts the same (R3).
++- `test_e2e_resume_clean_head_skips_launch` in `tests/cli/reflect/test_runner_e2e.py` and `test_base_with_resume_still_short_circuits_clean_head` in `tests/cli/reflect/test_base_precedence.py` still skip once both prior records carry the correct hash (R1), and `tests/cli/reflect/test_writeback.py` passes.
+ - The `--resume` help and guide lines say what "unchanged" means.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/reflect/runner.py:784
+ 

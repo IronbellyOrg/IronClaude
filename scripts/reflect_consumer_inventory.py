@@ -3,8 +3,7 @@
 
 Run with ``uv run python scripts/reflect_consumer_inventory.py [--out <file>] [--root <repo>]``. It reads files
 only: no model, no process, no network. ``--root`` defaults to the repository that holds this script. ``--out``
-defaults to ``<root>/.dev/tasks/to-do/TASK-WF-implementStages0-20261111-202912/artifacts/consumer-inventory.md``
-when that package folder exists, else ``./artifacts/consumer-inventory.md`` (relative to the working directory).
+defaults to ``./artifacts/consumer-inventory.md`` (relative to the working directory).
 
 Words (WORDS): merge_method, adversarial_convergence_score, convergence_score, contract_version,
 t2_model_class_diversity, t2_vendor_diversity, calibrator_diversity, reviewer_cards, citations_dropped. Each is
@@ -106,7 +105,6 @@ EXCLUDED_DIRS = frozenset(
         ".hypothesis",
     }
 )
-PACKAGE = ".dev/tasks/to-do/TASK-WF-implementStages0-20261111-202912"
 GRADER = ".dev/eval-workspaces/sc-reflect/grader.py"
 ROLE_ORDER = ("producer", "validator", "consumer", "not in scope")
 BASES = ("named", "cue")
@@ -471,13 +469,6 @@ def render(root: Path, res: dict) -> str:
     return "\n".join(out)
 
 
-def default_out(root: Path) -> Path:
-    package = root / PACKAGE
-    if package.is_dir():
-        return package / "artifacts" / "consumer-inventory.md"
-    return Path("artifacts") / "consumer-inventory.md"
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -489,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     if not root.is_dir():
         print(f"root is not a directory: {args.root}", file=sys.stderr)
         return 2
-    out = args.out if args.out is not None else default_out(root)
+    out = args.out if args.out is not None else Path("artifacts/consumer-inventory.md")
     res = scan(root, skip=out)
     text = render(root, res)
     out.parent.mkdir(parents=True, exist_ok=True)

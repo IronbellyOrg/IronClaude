@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[2]
-_ROOTS = ("src/superclaude", "plugins/superclaude")
+_ROOTS = ("src/superclaude",)
 
 OLD_SENTENCE = (
     "Blocking is a real defect: wrong behaviour, a false claim, a missing "
@@ -65,7 +65,7 @@ def test_a_python_file_under_cli_holding_the_old_sentence_passes(tmp_path):
 
 
 def test_a_file_with_only_the_opening_sentence_passes(tmp_path):
-    folder = tmp_path / "plugins/superclaude/skills"
+    folder = tmp_path / "src/superclaude/skills"
     folder.mkdir(parents=True)
     (folder / "y.md").write_text(
         "- Grade every review finding as blocking or minor. Grade each finding "

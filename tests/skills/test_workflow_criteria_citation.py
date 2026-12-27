@@ -2,9 +2,9 @@
 
 When `source.md` holds an `sc:issue:criteria` block, the workflow plan must cite
 every block ID on a `Covers:` line inside a task body and nowhere else. The rule
-lives in the plan template, the gate line in `quality-gates.md`; the plugin
-mirror and the `templates/workflow` copy must stay byte-identical to the skill
-refs. The gate is a grep in the protocol, so `gate_problems` below applies the
+lives in the plan template, the gate line in `quality-gates.md`; the
+`templates/workflow` copy must stay byte-identical to the skill refs. The gate
+is a grep in the protocol, so `gate_problems` below applies the
 same rule to sample plan texts.
 """
 
@@ -12,17 +12,12 @@ import importlib.util
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "src" / "superclaude" / "skills"
 REFS = SKILLS / "sc-workflow-protocol" / "refs"
 TEMPLATE = REFS / "00_mdtm_template_simple_task.md"
 TEMPLATE_COPY = ROOT / "src" / "superclaude" / "templates" / "workflow" / TEMPLATE.name
 GATES = REFS / "quality-gates.md"
-PLUGIN_REFS = (
-    ROOT / "plugins" / "superclaude" / "skills" / "sc-workflow-protocol" / "refs"
-)
 SCRIPT = SKILLS / "sc-issue-protocol" / "scripts" / "issue_criteria.py"
 
 RULE = (
@@ -114,13 +109,6 @@ def test_the_schema_min_gate_line_is_present_after_the_no_checkbox_line():
     text = " ".join(GATES.read_text(encoding="utf-8").split())
     assert GATE_LINE in text
     assert text.index("enumerates them as tasks") < text.index(GATE_LINE)
-
-
-@pytest.mark.parametrize(
-    "name", ["00_mdtm_template_simple_task.md", "quality-gates.md"]
-)
-def test_the_plugin_mirror_equals_the_skill_ref_byte_for_byte(name):
-    assert (PLUGIN_REFS / name).read_bytes() == (REFS / name).read_bytes()
 
 
 def test_the_templates_workflow_copy_equals_the_skill_ref():

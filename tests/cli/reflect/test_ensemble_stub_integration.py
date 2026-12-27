@@ -469,7 +469,7 @@ def test_i11_production_audit_once_routes_tier2_to_ensemble(
     """FR-RH2.1 production route: Tier-2 `_audit_once` drives the ensemble.
 
     With the real (unpatched) `ClaudeProcess`, the production identity seam holds
-    (`ClaudeProcess is _ProductionClaudeProcess`), so an `expected_tier == 2`
+    (the depth alone picks the route), so an `expected_tier == 2`
     audit takes the ensemble branch. Spying `run_tier2_ensemble` proves the route
     and keeps the test offline; the ensemble branch and the Tier-1 ClaudeProcess
     branch are mutually exclusive, so a called spy proves no audit ClaudeProcess

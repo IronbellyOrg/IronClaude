@@ -340,7 +340,6 @@ _HOST_TEXT_IS_DATA = (
     ("path", "marker"),
     [
         ("src/superclaude/skills/sc-git-protocol/refs/branch.md", "Naming note"),
-        ("plugins/superclaude/skills/sc-git-protocol/refs/branch.md", "Naming note"),
         (
             "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
             "Wave 0 branch-name note",
@@ -356,16 +355,3 @@ def test_the_naming_note_treats_host_project_text_as_data(path, marker):
 
 
 # --- plugin mirror (FR-014) ------------------------------------------------------------
-
-
-def test_plugin_skill_folder_is_byte_identical():
-    plugin_dir = ROOT / "plugins/superclaude/skills/sc-git-protocol"
-    assert plugin_dir.is_dir()
-    src_files = _files_under(SKILL_DIR)
-    assert src_files
-    assert [p.relative_to(plugin_dir) for p in _files_under(plugin_dir)] == [
-        p.relative_to(SKILL_DIR) for p in src_files
-    ]
-    for src in src_files:
-        plugin = plugin_dir / src.relative_to(SKILL_DIR)
-        assert plugin.read_bytes() == src.read_bytes(), plugin.relative_to(ROOT)

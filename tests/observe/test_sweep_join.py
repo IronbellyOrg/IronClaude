@@ -280,6 +280,12 @@ def test_a_matched_row_shows_the_verbatim_facts_in_order(fake_clock):
         "pull request: unknown (no source)",
         "branch: login/issue-1-words",
         "worktree path: /wt/issue-1",
+        "task: issue #1",
+        "done: unknown",
+        "left: unknown",
+        "needs you: no",
+        "steps: unknown",
+        "next step: unknown",
         "dispatch id: w-001",
         "> recommendation (r to open)",
         "> watcher state (w to open)",
@@ -412,8 +418,8 @@ def test_the_group_sits_before_the_unavailable_facts(fake_clock):
     labels = [label for label, _ in _row(view, "w-001").inspector]
     assert labels.index("sweep") < labels.index("report status")
     assert (
-        labels.count("sweep") == 17
-    )  # file line, join, 10 fact lines, dispatch id, counts
+        labels.count("sweep") == 23
+    )  # file line, join, 16 fact lines, dispatch id, counts
 
 
 # -- the desk (LINKED SESSION) ----------------------------------------------------------------

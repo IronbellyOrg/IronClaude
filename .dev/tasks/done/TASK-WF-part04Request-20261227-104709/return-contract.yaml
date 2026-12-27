@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part04Request-20261227-103950
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: 988c91643ca73a79965f71b336e443c2091fee5f2b1441e63c1f45a36d663e2b
+slug: TASK-WF-part04Request-20261227-104709
+status: success
+plan_path: ./TASK-WF-part04Request-20261227-104709.md
+source_path: ./source.md
+source_origin: .dev/issues/1671/worker-spec/part04-request.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/reflect/coordinator-part04Request-20261227104654/REPORT.md
+unresolved:
+  - "Medium: a missing B-today label stop is not named as moved to the second plan; the incomplete reason word for stand-ins goes past SPEC.md section 5.2; the unknown-counter stop has no named test"
+  - "first review: debate run by directly started agents, not through the sc-adversarial skill"
+  - "graph:stale: the plan was grounded with Read and Grep"

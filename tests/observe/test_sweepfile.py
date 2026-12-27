@@ -825,3 +825,64 @@ def test_no_new_process_use_in_the_observer_package():
 
 def test_sweepfile_itself_runs_nothing():
     assert not [u for u in _process_uses() if u.startswith("sweepfile.py")]
+
+
+# --------------------------------------------------------------------------- issue 1173
+
+_PR = {
+    "number": 7,
+    "url": "https://github.com/ironbellyorg/ironclaude/pull/7",
+    "draft": True,
+    "title": "a title",
+}
+
+
+def _read_one(pull, **row_over):
+    row = orca_row(1, **row_over)
+    row["detail"]["links"]["pull_request"] = pull
+    data = json.dumps(doc([row])).encode()
+    return sweepfile.parse_sweep(data).rows["disp_0001"]
+
+
+def test_pull_request_waiting_and_retry_values_are_read():
+    row = orca_row(1, waiting_kind="a")
+    row["detail"]["links"]["pull_request"] = _PR
+    row["detail"]["dimensions"]["retry"] = "hung"
+    facts = sweepfile.parse_sweep(json.dumps(doc([row])).encode()).rows["disp_0001"]
+    assert (facts.pr_number, facts.pr_url, facts.pr_draft, facts.pr_title) == (
+        7,
+        _PR["url"],
+        True,
+        "a title",
+    )
+    assert (facts.waiting_kind, facts.retry) == ("a", "hung")
+
+
+@pytest.mark.parametrize(
+    "pull",
+    [
+        None,
+        "x",
+        {"number": True, "url": "http://github.com/a/b/pull/1", "draft": 1, "title": 2},
+        {"url": "https://github.com.evil.example/a/b/pull/1"},
+        {"url": "https://github.com/a/b/pull/1\n"},
+    ],
+)
+def test_absent_or_wrong_type_pull_request_values_read_none(pull):
+    facts = _read_one(pull)
+    assert (facts.pr_number, facts.pr_url, facts.pr_draft, facts.pr_title) == (
+        None,
+        None,
+        None,
+        None,
+    )
+    assert facts.retry is None
+
+
+def test_a_wrong_type_waiting_kind_or_retry_reads_none_and_a_long_title_is_cut():
+    row = orca_row(1, waiting_kind=3)
+    row["detail"]["dimensions"]["retry"] = ["hung"]
+    row["detail"]["links"]["pull_request"] = {**_PR, "title": "t" * 500}
+    facts = sweepfile.parse_sweep(json.dumps(doc([row])).encode()).rows["disp_0001"]
+    assert (facts.waiting_kind, facts.retry) == (None, None)
+    assert facts.pr_title == "t" * 120

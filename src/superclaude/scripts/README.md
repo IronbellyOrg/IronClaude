@@ -9,12 +9,4 @@ This directory contains utility scripts.
 
 ## Important
 
-These scripts are copies from `plugins/superclaude/scripts/` for package distribution.
-
-When updating scripts:
-
-1. Edit files in `plugins/superclaude/scripts/`
-2. Copy changes to `src/superclaude/scripts/`
-3. Both locations must stay in sync
-
-In v5.0, the plugin system will use `plugins/` directly.
+`src/superclaude/scripts/` is the source of truth for these files. Edit them here.

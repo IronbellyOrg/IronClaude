@@ -16,7 +16,7 @@ _GONE = {
 
 @pytest.mark.parametrize("name", sorted(_GONE))
 def test_wording_is_gone_from_both_copies(name):
-    for tree in ("src/superclaude", "plugins/superclaude"):
+    for tree in ("src/superclaude",):
         path = _ROOT / tree / "commands" / f"{name}.md"
         if path.exists():
             assert _GONE[name] not in path.read_text(encoding="utf-8"), path

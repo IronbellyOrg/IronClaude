@@ -9,8 +9,10 @@ dropped silently (the footer ``shown X/Y`` total, or a line that names the loss)
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import re
+from datetime import datetime, timezone
 
 import pytest
 from rich.cells import cell_len
@@ -18,6 +20,7 @@ from rich.cells import cell_len
 from superclaude.cli.observe.adapter import LiveSource
 from superclaude.cli.observe.collector import Collector
 from superclaude.cli.observe.view import Session, build_view
+from superclaude.contracts.progress import parse_consumer
 from tests.observe.conftest import (
     FakeDiscover,
     FakeRunner,
@@ -32,6 +35,7 @@ from tests.observe.test_render import (
     printed,
     screen_lines,
 )
+from tests.observe.test_sweep_join import _facts, _read
 
 CELLS = [(n, r) for n in (50, 80, 100) for r in (5, 8, 10)]
 CASES = [
@@ -297,3 +301,103 @@ def test_ambiguous_join_at_every_size_cell(
         if mode == "ascii":
             assert "\n".join(shown).isascii()
     assert "the second copy" not in text  # a dropped copy shows nowhere
+
+
+# -- the row detail and the one-line view with per-session sources (issue 1173) ----------------
+
+# every source, no pull request, no plan steps, no sweep row, a sweep row with none of them
+SOURCE_KINDS = ("all", "no-pr", "no-steps", "no-row", "nothing")
+
+
+def sourced_result(clock, n_rows, n_runs):
+    """``make_rows`` sessions, the five source kinds in turn."""
+    rows = make_rows(n_rows, n_runs)
+    facts = {}
+    for i, row in enumerate(rows):
+        kind = SOURCE_KINDS[i % len(SOURCE_KINDS)]
+        if kind == "no-row":
+            continue
+        over = dict(pr_number=i + 1, pr_title=f"title {i} " + "long " * 20)
+        over["worktree_path"] = "/wt/planned"
+        if kind == "no-pr":
+            over.update(pr_number=None, pr_title=None)
+        if kind == "no-steps":
+            over["worktree_path"] = "/wt/unplanned"
+        if kind == "nothing":
+            over = dict(
+                cls=None,
+                lifecycle=None,
+                issue_number=None,
+                issue_url=None,
+                worktree_path=None,
+            )
+        facts[row["dispatchId"]] = _facts(1, **over)
+    stamp = datetime.fromtimestamp(clock.wall() - 30, timezone.utc)
+    stamp = stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+    steps = [
+        {"id": str(n), "name": f"step {n} " + "x" * 60, "state": state}
+        for n, state in enumerate(("done", "running", "failed", "open"))
+    ]
+    package = {
+        "packageKey": "pk",
+        "phase": "running",
+        "state": "ok",
+        "tasks": {"total": 4, "complete": 1, "open": 3, "blocked": 0, "ruled": 0},
+        "taskSteps": steps,
+    }
+    progress = parse_consumer(
+        {
+            "schemaVersion": 1,
+            "observedAt": stamp,
+            "generatedAt": stamp,
+            "coverage": "complete",
+            "worktrees": [{"worktreeKey": "planned", "packages": [package]}],
+        }
+    )
+    read = dataclasses.replace(_read(clock, facts), progress=progress)
+    runner = FakeRunner([], [(0, json.dumps(make_envelope(rows, total=n_rows)))])
+    result = Collector(LiveSource(runner, FakeDiscover([])), clock).run_once()
+    return dataclasses.replace(result, sweep=read)
+
+
+@pytest.mark.parametrize("ascii_mode", (False, True))
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("n_rows,n_runs", CELLS)
+def test_the_one_line_view_and_row_detail_fit_every_cell(
+    fake_clock, n_rows, n_runs, width, ascii_mode
+):
+    result = sourced_result(fake_clock, n_rows, n_runs)
+    listing = build_view(result, Session(lines_view=True), fake_clock, None, True)
+    for no_color in (False, True):
+        policy = policy_for(width, height=30, ascii=ascii_mode, no_color=no_color)
+        lines = screen_lines(listing, policy)
+        check_screen(lines, width, f"collected {n_rows} / reported {n_rows}", n_rows)
+        if ascii_mode:
+            assert "\n".join(lines).isascii()
+    by_kind = {
+        SOURCE_KINDS[i % len(SOURCE_KINDS)]: row["dispatchId"]
+        for i, row in enumerate(make_rows(n_rows, n_runs))
+    }
+    for kind, dispatch in by_kind.items():
+        identity = next(
+            r.identity for r in listing.all_rows if r.dispatch_id == dispatch
+        )
+        for scroll in (0, 12, 24):
+            session = Session(
+                focus="inspector", selected=identity, inspector_scroll=scroll
+            )
+            view = build_view(result, session, fake_clock, None, True)
+            policy = policy_for(width, height=30, ascii=ascii_mode, no_color=True)
+            lines = screen_lines(view, policy)
+            assert all(cell_len(ln) <= width for ln in lines), kind
+            if ascii_mode:
+                assert "\n".join(lines).isascii(), kind
+        sweep = "\n".join(t for label, t in view.inspector if label == "sweep")
+        if kind == "all":
+            assert "step running:" in sweep and "pull request: #" in sweep
+        if kind == "no-steps":
+            assert "steps: unknown" in sweep
+        if kind == "no-pr":
+            assert "pull request: unknown" in sweep
+        if kind == "nothing":
+            assert "task: unknown" in sweep and "needs you: unknown" in sweep

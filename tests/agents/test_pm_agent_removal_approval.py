@@ -8,7 +8,7 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("tree", ["src/superclaude", "plugins/superclaude"])
+@pytest.mark.parametrize("tree", ["src/superclaude"])
 def test_pm_agent_needs_approval_to_remove(tree):
     text = (_ROOT / tree / "agents/pm-agent.md").read_text(encoding="utf-8")
     assert "Never delete, archive, move or merge a document on your own." in text

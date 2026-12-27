@@ -9,4 +9,4 @@ worker-reported, not questions  o alive; any other state is spelled out
    kind               dispatchId                                       alive          status              age
    none               w-001                                            o              ACTIVE              10s
 --------------------------------------------------------------------------------------------------------------------
-j/k move  Enter detail  / filter  h history  e export  q quit  shown 1/54
+j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 1/54

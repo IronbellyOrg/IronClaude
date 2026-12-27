@@ -16,14 +16,8 @@ from tests.skills.test_review_severity_rule import AT_CAP_CLAUSES, CANONICAL_CAP
 
 _REPO = Path(__file__).resolve().parents[2]
 
-SPEC_PANELS = (
-    "src/superclaude/commands/spec-panel.md",
-    "plugins/superclaude/commands/spec-panel.md",
-)
-HOW_WE_WORK = (
-    "src/superclaude/core/HOW-WE-WORK.md",
-    "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md",
-)
+SPEC_PANELS = ("src/superclaude/commands/spec-panel.md",)
+HOW_WE_WORK = ("src/superclaude/core/HOW-WE-WORK.md",)
 RELEASE_GUIDES = ()  # the prd and tdd release guides were removed in 6.1.0
 HEADING = "## Review Loop"
 BULLET_NAMES = (
@@ -156,10 +150,7 @@ def test_t9_section_names_no_source_path(rel):
     assert "src/superclaude" not in _section(rel)
 
 
-PROMPT_FILES = (
-    "src/superclaude/rules/prompts/document_review_loop_prompts.md",
-    "plugins/superclaude/rules/prompts/document_review_loop_prompts.md",
-)
+PROMPT_FILES = ("src/superclaude/rules/prompts/document_review_loop_prompts.md",)
 RE_REVIEW_PHRASES = (
     "the hunks changed against",
     "plus the prior blocking findings",
@@ -215,7 +206,7 @@ def test_t10_old_sentence_is_gone(rel):
 def test_no_missing_command_and_one_review_position():
     from pathlib import Path
 
-    for tree in ("src/superclaude", "plugins/superclaude"):
+    for tree in ("src/superclaude",):
         text = (
             Path(__file__).resolve().parents[2] / tree / "commands/spec-panel.md"
         ).read_text(encoding="utf-8")

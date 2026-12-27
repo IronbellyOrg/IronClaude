@@ -1878,7 +1878,6 @@ def test_the_skill_documents_the_implement_already_launched_file():
 
 BLOCKER_PATH = "repos/<R>/issues/<N>/dependencies/blocked_by"
 GUIDE = ROOT / "src/superclaude/core/HOW-WE-WORK.md"
-PLUGIN_GUIDE = ROOT / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
 
 
 def _wave2_item_lines(claim: str) -> list[str]:
@@ -2017,11 +2016,10 @@ def _guide_issue_row(path: Path) -> str:
     )
 
 
-def test_guide_row_mentions_the_blocker_check_and_the_plugin_copy_matches():
+def test_guide_row_mentions_the_blocker_check():
     row = _guide_issue_row(GUIDE)
     assert '"blocked by"' in row
     assert "does not stop the claim" in row
-    assert row == _guide_issue_row(PLUGIN_GUIDE)
 
 
 # --- create decision rule: ask only for a contradiction (issue 834) -------------------

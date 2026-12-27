@@ -5741,28 +5741,17 @@ def test_o1_and_o8_carry_the_three_fix_cycle_cap_and_not_the_old_one():
         assert "3 fix cycles" in bullet or "3-cycle" in bullet, oid
 
 
-def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical():
+def test_the_routing_guide_names_the_standing_orders():
     guide = _REPO / "src" / "superclaude" / "core" / "HOW-WE-WORK.md"
-    mirror = (
-        _REPO / "plugins" / "superclaude" / "skills" / "sc-recommend" / "refs"
-    ) / "HOW-WE-WORK.md"
     text = guide.read_text(encoding="utf-8")
     assert "Owner standing orders" in text
     assert "after the coordinator's O2 instruction" in text
     assert "only under standing order O3" in text
-    assert mirror.read_bytes() == guide.read_bytes()
 
 
 def test_no_installed_text_still_says_the_engine_tick_is_not_scheduled():
     for path in (
         _REPO / "src" / "superclaude" / "core" / "HOW-WE-WORK.md",
-        _REPO
-        / "plugins"
-        / "superclaude"
-        / "skills"
-        / "sc-recommend"
-        / "refs"
-        / "HOW-WE-WORK.md",
         _REPO / "src" / "superclaude" / "commands" / "sweep.md",
     ):
         text = path.read_text(encoding="utf-8")
