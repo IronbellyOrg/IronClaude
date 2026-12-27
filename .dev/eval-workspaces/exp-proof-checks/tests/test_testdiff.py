@@ -91,7 +91,7 @@ def test_a_class_added_under_a_used_name_changes_no_class_line():
 
 @pytest.mark.parametrize("before, old, new", [
     (TWICE, "if A:", "if B:"),
-    ("@skip\nclass T:\n    pass\nclass T:\n    pass\n", "@skip\n", ""), ("class T(x):\n    pass\n", "class T(x):", "@x\nclass T:"),
+    ("@skip\nclass T:\n    pass\nclass T:\n    pass\n", "@skip\n", ""), ("class T(x):\n    pass\n", "class T(x):", "@x\nclass T:"), ("@s\nclass T:\n 1\nclass T:\n 1\n", "@s\nclass T:\n 1\nclass T:\n 1\n", "class T:\n 1\n@s\nclass T:\n 1\n"),
     ("try:\n    pass\nexcept E as e:\n    pass\n", "as e", "as f"), ("match x:\n case 1:\n  def test_a(): 1\n case 2:\n  def test_b(): 2\n", "1:\n  def test_a(): 1\n case 2:\n  def test_b(): 2", "2:\n  def test_b(): 2\n case 1:\n  def test_a(): 1"),
     pytest.param("class T[A]:\n    pass\n", "[A]", "[B]", marks=pytest.mark.skipif("sys.version_info < (3, 12)", reason="3.12")),
 ])

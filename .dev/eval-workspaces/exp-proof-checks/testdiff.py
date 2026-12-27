@@ -68,7 +68,7 @@ def changed_tests(before: str, after: str) -> dict:
     changed = old_helpers != new_helpers
     for name in old_headers.keys() & new_headers.keys():
         was, now = Counter(old_headers[name]), Counter(new_headers[name])
-        changed = changed or bool(was - now and now - was)
+        changed = changed or bool(was - now and now - was) or (was == now and old_headers[name] != new_headers[name])
     tests = []
     for name, found in new.items():
         for earlier, (node, guard) in _pair(old.get(name, []), found):
