@@ -326,7 +326,11 @@ def test_a_run_stopped_by_hand_goes_on_where_it_stopped(study, tmp_path_factory)
     assert keys == [(r["case"], r["arm"], r["repeat"]) for r in never_stopped]
     at = keys.index((lost[0]["case"], lost[0]["arm"], lost[0]["repeat"]))
     assert rows[:at] == never_stopped[:at]
-    assert [r["findings"] for r in rows[at + 1 :]] == [r["findings"] for r in never_stopped[at + 1 :]]
+    # everything but the reply identifiers, which the made-up model numbers by launch
+    def without_ids(given):
+        return [{**r, "calls": [{**c, "reply_id": None} for c in r["calls"]]} for r in given]
+
+    assert without_ids(rows[at + 1 :]) == without_ids(never_stopped[at + 1 :])
 
 
 def test_a_program_that_does_not_start_stops_the_run_and_a_later_run_finishes(study):
@@ -349,6 +353,14 @@ def change(tree):
 
 def restore(tree):
     tree.write(tree.experiment / "wordlist.txt", (REAL / "wordlist.txt").read_text())
+
+
+def marker_of(tree):
+    return tree.experiment / "markers" / f"{STUDY}.json"
+
+
+def restore_marker(tree):
+    marker_of(tree).write_text(tree.original_marker)
 
 
 def checks_saved(tree):
@@ -407,12 +419,19 @@ def test_a_marker_with_another_root_hash_after_calls_is_recorded(study):
     brain.hooks[4] = lambda: {"stop": True}
     with pytest.raises(KeyboardInterrupt):
         command(study, brain)
-    marker = study.experiment / "markers" / f"{STUDY}.json"
-    marker.write_text(json.dumps({**json.loads(marker.read_text()), "root_hash": "0" * 64}))
+    marker = marker_of(study)
+    study.original_marker = marker.read_text()
+    marker.write_text(json.dumps({**json.loads(study.original_marker), "root_hash": "0" * 64}))
     again = Brain()
     assert (command(study, again), again.sent) == (1, [])
     last = checks_saved(study)[-1]
     assert (last["moment"], last["passed"]) == ("start", False)
+
+
+
+    assert last["first_differing_file"] == study.relative(f"markers/{STUDY}.json")
+    restore_marker(study)
+    assert score_of(study)[1].startswith("FAIL") and "integrity" in results(study, "result.md").read_text()
 
 
 def test_a_study_without_a_marker_is_refused_with_nothing_written(study):
@@ -455,3 +474,39 @@ def test_another_error_is_exit_2(study):
     brain = Brain()
     brain.reply = lambda prompt: (_ for _ in ()).throw(RuntimeError("broken"))
     assert command(study, brain) == 2
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_a_missing_marker_after_calls_records_only_a_changed_frozen_file(study, changed):
+    stopped = Brain()
+    stopped.hooks[4] = lambda: {"stop": True}
+    with pytest.raises(KeyboardInterrupt):
+        command(study, stopped)
+    marker_of(study).unlink()
+    if changed:
+        change(study)
+    before = results(study, "checks.jsonl").read_bytes()
+    again = Brain()
+    assert (command(study, again), again.sent) == (1, [])
+    if changed:
+        last = checks_saved(study)[-1]
+        assert (last["moment"], last["passed"]) == ("start", False)
+        assert last["first_differing_file"] == study.relative("wordlist.txt")
+    else:
+        assert results(study, "checks.jsonl").read_bytes() == before
+
+
+@pytest.mark.parametrize("finished", [True, False])
+def test_an_emptied_calls_folder_is_refused(study, finished):
+    brain = Brain()
+    if finished:
+        assert command(study, brain) == 0
+    else:
+        brain.hooks[4] = lambda: {"stop": True}
+        with pytest.raises(KeyboardInterrupt):
+            command(study, brain)
+    runs = study.experiment / "private" / STUDY / "runs"
+    runs.rename(study.experiment / "runs-moved")
+    runs.mkdir()
+    again = Brain()
+    assert (command(study, again), again.sent) == (1, [])

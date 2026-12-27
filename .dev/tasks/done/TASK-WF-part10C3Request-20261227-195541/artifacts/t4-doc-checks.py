@@ -270,15 +270,15 @@ def proxy_never_starts():
     assert command(tree, brain) == 0 and reasons(tree) == ["proxy_not_started"] * 30
     score_of(tree)
     text = results(tree, "result.md").read_text()
-    print("\n".join(line for line in text.splitlines() if "left out" in line.lower()))
-    from ftd import robustness  # noqa: F401  (the scorer above counts with it)
+    assert sum(line.endswith("outside fault, left out |") for line in text.splitlines()) == 30
 
 
-def emptied_runs_folder():
+def emptied_call_folder():
     tree = fresh()
     command(tree, Brain())
-    shutil.rmtree(private(tree) / "runs")
-    (private(tree) / "runs").mkdir()
+    unit = next((private(tree) / "runs").glob("*/*/r*/*"))
+    shutil.rmtree(unit)
+    unit.mkdir()
     brain = Brain()
     assert command(tree, brain) == 0 and brain.sent
 
@@ -298,16 +298,16 @@ PAIRS = [
     ("Cases are ordered by a hash of the root hash and the case id, the six repeats of a case stay together, and one call is in flight at a time.", ordered_together_one_at_a_time),
     ("A run keeps no progress file: a finished call is read from its completion record, and the rows file is written again after each repeat.", resumed_from_completion_records),
     ("A check record is saved at the start of a run, before every launch and after the last case. A failed check ends the run with exit code 1, and a study whose check file holds a failed record is refused.", checks_and_a_failed_one),
-    ("A start that the freeze check refuses writes nothing, except when the study's `runs/` folder exists and a frozen file differs: then a failed `start` record is added.", refused_start),
+    ("A start that the freeze check refuses writes nothing, except when the study's `runs/` folder exists and either a frozen file differs or the marker holds another root hash than the calls ran with: then a failed `start` record is added.", refused_start),
     ("Before the first call the run prints the planned calls (cases times 9) and the worst case (planned calls times 6).", numbers_printed_first),
     ("A refusal, a program that did not start and a failed check exit 1, and a wrong command line or any other error exits 2. A run that ends early writes no `after-last-call` record.", exit_codes),
     ("The rows and check records are under `results/<study>/`, and the settings, calls and claim texts under `private/<study>/`.", places_of_files),
     ("Line endings in a prompt are turned into line feeds before the call.", line_endings),
-    ("A study with a non-empty rows file or a `before-call` record and no `private/<study>/runs/` folder is refused with nothing written. Run a study from one checkout only.", one_checkout),
+    ("A study with a non-empty rows file or a `before-call` record and no `private/<study>/runs/` folder, or with the folder of a recorded call missing, is refused with nothing written. Run a study from one checkout only.", one_checkout),
     ("The analysis plan written before the real run (part 11) must say that a program that does not start keeps its case in the study, which departs from `SPEC.md:194`.", spec_line),
     ("A program killed before the first byte leaves an empty `stdout.jsonl.part`, and the step is launched again although it may have sent a request.", killed_before_the_first_byte),
     ("A proxy that never starts marks every repeat failed and leaves every case out, as SPEC.md says.", proxy_never_starts),
-    ("A `runs/` folder that is emptied but still there is not detected.", emptied_runs_folder),
+    ("A call folder under `runs/` that is emptied but still there is not detected.", emptied_call_folder),
     ("The run does not read `plan/arms.json`, so it does not compare `--model` with it.", arms_file_is_not_read),
 ]
 

@@ -94,9 +94,14 @@ class Checks:
         self.repo, self.experiment, self.study, self.root_hash = repo, experiment, study, root_hash
         self.records = saved_checks(experiment, study)
 
-    def record(self, moment):
-        """Verify every frozen file, save the outcome and return whether it passed."""
+    def record(self, moment, differing=None):
+        """Verify every frozen file, save the outcome and return whether it passed.
+
+        `differing` names a file that fails the check although every frozen file matches.
+        """
         result = freeze.verify(self.repo, self.experiment, self.study, self.root_hash)
+        if differing and result["passed"]:
+            result = {**result, "passed": False, "first_differing_file": differing}
         self.records.append({"format": _CHECK, "moment": moment, **result})
         write(results_folder(self.experiment, self.study) / "checks.jsonl", _CHECK, self.records)
         return result["passed"]
@@ -125,6 +130,11 @@ def refuse_lost_calls(experiment, study):
     runs = private_folder(experiment, study) / "runs"
     if called and not runs.is_dir():
         raise Refused(f"results exist and {runs} is missing: run a study from the checkout that holds its calls")
+    state = private_folder(experiment, study) / eval_calls.RUN_STATE_FILE
+    for call in eval_calls.read_run_state(state)["calls"] if state.is_file() else []:
+        unit = runs / call["arm_id"] / call["case_id"] / f"r{call['repeat']}" / call["unit"]
+        if call["state"] != "pending" and not unit.is_dir():
+            raise Refused(f"the folder of a call that was made is missing: {unit}")
 
 
 def keep_settings(private, model, effort):
@@ -150,15 +160,31 @@ def _check_start(repo, experiment, study, upstream, deps):
     except freeze.Refused:
         private = private_folder(experiment, study)
         if (private / "runs").is_dir():
-            root_hash = freeze._marker_root_hash(repo, experiment, study)
-            # looked at first without the lock: taking it writes files
-            if not freeze.verify(repo, experiment, study, root_hash)["passed"]:
-                # the lock takes the root hash the calls ran with, which an edited marker no longer holds
-                state = private / eval_calls.RUN_STATE_FILE
-                ran = eval_calls.read_run_state(state)["freeze_root"] if state.is_file() else root_hash
-                with Supervisor(private, study_id=study, freeze_root=ran, deps=deps, upstream=upstream):
-                    Checks(repo, experiment, study, root_hash).record("start")
+            _record_failed_start(repo, experiment, study, upstream, deps)
         raise
+
+
+def _record_failed_start(repo, experiment, study, upstream, deps):
+    """After a refused start of a study with calls, save a failed check if the freeze no longer holds.
+
+    The check is made against the root hash the calls ran with: the marker may be edited or gone.
+    """
+    private = private_folder(experiment, study)
+    try:
+        marked = freeze._marker_root_hash(repo, experiment, study)
+    except freeze.Refused:
+        marked = None
+    state = private / eval_calls.RUN_STATE_FILE
+    ran = eval_calls.read_run_state(state)["freeze_root"] if state.is_file() else marked
+    if ran is None:
+        return
+    differing = None
+    if marked not in (None, ran):
+        differing = freeze._relative(repo, experiment / freeze.MARKERS / f"{study}.json")
+    # looked at first without the lock: taking it writes files
+    if differing or not freeze.verify(repo, experiment, study, ran)["passed"]:
+        with Supervisor(private, study_id=study, freeze_root=ran, deps=deps, upstream=upstream):
+            Checks(repo, experiment, study, ran).record("start", differing)
 
 
 def run(repo, experiment, deps, study, model, effort, upstream):

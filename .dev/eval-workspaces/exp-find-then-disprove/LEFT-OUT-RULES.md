@@ -225,12 +225,12 @@ These are the decisions P2 to P13 of the plan of part 10, third change, first pi
 - P5: Cases are ordered by a hash of the root hash and the case id, the six repeats of a case stay together, and one call is in flight at a time.
 - P6: A run keeps no progress file: a finished call is read from its completion record, and the rows file is written again after each repeat.
 - P7: A check record is saved at the start of a run, before every launch and after the last case. A failed check ends the run with exit code 1, and a study whose check file holds a failed record is refused.
-- P8: A start that the freeze check refuses writes nothing, except when the study's `runs/` folder exists and a frozen file differs: then a failed `start` record is added.
+- P8: A start that the freeze check refuses writes nothing, except when the study's `runs/` folder exists and either a frozen file differs or the marker holds another root hash than the calls ran with: then a failed `start` record is added.
 - P9: Before the first call the run prints the planned calls (cases times 9) and the worst case (planned calls times 6).
 - P10: A refusal, a program that did not start and a failed check exit 1, and a wrong command line or any other error exits 2. A run that ends early writes no `after-last-call` record.
 - P11: The rows and check records are under `results/<study>/`, and the settings, calls and claim texts under `private/<study>/`.
 - P12: Line endings in a prompt are turned into line feeds before the call.
-- P13: A study with a non-empty rows file or a `before-call` record and no `private/<study>/runs/` folder is refused with nothing written. Run a study from one checkout only.
+- P13: A study with a non-empty rows file or a `before-call` record and no `private/<study>/runs/` folder, or with the folder of a recorded call missing, is refused with nothing written. Run a study from one checkout only.
 
 The analysis plan written before the real run (part 11) must say that a program that does not start keeps its case in the study, which departs from `SPEC.md:194`.
 
@@ -238,5 +238,5 @@ Known limits:
 
 - A program killed before the first byte leaves an empty `stdout.jsonl.part`, and the step is launched again although it may have sent a request.
 - A proxy that never starts marks every repeat failed and leaves every case out, as SPEC.md says.
-- A `runs/` folder that is emptied but still there is not detected.
+- A call folder under `runs/` that is emptied but still there is not detected.
 - The run does not read `plan/arms.json`, so it does not compare `--model` with it.
