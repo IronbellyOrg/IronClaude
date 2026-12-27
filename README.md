@@ -180,7 +180,6 @@ src/superclaude/         Canonical Python package and framework source
 └── pytest_plugin.py     Auto-loaded pytest integration
 
 .claude/                 Dev mirrors used by Claude Code
-plugins/                 Distribution/plugin artifacts
 scripts/                 Build, analysis, and maintenance scripts
 tests/                   Pytest suite and eval coverage
 docs/                    User, developer, reference, and generated docs
@@ -199,7 +198,6 @@ make format             # Format code with ruff
 make doctor             # Run health diagnostics
 make sync-dev           # Sync src/superclaude/ -> .claude/
 make verify-sync        # Check src/ and .claude/ are in sync
-make build-plugin       # Build plugin artifacts into dist/ (broken: plugins/superclaude/manifest/ is missing)
 make clean              # Remove build artifacts
 ```
 

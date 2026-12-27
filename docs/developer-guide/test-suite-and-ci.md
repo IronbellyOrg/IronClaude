@@ -37,9 +37,7 @@ A change to these files fails a test even when the behaviour is fine. Change the
 |---|---|---|
 | The five ABSOLUTE RULE sections and the worktree section of `CLAUDE.md`; the four-backtick fences of `technical-architecture.md` | `tests/core/test_project_claude_md_absolute_rules.py` | Compares the sha256 of each section with a stored hash (`:33-34,63-70`); the fences are hashed too (comment at `:111`). Refreshing a pin needs the owner's yes of issue 769 (`:20`) |
 | The review severity rule S1 to S5 and the 3-fix-cycle cap | `tests/skills/test_review_severity_rule.py` | Static assertions over tracked primitive text; the two edit tables under `fixtures/` must stay applied (`:1-9`). Detail in [Review Severity Rule](review-severity-rule.md) |
-| The plugin drift list and the plugin counts; the repo name on every `gh` call | `tests/skills/test_release_testing_baselines.py` | Compares live drift and counts with `docs/testing/release/plugin-drift.md`, and the `gh` scan with `docs/testing/release/a6-baseline.md` (`:1-12`). See [The Plugin Mirror](plugin-mirror.md) |
-| The `sc-recommend` plugin copy and the routing guide | `tests/commands/test_routing_plugin_parity.py` | Every file of the plugin skill must be a byte copy of the source, and the guide ships as `refs/HOW-WE-WORK.md` (`:1-6`) |
-| Seven plugin hook scripts | `tests/cli/test_install_hooks.py` | Byte equality of each mirror with its source (`:733,792,858,869,977,1142,1160`) |
+| The repo name on every `gh` call | `tests/skills/test_release_testing_baselines.py` | Compares the `gh` scan with `docs/testing/release/a6-baseline.md` |
 | The role values in the literal lists | `tests/identity/test_github_files_and_floors.py` | See [Branch Roles and the Release Pipeline](release-pipeline.md) |
 | Repeated logic in `release_prep.py` | `tests/release_prep/test_parity.py` | Runs the shell and Python copies on the same fixtures (`:1-14`) |
 | The pr-submit command, skill and state-machine text for `--frozen-head` | `tests/pr_submit/test_static_grep.py` | `:900-957`; see [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md) |

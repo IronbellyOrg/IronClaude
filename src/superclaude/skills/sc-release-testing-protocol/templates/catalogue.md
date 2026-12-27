@@ -31,5 +31,5 @@
 | A4 | No secret leaks |  | docs/testing/release/XC-cross-cutting.md | ** | yes | Medium |
 | A5 | Hostile text in untrusted input |  | docs/testing/release/XC-cross-cutting.md | src/*/skills/sc-issue-protocol/**, src/*/skills/sc-pr-submit-protocol/**, src/*/agents/issue-* | yes | Medium |
 | A6 | Fork-only targeting of gh calls |  | docs/testing/release/XC-cross-cutting.md | ** | yes | Simple |
-| P1 | Plugin copy drift |  | docs/testing/release/XC-cross-cutting.md | plugins/**, src/*/commands/**, src/*/skills/**, src/*/agents/**, src/*/hooks/** | no | Simple |
+| P1 | Package contents |  | docs/testing/release/XC-cross-cutting.md | pyproject.toml, src/*/commands/**, src/*/skills/**, src/*/agents/**, src/*/hooks/** | no | Simple |
 | R1 | Review of the promotion pull request |  | docs/testing/release/XC-cross-cutting.md |  | no | Medium |

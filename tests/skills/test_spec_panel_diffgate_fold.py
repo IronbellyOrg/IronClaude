@@ -17,10 +17,7 @@ incorrect fix mapping.
 Survival pins (bullets 1 to 4 and 7, the hard-gate section, the source copy's
 ``## Unattended mode`` section and its second usage line) were computed once from
 the base commit ca3435a9bd91feccad28811a70d9d692baa1887e with the helpers below.
-The plugin copy has no ``## Unattended mode`` section: that is an existing
-difference this change does not fix, and no check here forces one.
-
-Enforcement type: STATIC - assertions over the text of both spec-panel copies.
+Enforcement type: STATIC - assertions over the text of the spec-panel command.
 """
 
 from __future__ import annotations
@@ -32,8 +29,7 @@ import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 SRC = "src/superclaude/commands/spec-panel.md"
-PLUGIN = "plugins/superclaude/commands/spec-panel.md"
-SPEC_PANELS = (SRC, PLUGIN)
+SPEC_PANELS = (SRC,)
 spec_panel = pytest.mark.parametrize("rel", SPEC_PANELS)
 
 # Pins computed from base commit ca3435a9bd91feccad28811a70d9d692baa1887e.
@@ -49,7 +45,6 @@ BULLET_SHA256 = {
 }
 HARD_GATE_SHA256 = {
     SRC: "6f14a8f760d826728cc34a2c71d32a2de789bab6606fee25f4a6b0774f654cef",
-    PLUGIN: "0c9d2c9b5a901c9e41dad1744e387516efce0f167d6f62c1f7a84955ce1d7b07",
 }
 UNATTENDED_SECTION_SHA256 = (
     "a7138ef0106e5cf4a7815fd280a578a261aac7c06943b8c6106b0eee9f09ffc4"
@@ -57,7 +52,7 @@ UNATTENDED_SECTION_SHA256 = (
 USAGE_LINE_23_SHA256 = (
     "abaca05e25997f967fc447a3b47ba2d0bc2515bab3d323799c9d0b37cc1a4b31"
 )
-UNATTENDED_FLAG_LINES = {SRC: 4, PLUGIN: 1}
+UNATTENDED_FLAG_LINES = {SRC: 4}
 
 
 def _flat(text: str) -> str:
@@ -160,12 +155,6 @@ def test_unattended_section_survives_in_the_source_copy():
     assert _unattended_section_sha256(text) == UNATTENDED_SECTION_SHA256
     assert _sha256(text.splitlines()[22]) == USAGE_LINE_23_SHA256
     assert "[--unattended]" in text.splitlines()[22]
-
-
-def test_unattended_section_presence_is_unchanged():
-    # The plugin copy lacking the section is an existing difference; never forced.
-    assert "## Unattended mode" in _text(SRC).splitlines()
-    assert "## Unattended mode" not in _text(PLUGIN).splitlines()
 
 
 @spec_panel

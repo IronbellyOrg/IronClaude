@@ -23,7 +23,6 @@ _REPO = Path(__file__).resolve().parents[2]
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 STYLE = _REPO / "src/superclaude/output-styles/pragmatic.md"
 GUIDE = _REPO / "src/superclaude/core/HOW-WE-WORK.md"
-GUIDE_TWIN = _REPO / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
 
 
 def _flat(text: str) -> str:
@@ -131,10 +130,6 @@ def test_shipped_briefs_pass_the_lint_and_carry_the_roles(path):
     assert "do not award yourself a PASS" in revise
 
 
-def test_guide_and_plugin_twin_are_byte_equal():
-    assert GUIDE.read_bytes() == GUIDE_TWIN.read_bytes()
-
-
 # --- quota and suspicion wording is gone -------------------------------------
 
 REMOVED_PHRASES = (
@@ -148,7 +143,7 @@ REMOVED_PHRASES = (
 )
 
 
-def _scan(trees=("src", "plugins")) -> list[str]:
+def _scan(trees=("src",)) -> list[str]:
     hits = []
     for tree in trees:
         for path in sorted((_REPO / tree).rglob("*")):
@@ -216,7 +211,7 @@ def test_quota_matcher_ignores_content_requirements_and_the_new_wording(fine):
 
 def test_no_finding_quota_remains_in_skills_agents_templates_or_commands():
     hits = []
-    for tree in ("src", "plugins"):
+    for tree in ("src",):
         for path in sorted((_REPO / tree).rglob("*.md")):
             if "__pycache__" in path.parts:
                 continue

@@ -116,13 +116,13 @@ The code shows where the pin lives and what checks it. This is not a documented 
 |---|---|
 | `src/superclaude/cli/install_codegraph.py:26-33` | `VERSION`, `TAG` and the four SHA-256 digests |
 | `src/superclaude/cli/install_codegraph.py:34-35` | `MCP_TOOLS`, chosen by the schema-cost check in `.dev/codegraph-migration/evidence/P2-mcp-tools-schema.md` |
-| `src/superclaude/core/CODEGRAPH.md:34` (and the byte-identical `plugins/superclaude/core/CODEGRAPH.md`) | `Pinned codegraph version: 1.6.2` |
+| `src/superclaude/core/CODEGRAPH.md:34` | `Pinned codegraph version: 1.6.2` |
 | `src/superclaude/commands/graph.md:55`, `src/superclaude/skills/sc-graph-protocol/SKILL.md:50-51,133-134`, `src/superclaude/skills/sc-impact-protocol/SKILL.md:128-129` | Text and examples that name 1.6.2 behaviour |
 
 Tests that pin it:
 
 - `tests/cli/test_install_codegraph.py:126-141` checks that the digest table equals the release checksums saved in `.dev/codegraph-migration/evidence/P2-release-SHA256SUMS.txt`, that `TAG` is `v` plus `VERSION`, and that `MCP_TOOLS` matches the evidence file and leaves out `explore`.
-- `tests/core/test_codegraph_guide.py:76-85` checks that the guide's pin line equals `VERSION`; `tests/core/test_codegraph_guide.py:133` checks that the plugin copy is byte-identical.
+- `tests/core/test_codegraph_guide.py:76-85` checks that the guide's pin line equals `VERSION`.
 - Test fixtures hard-code `1.6.2` (`tests/cli/test_install_codegraph.py:38,45,96`; `tests/unit/test_cli_doctor.py:241,287`; `tests/cli/test_update_command.py:506`).
 
 UNVERIFIED: how to fetch and save a new release's checksum file, how to rerun the schema-cost check, and whether the `1.6.2` behaviour notes in `/sc:graph` and its skill still hold for a newer codegraph. No script or document in the repository describes these steps.

@@ -1,4 +1,4 @@
-.PHONY: install test ci-check ci-lane test-plugin doctor verify verify-deps clean lint format build-plugin sync-plugin-repo sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
+.PHONY: install test ci-check ci-lane test-plugin doctor verify verify-deps clean lint format sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
 SHELL := /bin/bash
 RUFF := scripts/ruff.sh
 
@@ -77,29 +77,6 @@ clean:
 	find . -type d -name .pytest_cache -exec rm -rf {} +
 	find . -type d -name .ruff_cache -exec rm -rf {} +
 
-PLUGIN_DIST := dist/plugins/superclaude
-PLUGIN_REPO ?= ../SuperClaude_Plugin
-
-.PHONY: build-plugin
-build-plugin: ## Build SuperClaude plugin artefacts into dist/
-	@echo "🛠️  Building SuperClaude plugin from unified sources..."
-	@uv run python scripts/build_superclaude_plugin.py
-
-.PHONY: sync-plugin-repo
-sync-plugin-repo: build-plugin ## Sync built plugin artefacts into ../SuperClaude_Plugin
-	@if [ ! -d "$(PLUGIN_REPO)" ]; then \
-		echo "❌ Target plugin repository not found at $(PLUGIN_REPO)"; \
-		echo "   Set PLUGIN_REPO=/path/to/SuperClaude_Plugin when running make."; \
-		exit 1; \
-	fi
-	@echo "📦 Syncing artefacts to $(PLUGIN_REPO)..."
-	@rsync -a --delete $(PLUGIN_DIST)/agents/ $(PLUGIN_REPO)/agents/
-	@rsync -a --delete $(PLUGIN_DIST)/commands/ $(PLUGIN_REPO)/commands/
-	@rsync -a --delete $(PLUGIN_DIST)/hooks/ $(PLUGIN_REPO)/hooks/
-	@rsync -a --delete $(PLUGIN_DIST)/scripts/ $(PLUGIN_REPO)/scripts/
-	@rsync -a --delete $(PLUGIN_DIST)/skills/ $(PLUGIN_REPO)/skills/
-	@rsync -a --delete $(PLUGIN_DIST)/.claude-plugin/ $(PLUGIN_REPO)/.claude-plugin/
-	@echo "✅ Sync complete."
 
 # Translate README to multiple languages using Neural CLI
 translate:
@@ -602,10 +579,6 @@ help:
 	@echo "  make verify-deps     - Verify Python dependency allow-list (AC3 / R-015)"
 	@echo "  make lint-architecture - Enforce architecture policy (9 of 11 checks)"
 	@echo "  make eval-skill SKILL=<name> - Create .dev/eval-workspaces/<name>/ and print absolute path"
-	@echo ""
-	@echo "🔌 Plugin Packaging:"
-	@echo "  make build-plugin    - Build SuperClaude plugin artefacts into dist/ (broken: plugins/superclaude/manifest/ is missing)"
-	@echo "  make sync-plugin-repo - Sync artefacts into ../SuperClaude_Plugin (broken: plugins/superclaude/manifest/ is missing)"
 	@echo ""
 	@echo "📚 Documentation:"
 	@echo "  make translate       - Translate README to Chinese and Japanese"

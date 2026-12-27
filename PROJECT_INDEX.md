@@ -23,7 +23,6 @@ src/superclaude/          # Source of truth for all distributable components
 ├── tools/                # arch_lint.py
 ├── rules/, templates/, output-styles/, contracts/, examples/, scripts/
 └── pytest_plugin.py      # Auto-loaded pytest plugin
-plugins/superclaude/      # Plugin packaging mirror
 tests/                    # 727 test_*.py files
 docs/                     # 96 .md files
 scripts/                  # Build, eval, sync, verification helpers

@@ -1,6 +1,5 @@
 """Pin the watcher wording of issue 774: no stale "watcher always passes none", no "never run live",
-the rollout evidence in the status header and cadence, and the Full Submit exception in HOW-WE-WORK.md
-(its plugin copy is pinned by test_routing_plugin_parity)."""
+the rollout evidence in the status header and cadence, and the Full Submit exception in HOW-WE-WORK.md."""
 
 from pathlib import Path
 

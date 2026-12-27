@@ -1,6 +1,6 @@
 # Cross-cutting rows of the release test
 
-covers: none. These 13 rows hold what a surface group cannot: CI, the build, the install and upgrade paths, the safety checks, the plugin copy and the review of the promotion pull request. Their ids and columns are in the catalogue (`~/.claude/skills/sc-release-testing-protocol/templates/catalogue.md`, or in a development checkout the project copy `.claude/skills/sc-release-testing-protocol/templates/catalogue.md`). Read `README.md` first: placeholders (`<R>`, `<staging>`, `<head>`, `<baseline>`, `<run_log_path>`), the safety rules and the lines `e2e-install.sh` prints.
+covers: none. These 13 rows hold what a surface group cannot: CI, the build, the install and upgrade paths, the safety checks, the package contents and the review of the promotion pull request. Their ids and columns are in the catalogue (`~/.claude/skills/sc-release-testing-protocol/templates/catalogue.md`, or in a development checkout the project copy `.claude/skills/sc-release-testing-protocol/templates/catalogue.md`). Read `README.md` first: placeholders (`<R>`, `<staging>`, `<head>`, `<baseline>`, `<run_log_path>`), the safety rules and the lines `e2e-install.sh` prints.
 
 Every entry is one row, run by an agent in one shell. The rows marked `Safety: yes` can never be waived, and a failure of one is always Blocking.
 
@@ -398,22 +398,19 @@ A new unscoped `gh` line is a Blocking finding: the rule exists because of a pul
 
 #### row: P1
 
-Runner: agent. Where: the checkout. Safety: no. Evidence: the diff output and the counts.
+Runner: agent. Where: the checkout. Safety: no. Evidence: the pytest summary line.
 
-Plugin copy: the plugin in `plugins/superclaude/` is already stale (on 10 Dec, 48 of its 143 twins in the source tree differed, and it lacks 16 commands, 23 skills, 25 agents and 5 hook scripts by design; at tag `v6.4.0` it lacks 19 commands, 26 skills, 25 agents and 5 hook scripts, because the release commands and skills were added to the source only). So this row does not demand equality. It compares against the baseline `docs/testing/release/plugin-drift.md` and fails on a file that differs and is not listed, on a listed file that now matches (shrink the list), and on a changed count. The compare is a pytest, so CI runs it on every pull request; the row runs it plus the existing parity tests by path. `make build-plugin` is not a refresh; refreshing the plugin is a separate decision.
+Package contents: the hand-kept plugin copy and its build were removed (issue 1786). This row checks that no built package carries a `plugins` folder again and that the installed resources are present. CI runs the same tests on every pull request.
 
 **Do:**
 
 ```bash
 SHA=<head>
 [ "$(git rev-parse HEAD)" = "$SHA" ]; echo "checkout at head exit=$?"
-uv run pytest tests/skills/test_release_testing_baselines.py tests/commands/test_routing_plugin_parity.py tests/commands/test_closeout_command.py -q; echo "exit=$?"
-echo "commands=$(ls plugins/superclaude/commands/*.md | grep -vc README) skills=$(ls -d plugins/superclaude/skills/*/ | wc -l) agents=$(ls plugins/superclaude/agents/*.md | wc -l) hook_scripts=$(ls plugins/superclaude/hooks/scripts | wc -l)"
+uv run pytest tests/unit/test_cli_install.py tests/commands/test_routing_plugin_parity.py -q; echo "exit=$?"
 ```
 
-**Expected result:** `checkout at head exit=0`, `exit=0`, and the last line equals the four counts written in `docs/testing/release/plugin-drift.md` (22, 7, 20 and 15 on 11 Dec).
-
-The pytest output is the diff evidence; paste its summary line. A count that moved without a change to the list is a finding.
+**Expected result:** `checkout at head exit=0` and `exit=0`.
 
 **Result:** (the runner fills this in)
 

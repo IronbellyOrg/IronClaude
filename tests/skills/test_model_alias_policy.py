@@ -244,29 +244,6 @@ def test_every_agent_has_an_explicit_model_outcome() -> None:
     assert missing == [], f"agent files with no model line: {missing}"
 
 
-# Issue 916: the plugin agent copies mirror their source's model line.
-def test_plugin_agent_copies_carry_their_sources_model_line() -> None:
-    """Every plugin agent copy states the same ``model:`` value as its source (issue #916).
-
-    The plugin ships these copies on their own, so a copy that drifts from its source
-    would run on another model. ``README.md`` is an index, not an agent.
-    """
-    folder = ROOT / "plugins" / "superclaude" / "agents"
-    copies = [path for path in sorted(folder.glob("*.md")) if path.name != "README.md"]
-    assert copies, f"no plugin agent copies found under {_rel(folder)}"
-    bad = []
-    for path in copies:
-        source = SRC / "agents" / path.name
-        if not source.is_file():
-            bad.append(f"{_rel(path)}: no source file {_rel(source)}")
-        elif _frontmatter_model(path) != _frontmatter_model(source):
-            bad.append(
-                f"{_rel(path)}: model {_frontmatter_model(path)!r}, "
-                f"source says {_frontmatter_model(source)!r}"
-            )
-    assert bad == [], f"plugin agent copies that differ from their source: {bad}"
-
-
 def test_agent_effort_is_one_its_named_model_accepts() -> None:
     """An agent naming a model in REFUSED_EFFORTS sets an effort that model serves."""
     bad = []
@@ -411,8 +388,6 @@ def test_cleanup_audit_docs_match_the_audit_scanner_pin() -> None:
 RETRY_REFS = (
     "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
     "src/superclaude/skills/sc-implement-protocol/refs/ledger.md",
-    "plugins/superclaude/skills/sc-implement-protocol/refs/retry.md",
-    "plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md",
 )
 
 

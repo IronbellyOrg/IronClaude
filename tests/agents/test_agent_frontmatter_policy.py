@@ -15,7 +15,6 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 _AGENT_DIRS = {
     "src": _ROOT / "src/superclaude/agents",
-    "plugin": _ROOT / "plugins/superclaude/agents",
 }
 
 _ARTIFACT_TOOLS = frozenset({"Artifact", "ArtifactComments", "ArtifactData"})
@@ -48,8 +47,6 @@ _OMIT_CLAUDE_MD = frozenset(
 _REPO_RULES_HEADING = "## Repo Rules (IronClaude)"
 _RF_WITHOUT_SKILL = ("rf-qa", "rf-qa-qualitative")
 _OWNER_YES = "the change needs the issue 769 owner's yes before the pin is refreshed"
-# The plugin mirror has no copy of these two agents; any other missing copy is a failure.
-_NO_PLUGIN_COPY = ("debate-orchestrator", "merge-executor")
 
 
 def _split(text: str) -> tuple[str, str]:
@@ -112,22 +109,13 @@ def test_agent_directories_are_populated() -> None:
     assert _agent_names(_AGENT_DIRS["src"]), (
         "no agent files under src/superclaude/agents"
     )
-    assert _agent_names(_AGENT_DIRS["plugin"]), (
-        "no agent files under plugins/superclaude/agents"
-    )
 
 
 @pytest.mark.parametrize("root", list(_AGENT_DIRS))
 @pytest.mark.parametrize("name", _ARTIFACT_BLOCKED)
 def test_artifact_tools_stay_disallowed(root: str, name: str) -> None:
     text = _read(root, name)
-    if text is None:
-        # Only the two known agents may lack a plugin copy; any other absence fails.
-        assert root == "plugin" and name in _NO_PLUGIN_COPY, (
-            f"{root} copy of {name} is missing; only {list(_NO_PLUGIN_COPY)} may lack "
-            f"a plugin copy; {_OWNER_YES}"
-        )
-        pytest.skip(f"no {root} copy of {name}")
+    assert text is not None, f"{root} copy of {name} is missing; {_OWNER_YES}"
     missing = _missing_artifact_tools(text)
     assert not missing, (
         f"{root} {name}: disallowedTools lost {sorted(missing)}; {_OWNER_YES}"
@@ -179,17 +167,10 @@ def test_no_agent_carries_memory_project(root: str, name: str) -> None:
 def test_omit_claude_md_only_on_three_validators(root: str, name: str) -> None:
     text = _read(root, name)
     assert text is not None
-    if root == "plugin":
-        # The plugin mirror carries no copy of the three validators today; never more than src.
-        assert not _omits_claude_md(text) or name in _OMIT_CLAUDE_MD, (
-            f"plugin {name}: `omitClaudeMd: true` is allowed only on "
-            f"{sorted(_OMIT_CLAUDE_MD)}; {_OWNER_YES}"
-        )
-    else:
-        assert _omits_claude_md(text) == (name in _OMIT_CLAUDE_MD), (
-            f"{name}: `omitClaudeMd: true` belongs only on {sorted(_OMIT_CLAUDE_MD)}; "
-            f"{_OWNER_YES}"
-        )
+    assert _omits_claude_md(text) == (name in _OMIT_CLAUDE_MD), (
+        f"{name}: `omitClaudeMd: true` belongs only on {sorted(_OMIT_CLAUDE_MD)}; "
+        f"{_OWNER_YES}"
+    )
 
 
 @pytest.mark.parametrize("name", sorted(_OMIT_CLAUDE_MD))

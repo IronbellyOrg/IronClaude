@@ -1029,12 +1029,6 @@ def test_full_ladder_managed_ledger_archives(tmp_path):
     assert (pk.done / "artifacts/retries/T1_brief-3.md").is_file()
 
 
-def test_plugin_helper_copy_is_byte_identical():
-    plugin = Path(str(_SCRIPT).replace("src/superclaude/", "plugins/superclaude/"))
-    assert plugin != _SCRIPT and plugin.is_file()
-    assert plugin.read_bytes() == _SCRIPT.read_bytes()
-
-
 # --- every legal halt reason line archives -----------------------------------------
 _RETRY_REF = _SCRIPT.parents[1] / "refs/retry.md"
 
@@ -1257,12 +1251,6 @@ def test_gate_refusal_adds_no_ledger_record_kind_and_no_helper_change():
     helper = _SCRIPT.read_text(encoding="utf-8")
     assert "unsettled-boundary" not in helper and "commits.md" not in helper
     assert "no record" in _gate_step_one()
-
-
-def test_plugin_managed_workspace_ref_is_byte_identical():
-    plugin = Path(str(_MW_REF).replace("src/superclaude/", "plugins/superclaude/"))
-    assert plugin != _MW_REF and plugin.is_file()
-    assert plugin.read_bytes() == _MW_REF.read_bytes()
 
 
 def test_archive_helper_is_unchanged_against_the_recorded_base_commit():
