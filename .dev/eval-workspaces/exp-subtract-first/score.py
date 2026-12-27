@@ -125,7 +125,7 @@ def confined(tree: Path, checks: Path, argv: list[str], seconds: int) -> tuple[i
     return code, data if data and len(data) <= RESULT_LIMIT else None
 
 
-LAUNCH = """import json, os, re, sys
+LAUNCH = """import contextlib, io, json, os, re, sys
 import pytest  # before the tree joins the import path
 sys.path[:0] = ["/work/src", "/work"]
 os.environ["PYTHONPATH"] = "/work/src:/work"
@@ -145,7 +145,12 @@ try:
     seen["package"] = superclaude.__file__
 except ImportError:
     pass
-pytest.main(["-c", "/checks/pytest.ini", "--rootdir=/work", "-p", "no:cacheprovider", *sys.argv[1:]], plugins=[Record()])
+said = io.StringIO()  # a failure before any test, like a broken conftest.py, is only printed: no hook sees it
+with contextlib.redirect_stderr(said):
+    code = pytest.main(["-c", "/checks/pytest.ini", "--rootdir=/work", "-p", "no:cacheprovider", *sys.argv[1:]],
+                       plugins=[Record()])
+if code not in (0, 1, 5) and not seen["tests"] and not seen["errors"]:
+    seen["errors"].append(said.getvalue()[-2000:] or f"pytest ended with {code}")
 json.dump(seen, open("/out/result.json", "w"))
 """
 
@@ -304,6 +309,15 @@ def change(start: Path, tree: Path, shown) -> str:
     return "\n".join(parts)
 
 
+def link_line(tree: Path, name: str) -> list[str]:
+    """The one line `change` shows for a link at `name`, its target never followed; none for anything else."""
+    try:
+        at = unlinked(tree, Path(name).parent) / Path(name).name
+        return [f"link to {os.readlink(at)}"]
+    except (ValueError, OSError):  # a linked folder on the way, or not a link
+        return []
+
+
 def read_answer(text: str, tree: Path, asked: str, numbers: list[str]) -> list[dict] | None:
     """The findings that count (a criterion of the case or `scope`, and their quote stands where they say), or None
     for an answer in no readable shape."""
@@ -318,7 +332,7 @@ def read_answer(text: str, tree: Path, asked: str, numbers: list[str]) -> list[d
         if file == "absent":
             stands = bool(quote) and quote in asked
         else:
-            held = sides_module().read_lines(tree, file)
+            held = sides_module().read_lines(tree, file) or link_line(tree, file)
             stands = bool(quote) and 1 <= number <= len(held) and quote in held[number - 1]
         if stands and criterion in (*numbers, "scope"):
             counted.append({"criterion": criterion, "file": file, "line": number, "quote": quote})

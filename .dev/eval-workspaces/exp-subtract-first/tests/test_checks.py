@@ -287,6 +287,12 @@ def test_a_module_of_the_task_started_with_python_m_is_named_without_quotes_and_
     assert run.check_env(folder, work=work) == 1
 
 
+def test_the_launcher_reports_why_pytest_could_not_start(tmp_path):
+    put(tmp_path / "work/conftest.py", "import not_installed_anywhere\n")
+    seen = launched(tmp_path, "def test_a():\n    pass\n")
+    assert seen["tests"] == {} and "No module named 'not_installed_anywhere'" in seen["errors"][0]
+
+
 def test_a_name_the_task_adds_to_a_changed_module_is_expected_to_be_absent_while_loading(old):
     folder, work, seen, _ = old
     seen["start"] = {"package": OWN, "tests": {},
@@ -573,6 +579,17 @@ def test_the_judge_reads_the_code_the_task_and_the_change_and_nothing_of_the_old
 def test_a_finding_counts_only_for_a_criterion_the_case_has(court, criterion, counted):
     answer = FINDING.format("a.py", 5, "return 2").replace("C1", criterion)
     assert len(judged(court, answer)["findings"]) == counted
+
+
+@pytest.mark.parametrize("file, quote, counted", [
+    ("ln", "link to ../outside", 1), ("ln", "SECRET", 0), ("sub/ln", "link to ../outside", 0),
+], ids=["the shown target", "what the target holds", "through a linked folder"])
+def test_a_finding_on_a_link_is_held_against_the_target_as_shown(court, tmp_path, file, quote, counted):
+    tree = court[0]
+    put(tmp_path / "outside", "SECRET")
+    os.symlink("../outside", tree / "ln")
+    os.symlink(".", tree / "sub")
+    assert len(judged(court, FINDING.format(file, 1, quote))["findings"]) == counted
 
 
 def test_an_added_or_deleted_empty_file_shows_in_the_change(tmp_path):
