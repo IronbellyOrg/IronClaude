@@ -67,22 +67,23 @@ def backup_if_differs(shipped: Path, target: Path) -> Path | None:
 def save_and_replace(
     shipped: Path,
     target: Path,
-    existed: bool,
     backed_up: list[str],
     errors: type[Exception],
     make_parent: bool = False,
 ) -> str | None:
-    """Replace ``target``, saving it first if it ``existed`` and differs.
+    """Replace ``target``, saving it first if it exists and differs.
 
     ``None`` means replaced; otherwise the failure text, which can be empty.
     """
-    if existed:
-        try:
+    try:
+        # Looked at here, not taken from the caller: a file can appear after
+        # the caller's skip check, and it must still be saved.
+        if target.exists():
             backup = backup_if_differs(shipped, target)
-        except OSError as e:
-            return f"could not save a copy first, left untouched ({e})"
-        if backup is not None:
-            backed_up.append(str(backup))
+            if backup is not None:
+                backed_up.append(str(backup))
+    except OSError as e:
+        return f"could not save a copy first, left untouched ({e})"
     try:
         if make_parent:
             target.parent.mkdir(parents=True, exist_ok=True)

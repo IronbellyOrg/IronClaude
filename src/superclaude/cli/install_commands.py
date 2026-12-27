@@ -55,16 +55,13 @@ def install_commands(target_path: Path = None, force: bool = False) -> Tuple[boo
         command_name = command_file.stem
 
         # Check if already exists
-        existed = target_file.exists()
-        if existed and not force:
+        if target_file.exists() and not force:
             skipped_commands.append(command_name)
             if not same_content(command_file, target_file):
                 stale_commands.append(command_name)
             continue
 
-        error = save_and_replace(
-            command_file, target_file, existed, backed_up, Exception
-        )
+        error = save_and_replace(command_file, target_file, backed_up, Exception)
         if error is None:
             installed_commands.append(command_name)
         else:

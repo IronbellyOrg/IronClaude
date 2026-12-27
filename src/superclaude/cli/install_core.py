@@ -71,12 +71,11 @@ def install_core_files(
     for src_file in core_files:
         dest_file = target_path / src_file.name
 
-        existed = dest_file.exists()
-        if existed and not force:
+        if dest_file.exists() and not force:
             skipped.append(src_file.name)
             continue
 
-        error = save_and_replace(src_file, dest_file, existed, backed_up, Exception)
+        error = save_and_replace(src_file, dest_file, backed_up, Exception)
         if error is None:
             installed.append(src_file.name)
         else:

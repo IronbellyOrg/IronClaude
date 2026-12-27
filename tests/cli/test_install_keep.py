@@ -441,6 +441,24 @@ def _installed_target(row: _Row, tmp_path: Path) -> tuple[Path, Path]:
     return target, row.victims(target)[0]
 
 
+def test_file_created_after_the_first_check_is_still_saved(row, tmp_path, monkeypatch):
+    target, victim = _installed_target(row, tmp_path)
+    _edit(victim)
+    real, late = Path.exists, [victim]
+
+    def exists(path, *args, **kwargs):
+        if path in late:  # the installer's first look: the file is not there yet
+            late.remove(path)
+            return False
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", exists)
+    ok, message = row.install(target, False)
+    assert ok, message
+    assert not late
+    assert [b.read_bytes() for b in _victim_baks(victim)] == [b"my own edit\n"]
+
+
 def test_forced_install_saves_a_differing_file_then_replaces_it(row, tmp_path):
     target, victim = _installed_target(row, tmp_path)
     shipped = _edit(victim)

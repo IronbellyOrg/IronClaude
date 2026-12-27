@@ -70,14 +70,11 @@ def install_templates(
             continue
 
         dest = target_path / rel
-        existed = dest.exists()
-        if existed and not force:
+        if dest.exists() and not force:
             skipped.append(str(rel))
             continue
 
-        error = save_and_replace(
-            src_file, dest, existed, backed_up, Exception, make_parent=True
-        )
+        error = save_and_replace(src_file, dest, backed_up, Exception, make_parent=True)
         if error is None:
             installed.append(str(rel))
         else:

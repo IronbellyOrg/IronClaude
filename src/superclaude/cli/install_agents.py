@@ -50,12 +50,11 @@ def install_agents(target_path: Path = None, force: bool = False) -> Tuple[bool,
         target_file = target_path / agent_file.name
         agent_name = agent_file.stem
 
-        existed = target_file.exists()
-        if existed and not force:
+        if target_file.exists() and not force:
             skipped.append(agent_name)
             continue
 
-        error = save_and_replace(agent_file, target_file, existed, backed_up, Exception)
+        error = save_and_replace(agent_file, target_file, backed_up, Exception)
         if error is None:
             installed.append(agent_name)
         else:

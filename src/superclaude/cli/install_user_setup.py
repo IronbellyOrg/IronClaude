@@ -109,14 +109,13 @@ def _copy_tree(
         if not src.is_file() or "__pycache__" in src.parts or src.name == ".DS_Store":
             continue
         target = dest / src.relative_to(source)
-        existed = target.exists()
-        if existed and not force:
+        if target.exists() and not force:
             skipped += 1
             if stale is not None and not same_content(src, target):
                 stale.append(str(src.relative_to(source)))
             continue
         saved = [] if backups is None else backups
-        error = save_and_replace(src, target, existed, saved, OSError, make_parent=True)
+        error = save_and_replace(src, target, saved, OSError, make_parent=True)
         if error is None:
             copied += 1
         else:
