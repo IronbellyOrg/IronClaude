@@ -243,7 +243,9 @@ def automatic_starts(pull: dict, oid: str, pushed: str, found: list) -> list[dic
     for reviewer in REVIEWERS:
         mine = [e for e in found if e["reviewer"] == reviewer]
         answers = sorted(e["at"] for e in mine if e["kind"] == "review_answered")
-        if not answers or any(e["kind"] == "review_started" for e in mine):
+        asked = [e["at"] for e in mine if e["kind"] == "review_started"]
+        # A request made after the first answer did not start that review.
+        if not answers or (asked and min(asked) <= answers[0]):
             continue
         ready = [
             item["createdAt"]

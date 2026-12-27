@@ -11,6 +11,10 @@
 - 2966 head commits: 1051 not green and replied before the next push, 385 not green, 272 with a bot thread never replied, 13 held, 11 outside the window; 371 dropped (still counted when they qualify).
 - Information only: 8 with an explicit severity label, 8 the new script could catch, 7 within the post-ready window, 1 merged first.
 
+## Second replay, after the review of pull request 2012
+
+`events.py` changed (a later request no longer hides an automatic start), new hashes were recorded and the census was replayed over the same saved data: 8 again, the same 8 commits, same left-out counts. `count-before-review.json` is the first count file.
+
 ## What the count rests on (read by hand from the 8 timelines)
 
 - Pull requests 1012, 1068 and 1070: the Augment request came more than 600 seconds after the push, so today's flow was taken not to wait for it (`plan.md`: a later start counts only before the wait ends). Read the other way, these three would drop out and 5 would remain, which still continues. That variant was not replayed.

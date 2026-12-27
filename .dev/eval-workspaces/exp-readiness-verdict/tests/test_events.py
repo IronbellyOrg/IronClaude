@@ -98,6 +98,13 @@ def test_a_clean_summary_answers_and_a_security_comment_does_not():
     assert {e["at"] for e in of(data, "review_started")} == {at(0)}
 
 
+def test_a_later_request_does_not_hide_an_automatic_start():
+    data = pull(
+        reviews=[review("augmentcode", 15)], comments=[comment("auggie review", 30)]
+    )
+    assert [e["at"] for e in of(data, "review_started")] == [at(0), at(30)]
+
+
 def test_an_edit_time_that_cannot_be_recovered_excludes_the_commit():
     summary = comment(
         marker("completed"), 1, "chatgpt-codex-connector", edits=[(3, "no marker")]
