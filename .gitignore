@@ -148,6 +148,8 @@ tmp/
 # Build artifacts
 *.tar.gz
 *.zip
+# Weekly archives of old .dev data, written by `superclaude dev-archive pack`, are committed.
+!.dev/tasks/done-archive/*.zip
 *.dmg
 *.pkg
 *.deb

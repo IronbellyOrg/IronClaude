@@ -1,2 +1,0 @@
-ruff check src/superclaude/cli/sweep/module.py tests/sweep/test_module_stages.py
-All checks passed!
