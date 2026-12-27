@@ -90,7 +90,6 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "freshness-user-prompt.sh",
         "freshness-pre-edit.sh",
         "freshness-post-read.sh",
-        "freshness-file-changed.sh",
         "freshness-subagent-start.sh",
         "freshness-subagent-stop.sh",
         "auggie-flag-clear.sh",

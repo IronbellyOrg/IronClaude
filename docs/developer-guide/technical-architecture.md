@@ -75,7 +75,6 @@ The lists below give counts rather than every file name. The counts are for tag 
 │   ├── freshness-subagent-start.sh # SubagentStart: background-agent counter increment, and injects the
 │   │                               # Bash inspection policy unless the subagent already gets it via CLAUDE.md
 │   ├── freshness-subagent-stop.sh  # Background-agent counter decrement
-│   ├── freshness-file-changed.sh   # Copied but NOT registered — see freshness-hooks.md
 │   ├── codegraph-session-start.sh  # SessionStart (startup): one detached `codegraph init --yes`
 │   │                               # in a git checkout with no .codegraph/codegraph.db (5.0.0)
 │   ├── auggie-flag-clear.sh        # PostToolUse after an auggie MCP call

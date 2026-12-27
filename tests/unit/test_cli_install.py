@@ -123,7 +123,7 @@ __init__.py deep_research_workflows.md release-spec-template.md tdd_template.md
         """
 README.md __init__.py auggie-projects.txt.example hooks.json
 scripts/auggie-flag-clear.sh scripts/block-bare-python.sh
-scripts/codegraph-session-start.sh scripts/freshness-file-changed.sh
+scripts/codegraph-session-start.sh
 scripts/freshness-post-read.sh scripts/freshness-pre-edit.sh
 scripts/freshness-session-start.sh scripts/freshness-subagent-start.sh
 scripts/freshness-subagent-stop.sh scripts/freshness-user-prompt.sh
