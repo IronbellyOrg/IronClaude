@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from ftd import freeze, pilot, rows, run
 from test_calls import USAGE
-from test_counts import planted
+from test_counts import clean, planted
 from test_pilot import (
     MODEL,
     STUDY,
@@ -75,6 +75,13 @@ def p2_reads():
     assert set(cases_sent(brain)) == {"p1", "p2", "p3", "fixed"}
     kinds = {case.record["id"]: case.record["kind"] for case in run.load_cases(tree().experiment, "pilot", "pilot")}
     assert kinds == {"p1": "clean", "p2": "planted"}
+    assert [case.record["kind"] for case in run.load_cases(tree().experiment, "spare-pilot", "pilot")] == ["planted"]
+    given = tree()
+    listed = given.experiment / "cases/case-list.jsonl"
+    spare = json.dumps({**clean("p3"), "use": "spare-pilot"})
+    listed.write_text("\n".join(spare if '"p3"' in line else line for line in listed.read_text().splitlines()) + "\n")
+    code, _, brain, _ = ran(given)
+    assert (code, brain.sent) == (1, [])
 
 
 def p2_refuses():
@@ -370,7 +377,7 @@ PAIRS = {
     "These are the decisions P1 to P10 of the plan of part 10, third change, second piece.": p1,
     "They are not owner rulings.": lambda: None,
     "A pilot study name starts with `pilot` and has no marker, and any other name is refused.": p1,
-    "The pilot reads one clean and one planted case with `use` `pilot` and one case with `use` `spare-pilot` from `cases/pilot/<id>/`.": p2_reads,
+    "The pilot reads one clean and one planted case with `use` `pilot` and one planted case with `use` `spare-pilot` from `cases/pilot/<id>/`.": p2_reads,
     "Any other set is refused before a call.": p2_refuses,
     "The pilot needs no freeze and its rows are unscored.": p3_unscored,
     "Its input hash covers the prompts, the word list, the pilot cases and their case-list records, the Python files of `ftd/`, `run_pilot.py` and the files of `src/` they import.": p3_covers,

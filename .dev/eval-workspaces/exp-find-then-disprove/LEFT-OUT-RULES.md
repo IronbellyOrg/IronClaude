@@ -246,7 +246,7 @@ Known limits:
 These are the decisions P1 to P10 of the plan of part 10, third change, second piece. They are not owner rulings.
 
 - P1: A pilot study name starts with `pilot` and has no marker, and any other name is refused.
-- P2: The pilot reads one clean and one planted case with `use` `pilot` and one case with `use` `spare-pilot` from `cases/pilot/<id>/`. Any other set is refused before a call.
+- P2: The pilot reads one clean and one planted case with `use` `pilot` and one planted case with `use` `spare-pilot` from `cases/pilot/<id>/`. Any other set is refused before a call.
 - P3: The pilot needs no freeze and its rows are unscored. Its input hash covers the prompts, the word list, the pilot cases and their case-list records, the Python files of `ftd/`, `run_pilot.py` and the files of `src/` they import. A pilot run again after one of them changed is refused.
 - P4: The pilot runs both methods on the clean case, then on the planted case, then one fixed-cost call, then today's review of the clean case again. It runs the spare case when no disprove call was made. It prints the planned calls (8, at most 11) and the worst case (66) before its first call. Before its first call it also writes the prompt sizes of the thirty scored cases to `sizes.json`. Any other number of scored cases is refused.
 - P5: A model program that does not start stops the pilot with exit code 1 and no report. So do two replies of the identical prompt without two different identifiers.

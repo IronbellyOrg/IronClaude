@@ -43,8 +43,8 @@ def _load(experiment):
     """(the clean then the planted pilot case, the spare case, the scored cases)."""
     pilots = sorted(run.load_cases(experiment, "pilot", "pilot"), key=lambda case: case.record["kind"])
     spare = run.load_cases(experiment, "spare-pilot", "pilot")
-    if [case.record["kind"] for case in pilots] != ["clean", "planted"] or len(spare) != 1:
-        raise run.Refused("the pilot needs one clean and one planted pilot case and one spare pilot case")
+    if [case.record["kind"] for case in pilots] != ["clean", "planted"] or [case.record["kind"] for case in spare] != ["planted"]:
+        raise run.Refused("the pilot needs one clean and one planted pilot case and one planted spare pilot case")
     scored = run.load_cases(experiment)
     if len(scored) != SCORED_CASES:
         raise run.Refused(f"the prompt sizes need {SCORED_CASES} scored cases; the case list holds {len(scored)}")

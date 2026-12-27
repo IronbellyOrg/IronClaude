@@ -132,6 +132,15 @@ def test_another_set_of_pilot_cases_is_refused(tmp_path, extra):
     assert (command(tree, brain), brain.sent, written(tree)) == (1, [], False)
 
 
+def test_a_clean_spare_pilot_case_is_refused(tmp_path):
+    tree, brain = made(tmp_path), Pilot()
+    listed = tree.experiment / "cases/case-list.jsonl"
+    lines = listed.read_text().splitlines()
+    spare = json.dumps({**clean("p3"), "use": "spare-pilot"})
+    listed.write_text("\n".join(spare if '"p3"' in line else line for line in lines) + "\n")
+    assert (command(tree, brain), brain.sent, written(tree)) == (1, [], False)
+
+
 @pytest.mark.parametrize("name", ["p1/task.md", "p3/change.diff"])
 def test_a_missing_case_file_is_refused(tmp_path, name):
     tree, brain = made(tmp_path), Pilot()
