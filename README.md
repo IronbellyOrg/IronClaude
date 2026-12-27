@@ -115,7 +115,7 @@ superclaude mcp --list
 superclaude reflect run <tasklist.md>
 ```
 
-See `docs/guides/reflect-cli-tools-guide.md` for the reflect gate (audit → verdict → promote; `--fix` only prints a warning and nothing is fixed).
+See `docs/guides/reflect-cli-tools-guide.md` for the reflect gate (audit → verdict; it promotes nothing, and `--fix` only prints a warning and nothing is fixed).
 
 ### Run tests
 

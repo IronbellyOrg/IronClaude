@@ -63,7 +63,7 @@ def reflect_group():
     Examples:
         superclaude reflect run path/to/TASK.md
         superclaude reflect run path/to/TASK.md --tmux
-        superclaude reflect run path/to/TASK.md --depth deep --print-command
+        superclaude reflect run path/to/TASK.md --print-command
     """
     # FR-2 recursion breaker (contract Section 3). This GROUP callback runs
     # during parsing BEFORE the ``run`` subcommand's ``exists=True`` tasklist
@@ -219,6 +219,34 @@ def _contract_status_next_command(diagnosis) -> str:
     return f"superclaude reflect contract-status{repo_arg}{pr_arg}"
 
 
+def _note_flags_without_effect(transport: str, tier2_fallback: bool) -> None:
+    """Say which typed flags change nothing on the current review route."""
+    context = click.get_current_context()
+
+    def typed(name: str) -> bool:
+        source = context.get_parameter_source(name)
+        return source is click.core.ParameterSource.COMMANDLINE
+
+    notes = []
+    if typed("depth"):
+        notes.append("--depth has no effect: standard and deep run the same review.")
+    for name, why in (
+        ("promote", "this route never promotes the task"),
+        ("reachability", "this route runs no reachability check"),
+    ):
+        if typed(name):
+            flag = f"--{name}" if context.params[name] else f"--no-{name}"
+            notes.append(f"{flag} has no effect: {why}.")
+    if typed("max_fix_iterations"):
+        notes.append("--max-fix-iterations has no effect: nothing is fixed.")
+    if typed("tier2_fallback") and tier2_fallback and transport.lower() == "stub":
+        notes.append(
+            "--tier2-fallback has no effect: the stub transport turns the fallback off."
+        )
+    for note in notes:
+        click.echo(f"Note: {note}", err=True)
+
+
 @reflect_group.command()
 @click.argument(
     "tasklist",
@@ -236,13 +264,13 @@ def _contract_status_next_command(diagnosis) -> str:
     "--promote/--no-promote",
     "promote",
     default=True,
-    help="Allow reflect's gated Wave-7 promotion (default: --promote). O2 callers pass --no-promote.",
+    help="Has no effect: this route never promotes the task, with either value (default: --promote).",
 )
 @click.option(
     "--reachability/--no-reachability",
     "reachability",
     default=True,
-    help="Enable the §6.1 step-5.6 contracted-sink reachability gate (default: --reachability). Pass --no-reachability to disable (telemetry-only skip).",
+    help="Has no effect: this route runs no reachability check, with either value (default: --reachability).",
 )
 @click.option(
     "--timeout",
@@ -254,7 +282,7 @@ def _contract_status_next_command(diagnosis) -> str:
     "--depth",
     type=click.Choice(["standard", "deep"], case_sensitive=False),
     default="standard",
-    help="Reflect depth passthrough (POST never runs quick).",
+    help="Has no effect: standard and deep run the same review (default: standard).",
 )
 # --transport enum guard (Whittaker sentinel/divergence).
 # transport_enum:
@@ -369,6 +397,10 @@ def run(
     from .config import resolve_config
     from .runner import ReflectRunner
 
+    # The window run is handed flags nobody typed; the outer run already spoke.
+    if os.environ.pop(_IN_WINDOW_ENV, None) != "1":
+        _note_flags_without_effect(transport, tier2_fallback)
+
     if fix:
         click.echo(
             "Warning: --fix does nothing on the current review route, which writes no "
@@ -446,6 +478,12 @@ def run(
     preview = config.dry_run or config.print_command
     if config.tmux and not preview and _is_tmux_available():
         sys.exit(_launch_tmux(config))
+    if config.tmux:
+        click.echo(
+            "Note: --tmux has no effect: no window is opened (a preview launches "
+            "nothing, and a window needs tmux installed and not already in use).",
+            err=True,
+        )
 
     # Foreground (default / inner --no-tmux reinvocation) path.
     # D2: crash-durability wrap. If run() raises ANY exception (a crash the
@@ -542,8 +580,10 @@ def _write_exit_sentinel(output_dir: Path, exit_code: int) -> None:
         pass
 
 
+_IN_WINDOW_ENV = "SUPERCLAUDE_REFLECT_IN_WINDOW"
 _INNER_BOOT = (
-    "import sys; sys.path[:] = [p for p in sys.path if p]; "
+    "import os, sys; sys.path[:] = [p for p in sys.path if p]; "
+    f"os.environ[{_IN_WINDOW_ENV!r}] = '1'; "
     "from superclaude.cli.main import main; main(prog_name='superclaude')"
 )
 

@@ -591,7 +591,7 @@ The upgrade from a genuine 6.4.0 install to `v6.4.1` retired and kept nothing ("
 | `/sc:pr-submit --yes` | `--yes` is removed; drop it. With no `--monitor`, `/sc:pr-submit` now runs level 3 and pushes review and CI fixes; pass `--monitor 2` to stop before pushing. |
 | `superclaude mcp --uninstall` or `--yes` | Both options are removed; drop them. |
 | `superclaude mcp --servers serena` | Serena is no longer a registry server; the command reports an unknown selection. |
-| `superclaude reflect run` | Promotes by default; pass `--no-promote` for the old behaviour. |
+| `superclaude reflect run` | It does not promote: `--promote` and `--no-promote` have no effect on the current review route, and a run says so when you type one. |
 | `/sc:reflect --onboard` or `--with-hierarchy` | Removed; drop them. |
 | `/ccsession-tag` | Removed; use `/rename`. |
 

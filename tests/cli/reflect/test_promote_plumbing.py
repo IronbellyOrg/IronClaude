@@ -114,7 +114,7 @@ def test_cli_no_reachability_print_command_emits_it(
         )
     mock_cls.assert_not_called()
     assert result.exit_code == 0
-    assert "--no-reachability" in result.output
+    assert "--no-reachability" in result.stdout
 
 
 def test_tmux_inner_command_forwards_disabled_reachability(

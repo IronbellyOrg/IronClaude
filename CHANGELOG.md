@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `superclaude reflect run` says which flags have no effect (issue 1764)
+
+- `--depth`, `--promote` / `--no-promote`, `--reachability` / `--no-reachability` and `--max-fix-iterations` change nothing on the current review route, and it never promotes the task. A run now prints a note when you type one. The same holds for `--tmux` when no window can open and for `--tier2-fallback` with the stub transport. Behaviour and exit codes are unchanged.
+
 ### Changed: `superclaude reflect run --fix` says that it does nothing (issue 1764)
 
 - The flag never fixed anything on the current review route, because no remediation plan is written there. It now prints a warning that nothing will be fixed, and the review runs as before. The exit code and the files written are unchanged.

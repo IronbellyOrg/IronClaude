@@ -1710,7 +1710,7 @@ The skill also reads `--t2-engine legacy|shadow|panel`, which picks the Tier 2 e
 
 #### `superclaude reflect run` (CLI wrapper)
 
-**When to use:** Run the post-execution reflect gate non-interactively (CI, hooks, headless pipelines) when you want a fail-closed exit code (`--fix` only prints a warning and nothing is fixed). This is the CLI **engine**, distinct from the `/sc:reflect` **skill** above.
+**When to use:** Run the post-execution reflect gate non-interactively (CI, hooks, headless pipelines) when you want a fail-closed exit code (`--fix` only prints a warning and nothing is fixed; `--depth`, `--promote`, `--reachability` and `--max-fix-iterations` have no effect, and it never promotes the task). This is the CLI **engine**, distinct from the `/sc:reflect` **skill** above.
 
 **Engine vs. skill:** The wrapper does not re-implement reflection. It launches `/sc:reflect --mode post` as a **top-level `claude --print` subprocess** (so Tier-2 heterogeneous fan-out is preserved — a nested call would collapse it), parses the resulting `return-contract.yaml`, derives a fail-closed 4-state verdict, and writes a `reflect_post:` block back into the task file's frontmatter. The process exit code is the verdict code: **pass `0`, halted `10`, degraded `11`, blocked `2`**. Only a clean, full, non-degraded Tier-2 pass exits `0`.
 
@@ -1726,20 +1726,20 @@ That is 17 options besides `--help`, all listed by `superclaude reflect run --he
 |------|---------|---------|
 | `--transport openai_compat\|stub` | `openai_compat` | How the Tier 2 reviewers are reached: the live proxy, or `stub`, a credit-free lane for CI |
 | `--reviewers N` | `3` | Tier 2 reviewer slots; `1` is the degraded single-reviewer case |
-| `--reachability` / `--no-reachability` | on | The step-5.6 contracted-sink reachability gate; `--no-reachability` turns it off (telemetry-only skip) |
+| `--reachability` / `--no-reachability` | on | No effect: this route runs no reachability check |
 | `--isolate-reviewers` / `--no-isolate-reviewers` | off | Opt in to reviewer isolation: the Wave 3 reviewers read an isolated git worktree snapshot, and the run stops on a target that cannot be committed (a dirty or uncommitted tree). Off keeps the dirty-tree audit |
 | `--tier2-fallback` / `--no-tier2-fallback` | on | The Tier 2 fallback model ladder that tops up the quorum; `--no-tier2-fallback` forces the credit-free, deterministic lane |
 | `--timeout <sec>` | `3600` | Subprocess timeout in seconds |
-| `--depth standard\|deep` | `standard` | Passed to the skill; a post-execution run never uses `quick` |
+| `--depth standard\|deep` | `standard` | No effect: both values run the same review |
 
 **Wrapper-specific flags:**
 
 | Flag | Default | Purpose |
 |------|---------|---------|
 | `--fix` / `--no-fix` | `--no-fix` | Does nothing: nothing is fixed. With `--fix` the run prints a warning and reviews as usual, because the current review route writes no remediation plan to apply. |
-| `--max-fix-iterations N` | `2` | No effect today: it bounds the apply loop, which does not run. |
+| `--max-fix-iterations N` | `2` | No effect: it bounds the apply loop, which does not run |
 | `--base <ref>` | (none) | Explicit audit base ref (single ref vs. working tree). Highest precedence — overrides frontmatter `start_commit` + merge-base. |
-| `--promote` / `--no-promote` | `--promote` | Allow reflect's gated Wave-7 promotion. The default is now **on**; pass `--no-promote` to suppress it. |
+| `--promote` / `--no-promote` | `--promote` | No effect: this command never promotes the task. |
 
 **Headless auto-authoring:** Because the wrapper launches the skill under `claude --print` (no TTY), the skill's `--remediate` handoff **auto-accepts and authors** the corrective artifact without the interactive yes/no prompt (a `/sc:workflow` plan, emitted as `remediation_plan_path`, at every depth) — but only for AUTO-FIXABLE registers (Drift / Necessary). HUMAN-REQUIRED registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable, and the wrapper terminal-HALTs rather than auto-applying a human-decision change. Today no plan is written on this route, so none of this runs. The skill never runs `/sc:implement` itself; the wrapper's auto-fix loop is the sole consumer that runs the authored path. The loop reads only `remediation_plan_path` (the older `remediation_task_path` field stays in the contract so old reports load, but it is ignored) — it never guesses a plan directory.
 
@@ -1747,8 +1747,8 @@ That is 17 options besides `--help`, all listed by `superclaude reflect run --he
 
 ```bash
 superclaude reflect run path/to/TASK.md                                  # audit-only gate, fail-closed exit code
-superclaude reflect run path/to/TASK.md --base origin/integration --no-promote
-superclaude reflect run path/to/TASK.md --tmux --depth deep              # watch live in a detached window
+superclaude reflect run path/to/TASK.md --base origin/integration
+superclaude reflect run path/to/TASK.md --tmux                           # watch live in a detached window
 ```
 
 > Full reference (verdict matrix, sentinel/`--tmux` mechanics, recursion breaker, sidecar, and the state machine): see `docs/guides/reflect-cli-tools-guide.md`.
