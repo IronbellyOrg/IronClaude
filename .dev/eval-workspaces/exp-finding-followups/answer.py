@@ -203,6 +203,7 @@ def check_reply(repo, pool, findings, reply, issue_rows, stage):
             passed = _in_pool_file(repo, pool, item) or reason.startswith("missing") and own
             proof = "passed" if passed else "failed:quote"
         failed = proof.startswith("failed:")
+        row["issue_number"] = row["issue_number"].removeprefix("#")
         issue = by_number.get(row["issue_number"])
         if not (word == "put off" and not failed and issue and issues.quote_ok(row["issue_quote"], issue)):
             row["issue_number"] = row["issue_quote"] = ""
