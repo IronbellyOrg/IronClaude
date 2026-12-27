@@ -513,7 +513,7 @@ def read_lines(folder: Path, name: str) -> list[str]:
     """The lines of a regular file of a folder a model may have written to; none for a path through a link (the file
     or a folder above it), a path that leads out of the folder or a file that is not there."""
     path = folder / name
-    if path.resolve() != folder.resolve() / name or not path.is_file():
+    if not path.is_file() or path.resolve() != folder.resolve() / name:  # this order: resolve raises on a link loop
         return []
     lines = path.read_bytes().decode(errors="replace").split("\n")  # as git counts: a form feed ends no line
     return [line.removesuffix("\r") for line in lines[:-1] + ([lines[-1]] if lines[-1] else [])]
