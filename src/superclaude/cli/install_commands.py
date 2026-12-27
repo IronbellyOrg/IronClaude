@@ -4,11 +4,10 @@ Command Installation
 Installs SuperClaude slash commands to ~/.claude/commands/sc/ directory.
 """
 
-import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs, same_content
+from .install_keep import same_content, save_and_replace
 
 _EXCLUDE_FILES = {"README.md"}
 
@@ -62,24 +61,11 @@ def install_commands(target_path: Path = None, force: bool = False) -> Tuple[boo
                 stale_commands.append(command_name)
             continue
 
-        # A forced overwrite first saves a differing file next to itself
-        try:
-            if target_file.exists():
-                backup = backup_if_differs(command_file, target_file)
-                if backup is not None:
-                    backed_up.append(str(backup))
-        except OSError as e:
-            failed_commands.append(
-                f"{command_name}: could not save a copy first, left untouched ({e})"
-            )
-            continue
-
-        # Copy command file
-        try:
-            shutil.copy2(command_file, target_file)
+        error = save_and_replace(command_file, target_file, backed_up, Exception)
+        if error is None:
             installed_commands.append(command_name)
-        except Exception as e:
-            failed_commands.append(f"{command_name}: {e}")
+        else:
+            failed_commands.append(f"{command_name}: {error}")
 
     # Build result message
     messages = []
