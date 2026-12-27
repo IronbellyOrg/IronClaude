@@ -416,6 +416,8 @@ Registered via `pyproject.toml` entry point, automatically available after insta
 
 ### 🧪 Testing with PM Agent
 
+The pinned example below is a snapshot. Its confidence skip rule is now: the keyword arguments of `@pytest.mark.confidence_check` are the check results (for example `duplicate_check_complete=True`), and the test is skipped below 70%. A bare marker states nothing to assess, so the test runs.
+
 ````markdown
 ## 🧪 Testing with PM Agent
 

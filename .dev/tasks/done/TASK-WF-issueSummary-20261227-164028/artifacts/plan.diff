@@ -1,0 +1,26 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-163604
++slug: TASK-WF-issueSummary-20261227-164028
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -59,7 +59,7 @@
+ 
+ ## Task 3: Refuse a piece id that forges a headline line
+ 
+-In `src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py`, `parse_piece` (line 360) accepts any token as piece id (`_TOKEN`, line 304), and `_piece_line` writes it at the start of a bullet, so the id `Complexity:` or `spec-route:brainstorm` creates a line that `_COMPLEXITY_LINE` or the spec-route pattern matches. Refuse a piece id that contains a colon, with a cause that names the line number. State that a piece id has no colon in the input grammar of that script's docstring (line 37) and in the grammar rule of `src/superclaude/agents/issue-estimator.md` (line 40) (M4).
++In `src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py`, `parse_piece` (line 360) accepts any token as piece id (`_TOKEN`, line 304), and `_piece_line` writes it at the start of a bullet, so the id `Complexity:` or `spec-route:brainstorm` creates a line that `_COMPLEXITY_LINE` or the spec-route pattern matches. Refuse a piece id that contains a colon, with a cause that names the line number. State that a piece id has no colon in the input grammar of that script's docstring (line 37) (M4).
+ 
+ Covers: REQ-1777002
+ 
+@@ -96,4 +96,4 @@
+ - The file has exactly 31 finding lines, one per C-number; each fixed line has the `<commit>` slot and C-0811 names 19739c3ac8 (M2).
+ - No file is removed, moved or merged, and the file says so.
+ - `uv run pytest tests/skills -q -k issue`, `make lint` and `make sync-dev && make verify-sync` pass, with the summaries recorded in the file.
+-- Only files under `src/superclaude/skills/sc-issue-protocol/`, `tests/skills/`, `tests/hooks/` and `.dev/tasks/`, plus `src/superclaude/agents/issue-estimator.md` (M4) and `src/superclaude/core/WORKER-CONTRACT.md` (M7), are changed.
++- Only files under `src/superclaude/skills/sc-issue-protocol/`, `tests/skills/`, `tests/hooks/` and `.dev/tasks/`, plus `src/superclaude/core/WORKER-CONTRACT.md` (M7), are changed.

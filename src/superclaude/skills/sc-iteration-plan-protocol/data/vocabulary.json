@@ -92,6 +92,16 @@
     "needs",
     "open-questions"
   ],
+  "card_field_words": {
+    "review-check": "card_review_check",
+    "kind": "card_kinds",
+    "still-relevant": "card_still_relevant",
+    "size": "card_sizes",
+    "architecture-change": "card_architecture_change",
+    "priority-proposal": "card_priority",
+    "priority-change": "card_priority_change",
+    "iteration-fit": "card_fit"
+  },
   "card_review_check": [
     "confirmed",
     "corrected",

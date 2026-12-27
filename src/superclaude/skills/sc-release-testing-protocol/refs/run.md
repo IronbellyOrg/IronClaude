@@ -59,7 +59,7 @@ Grading does not change: only a Blocking finding fails a test, and a Medium find
 ## Limits the scripts keep
 
 - A parent holds at most 100 sub-issues, the limit GitHub sets. `file-tests.sh` refuses `too_many_rows` above it and creates nothing.
-- Looking for the candidate parent reads at most 500 open issues. A full list of 500 is refused as `gh_failed`, because the parent may lie past the limit: tell the owner.
+- Looking for the candidate parent reads at most 10000 open issues of the running login. A full list of 10000 is refused as `gh_failed`, because the parent may lie past the limit: tell the owner.
 - `file-tests.sh` reads at most 1000 labels of the repository when it checks that the parent label exists.
 
 ## The record and the check

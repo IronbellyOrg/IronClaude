@@ -610,3 +610,32 @@ def test_a_changed_plan_after_approval_voids_the_recorded_approval(brief_box, ca
     assert (
         code == 4 and "E-ITER-APPROVAL-STALE" in line and len(approvals(brief_box)) == 1
     )
+
+
+@pytest.mark.parametrize("at", ["2026-12-25T10:00:00", "2026-12-25"])
+def test_ruling_approve_refuses_a_time_without_a_zone(brief_box, capsys, at):  # noqa: F811
+    built(brief_box, capsys)
+    code, line, _ = approve(brief_box, capsys, approval_line(brief_box), at=at)
+    assert code == 4 and "E-ITER-APPROVAL-REFUSED" in line, line
+    assert approvals(brief_box) == []
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    [
+        ("12:size", "M"),
+        ("NOPE-1:size", "M"),
+        ("WEB-12:nonsense", "x"),
+        ("WEB-12:iteration-fit", "soon"),
+        ("WEB-12:size", "huge"),
+        ("WEB-12:gate", "hodl: later"),
+    ],
+)
+def test_a_card_ruling_no_step_can_read_is_refused(run, cfg, key, value):
+    refused(run, cfg, "card", key=key, value=value, source="finding F2")
+    assert rulings.read_all(run) == []
+
+
+def test_a_card_ruling_of_a_listed_word_or_of_free_text_is_accepted(run, cfg):
+    add(run, cfg, "card", key="WEB-12:gate", value="hold: waits", source="finding F2")
+    add(run, cfg, "card", key="WEB-12:theme", value="Any words", source="finding F2")

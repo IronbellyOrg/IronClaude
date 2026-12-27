@@ -53,6 +53,14 @@ def scrub(text: str) -> str:
     return _TOKEN.sub("[token removed]", text or "")
 
 
+def _json(text: str):
+    """The answer of a read as JSON; anything else is a failed read."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise GhError("E-ITER-GH-READ", "a GitHub answer is not JSON", 3) from None
+
+
 @dataclass
 class Result:
     rc: int
@@ -325,7 +333,7 @@ class Gh:
             ["api", *(["--paginate", "--slurp"] if paginate else []), path],
             not_found_ok=True,
         )
-        data = json.loads(out) if out and out.strip() else None
+        data = _json(out) if out and out.strip() else None
         if paginate and isinstance(data, list):  # --slurp gives a list of pages
             flat: list = []
             for page in data:
@@ -335,7 +343,7 @@ class Gh:
 
     def api_json(self, path: str, paginate: bool = False):
         out = self.read(["api", *(["--paginate", "--slurp"] if paginate else []), path])
-        data = json.loads(out) if out.strip() else None
+        data = _json(out) if out.strip() else None
         if paginate and isinstance(data, list):  # --slurp gives a list of pages
             flat = []
             for page in data:
@@ -347,7 +355,7 @@ class Gh:
         args = ["api", "graphql", "-f", f"query={query}"]
         for k, v in variables.items():
             args += ["-F" if isinstance(v, (int, bool)) else "-f", f"{k}={v}"]
-        return json.loads(self.read(args))
+        return _json(self.read(args))
 
     def login(self) -> str:
         return self.read(["api", "user", "--jq", ".login"]).strip()
@@ -382,7 +390,7 @@ class Gh:
         date = re.search(r"^date:\s*(.+?)\s*$", head, re.IGNORECASE | re.MULTILINE)
         if not date:
             raise GhError("E-ITER-GH-READ", "the answer has no Date header", 3)
-        return (json.loads(body) if body.strip() else None), parsedate_to_datetime(
+        return (_json(body) if body.strip() else None), parsedate_to_datetime(
             date.group(1)
         )
 

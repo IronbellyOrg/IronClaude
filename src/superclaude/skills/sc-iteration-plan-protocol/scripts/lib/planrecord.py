@@ -23,12 +23,20 @@ WHY_IN = {
 
 
 def fill(template: str, values: dict) -> str:
-    out = template
-    for name, value in values.items():
-        out = out.replace("{{" + name + "}}", value)
-    left = sorted(set(re.findall(r"\{\{[A-Z0-9_]+\}\}", out)))
+    """Every field of the template is replaced in one pass, so a value is never read as a field."""
+    left: set = set()
+
+    def one(m):
+        if m.group(1) in values:
+            return values[m.group(1)]
+        if re.fullmatch(r"[A-Z0-9_]+", m.group(1)):
+            left.add(m.group(0))
+        return m.group(0)
+
+    out = re.sub(r"\{\{([A-Za-z0-9_]+)\}\}", one, template)
     if left:
-        raise MapError("the template has fields nobody filled: " + ", ".join(left))
+        names = ", ".join(sorted(left))
+        raise MapError("the template has fields nobody filled: " + names)
     return out
 
 
