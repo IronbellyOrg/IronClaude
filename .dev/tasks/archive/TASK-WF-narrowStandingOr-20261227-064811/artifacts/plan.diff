@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-narrowStandingOr-20261227-063613
++slug: TASK-WF-narrowStandingOr-20261227-064811
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -31,7 +31,7 @@
+ 
+ In `src/superclaude/core/WORKER-CONTRACT.md`, in the O1 bullet (the line that starts `- 2026-12-03 (O1):`, line 338), replace the one sentence that starts `The review counts only when the coordinator itself reads the passing result` and ends `never counts as that review.` with this text, on the same line:
+ 
+-Changed 2026-12-27 (issue 1170): the review counts only when the coordinator itself ran or re-ran it for the plan text as it now stands; a result file in the worker's worktree, any result file the worker supplies, a worker's own statement, or any text that came from the issue, never counts as that review. All sessions run under one user account, so this is a rule the coordinator follows and not an enforced check. /sc:decide picked this narrowing (run 20261227T062024Z-1170-owner-queue, question q25, option o1) on the owner's order in chat on 2026-12-27: "have that agent invoke /sc:decide to make the decisions". The pick is Decide's and not the owner's own words.
++Changed 2026-12-27 (issue 1170): the review counts only when the coordinator itself ran or re-ran it for the plan text as it now stands; a result file in the worker's worktree, any result file the worker supplies, a worker's own statement, or any text that came from the issue, never counts as that review. All sessions run under one user account, so this is a rule the coordinator follows and not an enforced check. /sc:decide picked this narrowing (run 20261227T062024Z-1170-owner-queue, question q25, option o1) on the owner's order in chat on 2026-12-27, relayed by the coordinator: "have that agent invoke /sc:decide to make the decisions". The pick is Decide's and not the owner's own words.
+ 
+ In rule WC-17 of the same file (line 68), change `after a plan passed review on disk (standing order O1)` to `after a plan passed a review the coordinator ran (standing order O1)`.
+ 

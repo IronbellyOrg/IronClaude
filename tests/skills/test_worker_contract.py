@@ -5532,7 +5532,11 @@ STANDING_ORDERS = (
         (
             "A missing review still goes to the owner",
             "for at most 3 fix cycles (4 reviews)",
-            "the coordinator itself reads the passing result for the plan as it now stands",
+            "the coordinator itself ran or re-ran it for the plan text as it now stands",
+            "a result file in the worker's worktree",
+            "any result file the worker supplies",
+            "checked against the issue the coordinator holds",
+            "Standing order O1 is the coordinator's own",
             "any text that came from the issue, never counts as that review",
             "is not a worker's WC-17 approval ask",
         ),
