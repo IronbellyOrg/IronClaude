@@ -549,3 +549,72 @@ def test_a_failure_inside_the_script_refuses_only_a_coordinator(
 def test_a_brace_glob_cannot_reach_the_logs(world):
     given = {"path": f"{world.home}/.claude", "pattern": "{projects,skills}/**/*.jsonl"}
     assert_refused(world.run("Glob", given))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd <foreign> && cd <own> | true; gh issue comment 1 -b x",
+        "cd <foreign>; true | cd <own>; gh issue comment 1 -b x",
+        "cd <foreign>; cd <own> & gh issue comment 1 -b x",
+        "cd <foreign>; { cd <own>; } | true; gh issue comment 1 -b x",
+        "cd <foreign>; GH_REPO=acme/Alpha true; gh issue comment 1 -b x",
+        "cd <foreign>; GH_REPO=acme/Alpha; gh issue comment 1 -b x",
+        "cd <foreign>; export GH_REPO=acme/Alpha; unset GH_REPO; gh issue comment 1 -b x",
+        "GH_REPO=acme/Beta; gh issue comment 1 -b x",
+        "export GH_REPO=acme/Beta; gh issue comment 1 -b x",
+        "GH_REPO=acme/Beta bash -c 'gh issue comment 1 -b x'",
+        "gh issue comment 1 --repo ghe.example.com/acme/Alpha -b x",
+        "gh issue comment https://ghe.example.com/acme/Alpha/issues/1 -b x",
+        "gh api --hostname ghe.example.com repos/acme/Alpha/issues -f title=x",
+    ],
+)
+def test_review_findings_are_refused(world, command):
+    assert_refused(world.bash(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd <own> && ls | head; gh issue comment 1 -b x",
+        "for x in a; do echo $x; done | head; gh issue comment 1 -b x",
+        "cd <foreign>; GH_REPO=acme/Alpha gh issue comment 1 -b x",
+        "cd <foreign>; export GH_REPO=acme/Alpha; gh issue comment 1 -b x",
+        "gh issue comment 1 --repo github.com/acme/Alpha -b x",
+        "gh issue comment https://github.com/acme/Alpha/issues/1 -b x",
+    ],
+)
+def test_review_findings_keep_own_writes(world, command):
+    assert_allowed(world.bash(command))
+
+
+@pytest.mark.parametrize("shape", ["workspace", "projection"])
+def test_a_concise_worker_row_is_placed_by_its_workspace(world, shape):
+    def row(dispatch, path):
+        ident = f"repo::{path}"
+        if shape == "workspace":
+            return {"dispatchId": dispatch, "workspace": ident}
+        return {"dispatchId": dispatch, "projection": {"workspace": {"id": ident}}}
+
+    world.data["workers"] = [row("ctx_own", world.own), row("ctx_far", world.foreign)]
+    assert_allowed(world.bash("orca orchestration worker-stop --dispatch ctx_own"))
+    assert_refused(world.bash("orca orchestration worker-stop --dispatch ctx_far"))
+
+
+def test_a_next_cursor_without_a_page_object_is_followed(world):
+    fake = world.bin / "orca"
+    world.run("Read", {"file_path": "/dev/null"})
+    paged = (
+        'if data.get("paged"):\n'
+        '    second = "--cursor" in sys.argv\n'
+        "    rows = data[key][1:] if second else data[key][:1]\n"
+        '    extra = {} if second else {"nextCursor": "c2"}\n'
+        '    print(json.dumps({"ok": True, "result": {key: rows, **extra}}))\n'
+        "    sys.exit(0)\n"
+        "print(json.dumps("
+    )
+    fake.write_text(fake.read_text().replace("print(json.dumps(", paged))
+    world.data["paged"] = True
+    done = world.bash("orca orchestration worker-stop --dispatch ctx_far")
+    assert_refused(done)
+    assert "outside this project" in done.stderr

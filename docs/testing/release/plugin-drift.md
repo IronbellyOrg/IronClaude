@@ -77,5 +77,5 @@ The counting rule, the same as the one row P1 prints:
 The counts line, which the test reads (exactly one line of this file has this shape):
 
 ```text
-commands=22 skills=7 agents=20 hook_scripts=15
+commands=22 skills=7 agents=20 hook_scripts=16
 ```

@@ -194,6 +194,19 @@ def _slug(main: Path) -> str | None:
     return found.group(1).lower() if found else None
 
 
+def _host(main: Path) -> str | None:
+    """The host of a checkout's ``origin`` remote, lower case."""
+    try:
+        text = (main / ".git" / "config").read_text()
+    except OSError:
+        return None
+    section = re.search(r'\[remote "origin"\]([^\[]*)', text)
+    found = section and re.search(
+        r"url\s*=\s*(?:\w+://)?(?:[^@/\s]+@)?([^/:\s]+)", section.group(1)
+    )
+    return found.group(1).lower() if found else None
+
+
 class Project:
     """The project of one Coordinator worktree: its main checkout and its worktree folder."""
 
@@ -235,6 +248,9 @@ class Project:
 
     def slug(self) -> str | None:
         return _slug(self.main) if self.main else None
+
+    def hosts(self) -> set[str | None]:
+        return {"github.com", _host(self.main) if self.main else None}
 
 
 def coordinator_worktree(env) -> Path | None:
@@ -419,7 +435,10 @@ def simple_commands(text: str):
             for c in token:
                 if c in "()":
                     yield c, []
-            yield "|" if "|" in token.replace("||", "") else ";", []
+            if "|" in token.replace("||", ""):
+                yield "|", []
+            else:
+                yield "&" if "&" in token.replace("&&", "") else ";", []
         elif redirected:
             kind, redirected = redirected, ""
             yield kind, [token]
@@ -478,8 +497,9 @@ class Guard:
                 TypeError,
             ):
                 raise Refuse(f"the {key} listing could not be read")
-            page = result.get("page") or {}
-            cursor = page.get("nextCursor")
+            page = result.get("page")
+            cursor = (result if page is None else page).get("nextCursor")
+            page = page or {}
             if result.get("truncated") is True or (page.get("hasMore") and not cursor):
                 raise Refuse(f"the {key} listing was cut short")
             if not cursor:
@@ -526,7 +546,13 @@ class Guard:
 
         matches = [row for row in rows if ident and holds(row)]
         for row in matches:
-            worktree = str((row.get("resource") or {}).get("worktreeId") or "")
+            shown = (row.get("projection") or {}).get("workspace") or {}
+            worktree = str(
+                (row.get("resource") or {}).get("worktreeId")
+                or shown.get("id")
+                or row.get("workspace")
+                or ""
+            )
             if not self.project.inside(worktree.partition("::")[2] or None):
                 raise Refuse(f"worker {ident!r} is outside this project")
         if not matches:
@@ -688,11 +714,15 @@ class Guard:
         exported: dict[str, str] = dict(inherited or {})
         piped: list[str] = []  # the words of the earlier commands of this pipeline
         current: list[str] = []
+        before, moved = cwd, False  # the folder before the last command; any cd so far
         for kind, words in parsed:
             if kind == "|":
                 piped, current = piped + current, []
+                cwd = before
                 continue
-            if kind == ";":
+            if kind == "&":
+                cwd = before
+            if kind in (";", "&"):
                 piped, current = [], []
                 continue
             if kind == "(":
@@ -711,13 +741,17 @@ class Guard:
             if kind == "here":
                 fed.append(words[0])
                 continue
-            self.command(words, cwd, exported)
-            current = words
-            self.wrapped(words, cwd, piped, fed, subs, depth, exported)
+            local = self.command(words, cwd, exported)
+            current, before = words, cwd
+            self.wrapped(words, cwd, piped, fed, subs, depth, local)
+            if words[0] in ("}", "done", "fi", "esac") and moved:
+                before = None  # a piped group undoes a cd; which one is not tracked
             while words and (words[0] in CD_PREFIXES or "=" in words[0]):
                 words = words[1:]
             if words[:1] in (["cd"], ["pushd"]):
-                cwd = self._moved(words[1:], cwd)
+                moved = True
+                if not piped:
+                    cwd = self._moved(words[1:], cwd)
 
     def wrapped(self, words, cwd, piped, fed, subs, depth, exported) -> None:
         """A command inside another: read it again, or refuse what cannot be read."""
@@ -811,18 +845,33 @@ class Guard:
             return None
         return os.path.normpath(os.path.join(cwd or "/", target))
 
-    def command(self, words: list[str], cwd: str | None, exported: dict) -> None:
+    def command(self, words: list[str], cwd: str | None, exported: dict) -> dict:
+        """Check one command; return the variables it runs with."""
+        local = dict(exported)
+        head = words
+        while head and head[0] in CD_PREFIXES:
+            head = head[1:]
         for word in words:
             name, eq, value = word.partition("=")
             if eq and name == "GH_REPO":
-                exported[name] = value
+                local[name] = value
+                local.pop("GH_REPO?", None)
+                if head[:1] == ["export"] or "-x" in head[1:2]:
+                    exported[name] = value
+                elif all("=" in w for w in head):
+                    # Not exported: gh sees it only if the name already was.
+                    exported["GH_REPO?"] = value
+        if head[:1] == ["unset"] and "GH_REPO" in head:
+            exported.pop("GH_REPO", None)
+            exported.pop("GH_REPO?", None)
         for i, word in enumerate(words):
             if word in ORCA or os.path.basename(word) in ORCA:
                 program = word if word in ORCA else os.path.basename(word)
                 self.orca(program, words[i + 1 :], cwd)
             elif os.path.basename(word) == "gh":
-                self.gh(words[i + 1 :], cwd, exported)
+                self.gh(words[i + 1 :], cwd, local)
         self.paths(words, cwd)
+        return local
 
     # -- issue writes ---------------------------------------------------------
 
@@ -843,7 +892,7 @@ class Guard:
                 rest.append(word)
             i += 1
         if rest[:1] == ["api"]:
-            return self._gh_api(rest[1:], cwd, repos)
+            return self._gh_api(rest[1:], cwd, repos, exported)
         noun = next((w for w in rest if w in ("issue", "pr")), None)
         if not noun:
             return None
@@ -858,7 +907,7 @@ class Guard:
             if before in ("-b", "--body", "-t", "--title", "-c", "--comment"):
                 continue
             url = re.fullmatch(
-                r"https?://[^/]+/([^/\s]+/[^/\s]+)/(?:issues|pull)/\d+(?:#\S*)?", word
+                r"https?://([^/]+/[^/\s]+/[^/\s]+)/(?:issues|pull)/\d+(?:#\S*)?", word
             )
             if url:
                 repos.append(url.group(1))
@@ -868,9 +917,11 @@ class Guard:
                 for w in positional
                 if re.fullmatch(r"(?:[\w.-]+/)?[\w.-]+/[\w.-]+", w)
             ]
-        self._need_repos(repos, cwd, f"gh {noun} {verb}")
+        self._need_target(repos, exported, cwd, f"gh {noun} {verb}")
 
-    def _gh_api(self, args: list[str], cwd: str | None, repos: list[str]) -> None:
+    def _gh_api(
+        self, args: list[str], cwd: str | None, repos: list[str], exported: dict
+    ) -> None:
         method, fields, named = None, False, []
         for i, word in enumerate(args):
             if word in ("-X", "--method"):
@@ -894,15 +945,31 @@ class Guard:
         if not named or not writes:
             return
         repos = repos + [f"{o}/{r}" for o, r in named if "{" not in o + r]
-        self._need_repos(repos, cwd, "gh api issue write")
+        for before, word in zip([""] + args, args):
+            host = word[11:] if word.startswith("--hostname=") else None
+            if before == "--hostname":
+                host = word
+            if host is not None and host.lower() not in self.project.hosts():
+                raise Refuse(f"a write on host {host!r} is outside this project")
+        self._need_target(repos, exported, cwd, "gh api issue write")
+
+    def _need_target(
+        self, repos: list[str], exported: dict, cwd: str | None, what: str
+    ) -> None:
+        self._need_repos(repos, cwd, what)
+        if not repos and "GH_REPO?" in exported:
+            self._need_repos([exported["GH_REPO?"]], cwd, what)
 
     def _need_repos(self, repos: list[str], cwd: str | None, what: str) -> None:
         if not repos:
             return self.need_folder(cwd, what)
         own = self.project.slug()
         for repo in repos:
-            name = "/".join(repo.rstrip("/").removesuffix(".git").split("/")[-2:])
-            if name.lower() != own:
+            parts = repo.rstrip("/").removesuffix(".git").split("/")
+            foreign_host = (
+                len(parts) > 2 and parts[-3].lower() not in self.project.hosts()
+            )
+            if foreign_host or "/".join(parts[-2:]).lower() != own:
                 raise Refuse(f"{what} on {repo!r} writes to another project's issues")
 
     # -- session logs ---------------------------------------------------------
