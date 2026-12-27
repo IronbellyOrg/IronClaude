@@ -263,7 +263,7 @@ class ReflectionEngine:
                 concerns.append(f"Found {len(similar_mistakes)} similar past mistakes")
 
                 for mistake in similar_mistakes[:3]:  # Show max 3
-                    concerns.append(f"  ⚠️ {mistake.get('mistake', 'Unknown')}")
+                    concerns.append(f"  ⚠️ {mistake.get('error_message', 'Unknown')}")
             else:
                 evidence.append(
                     f"Checked {len(past_mistakes)} past mistakes - none similar"
@@ -363,7 +363,9 @@ def get_reflection_engine(repo_path: Optional[Path] = None) -> ReflectionEngine:
     """Get or create reflection engine singleton"""
     global _reflection_engine
 
-    if _reflection_engine is None:
+    if _reflection_engine is None or (
+        repo_path is not None and _reflection_engine.repo_path != repo_path
+    ):
         if repo_path is None:
             repo_path = Path.cwd()
         _reflection_engine = ReflectionEngine(repo_path)

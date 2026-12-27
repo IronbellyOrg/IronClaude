@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261227-182512
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 5c1f27767246f71a6151dd2d0c7ab85d2bae9abedfe7a962041338c7eaef63a5
+status: success
+slug: TASK-WF-issueSummary-20261227-182721
+plan_path: ./TASK-WF-issueSummary-20261227-182721.md
+source_path: ./source.md
+source_origin: .dev/issues/1776/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1776/.dev/reflect/pre-issue1776p2-20261227182500/REPORT.md
+unresolved:
+  - "Final review Medium, not repaired: Task 3 has no acceptance check for its three extra wording edits (README.md:175, repository-overview.md:46, components-guide.md:12); check them by hand."
+  - "Final review Note: Task 2 still says both tests although a third was added."
+  - "The first review report had no findings block; its two Medium findings were restated in review-1-findings.md so the Medium pass could read them."
+  - "SUPERSEDED by TASK-WF-issueSummary-20261227-183312: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummary-20261227-183312
