@@ -536,8 +536,8 @@ def _naive_negative_control_checks(candidate):
 # ===========================================================================
 def test_stale_blockers_empty_report_no_blockers() -> None:
     sb = diagnosis_mod._stale_blockers
-    # Empty report + no context → no false stale.
-    assert sb({}, None, None, "") == []
+    # A report with no evidence hash proves nothing about the current evidence.
+    assert sb({}, None, None, "") == ["Validation report has no evidence hash."]
     # Present report hash that differs from current evidence → a stale blocker.
     mismatch = sb({"evidence_sha256": "aaa"}, None, None, "bbb")
     assert mismatch and any("hash" in b.lower() for b in mismatch)

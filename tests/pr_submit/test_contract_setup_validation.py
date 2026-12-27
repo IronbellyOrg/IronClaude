@@ -143,14 +143,9 @@ def test_severity_path_null_is_allowed_but_recorded_not_field_backed(tmp_path):
     assert severity_prov.observed is False
     assert severity_prov.evidence_ref is None
 
-    # The severity_path_recorded check ALWAYS passes ("severity may be null; absence is
-    # recorded") — null severity is explicitly non-blocking per the design.
+    # Null severity is non-blocking per the design: no check or blocker names it.
     report = validate_candidate(candidate, evidence, expected_result="clean")
-    severity_check = next(
-        c for c in report.checks if c.name == "severity_path_recorded"
-    )
-    assert severity_check.passed is True
-    assert severity_check.detail == "severity path may be null; absence is recorded"
+    assert not any("severity" in blocker for blocker in report.blockers)
 
 
 def test_severity_path_present_is_field_backed_and_distinct_from_null(tmp_path):

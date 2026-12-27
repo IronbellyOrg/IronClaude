@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -106,19 +107,19 @@ def write_lock(
 
 
 def _ensure_report_destination(dest_dir: Path) -> None:
-    resolved = (
-        dest_dir.resolve()
-        if dest_dir.is_absolute()
-        else (Path.cwd() / dest_dir).resolve()
-    )
-    parts = resolved.parts
-    if ".claude" in parts:
+    repo_root = Path.cwd().resolve()
+    resolved = (repo_root / dest_dir).resolve()
+    # Unresolved on purpose: a symlinked probes folder must not match.
+    probes = repo_root / ".dev" / "pr-monitor" / "probes"
+    if not resolved.is_relative_to(probes):
+        raise ContractSetupRefused(
+            "validation reports must be written under .dev/pr-monitor/probes "
+            "of the active repository root"
+        )
+    # Below the root only: the checkout itself may sit under a .claude folder.
+    if ".claude" in resolved.relative_to(repo_root).parts:
         raise ContractSetupRefused(
             "validation reports must not be written under .claude"
-        )
-    if ".dev" not in parts or "pr-monitor" not in parts or "probes" not in parts:
-        raise ContractSetupRefused(
-            "validation reports must be written under .dev/pr-monitor/probes"
         )
 
 
@@ -174,9 +175,14 @@ def _render_locked_contract(
 
 
 def _atomic_write_text(path: Path, content: str) -> None:
-    with NamedTemporaryFile(
-        "w", encoding="utf-8", dir=path.parent, delete=False
-    ) as handle:
-        handle.write(content)
-        temp_path = Path(handle.name)
-    temp_path.replace(path)
+    handle = NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False)
+    temp_path = Path(handle.name)
+    try:
+        with handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        temp_path.replace(path)
+    except BaseException:
+        temp_path.unlink(missing_ok=True)
+        raise

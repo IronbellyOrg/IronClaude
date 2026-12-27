@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from superclaude.pr_submit.contract_setup import (
@@ -407,3 +408,43 @@ def test_summary_omits_raw_bodies_across_all_states(tmp_path):
     summary = d.summary()
     assert RAW_BODY_SENTINEL not in summary
     assert summary.startswith("state=missing")
+
+
+def _diagnose_report(tmp_path, report: dict):
+    """Diagnose a locked setup whose evidence is good and whose report is ``report``."""
+    probe_dir = tmp_path / ".dev" / "pr-monitor" / "probes" / "p1"
+    _write_evidence(probe_dir, repo="IronbellyOrg/IronClaude", pr_number=42)
+    _write_override(
+        tmp_path,
+        "locked: true\nprobe_evidence: .dev/pr-monitor/probes/p1/combined-payload.json",
+    )
+    full = {
+        "result": "passed",
+        "repo": "IronbellyOrg/IronClaude",
+        "pr_number": 42,
+        "evidence_sha256": _ready_evidence_sha(probe_dir),
+    }
+    full.update(report)
+    (probe_dir / "validation-report.yaml").write_text(
+        yaml.safe_dump({k: v for k, v in full.items() if v is not None}),
+        encoding="utf-8",
+    )
+    return diagnose(repo="IronbellyOrg/IronClaude", pr_number=42, cwd=tmp_path)
+
+
+def test_report_holding_only_a_result_is_stale(tmp_path):
+    only = {"result": "ok", "repo": None, "pr_number": None, "evidence_sha256": None}
+    assert _diagnose_report(tmp_path, only).state is ContractState.STALE
+
+
+@pytest.mark.parametrize("missing", ["repo", "pr_number", "evidence_sha256"])
+def test_report_missing_one_identity_field_is_stale(tmp_path, missing):
+    d = _diagnose_report(tmp_path, {missing: None})
+    assert d.state is ContractState.STALE
+
+
+@pytest.mark.parametrize("word", ["ok", "pass", "success"])
+def test_only_passed_is_a_pass(tmp_path, word):
+    d = _diagnose_report(tmp_path, {"result": word})
+    assert d.state is ContractState.VALIDATION_FAILED
+    assert d.validation_result == word

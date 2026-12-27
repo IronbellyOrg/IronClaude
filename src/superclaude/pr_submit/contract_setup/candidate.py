@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from superclaude.pr_submit.classifier import classify
 from superclaude.pr_submit.detection import DetectionContract
 
 from .evidence import EvidenceBundle
@@ -103,16 +104,6 @@ def derive_candidate(
         "metadata.repo" if evidence.repo else None,
     )
 
-    expected = answers.expected_classifier_result or _expected_result(evidence)
-    provenance["expected_classifier_result"] = FieldProvenance(
-        expected,
-        PROVENANCE_OBSERVED
-        if expected in LOCKABLE_RESULTS
-        else PROVENANCE_DEFAULT_SUGGESTED,
-        expected in LOCKABLE_RESULTS,
-        "payload.classifier-shape" if expected in LOCKABLE_RESULTS else None,
-    )
-
     contract = DetectionContract(
         augment_bot_login=identity,
         augment_author_association=list(author_association),
@@ -124,6 +115,19 @@ def derive_candidate(
         probe_evidence=str(evidence_path),
         locked=True,
     )
+
+    expected = answers.expected_classifier_result or _expected_result(
+        evidence, contract
+    )
+    provenance["expected_classifier_result"] = FieldProvenance(
+        expected,
+        PROVENANCE_OBSERVED
+        if expected in LOCKABLE_RESULTS
+        else PROVENANCE_DEFAULT_SUGGESTED,
+        expected in LOCKABLE_RESULTS,
+        "payload.classifier-shape" if expected in LOCKABLE_RESULTS else None,
+    )
+
     return CandidateContract(
         contract=contract,
         provenance=provenance,
@@ -319,12 +323,11 @@ def _review_completeness_signal(
     return None
 
 
-def _expected_result(evidence: EvidenceBundle) -> str:
+def _expected_result(evidence: EvidenceBundle, contract: DetectionContract) -> str:
     if _has_augmented_body(evidence, "abnormally large"):
         return "declined"
-    if _has_augmented_body(evidence, "finding") or _has_augmented_body(
-        evidence, "issue"
-    ):
+    # The same call validate_candidate makes, so the two agree on what a finding is.
+    if classify(evidence.combined_payload, contract) == "findings":
         return "findings"
     if _observed_logins(evidence) or _observed_app_slugs(evidence):
         return "clean"
@@ -344,7 +347,7 @@ def _has_augmented_body(evidence: EvidenceBundle, needle: str) -> bool:
             login = _nested_str(entry, "user", "login") or _nested_str(
                 entry, "author", "login"
             )
-            if login is None or _looks_like_augment(login):
+            if login and _looks_like_augment(login):
                 return True
     return False
 
