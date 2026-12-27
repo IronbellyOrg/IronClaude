@@ -24,8 +24,8 @@ def _split(source: str, side: str) -> tuple[dict, list[str], dict]:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
                 tests.setdefault(prefix + node.name, []).append((node, guard))
             elif isinstance(node, ast.ClassDef):
-                header = [*node.decorator_list, *node.bases, *node.keywords, *getattr(node, "type_params", [])]
-                headers.setdefault(prefix + node.name, []).append(str([*guard, *(ast.dump(n) for n in header)]))
+                fields = ("decorator_list", "bases", "keywords", "type_params")  # kept apart: a move between them counts
+                headers.setdefault(prefix + node.name, []).append(str([*guard, *([ast.dump(n) for n in getattr(node, f, [])] for f in fields)]))
                 walk(node.body, f"{prefix}{node.name}.", guard)
             elif isinstance(node, BLOCKS):
                 conditions = [getattr(node, f, None) for f in ("test", "target", "iter", "subject")]
