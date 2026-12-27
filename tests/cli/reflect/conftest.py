@@ -46,6 +46,26 @@ def no_live_proxy_env(monkeypatch):
             monkeypatch.delenv(name)
 
 
+@pytest.fixture(autouse=True)
+def fake_review_input(monkeypatch):
+    """Give the ensemble a small complete change without reading a repository.
+
+    ``test_change_input.py`` imports the real collector from its own module.
+    """
+    from superclaude.cli.reflect import ensemble, runner
+    from superclaude.cli.reflect.change_input import ReviewInput
+
+    def _collect(config):
+        return ReviewInput(
+            text="+x = 1\n",
+            files=["src/x.py"],
+            root=Path(config.tasklist_path).resolve().parent,
+        )
+
+    monkeypatch.setattr(ensemble, "collect_review_input", _collect)
+    monkeypatch.setattr(runner, "collect_review_input", _collect)
+
+
 @pytest.fixture
 def single_process_route(monkeypatch):
     """Take the single ``ClaudeProcess`` audit launch, which tests stub.

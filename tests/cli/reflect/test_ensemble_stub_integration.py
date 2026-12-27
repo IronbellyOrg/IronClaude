@@ -34,6 +34,7 @@ from superclaude.cli.reflect.ensemble import (
     run_tier2_ensemble,
     stub_model_id,
 )
+from superclaude.cli.reflect.findings import STUB_ANSWER
 from superclaude.cli.reflect.models import ReflectConfig, ReflectResult, Verdict
 from superclaude.cli.swarm.models import WorkerResult
 from superclaude.cli.swarm.transports.stub import StubTransport
@@ -95,7 +96,7 @@ def _distinct_stub(slot_index: int) -> StubTransport:
     Uses the production `stub_model_id` scheme so both model-class diversity AND
     vendor diversity are genuinely satisfiable (a real heterogeneous pool).
     """
-    return StubTransport(model_id=stub_model_id(slot_index))
+    return StubTransport(model_id=stub_model_id(slot_index), fixtures=(STUB_ANSWER,))
 
 
 def _config(temp_tasklist: Path, *, reviewers: int = 3) -> ReflectConfig:
@@ -280,7 +281,7 @@ def test_i4_partial_two_of_three_duplicate_class_degrades(
     def factory(slot_index: int):
         if slot_index == 2:
             return _FailingTransport("stub-model-02")
-        return StubTransport(model_id="stub-model-dup")
+        return StubTransport(model_id="stub-model-dup", fixtures=(STUB_ANSWER,))
 
     config = _config(temp_tasklist, reviewers=3)
     contract, result = _run(config, factory)

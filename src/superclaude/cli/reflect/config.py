@@ -80,6 +80,19 @@ def _git(cwd: Path, *args: str, timeout: int = 10) -> str:
     return result.stdout.rstrip()
 
 
+def git_bytes(cwd: Path, *args: str) -> bytes:
+    """``git -C <cwd> <args>`` as raw stdout: file names and contents need not be UTF-8.
+
+    Raises like :func:`_git`.
+    """
+    return subprocess.run(
+        ["git", "-C", str(cwd), *args],
+        capture_output=True,
+        check=True,
+        timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+    ).stdout
+
+
 def _development_branch(cwd: Path) -> str:
     """Read the development role from the remote's default branch, at call time.
 

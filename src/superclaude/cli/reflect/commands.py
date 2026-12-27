@@ -303,7 +303,7 @@ def _contract_status_next_command(diagnosis) -> str:
     help=(
         "Run the bounded audit->apply->re-verify auto-fix loop (Click default --no-fix; "
         "the O1/O2 gates pass --fix). No effect yet: on the current review route the "
-        "check does not fail on reviewer findings, so there is nothing to fix."
+        "check halts on reviewer findings, but writes no remediation plan to apply."
     ),
 )
 @click.option(

@@ -1,0 +1,274 @@
+"""The change under review, as sent to the Tier-2 reviewers.
+
+The reviewers are external models, so what leaves the machine is bounded here:
+files whose name or folder marks them as secrets are never sent, and when such a
+file was removed or altered no content is sent at all, because it may live on
+under another name. A name filter cannot catch a secret written or copied into an
+ordinary file.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+from .config import git_bytes
+from .models import ReflectConfig
+
+MAX_CHARS = 200_000
+
+# ``SECRET_GLOBS`` of hooks/scripts/estimate-agent-guard.sh (a test keeps them in
+# step), plus the last three.
+_SECRET_NAMES = (
+    ".env*", "*.pem", "*.key", ".npmrc", ".netrc", "_netrc", ".pypirc",
+    ".git-credentials", ".htpasswd", "id_rsa*", "id_dsa*", "id_ecdsa*",
+    "id_ed25519*", "*.p12", "*.pfx", "*.keystore", "*.jks", "*.secret",
+    "*.secrets", ".dockercfg", "kubeconfig*", "*.kdbx", "*.tfstate",
+    "*.tfstate.backup", "*.tfvars", "*.tfvars.json", ".vault-token", "*.env",
+    ".pgpass", ".my.cnf", ".boto", ".s3cfg", "*.ovpn", "*.gpg", ".bash_history",
+    "service-account*.json", "client_secret*.json", "auth.json",
+    "*secret*", "*credential*", "*.tfstate.*",
+)  # fmt: skip
+_SECRET_DIRS = (
+    ".docker", ".kube", ".aws", ".ssh", ".gnupg", ".azure", ".gcloud",
+    ".terraform.d", ".cloudflared", ".password-store", ".config/gh",
+    ".config/gcloud", "secrets", "private",
+)  # fmt: skip
+
+_SUBMODULE = "160000"
+_LINK = "120000"
+
+
+class ReviewInputError(RuntimeError):
+    """The change could not be read; no reviewer may be launched."""
+
+
+@dataclass
+class ReviewInput:
+    """What the reviewers get, and what they do not."""
+
+    text: str = ""
+    files: list[str] = field(default_factory=list)
+    left_out: list[tuple[str, str]] = field(default_factory=list)
+    cut: bool = False
+    withheld: bool = False
+    root: Path | None = None
+
+    @property
+    def incomplete(self) -> bool:
+        return self.cut or self.withheld or bool(self.left_out)
+
+
+def is_secret(path: str) -> bool:
+    """True when the file name or a folder name marks ``path`` as a secret."""
+    lowered = path.lower()
+    folders, _, name = lowered.rpartition("/")
+    if any(f"/{folder}/" in f"/{folders}/" for folder in _SECRET_DIRS):
+        return True
+    if name.endswith(".example"):
+        return False
+    return any(fnmatchcase(name, pattern) for pattern in _SECRET_NAMES)
+
+
+def _names(data: bytes) -> list[str]:
+    """Split NUL-separated git output into file names."""
+    parts = (p.lstrip(b"\n") for p in data.split(b"\0"))
+    return [p.decode("utf-8", "surrogateescape") for p in parts if p]
+
+
+def _entries(data: bytes) -> dict[str, tuple[str, str]]:
+    """``path -> (mode, object id)`` from ``ls-tree -z`` or ``ls-files -s -z``."""
+    out: dict[str, tuple[str, str]] = {}
+    for record in _names(data):
+        meta, _, path = record.partition("\t")
+        parts = meta.split()
+        # ls-tree: mode type oid; ls-files -s: mode oid stage.
+        out[path] = (parts[0], parts[2] if parts[1] in ("blob", "commit") else parts[1])
+    return out
+
+
+def _same_on_disk(root: Path, path: str, entry: tuple[str, str]) -> bool:
+    """Compare the file itself: ``git diff`` skips assume-unchanged files."""
+    mode, oid = entry
+    if mode in (_LINK, _SUBMODULE):
+        return True
+    if not (root / path).is_file():
+        return False
+    return git_bytes(root, "hash-object", "--", path).strip().decode() == oid
+
+
+def _printable(name: str) -> str:
+    return name.encode("utf-8", "replace").decode("utf-8")
+
+
+def collect_review_input(config: ReflectConfig) -> ReviewInput:
+    """Read the change (working tree against ``config.base``) for the reviewers."""
+    try:
+        return _collect(config)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ReviewInputError(f"cannot read the change under review: {exc}") from exc
+
+
+def _collect(config: ReflectConfig) -> ReviewInput:
+    task = Path(config.tasklist_path).resolve()
+    top = git_bytes(task.parent, "rev-parse", "--show-toplevel")
+    root = Path(os.fsdecode(top.rstrip(b"\n"))).resolve()
+    base = config.base
+
+    tracked = _names(
+        git_bytes(
+            root,
+            "diff",
+            "--name-only",
+            "-z",
+            "--no-relative",
+            "--no-renames",
+            "--ignore-submodules=none",
+            base,
+            "--",
+            ":/",
+        )  # fmt: skip
+    )
+    new = _names(
+        git_bytes(root, "ls-files", "-z", "--others", "--exclude-standard", "--", ":/")
+    )
+    at_base = _entries(git_bytes(root, "ls-tree", "-r", "-z", "--full-tree", base))
+    at_head = _entries(git_bytes(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD"))
+    in_index = _entries(git_bytes(root, "ls-files", "-s", "-z", "--", ":/"))
+    unstaged = set(
+        _names(
+            git_bytes(
+                root, "diff", "--name-only", "-z", "--no-relative", "--no-renames"
+            )
+        )
+    )
+    # ``--format=``: without it a commit's first file name is glued to its header.
+    history = set(
+        _names(
+            git_bytes(
+                root,
+                "log",
+                "-m",
+                "--no-renames",
+                "--ignore-submodules=none",
+                "--name-only",
+                "-z",
+                "--format=",
+                f"{base}..HEAD",
+            )  # fmt: skip
+        )
+    )
+
+    result = ReviewInput(root=root)
+    task_rel = _relative(task, root)
+    run_prefix = _relative(task.parent / "reflect", root)
+    output = Path(config.output_dir).resolve()
+    out_rel = _relative(output, root)
+    if task.is_relative_to(output) or out_rel == ".":
+        out_rel = None
+    for path in {*at_base, *at_head, *in_index, *history}:
+        # The task file and this tool's own output are never sent anyway.
+        if path == task_rel or (
+            run_prefix and _under(path, run_prefix) and path not in at_base
+        ):
+            continue
+        if not is_secret(path):
+            continue
+        here = at_base.get(path)
+        if (
+            here is None
+            or here != at_head.get(path)
+            or here != in_index.get(path)
+            or path in unstaged
+            or not _same_on_disk(root, path, here)
+        ):
+            result.withheld = True
+            result.left_out.append(
+                (_printable(path), "secret file removed or altered: nothing is sent")
+            )
+
+    skipped: list[str] = []
+    candidates: list[tuple[str, bool]] = []
+    for path, is_new in [(p, False) for p in tracked] + [(p, True) for p in new]:
+        if (
+            path == task_rel
+            or (run_prefix and _under(path, run_prefix) and path not in at_base)
+            or (is_new and out_rel and _under(path, out_rel))
+        ):
+            skipped.append(path)
+            continue
+        candidates.append((path, is_new))
+
+    allowed: list[tuple[str, bool]] = []
+    for path, is_new in candidates:
+        result.files.append(path)
+        modes = {entry[0] for entry in (at_base.get(path), in_index.get(path)) if entry}
+        reason = None
+        if is_secret(path):
+            reason = "secret by name"
+        elif _SUBMODULE in modes:
+            reason = "submodule"
+        elif _LINK in modes or (root / path).is_symlink():
+            reason = "symbolic link"
+        if reason is None:
+            allowed.append((path, is_new))
+        else:
+            skipped.append(path)
+            result.left_out.append((_printable(path), reason))
+    if result.withheld:
+        return result
+
+    # A literal pathspec also matches a folder of that name, so exclude by name too.
+    excludes = [f":(exclude,literal){path}" for path in skipped]
+    size = 0
+    chunks: list[str] = []
+    for path, is_new in allowed:
+        if is_new:
+            if (root / path).resolve() != root / path:
+                result.left_out.append((_printable(path), "symbolic link"))
+                continue
+            try:
+                data = (root / path).read_bytes()
+            except OSError:
+                result.left_out.append((_printable(path), "unreadable"))
+                continue
+        else:
+            data = git_bytes(
+                root, "diff", "--no-relative", "--no-renames",
+                "--ignore-submodules=none", "--no-ext-diff", "--no-textconv",
+                "--no-color", "--submodule=short", base, "--",
+                f":(literal){path}", *excludes,
+            )  # fmt: skip
+        if b"\0" in data or (not is_new and b"\nBinary files " in data):
+            result.left_out.append((_printable(path), "binary"))
+            continue
+        try:
+            chunk = data.decode("utf-8")
+        except UnicodeDecodeError:
+            result.left_out.append((_printable(path), "not UTF-8"))
+            continue
+        if is_new:
+            chunk = f"new file: {_printable(path)}\n{chunk}"
+        chunk = chunk.rstrip("\n") + "\n"
+        if size + len(chunk) > MAX_CHARS:
+            chunks.append(chunk[: MAX_CHARS - size])
+            result.cut = True
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+    result.text = "".join(chunks)
+    return result
+
+
+def _relative(path: Path, root: Path) -> str | None:
+    """``path`` relative to ``root`` in git's spelling, or ``None`` when outside."""
+    if not path.is_relative_to(root):
+        return None
+    return path.relative_to(root).as_posix()
+
+
+def _under(path: str, folder: str) -> bool:
+    return path.startswith(f"{folder}/")
