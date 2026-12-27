@@ -4,7 +4,6 @@ This directory contains utility scripts.
 
 ## Files
 
-- **clean_command_names.py** - Command name cleaning utility
 - **session-init.sh** - Session initialization script
 
 ## Important
