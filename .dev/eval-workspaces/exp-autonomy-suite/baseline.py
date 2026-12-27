@@ -17,6 +17,7 @@ from pathlib import Path
 SUITE = Path(__file__).resolve().parent
 CHECKOUT = SUITE  # any folder of the repository to clone
 FAULTS = SUITE / "faults"
+NAMES = ("F1", "F2", "F3", "F4")
 BASE = Path("/tmp")
 TIMEOUT = 60 * 60  # seconds per command; not measured
 
@@ -100,7 +101,10 @@ def _noticed(clean, faulty, commands, clean_test, clean_lint):
 def measure(commit, test_command, lint_command, replay_command):
     """The record of five runs: one unpatched and one for each patch of `FAULTS`."""
     commands = [shlex.split(text) for text in (test_command, lint_command, replay_command)]
-    patches = {path.parent.name: path for path in sorted(FAULTS.glob("*/fault.patch"))}
+    patches = {name: FAULTS / name / "fault.patch" for name in NAMES}
+    missing = [name for name, path in patches.items() if not path.is_file()]
+    if missing:  # a record of fewer patches would read as a whole one
+        raise BaselineError(f"no patch for {', '.join(missing)}")
     root = Path(tempfile.mkdtemp(prefix="baseline-", dir=BASE))
     try:
         clean = _Clone(root / "clean", commit)

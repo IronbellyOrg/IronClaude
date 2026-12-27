@@ -54,6 +54,7 @@ class World:
             (faults / name / "fault.patch").write_text(patch_text(clean, words))
         monkeypatch.setattr(baseline, "CHECKOUT", self.repo)
         monkeypatch.setattr(baseline, "FAULTS", faults)
+        monkeypatch.setattr(baseline, "NAMES", tuple(patched), raising=False)
         monkeypatch.setattr(baseline, "BASE", self.base)
         monkeypatch.setattr(run, "RUNS", self.runs)
 
@@ -123,6 +124,7 @@ def test_a_run_with_no_failure_line(tmp_path, monkeypatch, clean, patched, notic
 
 def test_a_patch_that_does_not_apply_stops_before_any_command(tmp_path, monkeypatch, capsys):
     world = World(tmp_path, monkeypatch, ["a"], {"F1": ["a", "b"]})
+    monkeypatch.setattr(baseline, "NAMES", ("F1", "F2"))
     (baseline.FAULTS / "F2").mkdir()
     (baseline.FAULTS / "F2/fault.patch").write_text(patch_text(["not", "there"], ["at", "all"]))
     ran = tmp_path / "ran"
@@ -130,6 +132,16 @@ def test_a_patch_that_does_not_apply_stops_before_any_command(tmp_path, monkeypa
     assert "F2" in capsys.readouterr().err
     assert not ran.exists() and not list(world.base.iterdir())
     assert not list((world.runs / "locks").iterdir())
+
+
+def test_a_missing_patch_stops_before_any_command(tmp_path, monkeypatch, capsys):
+    world = World(tmp_path, monkeypatch, ["a"], {"F1": ["a", "b"]})
+    monkeypatch.setattr(baseline, "NAMES", ("F1", "F2"))
+    ran = tmp_path / "ran"
+    assert world.main(test=f"touch {ran}", lint=f"touch {ran}") == 2
+    assert "no patch for F2" in capsys.readouterr().err
+    assert not ran.exists() and not list(world.base.iterdir())
+    assert not list(world.runs.glob("baseline-*.json"))
 
 
 def waiting(tmp_path):
