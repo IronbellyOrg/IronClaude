@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261227-074637
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 4}
+medium_pass: used
+reviewed_plan_sha256: 395cae1782cfc424a0887619e69d50abee25fb3642c8f9d013a29acd6eb18d98
+status: success
+slug: TASK-WF-issueSummary-20261227-080324
+plan_path: ./TASK-WF-issueSummary-20261227-080324.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-1966-20261227075337/REPORT.md
+handoff: none
+unresolved:
+  - "Note findings are not repaired; do not copy the internal finding codes in the plan into code or the pull request."
+  - "The underlying cause of the empty transcript read is not established."

@@ -32,12 +32,20 @@ from tests.skills import api_error_fake_worker as fw
 HERE = Path(__file__).parent
 
 
+def error_record() -> dict:
+    """The retained error record; an empty read names the file instead of IndexError."""
+    entries = sim.load_transcript(fw.HALT_JSONL, upto_line=fw.ERROR_RECORD_LINE)
+    if not entries:
+        stat = fw.HALT_JSONL.stat()
+        raise AssertionError(
+            f"no transcript entries in {fw.HALT_JSONL}: "
+            f"size {stat.st_size} bytes, mtime {stat.st_mtime} (read just after)"
+        )
+    return entries[-1]
+
+
 def error_time():
-    return sim.parse_ts(
-        sim.load_transcript(fw.HALT_JSONL, upto_line=fw.ERROR_RECORD_LINE)[-1][
-            "timestamp"
-        ]
-    )
+    return sim.parse_ts(error_record()["timestamp"])
 
 
 def clock_file(tmp_path, minutes: float) -> Path:
@@ -47,6 +55,17 @@ def clock_file(tmp_path, minutes: float) -> Path:
 
 
 # --- the stand-in worker alone ---------------------------------------------------
+
+
+def test_an_empty_retained_transcript_names_itself(tmp_path, monkeypatch):
+    empty = tmp_path / "halt.jsonl"
+    empty.write_text("", encoding="utf-8")
+    monkeypatch.setattr(fw, "HALT_JSONL", empty)
+    with pytest.raises(AssertionError) as caught:
+        clock_file(tmp_path, 10)
+    message = str(caught.value)
+    assert str(empty) in message and "size 0 bytes" in message
+    assert f"mtime {empty.stat().st_mtime}" in message
 
 
 def test_stand_in_worker_prints_the_halt_screen_then_resumes_after_the_retry_message(
@@ -219,9 +238,7 @@ def session(tmp_path, mode, statuses=(500, 200)):
 
 
 def incident_id() -> str:
-    return sim.load_transcript(fw.HALT_JSONL, upto_line=fw.ERROR_RECORD_LINE)[-1][
-        "uuid"
-    ]
+    return error_record()["uuid"]
 
 
 def test_recoverable_error_run_detect_record_send_resume(tmp_path, capsys):
