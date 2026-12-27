@@ -61,7 +61,7 @@ pipx install git+https://github.com/IronbellyOrg/IronClaude
 superclaude install
 ```
 
-This installs the package, then framework assets (core files, commands, agents, skills, ccsession wiring, hooks, templates and user setup), followed by the codegraph phase (a pinned, checksum-verified codegraph registered as a user-level MCP server; a failure there exits 1), a bounded, non-fatal cleanup of old user-level MCP registrations that IronClaude wrote itself, and a non-fatal removal of the commands, skills and agents a release no longer ships (only unchanged copies of files IronClaude installed). See the [MCP installation guide](docs/user-guide/mcp-installation.md) for details. Installing from the repository URL needs read access to it.
+This installs the package, then framework assets (core files, commands, agents, skills, ccsession wiring, hooks, templates and user setup), followed by the codegraph phase (a pinned, checksum-verified codegraph registered as a user-level MCP server; a failure there exits 1), a bounded, non-fatal cleanup of old user-level MCP registrations of known shapes, and a non-fatal removal of the commands, skills and agents a release no longer ships (only unchanged copies of files IronClaude installed). See the [MCP installation guide](docs/user-guide/mcp-installation.md) for details. Installing from the repository URL needs read access to it.
 
 ### Upgrading
 
