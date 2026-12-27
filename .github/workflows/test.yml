@@ -12,6 +12,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 jobs:
   plan:
     name: Plan the shards
@@ -27,14 +30,14 @@ jobs:
     steps:
       - name: Checkout code
         # Only what this job reads; cone mode also keeps the top-level files.
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: |
             tests
             scripts
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
@@ -67,10 +70,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
@@ -123,7 +126,7 @@ jobs:
 
       - name: Upload the record of lane shard-${{ matrix.index }}
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-record-shard-${{ matrix.index }}
           path: ${{ runner.temp }}/ci-record
@@ -145,7 +148,7 @@ jobs:
     steps:
       - name: Download the record of every shard
         # No merging: each shard's artifact stays in its own folder named after the artifact.
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: ci-record-shard-*
           path: ${{ runner.temp }}/shard-records
@@ -178,10 +181,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
@@ -202,7 +205,7 @@ jobs:
 
       - name: Upload the record of lane swarm-${{ matrix.marker }}
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-record-swarm-${{ matrix.marker }}
           path: ${{ runner.temp }}/ci-record
@@ -220,10 +223,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
@@ -242,16 +245,24 @@ jobs:
 
       - name: Verify pytest plugin loaded
         run: |
-          pytest --trace-config 2>&1 | grep -q "superclaude" && echo "✅ Plugin loaded successfully" || (echo "❌ Plugin not loaded" && exit 1)
+          out="$(pytest --trace-config --collect-only tests/unit/test_confidence.py 2>&1)" || { printf '%s\n' "$out"; echo "❌ pytest failed"; exit 1; }
+          if ! printf '%s\n' "$out" | sed -n '/^registered third-party plugins:/,/^active plugins:/p' | grep '^  superclaude-' >/dev/null; then
+            echo "❌ Plugin not loaded"
+            exit 1
+          fi
+          echo "✅ Plugin loaded successfully"
 
       - name: Check available fixtures
         run: |
-          pytest --fixtures | grep -E "(confidence_checker|self_check_protocol|reflexion_pattern|token_budget|pm_context)"
+          out="$(pytest --fixtures)" || { printf '%s\n' "$out"; echo "❌ pytest failed"; exit 1; }
+          for name in confidence_checker self_check_protocol reflexion_pattern token_budget pm_context; do
+            printf '%s\n' "$out" | grep "^$name " >/dev/null || { echo "❌ Fixture missing: $name"; exit 1; }
+          done
 
       - name: Verify dependency allow-list
-        # Audit a separate uv.lock-resolved project env, not the activated [dev]
-        # venv: `uv pip install -e ".[dev]"` ignores uv.lock and can pull
-        # sub-dependencies outside scripts/dependency_baseline.txt.
+        # Audit a separate project env, not the activated [dev] venv, so the dev
+        # extras are not counted against scripts/dependency_baseline.txt. uv.lock is
+        # not tracked, so this env is resolved fresh from pyproject.toml on each run.
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/verify-deps-venv
         run: |
@@ -281,7 +292,7 @@ jobs:
 
       - name: Upload the record of lane lint-serial
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-record-lint-serial
           path: ${{ runner.temp }}/ci-record-serial
@@ -305,18 +316,18 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 
@@ -350,13 +361,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
@@ -393,14 +404,14 @@ jobs:
     steps:
       - name: Checkout code
         # Only what this job reads; cone mode also keeps the top-level files.
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: |
             tests
             scripts
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
@@ -411,14 +422,17 @@ jobs:
 
       - name: Download the record of every lane
         # No merging: each lane's artifact stays in its own folder named after the artifact.
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: ci-record-*
           path: ${{ runner.temp }}/records
 
       - name: Check the records of this run
+        # Passed through env: a quote inside a job output must not reach the shell as code.
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
-          python scripts/ci_selection.py check --phase summary --records "$RUNNER_TEMP/records" --commit ${{ github.sha }} --run-id ${{ github.run_id }} --attempt ${{ github.run_attempt }} --event ${{ github.event_name }} --needs-json '${{ toJSON(needs) }}' ${{ inputs.baseline && '--baseline' || '' }}
+          python scripts/ci_selection.py check --phase summary --records "$RUNNER_TEMP/records" --commit ${{ github.sha }} --run-id ${{ github.run_id }} --attempt ${{ github.run_attempt }} --event ${{ github.event_name }} --needs-json "$NEEDS_JSON" ${{ inputs.baseline && '--baseline' || '' }}
 
       - name: Check test results
         # Fail unless every needed job succeeded: a skipped or cancelled job is not a pass.

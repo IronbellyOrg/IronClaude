@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261227-083249
+supersedes: TASK-WF-issueSummary-20261227-082726
+remediation_route: regenerate
+finding_counts: {"blocking": 2, "label_high": 2, "medium": 4, "note": 2}
+regenerations: 1
+reviewed_plan_sha256: 1ca8b38b489e566232bdce71249f686b87687effd4748497eb0cd53b6c51e9ab
+plan_path: ./TASK-WF-issueSummary-20261227-083249.md
+source_path: ./source.md
+source_origin: .dev/issues/1788/issue-summary.md plus the coordinator decision msg_09c1d00fda35
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-issue-summary-20261227082830/REPORT-2.md
+handoff_requested: none
+unresolved:
+  - "Two Medium review points not repaired in the plan (REPORT-2.md M1, M2): name step 4 of the repo-index agent text; keep the source and plugin copies byte-identical and run tests/skills/test_release_testing_baselines.py."
+  - "Review shortcuts: panel engine fell back (no eligible model); calibrator, adversarial debate and evidence validator of the review protocol were not run; the Medium repair pass was skipped."

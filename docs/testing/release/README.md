@@ -85,7 +85,7 @@ covers: cmd:<name>, skill:<name>, agent:<name>, hook:<name>, cli:<name> (copied 
 A step may point at an older guide instead of copying commands that are still right:
 
 ```text
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 4 to 15 (Do blocks)
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 4 to 15 (Do blocks)
 ```
 
 The entry then holds only that line and a new `**Expected result:**` for this release, because every `5.0.0` string, `file:line` citation and `transcript N-M` reference in the old guides is stale. The old guides are history and are not edited to make them current (see `docs/testing/README.md`). Maintained copies of guides live in `release/guides/`; a step names the copy when one exists.

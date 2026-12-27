@@ -1,3 +1,0 @@
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
-docs/testing/release/a6-baseline.md
-tests/skills/test_release_testing_build_template.py
