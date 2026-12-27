@@ -3740,3 +3740,58 @@ def test_route_floor_the_verb_handoff_create_and_launch_agree_on_a_held_chain(
     assert created.exit_code == 0, created.output
     data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
     assert data["status"] == "launched"
+
+
+def test_enforce_full_submit_refuses_a_branch_that_is_not_the_issues(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    subprocess.run(
+        ["git", "-C", str(wt), "checkout", "-q", "-b", "someone/other"], check=True
+    )
+    data = run_enforce(fake_orca, git_repo, issue_dir, "full-submit")
+    assert (data["status"], data["warning"]) == ("failed", "W-LAUNCH-FAILED")
+    assert "is not a branch of issue" in data["detail"]
+    assert run_enforce(fake_orca, git_repo, issue_dir, "full")["status"] == "ok"
+
+
+def test_the_owned_l2_line_names_the_version_and_every_refused_branch() -> None:
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); import orca_worktree as o; "
+        "print(o.session_report('.', ('owned', ''))[1][1])"
+    )
+    scripts = REPO_ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+    done = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(scripts)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    line = done.stdout.strip()
+    assert line.startswith("L2 pre-push: owned ")
+    assert "version 6," in line
+    assert line.endswith("to main, master, integration and staging)")
+
+
+def test_a_byte_that_is_not_utf8_gives_a_result_not_a_traceback() -> None:
+    scripts = REPO_ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+    for name in (
+        "find_related_comment",
+        "issue_criteria",
+        "jev_trial",
+        "orca_worktree",
+        "origin_repo",
+    ):
+        source = (scripts / f"{name}.py").read_text(encoding="utf-8")
+        assert source.count("text=True") == source.count('errors="replace",') >= 1, name
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); import orca_worktree as o; "
+        "r = o.run(['printf', r'\\377']); print(r.ok, r.out == chr(0xFFFD))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(scripts)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert done.stdout.split() == ["True", "True"]

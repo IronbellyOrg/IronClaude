@@ -1621,3 +1621,50 @@ def test_a_case_number_or_picker_id_that_is_not_a_name_is_refused(
     with pytest.raises(ev.EvalRefusal, match=reason):
         ev.plan_pairs(work, "candidate", None, None)
     assert sorted(work.rglob("*")) == before
+
+
+@pytest.mark.parametrize("change", ["row added", "results edited"])
+def test_select_refuses_results_that_are_not_of_the_current_rows(
+    tmp_path, capsys, change
+):
+    specs = [{"id": f"m{i}", "price": price(1.0 + i)} for i in range(1, 7)]
+    work, skill = run_work(tmp_path, specs)
+    assert cli("report", work, skill) == 0
+    if change == "row added":
+        rows = [r for r in ev.load_rows(work) if r["model"] == "m1"]
+        for row in rows:
+            ev.append_row(work, {**row, "attempt": 9, "seconds": 999.0})
+    else:
+        data = json.loads((work / "results.json").read_text())
+        data["models"][0]["recall"] = 0.0
+        ev.write_json(work / "results.json", data)
+    capsys.readouterr()
+    assert cli("select", work, skill) == 1
+    assert capsys.readouterr().out.strip() == "refused:results-stale"
+    assert not (work / "chosen-model.json").exists()
+
+
+def test_a_listener_that_is_not_the_proxy_does_not_make_it_ready(tmp_path, monkeypatch):
+    skill = tmp_path / "skills" / "sc-issue-protocol"
+    folder = skill.parent / "ccsession-tag"
+    folder.mkdir(parents=True)
+    (folder / "local-gateway-alias-proxy.py").write_text(
+        "import time\ntime.sleep(60)\n"
+    )
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        monkeypatch.setattr(ev, "free_port", lambda: other.getsockname()[1])
+        with pytest.raises(ev.EvalRefusal, match="proxy-not-ready"):
+            ev.start_call_proxy(
+                tmp_path / "p.log", "http://127.0.0.1:9/cli", skill, ready_timeout=1
+            )
+
+
+def test_a_reply_that_is_not_utf8_is_returned(tmp_path):
+    code = "import sys; sys.stdout.buffer.write(b'a\\xff')"
+    assert ev.call_model([sys.executable, "-c", code], tmp_path, 30) == (
+        0,
+        "a\ufffd",
+        "",
+    )

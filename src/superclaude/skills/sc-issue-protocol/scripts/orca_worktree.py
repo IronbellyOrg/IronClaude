@@ -3,7 +3,7 @@
 
 Standard library only. Called by the claim flow as
 ``orca_worktree.py <subcommand> ...`` (subcommands ``preflight``, ``worktree``,
-``prompt``, ``launch``, ``pending``); the skill reads the one JSON object printed
+``prompt``, ``launch``, ``pending``, ``enforce``); the skill reads the one JSON object printed
 on stdout. ``pending --level worktree|full|full-submit`` writes one launch record
 (``publish_pending``) and prints ``{"ok": true, "nonce": "<32 hex>", "level": ...}``
 so a coordinator can bind the worker it starts to the launch-level guard. For
@@ -47,11 +47,17 @@ changes ``status``, and a reused worktree gets no ``terminal`` call. The step al
 writes the worker-only ``.claude/settings.local.json`` (prompt suggestions off)
 into the worktree; a refusal is the non-fatal warning ``W-WORKER-SETTINGS-FAILED``.
 
-``prompt --template <file> --level worktree|full [--submit] --number <N>
---repo <owner/repo> [--source <D>] --out <file>`` renders ``launch-prompt.md`` from the four blocks of
+``prompt --template <file> --level worktree|full [--submit] [--stage <S>]
+[--round <K>] [--prior-pr <P>]... --number <N> --repo <owner/repo> [--source <D>]
+--out <file>`` renders ``launch-prompt.md`` from the four blocks of
 ``templates/launch-prompt.md`` (``common``, the level block, ``submit`` with
 ``--submit``) and prints ``{"status": "written", "path": "<out>"}``. ``--submit``
 with ``--level worktree`` is a bad argument (exit 2).
+
+``enforce --number <N> --source <D> --level worktree|full|full-submit`` runs the
+pre-start checks of ``launch`` and installs the enforcement layers; it starts no
+agent and writes no launch record. For ``full-submit`` the worktree must be on a
+branch of issue ``<N>``. It prints ``{status, warning, detail, layers}``.
 
 ``launch --number <N> --source <D> --level worktree|full [--submit]`` starts one
 Claude Code agent in the worktree recorded in ``<D>/worktree.json``. It first
@@ -157,6 +163,8 @@ def run(
             argv,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=_timeout(timeout),
             check=False,
             cwd=cwd,
@@ -1033,6 +1041,7 @@ GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
 GUARD_VERSION_LINE = "# launch-level-guard-version: 9"
 L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
+L2_BRANCHES = "main master integration staging".split()  # identity-floor
 GOVERNED_TOOLS = (
     "Bash",
     "Skill",
@@ -1244,7 +1253,7 @@ def l2_status(wt: str) -> tuple[str, str]:
     """IR-6, source §3.4: the L2 pre-push state of ``wt`` as (state, reason).
 
     ``owned`` (empty reason) only when the entry at the common hooks directory
-    is the packaged version-1 hook and its data file matches; else ``absent``,
+    is the packaged hook and its data file matches; else ``absent``,
     ``conflict`` or ``unsupported`` with the reason. Read only: it never
     writes, never creates the hooks directory and never runs the hook or the
     selector (FR-042). ``install_l2`` reports its own precondition and
@@ -1518,7 +1527,7 @@ def _l2_selftest(wt: str, staged: Path, data_copy: Path, env: Mapping[str, str])
     if not hook(push("refs/heads/main")).ok:
         return "main-push"
     data_copy.unlink()
-    for name in "main master integration staging".split():  # identity-floor
+    for name in L2_BRANCHES:
         ref = f"refs/heads/{name}"
         res = hook(push(ref))
         if res.rc != 1 or "L2-UNKNOWN" not in res.err:
@@ -1794,8 +1803,9 @@ def session_report(
             f"L2 pre-push: installed, may refuse this session's pushes ({reason})",
         ]
     l2_line = (
-        "L2 pre-push: owned (the launch-level pre-push hook, version 1, refuses "
-        "this session's pushes to main and master)"
+        "L2 pre-push: owned (the launch-level pre-push hook, version "
+        f"{L2_VERSION_LINE.rsplit(' ', 1)[1]}, refuses this session's pushes to "
+        f"{', '.join(L2_BRANCHES[:-1])} and {L2_BRANCHES[-1]})"
         if state == "owned"
         else f"L2 pre-push: {state} ({reason}; the limits are enforced by the "
         "L1 guard only)"
@@ -2178,6 +2188,11 @@ def cmd_enforce(args: argparse.Namespace) -> int:
         # The same stale-prompt and route floor refusals as launch (the handoff worker
         # reads these worktree copies), then the enforcement layers.
         refusal = start_refusal(Path(args.source), Path(wt), args.number)
+        if not refusal and args.level == "full-submit":
+            try:
+                issue_branch(wt, args.number)
+            except BranchError as exc:
+                refusal = f"cannot bind the push permission to a branch: {exc}"
         if refusal:
             refused, l2, l2_notes = (
                 launch_result("failed", [("W-LAUNCH-FAILED", refusal)]),

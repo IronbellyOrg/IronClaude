@@ -596,7 +596,8 @@ def render_results(summary: dict, case_ids: list[str], gold_model: dict) -> str:
     return "\n".join(lines)
 
 
-def cmd_report(work_dir: Path, skill_dir: Path) -> int:
+def report_data(work_dir: Path, skill_dir: Path) -> tuple[dict, int]:
+    """The content of ``results.json`` from the current rows, and the complete models."""
     gold, prices, rule, case_ids = _load_run(work_dir, skill_dir)
     summary = summarize(load_rows(work_dir), gold, prices, case_ids, _reader(work_dir))
     if summary["n_cases"] < rule["min_cases"]:
@@ -604,20 +605,22 @@ def cmd_report(work_dir: Path, skill_dir: Path) -> int:
     full = [m for m in summary["models"] if m["cases_valid"] == summary["n_cases"]]
     if len(full) < rule["min_models"]:
         raise EvalRefusal(f"too-few-models:{len(full)}/{rule['min_models']}")
-    models = load_models(work_dir)
-    write_json(
-        work_dir / "results.json",
-        {
-            "case_ids": case_ids,
-            "gold_model": models["gold"],
-            "rule_sha256": sha256_file(work_dir / "rule.json"),
-            **summary,
-        },
-    )
+    data = {
+        "case_ids": case_ids,
+        "gold_model": load_models(work_dir)["gold"],
+        "rule_sha256": sha256_file(work_dir / "rule.json"),
+        **summary,
+    }
+    return data, len(full)
+
+
+def cmd_report(work_dir: Path, skill_dir: Path) -> int:
+    data, complete = report_data(work_dir, skill_dir)
+    write_json(work_dir / "results.json", data)
     (work_dir / "results.md").write_text(
-        render_results(summary, case_ids, models["gold"]), encoding="utf-8"
+        render_results(data, data["case_ids"], data["gold_model"]), encoding="utf-8"
     )
-    print(f"report models={len(summary['models'])} complete={len(full)}")
+    print(f"report models={len(data['models'])} complete={complete}")
     return 0
 
 
@@ -625,6 +628,9 @@ def cmd_select(work_dir: Path, skill_dir: Path) -> int:
     verify_all(work_dir, skill_dir)
     rule = load_json(work_dir / "rule.json")
     results = load_json(work_dir / "results.json")
+    current = report_data(work_dir, skill_dir)[0]
+    if results != json.loads(json.dumps(current)):
+        raise EvalRefusal("results-stale")
     chosen, why = select_model(results, rule)
     if chosen is None:
         raise EvalRefusal(f"no-model-eligible:{why}")
@@ -683,6 +689,8 @@ def call_model(
             cwd=cwd,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
             env=env,
@@ -917,9 +925,15 @@ def start_call_proxy(
             break
         try:
             with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                pass
+            # another program may hold the port: take only our proxy's own start line
+            said = Path(f"{log}.stderr").read_text(encoding="utf-8", errors="replace")
+            line = f"listening on http://127.0.0.1:{port} "
+            if process.poll() is None and line in said:
                 return process, f"http://127.0.0.1:{port}"
         except OSError:
-            time.sleep(0.05)
+            pass
+        time.sleep(0.05)
     stop_call_proxy(process)
     raise EvalRefusal("proxy-not-ready")
 

@@ -764,3 +764,29 @@ def test_script_has_no_repo_source_path_and_uses_only_the_standard_library():
     assert "src/superclaude" not in text
     modules = set(re.findall(r"^(?:import|from) ([A-Za-z_]+)", text, re.M))
     assert modules <= set(sys.stdlib_module_names)
+
+
+def test_append_keeps_the_mode_of_the_target(tmp_path):
+    crit = _block(tmp_path)
+    target = tmp_path / "summary.md"
+    target.write_text("# Summary\n", encoding="utf-8")
+    target.chmod(0o644)
+    assert run("append", "--criteria", crit, "--to", target).returncode == 0
+    assert target.stat().st_mode & 0o777 == 0o644
+
+
+@pytest.mark.parametrize("handed_off", [False, True])
+def test_append_refuses_a_target_that_ends_inside_a_code_fence(tmp_path, handed_off):
+    crit = _block(tmp_path)
+    if handed_off:
+        first = re.findall(r"^- (REQ-\d+):", crit.read_text(encoding="utf-8"), re.M)[0]
+        with crit.open("a", encoding="utf-8") as stream:
+            stream.write(
+                f"Handed off to Acme/other-repo: {first} (split file /w/s.md)\n"
+            )
+    target = tmp_path / "summary.md"
+    target.write_text("# Summary\n\n```\nnever closed\n", encoding="utf-8")
+    before = target.read_bytes()
+    done = run("append", "--criteria", crit, "--to", target)
+    assert done.returncode == 3, done.stdout + done.stderr
+    assert target.read_bytes() == before

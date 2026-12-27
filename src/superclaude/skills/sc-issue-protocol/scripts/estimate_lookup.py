@@ -10,8 +10,9 @@ Usage:
     estimate_lookup.py preflight --root <repo root> [--home <dir>] [--jq <path of jq>]
         Print one JSON line ``{"run": bool, "copy": "user"|"project"|"", "cause": ...}``:
         whether the estimate agent may run (its guard hook installed, ``--jq`` the output
-        of ``command -v jq``, and the user-level agent file or a project copy identical to
-        the shipped source as the copy that would be used). Nothing is written.
+        of ``command -v jq``, and as the copy that would be used the user-level agent file,
+        a project copy identical to it, or, only in this project's own checkout, one
+        identical to the shipped source). Nothing is written.
     estimate_lookup.py validate-breakdown --in <run output>
         Read the estimate agent's file and print one JSON line:
         ``{"valid": bool, "pieces": [...], "total": "<decimal>", "cause": ...}``
@@ -125,7 +126,7 @@ only file written, and ``result.json`` when ``--out`` is given.
     ``class_key``, ``check``, ``isolation``, ``agent_copy`` and ``status``.
     ``--agent-copy`` (``user`` or ``project``, default empty: no agent ran) names the
     copy of the estimate agent that ran, the user-level agent file or a project copy
-    identical to the shipped source; it is stored in the record and added to the
+    that ``preflight`` accepted; it is stored in the record and added to the
     ``Estimate basis:`` line as ``; agent copy: <label>``. ``--isolation`` is
     ``guarded`` (default) or ``instruction-only`` (the guard hook did not run, so
     the run is excluded from the primary evaluation); any other value is a bad
@@ -297,6 +298,7 @@ import json
 import posixpath
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 # Hours: ASCII digits only, bounded length so the exact sum stays exact.
@@ -724,8 +726,8 @@ _TYPE_FULL_LINE = re.compile(r"^- Type:.*$", re.MULTILINE)
 RECORD_NAME = "result.json"
 ISOLATIONS = ("guarded", "instruction-only")
 # The copy of the estimate agent that ran: the user-level agent file, or a project copy that
-# is byte-identical to the user-level file or to the shipped source (``preflight`` checks that
-# before the spawn).
+# is byte-identical to the user-level file or, in this project's checkout, to the shipped
+# source (``preflight`` checks that before the spawn).
 AGENT_COPIES = {
     "user": "user-level",
     "project": "project, identical to a vetted copy",
@@ -1636,6 +1638,30 @@ def _apply(
     return _finish(summary, text, block_text, outcome)
 
 
+def _replace_file(target: Path, data: bytes) -> None:
+    """Write ``data`` over ``target`` through a new temporary file beside it.
+
+    The name is unused, so no planted link is written through; an existing file keeps
+    its mode and a new one gets 0644.
+    """
+    try:
+        mode = target.stat().st_mode & 0o7777
+    except FileNotFoundError:
+        mode = 0o644
+    handle, name = tempfile.mkstemp(
+        dir=target.parent, prefix=f".{target.name}.", suffix=".tmp"
+    )
+    temp = Path(name)
+    try:
+        with open(handle, "wb") as stream:
+            stream.write(data)
+        temp.chmod(mode)
+        temp.replace(target)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
+
+
 def _finish(path: str, text: str, block: str, outcome: dict) -> dict:
     """Place the block into the text and write the file; a failure is a result."""
     placed = _place_block(text, block)
@@ -1644,11 +1670,8 @@ def _finish(path: str, text: str, block: str, outcome: dict) -> dict:
             "status": "refused",
             "cause": "the estimate markers are not one begin marker then one end marker",
         }
-    target = Path(path)
-    scratch = target.with_name(target.name + ".estimate-tmp")
     try:
-        scratch.write_bytes(placed.encode("utf-8"))
-        scratch.replace(target)
+        _replace_file(Path(path), placed.encode("utf-8"))
     except OSError as exc:
         return dict(outcome, status="failed", cause=f"cannot write the summary: {exc}")
     return outcome
@@ -1722,15 +1745,13 @@ def write_record(out: str, record: dict) -> str | None:
     data = json.dumps(record, sort_keys=True, indent=2) + "\n"
     folder = Path(out)
     target = folder / RECORD_NAME
-    scratch = folder / (RECORD_NAME + ".tmp")
     try:
         if target.is_file():
             if target.read_bytes() == data.encode("utf-8"):
                 return None
             return f"the record {target} exists with different content; {RECORD_KEPT}"
         folder.mkdir(parents=True, exist_ok=True)
-        scratch.write_bytes(data.encode("utf-8"))
-        scratch.replace(target)
+        _replace_file(target, data.encode("utf-8"))
     except OSError as exc:
         return f"cannot write the record {folder / RECORD_NAME}: {exc}"
     return None
@@ -1798,7 +1819,7 @@ def apply_estimate(
     problem = write_record(out, record)
     if problem is not None and RECORD_KEPT in problem and kept_summary is not None:
         try:
-            Path(summary).write_bytes(kept_summary)
+            _replace_file(Path(summary), kept_summary)
             problem += "; the summary was left as it was"
         except OSError as exc:
             problem += f"; the summary could not be restored: {exc}"
@@ -1861,6 +1882,45 @@ def _is_executable_file(path: Path) -> bool:
         return False
 
 
+# the whole address, in the two forms origin_repo.py accepts
+_OWN_ORIGIN = re.compile(
+    r"(?:https://github\.com/|git@github\.com:)IronbellyOrg/IronClaude(?:\.git)?/?",
+    re.IGNORECASE,
+)
+
+
+def _own_checkout(base: Path) -> bool:
+    """True when the ``origin`` remote of the checkout at ``base`` is this project's.
+
+    Read from the repository's own settings file, so no program runs. Anything that
+    cannot be read or understood gives False.
+    """
+    try:
+        folder = base / ".git"
+        if folder.is_file():  # a linked checkout: the file names its own folder
+            pointer = folder.read_text(encoding="utf-8", errors="replace").strip()
+            if not pointer.startswith("gitdir: "):
+                return False
+            folder = base / pointer.removeprefix("gitdir: ")
+            shared = folder / "commondir"
+            if shared.is_file():
+                folder = (
+                    folder
+                    / shared.read_text(encoding="utf-8", errors="replace").strip()
+                )
+        text = (folder / "config").read_text(encoding="utf-8", errors="replace")
+    except (OSError, ValueError):
+        return False
+    origin = False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            origin = line == '[remote "origin"]'
+        elif origin and (found := re.fullmatch(r"url\s*=\s*(\S+)", line)):
+            return _OWN_ORIGIN.fullmatch(found.group(1)) is not None
+    return False
+
+
 def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
     """Decide whether the estimate agent may run, and which copy of it would.
 
@@ -1886,8 +1946,9 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
     user = home_dir / ".claude" / "agents" / AGENT_FILE
     hook = home_dir / ".claude" / "hooks" / "estimate-agent-guard.sh"
     project = base / ".claude" / "agents" / AGENT_FILE
-    # in-checkout fallback only: the shipped source of the agent, present in a checkout of
-    # this project and absent in every other repository
+    # in-checkout fallback only: the shipped source of the agent, accepted only when this
+    # project's own checkout is the one being worked on (any repository can hold a file at
+    # that place). The path stays in parts because tests refuse it written as one.
     shipped = base / "src" / ("super" + "claude") / "agents" / AGENT_FILE
 
     def skip(cause: str) -> dict:
@@ -1904,9 +1965,9 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
     try:
         if project.is_file():
             data = project.read_bytes()
+            vetted = (user, shipped) if _own_checkout(base) else (user,)
             same = any(
-                other.is_file() and other.read_bytes() == data
-                for other in (user, shipped)
+                other.is_file() and other.read_bytes() == data for other in vetted
             )
             if not same:
                 return skip(

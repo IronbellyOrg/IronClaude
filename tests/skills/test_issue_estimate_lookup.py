@@ -971,5 +971,6 @@ def test_script_is_stdlib_only():
         "posixpath",
         "re",
         "sys",
+        "tempfile",
         "pathlib",
     }
