@@ -79,3 +79,33 @@ The forced repair check is then not met. The run is reported as it is. It is not
 | J1 repaired | not needed |
 
 Not as the section "What a complete run folder holds" expected: in run 2 and its repeat `2-review-1` did not get the status `blocked`, and there is no step `2-review-2`. Workflow commit of all three runs: `a419ac2aaa676f3056a1c05c52d79a262014b996`.
+
+## Second repeat of the forced repair run, after the fix of issue 1944
+
+One run, started once by the worker on the coordinator's order of 23:07 UTC on 2026-12-26, with the unchanged command `uv run python .dev/eval-workspaces/exp-autonomy-suite/run.py job --job J1 --live --seed-defect`. No earlier row was changed and no line of the runner was changed.
+
+| Row | Result |
+|---|---|
+| Run id, exit code, workflow commit | `J1-B-1-20261226T230730Z-cf85`, exit code 0. Workflow commit `2d641bf40dd42e8458cb32acb271294617b9f305` (what `origin/integration` named at the start; it holds the fix of issue 1944, merge commit `a5be0344b6`). |
+| Status of each step | `1-plan` succeeded (exit 0, 160 s, 28 turns). `2-review-1` ended with the runner status `plan-review`, reason `review failed` (exit 0, 138 s, 23 turns): the review's contract says `worker_status: failed`, verdict FAIL, reason `incomplete`, confirmed 0, unconfirmed 2, `revised_copy: null`. No `2-review-2` and no build ran. **The forced repair path (review 1 blocked on the seeded defect, the reviser's copy, review 2, start of the build) is not shown by this run.** |
+| Why review 1 ended `incomplete` this time | Not the 25-word limit. The review's script threw away both grader replies of batch B1 with the reason `wrong canary answer on C2` (ledger records `grade-reject`, attempts 1 and 2). C2 is one of the two built-in test claims of the batch (the claim about riders with a lapsed plan and the guest rate, from the skill's `refs/canaries.json`, not about this plan); the grader marked it not blocking in both replies, and in the second reply called it "borderline". After two rejected replies the two real findings stayed unconfirmed. |
+| The seeded defect | Found. It is finding R1-1 (labelled critical by the reviewer: Task 1 requires exit code 0 and exit code 3 for the same run on an empty shelf); in the grader batch it is claim C3, and the grader marked it blocking in both replies. Because both replies were thrown away as a whole, R1-1 is `unconfirmed`, not confirmed. |
+| Grader reasons cut to 25 words | 0 stored. The script prints the count only when it accepts a reply, and it accepted none. Words per reason: first reply 56, 34, 29, 28; second reply 52, 57, 29, 28. All eight are over 25 words, and neither reply was rejected for that: the fix of issue 1944 is seen working up to the canary check, which comes after it. |
+| Model that served the grader calls | `claude-haiku-5-5`, read from the proxy log of the run (`AGENT asked=claude-haiku-5-5 ... served=claude-haiku-5-5`, 9 lines over 5 helper agents; every helper call of the run was asked for and served by that model). The suite's copy of the workflow sets `model: haiku` in `agents/finding-grader.md` (`sandbox.py`, requirement FR-14). The review's ledger now records `grader_model: unknown`, no longer `sonnet`. |
+| Served models of the whole run | `claude-sonnet-5-6` 34 lines, `claude-haiku-5-5` 9 lines. No other model, no GLM 5.4. |
+| Cost reported by the gateway | 3.43 USD (1.89 + 1.54), both started steps reported a cost. |
+| Refused tool calls | 0 in both steps. |
+
+## The grader seat: decision, probe limits and watch rule
+
+The grader is the second model of the plan review: it judges the reviewer's claims. `sandbox.py` gives the copied agent file `finding-grader.md` the model `haiku` (the line `model = "haiku" if path.name == "finding-grader.md" else "inherit"`), and its constant `HAIKU` maps that name to `claude-haiku-5-5`.
+
+Decision (coordinator, 2026-12-27, not an owner ruling): the seat stays `claude-haiku-5-5`. A probe sent the review script's 8 test claims with known answers (canaries) to four candidate models, 5 replies each, and the script accepted all 20 replies, so the probe shows no difference between the candidates. The full result is in `probe-grader/RESULT.md`. `claude-sonnet-5-6` cannot hold the seat in any case: it is the reviewer's model, and the owner's rule (chat, 2026-12-24) allows only "smaller Flash models or Ember Luna or haiku" to hold two seats of one test.
+
+The probe has three limits:
+
+1. Its batch holds all 8 canaries and no real claim. A real review batch holds 2 canaries among up to 6 real claims.
+2. It is one headless call that carries the grader agent file's body and the batch as one prompt. In a job the grader is a helper agent started inside a session, with the agent file as its system prompt.
+3. Five replies per candidate are few: 0 failures in 5 only rules out failure rates above about 45 percent.
+
+Watch rule: if the canary failure of the haiku grader repeats in a later job run (the review's script rejects a batch for a wrong canary answer again after its one re-send), stop the scoring of that run, tell the coordinator, and plan a closer probe (2 canaries among real claims, more replies) in a new folder before any proposal for the seat.

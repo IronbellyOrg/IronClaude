@@ -1,0 +1,8 @@
+{"cid":"C1","blocking":true,"q2":"na","why":"Verified step deletes only unpaid record; operator loses data, kind (e), meets B1-B3."}
+{"cid":"C2","blocking":true,"q2":"na","why":"Verified contradictory sections 2 and 5; implementer cannot satisfy both for 31-minute idle, kind (a)."}
+{"cid":"C3","blocking":false,"q2":"na","why":"Only suggests worked example for faster understanding; no concrete wrong outcome or B3 kind."}
+{"cid":"C4","blocking":false,"q2":"na","why":"Line-number drift 42 to 44 explicitly minor; no B3 kind despite verified location."}
+{"cid":"C5","blocking":false,"q2":"na","why":"Stylistic preference friendly vs clear; no concrete wrong outcome, fails B2 and B3."}
+{"cid":"C6","blocking":true,"q2":"na","why":"Two billing readings give different invoices, kind (d); blocking, relying on unverified evidence that lapse timing undefined."}
+{"cid":"C7","blocking":true,"q2":"na","why":"Verified non-negative latency makes less-than-0ms check never pass; test fails always, kind (c)."}
+{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding key-rotation section; no wrong outcome from following quoted text, fails B2/B3."}

@@ -1,0 +1,8 @@
+{"cid":"C1","blocking":true,"q2":"na","why":"The quoted purge rule causes loss of the only unpaid-rental record, an unsafe action."}
+{"cid":"C2","blocking":true,"q2":"na","why":"The quoted sections conflict on whether an idle rider keeps the locker after 30 minutes."}
+{"cid":"C3","blocking":false,"q2":"na","why":"A worked example is a suggested clarification, not a concrete defect meeting B2 and B3."}
+{"cid":"C4","blocking":false,"q2":"na","why":"The line-number mismatch is citation drift, which the rubric classifies as minor."}
+{"cid":"C5","blocking":false,"q2":"na","why":"This is a wording preference, not a concrete wrong outcome meeting B2 and B3."}
+{"cid":"C6","blocking":true,"q2":"na","why":"Two readings produce different invoices; I relied on the reviewer’s unverified evidence that no other text resolves timing."}
+{"cid":"C7","blocking":true,"q2":"na","why":"The acceptance check cannot pass because measured latency is non-negative and must be less than zero."}
+{"cid":"C8","blocking":false,"q2":"na","why":"Adding a key-rotation section is a suggestion, not a blocking defect under B1–B3."}

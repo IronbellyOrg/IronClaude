@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-canaryProbeOfCan-20261226-234156
+plan_path: ./TASK-WF-canaryProbeOfCan-20261226-234156.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: .dev/reflect/rereview-canaryProbeOfCan-20261226235500/REPORT.md
+unresolved:
+  - "Follow-up candidate L2 (final review, Medium, not repaired): no acceptance line of Task 2 names the two-try sentence that RESULT.md must hold."
+  - "Follow-up candidate L4 (final review, Medium, not repaired): the acceptance line of Task 1 about git status cannot pass as worded, because older untracked folders are listed too; it is read as limited to what the task changes."
+  - "Note L3 (final review): the review labels F2, F3 and L1 stand in the plan text; they are not copied into RESULT.md."
+  - "Notes F4 and F5 (first review): the cost column is labelled as reported by the call; words per reason is empty for a reply that is not valid JSON lines."
+  - "Not a finding (re-review): the plan does not set the folder the calls start in; the script starts them in an empty scratch folder."
+  - "The first review's draft held a blocking finding on the launch names of gpt-6-luna and muse-ember-1.1; the citation check contradicted it (plain ids are what the Decide evaluation code launches) and it was withdrawn before publication."
+supersedes: TASK-WF-canaryProbeOfCan-20261226-233811
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 8f8a233d5217f170a556b5fee24a3997836abe5cda900ec43f0365c2e388371a
