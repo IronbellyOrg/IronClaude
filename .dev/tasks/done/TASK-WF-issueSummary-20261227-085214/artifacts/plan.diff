@@ -1,0 +1,40 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-084135
++slug: TASK-WF-issueSummary-20261227-085214
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -16,7 +16,7 @@
+ 
+ ## Constraints
+ 
+-- This plan assumes answer D1-a (the repository root is no longer meant to load as a Claude Code plugin). The owner has not given that answer yet. No file outside `.dev/` is changed until the reply to the plan approval question accepts D1-a. A reply choosing D1-b or D1-c, or no reply, means this plan is not run.
++- Question D1 is answered "retire" (the repository root is no longer meant to load as a Claude Code plugin): the coordinator's reply of 2026-12-27, from decision run 20261227T084256Z-1787-top-folders made on the owner's order. No file outside `.dev/` is changed until the plan is approved.
+ - Do not change anything under `plugins/superclaude/`. Do not change `src/superclaude/` except the two root-folder fallbacks in `src/superclaude/cli/install_skill.py`.
+ - File no follow-up issue (owner's standing order, 2026-12-27). Anything left open is written as a known note in the pull request text; no audit statement gets the outcome "moved to an issue".
+ - Dated records (`docs/releases/`, `docs/designs/spec-panel-review-loop.md`, `docs/testing/`, `tests/skills/fixtures/review_severity_sweep_edits.yaml` and its twin `.dev/review-severity-rule/sweep-edits.yaml`) stay as written.
+@@ -28,7 +28,9 @@
+ 
+ Covers: REQ-1787002
+ 
+-In `src/superclaude/cli/install_skill.py` delete the source-checkout block in `_get_skill_source` (lines 144-148) and the one in `list_available_skills` (lines 185-187), so both read only the packaged `skills/` folder next to the package. Add one test to `tests/cli/test_install_skill_safety.py` that builds a fake checkout (a `src/superclaude/` layout plus a root `skills/<name>/SKILL.md`) in a temporary folder and points the module at it. In `scripts/gen_retired_install_data.py` remove `ROOT_SKILLS_DIR` (line 43), its comment and its use in `_shipped_skills` (line 112), which exist only to mirror that fallback. This script is outside the issue's allowed file list; record it as an exception with this reason.
++Before the first edit of any task, get a full-suite slot, run `uv run pytest -q` and record each failing test by name in `./artifacts/baseline-tests.md` (F3).
++
++In `src/superclaude/cli/install_skill.py` delete the source-checkout block in `_get_skill_source` (lines 144-148) and the one in `list_available_skills` (lines 185-187), so both read only the packaged `skills/` folder next to the package. Add one test to `tests/cli/test_install_skill_safety.py` that builds a fake checkout (a `src/superclaude/` layout plus a root `skills/<name>/SKILL.md`) in a temporary folder and points the module at it. In `scripts/gen_retired_install_data.py` remove `ROOT_SKILLS_DIR` (line 43), its comment and its use in `_shipped_skills` (line 112), which exist only to mirror that fallback. This script is outside the issue's allowed file list; record it as an exception with this reason. The new test's file, `tests/cli/test_install_skill_safety.py`, is also outside that list; record it as an exception too (F2).
+ 
+ Acceptance criteria:
+ - A skill that exists only in the root `skills/` folder of a source checkout is neither listed nor resolved; the new test fails before the change and passes after it.
+@@ -82,6 +84,6 @@
+ Acceptance criteria:
+ - `./artifacts/pr-body.md` holds exactly 89 distinct C-numbers, each on one outcome line; none says it was moved to an issue.
+ - It names issue 1787 on exactly one line.
+-- `make lint` and `make sync-dev && make verify-sync` pass, and the full suite `uv run pytest -q`, run once a slot is granted, shows no failure that the unchanged base branch does not also show.
+-- The staged change holds only the allowed files and the two recorded exceptions (`scripts/gen_retired_install_data.py`, `CHANGELOG.md`), plus the retirement test.
++- `make lint` and `make sync-dev && make verify-sync` pass, and the full suite `uv run pytest -q`, run once a slot is granted, shows no failure that `./artifacts/baseline-tests.md` does not name (F3).
++- Every change since the starting commit 5d9e873733 is an allowed file or a recorded exception (`scripts/gen_retired_install_data.py`, `CHANGELOG.md`, `tests/cli/test_install_skill_safety.py` (F2)), plus the retirement test. List them with `git diff --name-only --no-renames 5d9e873733 -- . ':!.dev/tasks'` (committed and uncommitted) and `git ls-files --others --exclude-standard -- . ':!.dev/tasks' ':!.dev/decisions' ':!.dev/issues/1787' ':!.dev/reflect'` (untracked). Repeat at submit; after a rebase, compare with the new base commit (F1).
+ - The file is ready to hand to `/sc:pr-submit --monitor 3`; that later submit step, not this task, opens the pull request and checks its address.

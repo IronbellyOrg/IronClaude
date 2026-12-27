@@ -363,3 +363,20 @@ def test_skill_served_by_a_command_is_kept_and_named(home, skills_mod, monkeypat
     assert (older / "SKILL.md").read_text() == "old copy"
     assert "rm -r" in message
     assert str(older) in message
+
+
+def test_root_skills_folder_of_a_checkout_is_not_read(
+    home, skill_mod, monkeypatch, tmp_path
+):
+    checkout = tmp_path / "checkout"
+    for base, name in (("src/superclaude/skills", "packaged"), ("skills", "rootonly")):
+        (checkout / base / name).mkdir(parents=True)
+        (checkout / base / name / "SKILL.md").write_text(name)
+    monkeypatch.setattr(
+        skill_mod,
+        "__file__",
+        str(checkout / "src" / "superclaude" / "cli" / "install_skill.py"),
+    )
+
+    assert skill_mod.list_available_skills() == ["packaged"]
+    assert skill_mod._get_skill_source("rootonly") is None

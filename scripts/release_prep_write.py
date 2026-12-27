@@ -41,14 +41,14 @@ def _write(path: str, text: str) -> None:
         Path(path).write_text(text, encoding="utf-8")
 
 
-def _set_version(path: str, key: str, version: str) -> bool:
+def _version_line(key: str) -> str:
+    return rf'^({key}\s*=\s*")[^"]+'
+
+
+def _set_version(path: str, key: str, version: str) -> None:
     text = Path(path).read_text(encoding="utf-8")
-    new, found = re.subn(
-        rf'^({key}\s*=\s*")[^"]+', rf"\g<1>{version}", text, count=1, flags=re.M
-    )
-    if found:
-        _write(path, new)
-    return bool(found)
+    new = re.sub(_version_line(key), rf"\g<1>{version}", text, count=1, flags=re.M)
+    _write(path, new)
 
 
 def _cut_changelog(version: str) -> str | None:
@@ -101,10 +101,20 @@ def _regenerate_retire_data() -> str | None:
 
 
 def edit(version: str) -> int:
-    for path, key in ((PYPROJECT, "version"), (INIT, "__version__")):
-        if not _set_version(path, key, version):
+    # Every refusal that can be known comes before the first write and the remote read.
+    if rp._origin() is None:
+        return _fail("origin is missing, not on GitHub, or the upstream project")
+    versions = ((PYPROJECT, "version"), (INIT, "__version__"))
+    for path, key in versions:
+        text = Path(path).read_text(encoding="utf-8")
+        if not re.search(_version_line(key), text, flags=re.M):
             return _fail(f"{path} has no {key} line")
-    problem = _cut_changelog(version) or _regenerate_retire_data()
+    problem = _cut_changelog(version)  # writes only when it does not refuse
+    if problem:
+        return _fail(problem)
+    for path, key in versions:
+        _set_version(path, key, version)
+    problem = _regenerate_retire_data()
     if problem:
         return _fail(problem)
     print(f"release_prep_write: edit done for {version}")

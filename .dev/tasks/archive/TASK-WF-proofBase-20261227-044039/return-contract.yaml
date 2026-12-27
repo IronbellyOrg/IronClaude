@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-proofBase-20261227-043834
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: ab0cc7d5fb303b7179ecce72405768021b139a35ee12db87131e34879da3dbef
+status: success
+slug: TASK-WF-proofBase-20261227-044039
+plan_path: ./TASK-WF-proofBase-20261227-044039.md
+source_path: ./source.md
+source_origin: .dev/issues/1672/worker-spec/proof-base.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1672/.dev/reflect/pre-proofBase-final/REPORT.md
+unresolved:
+  - "final review Medium, not repaired: the command-file freeze test should also use stand-in version programs"
+  - "review 2 asked for a second reviewer tier below confidence 0.85; reviews ran with one independent reviewer each"
+  - "SUPERSEDED by TASK-WF-proofBase-20261227-045543: do not run /sc:implement on this package."
+superseded_by: TASK-WF-proofBase-20261227-045543

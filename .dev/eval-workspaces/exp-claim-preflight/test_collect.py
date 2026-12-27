@@ -700,7 +700,43 @@ OWN = {"full_name": "IronbellyOrg/IronClaude"}
 
 def link(kind, at, number, repo=None):
     blocking = {"number": number, "repository": repo or OWN}
-    return ev("blocked_by_" + kind, at, blocking_issue=blocking)
+    return ev("blocked_by_" + kind, at, blocked_by=blocking)
+
+
+def link_reply(**blocked_by):
+    """A made-up blocker link event with exactly the top-level keys GitHub sends."""
+    return {
+        "actor": {"login": "someone"},
+        "commit_id": None,
+        "commit_url": None,
+        "created_at": T,
+        "event": "blocked_by_added",
+        "id": 1,
+        "node_id": "n",
+        "performed_via_github_app": None,
+        "url": "u",
+        **blocked_by,
+    }
+
+
+def test_t2_blocker_link_event_names_its_issue_under_blocked_by():
+    event = C()._event(link_reply(blocked_by={"number": 50, "repository": OWN}))
+    assert (event["number"], event["repo"]) == (50, "IronbellyOrg/IronClaude")
+
+
+@pytest.mark.parametrize(
+    "named",
+    [
+        {"blocking_issue": {"number": 50, "repository": OWN}},
+        {"blocked_by": {"repository": OWN}},
+        {"blocked_by": {"number": 50}},
+    ],
+    ids=["old key only", "no number", "no repository"],
+)
+def test_t2_blocker_link_event_of_another_shape_is_a_failed_read(named):
+    c = C()
+    with pytest.raises(c.ReplyFieldMissing):
+        c._event(link_reply(**named))
 
 
 def today(number, repo="IronbellyOrg/IronClaude"):
@@ -1217,7 +1253,7 @@ def test_t4_address_that_names_no_repository_fails_the_timeline(address):
 def test_t2_blocker_named_only_by_its_repository_address_counts():
     def added(url):
         blocking = {"number": 50, "repository_url": url}
-        return ev("blocked_by_added", "2026-11-20T00:00:00Z", blocking_issue=blocking)
+        return ev("blocked_by_added", "2026-11-20T00:00:00Z", blocked_by=blocking)
 
     assert blockers([added(API + "IronbellyOrg/IronClaude")], [today(50)], {50: history()}) == [50]
     assert blockers([added(API + "SomeoneElse/Other")], [], {}) == []
@@ -3533,3 +3569,83 @@ def test_t8_a_failed_read_of_a_candidate_closed_at_t_is_flagged_too(tmp_path, mo
 def test_the_pull_request_node_of_a_reply_is_read_in_one_place():
     source = (HERE / "collect.py").read_text()
     assert source.count('"pullRequest"') == 1
+
+
+# The check of 30 presumed-good claims (plan part 2.6): the command check-sample
+
+
+def half_presumed_good():
+    """A hundred made-up candidates; the fifty with an even number are presumed good."""
+    return [made_case(issue, presumed_good=issue % 2 == 0) for issue in range(1, 101)]
+
+
+def test_check_sample_takes_the_first_30_presumed_good_claims_of_the_seeded_order():
+    c = C()
+    cases = half_presumed_good()
+    # presumed good by its field, but of another group: never picked
+    by(cases, "issue")[2]["too_young"] = True
+    by(cases, "issue")[4]["read_failed"] = ["timeline"]
+    good = {case["issue"] for case in cases if c.group_of(case) == c.PRESUMED_GOOD}
+    assert len(good) == 48
+    picked = c.check_sample_of(cases, 1673)
+    assert c.CHECK_SAMPLE_CLAIMS == 30 and len(picked) == 30
+    assert set(picked) <= good and len(set(picked)) == 30
+    # the same relative order as the seeded order of the draw
+    order = c.seeded_order(cases, 1673)
+    assert picked == [issue for issue in order if issue in good][:30]
+    # with 30 or fewer presumed-good claims all are taken
+    exactly = [made_case(issue, presumed_good=issue <= 30) for issue in range(1, 61)]
+    assert sorted(c.check_sample_of(exactly, 1673)) == list(range(1, 31))
+    few = [made_case(issue, presumed_good=issue <= 7) for issue in range(1, 61)]
+    assert sorted(c.check_sample_of(few, 1673)) == list(range(1, 8))
+    assert c.check_sample_of([made_case(issue) for issue in range(1, 11)], 1673) == []
+    assert c.check_sample_of([], 1673) == []
+
+
+def test_check_sample_ignores_the_line_order_and_follows_the_seed():
+    c = C()
+    cases = half_presumed_good()
+    first = c.check_sample_of(cases, 1673)
+    assert c.check_sample_of(cases, 1673) == first
+    assert c.check_sample_of(cases[::-1][7:] + cases[::-1][:7], 1673) == first
+    # another seed: another order, and here also another set of 30 out of the 50
+    other = c.check_sample_of(cases, 7)
+    assert other != first and set(other) != set(first)
+    # the pick reads no label and marks nothing
+    assert cases == half_presumed_good()
+
+
+def test_check_sample_command_prints_the_count_and_the_numbers(tmp_path, capsys, no_calls):
+    c = C()
+    cases = half_presumed_good()
+    out = tmp_path / "a"
+    write_lines(out / "cases.jsonl", cases)
+    before = (out / "cases.jsonl").read_bytes()
+    capsys.readouterr()
+    assert command("check-sample", out) == 0
+    printed = capsys.readouterr().out.splitlines()
+    picked = c.check_sample_of(cases, 1673)
+    assert printed == ["presumed-good claims to read as a check: 30"] + [str(i) for i in picked]
+    # the saved seed is the default; another seed prints another pick
+    assert command("check-sample", out, extra=["--seed", 1673]) == 0
+    assert capsys.readouterr().out.splitlines() == printed
+    assert command("check-sample", out, extra=["--seed", 7]) == 0
+    assert capsys.readouterr().out.splitlines()[1:] == [str(i) for i in c.check_sample_of(cases, 7)]
+    # nothing is written: the record file is unchanged and no other file appears
+    assert (out / "cases.jsonl").read_bytes() == before
+    assert sorted(path.name for path in out.iterdir()) == ["cases.jsonl"]
+    # fewer than 30: the count line says how many
+    few = tmp_path / "few"
+    write_lines(few / "cases.jsonl", [made_case(i, presumed_good=i <= 7) for i in range(1, 61)])
+    assert command("check-sample", few) == 0
+    printed = capsys.readouterr().out.splitlines()
+    assert printed[0] == "presumed-good claims to read as a check: 7" and len(printed) == 8
+
+
+def test_check_sample_command_stops_when_there_is_no_cases_file(tmp_path, capsys, no_calls):
+    out = tmp_path / "empty"
+    out.mkdir()
+    assert command("check-sample", out) == 1
+    captured = capsys.readouterr()
+    assert "cases.jsonl" in captured.err and captured.out == ""
+    assert list(out.iterdir()) == []

@@ -17,11 +17,10 @@ themselves, not by ``superclaude install``.
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs, same_content
+from .install_keep import same_content, save_and_replace
 
 # Files we refuse to ever write into the target directory (defensive —
 # the source tree shouldn't contain these names, but if it did, we
@@ -75,22 +74,11 @@ def install_templates(
             skipped.append(str(rel))
             continue
 
-        # A forced overwrite first saves a differing file next to itself
-        try:
-            if dest.exists():
-                backup = backup_if_differs(src_file, dest)
-                if backup is not None:
-                    backed_up.append(str(backup))
-        except OSError as exc:
-            failed.append(f"{rel}: could not save a copy first, left untouched ({exc})")
-            continue
-
-        try:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_file, dest)
+        error = save_and_replace(src_file, dest, backed_up, Exception, make_parent=True)
+        if error is None:
             installed.append(str(rel))
-        except Exception as exc:  # noqa: BLE001 — surface any IO failure
-            failed.append(f"{rel}: {exc}")
+        else:
+            failed.append(f"{rel}: {error}")
 
     messages: List[str] = []
     if installed:

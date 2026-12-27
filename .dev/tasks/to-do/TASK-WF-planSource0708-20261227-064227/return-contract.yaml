@@ -1,0 +1,8 @@
+contract_version: "1.1"
+supersedes: TASK-WF-planSource0708-20261227-025559
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 83fcfa7566a42920c145acf759df1eb8033e6aab6d908c3e8e309fcd92b11daa

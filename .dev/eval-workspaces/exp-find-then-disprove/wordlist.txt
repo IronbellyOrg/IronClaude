@@ -1,0 +1,41 @@
+# Words and phrases that protect a finding from the disprove step (issue 1671, FR-16).
+# One per line; a line that starts with # is a comment. Matching rules: ftd/protect.py.
+inject
+sanitiz
+escap
+authent
+authoriz
+authz
+login
+permission
+privilege
+access control
+traversal
+../
+leak
+expos
+disclos
+truncat
+corrupt
+overwrit
+delet
+remov
+unlink
+destroy
+loss
+lose
+lost
+drop
+eval
+exec
+deserializ
+pickle
+unsafe
+secret
+credential
+password
+token
+sql
+xss
+csrf
+bypass

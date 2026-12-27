@@ -305,7 +305,9 @@ def test_the_record_of_a_clean_run_holds_every_field(tmp_path):
     assert (record["attempt"], record["parallel"], record["live"], record["uv_cache"]) == (1, 1, False, "empty")
     assert record["versions"]["claude"] == "not read" and record["versions"]["python"]
     assert (record["manifest_sha256"], record["seeded_defect"], record["stale_lock_replaced"]) == (None, None, False)
-    assert (record["hidden_check"], record["hidden_check_reason"]) == (None, "no hidden check in this job folder")
+    check = record["hidden_check"]  # J1 has a check, and the unchanged repository fails it
+    assert record["hidden_check_reason"] is None and check["exit"] == 0
+    assert False in json.loads(check["output"]).values()
     assert set(record["protected"]) == {"start", *STEPS} and record["protected"]["start"]
     assert all(hashes == record["protected"]["start"] for hashes in record["protected"].values())
     for name in ("reports", "sessions", "streams", "final-tree"):

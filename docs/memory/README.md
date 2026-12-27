@@ -43,7 +43,7 @@ The `synthetic` marker appears only in the sample file; the recorder does not wr
 
 **Purpose**: Task performance tracking (design intent)
 **Format**: JSON Lines
-**Written by**: no tracked code in this repository (the two analysis scripts only read it). Any records already in the file came from outside this repository's tracked code.
+**Written by**: no tracked code in this repository, and none reads it (the two analysis scripts were removed in issue 1789). Any records already in the file came from outside this repository's tracked code.
 
 Designed to track token usage, execution time, and success rates for workflow optimization. This is separate from error learning (`solutions_learned.jsonl`).
 

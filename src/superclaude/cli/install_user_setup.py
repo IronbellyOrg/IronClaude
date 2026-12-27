@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import List, Tuple
 
 from .install_hooks import _atomic_write_json, _private_copy
-from .install_keep import _backup_target, backup_if_differs, same_content
+from .install_keep import _backup_target, same_content, save_and_replace
 
 _RULE_GROUPS = ("core", "contextual", "prompts")
 _ORCA_SKILLS = ("computer-use", "orca-cli", "orchestration")
@@ -114,22 +114,12 @@ def _copy_tree(
             if stale is not None and not same_content(src, target):
                 stale.append(str(src.relative_to(source)))
             continue
-        try:
-            if target.exists():
-                backup = backup_if_differs(src, target)
-                if backup is not None and backups is not None:
-                    backups.append(str(backup))
-        except OSError as exc:
-            failed.append(
-                f"{target}: could not save a copy first, left untouched ({exc})"
-            )
-            continue
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, target)
+        saved = [] if backups is None else backups
+        error = save_and_replace(src, target, saved, OSError, make_parent=True)
+        if error is None:
             copied += 1
-        except OSError as exc:
-            failed.append(f"{target}: {exc}")
+        else:
+            failed.append(f"{target}: {error}")
     return copied, skipped, failed
 
 

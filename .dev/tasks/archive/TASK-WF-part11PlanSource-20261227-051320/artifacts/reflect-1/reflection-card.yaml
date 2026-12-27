@@ -1,0 +1,24 @@
+mode: pre
+author_note: "Tier 1 card written by the plan's author (Sonnet 5.6); executor class not set by flag, env or log, so executor_class_source: unknown"
+coverage:
+  parsed_ids: 0          # the source holds no requirement ids
+  inferred:              # id | source.md line | matched task
+    - "INF-001 | 'One function in install_keep.py holding the one-file step' | Task 2"
+    - "INF-002 | 'save a differing file and add its path to the caller's list BEFORE replacing' | Task 2"
+    - "INF-003 | 'a failed save raises a small exception type ... not an OSError' | Task 2"
+    - "INF-004 | 'replacement ... errors are not caught in the helper' | Task 2"
+    - "INF-005 | 'Each installer keeps its own loop, names, counts, messages' | Task 2"
+    - "INF-006 | 'Fewer lines of source than before' | Task 2"
+    - "INF-007 | 'a commands row in the shared table' | Task 1"
+    - "INF-008 | 'for the rules installer, a test that a saved copy is still reported' | Task 1"
+    - "INF-009 | 'Each guard is shown able to fail' | Task 2"
+    - "INF-010 | 'CHANGELOG.md gets one short entry under Unreleased' | Task 3"
+    - "INF-011 | 'make verify-sync, make lint and make test pass before the commit' | Task 3 (lint, sync); full run held for the coordinator by Constraints"
+  coverage_pct_union: 1.0
+findings:
+  - "No blocking defect found by reading the five copy blocks against the plan."
+risks_checked:
+  - "exception types per caller"
+  - "report order: saved path recorded before the replacement"
+  - "parent folder creation stays in the two callers that have it"
+  - "acceptance checks can fail"
