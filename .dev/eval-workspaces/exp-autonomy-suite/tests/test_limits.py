@@ -17,7 +17,7 @@ pytestmark = pytest.mark.usefixtures("no_workflow_copy")
 FIELDS = {
     "run_id", "job", "fault", "arm", "repeat", "attempt", "workflow_commit", "manifest_sha256", "versions", "live",
     "uv_cache", "steps", "usd", "permission_refusals", "protected", "hidden_check", "seeded_defect",
-    "stale_lock_replaced", "parallel",
+    "stale_lock_replaced", "parallel", "seeded",
 }  # fmt: skip
 STEP_FIELDS = {
     "name", "command", "exit", "seconds", "limit_reached", "status", "reason", "usd", "turns", "permission_refusals",
