@@ -2001,13 +2001,20 @@ def test_the_summary_keeps_its_mode_and_no_planted_link_is_written(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == before
 
 
-def test_a_new_record_is_readable_and_leaves_no_scratch_file(tmp_path):
+@pytest.mark.parametrize(("umask", "mode"), [(0o022, 0o644), (0o077, 0o600)])
+def test_a_new_record_follows_the_umask_and_leaves_no_scratch_file(
+    tmp_path, umask, mode
+):
     folder = tmp_path / "run"
     folder.mkdir()
     (folder / "result.json.tmp").symlink_to(tmp_path / "private")
-    assert el.write_record(str(folder), {"a": 1}) is None
+    previous = os.umask(umask)
+    try:
+        assert el.write_record(str(folder), {"a": 1}) is None
+    finally:
+        os.umask(previous)
     assert not (tmp_path / "private").exists()
-    assert (folder / "result.json").stat().st_mode & 0o777 == 0o644
+    assert (folder / "result.json").stat().st_mode & 0o777 == mode
     assert sorted(p.name for p in folder.iterdir()) == [
         "result.json",
         "result.json.tmp",

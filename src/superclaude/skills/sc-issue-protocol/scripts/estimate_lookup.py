@@ -1641,25 +1641,21 @@ def _apply(
 def _replace_file(target: Path, data: bytes) -> None:
     """Write ``data`` over ``target`` through a new temporary file beside it.
 
-    The name is unused, so no planted link is written through; an existing file keeps
-    its mode and a new one gets 0644.
+    The temporary file sits in a new private folder, so no planted link is written
+    through; an existing file keeps its mode and a new one gets what the umask allows.
     """
     try:
         mode = target.stat().st_mode & 0o7777
     except FileNotFoundError:
-        mode = 0o644
-    handle, name = tempfile.mkstemp(
-        dir=target.parent, prefix=f".{target.name}.", suffix=".tmp"
-    )
-    temp = Path(name)
-    try:
-        with open(handle, "wb") as stream:
-            stream.write(data)
-        temp.chmod(mode)
+        mode = None
+    with tempfile.TemporaryDirectory(
+        dir=target.parent, prefix=f".{target.name}."
+    ) as folder:
+        temp = Path(folder) / "new"
+        temp.write_bytes(data)
+        if mode is not None:
+            temp.chmod(mode)
         temp.replace(target)
-    except BaseException:
-        temp.unlink(missing_ok=True)
-        raise
 
 
 def _finish(path: str, text: str, block: str, outcome: dict) -> dict:
