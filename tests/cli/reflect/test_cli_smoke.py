@@ -221,7 +221,22 @@ def test_tmux_launch_problems_are_blocked_with_a_message(
 
 def test_tmux_inner_command_runs_this_interpreter(tmp_path) -> None:
     cmd = _build_inner_command(_window_config(tmp_path))
-    assert cmd[:5] == [sys.executable, "-m", "superclaude.cli.main", "reflect", "run"]
+    assert cmd[:2] == [sys.executable, "-c"]
+    assert cmd[3:5] == ["reflect", "run"]
+
+
+def test_tmux_inner_command_ignores_a_package_in_the_checkout(tmp_path) -> None:
+    """A `superclaude` folder in the folder the window starts in must not run."""
+    shadow = tmp_path / "superclaude"
+    shadow.mkdir()
+    (shadow / "__init__.py").write_text("raise SystemExit(7)\n", encoding="utf-8")
+
+    cmd = _build_inner_command(_window_config(tmp_path))
+    result = subprocess.run(
+        [*cmd[:3], "--version"], cwd=tmp_path, capture_output=True, text=True
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_tmux_inner_command_forwards_isolate_reviewers(tmp_path) -> None:

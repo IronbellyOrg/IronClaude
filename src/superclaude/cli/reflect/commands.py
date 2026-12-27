@@ -536,13 +536,21 @@ def _write_exit_sentinel(output_dir: Path, exit_code: int) -> None:
         pass
 
 
+_INNER_BOOT = (
+    "import sys; sys.path[:] = [p for p in sys.path if p]; "
+    "from superclaude.cli.main import main; main(prog_name='superclaude')"
+)
+
+
 def _build_inner_command(config) -> list[str]:
     """Build the inner foreground ``reflect run`` argv (no --tmux, same output)."""
     cmd = [
         # The running interpreter, not a `superclaude` that may be off the window's PATH.
         sys.executable,
-        "-m",
-        "superclaude.cli.main",
+        # Not `-m`: that imports from the current folder first, so an untrusted
+        # checkout could supply its own `superclaude`. (`-P` needs Python 3.11.)
+        "-c",
+        _INNER_BOOT,
         "reflect",
         "run",
         str(config.tasklist_path),
