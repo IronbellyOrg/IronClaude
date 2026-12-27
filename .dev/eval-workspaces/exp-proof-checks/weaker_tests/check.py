@@ -174,6 +174,13 @@ def _python(path: str, before: str, after: str, flag, unsupported: list) -> None
         if (isinstance(n, ast.ClassDef) and n.name not in known and _unconditional(n, names)
                 and any(getattr(part, "name", "").startswith("test") for part in n.body)):
             flag(path, "skip", f"new class {n.name} is skipped")
+    old_names = _aliases(old_tree)
+    if names != old_names:  # a changed import alone can turn a call in an untouched test into a skip
+        earlier = testdiff._split(before, "earlier")[0]
+        for name, found in testdiff._split(after, "later")[0].items():
+            for match, (node, _) in testdiff._pair(earlier.get(name, []), found):
+                if match and _marks(node, names) > _marks(match[0], old_names):
+                    flag(path, "skip", f"{name} gains a skip or xfail")
     result = testdiff.changed_tests(before, after)
     added = Counter()  # checks this change wrote: in an edited or added test and not in its earlier version
     for t in result["tests"]:

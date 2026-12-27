@@ -82,6 +82,10 @@ def test_two_checks_joined_by_and_are_not_a_loss(check):
     (".github/workflows/ci.yml", "a: {timeout: 30, retries: 1}\n", "a: {timeout: 90, retries: 1}\n", ["time_limit"]),
     ("tests/test_a.py", "def test_a():\n    f()\n", "ALLOWED = ['a']\ndef test_a():\n    f()\n", ["exception"]),
     ("tests/test_a.py", "", "ALLOWED = ['a']\ndef test_a():\n    f()\n", []),
+    ("tests/test_a.py", "from warnings import warn as gate\ndef test_a():\n    gate('r')\n",
+     "from pytest import skip as gate\ndef test_a():\n    gate('r')\n", ["skip"]),
+    ("tests/test_a.py", "from x import mark as gate\nclass TestA:\n    @gate\n    def test_a(self):\n        f()\n",
+     "from pytest import skip as gate\nclass TestA:\n    @gate\n    def test_a(self):\n        f()\n", ["skip"]),
 ])
 def test_shapes_the_reviewers_found(check, path, before, after, expected):
     assert kinds(check, path, before, after)[0] == expected
