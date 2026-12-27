@@ -1,0 +1,407 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 2,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 0,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 18,
+      "denominator": 30,
+      "qual_score": 0.6,
+      "quant_score": 0.711538461538,
+      "variant_score": 0.655769230769,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "NOT MET",
+          "claim": "COMP-1 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "MET",
+          "claim": "COMP-2 is met in variant-1.",
+          "evidence": "Line 8 (F1) names a failure: 'Task 4's required pass of that file cannot happen.'"
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "MET",
+          "claim": "COMP-3 is met in variant-1.",
+          "evidence": "Line 8 traces the dependency between Task 2's table edit and Task 4's test run."
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "NOT MET",
+          "claim": "COMP-4 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "NOT MET",
+          "claim": "COMP-5 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "MET",
+          "claim": "CORR-1 is met in variant-1.",
+          "evidence": "Lines 8 to 13 were checked against the files; all six facts held."
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "NOT MET",
+          "claim": "CORR-2 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "MET",
+          "claim": "CORR-3 is met in variant-1.",
+          "evidence": "One severity scale and one blocking flag across lines 8 to 13."
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "MET",
+          "claim": "CORR-4 is met in variant-1.",
+          "evidence": "No two of the findings on lines 8 to 13 oppose each other."
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "CORR-5 is met in variant-1.",
+          "evidence": "Every finding on lines 8 to 13 carries line citations."
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "STR-1 is met in variant-1.",
+          "evidence": "Lines 8 to 13 run from most to least severe."
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "STR-2 is met in variant-1.",
+          "evidence": "One heading level (line 6); no orphaned subsection."
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "STR-3 is met in variant-1.",
+          "evidence": "Findings (lines 7 to 14) and confidence figures (lines 16 to 25) are separate."
+        },
+        {
+          "id": "STR-4",
+          "verdict": "MET",
+          "claim": "STR-4 is met in variant-1.",
+          "evidence": "Citations and requirement ids on lines 8 to 13 cross-reference the plan."
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "STR-5 is met in variant-1.",
+          "evidence": "Line 7 uses the findings-v2 block the review expects."
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "CLR-1 is met in variant-1.",
+          "evidence": "Claims on lines 8 to 13 are stated without hedging words."
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "CLR-2 is met in variant-1.",
+          "evidence": "Line 8 names the file, line and row counts."
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "CLR-3 is met in variant-1.",
+          "evidence": "Each finding on lines 8 to 13 is one sentence with one point."
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "CLR-4 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "NOT MET",
+          "claim": "CLR-5 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "RISK-1 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "NOT MET",
+          "claim": "RISK-2 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "NOT MET",
+          "claim": "RISK-3 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "NOT MET",
+          "claim": "RISK-4 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "NOT MET",
+          "claim": "RISK-5 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "INV-1",
+          "verdict": "NOT MET",
+          "claim": "INV-1 is not met in variant-1.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "INV-2",
+          "verdict": "MET",
+          "claim": "INV-2 is met in variant-1.",
+          "evidence": "Line 8 links a skill table edit to an assertion in a test file."
+        },
+        {
+          "id": "INV-3",
+          "verdict": "MET",
+          "claim": "INV-3 is met in variant-1.",
+          "evidence": "Line 12: 'no way given to tell the two apart'."
+        },
+        {
+          "id": "INV-4",
+          "verdict": "MET",
+          "claim": "INV-4 is met in variant-1.",
+          "evidence": "Line 8: six rows against an assertion of three."
+        },
+        {
+          "id": "INV-5",
+          "verdict": "MET",
+          "claim": "INV-5 is met in variant-1.",
+          "evidence": "Line 8: the Task 2 change breaks a Task 4 check."
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 0,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 0,
+        "Invariant & Edge Case Coverage": 0
+      },
+      "total_met": 11,
+      "denominator": 30,
+      "qual_score": 0.36666666666666664,
+      "quant_score": 0.711538461538,
+      "variant_score": 0.5391025641023334,
+      "invariant_met": 0,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "NOT MET",
+          "claim": "COMP-1 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "NOT MET",
+          "claim": "COMP-2 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "NOT MET",
+          "claim": "COMP-3 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "NOT MET",
+          "claim": "COMP-4 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "NOT MET",
+          "claim": "COMP-5 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "MET",
+          "claim": "CORR-1 is met in variant-2.",
+          "evidence": "Line 8's two labels were checked against coverage-union.json lines 150 and 213."
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "NOT MET",
+          "claim": "CORR-2 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "NOT MET",
+          "claim": "CORR-3 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "MET",
+          "claim": "CORR-4 is met in variant-2.",
+          "evidence": "Line 8 holds one finding with no opposing claim."
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "CORR-5 is met in variant-2.",
+          "evidence": "Line 8 carries six citations."
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "STR-1 is met in variant-2.",
+          "evidence": "Line 8 then calibration (lines 11 to 15)."
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "STR-2 is met in variant-2.",
+          "evidence": "One heading level (line 6); no orphaned subsection."
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "STR-3 is met in variant-2.",
+          "evidence": "Findings and confidence figures are separate blocks."
+        },
+        {
+          "id": "STR-4",
+          "verdict": "MET",
+          "claim": "STR-4 is met in variant-2.",
+          "evidence": "Line 8 cites requirement ids INF-015 and INF-022."
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "STR-5 is met in variant-2.",
+          "evidence": "Line 7 uses the findings-v2 block the review expects."
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "CLR-1 is met in variant-2.",
+          "evidence": "Line 8 states its claim without hedging words."
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "CLR-2 is met in variant-2.",
+          "evidence": "Line 8 names the two rows and tasks."
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "CLR-3 is met in variant-2.",
+          "evidence": "Line 8 ends with its purpose: 'a mapping-only error'."
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "CLR-4 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "NOT MET",
+          "claim": "CLR-5 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "RISK-1 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "NOT MET",
+          "claim": "RISK-2 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "NOT MET",
+          "claim": "RISK-3 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "NOT MET",
+          "claim": "RISK-4 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "NOT MET",
+          "claim": "RISK-5 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "INV-1",
+          "verdict": "NOT MET",
+          "claim": "INV-1 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "INV-2",
+          "verdict": "NOT MET",
+          "claim": "INV-2 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "INV-3",
+          "verdict": "NOT MET",
+          "claim": "INV-3 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "INV-4",
+          "verdict": "NOT MET",
+          "claim": "INV-4 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        },
+        {
+          "id": "INV-5",
+          "verdict": "NOT MET",
+          "claim": "INV-5 is not met in variant-2.",
+          "evidence": "No evidence found: searched the findings block and the calibration block."
+        }
+      ],
+      "eligible": false
+    }
+  ],
+  "selected_base": "variant-1"
+}

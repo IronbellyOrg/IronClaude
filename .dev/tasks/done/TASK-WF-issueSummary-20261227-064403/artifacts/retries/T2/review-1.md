@@ -1,0 +1,3 @@
+5bfef8560d0b0fddcb47e18e0f04b3bf7d62cd83 742ab0dc24d79835e717465fd94ed82884cf5381
+T2.AC1 to T2.AC11 met (marks and citations as returned by the reviewer)
+F1.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-coordinator-protocol/SKILL.md:58 anchor=src/superclaude/cli/coord_standing/commands.py:142-154 chk=n,y,n,n family=unrunnable-standing-check fix=write the command with --repo and its other required inputs first=A1 origin=new: the step tells the session to run `superclaude coordinator-standing decide` and require `keep`, but without `--repo` and the listing inputs it exits with a usage error.

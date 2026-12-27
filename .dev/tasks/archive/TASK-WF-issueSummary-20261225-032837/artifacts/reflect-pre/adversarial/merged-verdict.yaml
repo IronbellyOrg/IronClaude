@@ -1,0 +1,88 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+convergence_status: CONVERGED
+base_variant: sonnet:analyzer
+status: partial
+unresolved_conflicts: 0
+source_cards:
+- .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml
+- .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml
+merged_output_path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/adversarial/merged-output.md
+artifacts_dir: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/adversarial/adversarial
+merged_findings:
+- id: M1
+  source: variant-1 F1
+  severity: MAJOR
+  blocking: true
+  category: unpassable-check
+  claim: Task 2 takes the allowed-commands table from three rows to six, but the Decide step test asserts three rows and no task edits that file, so Task 4's required run of it fails. The same test pins two phrases Task 2 rewrites.
+  citations:
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 68, line_end: 68}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 81, line_end: 83}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 135, line_end: 135}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 145, line_end: 145}
+  - {path: tests/skills/test_coordinator_decide_step.py, line_start: 111, line_end: 119}
+- id: M2
+  source: variant-1 F2
+  severity: MAJOR
+  blocking: true
+  category: contradiction
+  claim: Task 2 rewrites only half of the first sentence about the Run id field and keeps "Do not add either one before those issues land", so the text still makes the field wait for issue 786, against plan line 82.
+  citations:
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 72, line_end: 72}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 82, line_end: 82}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 129, line_end: 129}
+  - {path: src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md, line_start: 34, line_end: 34}
+- id: M3
+  source: variant-1 F3
+  severity: MAJOR
+  blocking: false
+  category: other
+  claim: Two other user guides will still say only Wave 0 is built, and Task 6 forbids changing them. The spec names neither and no named check rests on them.
+  citations:
+  - {path: docs/user-guide/flags.md, line_start: 323, line_end: 323}
+  - {path: docs/user-guide/orchestrator-mode.md, line_start: 105, line_end: 105}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 15, line_end: 15}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 179, line_end: 179}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 186, line_end: 186}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/source.md, line_start: 114, line_end: 114}
+- id: M4
+  source: variant-1 F4
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: The guide quotes "Wave 0 is built." but the command file reads "Wave 0 is built: it reads"; Task 6's fallback covers it.
+  citations:
+  - {path: docs/user-guide/commands.md, line_start: 555, line_end: 555}
+  - {path: src/superclaude/commands/coordinator.md, line_start: 16, line_end: 16}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 133, line_end: 133}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 176, line_end: 176}
+- id: M5
+  source: variant-1 F5
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: The Run step gives no way to tell a first start from a resume; always rebinding is safe.
+  citations:
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 62, line_end: 63}
+  - {path: src/superclaude/core/WORKER-CONTRACT.md, line_start: 105, line_end: 106}
+- id: M6
+  source: variant-1 F6
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: The proxy clause says where the worker's proxy port comes from but not how the coordinator reads that one value.
+  citations:
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 99, line_end: 99}
+- id: M7
+  source: variant-2 F1
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: Two rows of the review's coverage matrix (INF-015, INF-022) are matched to the wrong task. Nothing about the build changes.
+  citations:
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/artifacts/coverage-union.json, line_start: 146, line_end: 152}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/artifacts/reflect-pre/artifacts/coverage-union.json, line_start: 209, line_end: 215}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 61, line_end: 61}
+  - {path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-032837/TASK-WF-issueSummary-20261225-032837.md, line_start: 95, line_end: 103}

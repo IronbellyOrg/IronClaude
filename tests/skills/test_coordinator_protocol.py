@@ -20,7 +20,6 @@ SKILL_DIR = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-coordinator-proto
 WRITING_WAVES = {
     5: "templates/escalation.md",
     8: "templates/handoff.md",
-    9: "templates/entry.md",
 }
 WAVE_COUNT = 10
 MAX_REF_LINES = 25
@@ -366,7 +365,7 @@ def check_text_rules(skill_dir: Path) -> None:
 
 def test_every_listed_file_exists_and_every_file_is_listed() -> None:
     check_file_table(SKILL_DIR)
-    assert len(_table_paths(SKILL_DIR)) == 14
+    assert len(_table_paths(SKILL_DIR)) == 13
 
 
 def test_wave_table_has_ten_waves_each_with_ref_template_and_ending_check() -> None:
@@ -462,7 +461,7 @@ def test_a_template_no_wave_names_fails_the_template_check(copy: Path) -> None:
 
 
 def test_a_template_that_is_not_stub_first_fails(copy: Path) -> None:
-    path = copy / "templates" / "entry.md"
+    path = copy / "templates" / "escalation.md"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             "Status: incomplete", "Status: complete", 1
@@ -818,3 +817,58 @@ def test_the_coordinators_own_worker_start_passes_the_deny_list() -> None:
     found = {(rel, words) for rel, words, _line in _orca_commands(SKILL_DIR)}
     assert ("SKILL.md", ("orchestration", "worker-start")) in found
     assert ("refs/start-worker.md", ("orchestration", "worker-start")) in found
+
+
+# Issues 795 and 797 dropped these; the skill and the command must not tell a session to use them.
+DROPPED_PHRASES = ("report-entry", "report entry", "superclaude coordinator merge-gate")
+COMMAND_FILE = REPO_ROOT / "src" / "superclaude" / "commands" / "coordinator.md"
+
+
+def check_no_dropped_commands(skill_dir: Path) -> None:
+    for path in [skill_dir / "SKILL.md", *_files(skill_dir), COMMAND_FILE]:
+        body = path.read_text(encoding="utf-8")
+        for phrase in DROPPED_PHRASES:
+            assert phrase not in body, f"{path.name}: names a dropped command: {phrase}"
+
+
+def test_no_dropped_command_is_named() -> None:
+    check_no_dropped_commands(SKILL_DIR)
+
+
+@pytest.mark.parametrize("phrase", DROPPED_PHRASES)
+def test_a_dropped_command_fails(copy: Path, phrase: str) -> None:
+    with (copy / "refs" / "merge-gate.md").open("a", encoding="utf-8") as handle:
+        handle.write(f"\nRun {phrase} first.\n")
+    with pytest.raises(AssertionError):
+        check_no_dropped_commands(copy)
+
+
+# The placeholder step bodies moved out of issue 716 to issues 1158 and 1159.
+def check_placeholder_owners(skill_dir: Path) -> None:
+    for row in _waves(skill_dir):
+        if int(row["wave"]) in BUILT_WAVES:
+            continue
+        ref = skill_dir / _unquote(row["ref"])
+        body = ref.read_text(encoding="utf-8")
+        for owner in ("issue 1158", "issue 1159"):
+            assert owner in body, f"{ref.name}: does not name {owner}"
+    for path in [skill_dir / "SKILL.md", *_files(skill_dir)]:
+        assert "later child of issue 716" not in path.read_text(encoding="utf-8"), (
+            f"{path.name}: still names a later child of issue 716"
+        )
+
+
+def test_every_placeholder_names_its_new_owners() -> None:
+    check_placeholder_owners(SKILL_DIR)
+
+
+def test_the_old_ownership_sentence_fails(copy: Path) -> None:
+    ref = copy / "refs" / "wake.md"
+    lines = ref.read_text(encoding="utf-8").split("\n")
+    lines[2] = (
+        "Scaffolding: this file is a placeholder. "
+        "The wave body is owned by a later child of issue 716."
+    )
+    ref.write_text("\n".join(lines), encoding="utf-8")
+    with pytest.raises(AssertionError):
+        check_placeholder_owners(copy)

@@ -1,0 +1,18 @@
+6c6
+< slug: TASK-WF-issueSummary-20261227-063924
+---
+> slug: TASK-WF-issueSummary-20261227-064403
+178c178,180
+< Leave the section heading and its anchor (`sccoordinator---project-coordinator-session-skeleton`) unchanged, because other paragraphs link to it. Change no other paragraph and no other document; the files under `docs/testing/` and `docs/designs/` that mention the dropped commands are historical records and stay as they are.
+---
+> Two more guide sentences still say only Wave 0 is built; correct both to name the same built parts (M3): in `docs/user-guide/flags.md` (line 323) the words from "only Wave 0" to "is built", and in `docs/user-guide/orchestrator-mode.md` (line 105) the sentence from "In 6.4.0 it is a skeleton" to "arrive with later items.", where the new sentence names no version and says the other steps are placeholders.
+> 
+> Leave the section heading and its anchor (`sccoordinator---project-coordinator-session-skeleton`) unchanged, because other paragraphs link to it. Change nothing else (M3); the files under `docs/testing/` and `docs/designs/` that mention the dropped commands are historical records and stay as they are.
+181c183
+< - The words "only Wave 0 is built" and "Only Wave 0 is built" no longer occur in `docs/user-guide/commands.md`, and the three corrected places name the same built parts: Wave 0, the Run rule step, the Decide step of Wave 5 and the result block of Wave 9.
+---
+> - The words "only Wave 0 is built" and "Only Wave 0 is built" no longer occur in `docs/user-guide/commands.md` or `docs/user-guide/orchestrator-mode.md`, "only Wave 0" no longer occurs in `docs/user-guide/flags.md`, and the three corrected places of `commands.md` and those two sentences (M3) name the same built parts: Wave 0, the Run rule step, the Decide step of Wave 5 and the result block of Wave 9.
+185c187
+< - `git diff --stat -- docs/` shows `docs/user-guide/commands.md` as the only changed file under `docs/`, the section anchor is unchanged, and the changed text holds no em dash and no en dash; the diff is saved as `./artifacts/t6-docs.diff`.
+---
+> - `git diff --stat -- docs/` shows `docs/user-guide/commands.md`, `docs/user-guide/flags.md` and `docs/user-guide/orchestrator-mode.md` (M3) as the only changed files under `docs/`, the section anchor is unchanged, and the changed text holds no em dash and no en dash; the diff is saved as `./artifacts/t6-docs.diff`.

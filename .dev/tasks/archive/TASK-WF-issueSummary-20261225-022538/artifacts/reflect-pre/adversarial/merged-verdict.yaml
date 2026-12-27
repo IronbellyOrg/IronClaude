@@ -1,0 +1,234 @@
+# copied from adversarial/adversarial/return-contract.yaml and the Merged findings table of refactor-plan.md; no value invented
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.8
+convergence_status: BLOCKED_BY_INVARIANTS
+base_variant: haiku:qa
+status: partial
+unresolved_conflicts: 4
+source_cards:
+- .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml
+- .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml
+merged_output_path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/artifacts/reflect-pre/adversarial/merged-output.md
+artifacts_dir: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/artifacts/reflect-pre/adversarial/adversarial
+merged_findings:
+- id: M1
+  source: variant-1 F1
+  severity: MAJOR
+  blocking: true
+  category: contradiction
+  claim: Task 5 requires the user guide to keep listing `watch` as a placeholder step, but that step is built. Passing the check ships a false statement.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 111
+    line_end: 114
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    line_start: 15
+    line_end: 15
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+    line_start: 1
+    line_end: 36
+  - path: docs/user-guide/commands.md
+    line_start: 559
+    line_end: 559
+- id: M2
+  source: variant-2 F1, INV-009
+  severity: MAJOR
+  blocking: true
+  category: contradiction
+  claim: Task 2 accepts plain reuse of a bound Run after a restart, while the worker rules require rebinding with `run-use` after every restart or resume. The planned text checks can pass without that rule.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 54
+    line_end: 59
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 65
+    line_end: 65
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    line_start: 106
+    line_end: 106
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/source.md
+    line_start: 74
+    line_end: 74
+- id: M3
+  source: variant-2 F2, INV-010
+  severity: MAJOR
+  blocking: true
+  category: unpassable-check
+  claim: Task 4 deletes the source report-entry template but not its generated copy. The sync command only copies, so the required `make verify-sync` check fails, and the plan forbids editing the copies by hand.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 25
+    line_end: 25
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 92
+    line_end: 101
+  - path: Makefile
+    line_start: 128
+    line_end: 141
+  - path: Makefile
+    line_start: 196
+    line_end: 207
+- id: M4
+  source: variant-1 F4, INV-004
+  severity: MAJOR
+  blocking: true
+  category: other
+  claim: Task 3 accepts a test that pins only the new bullet's opening words, so the screen read or the proxy check could be deleted and the test would still pass. The file's own negative test blanks all phrases of a rule at once, so it proves nothing about one clause.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 74
+    line_end: 79
+  - path: tests/skills/test_worker_contract.py
+    line_start: 565
+    line_end: 574
+  - path: tests/skills/test_worker_contract.py
+    line_start: 1436
+    line_end: 1447
+  - path: tests/skills/test_worker_contract.py
+    line_start: 1914
+    line_end: 1921
+- id: M5
+  source: INV-001
+  severity: MAJOR
+  blocking: true
+  category: contradiction
+  claim: Task 2 puts the Run rule step after Wave 0, but Wave 0 tells the session to go straight to Wave 1 in two places the plan does not edit. A session that follows the text skips the new step, and the planned checks still pass.
+  citations:
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    line_start: 48
+    line_end: 48
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/orca-guide.md
+    line_start: 13
+    line_end: 13
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 54
+    line_end: 59
+- id: M6
+  source: INV-002
+  severity: MAJOR
+  blocking: false
+  category: other
+  claim: The new step is tied to the end of Wave 0, which runs once, and the skill has no instruction for a resumed session. A resumed session is not told to repeat the step; only the worker rules still require the rebind.
+  citations:
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    line_start: 40
+    line_end: 40
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 54
+    line_end: 54
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    line_start: 106
+    line_end: 106
+- id: M7
+  source: INV-005, variant-1 F1
+  severity: MAJOR
+  blocking: false
+  category: contradiction
+  claim: Guide lines 48 and 555 say that only Wave 0 is built, while the skill says waves 0, 5 and 9 are. Task 5 forbids changing any other paragraph, so the guide would contradict itself after the plan.
+  citations:
+  - path: docs/user-guide/commands.md
+    line_start: 48
+    line_end: 48
+  - path: docs/user-guide/commands.md
+    line_start: 555
+    line_end: 555
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    line_start: 15
+    line_end: 15
+  - path: src/superclaude/commands/coordinator.md
+    line_start: 16
+    line_end: 16
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 111
+    line_end: 115
+- id: M8
+  source: variant-1 F2
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: Task 2 replaces "the Run id field waits for issue 786" with "no Run id field is added, because the Run id is always read from Orca". That is a reason not to store the id, not a reason not to print it, and the source lists it as printed.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 54
+    line_end: 54
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md
+    line_start: 34
+    line_end: 34
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/source.md
+    line_start: 72
+    line_end: 72
+  - path: .dev/issues/716/accuracy-check.md
+    line_start: 30
+    line_end: 30
+- id: M9
+  source: variant-1 F3
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: Task 3 tells the coordinator to probe the worker's own proxy port but does not say where to find it. The launcher sets the address in the worker's `ANTHROPIC_BASE_URL`; whether a coordinator can read it from a live worker was not tested.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 74
+    line_end: 74
+  - path: src/superclaude/skills/ccsession-tag/ccsession
+    line_start: 1391
+    line_end: 1395
+- id: M10
+  source: variant-1 F5, INV-006
+  severity: MINOR
+  blocking: false
+  category: contradiction
+  claim: Task 2 runs `run-list` only when no Run is bound, while the worker rules say to run both `run-current` and `run-list` before any worker start. When a Run is bound, the Run that gets used is the same.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 54
+    line_end: 54
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    line_start: 105
+    line_end: 105
+- id: M11
+  source: INV-003
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: Task 3 inserts the new bullet directly after `Input veto`. Two existing bullets point to "the bullet after Input veto" and mean the relayed-Ruling rule, so both references would point at the wrong rule.
+  citations:
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    line_start: 198
+    line_end: 203
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 74
+    line_end: 77
+- id: M12
+  source: INV-008
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: The planned order check needs the first occurrence of `worker-start`, `task-create` and `dispatch` in `SKILL.md`, but only `worker-start` occurs there today and the plan adds no text with `dispatch`. The plan does not say what the check does when a verb is absent.
+  citations:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 58
+    line_end: 58
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    line_start: 61
+    line_end: 61
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    line_start: 79
+    line_end: 79
+- id: M13
+  source: INV-011
+  severity: MINOR
+  blocking: false
+  category: other
+  claim: The worker rules make a coordinator ask the person before it admits a change that deletes a skill file the issue text does not name. Task 4 deletes a template of the skill and does not mention this possible hold; whether a template counts is not settled.
+  citations:
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    line_start: 446
+    line_end: 446
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/TASK-WF-issueSummary-20261225-022538.md
+    line_start: 92
+    line_end: 92
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-022538/source.md
+    line_start: 83
+    line_end: 83

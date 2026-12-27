@@ -1,0 +1,11 @@
+.dev/issues/716/accuracy-check.md
+.github/PULL_REQUEST_TEMPLATE.md
+src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
+src/superclaude/cli/sweep/classify.py
+src/superclaude/core/WORKER-CONTRACT.md
+src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md
+src/superclaude/skills/sc-coordinator-protocol/scripts/load-guide.sh
+tests/issue_pipeline/test_start_fault.py
+tests/skills/test_coordinator_protocol.py

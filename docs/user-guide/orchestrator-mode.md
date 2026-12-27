@@ -102,7 +102,7 @@ The option table is in [CLI groups](cli-groups.md#superclaude-contract). The swe
 
 ## `/sc:coordinator`: opening the coordinator session
 
-`/sc:coordinator` is the command that opens a project's coordinator session. It is operator only: a person types it, or a script starts the session on the person's recorded authorization; it is never a worker. In 6.4.0 it is a skeleton: only Wave 0 is built (it reads the orchestration guide of the Orca version that is running and stops without starting any worker if it cannot read it), and the other nine wave bodies arrive with later items. It takes no flags. The command's own entry is in the [commands reference](commands.md).
+`/sc:coordinator` is the command that opens a project's coordinator session. It is operator only: a person types it, or a script starts the session on the person's recorded authorization; it is never a worker. It is a skeleton: Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built, and the other steps are placeholders. Wave 0 reads the orchestration guide of the Orca version that is running and stops without starting any worker if it cannot read it. It takes no flags. The command's own entry is in the [commands reference](commands.md).
 
 ## `/sc:closeout`: settle a merged pull request
 
