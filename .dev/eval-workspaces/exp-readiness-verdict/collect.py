@@ -114,7 +114,9 @@ LISTS = {
 }
 EVENTS = ("HeadRefForcePushedEvent", "ReadyForReviewEvent")
 ARGS = {
-    "timelineItems": ",itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT,READY_FOR_REVIEW_EVENT]"
+    "timelineItems": ",itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT,READY_FOR_REVIEW_EVENT]",
+    # GitHub's default drops the attempts a re-run replaced.
+    "checkRuns": ",filterBy:{checkType:ALL}",
 }
 
 

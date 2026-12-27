@@ -136,6 +136,10 @@ def test_every_listed_field_is_requested(tmp_path):
     )
     asked = "\n".join(github.queries)
     assert [f for f in FIELDS if f not in asked] == []
+    # Every page of check runs asks for replaced attempts too.
+    runs = collect.page("CheckSuite", "checkRuns", ",after:$after")
+    assert "checkRuns(first:30,after:$after,filterBy:{checkType:ALL})" in runs
+    assert "checkRuns(first:30,filterBy:{checkType:ALL})" in asked
 
 
 def test_fields_are_read_back_and_both_pages_are_kept(tmp_path):
