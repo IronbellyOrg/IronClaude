@@ -1,0 +1,6 @@
+MOVED ./artifacts/t3-test-3.md -> .dev/tasks/to-do/TASK-WF-issue1667Judge-20261227-045454/artifacts/retries/T3/artifacts-2/t3-test-3.md
+SWEEP refs/superclaude/implement/TASK-WF-issue1667Judge-20261227-045454/retry/T3/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/eval-workspaces/exp-autonomy-suite/judge.py
+DELETED .dev/eval-workspaces/exp-autonomy-suite/tests/test_judge_signals.py
+DONE

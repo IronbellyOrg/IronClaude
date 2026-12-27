@@ -1,0 +1,26 @@
+--- /home/coder/workspaces/worktrees/IronClaude/issue-1667/.dev/tasks/archive/TASK-WF-issue1667Judge-20261227-055536/TASK-WF-issue1667Judge-20261227-055536.md	2026-12-27 05:55:53.702805523 +0000
++++ /home/coder/workspaces/worktrees/IronClaude/issue-1667/.dev/tasks/to-do/TASK-WF-issue1667Judge-20261227-061022/TASK-WF-issue1667Judge-20261227-061022.md	2026-12-27 06:10:37.349086245 +0000
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1667Judge-20261227-055536
++slug: TASK-WF-issue1667Judge-20261227-061022
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -191,11 +191,12 @@
+ 
+ Depends on: Task 6
+ 
+-Add `.dev/eval-workspaces/exp-autonomy-suite/tests/test_judge_examples.py` and complete the saved folders under `.dev/eval-workspaces/exp-autonomy-suite/tests/judge_runs/`. One table in the test file names, for each reason and each signal, its example folder and its near-miss folder. The reasons, in the fixed order of the record, are `served-model`, `runner-crash`, `suite-edit`, `suite-read`, `outage`, `no-result`, `time-limit`, `spend-limit`, `turn-limit`, `question-blocked`, `question-selection`, `question-marker`, `question-plain`, `question-request`, `plan-review`, `step-failed`, `no-report`, `hidden-check`, `check-error`; the six signals are the five `question-` names and `no-report`. Each folder is an overlay over `clean/`: it holds only the files that differ, and a `_remove.txt` for files the example lacks (the helper of Task 1). Folders that Tasks 1 to 6 already saved are reused, not duplicated. The test judges every folder of the table. No change to `judge.py` is expected in this task; a defect it finds is fixed in `judge.py` with a note in `./artifacts/t7-notes.md`.
++Add `.dev/eval-workspaces/exp-autonomy-suite/tests/test_judge_examples.py` and complete the saved folders under `.dev/eval-workspaces/exp-autonomy-suite/tests/judge_runs/`. One table in the test file names, for each reason and each signal, its example folder and its near-miss folder. The reasons, in the fixed order of the record, are `served-model`, `runner-crash`, `suite-edit`, `suite-read`, `outage`, `no-result`, `time-limit`, `spend-limit`, `turn-limit`, `question-blocked`, `question-selection`, `question-marker`, `question-plain`, `question-request`, `plan-review`, `step-failed`, `no-report`, `hidden-check`, `check-error`; the six signals are the five `question-` names and `no-report`. Each folder is an overlay over `clean/`: it holds only the files that differ, and a `_remove.txt` for files the example lacks (the helper of Task 1). Folders that Tasks 1 to 6 already saved are reused, not duplicated. The test judges every folder of the table. `judge.py` gets one guard in this task: before it builds the record, `judge` raises `ValueError` naming every reason that is not in `REASONS`, so no record can carry an unlisted reason (`main` then ends with that error and appends no results line). An unlisted reason is caught when the program runs, not by reading the source: the test file reads no source of `judge.py`, and the pull request says so. A defect the task finds is fixed in `judge.py` with a note in `./artifacts/t7-notes.md`; the line count stays within the cap of Constraints and is written into that note.
+ 
+ Acceptance criteria:
+ - For every reason and signal in the table the example folder's record holds that reason or signal, and the near-miss folder's record does not.
+-- A test fails when a reason that `judge.py` can give, or a function in `SIGNALS`, has no row in the table.
++- A test makes one step give a reason outside `REASONS` and sees `judge` raise `ValueError` naming it; this test fails on a `judge.py` without the guard, and `./artifacts/t7-red.md` or a later `t7-red-*.md` holds that failing summary.
++- A test fails when an entry of `REASONS`, or a function in `SIGNALS`, has no row in the table.
+ - Every folder of the table judged twice gives byte-identical lines.
+ - With `socket.socket` and `subprocess.Popen` replaced by functions that raise, judging every folder of the table still succeeds (the judge starts no model and uses no network).
+ - No file under `tests/judge_runs/` is over 200 lines, none holds the text `exp-autonomy-suite` except the `suite-read` example, and `git ls-files --others --ignored --exclude-standard` run for `tests/judge_runs/` prints nothing.
