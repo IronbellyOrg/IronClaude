@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 
 import cases
+import freeze
 import pytest
 import run
 import score
@@ -739,6 +740,7 @@ def test_the_judge_function_gets_the_code_of_the_valid_run_of_a_side_that_broke_
 
 
 def test_no_further_side_starts_when_pass_is_out_of_reach_also_after_a_restart(bench, made, monkeypatch):
+    monkeypatch.setattr(freeze, "verify", lambda folder: [])  # the made-up manifest lists nothing
     put(made[1] / "frozen/manifest.json", json.dumps({"overall": run.SEED}))
     cases_file = json.loads((made[1] / "frozen/cases.json").read_text())
     put(made[1] / "frozen/cases.json", json.dumps({**cases_file, "scored": ["PKG/T1"], "pilot": []}))
