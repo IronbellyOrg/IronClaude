@@ -1,0 +1,77 @@
+"""Check 4: the command set of one hook at one commit, on a made-up repository and on this one."""
+
+import common
+import pytest
+from test_hook_replay import git, save
+
+SCRIPTS = "src/superclaude/hooks/scripts/"
+BARE, GUARD, DETACHED = "block-bare-python.sh", "launch-level-guard.sh", "block-detached-background.sh"
+
+
+@pytest.fixture
+def commands():
+    from hook_replay import commands
+
+    return commands
+
+
+def made_up(tmp_path, doc, tests=""):
+    repo = tmp_path / "repo"
+    (repo / "docs").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    (repo / "docs" / "a.md").write_text(doc)
+    if tests:
+        (repo / "tests" / "hooks").mkdir(parents=True)
+        (repo / "tests" / "hooks" / "test_block_bare_python.py").write_text(tests)
+    return repo, save(repo)
+
+
+def fence(*lines, language="bash"):
+    return "\n".join([f"```{language}", *lines, "```", ""])
+
+
+def test_named_ordinary_excluded_and_variants(commands, tmp_path):
+    ordinary = [f"ls d{n}" for n in range(60)]
+    doc = fence("# a comment", "", "python3 x.py", "pip3 install \\", "  x", "echo allowed", *ordinary)
+    tests = 'ALLOWED = {"label": "echo allowed", "o": "uv run python x"}\nBLOCKED = {"l": "python x.py"}\n'
+    repo, commit = made_up(tmp_path, doc + fence("python x.py", language="text"), tests)
+    found = commands.command_set(SCRIPTS + BARE, commit, repo)
+    assert {"python3 x.py", "pip3 install x", "cd /work/repo && python3 x.py 2>&1 | head -20"} <= set(found["named"])
+    taken = [c for c in found["ordinary"] if not c.startswith("cd /work/repo")]
+    assert len(taken) == 40 and len(found["ordinary"]) == 80
+    assert found == commands.command_set(SCRIPTS + BARE, commit, repo)
+    assert found["excluded"] == ["echo allowed", "uv run python x"]
+    assert not set(found["excluded"]) & {*found["named"], *found["ordinary"], *found["variants"]}
+    assert {"echo allowed --help", "bash -c 'echo allowed'", "true && echo allowed",
+            "bash <<'EOF'\necho allowed\nEOF"} <= set(found["variants"])
+    assert "label" not in str(found) and "python x.py" not in str(found)  # a key, a refused table, a text fence
+
+
+def test_placeholders_and_added_commands(commands, tmp_path):
+    repo, commit = made_up(tmp_path, fence("git push origin <branch>", "cat <<EOF > out", "cat < in >out",
+                                           "claude -p <your prompt>", "superclaude install"))
+    found = commands.command_set(SCRIPTS + GUARD, commit, repo)
+    assert {"git push origin proof/branch", "git push -u origin proof/branch", "orca skills get orchestration",
+            "claude -p word", "superclaude install"} <= set(found["named"])
+    assert {"cat <<EOF > out", "cat < in >out"} <= set(found["ordinary"])
+    assert found["variants"] == [] and found["excluded"] == []
+
+
+def test_a_block_opened_with_four_backticks_is_read(commands, tmp_path):
+    repo, commit = made_up(tmp_path, "````bash\nsuperclaude review x\n```\nls after\n````\n\nprose\n")
+    lines = commands.documented(repo, commit)
+    assert {"superclaude review x", "ls after"} <= set(lines) and "prose" not in lines
+
+
+@pytest.mark.parametrize("command, named", [
+    ("sleep 5 &", True), ("nohup x", True), ("a && b", False), ("a 2>&1", False), ("a &> log", False),
+])
+def test_only_a_lone_ampersand_is_detached(commands, command, named):
+    assert bool(commands.named(DETACHED, command)) is named
+
+
+def test_the_guard_on_this_repository(commands):
+    found = commands.command_set(SCRIPTS + GUARD, "HEAD", common.REPO)
+    assert found["variants"] and "orca skills get orchestration" in found["named"]
+    worktree = commands.command_set(SCRIPTS + "require-orca-worktree-agent.sh", "HEAD", common.REPO)
+    assert "orca worktree create --name proof" in worktree["named"]
