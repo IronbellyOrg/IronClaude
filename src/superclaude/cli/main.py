@@ -622,6 +622,10 @@ from superclaude.cli.coord_standing import coordinator_standing_group  # noqa: E
 
 main.add_command(coordinator_standing_group, name="coordinator-standing")
 
+from superclaude.cli.coordinator import coordinator_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(coordinator_group, name="coordinator")
+
 from superclaude.cli.engine.cli import engine_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
 
 main.add_command(engine_group, name="engine")
