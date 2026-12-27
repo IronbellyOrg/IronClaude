@@ -71,7 +71,7 @@ echo "home entries: $(ls -A "$T/home" | wc -l)"
 **Expected result:** `Usage: superclaude mcp [OPTIONS]` and `exit=0` for `--help`, the menu and `[DRY RUN] Available choices only; select servers explicitly to preview an operation.` and `exit=0` for `--dry-run`, and `home entries: 0` at the end.
 
 - `--help`: the options are exactly `-s, --servers TEXT` (repeatable), `--list`, `--scope [local|project|user]`, `--dry-run` and `--help`; no `--uninstall` and no `--yes`.
-- `--dry-run`: the menu lists `context7`, `playwright`, `morphllm-fast-apply`, `tavily`, `auggie`, `codegraph` and `litellm` in that order, after `g. AIRIS MCP Gateway (recommended)`; no `serena` and no `codebase-memory-mcp` entry.
+- `--dry-run`: the menu lists `context7`, `playwright`, `morphllm-fast-apply`, `tavily`, `auggie`, `codegraph` and `litellm` in that order, after `g. AIRIS MCP Gateway: airis-mcp-gateway; setup is off for now`; no `serena` and no `codebase-memory-mcp` entry.
 - `--dry-run --servers serena`: `Unknown MCP server selection: serena` and `exit=1`.
 - `--uninstall`: `Error: No such option '--uninstall'.` after the usage lines, `exit=2`.
 - no terminal and no selection: `Explicit server selection is required; use --servers.` and `exit=1`.

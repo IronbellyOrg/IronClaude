@@ -6,15 +6,10 @@ No test here uses the network, Docker or the real ``claude`` program.
 import json
 import subprocess
 import sys
-import time
 
 import pytest
 
 from superclaude.cli import install_mcp
-
-GATEWAY = install_mcp.AIRIS_GATEWAY["name"]
-GOOD_ENTRY = {"type": "sse", "url": "http://localhost:9400/sse"}
-ALREADY = f"MCP server {GATEWAY} already exists in user config"
 
 
 @pytest.fixture(autouse=True)
@@ -32,127 +27,6 @@ def throwaway_home(tmp_path, monkeypatch):
 
 def write_user_settings(config, text):
     (config / ".claude.json").write_text(text, encoding="utf-8")
-
-
-@pytest.fixture
-def gateway(monkeypatch):
-    """Fake every outside program of the gateway step; returns the settings to tune."""
-
-    class State:
-        commands: list = []
-        healthy = True
-        add = (0, "", "")  # exit code, standard output, error output
-
-    state = State()
-    state.commands = []
-
-    def fake_run(cmd, **kwargs):
-        state.commands.append(list(cmd))
-        if cmd[:2] == ["curl", "-sf"]:
-            return subprocess.CompletedProcess(cmd, 0 if state.healthy else 22, "", "")
-        if cmd[:3] == ["claude", "mcp", "add"]:
-            return subprocess.CompletedProcess(cmd, *state.add)
-        return subprocess.CompletedProcess(cmd, 0, "", "")
-
-    monkeypatch.setattr(install_mcp, "check_docker_available", lambda: True)
-    monkeypatch.setattr(time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(install_mcp, "_run_command", fake_run)
-    return state
-
-
-def add_commands(state):
-    return [c for c in state.commands if c[:3] == ["claude", "mcp", "add"]]
-
-
-def test_unhealthy_gateway_is_a_failure(gateway, capsys):
-    gateway.healthy = False
-
-    assert install_mcp.install_airis_gateway() is False
-
-    output = "".join(capsys.readouterr())
-    assert "installed successfully" not in output
-    assert "curl http://localhost:9400/health" in output
-    assert "Run the same command again once it is fixed" in output
-    assert add_commands(gateway)
-
-
-def test_unregistered_gateway_is_a_failure(gateway, capsys):
-    gateway.add = (1, "", "something else went wrong")
-
-    assert install_mcp.install_airis_gateway() is False
-
-    output = "".join(capsys.readouterr())
-    assert "not registered" in output
-    assert "installed successfully" not in output
-
-
-def test_gateway_already_registered_is_a_success(gateway, throwaway_home, capsys):
-    gateway.add = (1, "", ALREADY)
-    write_user_settings(
-        throwaway_home, json.dumps({"mcpServers": {GATEWAY: GOOD_ENTRY}})
-    )
-
-    assert install_mcp.install_airis_gateway() is True
-    assert "installed successfully" in "".join(capsys.readouterr())
-
-
-@pytest.mark.parametrize(
-    "entry",
-    [
-        {"type": "sse", "url": "http://localhost:9999/sse"},
-        {"type": "http", "url": "http://localhost:9400/sse"},
-    ],
-    ids=["another-url", "another-type"],
-)
-def test_already_exists_with_another_address_is_a_failure(
-    gateway, throwaway_home, capsys, entry
-):
-    gateway.add = (1, "", ALREADY)
-    write_user_settings(throwaway_home, json.dumps({"mcpServers": {GATEWAY: entry}}))
-
-    assert install_mcp.install_airis_gateway() is False
-
-    output = "".join(capsys.readouterr())
-    assert "another address or transport" in output
-    assert "installed successfully" not in output
-
-
-def test_already_exists_without_a_user_entry_is_a_failure(
-    gateway, throwaway_home, capsys
-):
-    gateway.add = (1, "", ALREADY)
-    write_user_settings(throwaway_home, json.dumps({"mcpServers": {}}))
-
-    assert install_mcp.install_airis_gateway() is False
-    assert "not registered in the user's settings" in "".join(capsys.readouterr())
-
-
-def test_unknown_lookup_is_not_a_registration(gateway, throwaway_home, capsys):
-    gateway.add = (1, "", ALREADY)
-    write_user_settings(throwaway_home, "{not json")
-
-    assert install_mcp.install_airis_gateway() is False
-    assert "could not be confirmed" in "".join(capsys.readouterr())
-
-
-def test_project_entry_does_not_hide_a_different_user_entry(
-    gateway, throwaway_home, capsys
-):
-    gateway.add = (1, "", ALREADY)
-    write_user_settings(
-        throwaway_home,
-        json.dumps(
-            {
-                "mcpServers": {
-                    GATEWAY: {"type": "sse", "url": "http://localhost:9999/sse"}
-                },
-                "projects": {"/some/project": {"mcpServers": {GATEWAY: GOOD_ENTRY}}},
-            }
-        ),
-    )
-
-    assert install_mcp.install_airis_gateway() is False
-    assert "installed successfully" not in "".join(capsys.readouterr())
 
 
 def test_similar_server_name_is_not_installed(monkeypatch):

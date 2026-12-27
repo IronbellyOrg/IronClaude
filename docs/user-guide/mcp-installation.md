@@ -86,7 +86,7 @@ superclaude mcp --servers tavily --servers context7
 superclaude mcp --servers context7 --servers playwright --servers morphllm-fast-apply --servers tavily --servers auggie
 ```
 
-With no selection on a terminal, the action menu offers **1. Install MCP servers** (default) and **2. Cancel**. The install branch then offers the gateway first (default `g`); option `0` installs all individual registry servers except opt-in ones such as `litellm`, not the gateway.
+With no selection on a terminal, the action menu offers **1. Install MCP servers** (default) and **2. Cancel**. The install branch then asks for a selection and has no default; choice `g` only reports that the gateway setup is off; option `0` installs all individual registry servers except opt-in ones such as `litellm`, not the gateway.
 
 Without a terminal, installation requires explicit `--servers` selections.
 
@@ -97,7 +97,7 @@ Without a terminal, installation requires explicit `--servers` selections.
 | Server | Description | Requires API Key |
 |--------|-------------|------------------|
 | **codegraph** | Code graph: symbols, callers, impact, file outlines; installed by `superclaude install` (see Default setup above) | No |
-| **airis-mcp-gateway** | Unified gateway; separate Docker-based installation | No (some hosted tools need keys) |
+| **airis-mcp-gateway** | Unified gateway; setup is off until it is rebuilt against a reviewed version | No |
 | **context7** | Official library documentation and code examples | No |
 | **playwright** | Cross-browser E2E testing and automation | No |
 | **morphllm-fast-apply** | Fast Apply for context-aware code modifications | Yes (`MORPH_API_KEY`) |
@@ -158,7 +158,6 @@ Prerequisites are checked for the selected servers, not every server in the regi
 
 - **Claude CLI**: Required for MCP registration.
 - **npm-based servers**: Node.js 18+ and npx/npm; Auggie `0.36.0` requires Node.js 20+.
-- **AIRIS Gateway**: Running Docker and curl.
 
 Check prerequisites:
 

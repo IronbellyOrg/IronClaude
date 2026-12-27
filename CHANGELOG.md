@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the AIRIS gateway setup is off until rebuilt against a reviewed version (issue 1766, part 04)
+
+- Choosing the gateway in `superclaude mcp` now says the setup is off and downloads, writes and starts nothing. The command reports it as failed; other servers you chose are still installed. It asks for neither Docker nor curl.
+- The menu no longer defaults to the gateway or calls it recommended.
+- An install made earlier is left as it is. To stop it, run `docker compose down` in `~/.superclaude/airis-mcp-gateway/`.
+
 ### Changed: the installer says when it switches off the permission prompt (issue 1766, part 08)
 
 - The default `skipDangerousModePermissionPrompt: true` is unchanged. A run that adds it now says that this switches off the safety question Claude Code asks before the mode that skips permission prompts, and how to get the question back: set it to `false` in your settings file, unless another settings file sets it to `true`. Deleting the key does not work, because the next run adds it again.

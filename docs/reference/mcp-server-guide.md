@@ -17,14 +17,14 @@
 - **tavily**: Web search for research (`npx -y tavily-mcp@0.2.22`, needs `TAVILY_API_KEY`)
 - **auggie**: Augment Code codebase search (global `@augmentcode/auggie@0.36.0` binary plus a one-time `auggie login`)
 - **litellm**: LiteLLM MCP gateway over HTTP (opt-in only: never part of the "0 for all" menu choice; select it explicitly)
-- **airis-mcp-gateway**: AIRIS MCP Gateway, a Docker-based gateway (the default choice of the interactive `superclaude mcp` menu)
+- **airis-mcp-gateway**: AIRIS MCP Gateway, a Docker-based gateway; its setup is off until it is rebuilt against a reviewed version
 
 Install any of them with `superclaude mcp --servers <name>` (repeat `--servers` for several). `superclaude mcp --list` shows the list without changing anything. Registrations use user scope unless you pass `--scope local` or `--scope project`.
 
 **Selection-specific requirements:**
 
 - Claude CLI for registration
-- npm-based servers require Node.js 18+ and npx/npm (Auggie `0.36.0` requires Node.js 20+); AIRIS Gateway uses Docker and curl
+- npm-based servers require Node.js 18+ and npx/npm (Auggie `0.36.0` requires Node.js 20+)
 
 **Other considerations:**
 
