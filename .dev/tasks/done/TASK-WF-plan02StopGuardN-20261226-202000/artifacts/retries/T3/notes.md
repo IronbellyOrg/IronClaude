@@ -1,0 +1,3 @@
+a419ac2aaa676f3056a1c05c52d79a262014b996
+A1 r1-1 F1.2 note ./artifacts/t3-budget.md:1 ac=T3.AC1 chk=n,n,n,n The recorded command adds -p no:cacheprovider and the raw log folder is named for the current package (ending 202000), not the first one (ending 192729) that the plan's command names. The result is unaffected.
+A2 r2-1 F2.1 minor ./artifacts/t3-checks.md:12 ac=scope chk=n,n,n,n The notes cite coordinator answers (answer C1 for the development sync; the order of 20:48 UTC point 3 for the comment test) without naming where they are recorded. Nothing depends on either; the plan itself requires the sync command. The wording of the coordinator messages is quoted in ./artifacts/t4-pr-notes.md.

@@ -101,7 +101,7 @@ def test_script_is_executable_with_version_line_and_passes_bash_n():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# worker-stop-guard-version: 3" in lines[:10]
+    assert "# worker-stop-guard-version: 4" in lines[:10]
     assert subprocess.run([BASH, "-n", str(HOOK)]).returncode == 0
 
 

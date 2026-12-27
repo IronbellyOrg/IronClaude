@@ -31,8 +31,9 @@ BASH = shutil.which("bash") or "/bin/bash"
 
 BLOCK_MESSAGE = (
     "ORCA WORKTREE BLOCK: every Orca worktree gets an agent, and this command runs "
-    "`orca worktree create` without `--agent`.\n"
-    'Use: orca worktree create --name <name> --agent claude --prompt "<task>"\n'
+    "`orca worktree create` (or `orca-ide worktree create`) without `--agent`.\n"
+    'Use: orca worktree create --name <name> --agent claude --prompt "<task>" '
+    "(the same words after orca-ide where that is the program name)\n"
     "The eligible session that creates the worktree owns that agent.\n"
     "A supervised coordinator may be opened by a person or started by a script; workers cannot create worktrees or dispatch workers.\n"
     "Supervised workers use `orca orchestration worker-start`.\n"

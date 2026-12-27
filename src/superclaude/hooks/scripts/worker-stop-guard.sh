@@ -1,13 +1,14 @@
 #!/bin/bash
 # Worker Stop guard (issues 950 and 1305): logs each stop of an Orca worker; blocks only in enforce.
 # Registered on Stop. Its only Orca call is the read-only `orca orchestration worker-list`
-# (R-1): the session counts as a worker only when the newest row for this terminal's handle
-# shows an open dispatch; any other outcome (no row, an Orca error, a timeout) is unknown
-# and the stop is allowed (R-2). In off and log mode stdout stays empty and the log row
-# carries would_block; only enforce can print one block object, at most twice per dispatch
-# (R-4). It sends no Orca message and reads no transcript (R-3). Every exit status is 0.
+# (R-1), asked of the program found as orca first and, when that is absent or shows no open
+# task, as orca-ide. The session counts as a worker only when the newest row for this
+# terminal's handle shows an open dispatch; any other outcome (no row, an Orca error, a
+# timeout) is unknown and the stop is allowed (R-2). In off and log mode stdout stays empty
+# and the log row carries would_block; only enforce can print one block object, at most twice
+# per dispatch (R-4). It sends no Orca message and reads no transcript (R-3). Exit status 0.
+# worker-stop-guard-version: 4
 # Default mode: log. Switching to enforce is the owner's step, see .dev/issues/1305/rollout.md.
-# worker-stop-guard-version: 3
 # Design: .dev/issues/950/worker-design/design-report.md (K1 K2 K3 K10; identity narrowed to one source).
 
 # 1. Settings
@@ -142,12 +143,22 @@ fi
 #     shortcut: an open dispatch is only the status in WSG_OPEN_STATUSES (top of the
 #     script; observed on a live row, see tests/hooks/fixtures/worker_stop/README.md);
 #     add a status there if Orca adds one.
+#     The Orca program is installed as orca, as orca-ide, or as both. orca is asked first,
+#     exactly as before; orca-ide is asked second, and only when orca is absent or did not
+#     show an open dispatch, inside the same 4 s deadline. When neither shows one, the row
+#     keeps the result of the first program that was asked.
+#     shortcut: orca keeps its full time limit, so where orca hangs orca-ide gets about 1
+#     second, or no call at all when orca ignores the stop signal or
+#     answers its pages slowly, and a slow orca-ide then
+#     ends as unknown and the stop is allowed; split the time between the two names if a
+#     machine with a hanging orca and a working orca-ide ever needs the guard.
 WSG_IDENT=unknown
 WSG_IDENT_REASON=not_checked
 WSG_TASK_ID=
 WSG_DISPATCH_ID=
 WSG_ORCA_EXIT=null
 WSG_PAGE=
+WSG_ORCA_BIN=orca
 
 wsg_elapsed_ms() {
     local t1 t0i
@@ -174,7 +185,7 @@ wsg_worker_list() {
     args=(orchestration worker-list --limit 20 --json)
     [ -z "$1" ] || args+=(--cursor "$1")
     out=$(
-        timeout -k 0.5 "$(printf '%d.%03d' $((t / 1000)) $((t % 1000)))" orca "${args[@]}" | head -c 262144
+        timeout -k 0.5 "$(printf '%d.%03d' $((t / 1000)) $((t % 1000)))" "$WSG_ORCA_BIN" "${args[@]}" | head -c 262144
         exit "${PIPESTATUS[0]}"
     )
     rc=$?
@@ -197,13 +208,9 @@ wsg_worker_list() {
     WSG_PAGE=$out
 }
 
-wsg_resolve_identity() {
+# Ask the program named in WSG_ORCA_BIN, at most three pages, for this terminal's row.
+wsg_ask_program() {
     local cursor= page=0 line status task disp more
-    [ "$WSG_HAVE_JQ" = 1 ] && [ "$WSG_PAYLOAD_OK" = 1 ] && [ "$WSG_STOP_ACTIVE" = false ] || return 0
-    if ! { command -v orca && command -v timeout && command -v head; } >/dev/null 2>&1; then
-        WSG_IDENT_REASON=tool_missing
-        return 0
-    fi
     while [ "$page" -lt 3 ]; do
         page=$((page + 1))
         wsg_worker_list "$cursor" || return 0
@@ -235,6 +242,32 @@ wsg_resolve_identity() {
         fi
     done
     WSG_IDENT_REASON=no_row
+}
+
+wsg_resolve_identity() {
+    local have_orca=0 have_ide=0 reason1 exit1
+    [ "$WSG_HAVE_JQ" = 1 ] && [ "$WSG_PAYLOAD_OK" = 1 ] && [ "$WSG_STOP_ACTIVE" = false ] || return 0
+    command -v orca >/dev/null 2>&1 && have_orca=1
+    command -v orca-ide >/dev/null 2>&1 && have_ide=1
+    if [ "$have_orca$have_ide" = 00 ] || ! { command -v timeout && command -v head; } >/dev/null 2>&1; then
+        WSG_IDENT_REASON=tool_missing
+        return 0
+    fi
+    if [ "$have_orca" = 1 ]; then
+        wsg_ask_program
+        if [ "$WSG_IDENT" = yes ] || [ "$have_ide" = 0 ]; then
+            return 0
+        fi
+        reason1=$WSG_IDENT_REASON
+        exit1=$WSG_ORCA_EXIT
+    fi
+    WSG_ORCA_BIN=orca-ide
+    wsg_ask_program
+    # Neither shows an open dispatch: the row keeps what the first program answered.
+    if [ "$have_orca" = 1 ] && [ "$WSG_IDENT" != yes ]; then
+        WSG_IDENT_REASON=$reason1
+        WSG_ORCA_EXIT=$exit1
+    fi
 }
 wsg_resolve_identity
 
@@ -301,7 +334,7 @@ if [ "$WSG_FILE_STATE" = ok ]; then
 fi
 
 WSG_ORCA_ON_PATH=no
-command -v orca >/dev/null 2>&1 && WSG_ORCA_ON_PATH=yes
+{ command -v orca || command -v orca-ide; } >/dev/null 2>&1 && WSG_ORCA_ON_PATH=yes
 
 WSG_ESID=
 if [[ ${CLAUDE_CODE_SESSION_ID:-} =~ $WSG_ID_RE ]]; then
