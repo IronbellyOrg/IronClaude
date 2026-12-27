@@ -88,6 +88,7 @@ def test_wave0_pr_body_template_bullet_is_in_the_skill():
     for text in (
         "(every ordinal, create path only, before `gh pr create`):**",
         "`.github/PULL_REQUEST_TEMPLATE.md` of the checkout",
+        "with `test -L`",
         "a repository without the template file keeps the supplied body",
         "`scripts/check-pr-body.sh --template <template> --body-file <that file>`",
         "a description that lacks a template heading is refused before anything is created",
@@ -120,3 +121,18 @@ def test_command_row_states_the_description_rule():
         "untouched",
     ):
         assert word in row
+
+
+def test_a_linked_template_or_template_folder_is_refused(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "PULL_REQUEST_TEMPLATE.md").write_text("## Secret\n", encoding="utf-8")
+    (tmp_path / "file").mkdir()
+    (tmp_path / "file" / "t.md").symlink_to(outside / "PULL_REQUEST_TEMPLATE.md")
+    (tmp_path / "dangling.md").symlink_to(tmp_path / "gone.md")
+    (tmp_path / "folder").symlink_to(outside)
+    for template in ("file/t.md", "dangling.md", "folder/PULL_REQUEST_TEMPLATE.md"):
+        result = _check("x\n", tmp_path, template=tmp_path / template)
+        assert result.returncode == 2
+        assert "symbolic link" in result.stderr
+        assert "Secret" not in result.stdout + result.stderr

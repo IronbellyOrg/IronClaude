@@ -26,6 +26,10 @@ done
 [ -n "$TEMPLATE" ] || die "missing required --template <file>"
 [ -n "$BODY" ] || die "missing required --body-file <file>"
 [ -f "$BODY" ] && [ -r "$BODY" ] || die "cannot read the body file: $BODY"
+# A linked file or folder could point outside the checkout and publish what it holds.
+if [ -L "$TEMPLATE" ] || [ -L "$(dirname -- "$TEMPLATE")" ]; then
+    die "the template or its folder is a symbolic link; not read: $TEMPLATE"
+fi
 if [ ! -e "$TEMPLATE" ]; then
     printf 'pr_body_template: no template\n'
     exit 0
