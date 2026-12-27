@@ -28,10 +28,19 @@ LIST_FILES = (".secrets.baseline", "scripts/dependency_baseline.txt")
 CONFIGS = ("src/superclaude/hooks/hooks.json", "pyproject.toml")
 
 
-def _aliases(tree: ast.AST) -> dict[str, str]:
-    """Local names that stand for something of pytest or unittest, renamed or not."""
-    names = {"pytest": "pytest", "unittest": "unittest"}
-    for node in ast.walk(tree):
+def _scope(root: ast.AST):
+    """The nodes of one scope, nearest first: what a function inside holds is its own."""
+    queue = list(ast.iter_child_nodes(root))
+    for node in queue:
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            queue.extend(ast.iter_child_nodes(node))
+
+
+def _aliases(tree: ast.AST, outer: dict | None = None) -> dict[str, str]:
+    """Names that stand for something of pytest or unittest in this scope, renamed or not."""
+    names = dict(outer or {"pytest": "pytest", "unittest": "unittest"})
+    for node in _scope(tree):
         if isinstance(node, ast.Import):
             names.update({a.asname: a.name for a in node.names if a.asname})
         elif isinstance(node, ast.ImportFrom) and node.module in ("pytest", "unittest"):
@@ -58,22 +67,33 @@ def _name(node: ast.AST, names: dict) -> str:
 
 def _marks(node: ast.AST, names: dict) -> int:
     """How many skip or xfail marks and calls a test function holds, also inside a `pytest.param`."""
+    names = _aliases(node, names)
     calls = [n for part in node.body for n in ast.walk(part) if isinstance(n, ast.Call)]
     refs = [n for d in node.decorator_list for n in ast.walk(d) if isinstance(n, (ast.Attribute, ast.Name))]
     return sum(_name(n, names) in MARKERS for n in [*refs, *calls])
 
 
 def _unconditional(node: ast.AST, names: dict) -> bool:
-    marks = [d for d in node.decorator_list if _name(d, names) in ALWAYS]
+    marks = [d for d in node.decorator_list if _name(d, names) in ALWAYS]  # decorators see the outer names
+    inner = _aliases(node, names)
     if any(not (isinstance(d, ast.Call) and _name(d, names).endswith("xfail")
                 and (d.args or any(k.arg == "condition" for k in d.keywords))) for d in marks):
         return True
-    return any(isinstance(s, ast.Expr) and _name(s.value, names) in ("pytest.skip", "pytest.xfail") for s in node.body)
+    return any(isinstance(s, ast.Expr) and _name(s.value, inner) in ("pytest.skip", "pytest.xfail") for s in node.body)
+
+
+def _classes(node: ast.AST, prefix: str = ""):
+    """Every class with its full path, so that two nested classes of one name stay apart."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.ClassDef):
+            yield prefix + child.name, child
+            yield from _classes(child, f"{prefix}{child.name}.")
+        else:
+            yield from _classes(child, prefix)
 
 
 def _class_marks(tree: ast.AST, names: dict) -> Counter:
-    return Counter({n.name: sum(_name(d, names) in MARKERS for d in n.decorator_list)
-                    for n in ast.walk(tree) if isinstance(n, ast.ClassDef)})
+    return Counter({path: sum(_name(d, names) in MARKERS for d in n.decorator_list) for path, n in _classes(tree)})
 
 
 def _checks(node: ast.AST) -> list[ast.AST]:
@@ -167,13 +187,13 @@ def _python(path: str, before: str, after: str, flag, unsupported: list) -> None
         return
     names = _aliases(new_tree)
     for name, count in (_class_marks(new_tree, names) - _class_marks(old_tree, _aliases(old_tree))).items():
-        if any(isinstance(n, ast.ClassDef) and n.name == name for n in ast.walk(old_tree)):
+        if name in dict(_classes(old_tree)):
             flag(path, "skip", f"class {name} gains a skip mark ({count})")
-    known = {n.name for n in ast.walk(old_tree) if isinstance(n, ast.ClassDef)}
-    for n in ast.walk(new_tree):
-        if (isinstance(n, ast.ClassDef) and n.name not in known and _unconditional(n, names)
+    known = dict(_classes(old_tree))
+    for name, n in _classes(new_tree):
+        if (name not in known and _unconditional(n, names)
                 and any(getattr(part, "name", "").startswith("test") for part in n.body)):
-            flag(path, "skip", f"new class {n.name} is skipped")
+            flag(path, "skip", f"new class {name} is skipped")
     old_names = _aliases(old_tree)
     if names != old_names:  # a changed import alone can turn a call in an untouched test into a skip
         earlier = testdiff._split(before, "earlier")[0]

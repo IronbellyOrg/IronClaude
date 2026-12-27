@@ -91,6 +91,16 @@ def test_two_checks_joined_by_and_are_not_a_loss(check):
      "def test_a():\n    pass\ndef test_b():\n    pass\ndef test_c():\n    assert f()\n", ["looser"]),
     ("tests/test_a.py", "def test_a():\n    assert f()\n",
      "def test_a():\n    pass\ndef test_c():\n    assert f()\n", []),
+    # an import inside one test does not rename anything in another
+    ("tests/test_a.py", "def test_a():\n    f()\ndef test_b():\n    import warnings as gate\n    gate.warn('b')\n",
+     "def test_a():\n    from pytest import skip as gate\n    gate('r')\n    f()\n"
+     "def test_b():\n    import warnings as gate\n    gate.warn('b')\n", ["skip"]),
+    # two nested classes of one name are two classes
+    ("tests/test_a.py",
+     "import pytest\nclass TestA:\n    class TestIn:\n        def test_a(self):\n            f()\n"
+     "class TestB:\n    class TestIn:\n        def test_b(self):\n            f()\n",
+     "import pytest\nclass TestA:\n    @pytest.mark.skip\n    class TestIn:\n        def test_a(self):\n            f()\n"
+     "class TestB:\n    class TestIn:\n        def test_b(self):\n            f()\n", ["skip"]),
 ])
 def test_shapes_the_reviewers_found(check, path, before, after, expected):
     assert kinds(check, path, before, after)[0] == expected
