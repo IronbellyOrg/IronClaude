@@ -3,6 +3,7 @@
 Returns ids, model names, numbers and timestamps only, never message text.
 """
 
+import functools
 import json
 import posixpath
 import re
@@ -253,22 +254,36 @@ def _uses(command, name):
     Passes on: the file is an operand of `cat` or the source of a `<`, in the same statement as a record write
     (statements end at `;`, `&&`, `||`, a lone `&` and line ends; a single `|` joins).
     """
-    # shortcut: a run behind another word (timeout, sudo, env, then, a flag that takes a value) is not seen, so its
-    # record line has no call and the package is rejected; upgrade when real packages show such a form.
-    path = r"""["']?(?:\./)?""" + re.escape(name) + r"(?![\w./-])"
-    if any(re.match(r"[\s(]*(?:\w+=\S*\s+)*" + _RUNNER + path, part) for part in _PART.split(command)):
+    if name not in command:  # both patterns hold the name as written, so most commands need no pattern at all
+        return False
+    runs, passed = _use_patterns(name)
+    if any(runs.match(part) for part in _PART.split(command)):
         return True
-    # shortcut: a write that stands in another statement or line than the `cat` or `<` (a group, a loop fed at its
-    # end, a line continued after `|` or `\`) is not seen, so the package is rejected; upgrade when real packages show it.
-    passed = r"(?:(?<![\w./-])cat\s(?:[^<>;&|\n]*\s)?|<\s*)" + path
     return any(
-        re.search(passed, statement) and _bash_write(statement) is not None
+        passed.search(statement) and _bash_write(statement) is not None
         for statement in re.split(r";|&&|\|\||\n|(?<![>&])&(?![>&])", command)
     )
 
 
+@functools.lru_cache(maxsize=4096)
+def _use_patterns(name):
+    """The two patterns of `_uses` for one file name, built once: (the command runs it, the command passes it on)."""
+    # shortcut: a run behind another word (timeout, sudo, env, then, a flag that takes a value) is not seen, so its
+    # record line has no call and the package is rejected; upgrade when real packages show such a form.
+    path = r"""["']?(?:\./)?""" + re.escape(name) + r"(?![\w./-])"
+    # shortcut: a write that stands in another statement or line than the `cat` or `<` (a group, a loop fed at its
+    # end, a line continued after `|` or `\`) is not seen, so the package is rejected; upgrade when real packages show it.
+    return (
+        re.compile(r"[\s(]*(?:\w+=\S*\s+)*" + _RUNNER + path),
+        re.compile(r"(?:(?<![\w./-])cat\s(?:[^<>;&|\n]*\s)?|<\s*)" + path),
+    )
+
+
 # A heredoc opener and its tag: 'TAG', "TAG", \TAG or a bare word of any characters the shell takes unquoted.
-_OPENER = re.compile(r"""(?<!<)<<(?!<)(-?)[ \t]*(?:(["'])([^"'\n]+)\2|\\?([^\s;&|<>()"'\\`$]+))?""")
+# The tag is read only when a blank, a shell operator or the line end follows it; `<<'E'OF` has no readable tag.
+_OPENER = re.compile(
+    r"""(?<!<)<<(?!<)(-?)[ \t]*(?:(?:(["'])([^"'\n]+)\2|\\?([^\s;&|<>()"'\\`$]+))(?![^ \t;&|<>()]))?"""
+)
 
 
 def _executed(command):
@@ -276,7 +291,7 @@ def _executed(command):
 
     Stored, so blanked: the opening line holds `cat` or `tee`, every file it writes is not a task record, and nothing
     after the heredoc in the same command runs that file. A heredoc fed to a shell or written to the record itself is
-    kept. An opener that cannot be read (no readable tag, no closing line, two openers on one line) blanks the rest
+    kept. An opener that cannot be read (no readable tag, more text glued to the tag, no closing line, two openers on one line) blanks the rest
     of the command: its body is never counted as a write, so a record line it did write has no call and the package
     is rejected.
     """

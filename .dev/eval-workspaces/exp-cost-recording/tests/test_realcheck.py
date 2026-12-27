@@ -1,6 +1,8 @@
 """The real-package check on made-up folders, and the README against the code (Task 10)."""
 
 import re
+import signal
+import time
 from pathlib import Path
 
 import builders as b
@@ -81,6 +83,22 @@ def test_no_session_file_at_all_ends_with_a_plain_line(tmp_path, capsys):
     assert capsys.readouterr().out.splitlines() == [
         "tried=1 ok=0 rejected= no_session_files=1 left_out=0 left_out_read_errors=0",
     ]
+
+
+def test_the_check_stops_at_its_own_limit_with_one_line_and_its_own_exit_code(tmp_path, capsys, monkeypatch):
+    """Issue 1947: a check that cannot finish in time ends with a line that names the limit, never with a crash."""
+    done, projects = folders(tmp_path, False)
+    monkeypatch.setattr(realcheck, "candidates", lambda *args: time.sleep(5))
+    code = realcheck.main([str(done), str(projects), "--limit-seconds", "0.05"])
+    assert capsys.readouterr().out.splitlines() == ["stopped: limit-seconds=0.05 reached before the check ended"]
+    assert code == realcheck.LIMIT_EXIT and code not in (0, 1)
+    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
+
+
+def test_a_check_that_ends_in_time_leaves_no_timer_running(tmp_path, capsys):
+    code, lines = run(tmp_path, capsys, extra=("--limit-seconds", "60"))
+    assert code == 0 and lines[-1].startswith("tried=3 ok=1 ")
+    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
 
 
 def readme():
