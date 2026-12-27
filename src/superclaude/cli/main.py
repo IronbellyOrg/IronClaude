@@ -622,6 +622,10 @@ from superclaude.cli.coord_standing import coordinator_standing_group  # noqa: E
 
 main.add_command(coordinator_standing_group, name="coordinator-standing")
 
+from superclaude.cli.coordinator import coordinator_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(coordinator_group, name="coordinator")
+
 from superclaude.cli.engine.cli import engine_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
 
 main.add_command(engine_group, name="engine")
@@ -642,6 +646,10 @@ main.add_command(estimate_group, name="estimate")
 from superclaude.cli.evidence.cli import evidence_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
 
 main.add_command(evidence_group, name="evidence")
+
+from superclaude.cli.dev_archive.cli import dev_archive_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(dev_archive_group, name="dev-archive")
 
 if __name__ == "__main__":
     main()

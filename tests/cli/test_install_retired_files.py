@@ -86,9 +86,6 @@ def sha(content: bytes) -> str:
 def _shipped_sources() -> dict[str, set[str]]:
     src = REPO / "src" / "superclaude"
     skills = {p.name for p in (src / "skills").iterdir() if p.is_dir()}
-    root_skills = REPO / "skills"
-    if root_skills.is_dir():
-        skills |= {p.name for p in root_skills.iterdir() if p.is_dir()}
     return {
         "commands": {p.stem for p in (src / "commands").glob("*.md")},
         "agents": {p.stem for p in (src / "agents").glob("*.md")},
@@ -258,6 +255,20 @@ def test_generator_lists_what_the_tag_shipped_and_the_tree_no_longer_does(mini_r
     }
 
 
+def test_generator_ignores_untracked_leftovers_of_removed_items(mini_repo):
+    generator = _load_generator()
+    _git(mini_repo, "add", "-A")  # stage the removals, so what comes back is untracked
+    leftover = mini_repo / "src/superclaude/skills/oldskill/SKILL.md"
+    leftover.parent.mkdir(parents=True)
+    leftover.write_text("leftover\n")
+    (mini_repo / "src/superclaude/commands/gone.md").write_text("leftover\n")
+
+    result = generator.generate(mini_repo, ["v1"])
+
+    assert set(result["commands"]) == {"gone"}
+    assert set(result["skills"]) == {"oldskill"}
+
+
 def test_generator_output_is_deterministic_and_loadable(mini_repo):
     generator = _load_generator()
     text = generator.render(generator.generate(mini_repo, ["v1"]))
@@ -298,6 +309,7 @@ def test_generator_ref_reads_the_names_and_the_committed_data_from_that_commit(
     # The working tree now moves away from that commit: the retired command comes back (so
     # it is shipped again) and the data file is edited by hand. Neither is in the commit.
     (mini_repo / "src/superclaude/commands/gone.md").write_text("gone v1\n")
+    _git(mini_repo, "add", "src/superclaude/commands/gone.md")
     target.write_text(target.read_text().replace(sha(b"gone v1\n")[:8], "00000000"))
     assert generator.main(["--tag", "v1", "--check"]) == 1  # the working tree differs
     assert generator.main(["--tag", "v1", "--check", "--ref", "HEAD"]) == 0

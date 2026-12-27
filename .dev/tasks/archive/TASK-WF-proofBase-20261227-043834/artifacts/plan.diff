@@ -1,0 +1,53 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-proofBase-20261227-043609
++slug: TASK-WF-proofBase-20261227-043834
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -30,7 +30,7 @@
+ Create `.dev/eval-workspaces/exp-proof-checks/` with `conftest.py` (puts the folder on the import path, as `.dev/eval-workspaces/exp-subtract-first/conftest.py` does), `.gitignore` (ignores `private/`, `results/`, `__pycache__/`), `rules/shared.json` with exactly the values of `source.md` requirement 5, and `common.py` with `load_rule(path, required)` and `draw(check, ids, rule)`. `draw` uses `seeded(seed, items)` from `superclaude.cli.review.decide.eval.runner_env` (line 181 of that file) with the seed `1672-<check>`, and returns the keys `scored`, `pilot`, `reserve`. Tests go in `tests/test_common_draw.py`.
+ 
+ Acceptance criteria:
+-- The same ids, given in two different input orders, give the same three lists; the lengths follow `rule["scored"]` and `rule["pilot"]`, the rest is reserve, and no id appears twice.
++- The same ids, given in two different input orders, give the same three lists; the lengths follow `rule["scored"]` and `rule["pilot"]`, the rest is reserve, and no id appears twice; `scored + pilot + reserve` equals `seeded("1672-<check>", ids)` (R2).
+ - An empty id list, or a rule without `scored` or `pilot`, raises an error and writes nothing.
+ - A test removes each value of `rules/shared.json` in turn, also each one under `readers`, and each load raises an error naming it; the code holds no default value.
+ - A test reads `rules/shared.json` and compares every value of source requirement 5.
+@@ -66,7 +66,7 @@
+ 
+ Depends on: Task 3
+ 
+-Add `freeze(check, round_, root, repo)` and `verify(check, round_, root, repo)` to `common.py` (source requirements 7 and 8). `root` defaults to the experiment folder and `repo` to the repository that holds it, so tests use made-up folders. Hashes use `sha256_file` and the file is written with `write_json_atomic`, both from `superclaude.cli.review.decide.eval.runner_env`. Paths under `frozen_extra` in `rules/<check>.json` are relative to `repo`. `__pycache__` is not hashed. Version lookup goes through one function with an adjustable time limit (default 10 seconds). A later part that imports a file from `src/`, `runner_env.py` included, lists it under its `frozen_extra`. Tests go in `tests/test_common_freeze.py` and replace the version lookup, so they start no real `claude` program.
++Add `freeze(check, round_, root, repo)` and `verify(check, round_, root, repo)` to `common.py` (source requirements 7 and 8). `root` defaults to the experiment folder and `repo` to the repository that holds it, so tests use made-up folders. Hashes use `sha256_file` and the file is written with `write_json_atomic`, both from `superclaude.cli.review.decide.eval.runner_env`. Paths under `frozen_extra` in `rules/<check>.json` are relative to `repo`. `__pycache__` is not hashed. Version lookup goes through one function with an adjustable time limit (default 10 seconds). A later part that imports a file from `src/`, `runner_env.py` included, lists it under its `frozen_extra`. Tests go in `tests/test_common_freeze.py` and fake only its process call or `PATH`, so they start no real `claude` program; they test a tool found, not found, and timed out under a short limit (R4).
+ 
+ Acceptance criteria:
+ - After `freeze`, `verify` passes; changing one byte of any listed file, deleting one, or adding a new file in the check folder makes `verify` raise and name the file.
+@@ -85,7 +85,7 @@
+ Create `testdiff.py` with `changed_tests(before, after)` (source requirement 9), using the standard `ast` module. It returns one result with `tests` (each added or edited test, with its name, the earlier node or none, and the later node) and `helper_changed`. A test function is a function or method whose name starts with `test`, including methods of classes whose name starts with `Test`; two functions match by the same class path and name. A helper is any other module-level or class-level definition, fixture or assignment, and the decorators of a test class. Tests go in `tests/test_testdiff.py`.
+ 
+ Acceptance criteria:
+-- An edited test, an added test and a test whose only change is a decorator are each returned with the earlier node (or none) and the later node.
++- An edited test, an added test and a test whose only change is a decorator are each returned with the earlier node (or none) and the later node; `helper_changed` is false when only tests change, also for a method inside a `Test` class (R3).
+ - A change of comments, blank lines or formatting only returns no test and `helper_changed` false.
+ - Changing only a helper, fixture, module constant or test class decorator sets `helper_changed` and returns no unedited test.
+ - A version that does not parse raises an error that says whether the earlier or the later side failed.
+@@ -100,11 +100,11 @@
+ 
+ Acceptance criteria:
+ - A test compares the whole dictionary: `weaker_tests`, `hook_replay`, `fix_removed`, `repro_first`, each mapped to `<name>.check`; importing `proof` imports none of them.
+-- `run --check weaker_tests --round 1` with no module file exits non-zero and names `weaker_tests.check`.
+-- `run` on a frozen made-up check with one changed byte exits non-zero, names the file and never imports the check module; `run` with no freeze file for the round exits non-zero.
++- `run`, `read`, `score` and `report`, each with `--check weaker_tests --round 1` and no module file, exit non-zero and name `weaker_tests.check` (one case each, R1).
++- `run`, `read`, `score` and `report`, on a frozen made-up check with one changed byte, exit non-zero, name the file and never import the check module; with no freeze file for the round, each exits non-zero (one case each, R1).
+ - `freeze`, `run`, `read`, `score` and `report` without `--round` are refused.
+ - `freeze --check <name> --round 1` writes the freeze file through `common.freeze`.
+-- A command whose step code does not exist yet exits non-zero and names what is missing; it prints no pass or result line.
++- `prepare`, `pilot`, `run`, `read`, `score` and `report`, while their step code does not exist, each exit non-zero and name what is missing; none prints a pass or result line (one case each, R1).
+ - An unknown check name is refused.
+ - Start state: none, reads no runtime id at start: .dev/eval-workspaces/exp-proof-checks/proof.py:1
+ - `uv run pytest .dev/eval-workspaces/exp-proof-checks/ -q` passes in under 60 seconds with no network.

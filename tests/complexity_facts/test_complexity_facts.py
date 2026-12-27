@@ -282,6 +282,13 @@ def test_gh_wrapper_refuses_anything_but_issue_view_and_pr_view(monkeypatch):
             cf._gh(args)
 
 
+def test_gh_wrapper_error_names_the_command_and_the_number(monkeypatch):
+    done = cf.subprocess.CompletedProcess([], 1, stdout="", stderr="not found\n")
+    monkeypatch.setattr(cf.subprocess, "run", lambda *a, **k: done)
+    with pytest.raises(RuntimeError, match="^gh issue view 7: not found$"):
+        cf.fetch_issue("o/r", 7)
+
+
 def test_script_has_no_gh_write_call():
     text = SCRIPT.read_text(encoding="utf-8")
     for bad in ('"create"', '"edit"', '"comment"', '"close"', '"merge"', '"delete"'):

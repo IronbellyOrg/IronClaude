@@ -37,7 +37,6 @@ dependencies = [
     "rich>=13.0.0",
     "pyyaml>=6.0",
     "jsonschema>=4.0.0",
-    "jinja2>=3.0",
     "pexpect>=4.9",
     "httpx>=0.27",
 ]
@@ -46,20 +45,18 @@ dependencies = [
 dev = [
     "pytest-cov>=4.0.0",
     "pytest-benchmark>=4.0.0",
-    "scipy>=1.10.0",  # For A/B testing
     "mypy>=1.0",
 ]
 test = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
-    "scipy>=1.10.0",
 ]
 
 [project.urls]
-Homepage = "https://github.com/SuperClaude-Org/SuperClaude_Framework"
-GitHub = "https://github.com/SuperClaude-Org/SuperClaude_Framework"
-"Bug Tracker" = "https://github.com/SuperClaude-Org/SuperClaude_Framework/issues"
-Documentation = "https://github.com/SuperClaude-Org/SuperClaude_Framework/blob/main/README.md"
+Homepage = "https://github.com/IronbellyOrg/IronClaude"
+GitHub = "https://github.com/IronbellyOrg/IronClaude"
+"Bug Tracker" = "https://github.com/IronbellyOrg/IronClaude/issues"
+Documentation = "https://github.com/IronbellyOrg/IronClaude/blob/master/README.md"
 
 # ⭐ CLI commands (hatchling format)
 [project.scripts]

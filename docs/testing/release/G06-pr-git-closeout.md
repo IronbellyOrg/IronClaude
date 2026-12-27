@@ -1,6 +1,6 @@
 # PR, git, worktrees, closeout, post-release
 
-covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release-pipeline, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-pipeline-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol, cli:evidence
+covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release-pipeline, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-pipeline-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol, cli:evidence, cli:dev-archive
 
 This file checks the commands and skills listed above. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below stops before it reaches GitHub, or reaches only a stand-in `gh` that answers from a local scratch repository.
 
@@ -180,6 +180,23 @@ superclaude evidence check; echo "exit=$?"
 ```
 
 **Expected result:** the help lists `capture` and `check`, then `exit=0`; `E-EVIDENCE-CAPTURE unknown kind nosuch` with `exit=2`; `E-EVIDENCE-CHECK give one of --staged, --range A...B or --files PATH...` with `exit=2`.
+
+**Result:** (the runner fills this in)
+
+#### cli: dev-archive
+
+The command that packs old `.dev` data into weekly archives and reads it back. These steps write nothing.
+
+**Do:**
+
+```bash
+superclaude dev-archive --help; echo "exit=$?"
+cd /tmp
+superclaude dev-archive list; echo "exit=$?"
+superclaude dev-archive pack; echo "exit=$?"
+```
+
+**Expected result:** the help lists `list`, `pack`, `plan`, `read`, `restore` and `search`, then `exit=0`; `Error: Missing argument 'ARCHIVE'.` with `exit=2`; `Error: Missing argument 'FOLDER'.` with `exit=2`.
 
 **Result:** (the runner fills this in)
 

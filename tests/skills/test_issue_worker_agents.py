@@ -773,8 +773,8 @@ def test_repo_scan_fails_on_a_judgement_job_that_drops_repo(tmp_path):
 # Claude Code refuses a helper's Write of a new .md file whose name starts with
 # REPORT, SUMMARY, FINDINGS or ANALYSIS (any letter case). The check above
 # covers only the sc:issue surfaces. The scanner below covers every skill,
-# agent, command, rule, template, mode and output style, the plugin mirror and
-# the repository-root copies. A name is a violation only when its own clause
+# agent, command, rule, template, mode and output style, and the plugin
+# mirror. A name is a violation only when its own clause
 # (the text between sentence ends) holds a write word and no reader or
 # publication marker tied to that name. Shortcut: a write instruction split
 # across two lines is not caught; the allowlist and the mutation cases are the
@@ -795,9 +795,6 @@ _SURFACE_DIRS = (
     "plugins/superclaude/core",
     "plugins/superclaude/rules",
     "plugins/superclaude/modes",
-    "agents",
-    "commands",
-    "skills",
 )
 # A name token: a path or word ending in .md that is not followed by another
 # extension (REPORT.md.draft is an allowed draft name, not a refused one).
@@ -959,13 +956,11 @@ def test_scanner_passes_readers_drafts_and_publication(text):
     assert scan_text_for_refused_names(text) == [], text
 
 
-def test_scanner_covers_mirror_and_repo_root_surfaces():
+def test_scanner_covers_source_and_mirror_surfaces():
     labels = set(instruction_surface_texts())
     for expected in (
         "src/superclaude/agents/pm-agent.md",
         "plugins/superclaude/agents/pm-agent.md",
-        "agents/sc-pm-agent.md",
-        "commands/sc-pm.md",
         "src/superclaude/core/RULES.md",
         "src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md",
         "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
