@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue1673Part03C-20261227-041929
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 3}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 4ceb0188956fb9d927f4197c34a44019c2edbe67431a04c2df973712bda96142
+status: success
+slug: TASK-WF-issue1673Part03C-20261227-042706
+plan_path: ./TASK-WF-issue1673Part03C-20261227-042706.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1673/.dev/reflect/rereview-issue1673Part03C-042706/REPORT.md
+unresolved:
+  - "Re-review (changed sections plus prior blockers): PASS. Medium pass skipped: the second review report has no machine-readable anchors (5 unreadable)."
+  - "Medium, not repaired: D1 to D5 of .dev/reflect/pre-issue1673Part03C-20261227042300/REPORT.md, and F1, F2 of the re-review."
