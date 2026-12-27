@@ -69,9 +69,9 @@ def test_a_test_inside_a_block_is_found(head, tail):
 TWICE = "if A:\n    def test_c():\n        assert 1\nelse:\n    def test_c():\n        assert 2\n"
 
 
-@pytest.mark.parametrize("old", ["assert 1", "assert 2"])
-def test_each_branch_of_a_repeated_test_is_compared(old):
-    assert names_and_flag(TWICE, TWICE.replace(old, "assert 3")) == (["test_c"], False)
+@pytest.mark.parametrize("old, new, n", [("1", "3", 1), ("12", "21", 2)])  # one branch edited, then both swapped
+def test_each_branch_of_a_repeated_test_is_compared(old, new, n):
+    assert names_and_flag(TWICE, TWICE.translate(str.maketrans(old, new))) == (["test_c"] * n, False)
 
 
 ONE, TWO = "def test_c():\n    assert 1\n", "def test_c():\n    assert 2\n"
@@ -93,7 +93,7 @@ def test_a_class_added_under_a_used_name_changes_no_class_line():
     (TWICE, "if A:", "if B:"),
     ("@skip\nclass T:\n    pass\nclass T:\n    pass\n", "@skip\n", ""),
     ("try:\n    pass\nexcept E as e:\n    pass\n", "as e", "as f"),
-    ("class T[A]:\n    pass\n", "[A]", "[B]"),
+    pytest.param("class T[A]:\n    pass\n", "[A]", "[B]", marks=pytest.mark.skipif("sys.version_info < (3, 12)", reason="3.12")),
 ])
 def test_a_moved_condition_or_a_repeated_class_line_is_reported(before, old, new):
     assert names_and_flag(before, before.replace(old, new)) == ([], True)

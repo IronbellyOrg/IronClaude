@@ -47,11 +47,11 @@ def _split(source: str, side: str) -> tuple[dict, list[str], dict]:
 
 
 def _pair(old: list, new: list) -> list[tuple]:
-    """Each new definition with its earlier one: identical ones first, then the rest in order."""
+    """Each new definition with its earlier one: identical ones first, then by block, then in order."""
     left, found = list(old), {}
     for same in (lambda a, b: (ast.dump(a[0]), a[1]) == (ast.dump(b[0]), b[1]),
-                 lambda a, b: ast.dump(a[0]) == ast.dump(b[0]),
-                 lambda a, b: True):
+                 lambda a, b: a[1] == b[1],
+                 lambda a, b: ast.dump(a[0]) == ast.dump(b[0]), lambda a, b: True):
         for i, item in enumerate(new):
             match = None if i in found else next((o for o in left if same(o, item)), None)
             if match:
