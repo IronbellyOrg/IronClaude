@@ -9,8 +9,19 @@ then tries to disprove them.
 - Run the tests with `uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q`.
 - `ftd/formats.py` reads and writes the five record formats (case list, finding, repeat row,
   label, check record) and three working-file formats (candidate, rejection, draw).
-- `ftd/difflines.py` reads the added and shown lines of a saved diff. It is a new file, not the
-  design's `ftd/numbered_diff.py`, which issue 1671, part 02 builds.
+- `ftd/difflines.py` reads the added and shown lines of a saved diff. The design's
+  `ftd/numbered_diff.py` now stands beside it and uses the same walk over the diff.
+- `ftd/numbered_diff.py` renders a saved diff with new-file line numbers, the form a reviewer of
+  arm A (today's one-step review) is shown, and gives the added and shown lines of each file.
+- `prompts/arm_a.txt` is the byte copy of today's reviewer prompt. A test compares it with the
+  live file until the freeze (`plan/freeze.json`) exists.
+- `ftd/arm_a_prompt.py` fills that prompt for one case from the case's task text and numbered diff.
+- `ftd/reply.py` reads a reviewer's reply into finding records and criterion marks, or gives the
+  reason why the reply cannot be read.
+- `ftd/grade.py` grades the findings of one parsed review by today's rules and gives the outcome
+  of the review.
+- `LEFT-OUT-RULES.md` lists the live review rules that the rebuilt review leaves out or reduces,
+  and the known limits of the reply reader and the grading function.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

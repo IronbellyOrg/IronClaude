@@ -1,0 +1,12 @@
+MOVED ./artifacts/t5-all-tests.md -> .dev/tasks/to-do/TASK-WF-part02Request-20261227-013734/artifacts/retries/T5/artifacts-2/t5-all-tests.md
+MOVED ./artifacts/t5-make-lint.md -> .dev/tasks/to-do/TASK-WF-part02Request-20261227-013734/artifacts/retries/T5/artifacts-2/t5-make-lint.md
+MOVED ./artifacts/t5-make-verify-sync.md -> .dev/tasks/to-do/TASK-WF-part02Request-20261227-013734/artifacts/retries/T5/artifacts-2/t5-make-verify-sync.md
+MOVED ./artifacts/t5-ruff-folder.md -> .dev/tasks/to-do/TASK-WF-part02Request-20261227-013734/artifacts/retries/T5/artifacts-2/t5-ruff-folder.md
+MOVED ./artifacts/t5-make-test.md -> .dev/tasks/to-do/TASK-WF-part02Request-20261227-013734/artifacts/retries/T5/artifacts-2/t5-make-test.md
+MOVED ./artifacts/t5-counts.md -> .dev/tasks/to-do/TASK-WF-part02Request-20261227-013734/artifacts/retries/T5/artifacts-2/t5-counts.md
+SWEEP refs/superclaude/implement/TASK-WF-part02Request-20261227-013734/retry/T5/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED .dev/eval-workspaces/exp-find-then-disprove/LEFT-OUT-RULES.md
+RESTORED .dev/eval-workspaces/exp-find-then-disprove/README.md
+DELETED .dev/eval-workspaces/exp-find-then-disprove/tests/test_arm_a_purity.py
+DONE
