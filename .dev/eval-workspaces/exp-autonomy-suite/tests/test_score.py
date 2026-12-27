@@ -197,3 +197,12 @@ def test_a_baseline_of_other_commands_does_not_count(tmp_path, capsys, custom):
     records = _good()
     _find(records, "A", fault="F1")[0]["custom_commands"] = custom
     assert _run(tmp_path, records, capsys)[0] == 3
+
+
+def test_a_record_with_no_run_id_is_refused(tmp_path, capsys):
+    records = _good()
+    del records[0]["run_id"]
+    path = tmp_path / "results.jsonl"
+    path.write_text("".join(json.dumps(record) + "\n" for record in records))
+    assert score.main([str(path)]) == 2
+    assert "unreadable-records" in capsys.readouterr().err

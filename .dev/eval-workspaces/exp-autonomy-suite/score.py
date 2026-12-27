@@ -41,8 +41,8 @@ def one_a_run(rows):
     """One record a run id; copies of one run that differ are refused."""
     kept = {}
     for record in rows:
-        if kept.setdefault(record.get("run_id"), record) != record:
-            raise freeze.Refused("conflicting-records", record.get("run_id"))
+        if kept.setdefault(record["run_id"], record) != record:
+            raise freeze.Refused("conflicting-records", record["run_id"])
     return kept
 
 
