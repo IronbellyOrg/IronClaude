@@ -21,4 +21,4 @@ ORCA OBSERVER  SYNTHETIC FIXTURE base, not Orca data  scope=all        READ ONLY
 |   wait           w-006                       o     ACTIVE              25s   |
 +------------------------------------------------------------------------------+
 --------------------------------------------------------------------------------
-j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/54
+j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 4/54

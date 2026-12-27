@@ -3430,12 +3430,8 @@ def test_no_entry_step_text_remains() -> None:
         "--issue-open",
         "settle.sh entry",
     )
-    roots = (
-        REPO_ROOT / "src" / "superclaude" / "skills" / "sc-closeout-protocol",
-        REPO_ROOT / "plugins" / "superclaude" / "skills" / "sc-closeout-protocol",
-    )
+    roots = (REPO_ROOT / "src" / "superclaude" / "skills" / "sc-closeout-protocol",)
     files = [REPO_ROOT / "src" / "superclaude" / "commands" / "closeout.md"]
-    files.append(REPO_ROOT / "plugins" / "superclaude" / "commands" / "closeout.md")
     for root in roots:
         files += [p for p in sorted(root.rglob("*")) if p.is_file()]
     assert len(files) > 10

@@ -1,4 +1,4 @@
-.PHONY: install test ci-check ci-lane test-plugin doctor verify verify-deps clean lint format build-plugin sync-plugin-repo sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
+.PHONY: install test ci-check ci-lane test-plugin doctor verify verify-deps clean lint format sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
 SHELL := /bin/bash
 RUFF := scripts/ruff.sh
 
@@ -10,10 +10,18 @@ install:
 	@echo "✅ Installation complete!"
 	@echo "   Run 'make verify' to check installation"
 
-# Run tests
+# Files that must not run beside other tests: left out of the parallel step, then run alone.
+# The first rewrites real files; the other two time out or miss a timing limit on a loaded machine.
+SERIAL_TESTS := tests/cli/test_verify_sync_hooks.py tests/engine/test_worker.py \
+	tests/hooks/test_launch_level_guard_speed.py
+
+# Run tests: a parallel step, then the serial files; both run even if the first fails
 test:
 	@echo "Running tests..."
-	uv run pytest
+	@rc=0; \
+	uv run --extra dev pytest -n auto --dist worksteal $(addprefix --ignore=,$(SERIAL_TESTS)) || rc=1; \
+	uv run --extra dev pytest $(SERIAL_TESTS) || rc=1; \
+	exit $$rc
 
 # CI test selection (issue 1420): the file inventory, the ledger and the plan phase of the completeness check
 ci-check:
@@ -77,29 +85,6 @@ clean:
 	find . -type d -name .pytest_cache -exec rm -rf {} +
 	find . -type d -name .ruff_cache -exec rm -rf {} +
 
-PLUGIN_DIST := dist/plugins/superclaude
-PLUGIN_REPO ?= ../SuperClaude_Plugin
-
-.PHONY: build-plugin
-build-plugin: ## Build SuperClaude plugin artefacts into dist/
-	@echo "🛠️  Building SuperClaude plugin from unified sources..."
-	@uv run python scripts/build_superclaude_plugin.py
-
-.PHONY: sync-plugin-repo
-sync-plugin-repo: build-plugin ## Sync built plugin artefacts into ../SuperClaude_Plugin
-	@if [ ! -d "$(PLUGIN_REPO)" ]; then \
-		echo "❌ Target plugin repository not found at $(PLUGIN_REPO)"; \
-		echo "   Set PLUGIN_REPO=/path/to/SuperClaude_Plugin when running make."; \
-		exit 1; \
-	fi
-	@echo "📦 Syncing artefacts to $(PLUGIN_REPO)..."
-	@rsync -a --delete $(PLUGIN_DIST)/agents/ $(PLUGIN_REPO)/agents/
-	@rsync -a --delete $(PLUGIN_DIST)/commands/ $(PLUGIN_REPO)/commands/
-	@rsync -a --delete $(PLUGIN_DIST)/hooks/ $(PLUGIN_REPO)/hooks/
-	@rsync -a --delete $(PLUGIN_DIST)/scripts/ $(PLUGIN_REPO)/scripts/
-	@rsync -a --delete $(PLUGIN_DIST)/skills/ $(PLUGIN_REPO)/skills/
-	@rsync -a --delete $(PLUGIN_DIST)/.claude-plugin/ $(PLUGIN_REPO)/.claude-plugin/
-	@echo "✅ Sync complete."
 
 # Sync src/superclaude/{skills,agents,commands,hooks,templates,output-styles} → .claude/ for local dev
 # (it only checks pragmatic-helper.md; regenerate it by hand with pragmatic_helper.py --write)
@@ -583,9 +568,6 @@ help:
 	@echo "  make lint-architecture - Enforce architecture policy (9 of 11 checks)"
 	@echo "  make eval-skill SKILL=<name> - Create .dev/eval-workspaces/<name>/ and print absolute path"
 	@echo ""
-	@echo "🔌 Plugin Packaging:"
-	@echo "  make build-plugin    - Build SuperClaude plugin artefacts into dist/ (broken: plugins/superclaude/manifest/ is missing)"
-	@echo "  make sync-plugin-repo - Sync artefacts into ../SuperClaude_Plugin (broken: plugins/superclaude/manifest/ is missing)"
 	@echo ""
 	@echo "🧹 Cleanup:"
 	@echo "  make help            - Show this help message"

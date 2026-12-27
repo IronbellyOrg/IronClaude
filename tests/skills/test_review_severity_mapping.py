@@ -21,10 +21,7 @@ from tests.skills.test_review_severity_rule import canonical_rule_bullets
 
 _REPO = Path(__file__).resolve().parents[2]
 STYLE = _REPO / "src/superclaude/output-styles/pragmatic.md"
-SPEC_PANELS = (
-    "src/superclaude/commands/spec-panel.md",
-    "plugins/superclaude/commands/spec-panel.md",
-)
+SPEC_PANELS = ("src/superclaude/commands/spec-panel.md",)
 
 spec_panel = pytest.mark.parametrize("rel", SPEC_PANELS)
 

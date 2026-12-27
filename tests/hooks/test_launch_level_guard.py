@@ -289,6 +289,8 @@ def test_script_is_executable_with_version_line():
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
     assert "# launch-level-guard-version: 10" in lines[:10]
+    for old in range(1, 10):
+        assert f"# launch-level-guard-version: {old}" not in lines[:10]
 
 
 def test_script_text_never_names_the_joined_store_path():
@@ -5247,17 +5249,6 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
         payload["session_id"] = "unbound-session"
         result = _run(payload, tmp_path)
         assert (result.returncode, result.stderr) == (0, b""), command
-
-
-def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
-    mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
-    assert mirror.read_text() == HOOK.read_text()
-    assert "# launch-level-guard-version: 10" in HOOK.read_text().splitlines()[:10]
-    for old in ("1", "2", "3", "4", "5", "6", "7", "8", "9"):
-        assert (
-            f"# launch-level-guard-version: {old}"
-            not in HOOK.read_text().splitlines()[:10]
-        )
 
 
 # --- full-submit pushes only its recorded branch (issue 1143) ------------------

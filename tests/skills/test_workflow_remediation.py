@@ -1954,12 +1954,6 @@ def test_review_fail_code_listed_in_every_managed_stop_list():
     qa = (_IMPL_DIR / "refs/qa.md").read_text(encoding="utf-8")
     assert "| `E-MANAGED-REVIEW-FAIL` |" in skill
     assert "`E-MANAGED-CONFLICT`, `E-MANAGED-REVIEW-FAIL`" in qa
-    plugin = (
-        Path(__file__).resolve().parents[2]
-        / "plugins/superclaude/skills/sc-implement-protocol"
-    )
-    for rel in ("SKILL.md", "refs/qa.md", "refs/managed-workspace.md"):
-        assert (plugin / rel).read_bytes() == (_IMPL_DIR / rel).read_bytes(), rel
 
 
 def test_contract_pin_and_locations_unchanged():
@@ -3383,8 +3377,8 @@ def test_remediation_ref_medium_route_and_briefs():
 
 
 def _skill_roots():
-    """The skill folder and its plugin twin: issue 1937 wording is checked in both."""
-    return (_SKILL_DIR, _REPO / "plugins/superclaude/skills/sc-workflow-protocol")
+    """The skill folder: issue 1937 wording is checked in it."""
+    return (_SKILL_DIR,)
 
 
 def test_remediation_ref_says_what_the_same_finding_is_and_which_source_is_skipped():
@@ -3645,7 +3639,7 @@ def test_the_link_calls_of_a_regenerate_chain_write_the_audit_counter_and_route_
     assert "review_verdict: FAIL" in text
 
 
-# --- the wording of the public documents and the plugin twin of remediate.py ----------
+# --- the wording of the public documents ----------------------------------------------
 
 
 def test_workflow_wording_states_the_medium_pass():
@@ -3689,13 +3683,6 @@ def test_workflow_wording_states_the_medium_pass():
     for doc in (command, guide):
         assert "counted and never repaired" not in doc
         assert "more than once per run" not in doc
-
-
-def test_remediate_script_plugin_twin_is_byte_equal():
-    twin = (
-        _REPO / "plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py"
-    )
-    assert twin.is_file() and twin.read_bytes() == _SCRIPT.read_bytes()
 
 
 # ---------------------------------------------------------------- issue 1414: links
@@ -4675,11 +4662,8 @@ def _bullet(ref, start):
     return _squash(line)
 
 
-_TWIN_DIR = _REPO / "plugins/superclaude/skills/sc-workflow-protocol"
-
-
 def test_remediation_ref_re_review_scope_keeps_the_hunk_surface():
-    for root in (_SKILL_DIR, _TWIN_DIR):
+    for root in (_SKILL_DIR,):
         ref = (root / "refs/remediation.md").read_text(encoding="utf-8")
         sec4 = _between(ref, "## 4. The re-review brief", "## 5.")
         assert (
@@ -4692,7 +4676,7 @@ def test_remediation_ref_re_review_scope_keeps_the_hunk_surface():
         ) in _bullet(ref, "- Inputs:")
         assert "unresolved" in _bullet(ref, "- Scope:")
     prompt = "rules/prompts/document_review_loop_prompts.md"
-    for root in (_REPO / "src/superclaude", _REPO / "plugins/superclaude"):
+    for root in (_REPO / "src/superclaude",):
         text = _squash((root / prompt).read_text(encoding="utf-8"))
         assert "a finding outside the surface is never blocking" in text
 
@@ -4732,7 +4716,6 @@ def test_quality_gates_and_template_define_the_after_merge_section():
     name = "00_mdtm_template_simple_task.md"
     copies = (
         _SKILL_DIR / "refs" / name,
-        _TWIN_DIR / "refs" / name,
         _REPO / "src/superclaude/templates/workflow" / name,
     )
     for path in copies:
@@ -4807,10 +4790,7 @@ def test_shared_prompt_scopes_regraded_to_simple_workflow_rereviews():
     from superclaude.cli.review import findings
 
     name = "rules/prompts/document_review_loop_prompts.md"
-    src, twin = (
-        _REPO / root / name for root in ("src/superclaude", "plugins/superclaude")
-    )
-    assert src.read_bytes() == twin.read_bytes()
+    src = _REPO / "src/superclaude" / name
     text = _squash(src.read_text(encoding="utf-8"))
     assert (
         "- `regraded`, `/sc:workflow` plan re-reviews of a Simple plan only: a prior "
@@ -4825,12 +4805,7 @@ def test_shared_prompt_scopes_regraded_to_simple_workflow_rereviews():
 
 def test_managed_workspace_final_review_skips_the_after_merge_section():
     rel = "skills/sc-implement-protocol/refs/managed-workspace.md"
-    copies = [
-        (_REPO / root / rel).read_text(encoding="utf-8")
-        for root in ("src/superclaude", "plugins/superclaude")
-    ]
-    assert copies[0] == copies[1]
-    text = copies[0]
+    text = (_REPO / "src/superclaude" / rel).read_text(encoding="utf-8")
     assert (
         "It skips a `## After merge` section of the plan: its bullets are checks that "
         "cannot run before merge and are not task acceptance criteria."
@@ -4871,9 +4846,8 @@ def test_return_contract_scope_names_changed_sections():
 
 
 def test_remediation_ref_same_blocker_stop_is_script_applied():
-    # the old sentence that made the stop a hand-applied step is gone from both copies
-    twin_dir = _REPO / "plugins/superclaude/skills/sc-workflow-protocol"
-    for root in (_SKILL_DIR, twin_dir):
+    # the old sentence that made the stop a hand-applied step is gone
+    for root in (_SKILL_DIR,):
         for path in sorted(p for p in root.rglob("*") if p.is_file()):
             text = path.read_text(encoding="utf-8", errors="replace")
             assert "script cannot ma" not in text, path

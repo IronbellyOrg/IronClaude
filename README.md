@@ -61,7 +61,7 @@ pipx install git+https://github.com/IronbellyOrg/IronClaude
 superclaude install
 ```
 
-This installs the package, then framework assets (core files, commands, agents, skills, ccsession wiring, hooks, templates and user setup), followed by the codegraph phase (a pinned, checksum-verified codegraph registered as a user-level MCP server; a failure there exits 1), a bounded, non-fatal cleanup of old user-level MCP registrations that IronClaude wrote itself, and a non-fatal removal of the commands, skills and agents a release no longer ships (only unchanged copies of files IronClaude installed). See the [MCP installation guide](docs/user-guide/mcp-installation.md) for details. Installing from the repository URL needs read access to it.
+This installs the package, then framework assets (core files, commands, agents, skills, ccsession wiring, hooks, templates and user setup), followed by the codegraph phase (a pinned, checksum-verified codegraph registered as a user-level MCP server; a failure there exits 1), a bounded, non-fatal cleanup of old user-level MCP registrations of known shapes, and a non-fatal removal of the commands, skills and agents a release no longer ships (only unchanged copies of files IronClaude installed). See the [MCP installation guide](docs/user-guide/mcp-installation.md) for details. Installing from the repository URL needs read access to it.
 
 ### Upgrading
 
@@ -180,7 +180,6 @@ src/superclaude/         Canonical Python package and framework source
 └── pytest_plugin.py     Auto-loaded pytest integration
 
 .claude/                 Dev mirrors used by Claude Code
-plugins/                 Distribution/plugin artifacts
 scripts/                 Build, analysis, and maintenance scripts
 tests/                   Pytest suite and eval coverage
 docs/                    User, developer, reference, and generated docs
@@ -199,7 +198,6 @@ make format             # Format code with ruff
 make doctor             # Run health diagnostics
 make sync-dev           # Sync src/superclaude/ -> .claude/
 make verify-sync        # Check src/ and .claude/ are in sync
-make build-plugin       # Build plugin artifacts into dist/ (broken: plugins/superclaude/manifest/ is missing)
 make clean              # Remove build artifacts
 ```
 
@@ -238,7 +236,7 @@ IronClaude is built to work with MCP-assisted workflows.
 - **Tavily** — web search (needs `TAVILY_API_KEY`)
 - **Auggie** — semantic codebase search (needs the global `auggie` npm package, Node.js 20+, and a one-time `auggie login`)
 - **Morphllm** (`morphllm-fast-apply`) — fast code edits (needs `MORPH_API_KEY`)
-- **AIRIS MCP Gateway** (`airis-mcp-gateway`): a gateway that `superclaude mcp --list` marks "Recommended" (it installs through Docker); install it with `superclaude mcp --servers airis-mcp-gateway`
+- **AIRIS MCP Gateway** (`airis-mcp-gateway`): its setup is off until it is rebuilt against a reviewed version
 - **LiteLLM** — opt-in only, for the operator's own network: an HTTP gateway at `http://ibcore:4000/mcp/` that needs `LITELLM_API_KEY`. Install it with `superclaude mcp --servers litellm`; choosing "all" in the menu leaves it out.
 
 On a terminal, bare `superclaude mcp` opens an install menu (1. Install MCP servers, 2. Cancel); without a terminal it asks for `--servers`. To inspect without changing anything:

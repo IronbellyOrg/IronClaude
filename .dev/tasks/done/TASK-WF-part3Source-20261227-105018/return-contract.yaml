@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-part3Source-20261227-105018
+plan_path: ./TASK-WF-part3Source-20261227-105018.md
+source_path: ./source.md
+strategy: systematic
+depth: quick
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-part3-20261227/REPORT.md
+handoff_requested: none
+unresolved:
+  - "One Medium finding in .dev/reflect/pre-part3-20261227/REPORT.md not repaired: its id could not be read by medium-ids, so the Medium pass was skipped. Some required items have no written acceptance check."
+  - "Quick single-agent review; calibrated confidence 0.50."
+codegraph: index_state=stale access=none checked_at=2026-12-27T10:50Z graph:stale
+reviewed_plan_sha256: f64f7838d52a46fe9ac0e9dca7dfa4e28674d08f9b5adaa111ab3986542649f5

@@ -586,6 +586,36 @@ def _cell_role(name: str, row: RowView, text: str) -> str:
     return role or _absent_role(text)
 
 
+# The one-line view (issue 1173): the state word carries the meaning, the colour repeats it.
+LINES_LEGEND = "state: the first of blocked, stuck, at-pr, done, running"
+LINE_STATE_ROLES = {
+    "blocked": "state_failed",
+    "stuck": "state_frozen",
+    "at-pr": "attention",
+    "done": "state_settled",
+    "running": "state_running",
+    "unknown": "muted",
+}
+
+
+def _line_columns(avail: int) -> tuple[list[tuple[str, int]], list]:
+    """Columns of the one-line view: the dispatch id takes what the fixed cells leave."""
+    fixed = (
+        ("issue", 7),
+        ("pr", 8),
+        ("lifecycle", 9),
+        ("phase", 14),
+        ("state", 8),
+        ("age", 5),
+    )
+    taken = 2 + sum(w for _, w in fixed) + cell_len(SEPARATOR) * (len(fixed) + 1)
+    names = [("", 2), ("dispatchId", min(max(avail - taken, 8), 48)), *fixed]
+    getters = [None, lambda r: r.dispatch_id] + [
+        (lambda i: lambda r: r.line[i])(i) for i in range(len(fixed))
+    ]
+    return names, getters
+
+
 def _row_segments(
     row: RowView,
     columns: list[tuple[str, int]],
@@ -599,7 +629,11 @@ def _row_segments(
             cells.append(_cell(_marker(row, policy), width, policy, "body"))
             continue
         text = getter(row)
-        cell = _cell(text, width, policy, _cell_role(name, row, text))
+        if name == "state":
+            role = LINE_STATE_ROLES.get(text, "body")
+        else:
+            role = _cell_role(name, row, text)
+        cell = _cell(text, width, policy, role)
         if name == "alive":
             # the dot takes the state colour; a spelled-out value is amber (muted when absent)
             verdict = _verdict(row)
@@ -662,6 +696,15 @@ def _labelled(
     return lines
 
 
+# Issue 1173: a plan step line of the row detail is coloured by its state word.
+STEP_ROLES = {
+    "step done": "state_settled",
+    "step running": "state_running",
+    "step failed": "state_failed",
+    "step open": "state_frozen",
+}
+
+
 def _inspector_lines(view: View, policy: TerminalPolicy, budget: int) -> list[Line]:
     """The title, then the field lines from ``view.inspector_scroll`` on, never more than ``budget`` lines.
 
@@ -673,7 +716,8 @@ def _inspector_lines(view: View, policy: TerminalPolicy, budget: int) -> list[Li
     lines = _wrapped(title, policy.width, policy, "attention_title")
     body: list[Line] = []
     for label, value in view.inspector or ():
-        body += _labelled(label, value, policy.width, policy, _absent_role(value))
+        role = STEP_ROLES.get(value.partition(":")[0]) or _absent_role(value)
+        body += _labelled(label, value, policy.width, policy, role)
     room = max(budget - len(lines), 1)
     # never scroll past the point where the last line is on screen under an "above" line
     start = min(max(view.inspector_scroll, 0), max(len(body) - max(room - 1, 1), 0))
@@ -709,13 +753,19 @@ def _notes(view: View, skip_historical: bool = False) -> list[str]:
     return ["  ".join(parts)] if parts else []
 
 
+def _legend(view: View, policy: TerminalPolicy) -> str:
+    if view.lines_view:
+        return LINES_LEGEND
+    return LEDGER_LEGEND.format(dot=glyph("alive", policy))
+
+
 def _ledger_title(view: View, policy: TerminalPolicy) -> list[Line]:
     """The ledger title; at the widths with a liveness dot the legend shares its row."""
     width = policy.width
     title = _wrapped(view.ledger_title, width, policy, "secondary")
     if len(title) != 1:
         return title
-    legend = LEDGER_LEGEND.format(dot=glyph("alive", policy))
+    legend = _legend(view, policy)
     if cell_len(view.ledger_title) + 2 + cell_len(legend) > width:
         return title
     return [join(title[0], seg("  " + legend, "muted"))]
@@ -1257,8 +1307,6 @@ def band_worktree_line(row: WorktreeRow, policy: TerminalPolicy) -> Line:
         signals = []
         if row.blocked > 0:
             signals.append(f"{row.blocked} blocked")
-        if row.retries:
-            signals.append(f"retries {row.retries}")
         if row.last_change_age_seconds is not None:
             age = format_age(row.last_change_age_seconds)
             signals.append(f"last change {age}" if width_class == "full" else age)
@@ -1303,6 +1351,8 @@ def _plain_ledger(
         ),
         max((cell_len(r.dispatch_id) for r in view.visible_rows), default=None),
     )
+    if view.lines_view:
+        columns, getters = _line_columns(avail)
     heading = _heading_rows(view, policy)
     # The column heading at every width, unless that would leave no room for even one ledger
     # row (then the rows win and the heading is left out).
@@ -1401,7 +1451,7 @@ def _framed_ledger(
     avail = width - 2  # the ledger frame is border only: no pad, no margin
     if cell_len(view.ledger_title) > avail - 2:  # the title would be cut: keep it whole
         return None
-    legend = LEDGER_LEGEND.format(dot=glyph("alive", policy))
+    legend = _legend(view, policy)
     heading = _heading_rows(view, policy)
     capacity = policy.height - above_len - FRAME_ROWS - 1 - heading - footer_height
     floor = min(MIN_LEDGER_ROWS, max(len(view.visible_rows), 1))
@@ -1432,6 +1482,8 @@ def _framed_ledger(
         ),
         max((cell_len(r.dispatch_id) for r in view.visible_rows), default=None),
     )
+    if view.lines_view:
+        columns, getters = _line_columns(avail)
     window = view.window(capacity)
     body = [seg(legend, "muted")]
     if heading:

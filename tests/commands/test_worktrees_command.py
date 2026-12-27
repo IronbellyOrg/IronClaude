@@ -271,7 +271,6 @@ def test_no_text_says_every_verb_is_a_dry_run():
         COMMAND,
         ROOT / "docs/user-guide/commands.md",
         ROOT / "src/superclaude/core/HOW-WE-WORK.md",
-        ROOT / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md",
         ROOT / "scripts/worktree_cleanup.py",
     ]
     for path in files:

@@ -722,9 +722,11 @@ without `--force`:
 - It needs the `claude` CLI and, for the download, network access. If the
   phase fails, everything else is still installed, the failed stage is
   printed and `superclaude install` exits 1. Fix the cause and run it again.
-- A cleanup step then runs. It removes old `serena` and `codebase-memory-mcp`
-  user registrations that IronClaude can prove it wrote and, once codegraph is
-  ready, other uncustomised Serena launchers (any name except `serena-local`).
+- A cleanup step then runs. It removes old `serena` user registrations that only
+  IronClaude wrote and, once codegraph is ready, other uncustomised Serena
+  launchers (any name except `serena-local`). It also removes a
+  `codebase-memory-mcp` registration of a known shape, even one you added by hand
+  ([the rule](../user-guide/mcp-installation.md#what-superclaude-install-does-with-mcp)).
   It prints `<name>: kept: <reason>` for a `serena` or `codebase-memory-mcp`
   entry it keeps; see [Upgrading](upgrading.md#what-stays-on-purpose) for the
   removal commands.

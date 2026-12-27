@@ -26,7 +26,15 @@ Runner = Callable[
 ]  # (argv, timeout) -> (returncode, stdout[, stderr])
 Discover = Callable[[], "str | None"]
 
-WORKER_LIST_TEMPLATE = ("orchestration", "worker-list", "--json", "--limit", "100")
+# --full: since Orca 1.4.295 the plain reply has no ``result.page`` and no ``projection``.
+WORKER_LIST_TEMPLATE = (
+    "orchestration",
+    "worker-list",
+    "--json",
+    "--limit",
+    "100",
+    "--full",
+)
 DISCOVERY_TEMPLATE = ("skills", "list", "--json")
 # R2 message template: these five items, then ``--run <runId>``, then ``--json``.
 QUESTION_TEMPLATE = ("orchestration", "check", "--all", "--types", "question")
@@ -124,8 +132,8 @@ def _option_positions(tokens: list[str]) -> set[int]:
     if _is_question_shape(tokens):
         # The verb of the whole template and its two values are not forbidden tokens.
         return positions - {1, 4, 6}
-    if tokens[:5] == list(WORKER_LIST_TEMPLATE):
-        i = 5
+    if tokens[: len(WORKER_LIST_TEMPLATE)] == list(WORKER_LIST_TEMPLATE):
+        i = len(WORKER_LIST_TEMPLATE)
         while i + 1 < len(tokens) and tokens[i] in ("--run", "--cursor"):
             positions.discard(i + 1)
             i += 2
@@ -150,9 +158,9 @@ def assert_allowed(argv: list) -> None:
     if _is_question_shape(tokens):
         check_run_id(tokens[6])
         return
-    if tokens[:5] != list(WORKER_LIST_TEMPLATE):
+    if tokens[: len(WORKER_LIST_TEMPLATE)] != list(WORKER_LIST_TEMPLATE):
         raise ArgvRejected("argv", "not an allow-listed argv")
-    rest = tokens[5:]
+    rest = tokens[len(WORKER_LIST_TEMPLATE) :]
     seen: list[str] = []
     while rest:
         if len(rest) < 2 or rest[0] not in ("--run", "--cursor") or rest[0] in seen:

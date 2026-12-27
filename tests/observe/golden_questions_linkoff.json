@@ -31,7 +31,7 @@
    "   w-003                                            run-0        running      ACTIVE none             ●              9s",
    "   w-004                                            run-0        idle         ACTIVE wait             ●              12s",
    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
-   "j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/4"
+   "j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 4/4"
   ],
   "116": [
    "ORCA OBSERVER  scope=all                                                                                   READ ONLY",
@@ -65,7 +65,7 @@
    "   none               w-003                                            ●              ACTIVE 9s",
    "   wait               w-004                                            ●              ACTIVE 12s",
    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
-   "j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/4"
+   "j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 4/4"
   ],
   "80": [
    "ORCA OBSERVER  scope=all                                               READ ONLY",
@@ -93,7 +93,7 @@
    "   none           w-003                                      ●     ACTIVE 9s",
    "   wait           w-004                                      ●     ACTIVE 12s",
    "────────────────────────────────────────────────────────────────────────────────",
-   "j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/4"
+   "j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 4/4"
   ]
  },
  "long_subject": {
@@ -126,7 +126,7 @@
    "   w-003                                            run-0        running      ACTIVE none             ●              9s",
    "   w-004                                            run-0        idle         ACTIVE wait             ●              12s",
    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
-   "j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/4"
+   "j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 4/4"
   ],
   "116": [
    "ORCA OBSERVER  scope=all                                                                                   READ ONLY",
@@ -158,7 +158,7 @@
    "   none               w-003                                            ●              ACTIVE 9s",
    "   wait               w-004                                            ●              ACTIVE 12s",
    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
-   "j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/4"
+   "j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 4/4"
   ],
   "80": [
    "ORCA OBSERVER  scope=all                                               READ ONLY",
@@ -184,7 +184,7 @@
    "   none           w-003                                      ●     ACTIVE 9s",
    "   wait           w-004                                      ●     ACTIVE 12s",
    "────────────────────────────────────────────────────────────────────────────────",
-   "j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/4"
+   "j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 4/4"
   ]
  }
 }

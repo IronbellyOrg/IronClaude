@@ -60,6 +60,7 @@ def test_dirty_uncommitted_target_stops_with_no_fanout(
     mock_create.assert_not_called()
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_clean_committable_grounds_reviewers_in_snapshot(
     temp_tasklist, patch_git, patch_runner_env, make_claude_process_stub
 ) -> None:

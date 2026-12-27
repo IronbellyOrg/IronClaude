@@ -137,7 +137,7 @@ MOCKS = {
         3,
         [
             "PROJECT 2 active +?  [#######-------]  5/10 known tasks  open 5  blocked 1  known 2/3  awaiting final 0  age 40s",
-            "  issue-1374              stage 2/3      [########------]   3/5 tasks    1 blocked  retries 1  20m",
+            "  issue-1374              stage 2/3      [########------]   3/5 tasks    1 blocked  20m",
             "  issue-1301              stage 2/3      plan changed",
         ],
     ),
@@ -157,7 +157,7 @@ MOCKS = {
         3,
         [
             "PROJECT 2 active +?  [##########----------]  5/10 known tasks  open 5  blocked 1  known 2/3  awaiting final 0  age 40s",
-            "  issue-1374 +2 pkgs      stage 2/3      [############--------]   3/5 tasks    1 blocked  retries 1  last change 20m",
+            "  issue-1374 +2 pkgs      stage 2/3      [############--------]   3/5 tasks    1 blocked  last change 20m",
             "  issue-1099              stage 1/3 spec [##########----------]   2/4 milestones  basis artifact-presence",
         ],
     ),
@@ -310,7 +310,7 @@ def test_a_bound_package_shows_its_tasks_even_with_brainstorm_milestones(width):
     text = band_worktree_line(both, policy(width)).plain
     assert "3/5 tasks" in text and "milestones" not in text and " spec" not in text
     if width >= 116:
-        assert "1 blocked" in text and "retries 1" in text
+        assert "1 blocked" in text and "retries" not in text
 
 
 def test_a_bound_package_that_cannot_be_counted_shows_its_reason_not_milestones():

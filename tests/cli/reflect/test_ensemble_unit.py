@@ -626,3 +626,87 @@ def test_fx7_clean_run_preserves_exempt_skip_reason_and_empty_degraded() -> None
     assert contract["verification_skip_reason"] == "no-verification-stage"
     assert contract["verification_skip_reason"] in _VERIFICATION_SKIP_EXEMPTIONS
     assert contract["verification_verified"] is False
+
+
+def _stub_scorer(monkeypatch, seen: list) -> None:
+    """A scorer child that exits 0 and writes nothing."""
+    import superclaude.cli.reflect.ensemble as ensemble_mod
+
+    class _StubProc:
+        def __init__(self, **kwargs) -> None:
+            seen.append(kwargs["timeout_seconds"])
+
+        def start(self) -> None:
+            pass
+
+        def wait(self) -> int:
+            return 0
+
+    monkeypatch.setattr(ensemble_mod, "ClaudeProcess", _StubProc)
+
+
+def _scorer_config():
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        model="test-model",
+        timeout_seconds=600,
+        max_turns=10,
+        reviewer_grounding_root=None,
+    )
+
+
+def test_scorer_never_reads_an_old_contract(tmp_path, monkeypatch) -> None:
+    from superclaude.cli.reflect.ensemble import run_adversarial_scorer
+
+    out = tmp_path / "adv"
+    old = out / "adversarial" / "return-contract.yaml"
+    old.parent.mkdir(parents=True)
+    old.write_text("return_contract:\n  convergence_score: 0.9\n", encoding="utf-8")
+    (out / "return-contract.yaml").write_text(
+        "convergence_score: 0.9\n", encoding="utf-8"
+    )
+    _stub_scorer(monkeypatch, [])
+
+    result = run_adversarial_scorer([], out, config=_scorer_config())
+
+    assert result is not None
+    assert result.convergence_score is None
+
+
+def test_scorer_shares_the_run_time_limit(tmp_path, monkeypatch) -> None:
+    import time
+
+    from superclaude.cli.reflect.ensemble import run_adversarial_scorer
+
+    seen: list = []
+    _stub_scorer(monkeypatch, seen)
+    config = _scorer_config()
+
+    run_adversarial_scorer(
+        [], tmp_path / "a", config=config, deadline=time.monotonic() + 100
+    )
+    assert len(seen) == 1 and 0 < seen[0] <= 100
+
+    late = run_adversarial_scorer(
+        [], tmp_path / "b", config=config, deadline=time.monotonic() - 1
+    )
+    assert late is None
+    assert len(seen) == 1, "no time left: the scorer must not launch"
+
+
+def test_unrecognised_model_names_count_as_one_vendor() -> None:
+    assert _vendor_from_model_id("house-model-a") == "unknown"
+    assert _vendor_from_model_id("acme/model-b") == "unknown"
+
+
+def test_two_unrecognised_reviewers_are_not_vendor_diverse() -> None:
+    from types import SimpleNamespace
+
+    from superclaude.cli.reflect.ensemble import compute_vendor_diversity
+
+    workers = [
+        SimpleNamespace(status="success", model_id=name)
+        for name in ("house-model-a", "acme/model-b")
+    ]
+    assert compute_vendor_diversity(workers) == "single"
