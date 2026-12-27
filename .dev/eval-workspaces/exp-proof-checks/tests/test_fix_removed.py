@@ -200,3 +200,11 @@ def test_prepare_still_stops_by_name(check):
 
     with pytest.raises(ValueError, match="the prepare step for fix_removed is not written yet"):
         proof.prepare("fix_removed", common.ROOT)
+
+
+def test_an_import_that_hides_its_path_marks_the_case_broken(check, tmp_path):
+    quiet = {**PACKAGE, "src/superclaude/pytest_plugin.py": "import io\nimport sys\n\nsys.stdout = io.StringIO()\n"}
+    repo, case = make(tmp_path, {"src/a.py": "1"}, {"src/a.py": "2"}, package=quiet)
+    with common.box() as box:
+        row = check.probe(case, check.clone(case, box / "with", repo), box, 60)
+    assert row and row["state"] == "broken" and "did not report" in row["reason"]

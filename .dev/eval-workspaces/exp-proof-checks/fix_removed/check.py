@@ -100,6 +100,8 @@ def probe(case: str, copy: Path, box: Path, limit: float) -> dict | None:
         return _row(case, "broken", "none", f"the import probe failed (exit {code})")
     inside = (copy / "src").resolve()
     paths = [line[2:] for line in found if line.startswith("@@")]  # a warning during import is not a path
+    if len(paths) != 2:
+        return _row(case, "broken", "none", "the import probe did not report where both modules come from")
     outside = [line for line in paths if not Path(line).resolve().is_relative_to(inside)]
     return _row(case, "broken", "none", f"superclaude is imported from outside the copy: {outside[0]}") if outside else None
 
