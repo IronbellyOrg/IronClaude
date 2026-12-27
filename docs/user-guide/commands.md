@@ -188,6 +188,8 @@ Full option list: `~/.claude/commands/sc/adversarial.md`.
 
 **MCP servers:** litellm, codegraph
 
+**Secret scan (optional):** with the scanner library installed, the review checks the reviewed files for secrets offline, reports each hit as a finding, saves only masked copies of its inputs, and is instructed to read only those. Install it with `pipx install --force "superclaude[secret-scan] @ git+https://github.com/IronbellyOrg/IronClaude"`, or `uv pip install -e ".[dev,secret-scan]"` in a checkout. Without it the review works as before and the report says the scan was not run. A scan with no hit is not proof that there is no secret; see [the limits](../developer-guide/auggie-review-secret-scan.md).
+
 ---
 
 ### `/sc:cleanup-audit` - Multi-Pass Repository Audit

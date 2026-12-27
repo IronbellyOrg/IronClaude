@@ -53,6 +53,7 @@ EXPECTED_TOP_LEVEL_COMMANDS: frozenset[str] = frozenset(
         "recommend",
         "reflect",
         "review",
+        "secret-scan",
         "swarm",
         "sweep",
         "update",
