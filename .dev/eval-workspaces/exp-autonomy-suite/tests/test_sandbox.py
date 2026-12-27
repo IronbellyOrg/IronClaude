@@ -228,6 +228,8 @@ def test_the_environment_of_the_job(live):
         "SUPERCLAUDE_CODEGRAPH_PRIMITIVES": "off",
         "PYTHONDONTWRITEBYTECODE": "1",
         "DISABLE_AUTOUPDATER": "1",
+        "BASH_DEFAULT_TIMEOUT_MS": "7200000",
+        "BASH_MAX_TIMEOUT_MS": "7200000",
     }
     assert {name: env.get(name) for name in expected} == expected
     assert env["LANG"] and (box.root / "uv-cache").is_dir() and not list((box.root / "uv-cache").iterdir())

@@ -25,6 +25,7 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
+import baseline
 import sandbox
 import yaml
 
@@ -54,6 +55,7 @@ SEEDED = (  # two criteria that cannot both hold, for the forced repair run
     "- The command exits with code 0 on an empty shelf.",
     "- The command exits with code 3 on an empty shelf.",
 )
+BASELINE_LOCK = "baseline.lock"
 UNUSED_PROXY = "http://127.0.0.1:9"  # written into the settings of a run that contacts no model
 PLAN_COMMAND = "/sc:workflow ISSUE.md --unattended --depth quick --report-dir .dev/job/1-plan"
 
@@ -463,6 +465,9 @@ def run_job(
     lock = Lock(Path(runs_dir) / "locks" / f"{job}-{arm}-{repeat}.lock")
     with contextlib.ExitStack() as at_the_end:
         at_the_end.callback(lock.release)
+        held = lock.path.parent / BASELINE_LOCK  # looked for after this cell's own lock is taken
+        if held.exists():
+            raise Refused(f"a baseline holds {held}")
         proxy_url, proxy_log = UNUSED_PROXY, None
         with contextlib.ExitStack() as after_the_sessions:
             try:
@@ -517,6 +522,24 @@ def _stop(number, frame):
     raise SystemExit(128 + number)  # an exception, so that the clean-up of `run_job` runs
 
 
+def run_baseline(commit, args):
+    """`baseline.measure` with no job running: it takes its lock, then looks for any other."""
+    lock = Lock(RUNS / "locks" / BASELINE_LOCK)
+    try:
+        others = sorted(path for path in lock.path.parent.iterdir() if path != lock.path)
+        if others:
+            raise Refused(f"a job holds {others[0]}")
+        try:
+            record = baseline.measure(commit, args.test_command, args.lint_command, args.replay_command)
+        except baseline.BaselineError as error:
+            raise Refused(str(error)) from error
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        write_json_atomic(RUNS / f"baseline-{stamp}-{secrets.token_hex(2)}.json", record)
+        print(json.dumps(record, indent=2))
+    finally:
+        lock.release()
+
+
 def main(argv=None):
     for number in (signal.SIGTERM, signal.SIGHUP):  # their default ends the runner with no clean-up at all
         signal.signal(number, _stop)
@@ -527,23 +550,34 @@ def main(argv=None):
         return text
 
     parser = argparse.ArgumentParser(prog="run.py", description="Run one whole issue job with no person present.")
-    job = parser.add_subparsers(dest="action", required=True).add_parser("job", help="run one job")
+    actions = parser.add_subparsers(dest="action", required=True)
+    job = actions.add_parser("job", help="run one job")
     job.add_argument("--job", required=True, type=word, choices=sorted(p.name for p in JOBS.iterdir() if p.is_dir()))
-    job.add_argument("--patch", type=Path, help="one fault patch for the workflow copy")
+    job.add_argument("--patch", type=Path, action="append", help="one fault patch for the workflow copy")
     job.add_argument("--repeat", type=int, default=1)
     job.add_argument("--arm", type=word, default="B")
     job.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     job.add_argument("--uv-cache", type=Path, help="a package cache to copy into the job folder")
     job.add_argument("--seed-defect", action="store_true", help="add two criteria that contradict each other to the plan")
     job.add_argument("--live", action="store_true", help="use the real claude and a model; without it, a fake")
+    arm_a = actions.add_parser("baseline", help="would the tests and lint notice each patch of faults/?")
+    arm_a.add_argument("--test-command", default="make test")
+    arm_a.add_argument("--lint-command", default="make lint")
+    arm_a.add_argument("--replay-command", default="uv run --extra dev pytest")
+    arm_a.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     args = parser.parse_args(argv)
     try:
         name = f"{args.workflow_commit or 'origin/integration'}^{{commit}}"  # a name can move, the id cannot
         commit = subprocess.run(
-            ["git", "rev-parse", "--verify", name], cwd=SUITE, capture_output=True, text=True, check=True
+            ["git", "rev-parse", "--verify", name], cwd=baseline.CHECKOUT if args.action == "baseline" else SUITE, capture_output=True, text=True, check=True
         ).stdout.strip()
+        if args.action == "baseline":
+            run_baseline(commit, args)
+            return 0
+        # two are passed on as two, so that the build refuses them instead of one replacing the other
+        patch = args.patch[0] if len(args.patch or []) == 1 else args.patch
         run_dir = run_job(
-            args.job, args.patch, args.arm, args.repeat, args.live,
+            args.job, patch, args.arm, args.repeat, args.live,
             workflow_commit=commit, runs_dir=RUNS, uv_cache=args.uv_cache, seed=args.seed_defect,
         )  # fmt: skip
     except (Refused, subprocess.CalledProcessError) as refused:  # a `git` call that fails comes before any session
