@@ -63,11 +63,10 @@ Auto-activates whenever a reviewer-side, structurally-independent audit is neede
 # Deep review plus remediation (--depth deep alone does not remediate; the route is the same at every depth)
 /sc:reflect --mode post --diff HEAD~1..HEAD --depth deep --remediate
 
-# Headless wrapper (superclaude reflect run --fix):
-#   no effect yet: the wrapper's review route halts on findings but writes no plan, so nothing is applied
-#   plan route at every depth; contract field remediation_plan_path; the wrapper auto-runs /sc:implement <tasklist path>
+# Headless wrapper (superclaude reflect run):
+#   --fix only prints a warning; nothing is fixed, because the wrapper's review route writes no plan
 # Headless runs auto-accept (AUTO-FIXABLE registers only) and skip the plan-route refactor prompt and execution gate;
-# sc:workflow's built-in advisory pre-review still runs but is not gated on; the wrapper's bounded re-audit is the verification.
+# sc:workflow's built-in advisory pre-review still runs but is not gated on; the wrapper applies nothing today.
 ```
 
 ### Detection-contract readiness bypass

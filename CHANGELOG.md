@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `superclaude reflect run --fix` says that it does nothing (issue 1764)
+
+- The flag never fixed anything on the current review route, because no remediation plan is written there. It now prints a warning that nothing will be fixed, and the review runs as before. The exit code and the files written are unchanged.
+
 ### Changed: the guides say which codebase-memory-mcp entry the install step removes (issue 1766, part 09)
 
 - The install step removes a user-scope `codebase-memory-mcp` entry by its shape, also one you added by hand. The guides and the install help text said it removes only what it can prove IronClaude wrote; they now state the rule. What the step does is unchanged.

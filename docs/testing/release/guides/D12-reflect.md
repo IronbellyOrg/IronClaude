@@ -20,7 +20,7 @@
 
 - `reflect contract-status` prints the readiness fields (`state:`, `checked_paths:`, `blocker_count:`, `next_command:`, `validation_requested:`), writes nothing without evidence, and exits 0.
 - `SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE=1` makes every `reflect` subcommand print `reflect-wrapper recursion breaker: nested gate suppressed` and exit 0 before anything else runs. Only the exact value `1` does this (`commands.py:43-49,67-78`).
-- `reflect run --print-command` and `--dry-run` print the composed `claude` command line and `/sc:reflect` prompt and write nothing. `--promote` is the default (the prompt carries `--no-promote` only when you pass it); `--fix` adds `--remediate`; `--depth` accepts only `standard` and `deep`. On the current review route (every CLI run) a reviewer's regression or drift finding halts the check, but no remediation plan is written there, so `--fix` applies nothing and has no effect.
+- `reflect run --print-command` and `--dry-run` print the composed `claude` command line and `/sc:reflect` prompt and write nothing. `--promote` is the default (the prompt carries `--no-promote` only when you pass it); `--fix` prints a warning on stderr that nothing will be fixed; `--depth` accepts only `standard` and `deep`. On the current review route (every CLI run) a reviewer's regression or drift finding halts the check, but no remediation plan is written there, so `--fix` only prints a warning and nothing is fixed.
 - The exit code is the verdict: `pass` 0, `halted` 10, `degraded` 11, `blocked` 2 (`models.py:38-49`; `commands.py:469-483`). Only a clean Tier-2 result with an adversarial convergence score of 0.80 or more passes; a missing or low score, a partial adversarial run or a single reviewer is `degraded`; a missing `claude`, an incomplete phase, a task file without frontmatter or a bad `--output` is `blocked`.
 - Every run that gets past the configuration check, except `--print-command` and `--dry-run` (they print and return before any file is written, `runner.py:653-668`), writes `wrapper-result.yaml` in the output folder; every run that reaches the verdict writes a `reflect_post:` block into the task file, `degraded` included; `--resume` skips the audit when the task file already records a pass on the current `HEAD` and the task file text is the same and there is no other uncommitted or untracked change (untracked files in the output folder aside).
 - **Observed-as-coded in 5.0.0** (record, do not mark FAIL):
@@ -62,12 +62,12 @@ Commands:
   --depth [standard|deep]         Reflect depth passthrough (POST never runs
   --transport [openai_compat|stub]
   --reviewers INTEGER             Tier-2 reviewer slots; default 3; 1 is the
-  --fix / --no-fix                Run the bounded audit->apply->re-verify
-  --max-fix-iterations INTEGER    Max apply->verify cycles before terminal
+  --fix / --no-fix                Does nothing: nothing is fixed, because the
+  --max-fix-iterations INTEGER    No effect, like --fix: nothing is applied
   fail-closed verdict code (pass 0 / halted 10 / degraded 11 / blocked 2).
 ```
 
-The full help states `(default: --promote)`, `Click default --no-fix` and `default 2` for `--max-fix-iterations`. It shows no default for `--transport`; the code default is `openai_compat`, the live proxy (Step 16). (source: `pyproject.toml:7`; commands `commands.py:81,221`; options `commands.py:234-305`; docstring `commands.py:355-360`)
+The full help states `(default: --promote)`, `default --no-fix` and `default 2` for `--max-fix-iterations`. It shows no default for `--transport`; the code default is `openai_compat`, the live proxy (Step 16). (source: `pyproject.toml:7`; commands `commands.py:81,221`; options `commands.py:234-305`; docstring `commands.py:355-360`)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 
@@ -257,6 +257,7 @@ ls -A
 **Expected result:**
 
 ```text
+Warning: --fix does nothing on the current review route, which writes no remediation plan. Nothing will be fixed; the review runs as usual.
 claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model my-model
 /sc:reflect --mode post --no-promote --no-reachability --diff <HEAD> --tasklist /tmp/d12/repo/TASK.md --depth deep --remediate --output /tmp/d12/repo/reflect/post/<HEAD12>
 exit=0
@@ -265,7 +266,7 @@ TASK.md
 app.txt
 ```
 
-`ANTHROPIC_MODEL` replaces the model; `--fix` adds `--remediate`; `--no-promote` and `--no-reachability` are passed through; `TASK.md` is not edited. Under `--fix`, `/sc:reflect` writes the corrective artifact on the plan route by default and on the MDTM route with `--depth deep` (`src/superclaude/commands/reflect.md:60-68`). (source: `commands.py:364`; `runner.py:456-483`)
+`ANTHROPIC_MODEL` replaces the model; `--fix` prints `Warning: --fix does nothing on the current review route, which writes no remediation plan. Nothing will be fixed; the review runs as usual.` on stderr; `--no-promote` and `--no-reachability` are passed through; `TASK.md` is not edited. (source: `run` in `src/superclaude/cli/reflect/commands.py`)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 
@@ -525,6 +526,7 @@ grep -c remediation /tmp/d12/out/s15/return-contract.yaml
 **Expected result:**
 
 ```text
+Warning: --fix does nothing on the current review route, which writes no remediation plan. Nothing will be fixed; the review runs as usual.
 reflect: degraded (null-convergence)
   report: /tmp/d12/out/s15/t2-swarm/merged.md
   contract: /tmp/d12/out/s15/return-contract.yaml

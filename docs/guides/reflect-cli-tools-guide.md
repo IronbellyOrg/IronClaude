@@ -1,22 +1,28 @@
-# Reflect CLI Tools — Auto-Fix Engine Guide
+# Reflect CLI Tools — Reflect Gate Guide
 
-This guide covers the `superclaude reflect run` CLI auto-fix engine introduced by
-PR #159. It explains:
+> **Not reachable today.** On the current review route (every CLI run) no remediation
+> plan is written, so the apply loop described here never runs; `--fix` only prints a warning and nothing is fixed.
+
+This guide covers the `superclaude reflect run` CLI gate, whose apply loop was
+introduced by PR #159. It explains:
 
 - what the command does,
 - when to use it,
 - how to run it,
 - the full flag surface and defaults,
-- the auto-fixable vs human-required carve-out,
+- the auto-fixable vs human-required carve-out of the apply loop,
 - exit codes and fail-closed semantics,
-- how it fits into the **task / per-phase gate → audit → auto-fix → verify → promote** workflow,
+- how it fits into the **task / per-phase gate → audit → verdict → promote** workflow,
 - and the `superclaude reflect contract-status` readiness check.
 
 ---
 
 ## 1) Release Summary (What was finalized)
 
-### From audit-only (v1) to a validate→review→auto-fix→verify→promote engine
+### What PR #159 added to the audit-only v1
+
+> **Not reachable today.** On the current review route (every CLI run) no remediation
+> plan is written, so the apply loop described here never runs; `--fix` only prints a warning and nothing is fixed.
 
 The shipped v1 of `superclaude reflect run` was **audit-only**: it launched a
 single `/sc:reflect --mode post` pass, parsed `return-contract.yaml`, derived a
@@ -40,7 +46,7 @@ The new wrapper surface is intentionally narrow (the heavy reflect logic — wav
 tiers, the 4-category deviation taxonomy, promotion mechanics — stays inside the
 `sc-reflect-protocol` skill). What PR #159 adds is **only**:
 
-- the bounded **auto-fix loop** (`--fix/--no-fix`, `--max-fix-iterations`),
+- the bounded **auto-fix loop** (`--fix/--no-fix`, `--max-fix-iterations`; not reachable today),
 - the **`SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE` recursion breaker**,
 - the **`--base`** per-phase audit-scope override,
 - the **`--promote` default flip** (promotion is now on by default),
@@ -54,10 +60,13 @@ raw diffs. Implementation lives in `src/superclaude/cli/reflect/` (`commands.py`
 
 ### The state machine (the heart of the engine)
 
+> **Not reachable today.** On the current review route (every CLI run) no remediation
+> plan is written, so the apply loop described here never runs; `--fix` only prints a warning and nothing is fixed.
+
 1. **Recursion-breaker check.** If `SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE=1`, exit
    `0` immediately ("nested gate suppressed") before any audit runs.
 2. **Audit (A).** Launch `/sc:reflect --mode post --diff <BASE> --tasklist <file>
-   --depth <d>` (plus `--remediate` when `--fix` is set) as a top-level
+   --depth <d>` (plus `--remediate` on the single-process route when `--fix` is set) as a top-level
    `claude --print` subprocess.
 3. **Derive verdict.** Parse `return-contract.yaml` into one of four states:
    `pass` / `halted` / `degraded` / `blocked` (first-match-wins ordering:
@@ -90,7 +99,7 @@ uses the swarm dispatch surface to fan out across heterogeneous reviewers and
 writes the pinned `return-contract.yaml`. The Tier-1 grounded path remains the
 single `/sc:reflect --mode post` top-level `claude --print` subprocess path. The
 wrapper parses `return-contract.yaml`, derives a fail-closed 4-state verdict,
-and — under `--fix` — runs a bounded auto-fix loop before writing a
+and writes a
 `reflect_post:` block back into the tasklist frontmatter. Only a clean, full,
 non-degraded Tier-2 pass exits `0`.
 
@@ -98,8 +107,6 @@ non-degraded Tier-2 pass exits `0`.
 
 - You are gating a completed MDTM task (O1) or an end-of-phase tasklist (O2) and
   want an independent, anti-bias adherence audit before promotion.
-- You want drift / necessary-class divergences auto-repaired and re-verified with
-  zero human intervention on the common path.
 - You want a fail-closed gate: regression, human-decision items, degraded audits,
   and crashes must HALT rather than silently pass.
 
@@ -118,14 +125,14 @@ superclaude reflect run <tasklist_path> [options]
 The exact option set and defaults below are read from
 `src/superclaude/cli/reflect/commands.py`.
 
-- `--fix` / `--no-fix` — run the bounded audit→apply→re-verify auto-fix loop.
-  **Default: `--no-fix`** (audit-only). O1/O2 gate callers pass `--fix`.
-  On the current review route (every CLI run) a reviewer's regression or drift finding halts the check, but no remediation plan is written there, so `--fix` applies nothing and has no effect.
+- `--fix` / `--no-fix` — does nothing: nothing is fixed.
+  **Default: `--no-fix`**. With `--fix` the run prints a warning and reviews as usual,
+  because the current review route writes no remediation plan to apply.
 
 **What the reviewers receive.** The task file and the change itself (the working tree against the base, plus new files git does not ignore) are sent to the configured external reviewer models. A file is never sent when its name or folder marks it as a secret (for example `.env*`, `*.pem`, `*.key`, `id_rsa*`, `*secret*`, `*credential*`, anything under `.ssh/`, `.aws/`, `secrets/` or `private/`). When such a file was removed or altered, no file content is sent at all. When the change edits a `.gitignore`, no untracked file is sent, so the change cannot decide which local files leave the machine. Without `--base`, a `start_commit` in the task file is used only when it is at or before the fork point from the remote's development branch (else its default branch); otherwise that fork point is used, and with neither nothing is sent. With `--isolate-reviewers` only committed content is sent; an untracked file is listed as left out. A name filter cannot find a secret written inside an ordinary file, and cannot catch a copied secret or an ignored secret file renamed to an ordinary name.
 
 **What decides the verdict.** Each reviewer ends with a structured block. A regression or drift finding that cites a changed file or the task file halts the check, and so does a `fail` verdict or a request for a human decision. An answer without a readable block does not count as a reviewer. When anything was left out or cut, or the change is empty, the result is degraded, never a pass. All findings are written to `t2-findings.yaml` in the output folder.
-- `--max-fix-iterations N` — max apply→verify cycles before terminal HALT.
+- `--max-fix-iterations N` — no effect today; it bounds the apply loop, which does not run.
   **Default: `2`.**
 - `--base <ref>` — explicit audit base ref (a single ref vs the working tree).
   **Highest precedence** over frontmatter `start_commit` and the
@@ -238,24 +245,21 @@ rather than failing the run.
 ### Examples
 
 ```bash
-# Audit-only (v1 behavior): one reflect pass, no auto-fix, no promote
+# Audit-only: one reflect pass, no promote
 superclaude reflect run path/to/TASK.md --no-fix --no-promote
 
-# O1 — whole-tasklist gate: deep Tier-2 audit, bounded auto-fix, promote by default
-superclaude reflect run .dev/tasks/to-do/TASK-RF-XXXX/TASK.md --depth deep --fix --promote
+# O1 — whole-tasklist gate: deep Tier-2 audit, promote by default
+superclaude reflect run .dev/tasks/to-do/TASK-RF-XXXX/TASK.md --depth deep --promote
 
 # O2 — per-phase gate: scope the audit to phase-N work, verify but do NOT promote
 superclaude reflect run path/to/phase-3-tasklist.md \
-  --depth deep --fix --no-promote --base <phase-3-start-sha>
+  --depth deep --no-promote --base <phase-3-start-sha>
 
 # Watch a run live in a detached tmux window
 superclaude reflect run path/to/TASK.md --tmux
 
 # Preview the route that would run (reviewer brief + conditional scorer argv and stdin) without launching anything
 superclaude reflect run path/to/TASK.md --depth deep --print-command
-
-# Cap the fix loop at a single apply→verify cycle
-superclaude reflect run path/to/TASK.md --fix --max-fix-iterations 1
 
 # Skip the launch when the prior verdict is a clean pass on the current HEAD
 superclaude reflect run path/to/TASK.md --resume
@@ -309,6 +313,9 @@ exits `0` at once without printing a report (see section 5.1).
 ---
 
 ## 3) The Auto-Fixable vs Human-Required Carve-Out
+
+> **Not reachable today.** On the current review route (every CLI run) no remediation
+> plan is written, so the apply loop described here never runs; `--fix` only prints a warning and nothing is fixed.
 
 The engine never auto-applies a change a human must review. After a HALTED audit,
 the wrapper classifies the result using **only existing contract fields** (no new
@@ -422,6 +429,9 @@ re-verification.
 
 ### 5.2 The iteration bound — `--max-fix-iterations`
 
+> **Not reachable today.** On the current review route (every CLI run) no remediation
+> plan is written, so the apply loop described here never runs; `--fix` only prints a warning and nothing is fixed.
+
 Even with the recursion breaker, a non-converging fix loop is bounded by
 `--max-fix-iterations` (default `2`). After N apply→verify cycles without reaching
 `PASS`, the wrapper performs a terminal HALT (exit `10`), does **not** promote,
@@ -441,25 +451,25 @@ no O2-detection surface, so the **caller** (generator) selects the shape.
 ### O1 — whole tasklist (terminal gate)
 
 ```bash
-superclaude reflect run <tasklist.md> --depth deep --fix --promote
+superclaude reflect run <tasklist.md> --depth deep --promote
 ```
 
 - `--base` is omitted → the base resolves from the frontmatter `start_commit`
   (the whole-task base).
 - Promote-by-default: the `task` adapter promotes
-  `.dev/tasks/to-do/TASK-* → done/` once the verdict is a clean (or auto-fixed)
+  `.dev/tasks/to-do/TASK-* → done/` once the verdict is a clean
   PASS.
 
 ### O2 — per-phase (end-of-phase gate)
 
 ```bash
-superclaude reflect run <phase-N-file.md> --depth deep --fix --no-promote --base <phase-N-start-sha>
+superclaude reflect run <phase-N-file.md> --depth deep --no-promote --base <phase-N-start-sha>
 ```
 
 - `--base <phase-N-start-sha>` pins the audit to phase-N work only (a single ref
   vs the working tree), so a phase-N gate does not audit whole-task scope.
 - The **generator passes `--no-promote` explicitly** — there is no per-phase
-  promotion adapter. Per-phase gates auto-fix-and-verify; promotion lands once at
+  promotion adapter. Per-phase gates audit only; promotion lands once at
   the tasklist/release level.
 
 > **Why `--no-promote` is the generator's job, not the wrapper's.** Since the
@@ -505,17 +515,14 @@ The engine is fail-closed by construction. The following invariants always hold.
 ## 8) Quick Command Cheat Sheet
 
 ```bash
-# Audit-only (v1 behavior): single reflect pass, no repair, no promote
+# Audit-only: single reflect pass, no promote
 superclaude reflect run <task.md> --no-fix --no-promote
 
-# O1 whole-tasklist gate: deep audit, bounded auto-fix, promote by default
-superclaude reflect run <task.md> --depth deep --fix --promote
+# O1 whole-tasklist gate: deep audit, promote by default
+superclaude reflect run <task.md> --depth deep --promote
 
-# O2 per-phase gate: scope to phase-N, verify but do not promote
-superclaude reflect run <phase-N.md> --depth deep --fix --no-promote --base <phase-N-start-sha>
-
-# Cap the fix loop at one apply→verify cycle
-superclaude reflect run <task.md> --fix --max-fix-iterations 1
+# O2 per-phase gate: scope to phase-N, do not promote
+superclaude reflect run <phase-N.md> --depth deep --no-promote --base <phase-N-start-sha>
 
 # Watch a run live in a detached tmux window
 superclaude reflect run <task.md> --tmux
@@ -544,9 +551,7 @@ superclaude reflect run <task.md> --allow-single-vendor
   `SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE`; generators should additionally skip gate
   *emission* when it is already `=1` (belt-and-suspenders alongside the wrapper's
   own self-suppress).
-- **Budget for `(N+1)` audits.** A deep Tier-2 audit is the dominant cost; the fix
-  loop multiplies it by `(iterations + 1)` audits plus N corrective
-  `/sc:implement` runs. With the
-  default `--max-fix-iterations 2`, that is at most three audits.
+- **Budget for one audit.** A deep Tier-2 audit is the dominant cost. The apply loop
+  does not run today, so `--fix` adds no further audits.
 - **Treat exit 11 and exit 2 as "do not promote, surface for a human."** Only an
   exit-0 PASS is promotable.

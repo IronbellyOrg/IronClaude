@@ -639,3 +639,65 @@ def test_preview_reports_a_preflight_blocker(
 
     assert result.exit_code == code, result.output
     assert sorted(temp_tasklist.parent.iterdir()) == before
+
+
+_FIX_WARNING = "--fix does nothing"
+
+
+@pytest.mark.parametrize("fix_args", [["--fix"], []], ids=["fix", "no-fix"])
+def test_fix_warns_and_the_preview_is_otherwise_unchanged(
+    cli_runner, temp_tasklist, patch_git, patch_runner_env, fix_args
+) -> None:
+    """C-0451: ``--fix`` says it does nothing, and changes no exit code."""
+    result = cli_runner.invoke(
+        reflect_group, ["run", str(temp_tasklist), "--dry-run", *fix_args]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert (_FIX_WARNING in result.stderr) is bool(fix_args)
+
+
+def test_fix_warns_and_the_review_still_launches(
+    cli_runner,
+    temp_tasklist,
+    patch_git,
+    patch_runner_env,
+    single_process_route,
+    make_claude_process_stub,
+) -> None:
+    factory = make_claude_process_stub("pass.yaml", rc=0)
+    with patch(
+        "superclaude.cli.reflect.runner.ClaudeProcess", side_effect=factory
+    ) as mock_cls:
+        result = cli_runner.invoke(reflect_group, ["run", str(temp_tasklist), "--fix"])
+
+    assert result.exit_code == 0, result.output
+    assert _FIX_WARNING in result.stderr
+    assert mock_cls.call_count == 1
+
+
+def test_fix_warns_before_a_tmux_window_opens(
+    cli_runner, temp_tasklist, monkeypatch, patch_git, patch_runner_env
+) -> None:
+    import superclaude.cli.reflect.commands as commands_mod
+
+    launched = []
+    monkeypatch.setattr(commands_mod, "_is_tmux_available", lambda: True)
+    monkeypatch.setattr(
+        commands_mod, "_launch_tmux", lambda config: launched.append(config) or 0
+    )
+
+    result = cli_runner.invoke(
+        reflect_group, ["run", str(temp_tasklist), "--tmux", "--fix"]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert _FIX_WARNING in result.stderr
+    assert [config.fix for config in launched] == [True]
+
+
+def test_run_help_says_fix_does_nothing(cli_runner) -> None:
+    result = cli_runner.invoke(reflect_group, ["run", "--help"])
+
+    text = " ".join(result.output.split())
+    assert "Does nothing: nothing is fixed" in text

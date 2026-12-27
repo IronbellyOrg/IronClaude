@@ -385,10 +385,10 @@ The fallback path is **loud, never silent**: every F-step writes to audit.log; t
 
 - no `--remediate` (any depth, including `--depth deep` alone) → no Wave 6 at all.
 - `--remediate` (any depth) → **plan route**: `sc:workflow-protocol` builds the package tasklist `.dev/tasks/to-do/<slug>/<slug>.md`; the user runs `/sc:implement <pkg>/<slug>.md`.
-- headless `claude --print` + `--remediate` → the plan route (the reflect-wrapper auto-fix loop reads `remediation_plan_path` and runs `/sc:implement` on it).
+- headless `claude --print` + `--remediate` → the plan route. The `superclaude reflect run` wrapper gets no plan on its current review route, so it applies nothing and its `--fix` only prints a warning.
 - `--unattended` + `--remediate` (shared rules: `~/.claude/WORKER-CONTRACT.md`) → the headless rule above applies whatever the terminal state (AUTO-FIXABLE registers only, no yes/no prompt).
 
-Wave 6 runs ONLY when `--remediate` is accepted (Tier 3). Acceptance is **interactive** (the yes/no opt-in prompt in `refs/remediation-handoff.md`) OR **headless auto-accept** (FR-9): under non-interactive `claude --print` (no TTY — the reflect-wrapper's launch mode), `--remediate` auto-accepts and authors the corrective tasklist package WITHOUT the yes/no prompt for **AUTO-FIXABLE** registers (solely Drift/Necessary); the headless plan route skips Phases B and C (the wrapper's re-audit is the verification). **HUMAN-REQUIRED** registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable and emit `remediation_plan_path: null` (see `refs/remediation-handoff.md` "Headless auto-accept under `--print`"). Either way reflect AUTHORS but NEVER runs `/sc:implement` (§"Will Not").
+Wave 6 runs ONLY when `--remediate` is accepted (Tier 3). Acceptance is **interactive** (the yes/no opt-in prompt in `refs/remediation-handoff.md`) OR **headless auto-accept** (FR-9): under non-interactive `claude --print` (no TTY — the reflect-wrapper's launch mode), `--remediate` auto-accepts and authors the corrective tasklist package WITHOUT the yes/no prompt for **AUTO-FIXABLE** registers (solely Drift/Necessary); the headless plan route skips Phases B and C (in the apply loop the wrapper's re-audit would be the verification; that loop does not run today). **HUMAN-REQUIRED** registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable and emit `remediation_plan_path: null` (see `refs/remediation-handoff.md` "Headless auto-accept under `--print`"). Either way reflect AUTHORS but NEVER runs `/sc:implement` (§"Will Not").
 
 **Plan route — phases (detail in `refs/remediation-handoff.md` "Plan route").** `sc:workflow` cannot read a handoff file, so the state to preserve (Regression/Drift items, `needs_human_decision`, grounding gaps) travels as a plain `## Reflect Verdict State` section in `<output-dir>/remediation-source.md` (no checkbox or numbered-list lines — the `sc:workflow` gate rejects them).
 
@@ -725,6 +725,8 @@ Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) the worker f
 Two-block contract: stable + telemetry. Written to `<output>/return-contract.yaml` AND returned inline. (See `refs/report-template.md` for the human-facing REPORT.md skeleton that renders these fields.)
 
 ### 9.1 Stable contract (contract_version: 1.9.0)
+
+The wrapper's automatic fix named in the `remediation_plan_path` comment below does not run on the current review route: `superclaude reflect run --fix` only prints a warning.
 
 ```yaml
 contract_version: "1.9.0"   # #323: the change-summary corroboration field was removed (no consumer read it); the other fields keep their names. 1.9.0 ADDITIVE ONLY: +finding_counts ({blocking, label_high, medium, note}); 1.8.0 ADDITIVE ONLY: +remediation_plan_path (plan-route sibling of remediation_task_path); 1.4.0 added remediation_task_path (FR-8); 1.5.0 (D13) ADDITIVE ONLY: +coverage_pct_union, +coverage_degraded, +unmapped_requirements_union; coverage_pct and unmapped_requirements keep parsed-only semantics; 1.7.x runtime/semantic hardening: EV-1 Wave-4 ORCHESTRATOR-VERIFIES-ON-DISK merge gate + EV-2 merge_method legal-values guard (no stable-field change); 1.6.0 (FR-RSR) ADDITIVE ONLY: +runtime_surface_* (6 fields); 1.7.0 (FR-RH1) ADDITIVE ONLY: +reachability_* fields
