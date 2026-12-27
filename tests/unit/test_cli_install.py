@@ -19,7 +19,11 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import pytest
-import tomllib
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10: pytest itself depends on tomli there
+    import tomli as tomllib
 
 import superclaude
 from superclaude.cli import install_agents as agents_mod
