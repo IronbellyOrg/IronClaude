@@ -16,8 +16,10 @@ Run it at release preparation with the previous release's tag::
 ``--tag`` may be repeated. A run with one tag only knows the names shipped at that
 tag, so a workspace that skipped a release keeps the older retired names only if
 every older tag is passed too (ceiling: pass every tag still worth retiring from).
-Names come from ``git ls-tree`` against each tag compared with the working tree;
-hashes come from ``git cat-file`` of each file at that tag. ``--check`` exits 1 when
+Names come from ``git ls-tree`` against each tag compared with the files that git
+tracks in the working tree, so an untracked leftover hides nothing, and a new command
+or skill counts as shipped only once it is staged.
+Hashes come from ``git cat-file`` of each file at that tag. ``--check`` exits 1 when
 the committed data module differs from what would be generated.
 
 ``--check --ref <commit>`` reads everything from that commit through git instead of the
@@ -79,32 +81,32 @@ def _committed(repo: Path, ref: str, path: str) -> str:
         return ""
 
 
+def _tracked(repo: Path, folder: str) -> list[str]:
+    """Paths under ``folder`` that git tracks and the disk still holds, relative to it."""
+    out = _git(repo, "ls-files", "-z", "--", folder + "/")
+    prefix = folder + "/"
+    return [
+        path[len(prefix) :]
+        for path in out.decode("utf-8").split("\0")
+        if path.startswith(prefix) and (repo / path).is_file()
+    ]
+
+
 def _shipped_files(
     repo: Path, folder: str, exclude: set[str], ref: str | None = None
 ) -> set[str]:
-    if ref is not None:  # the names the commit provides, not the working tree
-        return {
-            rel[: -len(".md")]
-            for rel in _tag_files(repo, ref, folder)
-            if "/" not in rel and rel.endswith(".md") and rel not in exclude
-        }
-    base = repo / folder
-    if not base.is_dir():
-        return set()
-    return {p.stem for p in base.glob("*.md") if p.is_file() and p.name not in exclude}
+    # With a ref: the names the commit provides. Without: the tracked files on disk.
+    names = _tracked(repo, folder) if ref is None else _tag_files(repo, ref, folder)
+    return {
+        rel[: -len(".md")]
+        for rel in names
+        if "/" not in rel and rel.endswith(".md") and rel not in exclude
+    }
 
 
 def _skill_folders(repo: Path, folder: str, ref: str | None) -> list[str]:
-    if ref is not None:
-        return sorted(
-            {
-                rel.partition("/")[0]
-                for rel in _tag_files(repo, ref, folder)
-                if "/" in rel
-            }
-        )
-    base = repo / folder
-    return [p.name for p in base.iterdir() if p.is_dir()] if base.is_dir() else []
+    names = _tracked(repo, folder) if ref is None else _tag_files(repo, ref, folder)
+    return sorted({rel.partition("/")[0] for rel in names if "/" in rel})
 
 
 def _shipped_skills(repo: Path, ref: str | None = None) -> set[str]:

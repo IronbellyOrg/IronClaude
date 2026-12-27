@@ -41,7 +41,6 @@ markdown-it-py
 mdurl
 mypy
 mypy-extensions
-numpy
 packaging
 pathspec
 platformdirs
@@ -58,7 +57,6 @@ referencing
 rich
 rpds-py
 ruff
-scipy
 superclaude
 typing-extensions
 
