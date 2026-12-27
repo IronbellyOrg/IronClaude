@@ -66,7 +66,7 @@ Ultra-Heavy (20K+ tokens):      "redesign", "migration" → Layer 5 (full + rese
 
 Superseded. The original entries here described an automatic "ReflexionMemory" and an optional "mindbase" with per-layer token costs and savings. What exists today:
 
-- **ReflexionPattern**: an explicit Python API (`src/superclaude/pm_agent/reflexion.py`) that stores error records in `solutions_learned.jsonl` and returns the first stored row at 0.7 word-set overlap. Nothing loads it automatically.
+- **ReflexionPattern**: an explicit Python API (`src/superclaude/pm_agent/reflexion.py`) that stores error records in `solutions_learned.jsonl` and returns the first stored row with a solution at 0.7 word-set overlap. Nothing loads it automatically.
 - **mindbase**: optional external service you install yourself; the Python hook for it is an unimplemented stub, and its availability is unverified.
 - **Historical estimates (unmeasured, not current claims)**: ReflexionMemory Layer 1 650 tokens and Layer 3 3.5-4K; mindbase Layer 1 500 and Layer 3 3-3.5K; savings of 20-35% and an additional 10-15%.
 

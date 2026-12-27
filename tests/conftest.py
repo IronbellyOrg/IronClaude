@@ -184,25 +184,24 @@ def _redirect_reflexion_writes(tmp_path, monkeypatch):
 
     Three pollution vectors covered:
       1. The ``reflexion_pattern`` fixture in
-         ``src/superclaude/pytest_plugin.py:71-93`` (belt-and-suspenders —
+         ``src/superclaude/pytest_plugin.py`` (belt-and-suspenders —
          that fixture also sets the env var, but this autouse catches any
          test that doesn't consume the fixture).
       2. The ``pytest_runtest_makereport`` hook in
-         ``src/superclaude/pytest_plugin.py:172-196`` which constructs a
+         ``src/superclaude/pytest_plugin.py`` which constructs a
          bare ``ReflexionPattern()`` for any failing
          ``@pytest.mark.reflexion`` test.
-      3. The 7 bare ``ReflexionPattern()`` constructions in
-         ``tests/unit/test_reflexion.py`` at L17, L25, L39, L52, L73, L118,
-         L165.
+      3. The bare ``ReflexionPattern()`` constructions in
+         ``tests/unit/test_reflexion.py``.
 
     Production-mirroring layout: ``memory_dir = tmp_path / "docs" / "memory"``,
     so ``mistakes_dir = memory_dir.parent / "mistakes" = tmp_path / "docs" /
     "mistakes"`` — sibling directories rooted in the per-test tmp_path,
     matching the production ``docs/memory/`` + ``docs/mistakes/`` layout
-    used by ``ReflexionPattern.__init__``.
+    used by ``ReflexionPattern``.
     """
-    # Do not pre-create the directory; ``ReflexionPattern.__init__`` calls
-    # ``mkdir(parents=True, exist_ok=True)`` on its own. Pre-creating here
+    # Do not pre-create the directory; ``ReflexionPattern`` creates it when it
+    # first records. Pre-creating here
     # would collide with sibling fixtures (e.g. ``temp_memory_dir``,
     # ``pm_context``) that call ``mkdir(parents=True)`` without
     # ``exist_ok=True`` on the same tmp_path-rooted directory.

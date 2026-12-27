@@ -21,6 +21,9 @@ class SelfCheckProtocol:
     """
     Post-implementation validation
 
+    The checks read what the caller puts in the implementation dict (flags,
+    lists and output text); they run no tests and verify nothing themselves.
+
     Mandatory Questions (The Four Questions):
         1. Are all tests passing?
            → Run tests → Show ACTUAL results

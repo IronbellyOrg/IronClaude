@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261227-195717
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: b7c20c36cd1b897fda0c90484298b26a0b29a526c07bde47b076c69d0d2869b7
+status: success
+slug: TASK-WF-issueSummary-20261227-195919
+plan_path: ./TASK-WF-issueSummary-20261227-195919.md
+source_path: ./source.md
+source_origin: .dev/issues/1776/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_mode: none
+handoff_status: not-requested
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1776/.dev/reflect/pre-issue1776p3-20261227195138/REPORT.md
+unresolved:
+  - "medium-ids could not read 8 lines of REPORT.md findings block; the four medium ones were restated in review-1-findings.md and repaired"
+  - "final review note: no acceptance line checks a non-string test_name"
+  - "re-review note: on a disk that ignores letter case two safe names differing only in case share one file, as today"
