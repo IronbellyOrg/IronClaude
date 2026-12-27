@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
+import difflib
 import json
+import keyword
 import math
+import os
 import random
 import re
+import secrets
+import shutil
+import stat
+import subprocess
+import tempfile
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from statistics import median, quantiles
+
+import cases as past
+import size
 
 # the rule itself, as specification section 8 states it: fixed here, not read from the plan values
 PAIRS_MIN, WINS, OF, CUT_MIN, LEFT_OUT_MAX = 10, 17, 24, Fraction(1, 5), 3
@@ -18,6 +29,319 @@ SIDES = ("A", "B")
 KINDS = ("input", "cache_write", "cache_read", "output")
 SCENARIOS = {"accept": lambda v: 0 < v <= 1, "better_cut": lambda v: v < 1, "cut_spread": lambda v: v > 0,
              "better_tokens": lambda v: v > 0, "token_spread": lambda v: v > 0, "link": lambda v: 0 <= v <= 1}
+
+
+IMAGE = "exp-subtract-first-checks"  # built by hand from checks.Dockerfile
+RESULT = "result.json"  # the one file read back from the container's /out
+RESULT_LIMIT = 1 << 20
+SPENT: set = set()  # copies untrusted code has run in: the host writes and deletes nothing there again
+
+
+def unlinked(root: Path, rel: str | Path) -> Path:
+    """`root/rel` for a host read, write or delete inside a snapshot or a side's tree; a path any part of which is
+    a link, or that leaves the tree, is refused. Removing a whole throwaway copy is not such a delete."""
+    try:
+        if not Path(rel).is_absolute() and (root / rel).resolve() == root.resolve() / rel:
+            return root / rel
+    except RuntimeError:  # a link loop
+        pass
+    raise ValueError(f"{rel}: the path passes through a link or leaves {root}")
+
+
+def take(root: Path, rel: str | Path) -> bytes:
+    """A host read of a file of a snapshot or a side's tree."""
+    return unlinked(root, rel).read_bytes()
+
+
+def fresh(root: Path) -> None:
+    if root.resolve() in SPENT:
+        raise ValueError(f"{root}: untrusted code has run in this copy; the host writes nothing there again")
+
+
+def place(root: Path, rel: str | Path, data: bytes) -> None:
+    fresh(root)
+    path = unlinked(root, rel)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def drop(root: Path, rel: str | Path) -> None:
+    fresh(root)
+    unlinked(root, rel).unlink(missing_ok=True)
+
+
+def read_result(path: Path) -> bytes | None:
+    """The bytes of a file untrusted code wrote; None for no file, a link, a pipe, a folder or one over the limit."""
+    try:
+        handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(handle).st_mode):
+            return None
+        data = os.read(handle, RESULT_LIMIT + 1)
+    finally:
+        os.close(handle)
+    return data if len(data) <= RESULT_LIMIT else None
+
+
+def confined(tree: Path, checks: Path, argv: list[str], seconds: int) -> tuple[int, bytes | None]:
+    """Run `argv` on untrusted code in a container without network, with `tree` at /work, `checks` read-only at
+    /checks and an empty /out. Returns the exit code (124 at the time limit) and the result file. Every file of
+    `tree` is placed before this call. Raises, and runs nothing on the host, when it cannot confine."""
+    tree, checks = tree.resolve(), checks.resolve()
+    if tree.is_relative_to(past.ROOT.resolve()):
+        raise ValueError(f"{tree} lies inside this checkout")
+    docker = shutil.which("docker")
+    if docker is None or subprocess.run([docker, "image", "inspect", IMAGE], capture_output=True).returncode:
+        raise RuntimeError(f"no docker program or no image {IMAGE}: untrusted code is not run")
+    SPENT.add(tree)
+    name = "xsf-check-" + secrets.token_hex(8)
+    with tempfile.TemporaryDirectory(prefix="xsf-out-") as out:
+        command = [docker, "run", "--pull", "never", "--name", name, "--user", f"{os.getuid()}:{os.getgid()}",
+                   "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
+                   "--tmpfs", "/tmp", "--memory", "2g", "--pids-limit", "256", "--log-driver", "none",
+                   "--mount", f"type=bind,src={tree},dst=/work", "--mount", f"type=bind,src={checks},dst=/checks,readonly",
+                   "--mount", f"type=bind,src={out},dst=/out", "--workdir", "/work", IMAGE, *argv]
+        try:
+            code = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=seconds).returncode
+        except subprocess.TimeoutExpired:
+            return 124, None
+        finally:  # the client's end does not stop the container
+            subprocess.run([docker, "rm", "--force", name], capture_output=True)
+        if code == 125:
+            raise RuntimeError(f"the container of {IMAGE} did not start: untrusted code is not run")
+        return code, read_result(Path(out) / RESULT)
+
+
+LAUNCH = """import json, os, sys
+import pytest  # before the tree joins the import path
+sys.path[:0] = ["/work/src", "/work"]
+os.environ["PYTHONPATH"] = "/work/src:/work"
+seen = {"package": None, "tests": {}, "errors": []}
+class Record:
+    def pytest_runtest_logreport(self, report):
+        if report.when == "call" or report.outcome != "passed":
+            seen["tests"][report.nodeid] = report.outcome
+        if report.failed and "No module named" in str(report.longrepr):
+            seen["errors"].append(str(report.longrepr)[-2000:])
+    def pytest_collectreport(self, report):
+        if report.failed:
+            seen["errors"].append(str(report.longrepr)[-2000:])
+try:
+    import superclaude
+    seen["package"] = superclaude.__file__
+except ImportError:
+    pass
+pytest.main(["-c", "/checks/pytest.ini", "--rootdir=/work", "-p", "no:cacheprovider", *sys.argv[1:]], plugins=[Record()])
+json.dump(seen, open("/out/result.json", "w"))
+"""
+
+
+def run_tests(tree: Path, names: list[str], checks: Path, seconds: int = 600) -> tuple[int, dict | None]:
+    """Run test files of `tree` confined; returns the exit code and what the launcher saw, None when unreadable."""
+    checks.mkdir(parents=True, exist_ok=True)
+    (checks / "launch.py").write_text(LAUNCH)
+    (checks / "pytest.ini").write_text("[pytest]\n")
+    code, data = confined(tree, checks, ["python", "-I", "/checks/launch.py", "--", *names], seconds)
+    try:
+        seen = json.loads(data)
+        right = isinstance(seen["tests"], dict) and all(isinstance(e, str) for e in seen["errors"]) \
+            and isinstance(seen["package"], str | None)
+    except (TypeError, ValueError, KeyError, RecursionError):
+        return code, None
+    return code, seen if right else None
+
+
+def hidden_checks(tree: Path, pack: Path) -> dict:
+    """Run the check pack of a case on a copy of `tree`: `passed` only when every check id of `map.json` has its own
+    recorded pass. Code under test runs in the same process and can still forge one: a known limit."""
+    expected = sorted({check for checks in json.loads((pack / "map.json").read_text()).values() for check in checks})
+    with tempfile.TemporaryDirectory(prefix="xsf-hidden-") as temp:
+        copy, seen = Path(temp) / "tree", None
+        shutil.copytree(tree, copy, symlinks=True)
+        for root, folders, files in os.walk(copy):  # does not follow links
+            for name in [n for n in folders if n in ("tests", "test")]:
+                path = Path(root) / name
+                path.unlink() if path.is_symlink() else shutil.rmtree(path)
+                folders.remove(name)
+            for name in files:
+                if name in ("conftest.py", "pytest.ini", "tox.ini", "setup.cfg"):
+                    (Path(root) / name).unlink()
+        try:
+            tests = []
+            for source in sorted(pack.rglob("*")):
+                rel = source.relative_to(pack).as_posix()
+                if source.is_file() and rel not in ("map.json", "gate.json"):
+                    place(copy, rel, take(pack, rel))
+                    tests += [rel] if source.name.startswith("test_") and source.suffix == ".py" else []
+            seen = run_tests(copy, tests, Path(temp) / "checks")[1]
+        except (ValueError, OSError):  # the tree holds a link or a file where a check belongs
+            pass
+    failed = [check for check in expected if seen is None or seen["tests"].get(check) != "passed"]
+    return {"passed": bool(expected) and not failed, "failed": failed}
+
+
+def solution_only(test_text: str, criteria: str, start: Path, accepted: Path) -> set[str]:
+    """The names a test file uses, quoted ones included, that only the historical solution has (the names rule)."""
+    def texts(tree: Path) -> dict[str, str]:
+        found = {}
+        for path in tree.rglob("*"):
+            rel = path.relative_to(tree).as_posix()
+            if path.is_file() and not path.is_symlink() and not rel.startswith((".git/", ".dev/tasks/")) \
+                    and "tests" not in rel.split("/")[:-1]:
+                found[rel] = path.read_bytes().decode(errors="replace")
+        return found
+
+    def words(*some: str) -> set[str]:
+        return {word for text in some for word in re.findall(r"[A-Za-z_]\w{2,}", text)}
+
+    old, new = texts(start), texts(accepted)
+    changed = [rel for rel, text in new.items() if old.get(rel) != text]
+    only = words(*(new[rel] for rel in changed)) | {Path(rel).stem for rel in changed if rel not in old}
+    only -= words(criteria, *old.values()) | {Path(rel).stem for rel in old} | set(keyword.kwlist)
+    defined = set(re.findall(r"^\s*(?:async\s+)?(?:def|class)\s+(\w+)|^(\w+)\s*=", test_text, re.M))
+    return words(test_text) & only - {name for pair in defined for name in pair}
+
+
+def pack_names(pack: Path, criteria: str, start: Path, accepted: Path) -> set[str]:
+    """The names rule over the full text of every file of a finished pack, helpers and hand-written checks too."""
+    left: set[str] = set()
+    for path in pack.rglob("*"):
+        if path.is_file() and path.name not in ("map.json", "gate.json"):
+            text = take(pack, path.relative_to(pack)).decode(errors="replace")
+            left |= solution_only(text, criteria, start, accepted)
+    return left
+
+
+def matches(finding: dict, fault: dict) -> bool:
+    """Whether a judge finding {criterion, file, line} is the fault of the old second review: same criterion, and in
+    its lines when the fault has a place. A `scope` fault matches on the place alone. No model decides this."""
+    if fault["criterion"] != "scope" and finding["criterion"] != fault["criterion"]:
+        return False
+    if not fault.get("file"):
+        return fault["criterion"] != "scope"
+    return finding["file"] == fault["file"] and fault["lines"][0] <= finding["line"] <= fault["lines"][1]
+
+
+def gate_reasons(numbers: list[str], mapping: dict, gate: dict, accepted: dict, failed: dict,
+                 findings: list | None = None, on_accepted: list | None = None, leftover: set = frozenset()) -> list[str]:
+    """Why a case is not valid (empty when it is): `accepted` and `failed` are what `hidden_checks` returned for those
+    results, `findings` and `on_accepted` the judge's on the failed and on the accepted one (None while the judge is
+    pending), `leftover` what `pack_names` returned."""
+    reasons = [] if accepted["passed"] else ["the checks fail on the accepted result"]
+    if on_accepted:
+        reasons.append("the judge rejects the accepted result")
+    if leftover:
+        reasons.append(f"the pack uses names only the historical solution has: {', '.join(sorted(leftover))}")
+    reasons += [f"no check for {number}" for number in numbers if not mapping.get(number)]
+    for fault in gate["faults"]:
+        if fault["criterion"] == "scope" and not fault.get("file"):
+            reasons.append(f"{fault['id']}: a scope fault needs a place")
+        elif fault.get("check") not in failed["failed"] and findings is not None \
+                and not any(matches(finding, fault) for finding in findings):
+            reasons.append(f"no check and no judge finding rejects {fault['id']}")
+    return reasons
+
+
+def goal_reasons(text: str, sources: list[str]) -> list[str]:
+    """Why a goal file is refused: three labelled lines, each a word-for-word quote of the plan or source file (FR-5)."""
+    labels, lines = ("Goal:", "Why it matters:", "Not a goal:"), text.strip().splitlines()
+    if len(lines) != 3 or not all(line.startswith(label) for line, label in zip(lines, labels)):
+        return ["not three lines with the three labels"]
+    wrong = []
+    for line, label in zip(lines, labels):
+        quote = line.removeprefix(label).strip()
+        if not (label == labels[2] and quote == "none stated") and not (quote and any(quote in s for s in sources)):
+            wrong.append(f"{label} not a quote")
+    return wrong
+
+
+class JudgeFailed(RuntimeError):
+    """No readable answer in two tries. Never "not accepted": the run stays held and is judged at the next start."""
+
+
+FINDING = re.compile(r"F\d+ criterion=(C\d+|scope) file=(\S+) line=(\d+) quote: (.+)")
+
+
+def change(start: Path, tree: Path, shown) -> str:
+    """The change from the `start` folder to the side's `tree`, as text for the judge: no git, no link followed."""
+    def read(root: Path) -> dict[str, str]:
+        found = {}
+        for path in root.rglob("*"):
+            rel = path.relative_to(root).as_posix()
+            if rel.startswith(".git/") or not shown(rel):
+                continue
+            if path.is_symlink():
+                found[rel] = f"link to {os.readlink(path)}"
+            elif path.is_file():
+                data = path.read_bytes()
+                found[rel] = f"(binary file, {len(data)} bytes)" if b"\0" in data else data.decode(errors="replace")
+        return found
+
+    old, new = read(start), read(tree)
+    return "\n".join("\n".join(difflib.unified_diff(old.get(rel, "").splitlines(), new.get(rel, "").splitlines(),
+                                                     rel, rel, lineterm=""))
+                     for rel in sorted(old.keys() | new.keys()) if old.get(rel) != new.get(rel))
+
+
+def read_answer(text: str, tree: Path, asked: str) -> list[dict] | None:
+    """The findings that count (their quote stands where they say), or None for an answer in no readable shape."""
+    lines = [line.strip() for line in text.splitlines()]
+    verdicts = [line for line in lines if line in ("verdict: pass", "verdict: fail")]
+    found = [FINDING.fullmatch(line) for line in lines if re.match(r"F\d+\b", line)]
+    if len(verdicts) != 1 or not all(found) or verdicts[0] == "verdict: fail" and not found:
+        return None
+    counted = []
+    for criterion, file, line, quote in (match.groups() for match in found):
+        quote, number = quote.strip(), int(line)
+        if file == "absent":
+            stands = bool(quote) and quote in asked
+        else:
+            held = sides_module().read_lines(tree, file)
+            stands = bool(quote) and 1 <= number <= len(held) and quote in held[number - 1]
+        if stands:
+            counted.append({"criterion": criterion, "file": file, "line": number, "quote": quote})
+    return counted
+
+
+def sides_module():
+    import sides  # here, because sides imports run, which imports this module
+
+    return sides
+
+
+def judge(code: str, tree: Path, case: dict, plan: dict, before=None) -> dict:
+    """One paid call (two at most) of the judge seat on the change of `tree`, under `code` alone (FR-14). `case`
+    holds `id`, `inputs`, `folder` and `start` (archive, tree id); `before` is told ahead of each try."""
+    sides, folder, given = sides_module(), case["folder"], case["inputs"]
+    delivered = json.loads((folder / "frozen/judge-delivered.json").read_text()).get(case["id"])
+    if delivered is None:
+        raise ValueError(f"case {case['id']}: no entry in the delivered list judge-delivered.json")
+
+    def shown(rel: str) -> bool:  # under .dev/ only what the task delivers: every record of an old run stays out
+        if any(size.match(rel, pattern) for pattern in sides.EXCLUDE) and rel not in delivered:
+            return False
+        return not rel.startswith(".dev/") or any(size.match(rel, pattern) for pattern in delivered)
+
+    with tempfile.TemporaryDirectory(prefix="xsf-judge-") as temp:
+        start = past.export(*case["start"], Path(temp) / "start")
+        asked = "\n".join((given["task_text"], given["constraints"], given["criteria"]))
+        text = sides.prompt("judge", sides.InputGuard(), code=code, task=given["task_text"],
+                            constraints=given["constraints"], criteria=given["criteria"],
+                            last=sides.criteria_ids(given["criteria"])[-1][1:], change=change(start, tree, shown))
+        for n in (1, 2):
+            empty = Path(temp) / f"empty-{n}"
+            empty.mkdir()
+            if before:
+                before()
+            got = sides.call_model(role="judge", model=plan["seats"]["judge"], prompt=text, tools="",
+                                   limits=plan["limits"]["judge"], cwd=empty, scratch=Path(temp) / f"call-{n}",
+                                   keep=folder / "private/judge" / f"{code}-{n}.jsonl")
+            findings = None if got["broken"] or got["limit"] else read_answer(got["text"], tree, asked)
+            if findings is not None:
+                return {"findings": findings, "served": got["served"], "tokens": got["tokens"]}
+    raise JudgeFailed(f"case {case['id']}: the judge gave no readable answer in two tries")
 
 
 def whole(value: object, least: int = 0) -> bool:
@@ -79,6 +403,11 @@ def planned_cases(cases: dict, pilot: bool = False) -> list[str]:
     return lists["pilot" if pilot else "scored"]
 
 
+def accepted(line: dict) -> bool:
+    """The hidden checks passed and the judge confirmed no blocking fault."""
+    return line["checks"]["passed"] is True and not line["judge"]["findings"]
+
+
 def checked(line: dict, planned: list[str]) -> None:
     """Raise when a result line that is not superseded lacks a field the scorer reads, or holds a wrong one."""
     valid, added, tokens = line.get("state") == "valid", line.get("added"), line.get("tokens")
@@ -89,6 +418,8 @@ def checked(line: dict, planned: list[str]) -> None:
         ("a state that is not valid or broken", line.get("state") not in ("valid", "broken")),
         ("no reason text", not isinstance(line.get("reason"), str)),
         ("an accepted that is not true or false", valid and type(line.get("accepted")) is not bool),
+        ("a wrong checks or judge", "checks" in line and not (type(line["checks"].get("passed")) is bool
+                                                              and isinstance(line.get("judge", {}).get("findings"), list))),
         ("a wrong added", valid and not (isinstance(added, dict)
                                          and all(whole(added.get(k)) for k in ("total", "code", "tests")))),
         ("a wrong tokens", not (isinstance(tokens, dict) and all(
