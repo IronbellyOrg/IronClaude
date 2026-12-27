@@ -160,8 +160,33 @@ These are the decisions P1 to P11 of the plan of part 05, which the coordinator 
 Known limits:
 
 - Python, third-party packages, imports of imports, dynamic imports and the served model are not frozen.
-- The proxy may load a newer model list that was downloaded into the user's cache; part 10 settles that.
+- The proxy may load a newer model list that was downloaded into the user's cache; the call layer below settles that.
 - The scorer reads the study and root hash from the `--freeze` file, and a damaged or replaced `plan/freeze.json` can make it exit 2 with no result, so the scored run of part 12 passes the committed copy of its own freeze file.
 - A folder under `private/<study>/` that cannot be read is skipped, so a launch record in it is not seen.
 - A failure after the marker is created, or a full disk while the earlier freeze file is put back, can leave the marker and the freeze file out of step; a start is then refused.
 - A results folder that is a link from outside any repository into one is read from disk.
+
+## The call layer
+
+These are the decisions P2 to P10 of the plan of part 10, first change. They are not owner rulings.
+
+- P2: every call has the supervisor role `seat`, the arm kind `review` and the config name `ftd-A` or `ftd-B`.
+- P3: each step and ask is one unit, `<step>-<ask>`, with its folders and `models.jsonl` under the private study folder. The model the caller names is both the one asked for and the one launched.
+- P4: the four token counters come from the `usage` of the stream's `result` event, and the reply identifier from the `id` of an `assistant` message.
+- P5: a finished reply that lacks a counter is invalid and is retried by the supervisor. A missing identifier is stored as null and does not make the call invalid.
+- P6: a reply identifier already seen makes the later call a fault. The caller passes the identifiers of the calls made before the step, and the step adds those of its own earlier attempts and asks.
+- P7: a call is timed out when its return code is 124 or its seconds reach 600. It is not retried.
+- P8: a failed step gets one reason. `time_limit` and `unparseable` are the arm's own; `program_not_started`, `proxy_not_started`, `reply_not_recorded`, `connection_fault`, `rate_limit`, `gateway_error`, `error_no_reply`, `other_model`, `model_not_proven`, `error_exit`, `missing_counter` and `repeated_id` are from outside. A time limit is judged first.
+- P9: the proxy is started with `XDG_CACHE_HOME` set to a new empty folder, so it loads the model list of the repository.
+- P10: a reply that cannot be read is asked once more with the same prompt, as ask 2. The caller passes the reader.
+
+Known limits:
+
+- The places of the counters and of the identifier, and the error texts that pick a reason, are not checked against a real program.
+- The stream is split at every line break Python knows, so a reply holding a rare one unescaped loses that event.
+- A reply identifier holding half of a two-part character passes the row check and then cannot be written.
+- A served line with no name ahead of a line naming another model gives a null served model; the other name is not in the entry.
+- Only the identifier of the attempt that is used is checked against the seen ones, not those of discarded attempts.
+- The row in `models.jsonl` is written before the missing counter is judged, so it does not show that fault.
+- Closing a finished unit without a further call uses three private functions of the supervisor.
+- Each proxy start leaves one empty folder in the temporary directory.

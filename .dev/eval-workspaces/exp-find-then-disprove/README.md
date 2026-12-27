@@ -57,6 +57,11 @@ then tries to disprove them.
     `freeze --study <name>`, `verify --study <name>`, `check-start --study <name>`, `markers`.
     Exit code 0: done or passed. 1: refused, or a file differs. 2: wrong usage or any other error.
   - Its tests are `tests/test_freeze.py`.
+- The call layer, issue 1671, part 10, first change.
+  - `ftd/calls.py` runs one step of one repeat through the runner's supervisor, asks once more when the
+    reply cannot be read, and returns the call entries with the reason when the step failed.
+  - Its tests are `tests/test_calls.py`, `tests/test_run_call.py` and `tests/test_run_step.py`. They use
+    a made-up process and proxy; no model is called.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

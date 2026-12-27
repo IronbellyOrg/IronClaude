@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part10Request-20261227-163146
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 3, "note": 3}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 9f010234cd1e92065113f5bc521f162ee53f98bb6726e6372b431619bfe2c31e
+status: success
+slug: TASK-WF-part10Request-20261227-163514
+plan_path: ./TASK-WF-part10Request-20261227-163514.md
+source_path: ./source.md
+source_origin: .dev/issues/1671/worker-spec/part10-request.md
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/reflect/coordinator-part10Request-20261227163100/rereview-2.md
+handoff: none
+unresolved:
+  - "Medium pass skipped: the review reports hold no findings block, so remediate.py read no Medium id (.dev/reflect/coordinator-part10Request-20261227163100/rereview-1.md, R2:M1 to R2:M3)"
