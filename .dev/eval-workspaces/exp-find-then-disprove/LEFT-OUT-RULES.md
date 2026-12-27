@@ -230,7 +230,7 @@ These are the decisions P2 to P13 of the plan of part 10, third change, first pi
 - P10: A refusal, a program that did not start and a failed check exit 1, and a wrong command line or any other error exits 2. A run that ends early writes no `after-last-call` record.
 - P11: The rows and check records are under `results/<study>/`, and the settings, calls and claim texts under `private/<study>/`.
 - P12: Line endings in a prompt are turned into line feeds before the call.
-- P13: A study with a non-empty rows file or a `before-call` record and no `private/<study>/runs/` folder, or with the folder of a recorded call missing, is refused with nothing written. Run a study from one checkout only.
+- P13: A study with a non-empty rows file or a `before-call` record and no `private/<study>/runs/` folder, or with the record of a call that was made missing, is refused with nothing written. Run a study from one checkout only.
 
 The analysis plan written before the real run (part 11) must say that a program that does not start keeps its case in the study, which departs from `SPEC.md:194`.
 
@@ -238,5 +238,5 @@ Known limits:
 
 - A program killed before the first byte leaves an empty `stdout.jsonl.part`, and the step is launched again although it may have sent a request.
 - A proxy that never starts marks every repeat failed and leaves every case out, as SPEC.md says.
-- A call folder under `runs/` that is emptied but still there is not detected.
+- A deleted reply file of a finished call stops a later run with exit code 2, and no call is launched.
 - The run does not read `plan/arms.json`, so it does not compare `--model` with it.

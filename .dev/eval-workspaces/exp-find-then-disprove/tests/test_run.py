@@ -510,3 +510,19 @@ def test_an_emptied_calls_folder_is_refused(study, finished):
     runs.mkdir()
     again = Brain()
     assert (command(study, again), again.sent) == (1, [])
+
+
+@pytest.mark.parametrize("stopped", [True, False])
+def test_call_evidence_lost_inside_its_folder_is_refused(study, stopped):
+    brain = Brain()
+    if stopped:
+        brain.hooks[4] = lambda: {"stop": True}
+        with pytest.raises(KeyboardInterrupt):
+            command(study, brain)
+    else:
+        assert command(study, brain) == 0
+    units = (study.experiment / "private" / STUDY / "runs").glob("*/*/r*/*")
+    for number, unit in enumerate(sorted(units)):
+        (unit / "eval").rename(study.experiment / f"eval-moved-{number}")
+    again = Brain()
+    assert (command(study, again), again.sent) == (1, [])

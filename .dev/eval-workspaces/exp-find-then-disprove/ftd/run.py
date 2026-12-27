@@ -132,9 +132,18 @@ def refuse_lost_calls(experiment, study):
         raise Refused(f"results exist and {runs} is missing: run a study from the checkout that holds its calls")
     state = private_folder(experiment, study) / eval_calls.RUN_STATE_FILE
     for call in eval_calls.read_run_state(state)["calls"] if state.is_file() else []:
-        unit = runs / call["arm_id"] / call["case_id"] / f"r{call['repeat']}" / call["unit"]
-        if call["state"] != "pending" and not unit.is_dir():
-            raise Refused(f"the folder of a call that was made is missing: {unit}")
+        folder = runs / call["arm_id"] / call["case_id"] / f"r{call['repeat']}" / call["unit"] / "eval"
+        if call["state"] != "pending" and not _kept(folder, call):
+            raise Refused(f"the record of a call that was made is missing: {folder}")
+
+
+def _kept(folder, call):
+    """True when the attempt of a recorded call still has what a later run reads."""
+    attempt = folder / f"attempt-{call['attempt']}"
+    if call["state"].startswith("complete"):
+        return (attempt / "complete.json").is_file()
+    # a program that did not start leaves its attempt under another name (`calls._set_aside`)
+    return attempt.is_dir() or (call["state"] == "running" and any(folder.glob("not-started-*")))
 
 
 def keep_settings(private, model, effort):
