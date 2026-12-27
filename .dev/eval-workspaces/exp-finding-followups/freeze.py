@@ -54,6 +54,7 @@ def build_export(repo, pool, findings, issues_dir, out_dir):
                     and _shown(each["path"]) and each["path"] in tracked})
     part = out.with_name(out.name + ".part")
     shutil.rmtree(part, ignore_errors=True)  # what an interrupted call left
+    part.mkdir(parents=True)  # raises on what is still there, so a link is never written through
     try:
         files = _files(repo, pool, *(f":(exclude,top){each.rstrip('/')}" for each in HIDDEN))
         if cited:

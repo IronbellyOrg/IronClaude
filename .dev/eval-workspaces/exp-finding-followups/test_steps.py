@@ -141,6 +141,15 @@ def test_a_relative_packet_path_finds_no_leak(world, holds, monkeypatch):
     assert rows(world, "usage", "trial")[0]["status"] == "valid"
 
 
+def test_a_typed_packet_path_outside_the_packet_folder_is_a_leak(world, holds):
+    steps.answer_packets("trial")
+    outside = world.parent / "answer-pC.md"
+    outside.write_text("x", encoding="utf-8")
+    path = record(world.parent, said("m1", tool("Read", file_path=str(outside))), said("m2", text(reply("pC"))))
+    steps.collect("trial", "answer", str(outside), str(path))
+    assert rows(world, "usage", "trial")[0]["status"] == "failed:leak outside the export"
+
+
 def fail_the_rename(monkeypatch, name):
     """The rename of the part file of `name` fails."""
     real = pathlib.Path.replace

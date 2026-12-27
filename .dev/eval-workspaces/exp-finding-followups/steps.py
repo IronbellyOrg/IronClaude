@@ -113,7 +113,7 @@ def collect(stage, role, packet, record):
     if stage != "trial" and not (HERE / "freeze.json").exists():
         raise SystemExit("freeze.json does not exist: no scored call is collected")
     _guard()
-    packet = pathlib.Path(os.path.abspath(packet))
+    packet = HERE / "local" / "packets" / pathlib.Path(packet).name  # only the name counts: the leak check allows it
     call_id, usage = f"{role}-{packet.stem}", _rows("usage", stage)
     if any(row["call_id"] == call_id for row in usage):
         return print(f"skipped: {call_id} has its usage row")

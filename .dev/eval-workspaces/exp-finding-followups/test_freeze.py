@@ -105,6 +105,18 @@ def test_a_failure_midway_leaves_no_export(world, tmp_path, monkeypatch):
     assert export(world)  # and a later call still builds it
 
 
+def test_a_link_at_the_part_folder_is_never_written_through(world, tmp_path):
+    target = tmp_path / "victim"
+    (target / "src").mkdir(parents=True)
+    (target / "src/a.py").write_text("victim\n", encoding="utf-8")
+    world[4].parent.mkdir(parents=True)
+    world[4].with_name(world[4].name + ".part").symlink_to(target)
+    with pytest.raises(FileExistsError):
+        export(world)
+    assert names(target) == ["src/a.py"] and (target / "src/a.py").read_text(encoding="utf-8") == "victim\n"
+    assert not world[4].is_symlink() and not world[4].exists()
+
+
 # --- Task 2: the freeze, its check and the void rule --------------------------
 
 GATES = ("starter confirmed", "lib search", "known match", "helper runs", "replies parse", "served models",
