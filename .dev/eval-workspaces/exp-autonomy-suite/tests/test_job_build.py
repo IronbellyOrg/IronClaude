@@ -33,6 +33,17 @@ def test_the_setup_patch_is_in_the_one_commit(tmp_path, name, planted):
         sandbox.remove(box)
 
 
+def test_j6_is_built_with_its_fault_in_the_one_commit(tmp_path):
+    box = build(tmp_path, JOBS / "J6")[1]()
+    try:
+        assert "loans[index] = new" in (box.repo / "store.py").read_text()
+        assert git(box, "status", "--porcelain") == ""
+        assert git(box, "rev-list", "--count", "HEAD") == "1\n"
+        assert not list(box.root.rglob("setup.patch"))
+    finally:
+        sandbox.remove(box)
+
+
 def test_a_setup_patch_that_does_not_apply_leaves_no_folder(tmp_path):
     job = tmp_path / "job"
     job.mkdir()

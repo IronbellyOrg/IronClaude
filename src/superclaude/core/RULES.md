@@ -192,13 +192,13 @@ Actionable rules for enhanced Claude Code framework operation.
 - **Best Tool Selection**: Always use the most powerful tool for each task (MCP > Native > Basic)
 - **Parallel Everything**: Execute independent operations in parallel, never sequentially
 - **Agent Delegation**: Use Task agents for complex multi-step operations (>3 steps)
-- **MCP Server Usage**: Leverage specialized MCP servers for their strengths (morphllm for bulk edits, context7 for docs)
-- **Batch Operations**: Use MultiEdit over multiple Edits, batch Read calls, group operations
+- **MCP Server Usage**: Leverage specialized MCP servers for their strengths (context7 for docs)
+- **Batch Operations**: Batch related Edit and Read calls, group operations
 - **Powerful Search**: Use Grep tool over bash grep, Glob over find, specialized search tools
 - **Efficiency First**: Choose speed and power over familiarity - use the fastest method available
 - **Tool Specialization**: Match tools to their designed purpose (e.g., playwright for web, context7 for docs)
 
-✅ **Right**: Use MultiEdit for 3+ file changes, parallel Read calls  
+✅ **Right**: Batch edits across 3+ files, parallel Read calls  
 ❌ **Wrong**: Sequential Edit calls, bash grep instead of Grep tool
 
 ## File Organization
@@ -206,7 +206,7 @@ Actionable rules for enhanced Claude Code framework operation.
 **Priority**: 🟡 **Triggers**: File creation, project structuring, documentation
 
 - **Think Before Write**: Always consider WHERE to place files before creating them
-- **Claude-Specific Documentation**: Put reports, analyses, summaries in `claudedocs/` directory
+- **Claude-Specific Documentation**: Put reports, analyses, summaries next to their source or in the command's `--output` directory
 - **Test Organization**: Place all tests in `tests/`, `__tests__/`, or `test/` directories
 - **Script Organization**: Place utility scripts in `scripts/`, `tools/`, or `bin/` directories
 - **Check Existing Patterns**: Look for existing test/script directories before creating new ones
@@ -215,7 +215,7 @@ Actionable rules for enhanced Claude Code framework operation.
 - **Separation of Concerns**: Keep tests, scripts, docs, and source code properly separated
 - **Purpose-Based Organization**: Organize files by their intended function and audience
 
-✅ **Right**: `tests/auth.test.js`, `scripts/deploy.sh`, `claudedocs/design-notes.md`  
+✅ **Right**: `tests/auth.test.js`, `scripts/deploy.sh`, `docs/design-notes.md`  
 ❌ **Wrong**: `auth.test.js` next to `auth.js`, `debug.sh` in project root
 
 ## Safety Rules

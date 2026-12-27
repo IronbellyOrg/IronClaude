@@ -25,7 +25,7 @@ Validate tier classification behavior against YAML test specifications.
 
 | Flag | Description |
 |------|-------------|
-| `--all` | Run all test files |
+| `--all` | Run all test files in the target directory |
 | `--verbose` | Show detailed trace for each test |
 | `--summary` | Show only pass/fail counts (default) |
 | `--category [name]` | Run specific category: classification, routing, compound, boosters, comparison, edge, integration |

@@ -123,6 +123,16 @@
         ]
       },
       {
+        "matcher": "^(Bash|Read|Grep|Glob)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/hooks/coordinator-project-guard.py\" ] || python3 -I \"$HOME/.claude/hooks/coordinator-project-guard.py\"",
+            "timeout": 20
+          }
+        ]
+      },
+      {
         "matcher": "^(Bash|AskUserQuestion|Write|Edit)$",
         "hooks": [
           {

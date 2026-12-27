@@ -9,6 +9,26 @@
   ],
   "levels": ["worktree", "worktree (approved)", "full", "full --submit"],
   "timeout_seconds": 10,
+  "patterns": {
+    "launch-level-guard.sh": "(?<![\\w-])(?:claude|claude-code|ccsession(?:-[\\w.-]+)?|orca|orca-ide|tmux|screen|xdotool|gh|git|git-[a-z][a-z-]*|superclaude|ydotool)(?![\\w-])|api\\.github\\.com|uploads\\.github\\.com|--no-verify|\\.claude/|disableAllHooks|\\.gitconfig|\\.git/config|\\.config/git|\\.config/superclaude|hooks/pre-push",
+    "block-bare-python.sh": "(?<![\\w.-])(?:python|python3|pip|pip3)(?![\\w.-])",
+    "require-orca-worktree-agent.sh": "(?<![\\w-])orca(?:-ide)?(?:\\s+-\\S+(?:\\s+(?!worktree\\b)[^-\\s]\\S*)?)*\\s+worktree\\s+create(?![\\w-])",
+    "block-detached-background.sh": "(?<![\\w-])(?:nohup|setsid|disown)(?![\\w-])|(?<![&<>|])&(?![&>])",
+    "launch-job-identity.sh": "launch-job-identity\\.sh"
+  },
+  "allowed_tables": {
+    "launch-level-guard.sh": ["NONE_BASH", "PUSH_ACCEPT"],
+    "block-bare-python.sh": ["ALLOWED"],
+    "require-orca-worktree-agent.sh": ["ALLOWED", "ALLOWED_IDE"],
+    "block-detached-background.sh": ["ALLOWED"],
+    "launch-job-identity.sh": ["ALLOWED"]
+  },
+  "added": {
+    "launch-level-guard.sh": ["git push origin proof/branch", "git push -u origin proof/branch", "orca skills get orchestration"],
+    "require-orca-worktree-agent.sh": ["orca worktree create --name proof"]
+  },
+  "variants": ["{cmd} --help", "bash -c {quoted}", "true && {cmd}", "bash <<'EOF'\n{cmd}\nEOF"],
+  "ordinary_commands_max": 40,
   "frozen_extra": [
     "src/superclaude/cli/evidence/secrets.py",
     "src/superclaude/cli/review/decide/eval/runner_env.py"

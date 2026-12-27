@@ -217,6 +217,9 @@ def loaded(folder: Path) -> tuple[dict, list, dict]:
 @scored
 def verdict(folder: Path) -> int:
     """Print the counts, the four pass lines and the verdict of the recorded result lines. It writes nothing."""
+    import freeze  # here, because freeze imports this module
+
+    freeze.tie(folder)
     plan, lines, drawn = loaded(folder)
     rule = score.pass_rule(lines, plan, drawn)
     print("\n".join([
@@ -233,8 +236,14 @@ def verdict(folder: Path) -> int:
 @scored
 def write_report(folder: Path) -> int:
     """Write `results.md` from the recorded result lines and print its path and its last word."""
+    import freeze  # here, because freeze imports this module
+
+    before = freeze.tie(folder)
     plan, lines, drawn = loaded(folder)
-    text = score.report(lines, plan, drawn)
+    *head, last = score.report(lines, plan, drawn).rstrip("\n").split("\n")
+    hashes = [f"Freeze hash recorded before the run: {before or 'none, no result line yet'}",
+              f"Freeze hash computed now: {freeze.require(folder)}", ""]
+    text = "\n".join([*head, *hashes, last]) + "\n"
     atomic_write(folder / "results.md", text)
     print(f"{folder / 'results.md'}: {text.splitlines()[-1]}")
     return 0
@@ -380,9 +389,14 @@ def unlink_leaf(tree: Path, name: str | Path) -> None:
         at.unlink()
 
 
-def judge_held(folder: Path = HERE):
+def judge_held(folder: Path = HERE, scored: bool = False):
     """What `run_cases` takes as `judge`: held records in, result lines out, each judged on its rebuilt tree."""
     def judge(given: list[dict]) -> list[dict]:
+        check = None
+        if scored:  # ahead of every judge try: the files are still those of the freeze this batch started under
+            import freeze  # here, because freeze imports this module
+
+            check = functools.partial(freeze.require, folder, freeze.require(folder))
         drawn = json.loads((folder / "frozen/cases.json").read_text())
         snapshots = json.loads((folder / "frozen/snapshots.json").read_text())
         plan = sides.seats(score.plan_values(folder / "PLAN.md"))
@@ -418,7 +432,7 @@ def judge_held(folder: Path = HERE):
                         score.place(tree, name, path.read_bytes())
                         (tree / name).chmod(path.stat().st_mode & 0o777)
                 checks = score.hidden_checks(tree, folder / "frozen/checks" / case_id.replace("/", "--"))
-                verdict = score.judge(code, tree, case, plan)
+                verdict = score.judge(code, tree, case, plan, check)
             line = {**one, "checks": checks, "judge": verdict}
             lines.append({**line, "accepted": score.accepted(line)})
         return lines
@@ -514,7 +528,8 @@ def judge_trial(folder: Path = HERE, pilot: bool = False, artifacts: Path | None
 def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge=None) -> int:
     """Make every planned run that is not finished, held or left out, in the drawn order. A finished run is held
     under `private/held/` until `judge` (part 06) turns it into a valid line; 3 when a side broke twice."""
-    import sides  # here, because sides imports this module
+    import freeze as lock  # here, because freeze and sides import this module
+    import sides
 
     kind, target = ("pilot", folder / "pilot.jsonl") if pilot else ("scored", folder / "results.jsonl")
     manifest = folder / "frozen/manifest.json"
@@ -549,19 +564,28 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
 
     judging: list = []
 
+    def sound() -> None:  # a scored call starts only while the files are the frozen ones
+        if not pilot:
+            lock.require(folder, freeze)
+
     def judged(keys=None) -> None:
         wanted = dict(sorted(waiting(keys).items(), key=lambda item: (*key(item[1])[::2], item[1]["side"])))
         if judge is None or not wanted or (keys and len(wanted) < len(keys)):
             return
         # the judge needs each record's code to find its saved files; it never stands in a result line
         given = [{**{k: v for k, v in one.items() if k != "freeze"}, "code": code} for code, one in wanted.items()]
+        sound()
         judging.append(1)  # stays set when the judging itself is stopped: the exit path does not start it again
-        for (code, one), line in zip(wanted.items(), judge(given), strict=True):
+        results = judge(given)
+        sound()  # results judged while a file changed are not written
+        for (code, one), line in zip(wanted.items(), results, strict=True):
             write_json_atomic(held_dir / f"{code}.json", {**one, "line": line})  # the mark first, then the line
             append(line)
         judging.clear()
 
     with working(work) as place:
+        if not pilot:
+            lock.tie(folder, write=True)
         present = [{k: v for k, v in x.items() if k != "superseded"} for x in (records(target) if target.exists() else [])]
         for one in held().values():  # a stop between the mark and the append is made good
             if one.get("freeze") == freeze and "line" in one and one["line"] not in present:
@@ -589,7 +613,9 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
                                                   code: {"case": case_id, "side": side, "repeat": repeat}})
                         case = {"id": case_id, "snapshots": snapshots[case_id],
                                 "inputs": cases.inputs(drawn["cases"][case_id], cases.ROOT)}
+                        sound()
                         record = sides.run_side(case, side, repeat, plan, folder, place, code)
+                        sound()  # a side that ran while a file changed is not kept
                         if record["state"] != "broken":
                             write_json_atomic(held_dir / f"{code}.json", {**record, "freeze": freeze})
                             print(f"ran: {name}")
@@ -602,6 +628,7 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
                     judged({(case_id, s, repeat) for s in "AB"})
         finally:  # however the run ends (pause, error, interruption), every finished side still held is judged
             judging or judged()
+            sound()  # once more after the last call
         other = sum(one.get("freeze") != freeze for one in held().values())
         print(f"valid lines {sum(x.get('state') == 'valid' for x in live())}, held records waiting {len(waiting())}, "
               f"held records of another freeze text {other}")
@@ -658,19 +685,26 @@ def main(argv: list[str] | None = None) -> int:
     env.add_argument("--work", type=Path, help="work folder outside this checkout (default as for run)")
     graded = commands.add_parser("judge-trial", help="the judge grades the old results (starts models), on the word file")
     graded.add_argument("--pilot", action="store_true", help="grade the two pilot cases only")
+    commands.add_parser("freeze", help="write frozen/manifest.json, the hashes of every input; starts no model")
+    commands.add_parser("verify", help="say what differs from frozen/manifest.json; writes nothing, starts no model")
+    commands.add_parser("estimate", help="print what the scored run costs, from pilot.jsonl; writes nothing")
     args = parser.parse_args(argv)
     if args.command == "run":
         if not UNCONFINED_SEATS_ALLOWED:
             print("error: run is refused: the executor and fixer seats have no sandbox (PLAN.md, Limits of the runner); "
                   "nothing started", file=sys.stderr)
             return 2
-        return run_cases(pilot=args.pilot, work=args.work, judge=judge_held())
+        return run_cases(pilot=args.pilot, work=args.work, judge=judge_held(scored=not args.pilot))
     if args.command == "judge-trial":
         return judge_trial(pilot=args.pilot)
     if args.command == "check-env":
         return check_env(work=args.work)
     if args.command == "trial":
         return trial(ids=args.id, work=args.work)
+    if args.command in ("freeze", "verify", "estimate"):
+        import freeze  # here, because freeze imports this module's neighbours and is imported by it
+
+        return {"freeze": freeze.freeze, "verify": freeze.check, "estimate": freeze.estimate}[args.command](HERE)
     if args.command in ("score", "report"):
         return verdict() if args.command == "score" else write_report()
     if args.command == "chances":
