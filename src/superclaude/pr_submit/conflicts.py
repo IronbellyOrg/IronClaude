@@ -11,7 +11,8 @@ Module rules (design section 5.1):
 - Standard library only (``base64``, ``re``, ``dataclasses``, ``typing`` and, on
   Python 3.11 and later, ``tomllib``; on 3.10 ``tomllib`` is ``None`` and the lock
   trust gate fails closed); the only internal imports are ``MonitorState`` from ``.models`` and, for the validation
-  status helper, ``run_validation_gates`` from ``.fsm``. This module never imports
+  status helper, ``run_validation_gates`` from ``.fsm``, and ``local_references``
+  from ``.lock_references``. This module never imports
   ``recovery`` (``recovery`` imports this module), so it defines its own branch
   literals.
 - No I/O, no clock, no environment reads, and no version-control command names
@@ -32,6 +33,7 @@ except ImportError:  # Python 3.10: no TOML parser; lock_trust_findings fails cl
     tomllib = None
 
 from .fsm import run_validation_gates
+from .lock_references import local_references
 from .models import MonitorState
 
 # ---------------------------------------------------------------------------
@@ -232,7 +234,9 @@ def lock_trust_findings(pyproject_text: object) -> list[str]:
     ``"project.dynamic"`` (a non-empty list), then for each ``[tool.uv.sources]`` name
     in sorted order ``"tool.uv.sources.<name> (path)"`` and
     ``"tool.uv.sources.<name> (editable)"`` (a source value is a table or a list of
-    tables). Fails closed: no TOML parser (Python 3.10), a non-string input, a parse
+    tables). Then, for local code the lock command could build: ``tool.uv.workspace``,
+    workspace and local repository or URL sources, ``<field> (local reference)`` for
+    requirement lists, and local ``find-links`` and index values. Fails closed: no TOML parser (Python 3.10), a non-string input, a parse
     error or an unexpected shape returns ``[LOCK_TRUST_UNREADABLE]``.
     """
     unreadable = [LOCK_TRUST_UNREADABLE]
@@ -270,7 +274,8 @@ def lock_trust_findings(pyproject_text: object) -> list[str]:
             findings.append(f"tool.uv.sources.{name} (path)")
         if any(e.get("editable") is True for e in entries):
             findings.append(f"tool.uv.sources.{name} (editable)")
-    return findings
+    local = local_references(data)
+    return unreadable if local is None else findings + local
 
 
 @dataclass(frozen=True)

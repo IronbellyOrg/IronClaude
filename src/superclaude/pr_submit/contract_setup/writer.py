@@ -83,7 +83,7 @@ def write_lock(
 ) -> Path:
     """Write the local locked contract only after confirmation and a passing gate."""
     destination = Path(dest)
-    _ensure_lock_destination(destination)
+    _active_root_lock_path(destination)
     validation_report_path = evidence.probe_dir / "validation-report.yaml"
     gate = LockGate.evaluate(
         candidate,
@@ -125,20 +125,12 @@ def _ensure_report_destination(dest_dir: Path) -> None:
 def _active_root_lock_path(dest: Path) -> Path:
     repo_root = Path.cwd().resolve()
     resolved = dest.resolve() if dest.is_absolute() else (repo_root / dest).resolve()
-    expected = (repo_root / _LOCAL_OVERRIDE_REL).resolve()
-    if resolved != expected:
+    # Unresolved on purpose: a symlinked folder or lock file must not match.
+    if resolved != repo_root / _LOCAL_OVERRIDE_REL:
         raise ContractSetupRefused(
             "lock destination must be exactly .dev/pr-monitor/detection-contract.locked.md under the active repository root"
         )
     return resolved
-
-
-def _ensure_lock_destination(dest: Path) -> None:
-    resolved = _active_root_lock_path(dest)
-    if ".claude" in resolved.parts or "src" in resolved.parts:
-        raise ContractSetupRefused(
-            "lock destination must not target shipped refs or .claude mirrors"
-        )
 
 
 def _render_locked_contract(

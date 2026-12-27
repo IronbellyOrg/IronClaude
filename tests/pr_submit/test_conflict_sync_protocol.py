@@ -12,7 +12,10 @@ Skill text is pinned by literal substrings, never by line numbers.
 
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -807,3 +810,31 @@ def test_section_6_val_chooses_the_mode_and_keeps_the_python_checks():
         "make test",
     ):
         assert token in section, token
+
+
+def test_step5_lock_trust_command_refuses_a_uv_toml_beside_pyproject(tmp_path):
+    """Issue 1774: the gate function only sees pyproject.toml, so the command the
+    ref prints must also refuse a uv.toml beside it. Runs that command."""
+    ref = (
+        Path(__file__).resolve().parents[2]
+        / "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md"
+    )
+    program = re.search(
+        r"<python> -I -c '([^']*lock_trust_findings[^']*)'",
+        ref.read_text(encoding="utf-8"),
+    ).group(1)
+    project = tmp_path / "pyproject.toml"
+    project.write_text('[project]\nname = "a"\n', encoding="utf-8")
+
+    def run():
+        out = subprocess.run(
+            [sys.executable, "-I", "-c", program, str(project)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return json.loads(out.stdout)
+
+    assert run() == []
+    (tmp_path / "uv.toml").write_text('find-links = ["w"]\n', encoding="utf-8")
+    assert run() == ["uv.toml present"]
