@@ -262,6 +262,20 @@ def test_a_malformed_file_or_row_reads_as_no_row(tmp_path, content):
     )
 
 
+def test_an_unreadable_file_is_left_alone(tmp_path, monkeypatch):
+    assert notice.remember_cancelled(tmp_path, 9, EVENT, FIXED_NOW) is True
+    before = _file(tmp_path).read_bytes()
+
+    def denied(self, *args, **kwargs):
+        raise PermissionError("fake: unreadable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("pathlib.Path.read_text", denied)
+        assert notice.remember_cancelled(tmp_path, 10, EVENT, FIXED_NOW) is False
+        assert notice.read_cancelled(tmp_path, FIXED_NOW) == ()
+    assert _file(tmp_path).read_bytes() == before
+
+
 def test_an_unwritable_state_directory_returns_false_without_raising(tmp_path):
     missing = tmp_path / "no-such-directory"
     assert notice.remember_cancelled(missing, 9, EVENT, FIXED_NOW) is False

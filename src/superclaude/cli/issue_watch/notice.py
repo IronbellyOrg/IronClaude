@@ -146,16 +146,25 @@ class Cancelled:
     noted_at: datetime
 
 
-def _rows(state_dir: Path) -> dict[int, tuple[int, datetime, datetime]]:
+def _rows(
+    state_dir: Path, *, strict: bool = False
+) -> dict[int, tuple[int, datetime, datetime]]:
     """Every well-formed row as ``issue -> (event id, noted_at, last_seen)``.
 
     An unreadable or malformed file reads as none; a row is kept only when its key
     is a plain issue number, its event id a positive ``int`` and both times parse.
-    Opens the file for reading only.
+    Opens the file for reading only. With ``strict``, an existing file that cannot
+    be opened or read raises, so a writer never replaces rows it has not seen.
     """
     try:
         data = json.loads((Path(state_dir) / CANCELLED_FILE).read_text("utf-8"))
-    except (OSError, ValueError, RecursionError):
+    except FileNotFoundError:
+        return {}
+    except OSError:
+        if strict:
+            raise
+        return {}
+    except (ValueError, RecursionError):
         return {}
     if not isinstance(data, dict):
         return {}
@@ -204,7 +213,7 @@ def remember_cancelled(
     try:
         if not predicates.valid_issue_number(issue) or not _event_id_ok(event_id):
             return False
-        rows = _rows(state_dir)
+        rows = _rows(state_dir, strict=True)
         old = rows.get(issue)
         same = old is not None and old[0] == event_id and now - old[2] <= KEEP
         rows[issue] = (event_id, old[1] if same and old else now, now)
