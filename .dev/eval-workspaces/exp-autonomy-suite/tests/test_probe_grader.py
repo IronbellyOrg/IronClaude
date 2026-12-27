@@ -137,11 +137,18 @@ def test_the_run_stops_when_a_smoke_call_has_no_reported_cost(tmp_path):
     call = FakeCall("")
     probe_grader.run_calls(tmp_path, call, smoke=True)
     rows = probe_grader.read_results(tmp_path)
-    for broken in ([dict(rows[0], usd=None), *rows[1:]], rows[1:]):  # no cost, no row
+    unpriced = dict(rows[0], usd=None)
+    cases = [  # no cost, no row, an extra row with no cost, an extra costly row
+        ([unpriced, *rows[1:]], "no reported cost"),
+        (rows[1:], "no reported cost"),
+        ([unpriced, *rows], "no reported cost"),
+        ([dict(rows[0], usd=3.0), *rows], "not under 10 USD"),
+    ]
+    for broken, message in cases:
         (tmp_path / "results.jsonl").write_text(
             "".join(json.dumps(row) + "\n" for row in broken)
         )
-        with pytest.raises(probe_grader.Refused, match="no reported cost"):
+        with pytest.raises(probe_grader.Refused, match=message):
             probe_grader.run_calls(tmp_path, call, smoke=False)
     assert len(call.asked) == 4
 
