@@ -1,5 +1,7 @@
 """Check 4: the command set of one hook at one commit, on a made-up repository and on this one."""
 
+import hashlib
+
 import common
 import pytest
 from test_hook_replay import git, save
@@ -55,6 +57,15 @@ def test_placeholders_and_added_commands(commands, tmp_path):
             "claude -p word", "superclaude install"} <= set(found["named"])
     assert {"cat <<EOF > out", "cat < in >out"} <= set(found["ordinary"])
     assert found["variants"] == [] and found["excluded"] == []
+
+
+def test_a_command_is_taken_once_and_ordinary_ones_in_hash_order(commands, tmp_path):
+    ordinary = [f"ls d{n}" for n in range(60)]
+    repo, commit = made_up(tmp_path, fence(*ordinary, "ls d0", "python3 x.py", "python3 x.py"))
+    found = commands.command_set(SCRIPTS + BARE, commit, repo)
+    assert found["named"].count("python3 x.py") == 1 and commands.documented(repo, commit).count("ls d0") == 1
+    by_hash = sorted(ordinary, key=lambda c: hashlib.sha256(c.encode()).hexdigest())
+    assert [c for c in found["ordinary"] if not c.startswith("cd /work/repo")] == by_hash[:40]
 
 
 def test_a_block_opened_with_four_backticks_is_read(commands, tmp_path):

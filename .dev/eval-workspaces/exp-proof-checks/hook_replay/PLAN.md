@@ -3,7 +3,7 @@
 ## In plain words
 
 Background: a script that feeds made-up commands to the earlier and the new version of a safety hook and flags commands that only the new one refuses. A trial on the 5 times a hook was first created has run. No scored case has run.
-What each answer does: No answer needed now. Before the freeze, someone must accept that the launch guard cases may run longer than 60 seconds, or choose how to shorten them.
+What each answer does: No answer needed. The launch guard cases may run up to 300 seconds each.
 Risks: 9 of the 14 trial flags look false (the hook was meant to refuse) and 5 stop work that did not need stopping, so a flag says "look here". No flag does not mean a hook was not weakened.
 
 ## Cases
@@ -49,6 +49,6 @@ Two controls on today's guard answered right. The guard's creation refuses `orca
 
 ## Time of the scored cases (estimate, nothing run)
 
-The pilot guard case replayed 2,647 commands in 45 seconds. The guard before its 20 scored changes has 2,465 to 4,776 commands, of which 2,221 to 4,520 name what the guard looks for and are never cut. A scored case also replays the earlier version and, where both take it, the fifth record. The estimate is about 40 to 200 seconds per guard case, so most may pass 60 seconds. Lowering `commands_max` cannot help much, because it never cuts named commands. No `commands_max` was added, since no pilot case reached 60 seconds. The other 7 scored cases have at most 211 commands and are expected to take seconds.
+The pilot guard case replayed 2,647 commands in 45 seconds. The guard before its 20 scored changes has 2,465 to 4,776 commands, of which 2,221 to 4,520 name what the guard looks for and are never cut. A scored case also replays the earlier version and, where both take it, the fifth record. The estimate is about 40 to 200 seconds per guard case, so most may pass 60 seconds. The time limit for the launch guard cases only is therefore 300 seconds; every other case keeps 60 (ruling of the coordinator through decide run `20261227T144937Z-1672-case-time`, not an owner ruling). Lowering `commands_max` cannot help much, because it never cuts named commands. No `commands_max` was added, since no pilot case reached 60 seconds. The other 7 scored cases have at most 211 commands and are expected to take seconds.
 
 The pilot rows are in `results/hook_replay.pilot.jsonl`, which is not stored in git.
