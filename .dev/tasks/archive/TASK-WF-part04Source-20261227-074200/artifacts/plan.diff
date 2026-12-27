@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part04Source-20261227-073112
++slug: TASK-WF-part04Source-20261227-074200
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -33,11 +33,11 @@
+ - in rule H3 (the `case "$LL_GG $LL_GA"` block, lines 798 to 809) take `'auth '*` out of the allowing arm at line 803 and give the group its own arm, placed before the `*' view' | ... | *' status'` arm, which adds `UNKNOWN` unless the raw command `cmd` matches the first pattern, without the command-position exception of line 808;
+ - add the second check (redirection, brace or line continuation right after `gh`, on the cleaned copy `C` of `cmd` stated below (F21); F15, F16, F17) where the raw command is already judged for `gh` commands (near lines 706 to 709, under the flag that says a `gh` word is present), so it runs although rule H3 reads another group word. This replaces the source's second check (check 2 of "The rule") and reads (F21):
+   - Make the copy `C` of `cmd`: first `C=${cmd//$'\\\n'/ < }` (each backslash followed by a new line becomes space, `<`, space); then `C=${C//[\"\'\\\$]/}` (every double quote, single quote, backslash and dollar sign is removed). These are the only `${s//...}` replacements run over the command text.
+-  - Only when `C` holds both texts `gh` and `auth` (`[[ $C == *gh* && $C == *auth* ]]`), run two steps and refuse (add `UNKNOWN`) when both match (F27). Step 1: `[[ $C =~ (^|[^[:alnum:]_.-])gh[[:space:]]*([0-9]*[<>]|&>|[{]) ]]`. Step 2: `rest=${C#*"${BASH_REMATCH[0]}"}`, then `[[ $rest =~ [[:space:]<>{},]auth($|[^[:alnum:]_-]) ]]`, so the character before `auth` stands after the step 1 match.
++  - Only when `C` holds both texts `gh` and `auth` (`[[ $C == *gh* && $C == *auth* ]]`), run two steps and refuse (add `UNKNOWN`) when both match (F27). Step 1: `[[ $C =~ (^|[^[:alnum:]_.-])gh[[:space:]]*([0-9]*[<>]|&>|[{])(.*) ]]`. Step 2: `rest=${BASH_REMATCH[3]}` (F30; no `${...#...}` removal is used), then `[[ $rest =~ [[:space:]<>{},]auth($|[^[:alnum:]_-]) ]]`, so the character before `auth` stands after the step 1 match.
+ 
+ Added refused commands (F21): `gh <<<search "auth" token`, `gh <<<search 'auth' token`, `gh <<<search a\uth token`, `"gh" <<<search auth token`, `gh'' >status auth login`, `g\h <<<search auth token`, `gh {search}>/dev/null auth token`, `gh {,}<<<search auth token`, `gh <<<search $'auth' token`, and `flock /tmp/l "gh"` then a backslash line continuation then `auth token`. Also refused (F22): `gh <<<search {auth,token}` and `gh {search}>/dev/null {auth,token}`.
+ 
+-Timed test, in the style of `test_speed_governed` (near line 1290), at a governed level, each case within that file's speed limit `LARGE_LIMIT_S` (F27): `echo `, then `gh >` repeated to about 65,000 characters, then `; git push --force origin master`, refused; the same with `auth` placed before the `; git push` part, refused; and `gh pr view ` followed by about 65,000 quote characters. The test must be seen to fail, or to exceed the limit, against a single pattern that joins step 1, `.*` and step 2, or be recorded as passing before the change (F27).
++Timed test, in the style of `test_speed_governed` (near line 1290), at a governed level, each case within that file's speed limit `LARGE_LIMIT_S` (F27): (a) `echo `, then `=gh >` repeated to about 64,000 characters, then `; git push --force origin master`, refused; (b) the same with ` auth` before the `; git push` part, refused (F31); (c) `echo `, then `aa ` repeated to about 64,000 characters, then ` gh >x auth`, refused (F30); (d) `gh pr view ` followed by about 64,000 quote characters, exit code 0 (F31). Before the change, case (c) is seen to be allowed, not refused (F30); the results of the other cases are recorded before and after the change (F31).
+ 
+ Added known limits, for the design and the pull request notes (F21, F22): a subcommand word pieced together by braces or a variable after a redirection, or written with `$'..'` escape codes behind a wrapper or after a redirection is not seen; nor is a `gh` word built by braces before a redirection (F24).
+ 

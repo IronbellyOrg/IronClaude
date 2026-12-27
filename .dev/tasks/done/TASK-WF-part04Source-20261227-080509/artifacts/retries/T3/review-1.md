@@ -1,0 +1,4 @@
+08d760979cd8e07215941a5aa211fa0d3218c3e6 tree=none
+AC marks: T3.AC1 met, T3.AC2 unmet (F1.1, F1.2), T3.AC3 met, with the citations of the reviewer reply.
+F1.1 sev=blocking trigger=B1 ac=T3.AC2 at=./artifacts/t3-pr-notes.md:30 anchor="holds each item above" chk=y,n,n,n family=verdict-list fix=state that the second check also refuses commands that run no login command covers="every verdict that changed (the newly refused commands" first=A1 origin=unknown: the notes leave out that a command word followed by a redirection, brace or continuation with the word auth later is refused.
+F1.2 sev=blocking trigger=B1 ac=T3.AC2 at=./artifacts/t3-pr-notes.md:54 anchor="every count in it equals the count in the evidence file it names" chk=y,n,n,n family=unbacked-timing fix=save the measurement and name it covers="every count in it equals the count in the evidence file it names" first=A1 origin=unknown: the slowness claim named no evidence file.

@@ -643,5 +643,9 @@ from superclaude.cli.evidence.cli import evidence_group  # noqa: E402,I001  # in
 
 main.add_command(evidence_group, name="evidence")
 
+from superclaude.cli.dev_archive.cli import dev_archive_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(dev_archive_group, name="dev-archive")
+
 if __name__ == "__main__":
     main()

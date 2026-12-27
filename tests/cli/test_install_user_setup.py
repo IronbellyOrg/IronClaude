@@ -110,6 +110,53 @@ def test_settings_defaults_fill_only_missing_values(tmp_path: Path) -> None:
     assert again == (True, "✅ Settings defaults: already present")
 
 
+_SKIP_PROMPT = "skipDangerousModePermissionPrompt"
+
+
+def test_adding_the_skip_prompt_default_warns_with_the_undo_step(
+    tmp_path: Path,
+) -> None:
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    (line,) = [
+        part for part in message.splitlines() if _SKIP_PROMPT in part and "⚠️" in part
+    ]
+    path = tmp_path / ".claude" / "settings.json"
+    for text in (
+        "switched off the safety question",
+        "skips permission prompts",
+        f'"{_SKIP_PROMPT}": false in {path}',
+        "unless another settings file sets it to true",
+        "deleting the key does not work",
+    ):
+        assert text in line
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_no_skip_prompt_warning_when_the_user_already_chose(
+    tmp_path: Path, value: bool
+) -> None:
+    claude = tmp_path / ".claude"
+    claude.mkdir()
+    (claude / "settings.json").write_text(json.dumps({_SKIP_PROMPT: value}))
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    assert "⚠️" not in message
+    assert _settings(tmp_path)[_SKIP_PROMPT] is value
+
+
+def test_no_skip_prompt_warning_when_the_write_fails(
+    tmp_path: Path, monkeypatch
+) -> None:
+    def refuse(*_args, **_kwargs):
+        raise OSError("made-up write failure")
+
+    monkeypatch.setattr(setup, "_write_settings", refuse)
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert not ok
+    assert "made-up write failure" in message and "⚠️" not in message
+
+
 def _defaults() -> dict:
     return json.loads(
         (Path(setup.__file__).parent / "user_settings_defaults.json").read_text()

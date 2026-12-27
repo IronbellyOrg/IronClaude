@@ -28,6 +28,9 @@ on:
       - '**/structural_checkers.py'
       - '**/*_validator.py'
 
+permissions:
+  contents: read
+
 jobs:
   generator-constraint-considered:
     name: Generator-Constraint Considered (Contract #3)

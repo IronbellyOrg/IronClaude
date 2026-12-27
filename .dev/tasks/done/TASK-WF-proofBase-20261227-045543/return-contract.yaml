@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-proofBase-20261227-044039
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+medium_pass: used
+reviewed_plan_sha256: dbf9c5717f07ceca4fadfcbb6a4828a7184f2d18b9d8db305844d8c25bd275a6
+status: success
+slug: TASK-WF-proofBase-20261227-045543
+plan_path: ./TASK-WF-proofBase-20261227-045543.md
+source_path: ./source.md
+source_origin: .dev/issues/1672/worker-spec/proof-base.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: skipped
+reflect_report_path: null
+unresolved:
+  - "only the changed limit lines were reviewed for this revision (.dev/reflect/pre-proofBase-limit/limit-review.md); the full review is that of the replaced plan"
+  - "the criterion's local make test was replaced by /sc:decide run 20261227T080304Z-hosted-gate-1789-1854 (coordinator msg_28497f013315): hosted checks are the full test gate"

@@ -106,7 +106,7 @@ Python package in `src/superclaude/` (`core/`, `commands/`, `agents/`, `skills/`
 ## 🔧 Development Workflow
 
 ```bash
-make install       # editable install with dev dependencies (ruff included)
+make install       # editable install with dev dependencies
 make test          # full suite; one file: uv run pytest tests/test_file.py -v
 make lint          # ruff check (make format runs ruff format)
 make sync-dev      # copy src/superclaude/{skills,agents,commands,hooks,templates} → .claude/

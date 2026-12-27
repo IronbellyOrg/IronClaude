@@ -95,7 +95,7 @@ uv run pytest tests/skills/test_review_severity_rule.py -v
 | Check | What fails it | Test function (in `tests/skills/test_review_severity_rule.py`) |
 |---|---|---|
 | (b) canonical bullets | S1-S5 missing, out of order, or not directly after the binary-verdict bullet in `pragmatic.md` | `test_b_canonical_bullets_follow_binary_verdict_bullet` (uses `canonical_rule_bullets`) |
-| (a) any-severity wording | Phrases such as "any issue of any severity", "regardless of severity", "must still be fixed" in `src/`, `plugins/`, `commands/`, `agents/` | `test_a_no_any_severity_wording_in_tracked_primitives` |
+| (a) any-severity wording | Phrases such as "any issue of any severity", "regardless of severity", "must still be fixed" in `src/`, `plugins/` | `test_a_no_any_severity_wording_in_tracked_primitives` |
 | (c) copies | S1-S3 (and S5 where required) not verbatim in the ten-file set; the `reflect-reviewer.md` grade bullets missing | `test_c_s1_s3_copied_verbatim`, `test_c_reflect_reviewer_grade_bullets_pinned` |
 | (d) cap text | The canonical cap text or the at-cap HALT clause missing | `test_d_canonical_cap_text_in_style`, `test_d_at_cap_clause_present_where_cap_rows_add_it` |
 | (e), (j) edit tables | Any of the 51 cap-edit or 24 sweep-edit rows (counted by their `old:` keys; the test asserts `len(rows) == 51` and `== 24`; fixtures in `tests/skills/fixtures/review_severity_cap_edits.yaml` and `review_severity_sweep_edits.yaml`) not applied | `test_e_every_cap_edits_row_holds`, `test_j_every_sweep_edits_row_holds` |

@@ -36,6 +36,7 @@ EXPECTED_TOP_LEVEL_COMMANDS: frozenset[str] = frozenset(
         "asks",
         "contract",
         "coordinator-standing",
+        "dev-archive",
         "doctor",
         "engine",
         "estimate",

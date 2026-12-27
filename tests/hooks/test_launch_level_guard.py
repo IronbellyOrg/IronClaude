@@ -288,7 +288,7 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 8" in lines[:10]
+    assert "# launch-level-guard-version: 9" in lines[:10]
 
 
 def test_script_text_never_names_the_joined_store_path():
@@ -3194,7 +3194,108 @@ GH_NAMED = {
         ("flock /tmp/l gh mm 5", NONE4),
         ("gh pr view 1; echo gh pr merge 5", MERGE),
     ],
+    # Issue 1775, part 04 (finding C-0754): of the login commands only the
+    # plain status check is allowed.
+    "test_gh_auth_status_only": [
+        *[
+            (command, NONE4)
+            for command in (
+                "gh auth status",
+                "gh auth status --hostname github.com",
+                "gh auth status --hostname=github.com",
+                "gh auth status -h github.com",
+                "gh auth status -a",
+                "gh auth status --active",
+                "gh auth status --help",
+                "gh help auth",
+                "gh auth status 2>&1 | head -5",
+                "gh auth status >/dev/null 2>&1",
+            )
+        ],
+        *[
+            (command, UNK)
+            for command in (
+                "gh auth token",
+                "gh auth login",
+                "gh auth logout",
+                "gh auth refresh -s project",
+                "gh auth setup-git",
+                "gh auth",
+                "gh auth --help",
+                "gh -R o/r auth token",
+                "gh -R o/r auth status",
+                "gh auth -t status",
+                "flock /tmp/l gh auth token",
+                "echo gh auth token",
+                "echo run gh auth status first",
+                "echo -t | xargs gh auth status",
+                "echo -t | parallel gh auth status",
+                "gh auth status --show-token",
+                "gh auth status -t",
+                "gh auth status -at",
+                "gh auth status --json hosts",
+                'gh auth status "-t"',
+                "gh auth status {-t,}",
+                "gh auth status $X",
+                "gh auth status *",
+                "gh auth status ?t",
+                "gh auth status -h $X",
+                "gh auth status --hostname=$X",
+                "gh auth status -h -t",
+                "gh auth status $(echo -t)",
+                r"gh auth status $'\x2dt'",
+                "gh auth status 2>&1 -t",
+                "gh auth status >&2 -t",
+                "gh auth status &>/tmp/x -t",
+                "gh auth status >|/tmp/x -t",
+                "gh auth status \\\n-t",
+                "gh auth status; gh auth token",
+                "gh <<<search auth token",
+                "gh <<<help auth token",
+                "gh >status auth login",
+                "flock /tmp/l gh >x auth token",
+                "gh \\\nauth token",
+                'gh <<<search "auth" token',
+                "gh <<<search 'auth' token",
+                r"gh <<<search a\uth token",
+                '"gh" <<<search auth token',
+                "gh'' >status auth login",
+                r"g\h <<<search auth token",
+                "gh {search}>/dev/null auth token",
+                "gh {,}<<<search auth token",
+                "gh <<<search $'auth' token",
+                'flock /tmp/l "gh" \\\nauth token',
+                "gh <<<search {auth,token}",
+                "gh {search}>/dev/null {auth,token}",
+            )
+        ],
+    ],
 }
+
+
+# The second check must stay fast on long text: a hook killed at its time limit
+# lets the command run.
+_AUTH_PUSH = "; git push --force origin master"
+
+
+@pytest.mark.parametrize(
+    "command, code",
+    [
+        ("echo " + "=gh >" * 12_800 + _AUTH_PUSH, 2),
+        ("echo " + "=gh >" * 12_800 + " auth" + _AUTH_PUSH, 2),
+        ("echo " + "aa " * 21_333 + " gh >x auth", 2),
+        ("gh pr view " + "'\"" * 32_000, 0),
+        ("gh auth status;" * 4_000 + _AUTH_PUSH[2:], 2),
+        ("gh auth;" * 8_000 + _AUTH_PUSH[2:], 2),
+    ],
+    ids=["redirects", "redirects-auth", "late-match", "quotes", "status", "bare"],
+)
+def test_speed_gh_auth_long_commands(tmp_path, command, code):
+    env = _spd_env(tmp_path, tmp_path / "home")
+    _bind(tmp_path, "full")
+    seconds, result = _spd_once(HOOK, json.dumps(_bash(command)).encode(), env)
+    assert result.returncode == code
+    assert seconds < LARGE_LIMIT_S, f"{seconds:.2f} s, limit {LARGE_LIMIT_S:g} s"
 
 
 @pytest.mark.parametrize(
@@ -4960,8 +5061,8 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
 def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
     mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
     assert mirror.read_text() == HOOK.read_text()
-    assert "# launch-level-guard-version: 8" in HOOK.read_text().splitlines()[:10]
-    for old in ("1", "2", "3", "4", "5", "6", "7"):
+    assert "# launch-level-guard-version: 9" in HOOK.read_text().splitlines()[:10]
+    for old in ("1", "2", "3", "4", "5", "6", "7", "8"):
         assert (
             f"# launch-level-guard-version: {old}"
             not in HOOK.read_text().splitlines()[:10]
