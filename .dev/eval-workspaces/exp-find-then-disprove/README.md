@@ -62,6 +62,12 @@ then tries to disprove them.
     reply cannot be read, and returns the call entries with the reason when the step failed.
   - Its tests are `tests/test_calls.py`, `tests/test_run_call.py` and `tests/test_run_step.py`. They use
     a made-up process and proxy; no model is called.
+- The repeat rows, issue 1671, part 10, second change.
+  - `ftd/rows.py` builds the result row of one repeat of one case: `review_row` for today's review and
+    `disprove_row` for find, then disprove. It saves each finding's claim and fix in the private folder.
+    There is no command for it yet.
+  - Its tests are `tests/test_rows.py`; `tests/test_rows_review.py` holds the helpers that build a row.
+    They use the same made-up process and proxy; no model is called.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

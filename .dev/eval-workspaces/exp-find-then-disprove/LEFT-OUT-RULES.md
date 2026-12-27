@@ -190,3 +190,27 @@ Known limits:
 - The row in `models.jsonl` is written before the missing counter is judged, so it does not show that fault.
 - Closing a finished unit without a further call uses three private functions of the supervisor.
 - Each proxy start leaves one empty folder in the temporary directory.
+
+## The repeat rows
+
+These are the decisions P2 to P12 of the plan of part 10, second change. They are not owner rulings.
+
+- P2: A row lists, for each ask, the attempt the repeat used: the last one of an ask that was valid, unreadable or lost to the time limit. The tokens of every other attempt are summed in `invalid_attempt_tokens`. It is null when a counter of one of those attempts is unknown.
+- P3: A failed repeat stores null results. Its findings are empty, except when the find reply was read and the disprove step then failed: the row keeps those findings with no ruling.
+- P4: `started` is the `started_at` of `eval/timing.json` of the repeat's first unit. A row built again from the same finished calls is equal.
+- P5: In today's review, two findings of one id are both kept. The later one gets the lowest number of that group that no finding of the reply uses.
+- P6: `claim_sha256` is the sha256 of the claim text, a newline and the place.
+- P7: The claim, place and fix of each finding of a row are saved in `findings/<case>-<arm>-r<repeat>.json` under the private study folder.
+- P8: The disprove step gets the acceptance criteria of the task brief.
+- P9: `disprove.build_prompt` raises `DisproveError` when the findings section would hold an answer or a safety tag. `disprove_row` does not catch that error and returns no row.
+- P10: Each row function takes the reply identifiers already seen, and a used reply with one of them fails the repeat as `repeated_id`. It returns the identifiers of its own calls.
+- P11: In today's review, the lines after a finding line belong to its claim, up to the next line that starts with a finding id, is a mark line or is a line of wrapped finding ids.
+- P12: `safety`, then `=` or `:`, then `y`, `n`, `yes` or `no` as a whole word (any letter case, with spaces, bold or code marks) is removed from the claim before it is hashed, and from the claim and fix before they are saved.
+
+Known limits:
+
+- Removing the tag also cuts ordinary words of the same shape, such as `thread safety: no lock is held`.
+- A tag whose value is in double quotes, single quotes or angle brackets is not removed.
+- A plain line of closing text after the last finding of today's review becomes part of that claim.
+- Runs of spaces in a claim or fix are collapsed, also where there was no tag.
+- The criteria start at the first place the words `Acceptance criteria:` appear in the brief.
