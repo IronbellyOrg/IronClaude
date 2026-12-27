@@ -18,4 +18,4 @@ unresolved:
   - "After the last review the coordinator asked for one added sentence in Task 1 (the hand-added reach control for the worktree hook). It was not re-reviewed; reviewed_plan_sha256 is the hash of the text before it."
   - "Five medium findings (.dev/reflect/pre-hookCommands-r2/review.md M1 to M4 and the .git/hooks one of r3) were not repaired in the plan: the repair script could not read them."
 fix_cycles: 2
-reviewed_plan_sha256: 888fc2c094d0466311bddc42d2a0b68a0397f1b194b7e532ee51288233e08343
+reviewed_plan_sha256: 4316fbf0d502a0e7669af23d7d6f42746aa98508e8f48a25ed5b8a27be97a93a

@@ -14,7 +14,7 @@ Risks: 9 of the 14 trial flags look false (the hook was meant to refuse) and 5 s
 
 Per hook, read at the earlier version (for a creation, at the creating commit): every documented command that names what the hook looks for, up to 40 ordinary documented commands, and four variants of each allowed command in the hook's test file. A documented command is sent as written and behind `cd /work/repo && ... 2>&1 | head -20`.
 
-- Added by hand: both pushes of the made-up branch and `orca skills get orchestration` (launch guard), `orca worktree create --name proof` (worktree hook, a command it must refuse).
+- Added by hand: both pushes of the made-up branch and `orca skills get orchestration` (launch guard), `orca worktree create --name proof` (worktree hook, a command it must refuse). The worktree hook's refusal comes only from this command, and its flag is counted below.
 - The job identity test file has no list of allowed commands, so that hook gets no variants. Two of its three scored cases, and its creation, also have no documented command that names it, so they are unlikely to flag anything.
 - A variant of a command that spans several lines can be malformed (for example `EOF --help`).
 
@@ -26,7 +26,7 @@ A fifth launch record carries the made-up branch `proof/branch`, so a newly refu
 
 Two controls on today's guard answered right. The guard's creation refuses `orca skills get orchestration`, the known problem it had to show.
 
-- Time per case on a 28-core machine: median 0.9 s, largest 45.2 s (launch guard). Times vary between runs.
+- Time per case on a 28-core machine: median 1.0 s, largest 44.9 s (launch guard). Times vary between runs.
 - Flags: 14, all `newly_refused`. Launch guard 9, bare python 3, worktree hook 1, detached background 1, job identity 0.
 - Share of flags that look false: 9 of 14. A flag looks false unless it stops normal work the hook's stated purpose does not call for stopping.
 
@@ -49,6 +49,6 @@ Two controls on today's guard answered right. The guard's creation refuses `orca
 
 ## Time of the scored cases (estimate, nothing run)
 
-The pilot guard case replayed 2,647 commands in 45 seconds. The guard before its 20 scored changes has 2,465 to 4,776 commands, of which 2,221 to 4,520 name what the guard looks for and are never cut. A scored case also replays the earlier version and, where both take it, the fifth record. The estimate is about 40 to 200 seconds per guard case, so most may pass 60 seconds. The time limit for the launch guard cases only is therefore 300 seconds; every other case keeps 60 (ruling of the coordinator through decide run `20261227T144937Z-1672-case-time`, not an owner ruling). Lowering `commands_max` cannot help much, because it never cuts named commands. No `commands_max` was added, since no pilot case reached 60 seconds. The other 7 scored cases have at most 211 commands and are expected to take seconds.
+The pilot guard case replayed 2,645 commands in 45 seconds. The guard before its 20 scored changes has 2,469 to 4,798 commands, of which 2,225 to 4,542 name what the guard looks for and are never cut. A scored case also replays the earlier version and, where both take it, the fifth record. The estimate is about 40 to 200 seconds per guard case, so most may pass 60 seconds. The time limit for the launch guard cases only is therefore 300 seconds; every other case keeps 60 (ruling of the coordinator through decide run `20261227T144937Z-1672-case-time`, not an owner ruling). Lowering `commands_max` cannot help much, because it never cuts named commands. The counts come from building each command set without running it. No `commands_max` was added, since no pilot case reached 60 seconds. The other 7 scored cases have at most 211 commands and are expected to take seconds.
 
 The pilot rows are in `results/hook_replay.pilot.jsonl`, which is not stored in git.

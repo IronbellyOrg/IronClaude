@@ -74,6 +74,21 @@ def test_a_block_opened_with_four_backticks_is_read(commands, tmp_path):
     assert {"superclaude review x", "ls after"} <= set(lines) and "prose" not in lines
 
 
+def test_placeholders_with_a_path_are_replaced_and_redirects_are_not(commands, tmp_path):
+    repo, commit = made_up(tmp_path, fence("gh api repos/<owner/repo>/commits/<sha>", "cat <path/to/file.md>",
+                                           "a <b|c>", "sort <in >out", "diff <./a >b"))
+    lines = commands.documented(repo, commit)
+    assert lines == ("gh api repos/word/commits/word", "cat word", "a word", "sort <in >out", "diff <./a >b")
+
+
+@pytest.mark.parametrize("command", [
+    "ccsession-orca x", "claude-code -p x", "git-push origin x", "curl https://api.github.com/x",
+    "curl https://uploads.github.com/x",
+])
+def test_the_guard_names_the_dashed_and_url_forms(commands, command):
+    assert commands.named(GUARD, command) and not commands.named(GUARD, "ls claude-haiku my-git-repo")
+
+
 @pytest.mark.parametrize("command, named", [
     ("sleep 5 &", True), ("nohup x", True), ("a && b", False), ("a 2>&1", False), ("a &> log", False),
 ])

@@ -16,7 +16,7 @@ import common
 RULE = json.loads((common.ROOT / "rules" / "hook_replay.json").read_text(encoding="utf-8"))
 FENCE = re.compile(r"^[ \t]*(`{3,})(?:bash|sh|shell)\b[^\n]*\n(.*?)^[ \t]*\1", re.M | re.S)
 # `<name>` with no space inside the brackets' edges, so `< in >out` and heredocs stay redirects.
-PLACEHOLDER = re.compile(r"(?<!<)<[A-Za-z0-9_-](?:[A-Za-z0-9_ -]*[A-Za-z0-9_-])?>")
+PLACEHOLDER = re.compile(r"(?<!<)<[A-Za-z0-9_-](?:[A-Za-z0-9_ ./|-]*[A-Za-z0-9_./-])?>")
 
 
 def _git(repo: Path, *args: str, stdin: bytes | None = None) -> bytes:

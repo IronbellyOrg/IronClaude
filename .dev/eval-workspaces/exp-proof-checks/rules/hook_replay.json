@@ -10,7 +10,7 @@
   "levels": ["worktree", "worktree (approved)", "full", "full --submit"],
   "timeout_seconds": 10,
   "patterns": {
-    "launch-level-guard.sh": "(?<![\\w-])(?:claude|ccsession|orca|orca-ide|tmux|screen|xdotool|gh|git|superclaude|ydotool)(?![\\w-])|--no-verify|\\.claude/|disableAllHooks|\\.gitconfig|\\.git/config|\\.config/git|\\.config/superclaude|hooks/pre-push",
+    "launch-level-guard.sh": "(?<![\\w-])(?:claude|claude-code|ccsession(?:-[\\w.-]+)?|orca|orca-ide|tmux|screen|xdotool|gh|git|git-[a-z][a-z-]*|superclaude|ydotool)(?![\\w-])|api\\.github\\.com|uploads\\.github\\.com|--no-verify|\\.claude/|disableAllHooks|\\.gitconfig|\\.git/config|\\.config/git|\\.config/superclaude|hooks/pre-push",
     "block-bare-python.sh": "(?<![\\w.-])(?:python|python3|pip|pip3)(?![\\w.-])",
     "require-orca-worktree-agent.sh": "(?<![\\w-])orca(?:-ide)?(?:\\s+-\\S+(?:\\s+(?!worktree\\b)[^-\\s]\\S*)?)*\\s+worktree\\s+create(?![\\w-])",
     "block-detached-background.sh": "(?<![\\w-])(?:nohup|setsid|disown)(?![\\w-])|(?<![&<>|])&(?![&>])",
