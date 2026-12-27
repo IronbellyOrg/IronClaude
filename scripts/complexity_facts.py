@@ -223,7 +223,7 @@ def _gh(args: Sequence[str]) -> Any:
     done = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
     if done.returncode != 0:
         first = (done.stderr.strip().splitlines() or ["gh failed"])[0]
-        raise RuntimeError(f"gh {args[0]} view {args[1]}: {first}")
+        raise RuntimeError(f"gh {args[0]} view {args[2]}: {first}")
     return json.loads(done.stdout)
 
 

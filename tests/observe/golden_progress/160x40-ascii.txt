@@ -7,7 +7,7 @@ ORCA OBSERVER  SYNTHETIC FIXTURE base, not Orca data  scope=all                 
 | collected 80 / reported 80  no source: settled, frozen, cost  source counts: active 54 / reclaimable 0 / retained 13 / released 13                           |
 | PROJECT 3 active  [##########----------]  5/10 tasks  open 5  blocked 1  known 3/3  awaiting final 0  age 40s                                                |
 |   issue-0000              stage 2/3      [--------------------]   0/5 tasks                                                                                  |
-|   issue-0001              stage 2/3      [####----------------]   1/5 tasks    retries 1                                                                     |
+|   issue-0001              stage 2/3      [####----------------]   1/5 tasks                                                                                  |
 |   issue-0002              stage 2/3      [########------------]   2/5 tasks                                                                                  |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------+
 +- worker-reported, not questions -----------------------------------------------------------------------------------------------------------------------------+
@@ -37,4 +37,4 @@ ORCA OBSERVER  SYNTHETIC FIXTURE base, not Orca data  scope=all                 
 |   w-032                                            run-a        blocked      blocked/active/none review           o              1m                          |
 +--------------------------------------------------------------------------------------------------------------------------------------------------------------+
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
-j/k move  Enter detail  / filter  h history  e export  q quit  shown 22/54
+j/k move  Enter open  / filter  h hist  v view  e export  q quit  shown 22/54

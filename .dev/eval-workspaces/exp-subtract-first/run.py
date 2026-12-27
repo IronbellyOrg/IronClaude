@@ -29,6 +29,8 @@ from superclaude.cli.review.decide.eval.runner_env import (
 )
 
 ROLES = cases.ROLES
+# PLAN.md, "Limits of the runner": set to True only once a sandbox holds those two seats, or on the owner's own words
+UNCONFINED_SEATS_ALLOWED = False
 HERE = Path(__file__).resolve().parent
 SEED = "exp-subtract-first"
 LIST = ".dev/issues/1670/worker-spec/snapshot-list.tsv"
@@ -442,6 +444,10 @@ def main(argv: list[str] | None = None) -> int:
         one.add_argument("--work", type=Path, help="work folder outside this checkout (default: exp-subtract-first-work in the temporary folder)")
     args = parser.parse_args(argv)
     if args.command == "run":
+        if not UNCONFINED_SEATS_ALLOWED:
+            print("error: run is refused: the executor and fixer seats have no sandbox (PLAN.md, Limits of the runner); "
+                  "nothing started", file=sys.stderr)
+            return 2
         return run_cases(pilot=args.pilot, work=args.work)
     if args.command == "trial":
         return trial(ids=args.id, work=args.work)

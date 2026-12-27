@@ -26,6 +26,11 @@ _RETIRED = [
     "docs/guides/SuperClaude-Developer-Guide-Commands-Skills-Agents.md",
     "docs/generated/contributor-knowledge-base/commands-skills-cross-reference.md",
     "commands/sc-git.md",
+    # The old root copies and root plugin manifest (issue 1787).
+    "agents",
+    "commands",
+    "skills",
+    ".claude-plugin",
 ]
 _LINK_RE = re.compile(r"\]\(([^)\s#]+)")
 

@@ -1,0 +1,38 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-095447
++slug: TASK-WF-issueSummary-20261227-095646
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -41,7 +41,7 @@
+ 
+ ## Task 2: Publish the pull request link on each session row
+ 
+-In src/superclaude/cli/sweep/report.py (`_row_detail`, `to_json`, module docstring) set `detail.links.pull_request` to `{number, url, draft, title, basis}` when exactly one open pull request from the sweep result's pull request list has the session's branch and the session's origin repo is in `LINKABLE_REPOS`. Keep it null when there is none, when there are several, when the branch is unknown, or when the pull request source was not read. Build `url` as `issue_link` does. The title is sanitized and cut to 120 characters. The pull request type is `PullRequest` in src/superclaude/cli/sweep/models.py. Keep `detail.summary` unchanged.
++In src/superclaude/cli/sweep/report.py (`_row_detail`, `to_json`, module docstring) set `detail.links.pull_request` to `{number, url, draft, title, basis}` when exactly one open pull request from the sweep result's pull request list has the session's branch and the session's origin repo is in `LINKABLE_REPOS`. Keep it null when there is none, when there are several, when the branch is unknown, or when the pull request source was not read. Build `url` as `issue_link` does. The title is sanitized and cut to 120 characters. The pull request type is `PullRequest` in src/superclaude/cli/sweep/models.py. Keep `detail.summary` unchanged. Update the pinned row shape in tests/sweep/test_cli_contract.py, which pins `links.pull_request` as always null (M3).
+ 
+ Acceptance criteria:
+ - tests/sweep/test_report.py covers: one matching pull request, none, two on one branch, another repo, unreadable source.
+@@ -89,7 +89,7 @@
+ 
+ Depends on: Task 4
+ 
+-In src/superclaude/cli/observe/view.py add to the sweep group of the row detail: "task" (pull request title, else the issue number), "done" and "left" (from the package's `tasks` counts, with step names; when the 40 step cap hides tasks, say how many more), and "needs you" (from `waiting_kind` and class). Replace the `SWEEP_PR_UNKNOWN` line with the pull request number and url when known. List the steps by name with a state word and the theme's existing state roles (`state_running`, `state_settled`, `state_failed`, `state_frozen` in src/superclaude/cli/observe/theme.py), and name the next step (first `open` step after the last `done` or `running` one, in plan order). Match a session to a progress worktree by the folder name of its worktree path; no match or two matches means unknown. When that worktree has several packages, list each package's steps under its package key. In src/superclaude/cli/observe/render.py remove the `retries N` part of the progress band, since the issue asks for named steps instead of a retry count.
++In src/superclaude/cli/observe/view.py add to the sweep group of the row detail: "task" (pull request title, else the issue number), "done" and "left" (from the package's `tasks` counts, with step names; when the 40 step cap hides tasks, say how many more), and "needs you" (from `waiting_kind` and class). Replace the `SWEEP_PR_UNKNOWN` line with the pull request number and url when known. List the steps by name with a state word and the theme's existing state roles (`state_running`, `state_settled`, `state_failed`, `state_frozen` in src/superclaude/cli/observe/theme.py), and name the next step (first `open` step after the last `done` or `running` one, in plan order); when the 40 step cap hides it, show `unknown` with the number of hidden tasks (M1). Match a session to a progress worktree by the folder name of its worktree path; no match or two matches means unknown. When that worktree has several packages, list each package's steps under its package key. Read every progress value (done, left, steps, next step) only through `progress_for_view` in the same file: when it returns no object they are `unknown`, and when the band would mark the data stale (`_progress_band`) mark them `stale` (M2). In src/superclaude/cli/observe/render.py remove the `retries N` part of the progress band, since the issue asks for named steps instead of a retry count.
+ 
+ Covers: REQ-1173002
+ 
+@@ -102,7 +102,7 @@
+ 
+ Depends on: Task 6
+ 
+-In src/superclaude/cli/observe/view.py (key handling) and src/superclaude/cli/observe/render.py add a view toggled by the unused key `v`, listed in the help line: one line per session with `#<issue>`, `PR#<number>`, lifecycle, phase (the matched package's `phase`, `unknown` when none or several differ) and one state word, coloured by that state. The state is the first that applies: `blocked` (waiting on a person, a blocked plan task, or a `failed` or `stopped` Orca outcome on the observer row itself, not the sweep's `result`), `stuck` (`retry` is the hung value or the helper-hung value defined in src/superclaude/cli/sweep/models.py), `at-pr` (an open pull request is linked), `done` (lifecycle `settled` with a succeeded or partial result), `running` (lifecycle `running`), else `unknown`. Numbers stand for the links here because two full addresses do not fit 80 columns; the full addresses are in the row detail. Missing values print `unknown`, or `-` where the column is under 9 cells. To read that Orca outcome, add the read-only `--full` flag to `WORKER_LIST_TEMPLATE` in src/superclaude/cli/observe/adapter.py, adjust the fixed 5-item template checks there to match, update the pinned command tests in tests/observe/, and leave src/superclaude/cli/observe/parse.py unchanged.
++In src/superclaude/cli/observe/view.py (key handling) and src/superclaude/cli/observe/render.py add a view toggled by the unused key `v`, listed in the help line: one line per session with `#<issue>`, `PR#<number>`, lifecycle, phase (the matched package's `phase`, `unknown` when none or several differ) and one state word, coloured by that state. The state is the first that applies: `blocked` (waiting on a person, a blocked plan task, or a `failed` or `stopped` Orca outcome on the observer row itself, not the sweep's `result`), `stuck` (`retry` is the hung value or the helper-hung value defined in src/superclaude/cli/sweep/models.py), `at-pr` (an open pull request is linked), `done` (lifecycle `settled` with a succeeded or partial result), `running` (lifecycle `running`), else `unknown`. Read the phase and the blocked plan task through `progress_for_view` with the same stale mark as Task 6 (M2). Numbers stand for the links here because two full addresses do not fit 80 columns; the full addresses are in the row detail. Missing values print `unknown`, or `-` where the column is under 9 cells. To read that Orca outcome, add the read-only `--full` flag to `WORKER_LIST_TEMPLATE` in src/superclaude/cli/observe/adapter.py, adjust the fixed 5-item template checks there to match, update the pinned command tests in tests/observe/, and leave src/superclaude/cli/observe/parse.py unchanged.
+ 
+ Covers: REQ-1173002
+ 

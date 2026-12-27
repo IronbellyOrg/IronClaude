@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-part05Source-20261227-062808
+plan_path: ./TASK-WF-part05Source-20261227-062808.md
+source_path: ./source.md
+source_origin: .dev/issues/1670/worker-spec/part05-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: null
+supersedes: TASK-WF-part05Source-20261227-044251
+unresolved:
+  - "This revision (line limit and the open review points) had one single-reviewer check, not a full /sc:reflect run"
+reviewed_plan_sha256: 8fe0b4721c29a77c0c8483f618ad7bafcfc233b2f1b0c4794643dc982e5c4970

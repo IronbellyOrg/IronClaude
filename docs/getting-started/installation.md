@@ -686,7 +686,7 @@ reported by name and installed on a later run.
 | `verbose` | `false` | |
 | `teammateMode` | `auto` | |
 | `agentPushNotifEnabled` | `true` | |
-| `skipDangerousModePermissionPrompt` | `true` | |
+| `skipDangerousModePermissionPrompt` | `true` | Switches off the safety question for the mode that skips permission prompts. Set it to `false` to get the question back, unless another settings file sets it to `true`. Deleting it does not work: the next run adds it again. |
 | `skillListingBudgetFraction` | `0.006` | See "Startup size settings" above |
 | `enableArtifact` | `false` | See "Startup size settings" above |
 | `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | `1` | |

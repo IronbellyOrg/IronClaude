@@ -683,6 +683,7 @@ def test_issue_number_is_kept_only_with_a_checked_quote(asked):
 
     assert named(7, IN_ISSUE_7) == ("7", IN_ISSUE_7, "put off")
     assert named("7", IN_ISSUE_7) == ("7", IN_ISSUE_7, "put off")
+    assert named("#7", IN_ISSUE_7) == ("7", IN_ISSUE_7, "put off")  # the form the readers' replies also allow
     for number, quote in ((7, "body 6"), (99, IN_ISSUE_7), ("", IN_ISSUE_7), (None, None), (7.0, IN_ISSUE_7)):
         assert named(number, quote) == ("", "", "put off")
     assert named(7, IN_ISSUE_7, proof=INVENTED) == ("", "", "needs a decision")

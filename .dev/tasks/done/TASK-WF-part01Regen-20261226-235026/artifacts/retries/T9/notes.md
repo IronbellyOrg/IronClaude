@@ -1,0 +1,3 @@
+5a72a87726c8ff2f2fd5affdfaa9088a8fa7c11b
+A1 r1-1 F1.2 note /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/tasks/to-do/TASK-WF-part01Regen-20261226-235026/artifacts/t9-ask.md:27 ac=T9.AC5 n,n,n,n The options cover three of the four combinations. The question line and line 9 still offer delete or leave for each class, so this is a note.
+A1 r1-1 F1.3 note /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/tasks/to-do/TASK-WF-part01Regen-20261226-235026/artifacts/t9-reference-search.md:9 ac=T9.AC2 n,n,n,n The search description is shortened. It leaves out the internal search arguments and that files already kept by an earlier rule are not searched. The command actually run is shown exactly, and the hit and kept counts are correct.

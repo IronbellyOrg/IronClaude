@@ -125,6 +125,7 @@ def rating_rows(reply, sections, stage, reader, repo, pool, issue_rows):
         got = {key: _text(entry, key) for key in schema.RATING_FIELDS[4:16]}
         got.update({key: got[key].lower() for key in ("real", "worth_filing", "serious", "secret_text")})
         got["secret_text"] = got["secret_text"] if got["secret_text"] in ("", "no") else "yes"
+        got["serious"] = "none" if got["serious"] in ("no", "n/a") else got["serious"]  # words for "not serious"
         got["real_quote"] = _kept(repo, pool, got["real_path"], got["real_quote"])
         got["serious_quote"] = _kept(repo, pool, cited, got["serious_quote"])  # the form has no path field for it
         number = got["repeats_issue"].removeprefix("#").strip()

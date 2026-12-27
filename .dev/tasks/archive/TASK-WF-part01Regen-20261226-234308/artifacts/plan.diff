@@ -1,0 +1,45 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part01Regen-20261226-233406
++slug: TASK-WF-part01Regen-20261226-234308
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-26"
+@@ -50,7 +50,7 @@
+ 
+ Skip rules, each reported with its reason and leaving the item untouched: the item holds a file git does not track, an ignored file, or a tracked file that differs from the index; the item holds a symbolic link or another entry that is not a regular file or folder; the uncompressed bytes of the item are more than the part limit ("larger than one part"); a file of the item has a secret hit (the secret-hit rule of the Constraints); the item is on the keep list. shortcut: an item larger than one part is not packed, upgrade to splitting an item when the dry run of Task 5 shows that such items hold a large share of the bytes.
+ 
+-Keep list: computed at run time by a function in `core.py`. It reads the tracked files under `tests/`, `scripts/` and `src/superclaude/hooks/`, and `.pre-commit-config.yaml`, and collects every string that starts with `.dev/` or with the regular-expression form `\.dev/` (the form used at `.pre-commit-config.yaml:15`, `:22`, `:23` and `:24`; the backslashes are removed and the string ends at the first character that is not a letter, a digit, `.`, `_`, `-` or `/`). An item is kept when a collected string names the item itself or a path inside it; a string that names only a parent folder of the item keeps nothing. The module also holds a constant `EXTRA_KEEP`, a list of paths or wildcard patterns, each with the file and line that needs it, for paths built from pieces and folders scanned by wildcard; an item is kept when an entry matches the item or a path inside it. This task fills it, before any dry run, from every line of those same files that writes `.dev` as a separate quoted piece, following the value to the paths it reads and the folders it scans in this repository (paths under a temporary folder do not count); Task 6 and Task 10 add what their before-and-after test runs still show is missing (N1). Each kept item is reported with the file and line that requires it. With today's files the keep list contains at least `.dev/tasks/done/TASK-WF-planTheFixForIss-20261123-185337` (`tests/test_precommit_evidence_exclusions.py:13`, `.pre-commit-config.yaml:15` and `:23`), `.dev/tasks/archive/TASK-WF-planTheFixForIss-20261123-180531` (the same test, line 12, and `.pre-commit-config.yaml:22`) and `.dev/troubleshoot/bug-swarm-refactor-find-recommends-unavailable-20261123170314` (the same test, line 15, and `.pre-commit-config.yaml:24`).
++Keep list: computed at run time by a function in `core.py`. It reads the tracked files under `tests/`, `scripts/` and `src/superclaude/hooks/`, and `.pre-commit-config.yaml`, and collects every string that starts with `.dev/` or with the regular-expression form `\.dev/` (the form used at `.pre-commit-config.yaml:15`, `:22`, `:23` and `:24`; the backslashes are removed and the string ends at the first character that is not a letter, a digit, `.`, `_`, `-` or `/`). An item is kept when a collected string names the item itself or a path inside it; a string that names only a parent folder of the item keeps nothing. The module also holds a constant `EXTRA_KEEP`, a list of paths or wildcard patterns, each with the file and line that needs it, for paths built from pieces and folders scanned by wildcard; an item is kept when an entry matches the item or a path inside it. This task fills it, before any dry run, from every line of those same files that writes `.dev` as a separate quoted piece, following the value to the paths it reads and the folders it scans in this repository (paths under a temporary folder do not count); Task 6 and Task 10 add what their before-and-after test runs still show is missing (N1). A scan that needs only some matching folder gets entries for just enough folders to satisfy it, not a pattern over every finished package (F1). Each kept item is reported with the file and line that requires it. With today's files the keep list contains at least `.dev/tasks/done/TASK-WF-planTheFixForIss-20261123-185337` (`tests/test_precommit_evidence_exclusions.py:13`, `.pre-commit-config.yaml:15` and `:23`), `.dev/tasks/archive/TASK-WF-planTheFixForIss-20261123-180531` (the same test, line 12, and `.pre-commit-config.yaml:22`) and `.dev/troubleshoot/bug-swarm-refactor-find-recommends-unavailable-20261123170314` (the same test, line 15, and `.pre-commit-config.yaml:24`).
+ 
+ Covers: P01-02, P01-03, P01-06, P01-07
+ Fixes: M6, M9, M14, M16, M17, M20
+@@ -69,6 +69,7 @@
+ - Secret-hit tests: a file that holds an old redaction marker and no secret is not a hit; a file that holds an old marker and a token-shaped string is a hit; neither case raises an error.
+ - Keep-list tests: a literal `.dev/` path and a path written as a regular expression with `\.dev/` both keep their item; a string that names only the parent folder keeps nothing; a path listed in `EXTRA_KEEP` keeps its item.
+ - A wildcard pattern in `EXTRA_KEEP` keeps the items it matches, and a test over the real `EXTRA_KEEP` shows kept every folder of `RECORDED_SHADOW_RUNS` (built from pieces, `tests/review/test_review_manifest.py:175-176`) and the `pre-*` records that `scripts/reflect_verdict_replay.py:92` scans (N1).
++- A test over the real keep list shows that a finished package under `.dev/tasks/done` that no test, script or hook names is not kept (F1).
+ - `uv run pytest tests/dev_archive/test_core.py -v` passes, and `uv run pytest tests/test_precommit_evidence_exclusions.py -v` still passes.
+ 
+ ## Task 2: Add the exact list and exact staging to packing
+@@ -81,7 +82,7 @@
+ 
+ The pack function, when writing is allowed, requires a list file and the sha256 the caller expects for it. It refuses, with nothing written, when the file's sha256 differs, or when the source folder or the age differs from the first line. It packs only items that have a row, whose digest now equals the row's digest, and that pass every skip rule of Task 1 now. Every other item is left untouched and reported as "not on the list" or "changed since the dry run".
+ 
+-Staging function: after a real run it writes the list of exact paths the run removed and wrote (originals removed, parts, index files) to a file in the spool folder and stages exactly those paths with `git add --pathspec-from-file=<that file>`. A path under a folder the caller names as not to be staged is left out of the staging and reported. Untracked files that the run did not write are never staged.
++Staging function: after a real run it writes the list of exact paths the run removed and wrote (originals removed, parts, index files) to a file in the spool folder and stages exactly those paths with `git add --pathspec-from-file=<that file>`. A path under a folder the caller names as not to be staged is left out of the staging and reported. Untracked files that the run did not write are never staged, except the part and index that the row of an item whose originals this run removes names; those are staged too (F2).
+ 
+ Fixes: M4, M5
+ 
+@@ -91,6 +92,7 @@
+ - A test adds a commit after the dry run that makes one more item old enough, and a second test changes a file of a listed item after the dry run; the real run packs neither, reports the first as "not on the list" and the second as "changed since the dry run", and packs the unchanged listed items.
+ - After a real run with staging in a fixture repository, `git status --porcelain=v1` shows the removed originals and the new parts and index as staged, and an untracked file placed beside a removed original before the run is still untracked.
+ - A path under a folder named as not to be staged stays unstaged and is in the report.
++- After a rerun of a run that stopped between naming a part and writing its rows, with staging and removal, the part written by the earlier run and its index are staged (F2).
+ - `uv run pytest tests/dev_archive/test_listfile.py -v` passes.
+ 
+ ## Task 3: Add the `superclaude dev-archive` command: plan (the default), pack, list, read, search, restore

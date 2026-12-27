@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261227-085214
+plan_path: ./TASK-WF-issueSummary-20261227-085214.md
+source_path: ./source.md
+source_origin: .dev/issues/1787/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1787/.dev/reflect/pre-issue1787-20261227/REPORT.md
+unresolved:
+  - "Re-review 2 of 4 passed on changed sections plus prior blockers only."
+  - "Medium pass skipped: the four medium findings F4 to F7 are not machine readable from the review report; handle them as known notes at build time."
+supersedes: TASK-WF-issueSummary-20261227-084135
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 4, "note": 3}
+fix_cycles: 1
+reviewed_plan_sha256: b306b578b532e0d1b28db3c89fda0fbd249a6599ceaea118c21e010d6ea17431

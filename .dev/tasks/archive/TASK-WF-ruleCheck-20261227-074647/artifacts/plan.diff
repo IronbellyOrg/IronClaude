@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-ruleCheck-20261227-074400
++slug: TASK-WF-ruleCheck-20261227-074647
+ version: "1"
+ priority: High
+ created_date: "2026-12-27"
+@@ -45,6 +45,7 @@
+ Acceptance criteria:
+ - A test each for: equal sums pass; a shortfall of exactly 3% passes and one token more fails; R above T fails; R differing from F fails (with the recorder's figure replaced in the test); a total of 0 with a sum of 0 passes; a model only in T fails; no running total gives `not-checked`; a refused file gives `fail`.
+ - One test removes from a made-up session a reply worth more than 3% of its total and the session fails; a second removes one worth less and records that the session still passes.
++- (F2) One test where one token kind is more than 3% short while all kinds together are under 3%, and one where one model is more than 3% short while all models together are under 3%; the session fails in both.
+ - No message or command text of a made-up session appears in the output.
+ - `record._totals_check`, `record.rows` and `explore.compare` are unchanged and their tests still pass.
+ - `uv run pytest .dev/eval-workspaces/exp-cost-recording/tests` passes (`./artifacts/t2-tests.md`), and `./artifacts/t2-red.md` shows the new tests failing before the module.
+@@ -66,7 +67,7 @@
+ 
+ Depends on: Task 3
+ 
+-Only when Task 1 and Task 2 are complete and a fresh run of the tests passes, write `./artifacts/freeze.md`: the time, the sha256 of `./artifacts/pass-rule.md`, `savedsum.py`, `recorderrule.py`, `record.py`, `sessions.py`, their two new test files, and of this plan; and the freeze order as proposed and confirmed by the coordinator: the plan and all pass rules are frozen, each saving's own cases and scorer are frozen before that saving's first scored call. It says what this freeze does not cover: the other five pass rules and the 12 packages' session files, which the part freezes after the eligibility walk.
++Only when Task 1 and Task 2 are complete and a fresh run of the tests passes, write `./artifacts/freeze.md`: the time, the sha256 of `./artifacts/pass-rule.md`, `savedsum.py`, `recorderrule.py`, `record.py`, `sessions.py`, their two new test files, and of this plan; and the freeze order as proposed and confirmed by the coordinator: the plan and all pass rules are frozen, each saving's own cases and scorer are frozen before that saving's first scored call. It says what this freeze does not cover: the other five pass rules and the 12 packages' session files, which the part freezes after the eligibility walk. (F1) Do not freeze, and report to the coordinator instead, if a session unchanged since the exploration is not `pass`, or if on any of the three F differs from R or a file is refused.
+ 
+ Acceptance criteria:
+ - `./artifacts/freeze.md` lists each named file with a sha256 that matches the file on disk.

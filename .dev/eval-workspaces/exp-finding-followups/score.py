@@ -139,6 +139,7 @@ def outcome(answers, ratings, cases, rule):
     reason = incomplete(answers, ratings, cases, rule, "1")
     if reason:
         status, stages = "incomplete", ["1"]
+        left_out = [[each["package"], "stage 1 incomplete"] for each in cases["packages"] if each["role"] == "stage2"]
     elif reason := stop(answers, ratings, rule):
         status, stages, label = "stopped", ["1"], f"stage 1, {rule['stage_packages']} packages only"
         left_out = [[package["package"], "stop rule"] for package in cases["packages"] if package["role"] == "stage2"]
@@ -317,10 +318,13 @@ def _blocks(outcome, answers, ratings, usage, findings, cases, rule, stages):
     ]
 
 
-def write_result(out_dir, outcome, answers, ratings, usage, draft_rows, findings, cases, rule, scan=drafts.run_scan):
+def write_result(out_dir, outcome, answers, ratings, usage, draft_rows, findings, cases, rule, scan=drafts.run_scan,
+                 voided=None):
     """Write result.json, result.md and drafts-worth-filing.md over the outcome's stages, each scanned: all or none."""
     stages =["1"] if outcome["status"] == "stopped" or incomplete(answers, ratings, cases, rule, "1") else ["1", "2"]
     blocks = _blocks(outcome, answers, ratings, usage, findings, cases, rule, stages)
+    if voided is not None:  # (void folder, mark) pairs; without the list the eight blocks stay as they are
+        blocks.append(["Voided runs", [list(pair) for pair in voided] or [["voided runs", "none"]]])
     text = "".join(f"## {title}\n\n" + "".join(f"- {name}: {shown}\n" for name, shown in rows) + "\n" for title, rows in blocks)
     by_key = {(row["stage"], row["source_ids"].split()[0]): row for row in draft_rows if row["source_ids"]}
     worth = ["# Drafts worth filing\n"]
@@ -334,6 +338,8 @@ def write_result(out_dir, outcome, answers, ratings, usage, draft_rows, findings
         "result.md": f"# Result\n\n{text}{outcome['verdict']}\n", "drafts-worth-filing.md": "".join(worth),
     }
     out = pathlib.Path(out_dir)
+    if any((out / name).exists() for name in texts):  # a failed call removes its files, so it gets an empty folder
+        raise RuntimeError(f"{out} already holds a result set: every call takes an empty folder")
     try:
         out.mkdir(parents=True, exist_ok=True)
         for name, body in texts.items():

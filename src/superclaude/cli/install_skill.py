@@ -141,12 +141,6 @@ def _get_skill_source(skill_name: str) -> Optional[Path]:
     # Packaged skills (src/superclaude/skills/…)
     skill_dirs.extend(_candidate_paths(package_root / "skills"))
 
-    # Repository root skills/ when running from source checkout
-    repo_root = package_root.parent  # -> src/
-    if repo_root.name == "src":
-        project_root = repo_root.parent
-        skill_dirs.extend(_candidate_paths(project_root / "skills"))
-
     for candidate in skill_dirs:
         if _is_valid_skill_dir(candidate):
             return candidate
@@ -181,10 +175,6 @@ def list_available_skills() -> list[str]:
     candidate_dirs = [
         package_root / "skills",
     ]
-
-    repo_root = package_root.parent
-    if repo_root.name == "src":
-        candidate_dirs.append(repo_root.parent / "skills")
 
     skills: List[str] = []
     seen: set[str] = set()

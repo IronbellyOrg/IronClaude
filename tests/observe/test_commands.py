@@ -148,8 +148,8 @@ def test_live_once_only_ever_produces_allow_listed_argv(fake_clock, argv_log):
     assert code == 0 and "mode=live" in out.splitlines()[0]
     assert len([l for l in out.splitlines() if l.startswith("dispatchId=")]) == 3
     assert argv_log[0][1:] == ["skills", "list", "--json"]
-    assert [a[1:6] for a in argv_log[1:]] == [
-        ["orchestration", "worker-list", "--json", "--limit", "100"]
+    assert [a[1:7] for a in argv_log[1:]] == [
+        ["orchestration", "worker-list", "--json", "--limit", "100", "--full"]
     ]
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
     once(Options(once=True, run_id="run-a"), deps)

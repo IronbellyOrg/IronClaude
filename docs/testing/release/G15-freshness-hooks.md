@@ -2,7 +2,7 @@
 
 covers: hook:freshness-session-start.sh, hook:freshness-user-prompt.sh, hook:freshness-pre-edit.sh, hook:freshness-post-read.sh, hook:freshness-file-changed.sh, hook:freshness-subagent-start.sh, hook:freshness-subagent-stop.sh, hook:auggie-flag-clear.sh
 
-The freshness hooks block an `Edit` or `Write` of an existing file that the session has not Read (or Read more than 30 minutes ago), add a `<session-context>` block to every session start and prompt, count running subagents, and raise and clear the auggie-first flag. This file refreshes `docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md` (history): a step either gives its own text or points at that guide with a `reuse:` line and a new `**Expected result:**` for this release. The pragmatic subagent hook of that guide belongs to group G17.
+The freshness hooks block an `Edit` or `Write` of an existing file that the session has not Read (or Read more than 30 minutes ago), add a `<session-context>` block to every session start and prompt, count running subagents, and raise and clear the auggie-first flag. This file refreshes the 5.0.0 guide D09 (maintained copy `docs/testing/release/guides/D09-hooks-freshness-pragmatic.md`): a step either gives its own text or points at that copy with a `reuse:` line and a new `**Expected result:**` for this release. The pragmatic subagent hook of that guide belongs to group G17.
 
 `H` is the hooks folder of the installed candidate (`~/.claude/hooks`: the Coder test template, or the stand-in install) and `SETTINGS` its `settings.json`: both are only read. Every hook is run from there with `env -i` and `HOME=/tmp/d09/home`, so all state and log files land in the throwaway folder `/tmp/d09`. Five of the eight hooks of this group (`freshness-session-start.sh`, `freshness-user-prompt.sh`, `freshness-post-read.sh`, `freshness-subagent-stop.sh`, `freshness-file-changed.sh`) have no behaviour test in `tests/` (checked on this tree) and get a full new Tier B run; `freshness-pre-edit.sh` has `tests/hooks/test_freshness_pre_edit_create_case.py`, `freshness-subagent-start.sh` has `tests/hooks/test_freshness_subagent_start_policy.py` and `auggie-flag-clear.sh` has `tests/hooks/test_auggie_first.py` and `tests/hooks/test_auggie_flag_clear_mcp_prefix.py` (covered by C1). The installer's copy and registration of every script is covered by C1 in `tests/cli/test_install_hooks.py`.
 
@@ -14,7 +14,7 @@ The freshness hooks block an `Edit` or `Write` of an existing file that the sess
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 1 and 2 (Do blocks)
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 1 and 2 (Do blocks)
 
 **Expected result:** the version line, a path each for `jq` and `node`, and the eight registration lines below in any order; `ls` shows `freshness-file-changed.sh` (installed, not registered).
 
@@ -73,7 +73,7 @@ echo "registered=$(reg freshness-pre-edit.sh)"
 printf '{"session_id":"d09","tool_name":"Edit","cwd":"/tmp/d09/proj","tool_input":{"file_path":"/tmp/d09/proj/existing.txt"}}' | hk freshness-pre-edit.sh 2>&1; echo "exit=$?"
 ```
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 6 to 10 and 15 (Do blocks)
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 6 to 10 and 15 (Do blocks)
 
 **Expected result:** `registered=1`, then `` FRESHNESS BLOCK: You have not Read `/tmp/d09/proj/existing.txt` in this session. Required action: Read the file (one tool call), then retry your Edit. `` and `exit=2`.
 
@@ -264,7 +264,7 @@ The two entries below are carried from the 5.0.0 guide. They run in a live sessi
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 16 to 22 (Do blocks)
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 16 to 22 (Do blocks)
 
 **Expected result:** the session shows a `<session-context source="startup">` block with `cwd=/tmp/d09/live` and a `turn=1` block, an edit of an unread file is refused, a new file can be written, the file just written still counts as unread, a Read then an Edit passes, and the telemetry and turn counter match.
 
@@ -280,7 +280,7 @@ reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 16 to 22 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 23 and 24 (Do blocks) and its Cleanup section
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 23 and 24 (Do blocks) and its Cleanup section
 
 **Expected result:** with `AUGGIE_FIRST_DISABLE=1` the `turn=2` block has no `auggie_` line and no dismiss file is created; without it the same session shows `auggie_project_not_indexed=1 (...)`; or SKIP with the reason when `jq -e '.mcpServers // {} | has("auggie")' ~/.claude.json` does not print `true`.
 

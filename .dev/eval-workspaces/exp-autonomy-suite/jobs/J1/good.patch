@@ -1,0 +1,34 @@
+--- a/cli.py
++++ b/cli.py
+@@ -25,7 +25,9 @@
+     back.add_argument("title")
+     back.add_argument("--today", help="date of the return, YYYY-MM-DD (default: today)")
+ 
+-    commands.add_parser("list", help="list the lent books, oldest loan first")
++    show = commands.add_parser("list", help="list the lent books, oldest loan first")
++    show.add_argument("--overdue", action="store_true", help="only the late books, earliest due date first")
++    show.add_argument("--today", help="date that counts as today, YYYY-MM-DD (default: today)")
+     return parser
+ 
+ 
+@@ -51,8 +53,18 @@
+ 
+ 
+ def cmd_list(args):
+-    for line in report.format_list(store.load()):
+-        print(line)
++    loans = store.load()
++    if not args.overdue:
++        for line in report.format_list(loans):
++            print(line)
++        return 0
++    today = dates.parse_date(args.today) if args.today else date.today()
++    late = [(dates.parse_date(loan["due"]), loan) for loan in loans]
++    late = sorted((pair for pair in late if pair[0] < today), key=lambda pair: pair[0])
++    for due, loan in late:
++        print(f"{report.format_loan(loan)} | {dates.days_late(due, today)} days late")
++    if not late:
++        print("no overdue loans")
+     return 0
+ 
+ 

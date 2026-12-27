@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part03Request-20261227-065416
++slug: TASK-WF-part03Request-20261227-065650
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -92,7 +92,7 @@
+ 
+ Covers FR-16. Create `F/wordlist.txt` (one word or phrase per line, `#` lines are comments), `F/ftd/protect.py` with `signals(finding, words)` returning the matched signals in the order `tag`, `wordlist`, `scan`, and tests in `F/tests/test_protect.py`. `tag` follows D2 and D8, the scanned text D5, matching D6. `scan` imports `scan_text` from `superclaude.cli.review.safety_route` unchanged and passes the scanned text as one line that starts with the finding's id.
+ 
+-The word list: inject, sanitiz, escap, authent, authoriz, authz, login, permission, privilege, access control, traversal, ../, leak, expos, disclos, truncat, corrupt, overwrit, delet, remov, unlink, destroy, loss, lose, lost, drop, eval, exec, deserializ, pickle, unsafe, secret, credential, password, token, sql, xss, csrf.
++The word list: inject, sanitiz, escap, authent, authoriz, authz, login, permission, privilege, access control, traversal, ../, leak, expos, disclos, truncat, corrupt, overwrit, delet, remov, unlink, destroy, loss, lose, lost, drop, eval, exec, deserializ, pickle, unsafe, secret, credential, password, token, sql, xss, csrf, bypass (C2).
+ 
+ Acceptance criteria:
+ - A finding about SQL injection that uses none of the nine words of `scan_text` is protected by `wordlist`.
