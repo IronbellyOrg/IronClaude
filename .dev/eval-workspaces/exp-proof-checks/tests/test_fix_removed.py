@@ -113,10 +113,10 @@ REAL = HEAD + "def test_add():\n    assert add(2, 2) == 4\n"
 EMPTY = HEAD + "def test_add():\n    assert True\n"
 
 
-def judge(check, tmp_path, tests, before=None, after=None, limit=None):
+def judge(check, tmp_path, tests, before=None, after=None, limit=None, fixed=FIXED_ADD):
     """The row of a made-up fix whose commit adds the given test files."""
     repo, case = make(tmp_path, {"src/superclaude/calc.py": BROKEN_ADD, **(before or {})},
-                      {"src/superclaude/calc.py": FIXED_ADD, **(after or {}), **tests})
+                      {"src/superclaude/calc.py": fixed, **(after or {}), **tests})
     with common.box() as box:
         row = check.run(case, box, repo, limit)
     common.write_row(tmp_path / "rows.jsonl", row)
@@ -208,3 +208,14 @@ def test_an_import_that_hides_its_path_marks_the_case_broken(check, tmp_path):
     with common.box() as box:
         row = check.probe(case, check.clone(case, box / "with", repo), box, 60)
     assert row and row["state"] == "broken" and "did not report" in row["reason"]
+
+
+@pytest.mark.parametrize("changed, where", [
+    (["scripts/run.sh"], "scripts/run.sh"),
+    (["scripts/a.sh", "scripts/b.sh"], "scripts"),
+    (["scripts/a.sh", ".github/w.yml"], "."),
+])
+def test_the_flag_location_covers_the_removed_files(check, tmp_path, changed, where):
+    row, repo, case = judge(check, tmp_path, {"tests/test_calc.py": EMPTY}, after={name: "x" for name in changed}, fixed=BROKEN_ADD)
+    assert row["outcome"] == "not_proved"
+    assert row["flags"][0]["where"] == where and git(repo, "diff", f"{case}^1", case, "--", where)

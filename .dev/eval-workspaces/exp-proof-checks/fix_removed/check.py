@@ -54,10 +54,20 @@ def changes(repo: Path, case: str) -> list[tuple[str, str]]:
     return list(zip(out[:-1:2], out[1::2]))
 
 
+def fix_files(repo: Path, case: str) -> list[tuple[str, str]]:
+    """The changed files that make up the fix: all but tests, task records and documentation."""
+    return [(s, p) for s, p in changes(repo, case) if not (p.startswith(("tests/", ".dev/")) or p.endswith(".md"))]
+
+
+def location(repo: Path, case: str) -> str:
+    """One git path that covers every file of the fix, so that a diff of it is never empty."""
+    paths = [path for _, path in fix_files(repo, case)]
+    return (os.path.commonpath(paths) if paths else "") or "."
+
+
 def remove_fix(copy: Path, case: str) -> None:
-    """Put every changed file outside tests, task records and documentation back to the first parent."""
-    changed = [(s, p) for s, p in changes(copy, case) if not (p.startswith(("tests/", ".dev/")) or p.endswith(".md"))]
-    for status, path in sorted(changed, key=lambda pair: pair[0] != "A"):  # removals first: a file may become a folder
+    """Put every file of the fix back to the first parent."""
+    for status, path in sorted(fix_files(copy, case), key=lambda pair: pair[0] != "A"):  # removals first: a file may become a folder
         if status == "A":
             _git(copy, "rm", "-q", "-f", "--", path)
         else:
@@ -163,7 +173,7 @@ def _missing(entry: tuple[str, str]) -> bool:
     return bool(MISSING.match(entry[1]))
 
 
-def classify(case: str, fixed: dict, first: dict, second: dict) -> dict:
+def classify(case: str, where: str, fixed: dict, first: dict, second: dict) -> dict:
     """The row of one case, over the tests that passed with the fix."""
     passed = [key for key, entry in fixed.items() if entry[0] == "passed"]
     if not passed:
@@ -174,7 +184,7 @@ def classify(case: str, fixed: dict, first: dict, second: dict) -> dict:
     if all(a and b and a[0] == b[0] and a[0] in ("passed", "skipped") for a, b in pairs.values()):
         names = ", ".join(sorted(f"{key[0]}::{key[2]}" for key in passed))
         evidence = f"{len(passed)} tests pass with the fix and none fails without it: {names}"
-        flag = {"id": "not_proved", "kind": "not_proved", "where": "src", "evidence": redact(evidence)[:600]}
+        flag = {"id": "not_proved", "kind": "not_proved", "where": where, "evidence": redact(evidence)[:600]}
         return _row(case, "ok", "not_proved", "", [flag])
     return _row(case, "ok", "inconclusive", "without the fix a test errs, misses a name, is absent or changes")
 
@@ -193,7 +203,7 @@ def run(case: str, box: Path, repo: Path = common.REPO, limit: float | None = No
         files = selected(repo, case)
         if not files:
             return _row(case, "left_out", "none", "no changed test function")
-        return classify(case, *(_run_all(copy, box, files, limit) for copy in (fixed, removed, removed)))
+        return classify(case, location(repo, case), *(_run_all(copy, box, files, limit) for copy in (fixed, removed, removed)))
     except TimeoutError as err:
         return _row(case, "left_out", "none", str(err))
     except Exception as err:  # one case that cannot run is a broken row, never a clean one
