@@ -468,3 +468,17 @@ def test_messages_are_looked_up_after_the_keys(lab, mail):
     ticks(lab, 2)
     last_key = max(n for n, call in enumerate(order) if call == "terminal send")
     assert order.index("orchestration run-list") > last_key
+
+
+def test_why_a_session_was_left_interrupted_is_recorded_and_told(lab, mail):
+    lab.term.after["escape"] = lambda: setattr(
+        lab.term, "screen", {**IDLE, "draft": "wait"}
+    )
+    lab.switch()
+    ticks(lab, 3)
+    (entry,) = entries(lab)
+    assert (entry["outcome"], entry["clause"]) == (
+        "interrupted_not_resumed",
+        "box_holds_other_text",
+    )
+    assert "failed check box_holds_other_text" in mail.messages[0]["--body"]

@@ -32,7 +32,7 @@ from superclaude.cli.sweep import probes
 from superclaude.cli.sweep.scope import project_scope
 
 from . import proof, record
-from .act import INTERRUPTED, NOT_SENT, WOULD_ACT, Deps, Target, act
+from .act import INTERRUPTED, Deps, Target, act
 from .policy import UNSTICK_ORCA
 from .state import SenderState
 
@@ -149,7 +149,7 @@ class UnstickModule:
             first.key,
             acted.outcome,
             self.now(),
-            clause=acted.clause if acted.outcome in (NOT_SENT, WOULD_ACT) else None,
+            clause=acted.clause,  # also why a session was left interrupted
             owe=sending,
         )
         return _done(acted.outcome, row_id=first.row_id, clause=acted.clause)
