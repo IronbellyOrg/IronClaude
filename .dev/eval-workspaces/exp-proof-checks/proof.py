@@ -11,11 +11,17 @@ import time
 from pathlib import Path
 
 import common
+import items
+import live
+import readers
 import score
 
+from superclaude.cli.evidence.secrets import redact
+
 CHECKS = {name: f"{name}.check" for name in ("weaker_tests", "hook_replay", "fix_removed", "repro_first")}
-COMMANDS = ("prepare", "pilot", "freeze", "run", "read", "score", "report")
+COMMANDS = ("prepare", "pilot", "history", "freeze", "run", "read", "score", "report")
 VERIFIED = ("run", "read", "score", "report")
+READ = ("weaker_tests", "hook_replay")  # the checks whose flags readers judge in part 06
 
 
 def _module(check: str, step: str, need: str, root: Path):
@@ -80,6 +86,89 @@ def pilot(check: str, root: Path) -> None:
     print(out)
 
 
+def run_cases(check: str, round_: int, root: Path, module) -> None:
+    """Controls, then every scored case, as rows of this frozen round; a case already `ok` is not run again."""
+    listed = root / check / "cases.json"
+    if not listed.is_file():
+        raise ValueError(f"no {listed}: run prepare first")
+    cases = json.loads(listed.read_text(encoding="utf-8"))["scored"]
+    rule = {**common.load_rule(root / "rules" / "shared.json", ()),
+            **common.load_rule(root / "rules" / f"{check}.json", ("case_seconds_below",))}
+    out, freeze = root / "results" / f"{check}.jsonl", f"{check}-{round_}"
+    old = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()] if out.is_file() else []
+    done = {(row["role"], row["case"]) for row in old if row["freeze"] == freeze and row["state"] == "ok"}
+    with common.box() as box:
+        controls = module.controls(box)
+    for row in controls:
+        if ("control", row["case"]) not in done:
+            common.write_row(out, {**row, "role": "control", "freeze": freeze})
+
+    def timed(case: str) -> tuple[dict, float]:
+        with common.box() as box:
+            start = time.monotonic()
+            row = module.run(case, box)
+            return row, time.monotonic() - start
+
+    for case in cases:
+        if ("scored", case) in done:
+            continue
+        limit = rule.get("case_seconds_below_by_hook", {}).get(case.split("@")[0], rule["case_seconds_below"])
+        try:
+            row, seconds = timed(case)
+            if seconds >= limit:  # the machine is busy: the smaller of two times counts
+                seconds = min(seconds, timed(case)[1])
+        except Exception as err:  # one case that cannot run must not end the run
+            row, seconds = {"check": check, "case": case, "state": "broken", "reason": redact(str(err)),
+                            "outcome": "none", "flags": []}, 0
+        common.write_row(out, {**row, "role": "scored", "seconds": round(seconds, 3), "freeze": freeze})
+    print(out)
+
+
+def _items(check: str, round_: int, root: Path) -> list[dict]:
+    """The reader items of one round; every scored case must have a row."""
+    saved, out = root / check / "private" / "history.json", root / "results" / f"{check}.jsonl"
+    for path in (saved, out, root / check / "cases.json"):
+        if not path.is_file():
+            raise ValueError(f"no {path}")
+    freeze = f"{check}-{round_}"
+    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    rows = [row for row in rows if row["freeze"] == freeze and row["role"] == "scored"]
+    cases = json.loads((root / check / "cases.json").read_text(encoding="utf-8"))["scored"]
+    if missing := set(cases) - {row["case"] for row in rows}:
+        raise ValueError(f"{len(missing)} scored cases of {check} have no row for {freeze}: run first")
+    return items.locations(check, [row for row in rows if row["state"] == "ok"],
+                           json.loads(saved.read_text(encoding="utf-8")))
+
+
+def read_flags(check: str, round_: int, root: Path) -> None:
+    """Ask the readers about this check's flags, inside what is left of the ceilings of the whole part."""
+    rule = {**common.load_rule(root / "rules" / "shared.json", ("readers",)),
+            **common.load_rule(root / "rules" / f"{check}.json", ())}
+    limits, results = rule["readers"], root / "results"
+
+    def needed(flags: list) -> int:
+        """The smallest number of calls: four known-item packets, then two per packet."""
+        return 4 + 2 * -(-len(flags) // limits["flags_per_packet"]) if flags else 0
+
+    mine = _items(check, round_, root)
+    held = sum(needed(_items(other, round_, root)) for other in READ
+               if other != check and not list(results.glob(f"{other}.round*.locations.json")))
+    spent = [json.loads(line) for path in results.glob("*.replies.jsonl")
+             for line in path.read_text(encoding="utf-8").splitlines()]
+    calls, usd = limits["calls_max"] - len(spent), limits["usd_max"] - sum(line["usd"] for line in spent)
+    print(f"{len(mine)} locations, at least {needed(mine)} calls, {held} held for the other check; "
+          f"{len(spent)} calls and {limits['usd_max'] - usd:.2f} USD spent")
+    if mine and (needed(mine) + held > calls or usd - held * readers.FAILED_USD <= 0):
+        raise ValueError("this would pass the ceiling: no call is made")
+    out = results / f"{check}.round{round_}.replies.jsonl"
+    if not mine:
+        (results / f"{check}.round{round_}.locations.json").write_text("[]\n", encoding="utf-8")
+        return
+    rule["readers"] = {**limits, "calls_max": calls - held, "usd_max": usd - held * readers.FAILED_USD}
+    with live.live_caller() as caller:
+        readers.read(check, mine, items.controls(check, root), rule, caller, out)
+
+
 def _judge(check: str, round_: int, root: Path, rerun: bool) -> tuple[dict, dict]:
     """The verdict of one round from the saved files, and the rule values it used."""
     results, freeze = root / "results", f"{check}-{round_}"
@@ -106,6 +195,7 @@ def main(argv: list[str] | None = None, root: Path = common.ROOT) -> int:
     parser.add_argument("--check", required=True, choices=CHECKS)
     parser.add_argument("--round", type=int)
     parser.add_argument("--rerun", action="store_true")
+    parser.add_argument("--live", action="store_true")
     args = parser.parse_args(argv)
     if args.round is None and args.command in ("freeze", *VERIFIED):
         parser.error(f"{args.command} needs --round")
@@ -116,13 +206,25 @@ def main(argv: list[str] | None = None, root: Path = common.ROOT) -> int:
         if args.command in ("prepare", "pilot"):
             {"prepare": prepare, "pilot": pilot}[args.command](args.check, root)
             return 0
+        if args.command == "history":
+            items.history(args.check, root)
+            return 0
         if args.command in VERIFIED:
             # A plain file test: looking the module up would import its package before the verify.
             if not (root / args.check / "check.py").is_file():
                 raise ValueError(f"no module {CHECKS[args.check]}")
             common.verify(args.check, args.round, root)
             sys.path.insert(0, str(root))
-            importlib.import_module(CHECKS[args.check])
+            module = importlib.import_module(CHECKS[args.check])
+        if args.command == "run":
+            run_cases(args.check, args.round, root, module)
+            common.verify(args.check, args.round, root)  # nothing changed while the cases ran
+            return 0
+        if args.command == "read":
+            if not args.live:
+                raise ValueError("read makes paid calls: give --live")
+            read_flags(args.check, args.round, root)
+            return 0
         if args.command in ("score", "report"):
             result, rule = _judge(args.check, args.round, root, args.rerun)
             if args.command == "score":

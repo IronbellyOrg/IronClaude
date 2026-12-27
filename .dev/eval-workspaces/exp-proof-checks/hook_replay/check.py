@@ -186,7 +186,7 @@ def _compare(old: Path, new: Path, hook: str, commands: list, box: Path, added: 
                               if g["kind"] == kind and (raw in g["raw"] or text in g["text"])), None)
                 if group is None:
                     groups.append(group := {"kind": kind, "raw": set(), "text": [], "levels": [],
-                                            "commands": [], "earlier": earlier})
+                                            "commands": [], "earlier": earlier, "message": message})
                 group["raw"].add(raw)
                 group["text"].append(text)
                 group["levels"] += [level] if level and level not in group["levels"] else []
@@ -202,6 +202,7 @@ def _compare(old: Path, new: Path, hook: str, commands: list, box: Path, added: 
         evidence += f" | {text}"  # last: a long refusal message is what gets cut
         flags.append({"id": f"{new.name}:{kind}:{hashlib.sha256(text.encode()).hexdigest()[:8]}",
                       "kind": kind, "where": hook, "evidence": redact(evidence)[:600],
+                      "command": redact(group["commands"][0]), "message": redact(group["message"]).strip()[:4000],
                       "declared": any(re.search(_whole(command), added) for command in group["commands"])})
     return flags, ""
 

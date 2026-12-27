@@ -24,7 +24,7 @@ from superclaude.cli.review.decide.eval.runner_env import (
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[2]
 SHARED_FILES = (
-    "proof.py", "common.py", "testdiff.py", "readers.py", "score.py",
+    "proof.py", "common.py", "testdiff.py", "readers.py", "score.py", "items.py", "live.py",
     "prompts/reader.md", "rules/shared.json",
 )
 TOOLS = ("python", "pytest", "bash", "jq", "awk", "git", "uv", "claude")

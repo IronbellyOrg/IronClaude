@@ -25,6 +25,7 @@ FIELDS = {"shown": "Change or command", "description": "Description", "meaning":
           "history": "History"}
 CONTROLS_MIN = 5
 REASON_MAX = 500
+FAILED_USD = 0.25  # what a call that raised is charged at least: 10 USD over 40 calls
 
 
 def seats(rule: dict) -> list[str]:
@@ -83,7 +84,7 @@ def parse(text: str, served: str, asked: str, packet: list[dict]) -> tuple[dict,
         return {}, "another model served the call"
     try:
         got = {int(entry["n"]): entry for entry in json.loads(text)["items"]}
-    except (ValueError, KeyError, TypeError):
+    except Exception:  # anything a reply can raise, 1e999 as an item number included
         return {}, "not readable JSON"
     answers = {}
     for n, item in enumerate(packet, 1):
@@ -137,12 +138,18 @@ def read(check: str, locations: list[dict], controls: list[dict], rule: dict,
             if spent["calls"] >= limits["calls_max"] or spent["usd"] >= limits["usd_max"]:
                 raise ValueError(f"ceiling reached: {spent['calls']} calls and {spent['usd']} USD spent, "
                                  f"{spent['todo']} packets still to send")
-            reply = call(model, text)
+            try:
+                reply = call(model, text)
+            except Exception as err:  # an attempted call: saved and counted against both ceilings
+                reply = {"text": "", "served": "", "tokens_in": None, "tokens_out": None,
+                         "usd": max(FAILED_USD, getattr(err, "usd", None) or 0)}
+                answers, why = {}, redact(str(err))[:REASON_MAX] or type(err).__name__
+            else:
+                answers, why = parse(reply["text"], reply["served"], model, items)
             spent["calls"] += 1
             spent["usd"] += reply["usd"]
-            answers, why = parse(reply["text"], reply["served"], model, items)
             line = {"seat": seat, "asked": model, "served": reply["served"], "ids": [i["id"] for i in items],
-                    "accepted": not why, "rejected": why, "text": reply["text"],
+                    "accepted": not why, "rejected": why, "text": redact(reply["text"]),
                     **{key: reply[key] for key in ("tokens_in", "tokens_out", "usd")}}
             with out.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(line) + "\n")
@@ -152,21 +159,23 @@ def read(check: str, locations: list[dict], controls: list[dict], rule: dict,
         spent["todo"] -= 1
         return None
 
-    probe = _ordered(check, [pool[0] for pool in _pools(check, controls)])
-    for seat in SEATS:
-        if ask(seat, probe, render(probe)) is None:
-            raise ValueError(f"the {seat} seat cannot answer the known items: nothing more is sent")
     answers: dict[str, dict] = {seat: {} for seat in SEATS[:3]}
-    for items, text in first_round:
-        for seat in ("first", "second"):
-            answers[seat].update(ask(seat, items, text) or {})
-    differ = [item for item in locations
-              if len({answers[s][item["id"]]["real"] for s in ("first", "second") if item["id"] in answers[s]}) == 2]
-    second_round = packets(check, differ, controls, rule)
-    spent["todo"] += len(second_round)
-    for items, text in second_round:
-        answers["third"].update(ask("third", items, text) or {})
-    rows = decide(locations, answers)
-    decided = out.with_name(out.name.replace(".replies.jsonl", ".locations.json"))
-    decided.write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
+    try:
+        probe = _ordered(check, [pool[0] for pool in _pools(check, controls)])
+        for seat in SEATS:
+            if ask(seat, probe, render(probe)) is None:
+                raise ValueError(f"the {seat} seat cannot answer the known items: nothing more is sent")
+        for items, text in first_round:
+            for seat in ("first", "second"):
+                answers[seat].update(ask(seat, items, text) or {})
+        differ = [item for item in locations
+                  if len({answers[s][item["id"]]["real"] for s in ("first", "second") if item["id"] in answers[s]}) == 2]
+        second_round = packets(check, differ, controls, rule)
+        spent["todo"] += len(second_round)
+        for items, text in second_round:
+            answers["third"].update(ask("third", items, text) or {})
+    finally:  # also when it stops partway: what was decided can be scored
+        rows = decide(locations, answers)
+        decided = out.with_name(out.name.replace(".replies.jsonl", ".locations.json"))
+        decided.write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
     return rows

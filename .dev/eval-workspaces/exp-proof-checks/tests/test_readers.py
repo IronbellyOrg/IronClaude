@@ -147,6 +147,39 @@ def test_the_ceilings_stop_before_the_next_call(readers, tmp_path, limit, value,
         run(readers, tmp_path, [item("loc")], Fake())
 
 
+def test_an_item_number_too_large_to_read_is_rejected_and_saved(readers, tmp_path):
+    def spoil(m, names, r):
+        return {**r, "text": '{"items": [{"n": 1e999}]}'} if m == SECOND and "loc" in names else r
+    [row] = run(readers, tmp_path, [item("loc")], Fake(spoil=spoil))
+    assert row["class"] == "new"
+    assert "not readable JSON" in (tmp_path / "w.round1.replies.jsonl").read_text()
+
+
+@pytest.mark.parametrize("cost, charged", [(None, 0.25), (0.9, 0.9)])
+def test_a_call_that_raises_is_saved_and_counted(readers, tmp_path, cost, charged):
+    good = Fake()
+
+    def call(model, prompt):
+        if model == SECOND and "diff loc" in prompt:
+            error = ValueError("the call failed")
+            error.usd = cost
+            raise error
+        return good(model, prompt)
+
+    [row] = run(readers, tmp_path, [item("loc")], call)
+    lines = [json.loads(line) for line in (tmp_path / "w.round1.replies.jsonl").read_text().splitlines()]
+    failed = [line for line in lines if not line["accepted"]]
+    assert row["class"] == "new" and len(failed) == 2
+    assert {(f["usd"], f["served"], f["tokens_in"], f["rejected"]) for f in failed} == {
+        (charged, "", None, "the call failed")}
+
+
+def test_a_token_in_a_reply_is_not_saved(readers, tmp_path):
+    token = "gh" + "p_" + "A1b2" * 9  # made up, and built here so that no file holds its shape
+    run(readers, tmp_path, [item("loc")], Fake({(FIRST, "loc"): {"reason": token}}))
+    assert token not in (tmp_path / "w.round1.replies.jsonl").read_text()
+
+
 def test_a_name_that_would_overwrite_the_call_log_is_refused_before_any_call(readers, tmp_path):
     fake = Fake()
     with pytest.raises(ValueError, match="replies.jsonl"):
