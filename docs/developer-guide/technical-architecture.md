@@ -653,7 +653,7 @@ make sync-dev         # Copy src/superclaude/{skills,agents,commands,hooks,templ
 make verify-sync      # Check src/ and .claude/ are in sync (CI-friendly)
 
 # Pipelines
-superclaude reflect run <tasklist.md> --fix   # Run the reflect gate
+superclaude reflect run <tasklist.md>   # Run the reflect gate
 
 # MCP Servers
 superclaude mcp                              # Interactive install (gateway default)

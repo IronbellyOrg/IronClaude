@@ -53,10 +53,12 @@ def test_stable_contract_block_and_version_match_the_pinned_1_9_0_block():
 # 9.1 holds the 1.9.0 heading, finding_counts and the version sentence; 17.6 holds the grader row;
 # issue 1361: 4.5 holds the draft-and-publish step (5.1) and the 9. intro holds the report_path wording
 # issue 1591: 6.1.1 holds where the verification stdout and stderr files go
+# issue 1764: 4.6 holds the headless-route bullet, which says the wrapper applies nothing today
 ALLOWED_SECTIONS = (
     "### 3.1 ",
     "### 4.3a ",
     "### 4.5 ",
+    "### 4.6 ",
     "### 5.4 ",
     "### 6.1.1 ",
     "## 9. ",

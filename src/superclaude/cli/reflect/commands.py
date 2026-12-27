@@ -301,16 +301,15 @@ def _contract_status_next_command(diagnosis) -> str:
     "fix",
     default=False,
     help=(
-        "Run the bounded audit->apply->re-verify auto-fix loop (Click default --no-fix; "
-        "the O1/O2 gates pass --fix). No effect yet: on the current review route the "
-        "check halts on reviewer findings, but writes no remediation plan to apply."
+        "Does nothing: nothing is fixed, because the current review route writes no "
+        "remediation plan. --fix only prints a warning (default --no-fix)."
     ),
 )
 @click.option(
     "--max-fix-iterations",
     type=int,
     default=2,
-    help="Max apply->verify cycles before terminal HALT (D3, default 2).",
+    help="No effect, like --fix: nothing is applied (default 2).",
 )
 @click.option(
     "--base",
@@ -369,6 +368,13 @@ def run(
     """
     from .config import resolve_config
     from .runner import ReflectRunner
+
+    if fix:
+        click.echo(
+            "Warning: --fix does nothing on the current review route, which writes no "
+            "remediation plan. Nothing will be fixed; the review runs as usual.",
+            err=True,
+        )
 
     model = os.environ.get("ANTHROPIC_MODEL", "").strip() or _DEFAULT_MODEL
 

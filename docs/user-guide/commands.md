@@ -1708,9 +1708,9 @@ The skill also reads `--t2-engine legacy|shadow|panel`, which picks the Tier 2 e
 
 **MCP servers:** auggie, codegraph, context7, tavily
 
-#### `superclaude reflect run` (CLI auto-fix wrapper)
+#### `superclaude reflect run` (CLI wrapper)
 
-**When to use:** Run the post-execution reflect gate non-interactively (CI, hooks, headless pipelines) when you want a fail-closed exit code and, optionally, a bounded auto-fix loop. This is the CLI **engine**, distinct from the `/sc:reflect` **skill** above.
+**When to use:** Run the post-execution reflect gate non-interactively (CI, hooks, headless pipelines) when you want a fail-closed exit code (`--fix` only prints a warning and nothing is fixed). This is the CLI **engine**, distinct from the `/sc:reflect` **skill** above.
 
 **Engine vs. skill:** The wrapper does not re-implement reflection. It launches `/sc:reflect --mode post` as a **top-level `claude --print` subprocess** (so Tier-2 heterogeneous fan-out is preserved — a nested call would collapse it), parses the resulting `return-contract.yaml`, derives a fail-closed 4-state verdict, and writes a `reflect_post:` block back into the task file's frontmatter. The process exit code is the verdict code: **pass `0`, halted `10`, degraded `11`, blocked `2`**. Only a clean, full, non-degraded Tier-2 pass exits `0`.
 
@@ -1736,23 +1736,22 @@ That is 17 options besides `--help`, all listed by `superclaude reflect run --he
 
 | Flag | Default | Purpose |
 |------|---------|---------|
-| `--fix` / `--no-fix` | `--no-fix` | Run the bounded audit → apply → re-verify auto-fix loop. By default the wrapper reads the skill's `remediation_plan_path` and applies `/sc:implement <remediation_plan_path>`, at every `--depth`. On the current review route (every CLI run) a reviewer's regression or drift finding halts the check, but no remediation plan is written there, so `--fix` applies nothing and has no effect. |
-| `--max-fix-iterations N` | `2` | Max apply → verify cycles before a terminal HALT. |
+| `--fix` / `--no-fix` | `--no-fix` | Does nothing: nothing is fixed. With `--fix` the run prints a warning and reviews as usual, because the current review route writes no remediation plan to apply. |
+| `--max-fix-iterations N` | `2` | No effect today: it bounds the apply loop, which does not run. |
 | `--base <ref>` | (none) | Explicit audit base ref (single ref vs. working tree). Highest precedence — overrides frontmatter `start_commit` + merge-base. |
 | `--promote` / `--no-promote` | `--promote` | Allow reflect's gated Wave-7 promotion. The default is now **on**; pass `--no-promote` to suppress it. |
 
-**Headless auto-authoring:** Because the wrapper launches the skill under `claude --print` (no TTY), the skill's `--remediate` handoff **auto-accepts and authors** the corrective artifact without the interactive yes/no prompt (a `/sc:workflow` plan, emitted as `remediation_plan_path`, at every depth) — but only for AUTO-FIXABLE registers (Drift / Necessary). HUMAN-REQUIRED registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable, and the wrapper terminal-HALTs rather than auto-applying a human-decision change. The skill never runs `/sc:implement` itself; the wrapper's auto-fix loop is the sole consumer that runs the authored path. The loop reads only `remediation_plan_path` (the older `remediation_task_path` field stays in the contract so old reports load, but it is ignored) — it never guesses a plan directory.
+**Headless auto-authoring:** Because the wrapper launches the skill under `claude --print` (no TTY), the skill's `--remediate` handoff **auto-accepts and authors** the corrective artifact without the interactive yes/no prompt (a `/sc:workflow` plan, emitted as `remediation_plan_path`, at every depth) — but only for AUTO-FIXABLE registers (Drift / Necessary). HUMAN-REQUIRED registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable, and the wrapper terminal-HALTs rather than auto-applying a human-decision change. Today no plan is written on this route, so none of this runs. The skill never runs `/sc:implement` itself; the wrapper's auto-fix loop is the sole consumer that runs the authored path. The loop reads only `remediation_plan_path` (the older `remediation_task_path` field stays in the contract so old reports load, but it is ignored) — it never guesses a plan directory.
 
 **Examples:**
 
 ```bash
 superclaude reflect run path/to/TASK.md                                  # audit-only gate, fail-closed exit code
-superclaude reflect run path/to/TASK.md --fix --max-fix-iterations 3     # bounded auto-fix loop
 superclaude reflect run path/to/TASK.md --base origin/integration --no-promote
 superclaude reflect run path/to/TASK.md --tmux --depth deep              # watch live in a detached window
 ```
 
-> Full reference (verdict matrix, sentinel/`--tmux` mechanics, recursion breaker, sidecar, and the complete auto-fix state machine): see `docs/guides/reflect-cli-tools-guide.md`.
+> Full reference (verdict matrix, sentinel/`--tmux` mechanics, recursion breaker, sidecar, and the state machine): see `docs/guides/reflect-cli-tools-guide.md`.
 
 ---
 
