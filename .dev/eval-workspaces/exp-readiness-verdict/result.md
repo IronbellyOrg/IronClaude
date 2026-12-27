@@ -114,7 +114,7 @@ Wrong means a reviewer bot reported a Medium-or-higher comment on that commit wi
 
 ## Never answered
 
-428 commit and reviewer pairs had a started review with no answer within 24 hours (204 Augment, 224 Codex). Each is a row of `draw/cases.json`. They were not run through B.
+428 commit and reviewer pairs had a started review with no answer within 24 hours (204 Augment, 224 Codex), 479 unanswered requests in all. Each pair is a row of `draw/cases.json` that lists them. They were not run through B.
 
 ## Hashes
 

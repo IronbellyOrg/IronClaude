@@ -99,20 +99,22 @@ def never_answered(pulls: list, collected: str) -> list[dict]:
                 replay.ts(e["at"]) for e in mine if e["kind"] == "review_answered"
             ]
             # Each request counts: an answer before it does not answer it.
+            unanswered = []
             for start in sorted(e["at"] for e in mine if e["kind"] == "review_started"):
                 asked = replay.ts(start)
                 deadline = asked + replay.DAY
                 answered = any(asked <= answer <= deadline for answer in answers)
                 if not answered and deadline <= replay.ts(collected):
-                    out.append(
-                        {
-                            "pull_request": record["number"],
-                            "commit": record["head"],
-                            "reviewer": reviewer,
-                            "started": start,
-                        }
-                    )
-                    break
+                    unanswered.append(start)
+            if unanswered:
+                out.append(
+                    {
+                        "pull_request": record["number"],
+                        "commit": record["head"],
+                        "reviewer": reviewer,
+                        "started": unanswered,
+                    }
+                )
     return sorted(out, key=lambda r: (r["pull_request"], r["commit"], r["reviewer"]))
 
 

@@ -49,6 +49,8 @@ def main() -> None:
     census = json.loads(Path("count.json").read_text("utf-8"))
     main_table, main_totals = table(drawn["cases"], found)
     extra_table, extra = table(drawn["extra"], found)
+    if main_totals[2] >= 5:
+        raise ValueError("the first pass line could be met: no FAIL is written")
 
     pool = [measure(*v) for k, v in found.items() if k[0] not in draw.EXTRA]
     pool_late = sum(late for _, late, _ in pool)
@@ -164,8 +166,9 @@ def main() -> None:
         "## Never answered",
         "",
         f"{len(never)} commit and reviewer pairs had a started review with no answer "
-        f"within 24 hours ({by['augment']} Augment, {by['codex']} Codex). Each is a row "
-        "of `draw/cases.json`. They were not run through B.",
+        f"within 24 hours ({by['augment']} Augment, {by['codex']} Codex), "
+        f"{sum(len(n['started']) for n in never)} unanswered requests in all. Each pair "
+        "is a row of `draw/cases.json` that lists them. They were not run through B.",
         "",
         "## Hashes",
         "",

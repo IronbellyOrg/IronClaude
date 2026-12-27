@@ -125,4 +125,11 @@ def test_a_request_after_an_answer_that_gets_none_is_listed():
         reviews=[review("augmentcode", 5)],
     )
     found = draw.never_answered([item], LATE)
-    assert [(row["pull_request"], row["started"]) for row in found] == [(5, at(20))]
+    assert [(row["pull_request"], row["started"]) for row in found] == [(5, [at(20)])]
+
+
+def test_every_unanswered_request_is_listed():
+    again = comment("auggie review", 20)
+    item = pull(number=6, comments=[TRIGGER, again, review_note()])
+    found = draw.never_answered([item], LATE)
+    assert [row["started"] for row in found] == [[at(0.1), at(20)]]

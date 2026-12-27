@@ -5,3 +5,4 @@
 - Plan review (Sonnet): failed the first approved plan on five points; the corrected plan was approved.
 - Code and result review (Sonnet): the FAIL holds; three statements in `result.md` were wrong or missing and are fixed, with the run-log limit, the rerun limit and the four early-stop side counts. The generator is now `write_result.py`.
 - Checks: 101 experiment tests pass, `make lint` passes. `make verify-sync` fails here only on a local, untracked `entry.md` under the coordinator skill copy.
+- Review of request 2019 (Augment, two Medium): the never-answered list now holds every unanswered request per commit and reviewer (the drawn 40 and extra rows are unchanged, fingerprint locked again after the draw), and `write_result.py` has tests and refuses to write FAIL when the first line could be met. Verified by hand, no helper.
