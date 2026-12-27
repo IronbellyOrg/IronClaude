@@ -1009,12 +1009,21 @@ IR7_REFUSAL = (
 )
 
 
-def remedy(code: str) -> str:
-    """REMEDY[code], or the IR-7 refusal text for W-L2-ABSENT when IR7_REFUSE is on (FR-062)."""
-    return IR7_REFUSAL if code == "W-L2-ABSENT" and IR7_REFUSE else REMEDY[code]
+def remedy(code: str, text: str = "") -> str:
+    """The remedy of ``code``; W-L2-ABSENT has its own for IR-7 refusal (FR-062) and for
+    a hook that is linked but has no fresh exclude baseline."""
+    if code == "W-L2-ABSENT" and IR7_REFUSE:
+        return IR7_REFUSAL
+    if code == "W-L2-ABSENT" and text.startswith(L2_UNBASELINED_WHY):
+        return L2_UNBASELINED_REMEDY
+    return REMEDY[code]
 
 
 L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: "
+L2_UNBASELINED_WHY = (
+    "the owned L2 pre-push hook is installed but may refuse this session's pushes: "
+)
+L2_UNBASELINED_REMEDY = "clear the reason above and claim the issue again"
 # IR-4: what the claim checks before a governed launch. It reads files and the
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
@@ -1776,6 +1785,11 @@ def session_report(
         "launch-level state prints the exact rm command)"
     )
     state, reason = l2
+    if state == "unbaselined":
+        return release, [
+            "L1 guard: effective (the IR-4 preflight passed)",
+            f"L2 pre-push: installed, may refuse this session's pushes ({reason})",
+        ]
     l2_line = (
         "L2 pre-push: owned (the launch-level pre-push hook, version 1, refuses "
         "this session's pushes to main and master)"
@@ -2009,8 +2023,8 @@ def record_launch(
 def launch_result(status: str, notes: list[tuple[str, str]], **fields: object) -> dict:
     """One launch JSON object; ``warning`` is the first code, the rest go in detail."""
     warning = notes[0][0] if notes else None
-    parts = [f"{notes[0][1]} ({remedy(warning)})"] if notes else []
-    parts += [f"also {c}: {t} ({remedy(c)})" for c, t in notes[1:]]
+    parts = [f"{notes[0][1]} ({remedy(warning, notes[0][1])})"] if notes else []
+    parts += [f"also {c}: {t} ({remedy(c, t)})" for c, t in notes[1:]]
     base: dict = {
         "status": status,
         "warning": warning,
@@ -2099,7 +2113,9 @@ def check_enforcement(
     when the IR-4 preflight failed (enforcement_hook "missing") or, with
     IR7_REFUSE on, when the L2 hook is not owned (enforcement_hook "installed");
     else None. ``l2`` is the (state, reason) answer of l2_status after
-    install_l2; ``l2_notes`` holds the W-L2-ABSENT note when it is not owned.
+    install_l2, or ("unbaselined", install_l2's reason) when that says owned but
+    install_l2 could not write the exclude baseline; ``l2_notes`` holds the
+    W-L2-ABSENT note when ``l2`` is not owned.
     """
     absent = enforcement_preflight(wt)
     if absent:
@@ -2119,9 +2135,13 @@ def check_enforcement(
     # Source §3.2 steps 4-6: claim the L2 hook (its answer is advisory), re-check
     # it read-only (that answer is the one reported), and warn when it is not
     # owned. With IR7_REFUSE on, the same note refuses here instead.
-    install_l2(wt)
+    installed, install_reason = install_l2(wt)
     l2, l2_reason = l2_status(wt)
-    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
+    why = L2_ABSENT_WHY
+    # l2_status does not read the exclude baseline, so keep the installer's failure.
+    if l2 == "owned" and installed not in ("installed", "owned"):
+        l2, l2_reason, why = "unbaselined", install_reason, L2_UNBASELINED_WHY
+    l2_notes = [("W-L2-ABSENT", why + l2_reason)] if l2 != "owned" else []
     if IR7_REFUSE and l2_notes:
         return (
             launch_result("failed", l2_notes, enforcement_hook="installed"),

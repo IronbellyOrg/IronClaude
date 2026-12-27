@@ -1521,10 +1521,14 @@ def main(
         return 0
     report = Report()
     prepare(ctx, report)
+    if args.out:
+        # Before the print, so the note is listed and `prepare:` stays last.
+        try:
+            write_out(args.out, report, args.repo, args.issue)
+        except OSError as err:
+            report.note(f"--out was not written ({err.strerror or err}): {args.out}")
     for line in report.lines():
         print(line)
-    if args.out:
-        write_out(args.out, report, args.repo, args.issue)
     return 0 if report.issue_read else 1
 
 

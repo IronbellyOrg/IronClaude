@@ -195,9 +195,22 @@ def test_a_failed_read_says_the_check_did_not_run_and_exits_1(
 ):
     code, out, _ = _run(tmp_path, capsys, monkeypatch, gh=gh)
     assert code == 1
-    assert out.out.splitlines()[-1] == "check did not run: the issues could not be read"
-    assert "issues read: 0" in out.out and _records(tmp_path) == []
-    assert _parts(tmp_path) == []
+    assert out.out.splitlines() == ["check did not run: the issues could not be read"]
+    assert not (tmp_path / "candidates.json").exists() and _parts(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "gh", [FakeGh(code=1), FakeGh(raw="not json\n"), FakeGh(raw="[1, 2]\n")]
+)
+def test_a_failed_read_leaves_the_files_of_an_earlier_read(
+    gh, tmp_path, capsys, monkeypatch
+):
+    (tmp_path / "candidates.json").write_bytes(b'[{"number": 1}]')
+    (tmp_path / "index-1.txt").write_bytes(b"#1 earlier\n")
+    code, _, _ = _run(tmp_path, capsys, monkeypatch, gh=gh)
+    assert code == 1
+    assert (tmp_path / "candidates.json").read_bytes() == b'[{"number": 1}]'
+    assert (tmp_path / "index-1.txt").read_bytes() == b"#1 earlier\n"
 
 
 def test_a_repo_with_no_issue_is_a_successful_read_not_a_failed_one(

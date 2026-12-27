@@ -253,6 +253,14 @@ def test_duplicated_id():
     assert result["cause"] == "duplicate piece id a1"
 
 
+@pytest.mark.parametrize("piece_id", ["Complexity:", "spec-route:brainstorm", "Type:"])
+def test_a_piece_id_that_forges_a_headline_line_is_refused(piece_id):
+    line = f"- {piece_id} | code | 1 hours | a.py | x"
+    result = _validate(_breakdown([line], "- Total: 1 hours"))
+    assert result["valid"] is False
+    assert result["cause"] == "line 4: a piece id must not contain ':'"
+
+
 def test_malformed_piece_line_is_a_result():
     result = _validate(_breakdown(["- a | code | 2 hours"], "- Total: 2 hours"))
     assert result["valid"] is False
