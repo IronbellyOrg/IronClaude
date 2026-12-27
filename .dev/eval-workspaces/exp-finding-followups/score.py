@@ -162,6 +162,7 @@ def _write(path, text, scan, probe=False):
     path = pathlib.Path(path)
     part = path.with_name(path.name + ".part")
     try:
+        part.unlink(missing_ok=True)  # a link left here would be written through
         part.write_text(redact(text), encoding="utf-8", newline="")
         code, line = scan(part)
         if code == 0 and not probe:

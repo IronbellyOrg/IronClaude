@@ -14,9 +14,10 @@ MODULES = (
     "superclaude.cli.sweep.module:SPEC",
     "superclaude.cli.asks.module:SPEC",
     "superclaude.cli.coord_watch.module:SPEC",
+    "superclaude.cli.unstick.module:SPEC",
 )
 
-TICK_BUDGET_S = 240.0  # the controller kills the worker group at this age
+TICK_BUDGET_S = 300.0  # the controller kills the worker group at this age
 TICK_OVERHEAD_S = 30.0  # time for state writes and the controller itself
 
 
@@ -35,7 +36,7 @@ def validate(specs: Iterable[ModuleSpec]) -> None:
     """Raise ``ValueError`` unless the set fits one tick.
 
     Every tick module needs ``timeout_s < cadence_s``, and the ``timeout_s`` of the
-    ``engine-tick`` modules (a module with ``needs`` included) plus 30 s must be at most 240 s.
+    ``engine-tick`` modules (a module with ``needs`` included) plus 30 s must be at most 300 s.
     A ``needs`` entry must name another ``engine-tick`` module that comes earlier in the list.
     """
     specs = tuple(specs)

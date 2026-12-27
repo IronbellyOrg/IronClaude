@@ -1,0 +1,11 @@
+--- a/store.py
++++ b/store.py
+@@ -40,7 +40,7 @@
+     """Add one loan; several copies of a title can be lent."""
+     new = {"title": title, "borrower": borrower, "due": due}
+     for index, loan in enumerate(loans):
+-        if loan["title"] == title:
++        if (loan["title"], loan["borrower"]) == (title, borrower):
+             loans[index] = new
+             return loans
+     loans.append(new)

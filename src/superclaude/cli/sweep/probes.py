@@ -751,6 +751,11 @@ def parse_worker_show(
                 _get(list_row, "projection", "nextAction", "kind"),
             )
         ),
+        task_id=_text(
+            _first(_get(list_row, "taskId"), _get(show, "dispatch", "taskId"))
+        ),
+        listed_terminal=_text(_get(list_row, "terminal")),
+        retry_of_dispatch=_text(_get(show, "dispatch", "retryOfDispatchId")),
     )
 
 
@@ -1354,10 +1359,33 @@ def _tail_from_bytes(
     session_id: str | None = None
     last_ts: datetime | None = None
     reply_ts: datetime | None = None
+    model_reply_ts: datetime | None = None  # issue 1264: a model's own reply only
+    turn_times: list[datetime] = []  # assistant and user records outside side chains
     requests = _RequestRunTracker()
+
+    def turn(record: dict) -> None:
+        nonlocal model_reply_ts
+        ts = parse_time(record.get("timestamp"))
+        kind = record.get("type")
+        if ts is None or kind not in ("assistant", "user"):
+            return
+        if record.get("isSidechain") is True:
+            return
+        turn_times.append(ts)
+        message = record.get("message")
+        if (
+            kind == "assistant"
+            and isinstance(message, dict)
+            and message.get("model") != "<synthetic>"
+        ):
+            model_reply_ts = ts
+
     for line, cut_record in _log_pieces(data.decode("utf-8", "replace")):
-        if isinstance(cut_record, dict):
+        if isinstance(
+            cut_record, dict
+        ):  # a record cut at U+2028: its pieces never parse
             requests.feed(cut_record)
+            turn(cut_record)
         if not line.strip():
             continue
         record = _json_or_none(line)
@@ -1365,6 +1393,7 @@ def _tail_from_bytes(
             continue  # a last line cut mid-object, or not an object
         parsed.append(record)
         requests.feed(record)
+        turn(record)
         ts = parse_time(record.get("timestamp"))
         sid = record.get("sessionId")
         if ts is not None:
@@ -1381,6 +1410,12 @@ def _tail_from_bytes(
     # A cut tail is known only when a person's reply is in it: a worker's own later messages
     # settle no ask, so an unsettled ask can sit before the cut (WORKER-CONTRACT.md S14).
     saw_reply = has_human_reply(parsed)
+    run = requests.run(path.name) if readable else None
+    log_complete = None
+    if readable:
+        log_complete = complete or (
+            run is not None and any(t < run.first_ts for t in turn_times)
+        )
     return TranscriptTail(
         path=path,
         session_id=session_id,
@@ -1398,7 +1433,9 @@ def _tail_from_bytes(
         # from the records read here only: ``_transcript`` confirms it against the whole log
         # and the helper logs
         turn_ended_ts=_turn_end(parsed)[0] if readable else None,
-        request_run=requests.run(path.name) if readable else None,
+        request_run=run,
+        model_reply_ts=model_reply_ts if readable else None,
+        log_complete=log_complete,
     )
 
 
@@ -1578,8 +1615,9 @@ def _helper_request_runs(
     since: datetime,
     budget: Budget | None,
     read: bool = True,
-) -> tuple[tuple[RequestRun, ...], int, bool]:
-    """Request runs of the session's helper logs, the count not read, and listing failed.
+) -> tuple[tuple[RequestRun, ...], int, bool, datetime | None]:
+    """Request runs of the session's helper logs, the count not read, listing failed, and the
+    newest write time over every listed log, read or not (issue 1264).
 
     Of the logs modified at or after ``since`` the ``HELPER_RUN_LOGS`` newest are read (ties by
     file name), each at most its last ``HELPER_RUN_TAIL`` bytes, until the budget is spent.
@@ -1587,9 +1625,14 @@ def _helper_request_runs(
     """
     listed = _helper_run_logs(path, root, since)
     if listed is None:
-        return (), 0, True
+        return (), 0, True, None
+    newest = (
+        datetime.fromtimestamp(max(m for m, _ in listed), timezone.utc)
+        if listed
+        else None
+    )
     if not read:
-        return (), len(listed), False
+        return (), len(listed), False, newest
     ordered = sorted(listed, key=lambda item: (-item[0], item[1].name))
     runs: list[RequestRun] = []
     unread = max(0, len(ordered) - HELPER_RUN_LOGS)
@@ -1620,7 +1663,7 @@ def _helper_request_runs(
         run = tracker.run(log.name)
         if run is not None:
             runs.append(run)
-    return tuple(runs), unread, False
+    return tuple(runs), unread, False, newest
 
 
 def _transcript(
@@ -1676,6 +1719,10 @@ def _transcript(
         return unreadable(mtime, "transcript not readable")
     data, complete, start_ts, size = result  # type: ignore[misc]
     tail = _tail_from_bytes(path, data, complete, mtime, start_ts)
+    if (
+        reason is not None
+    ):  # issue 1264: a read with an error is never "read completely"
+        tail = replace(tail, log_complete=False)
     if tail.turn_ended_ts is not None:
         helpers = _helper_logs(path, root)
         if helpers is None:
@@ -3580,7 +3627,7 @@ def _read_transcripts(
                     )
                 )
                 if since is not None:  # its helper logs are counted, never dropped
-                    _, unread, unlisted = _helper_request_runs(
+                    _, unread, unlisted, _ = _helper_request_runs(
                         path, folder, since, budget, read=False
                     )
                     helpers_unread += unread
@@ -3588,10 +3635,15 @@ def _read_transcripts(
                 continue
             tail, reason = _transcript(path, folder, budget)
             if since is not None:
-                runs, unread, unlisted = _helper_request_runs(
+                runs, unread, unlisted, newest = _helper_request_runs(
                     path, folder, since, budget, read=tail.readable
                 )
-                tail = replace(tail, helper_request_runs=runs)
+                tail = replace(
+                    tail,
+                    helper_request_runs=runs,
+                    helper_newest_ts=newest,
+                    helpers_complete=not unlisted,
+                )
                 helpers_unread += unread
                 helpers_unlisted = helpers_unlisted or unlisted
             tails[path] = tail

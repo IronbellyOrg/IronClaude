@@ -231,6 +231,12 @@ class OrcaObservation:
     # the tab. The tab map names its files by it (":" written as "+"), while ``session_join``
     # (the terminal handle) changes on every relaunch.
     pane_key: str | None = None
+    # Issue 1264, so a replaced attempt is known: the Task id and the terminal of the worker
+    # list row (both there also when the detail read was skipped) and the retry link of
+    # worker-show ``dispatch.retryOfDispatchId``.
+    task_id: str | None = None
+    listed_terminal: str | None = None
+    retry_of_dispatch: str | None = None
 
 
 @dataclass(frozen=True)
@@ -354,6 +360,31 @@ class TranscriptTail:
     # per helper log read whose current run is not empty.
     request_run: RequestRun | None = None
     helper_request_runs: tuple[RequestRun, ...] = ()
+    # Issue 1264 (the sender's proof): the newest reply of a model in this log (not a helper's and
+    # not the client's own ``<synthetic>`` notice); whether the part read reaches back to before the
+    # current request run (None when unknown); the newest write of any listed helper log; and
+    # whether that listing succeeded.
+    model_reply_ts: datetime | None = None
+    log_complete: bool | None = None
+    helper_newest_ts: datetime | None = None
+    helpers_complete: bool = False
+
+
+@dataclass(frozen=True)
+class LoopFacts:
+    """What the sender needs to know of a row's session (issue 1264): read by the sweep anyway."""
+
+    session_id: str | None = None
+    terminals: tuple[str, ...] = ()
+    kind: str = "unknown"  # "worker" or "unknown": the sweep cannot tell a coordinator
+    log_complete: bool | None = None
+    last_reply_at: datetime | None = None
+    helper_newest_write_at: datetime | None = None
+    helpers_complete: bool = False
+    # A worker row: a later attempt of the same Task, or one that names this one as retried, is in
+    # the scan. A row built from a log: False when no listed attempt is seen behind it. None when
+    # not known (the rules are in ``classify``).
+    replaced: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -409,6 +440,7 @@ class SessionRow:
     # helper runs. After ``classify_all`` the second holds only the helper logs that count as hung.
     request_run: RequestRun | None = None
     helper_request_runs: tuple[RequestRun, ...] = ()
+    loop: LoopFacts = LoopFacts()
 
 
 @dataclass(frozen=True)

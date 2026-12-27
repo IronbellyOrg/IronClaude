@@ -252,6 +252,15 @@ def test_known_match_reports_an_issue_that_is_present_but_not_reached():
     assert absent == {"checked": 5, "missing": ["g5"], "passed": False}
 
 
+def test_a_link_at_the_snapshot_folder_is_refused_and_never_written_through(tmp_path):
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    (tmp_path / "issues").symlink_to(victim)
+    with pytest.raises(RuntimeError, match="already exists"):
+        issues.write_snapshot([issue(1)], tmp_path / "issues")
+    assert list(victim.iterdir()) == []
+
+
 def test_four_found_pairs_do_not_pass():
     assert issues.known_match(GOOD[:4], POOL) == {"checked": 4, "missing": [], "passed": False}
 

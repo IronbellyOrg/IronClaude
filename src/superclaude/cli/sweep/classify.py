@@ -32,6 +32,7 @@ from .models import (
     Classification,
     ClassifiedRow,
     ContractRecord,
+    LoopFacts,
     OrcaObservation,
     PackageRecord,
     RequestRun,
@@ -1285,6 +1286,69 @@ def _show_cut(sources: tuple[SourceCoverage, ...]) -> set[str]:
     }
 
 
+def _loop_facts(tail: TranscriptTail | None, inp: SweepInput, kind: str) -> LoopFacts:
+    """The sender's facts of one row (issue 1264): from the joined log and the terminal records."""
+    if tail is None:
+        return LoopFacts(kind=kind)
+    # a partly read set of terminal records could show one terminal for a session with two
+    partial = any(s.name == "ccsession orca-tabs" and s.unscanned for s in inp.sources)
+    terminals = tuple(
+        sorted(
+            {e.terminal_handle for e in inp.tab_map if e.session_id == tail.session_id}
+            if not partial
+            else ()
+        )
+    )
+    return LoopFacts(
+        session_id=tail.session_id,
+        terminals=terminals if tail.session_id is not None else (),
+        kind=kind,
+        log_complete=tail.log_complete,
+        last_reply_at=tail.model_reply_ts,
+        helper_newest_write_at=tail.helper_newest_ts,
+        helpers_complete=tail.helpers_complete,
+    )
+
+
+def _attempts_listed(inp: SweepInput, rows: list[OrcaObservation]) -> bool:
+    """Whether every attempt was listed, with its Task id (issue 1264).
+
+    A skipped detail read does not count against this: the sweep skips the reads of finished
+    attempts on almost every scan, and the list row already names the Task and the terminal.
+    """
+    return (
+        inp.orca_available
+        and not inp.truncated
+        and not any(
+            s.unscanned and s.name.startswith("orca worker-list") for s in inp.sources
+        )
+        and all(o.task_id is not None for o in rows if o.status != "ready")
+    )
+
+
+def _replaced(
+    o: OrcaObservation, rows: list[OrcaObservation], listed: bool
+) -> bool | None:
+    """Whether another attempt of the scan took over from ``o`` (issue 1264, P6).
+
+    None when that cannot be ruled out. A retry made as a new Task with no link is not seen: the
+    contract lets a coordinator do that only after the old attempt reported or was lost.
+    """
+    if o.task_id is None or o.dispatch_started is None:
+        return None
+    unread_sibling = False
+    for other in rows:
+        if other.retry_of_dispatch == o.dispatch:
+            return True
+        if other.task_id != o.task_id or other.dispatch == o.dispatch:
+            continue
+        if other.dispatch_started is None:  # which of the two is newer is not known
+            unread_sibling = True
+        elif other.dispatch_started > o.dispatch_started:
+            return True
+    return False if listed and not unread_sibling else None
+
+
 def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
     """Join, classify and summarise every row; the result ignores input order."""
     orca_rows, conflicts = _merge_dispatches(inp.orca_rows)
@@ -1299,6 +1363,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
     clock = replace(ctx, now=max(ctx.now, inp.collected_end))
 
     built: list[tuple[SessionRow, tuple[str, ...], tuple[str, ...], str]] = []
+    listed = _attempts_listed(inp, orca_rows)
     for o in orca_rows:
         tail = joins.joined.get(o.dispatch)
         contract = _contract_for(o, inp.contracts, orca_rows)
@@ -1325,6 +1390,10 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             transcript_folder=tail.launch_folder if tail is not None else None,
             request_run=tail.request_run if tail is not None else None,
             helper_request_runs=tail.helper_request_runs if tail is not None else (),
+            loop=replace(
+                _loop_facts(tail, inp, "worker"),
+                replaced=_replaced(o, orca_rows, listed),
+            ),
         )
         forced = list(joins.forced.get(o.dispatch, ()))
         if o.dispatch in conflicts:
@@ -1364,6 +1433,16 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             request_run=tail.request_run,
             helper_request_runs=tail.helper_request_runs,
         )
+        # False when the list is whole, no join was declined for this log and no unread
+        # attempt sits at its terminal. A log no longer linked to the terminal of its old
+        # attempt (resumed in another pane) also reads False.
+        facts = _loop_facts(tail, inp, "unknown")
+        maybe_unread = any(
+            o.dispatch_started is None and o.listed_terminal in facts.terminals
+            for o in orca_rows
+        )
+        clear = listed and idx not in joins.left and not maybe_unread
+        row = replace(row, loop=replace(facts, replaced=False if clear else None))
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))
 

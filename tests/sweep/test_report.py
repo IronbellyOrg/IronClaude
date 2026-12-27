@@ -2193,6 +2193,19 @@ def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
             "summary": "derived",
             "recommendation": "derived",
         },
+        "request_loop": {  # issue 1264: a row built without a log
+            "session_id": None,
+            "log_path": None,
+            "terminals": [],
+            "kind": "unknown",
+            "log_complete": None,
+            "first_request_at": None,
+            "newest_request_at": None,
+            "last_reply_at": None,
+            "helper_newest_write_at": None,
+            "helpers_complete": False,
+            "replaced": None,
+        },
     }
 
 
