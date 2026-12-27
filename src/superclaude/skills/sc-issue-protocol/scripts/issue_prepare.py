@@ -71,6 +71,10 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+
 STATUS_WORDS = {
     "backlog": "Backlog",
     "research": "Research",
@@ -116,7 +120,7 @@ ITERATION_SUBJECT = "Iteration current"
 
 # The repository pattern of cli/issue_pipeline/complete.py and the issue-number
 # range of cli/issue_watch/launch.py (MAX_ISSUE_NUMBER).
-_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 MAX_ISSUE_NUMBER = 999_999_999
 MAX_CALLS = 70
 """Calls one run may make. 70 covers the measured worst case of 63 (every flag, every
@@ -1496,8 +1500,8 @@ def read_status(ctx: Context) -> str:
 def write_out(path: str, report: Report, repo: str, issue: int) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        json.dumps(report.as_json(repo, issue), indent=2) + "\n", encoding="utf-8"
+    atomic_file.write_text(
+        target, json.dumps(report.as_json(repo, issue), indent=2) + "\n"
     )
 
 

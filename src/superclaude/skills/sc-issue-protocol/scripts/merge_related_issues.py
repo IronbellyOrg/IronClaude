@@ -48,6 +48,10 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+
 HEADER = (
     "| Issue | Kind | Why | Evidence in the new description "
     "| Evidence in the existing issue |"
@@ -204,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         for line in problems:
             print(line)
         return 1
-    Path(args.out).write_text(text, encoding="utf-8")
+    atomic_file.write_text(args.out, text)
     print(f"related issues: {len(shortlist)} rulings merged")
     return 0
 

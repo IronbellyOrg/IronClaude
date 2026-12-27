@@ -93,6 +93,7 @@ SKILL_DIR = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import atomic_file  # noqa: E402
 from issue_allowed_files import CATEGORIES, ListError, parse_list  # noqa: E402
 
 INPUT_FILES = ("cases.json", "models.json", "prices.json", "rule.json")
@@ -100,8 +101,10 @@ SKILL_FILES = (
     "refs/allowed-files.md",
     "scripts/issue_allowed_files.py",
     "scripts/eval_allowed_files.py",
+    "scripts/atomic_file.py",
 )
 COPY_PIN = ("copy", "byte-copy-pin")
+EXTRACT_TIMEOUT = 600.0  # seconds for each process
 STAGES = ("inputs", "gold")
 KNOWN_LIMIT = (
     "Known limit: the eval runs each model as a headless main session that holds Read, "
@@ -129,8 +132,8 @@ def sha256_file(path: Path) -> str:
 
 def write_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    atomic_file.write_text(
+        path, json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     )
 
 
@@ -1022,8 +1025,12 @@ def extract_checkout(commit: str, dest: Path, repo: Path) -> None:
             ["tar", "-x", "--exclude=.claude", "-C", str(dest)],
             stdin=archive.stdout,
             check=False,
+            timeout=EXTRACT_TIMEOUT,
         )
-    except OSError as exc:
+        archive.stdout.close()
+        archive.wait(timeout=EXTRACT_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        archive.kill()
         shutil.rmtree(dest, ignore_errors=True)
         raise EvalRefusal(f"extract-failed:{commit[:12]}") from exc
     finally:
