@@ -14,7 +14,11 @@ from superclaude.cli.review.decide.eval.runner_env import (
     resolve_upstream,
     settings_file,
 )
-from superclaude.cli.review.decide.eval.runner_supervisor import Deps, Supervisor
+from superclaude.cli.review.decide.eval.runner_supervisor import (
+    Deps,
+    InputGuard,
+    Supervisor,
+)
 
 from . import (
     arm_a_prompt,
@@ -79,7 +83,8 @@ class _Pilot:
         _refuse_no_start(row["status"].get("reason"), case.record["id"])
         self.seen |= ids
         self.rows.append(row)
-        run.write(self.path, "ftd-repeat-row/1", self.rows)
+        if self.path:
+            run.write(self.path, "ftd-repeat-row/1", self.rows)
         return row
 
     def both(self, case):
@@ -173,6 +178,61 @@ def write_report(results, found):
     (results / "report.md").write_text("# Pilot report\n\n" + "\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _calls(given, pilots, spare, path):
+    """The pilot's calls in their order: (its rows, the fixed-cost call, the two reply identifiers)."""
+    private = given.private
+    made = _Pilot(given, path)
+    first = made.both(pilots[0])[0]
+    made.both(pilots[1])
+    fixed = calls.run_call(
+        given.supervisor, private=private, case="fixed", arm="fixed", repeat=1, step="fixed", ask=1,
+        prompt=FIXED_PROMPT, model=given.model, effort=given.effort,
+    )
+    _refuse_no_start(fixed.reason, "the fixed-cost call")
+    again = made.repeat(rows.review_row, pilots[0], 2)
+    identifiers = [_identifier(first), _identifier(again)]
+    # two replies must carry two identifiers; a call that failed otherwise is left to the report
+    answered = all(row["status"].get("reason") in (None, "unparseable") for row in (first, again))
+    replayed = again["status"].get("reason") == "repeated_id"  # such a call is not listed in its row
+    if replayed or (answered and None in identifiers):
+        raise Stopped(f"the identical prompt did not get two reply identifiers: {identifiers}")
+    if not disproved(private, pilots):
+        made.both(spare)
+    return made.rows, fixed, identifiers
+
+
+class _Replay(InputGuard):
+    """Refuses every launch: only saved call records are read."""
+
+    def check(self):
+        raise Stopped("a call of this pilot has no saved record")
+
+
+def rebuild(experiment, deps, study, model, effort, upstream, root_hash):
+    """The report numbers computed again from the pilot's saved call records; no call is made.
+
+    It catches an edited report, not someone who can also edit those records or the code.
+    """
+    run.refuse_lost_calls(experiment, study)
+    private = run.private_folder(experiment, study)
+    if not (private / "runs").is_dir() or not (private / "settings.json").is_file():
+        raise run.Refused(f"pilot {study}: its saved call records are missing")
+    pilots, spare, _ = _load(experiment)
+    prompts, words = run.load_texts(experiment)
+    try:
+        with Supervisor(
+            private, study_id=study, freeze_root=root_hash, deps=deps, upstream=upstream, slots=1
+        ) as supervisor:
+            supervisor.guard = _Replay()
+            run.keep_settings(private, model, effort)
+            given = rows.Study(supervisor, private, prompts, words, model, effort, study, root_hash, False)
+            made, fixed, identifiers = _calls(given, pilots, spare, None)
+    except RunnerError:
+        raise run.Refused(f"pilot {study}: its saved call records cannot be read back") from None
+    checked = disproved(private, [*pilots, spare])
+    return summary(made, fixed, identifiers, checked, model, effort, root_hash, asked_again(private, made))
+
+
 def pilot(repo, experiment, deps, study, model, effort, upstream):
     """Make the pilot's calls, write its report and return the report's numbers."""
     run.refuse_model(model)  # everything up to the lock refuses with nothing written
@@ -197,30 +257,14 @@ def pilot(repo, experiment, deps, study, model, effort, upstream):
             (results / "sizes.json").write_text(json.dumps(measured, indent=1) + "\n", encoding="utf-8")
             print(f"planned calls: {PLANNED}, at most {AT_MOST}; worst case: {AT_MOST * 6}", flush=True)
             given = rows.Study(supervisor, private, prompts, words, model, effort, study, root_hash, False)
-            made = _Pilot(given, results / "rows.jsonl")
-            first = made.both(pilots[0])[0]
-            made.both(pilots[1])
-            fixed = calls.run_call(
-                supervisor, private=private, case="fixed", arm="fixed", repeat=1, step="fixed", ask=1,
-                prompt=FIXED_PROMPT, model=model, effort=effort,
-            )
-            _refuse_no_start(fixed.reason, "the fixed-cost call")
-            again = made.repeat(rows.review_row, pilots[0], 2)
-            identifiers = [_identifier(first), _identifier(again)]
-            # two replies must carry two identifiers; a call that failed otherwise is left to the report
-            answered = all(row["status"].get("reason") in (None, "unparseable") for row in (first, again))
-            replayed = again["status"].get("reason") == "repeated_id"  # such a call is not listed in its row
-            if replayed or (answered and None in identifiers):
-                raise Stopped(f"the identical prompt did not get two reply identifiers: {identifiers}")
-            if not disproved(private, pilots):
-                made.both(spare)
+            made, fixed, identifiers = _calls(given, pilots, spare, results / "rows.jsonl")
     except RunnerError as error:
         if error.code == "E-FREEZE-ROOT":
             raise run.Refused("the inputs or code changed: run the pilot again under a new study name") from None
         raise
     checked = disproved(private, [*pilots, spare])
     found = summary(
-        made.rows, fixed, identifiers, checked, model, effort, root_hash, asked_again(private, made.rows)
+        made, fixed, identifiers, checked, model, effort, root_hash, asked_again(private, made)
     )
     write_report(results, found)
     return found

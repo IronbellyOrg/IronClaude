@@ -362,15 +362,23 @@ def limit_time_limit():
     assert found["read_at_first_ask"] == 6 / 7  # 5 / 6 if the timed-out ask were left out
 
 
-def limit_trusts():
-    given, brain, said = frozen(), AnyCase(), io.StringIO()
+def p9_rebuilds():
+    given, brain = frozen(), AnyCase()
     path = given.experiment / "results" / STUDY / "report.json"
-    changed = {"total": {"tokens": 123456789, "seconds": 7.5}}
-    path.write_text(json.dumps({**json.loads(path.read_text()), "forecast": changed}))
+    path.write_text(json.dumps({**json.loads(path.read_text()), "token_ratio": 0.1}))
+    assert (scored_command(given, brain), brain.sent) == (1, [])
+
+
+def limit_records():
+    # records written anew by a made-up model, with their report: the run cannot tell and starts
+    given, brain = frozen(), AnyCase()
+    for name in ("private", "results"):
+        (given.experiment / name / STUDY).rename(given.experiment / name / "moved-away")
+    assert ran(given)[0] == 0
     brain.hooks[1] = lambda: {"no_program": True, "stream": "", "log": ""}
-    with contextlib.redirect_stdout(said), contextlib.redirect_stderr(io.StringIO()):
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         scored_command(given, brain)
-    assert "forecast: 123456789 tokens, 7.5 seconds" in said.getvalue()
+    assert len(brain.sent) == 1
 
 
 PAIRS = {
@@ -396,13 +404,14 @@ PAIRS = {
     "The scored run needs `--pilot <study>`.": p9_needs,
     "It refuses, with nothing written, a report that is missing, not usable, made for another model, effort or input hash, over a token ratio of 1.5, or under 90 percent read at the first ask.": p9_refuses,
     "It prints the forecast before its first call.": p9_prints,
+    "Before it starts, it also computes the report again from the pilot's saved call records and refuses any difference.": p9_rebuilds,
     "The pilot keeps its model and effort, makes only the missing calls when run again, and has one call in flight at a time.": p10_keeps,
     "Both commands refuse the model that decision 7 of `SPEC.md` rules out, before anything is written.": p10_refuses,
     "The time forecast leaves out failed attempts and the waits between them.": limit_time,
     "A find, then disprove row whose disprove call was lost to an outside fault enters the ratio with its find tokens only, and that report is marked not usable.": limit_lost,
     "The spare case is decided by the disprove call folder, so a disprove attempt that sent no request still counts as a call made.": limit_folder,
     "A first ask that hit the time limit counts as read at the first ask, and that report is marked not usable.": limit_time_limit,
-    "The scored run trusts the report as written and does not recompute it from the saved calls.": limit_trusts,
+    "The recomputed report does not stop someone who can edit those records or the code.": limit_records,
 }
 
 

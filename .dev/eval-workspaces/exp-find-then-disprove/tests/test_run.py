@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from ftd import calls, formats, freeze, passrule, run, score
+from ftd import calls, formats, freeze, passrule, pilot, run, score
 from sample import DIFF, TASK
 from test_calls import MODEL, USAGE, stream
 from test_counts import HEADER, clean, planted
@@ -238,6 +238,9 @@ def study(tmp_path, monkeypatch):
     freeze.freeze(tree.repo, tree.experiment, STUDY)
     commit(tree)
     monkeypatch.setattr(superclaude, "__file__", str(tree.repo / "src/superclaude/__init__.py"))
+    # the made-up pilot report has no call records behind it; test_pilot.py tests the rebuild
+    report = tree.experiment / "results" / PILOT / "report.json"
+    monkeypatch.setattr(pilot, "rebuild", lambda *given: json.loads(report.read_text()))
     return tree
 
 

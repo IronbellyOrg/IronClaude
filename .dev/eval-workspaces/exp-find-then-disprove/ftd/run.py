@@ -220,8 +220,10 @@ def _record_failed_start(repo, experiment, study, upstream, deps):
             Checks(repo, experiment, study, ran).record("start", differing)
 
 
-def pilot_forecast(experiment, pilot, model, effort, expected):
+def pilot_forecast(experiment, pilot, model, effort, expected, deps, upstream):
     """The forecast line of a pilot report that allows this scored run (SPEC.md FR-28), else Refused."""
+    from . import pilot as pilots  # it imports this module
+
     try:
         found = json.loads((results_folder(experiment, pilot) / "report.json").read_text(encoding="utf-8"))
         made = found["model"], found["effort"], found["input_hash"]
@@ -234,6 +236,9 @@ def pilot_forecast(experiment, pilot, model, effort, expected):
         raise Refused(f"pilot {pilot}: its report is for another model, effort or set of inputs")
     if not allowed:
         raise Refused(f"pilot {pilot}: its report is not usable or misses a limit")
+    rebuilt = pilots.rebuild(experiment, deps, pilot, model, effort, upstream, expected)
+    if json.loads(json.dumps(rebuilt)) != found:
+        raise Refused(f"pilot {pilot}: its report does not match the saved call records")
     return line
 
 
@@ -248,7 +253,8 @@ def run(repo, experiment, deps, study, model, effort, upstream, pilot):
         raise Refused("no gateway upstream: pass --upstream or set GW_PROXY_UPSTREAM")
     deps = calls.call_deps(deps)
     root_hash = _check_start(repo, experiment, study, upstream, deps)
-    forecast = pilot_forecast(experiment, pilot, model, effort, input_hash(repo, experiment))
+    expected = input_hash(repo, experiment)
+    forecast = pilot_forecast(experiment, pilot, model, effort, expected, deps, upstream)
     cases = load_cases(experiment)
     prompts, words = load_texts(experiment)
     private = private_folder(experiment, study)

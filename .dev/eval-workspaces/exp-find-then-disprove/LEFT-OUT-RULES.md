@@ -253,7 +253,7 @@ These are the decisions P1 to P10 of the plan of part 10, third change, second p
 - P6: Any other failed call leaves a report marked not usable with its reason, and exit code 1.
 - P7: The report holds the token ratio, the share of replies read at the first ask, the share of protected findings, the tokens of failed attempts and of the fixed-cost call, the two reply identifiers, the model, the effort, the input hash and the forecast. A report that misses a limit says which one, and missing a limit alone does not change the exit code.
 - P8: The forecast takes the mean tokens and seconds of the first pilot repeat of each case, for each method, times 3 repeats times 30 cases.
-- P9: The scored run needs `--pilot <study>`. It refuses, with nothing written, a report that is missing, not usable, made for another model, effort or input hash, over a token ratio of 1.5, or under 90 percent read at the first ask. It prints the forecast before its first call.
+- P9: The scored run needs `--pilot <study>`. It refuses, with nothing written, a report that is missing, not usable, made for another model, effort or input hash, over a token ratio of 1.5, or under 90 percent read at the first ask. It prints the forecast before its first call. Before it starts, it also computes the report again from the pilot's saved call records and refuses any difference.
 - P10: The pilot keeps its model and effort, makes only the missing calls when run again, and has one call in flight at a time. Both commands refuse the model that decision 7 of `SPEC.md` rules out, before anything is written.
 
 Known limits:
@@ -262,4 +262,4 @@ Known limits:
 - A find, then disprove row whose disprove call was lost to an outside fault enters the ratio with its find tokens only, and that report is marked not usable.
 - The spare case is decided by the disprove call folder, so a disprove attempt that sent no request still counts as a call made.
 - A first ask that hit the time limit counts as read at the first ask, and that report is marked not usable.
-- The scored run trusts the report as written and does not recompute it from the saved calls.
+- The recomputed report does not stop someone who can edit those records or the code.

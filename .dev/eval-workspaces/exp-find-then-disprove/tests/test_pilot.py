@@ -410,3 +410,38 @@ def test_the_scored_run_needs_a_pilot_and_refuses_the_ruled_out_model(piloted):
     assert scored_command(piloted, brain, pilot_given=()) == 2
     assert scored_command(piloted, brain, model="x/glm54") == 1
     assert nothing_done(piloted, brain)
+
+
+@pytest.mark.parametrize("change", [{"token_ratio": 0.1}, {"forecast": {"total": {"tokens": 1, "seconds": 1.0}}}])
+def test_the_scored_run_refuses_a_report_edited_within_the_limits(piloted, change):
+    path = piloted.experiment / "results" / STUDY / "report.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), **change}))
+    brain = AnyCase()
+    assert scored_command(piloted, brain) == 1
+    assert nothing_done(piloted, brain)
+
+
+@pytest.mark.parametrize("gone", ["runs", "runs/B/p1/r1/find-1", "settings.json"])
+def test_the_scored_run_refuses_a_report_whose_call_records_are_gone(piloted, tmp_path, gone):
+    (piloted.experiment / "private" / STUDY / gone).rename(tmp_path / "moved")
+    brain = AnyCase()
+    assert scored_command(piloted, brain) == 1
+    assert nothing_done(piloted, brain)
+
+
+def test_the_scored_run_takes_the_report_of_a_pilot_that_tried_a_call_again(piloted):
+    brain = Pilot()
+    brain.hooks[1] = broken
+    assert command(piloted, brain, study="pilot-2") == 0
+    scored = AnyCase()
+    scored.hooks[1] = lambda: {"no_program": True, "stream": "", "log": ""}
+    assert scored_command(piloted, scored, pilot_given=("--pilot", "pilot-2")) == 1 and len(scored.sent) == 1
+
+
+def test_the_rebuild_launches_nothing_for_a_call_without_a_record(piloted, tmp_path):
+    private = piloted.experiment / "private" / STUDY
+    (private / run.eval_calls.RUN_STATE_FILE).rename(tmp_path / "state")
+    (private / "runs/B/p1/r1/find-1").rename(tmp_path / "call")
+    brain = AnyCase()
+    assert scored_command(piloted, brain) == 1
+    assert nothing_done(piloted, brain)
