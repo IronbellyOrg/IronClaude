@@ -410,3 +410,9 @@ def reads(monkeypatch) -> list[int]:
         raising=False,
     )
     return log
+
+
+@pytest.fixture(autouse=True)
+def no_real_state_folder(tmp_path_factory, monkeypatch):
+    """A test that collects saves readings: never in the person's own state folder."""
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state")))

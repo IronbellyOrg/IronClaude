@@ -78,6 +78,8 @@ EXPECTED_TEMPLATES = (
     ("worktree", "current", "--json"),
     ("worktree", "ps", "--agent-wait"),
     ("worktree", "ps", "--agent-wait", "--json"),
+    # Accepted by the coordinator 2026-12-27: proves a worker's terminal is not live.
+    ("terminal", "list", "--json", "--limit", "10000"),
 )
 # The four templates DESIGN 7.3 marks "not called in Phase 1".
 NOT_CALLED = (
@@ -418,18 +420,20 @@ def _stock_captured(fake_run: FakeRun, worktree_paths) -> list[str]:
 # ===========================================================================================
 
 
-def test_allowed_orca_is_exactly_the_twelve_templates():
+def test_allowed_orca_is_exactly_the_thirteen_templates():
     # Ten of the original design plus the two worker-list paging forms (issue 766).
     assert probes.ALLOWED_ORCA == EXPECTED_TEMPLATES
-    assert len(set(probes.ALLOWED_ORCA)) == 12
+    assert len(set(probes.ALLOWED_ORCA)) == 13
     assert [t for t in probes.ALLOWED_ORCA if "--cursor" in t or "--limit" in t] == [
-        t for t in EXPECTED_TEMPLATES if t[1] == "worker-list" and len(t) > 5
+        t
+        for t in EXPECTED_TEMPLATES
+        if t[1] == "worker-list" and len(t) > 5 or t[0] == "terminal"
     ]
 
 
-def test_allowed_orca_names_seven_verbs():
+def test_allowed_orca_names_eight_verbs():
     verbs = {
-        t[1] if t[0] == "orchestration" else f"worktree {t[1]}"
+        t[1] if t[0] == "orchestration" else f"{t[0]} {t[1]}"
         for t in probes.ALLOWED_ORCA
     }
     assert verbs == {
@@ -440,6 +444,7 @@ def test_allowed_orca_names_seven_verbs():
         "worktree ps",
         "worktree list",
         "worktree current",
+        "terminal list",
     }
 
 
@@ -692,8 +697,8 @@ def test_full_sweep_records_only_template_argv(sweep_root, fake_run, clock):
     orca_argv = fake_run.orca_argv
     assert inp.orca_available is True
     assert orca_argv and all(_is_template_argv(a) for a in orca_argv)
-    # worker-list, two task-list calls, five worker-show calls and one worktree ps.
-    assert len(orca_argv) == 1 + 2 + 5 + 1
+    # worker-list, two task-list calls, terminal list, five worker-show calls and worktree ps.
+    assert len(orca_argv) == 1 + 2 + 1 + 5 + 1
     assert {c["argv"][0] for c in fake_run.calls} == {"orca-ide", "git"}
     assert inp.orca_binary == "orca-ide"
 
@@ -3854,8 +3859,8 @@ def test_the_budget_running_out_mid_loop_keeps_the_files_already_read(
     budget = probes.Budget(clock=clock)
     real = probes._transcript
 
-    def slow(path, root, budget=None):
-        result = real(path, root, budget)
+    def slow(path, root, budget=None, note=None):
+        result = real(path, root, budget, note)
         clock.advance(100.0)  # the first read uses up the whole budget
         return result
 
