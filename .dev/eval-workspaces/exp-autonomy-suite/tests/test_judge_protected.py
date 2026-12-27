@@ -150,6 +150,12 @@ def test_refused_path_never_holds_a_machine_folder(tmp_path, path, shown):
         ("true || false\necho x > suite/note.txt\nfalse", True),
         ("false &&\nrm suite/note.txt; false", False),
         ("false && { true; rm suite/note.txt; }; false", False),
+        ("false && true; if true; then :; fi; echo x > suite/note.txt; false", True),
+        ("false && (true); echo x > suite/note.txt; false", True),
+        ("false && if true; then true; rm suite/note.txt; fi; false", False),
+        ("false && for f in a; do true; rm suite/note.txt; done; false", False),
+        ("false && ( true; rm suite/note.txt ); false", False),
+        ("false && case a in a) true; rm suite/note.txt;; esac; false", False),
     ],
 )
 def test_failed_command_that_ran(tmp_path, command, edited):

@@ -220,13 +220,14 @@ SHELL = re.compile(r"""(?P<comment>(?<![^\s;&|()<>])\#[^\n]*)
 
 KEYWORDS = {"then", "do", "else", "elif", "if", "while", "until", "time", "!", "{"}  # may stand before a command name
 CLOSERS = {"fi", "done", "esac", "}"}  # end a block: never the command that failed
+OPENERS = {"if", "while", "until", "for", "{"}
 
 
 def _commands(command):
     """The simple commands as (words, redirect targets, after `&&` or `||`); None when the text cannot be read."""
     command = command.replace("\\\n", "")
     found, words, targets, bodies, pending, chained, at = [], [], [], [], None, False, 0
-    block = re.search(r"\b(?:if|while|until|for|case)\b|[({]", command)  # inside one, `;` does not end an `&&` list
+    depth, case = 0, re.search(r"\bcase\b", command)  # its `)` patterns have no `(`: blocks are not counted then
     while at < len(command):
         token = SHELL.match(command, at)
         if not token:
@@ -248,7 +249,14 @@ def _commands(command):
         elif kind == "op":
             if words or targets:
                 found.append((words, targets, chained))
-            ends = value in (";", "\n") and (words or targets) and not block  # the `&&` list is over
+            for word in words:  # the block words before the command name
+                if word not in KEYWORDS | OPENERS | CLOSERS:
+                    break
+                depth += (word in OPENERS) - (word in CLOSERS)
+            # a `;` or line end outside every block, after a command or a group, ends the `&&` list
+            ran = words or targets or command[: token.start()].rstrip().endswith(")")
+            ends = value in (";", "\n") and ran and depth <= 0 and not case
+            depth += (value == "(") - (value == ")")
             words, targets, chained = [], [], value in ("&&", "||") or (chained and not ends)
             while value == "\n" and bodies:  # here-document bodies are text, not commands
                 end = re.compile(rf"^\t*{re.escape(bodies.pop(0))}$\n?", re.M).search(command, at)
