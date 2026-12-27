@@ -176,10 +176,8 @@ def _reason(outcome, folder, entry):
     """The reason of an invalid unit, judged from its last attempt; the first that holds."""
     if entry["timed_out"]:
         return "time_limit"
-    if outcome.state == "interrupted":
-        stream = _stream_path(folder)
-        started = (stream.is_file() and stream.stat().st_size > 0) or evidence.read_log(folder / "proxy.log")[0]
-        return "reply_not_recorded" if started else "program_not_started"
+    if outcome.state == "interrupted":  # stopped by hand or killed: a request may have been sent
+        return "reply_not_recorded"
     rules = outcome.record["rules"]
     if rules == ["PROXY"]:
         return "proxy_not_started"
@@ -193,8 +191,25 @@ def _reason(outcome, folder, entry):
     return "error_exit" if "I8" in rules else "missing_counter"
 
 
+def _set_aside(folder):
+    """Rename the folder of an attempt whose program never started, so the next run launches it again.
+
+    Without this the supervisor reads the empty `stdout.jsonl` as a reply that arrived. The attempt
+    stays when a reply byte or a request line shows that the program may have sent something.
+    """
+    stream = folder / "stdout.jsonl"
+    if not stream.is_file() or stream.stat().st_size or evidence.read_log(folder / "proxy.log") != ([], 0):
+        return
+    free = 1
+    while (folder.parent / f"not-started-{free}").exists():
+        free += 1
+    folder.rename(folder.parent / f"not-started-{free}")
+
+
 def run_call(supervisor, *, private, case, arm, repeat, step, ask, prompt, model, effort):
     """Run one step's ask as one unit under `private` and return every attempt it took."""
+    # the supervisor reads a saved prompt back with these endings converted, and then refuses the step
+    prompt = prompt.replace("\r\n", "\n").replace("\r", "\n")
     base = Path(private) / "runs" / arm / case / f"r{repeat}" / f"{step}-{ask}"
     unit = Unit(
         key=UnitKey(arm, case, repeat, f"{step}-{ask}"),
@@ -223,6 +238,8 @@ def run_call(supervisor, *, private, case, arm, repeat, step, ask, prompt, model
     folders = _attempts(unit)
     entries = [attempt_entry(folder, step, ask, model) for folder in folders]
     if outcome is None:
+        if folders:
+            _set_aside(folders[-1])  # after its entry was read
         return CallResult(None, False, entries, "program_not_started")
     reason = None if outcome.valid else _reason(outcome, folders[-1], entries[-1])
     return CallResult(outcome.reply, outcome.valid, entries, reason)

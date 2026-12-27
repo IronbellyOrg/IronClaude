@@ -153,8 +153,12 @@ def test_a_held_lock_stops_the_run(tmp_path):
 
 def test_the_call_layer_files_name_no_model_family_and_the_documents_name_them():
     new = ["ftd/calls.py", "tests/test_calls.py", "tests/test_run_call.py", "tests/test_run_step.py"]
+    new += ["ftd/run.py", "run_study.py", "tests/test_run.py"]
     changed = [*new, "README.md", "LEFT-OUT-RULES.md"]
     assert {path: named(source(path)) for path in changed} == dict.fromkeys(changed, [])
     assert [path for path in new if f"`{path}`" not in source("README.md")] == []
     rules = source("LEFT-OUT-RULES.md").partition("## The call layer")[2]
     assert [n for n in range(2, 11) if f"\n- P{n}: " not in rules] == []
+    scored = source("LEFT-OUT-RULES.md").partition("## The scored run")[2]
+    assert [n for n in range(2, 14) if f"\n- P{n}: " not in scored] == []
+    assert "one checkout only" in scored and "one checkout only" in source("README.md")

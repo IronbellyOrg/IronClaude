@@ -309,6 +309,12 @@ def test_a_program_that_does_not_start_gives_a_failed_row(tmp_path):
     assert (row["status"]["reason"], row["calls"], row["invalid_attempt_tokens"]) == ("program_not_started", [], None)
 
 
+def test_a_row_after_a_repaired_start_counts_nothing_of_the_failed_one(tmp_path):
+    build(tmp_path, Fake({"no_program": True}))
+    row = build(tmp_path, Fake(answer("m1", BLOCKS)))[0]
+    assert (row["status"]["state"], row["invalid_attempt_tokens"], len(row["calls"])) == ("valid", 0, 1)
+
+
 def test_the_same_row_is_built_again_from_the_finished_calls(tmp_path):
     first, fake = build(tmp_path, Fake(answer("m1", BLOCKS))), Fake()
     assert build(tmp_path, fake) == first and fake.launches == 0

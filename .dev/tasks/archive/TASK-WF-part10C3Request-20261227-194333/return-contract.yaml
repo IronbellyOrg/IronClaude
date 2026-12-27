@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part10C3Request-20261227-194051
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 1, "note": 5}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 8df1fbdd585814670cd0bf63ee0b6a92ede36642f9145d3aa704077521fe1cd8
+status: success
+slug: TASK-WF-part10C3Request-20261227-194333
+plan_path: ./TASK-WF-part10C3Request-20261227-194333.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/coordinator-part10C3Request-20261227194700/REPORT.md
+handoff_status: none
+unresolved:
+  - "Two Medium findings of the final review are not repaired (no readable ids): read the attempt entries before renaming the folder; the failed start record of P8 is written under the study lock."
+  - "SUPERSEDED by TASK-WF-part10C3Request-20261227-195047: do not run /sc:implement on this package."
+superseded_by: TASK-WF-part10C3Request-20261227-195047

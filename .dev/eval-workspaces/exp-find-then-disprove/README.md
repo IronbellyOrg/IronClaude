@@ -65,9 +65,17 @@ then tries to disprove them.
 - The repeat rows, issue 1671, part 10, second change.
   - `ftd/rows.py` builds the result row of one repeat of one case: `review_row` for today's review and
     `disprove_row` for find, then disprove. It saves each finding's claim and fix in the private folder.
-    There is no command for it yet.
-  - Its tests are `tests/test_rows.py`; `tests/test_rows_review.py` holds the helpers that build a row.
+    - Its tests are `tests/test_rows.py`; `tests/test_rows_review.py` holds the helpers that build a row.
     They use the same made-up process and proxy; no model is called.
+- The scored run, issue 1671, part 10, third change, first piece.
+  - `ftd/run.py` runs every repeat of every scored case through both review methods and writes the repeat
+    rows and check records the scorer reads. It calls a model. Start it with
+    `uv run python .dev/eval-workspaces/exp-find-then-disprove/run_study.py --study <name> --model <model>
+    --effort <effort> [--upstream <url>]`. Exit code 0: done. 1: refused, stopped by a model program that
+    did not start, or a failed check. 2: wrong usage or any other error. The same command goes on after a
+    stop. Run a study from one checkout only.
+  - `run_study.py` starts it. There is no pilot command yet.
+  - Its tests are `tests/test_run.py`. They use a made-up process and proxy; no model is called.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that
