@@ -1,0 +1,114 @@
+diff --git a/plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh b/plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+index fe93c34f90..d46b6a9f96 100755
+--- a/plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh
++++ b/plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+@@ -1,8 +1,9 @@
+ #!/usr/bin/env bash
+ # PreToolUse(Bash) gate: every Orca worktree gets an agent.
+ #
+-# Blocks a Bash tool call whose command runs `orca worktree create` without
+-# `--agent` (or `--agent=...`), and tells the agent the exact form to use.
++# Blocks a Bash tool call whose command runs `orca worktree create` or
++# `orca-ide worktree create` without `--agent` (or `--agent=...`), and tells the
++# agent the exact form to use.
+ # Applies to subagent Bash calls too, because PreToolUse hooks fire inside
+ # subagents. Only the --agent requirement is enforced here; "no worktree for
+ # your own use" and "the creator owns the agent" are instruction text.
+@@ -27,14 +28,15 @@
+ # the words of each simple command, resets the collection at every separator
+ # (; & && || | newline) and inside every substitution, and decides once the
+ # command's words are complete. A command is blocked when its command word is
+-# `orca` (or a path ending in /orca), its first two non-option arguments are
++# `orca` or `orca-ide` (or a path ending in either), its first two non-option arguments are
+ # `worktree` and `create`, and none of its own words is `--agent`, starts with
+ # `--agent=`, or is `--help` or `-h`. A flag in one command never satisfies
+ # another command.
+ #
+ # Not blocked: `orca worktree list`, `orca worktree create --help`, other orca
+ # subcommands, text that only mentions the phrase inside a quoted argument
+-# (`echo "orca worktree create"`), and any create that carries `--agent`.
++# (`echo "orca worktree create"`), and any create that carries `--agent`. The
++# same examples hold when the program name is `orca-ide`.
+ #
+ # Known ceilings (creates that are NOT blocked):
+ #   - string arguments to another interpreter: bash -c / sh -c "orca ...",
+@@ -349,8 +351,8 @@ WORD="$(printf '%s' "$INPUT" \
+ [ "$WORD" = "orca" ] || exit 0
+ 
+ cat >&2 <<'MSG'
+-ORCA WORKTREE BLOCK: every Orca worktree gets an agent, and this command runs `orca worktree create` without `--agent`.
+-Use: orca worktree create --name <name> --agent claude --prompt "<task>"
++ORCA WORKTREE BLOCK: every Orca worktree gets an agent, and this command runs `orca worktree create` (or `orca-ide worktree create`) without `--agent`.
++Use: orca worktree create --name <name> --agent claude --prompt "<task>" (the same words after orca-ide where that is the program name)
+ The eligible session that creates the worktree owns that agent.
+ A supervised coordinator may be opened by a person or started by a script; workers cannot create worktrees or dispatch workers.
+ Supervised workers use `orca orchestration worker-start`.
+diff --git a/src/superclaude/cli/issue_pipeline/templates/worker-brief.txt b/src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
+index a033bec114..5eb95806b5 100644
+--- a/src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
++++ b/src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
+@@ -50,4 +50,4 @@ Command: /sc:workflow .dev/issues/{N}/issue-summary.md --depth standard --handof
+ Command: /sc:troubleshoot "issue {N} @.dev/issues/{N}/issue-summary.md" --unattended --report-dir .dev/issues/{N}/worker-debug
+ [launch]
+ Launch prompt: read .dev/issues/{N}/launch-prompt.md in this worktree and follow it. It replaces the Command: lines of this brief.
+-Report: when its result step is done, send one completion call as a single Bash line: `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/{N}/result.md`. Take the handle, task id and dispatch id from the preamble. Write the subject and the body as plain words, the body as three short sentences, with no backtick, dollar sign, backslash, double quote or line break, and none of the words orca, tmux, screen, ccsession, install_hooks, git, gh or issue-pipeline spelled out as names of tools or commands, and no word that ends in .claude or .claude/. Use --outcome failed when the result outcome is failed or blocked, and --outcome succeeded when it is succeeded or partial. Add no --to, --run, --environment or --pairing-code, no pipe, chain, redirection or expansion, and keep the line under 8000 bytes. The full report stays in .dev/issues/{N}/result.md.
++Report: when its result step is done, send one completion call as a single Bash line: `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/{N}/result.md`. Take the handle, task id and dispatch id from the preamble. Write the subject and the body as plain words, the body as three short sentences, with no backtick, dollar sign, backslash, double quote or line break, and none of the words orca, orca-ide, tmux, screen, ccsession, install_hooks, git, gh or issue-pipeline spelled out as names of tools or commands, and no word that ends in .claude or .claude/. Use --outcome failed when the result outcome is failed or blocked, and --outcome succeeded when it is succeeded or partial. Add no --to, --run, --environment or --pairing-code, no pipe, chain, redirection or expansion, and keep the line under 8000 bytes. The full report stays in .dev/issues/{N}/result.md.
+diff --git a/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh b/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+index fe93c34f90..d46b6a9f96 100755
+--- a/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh
++++ b/src/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+@@ -1,8 +1,9 @@
+ #!/usr/bin/env bash
+ # PreToolUse(Bash) gate: every Orca worktree gets an agent.
+ #
+-# Blocks a Bash tool call whose command runs `orca worktree create` without
+-# `--agent` (or `--agent=...`), and tells the agent the exact form to use.
++# Blocks a Bash tool call whose command runs `orca worktree create` or
++# `orca-ide worktree create` without `--agent` (or `--agent=...`), and tells the
++# agent the exact form to use.
+ # Applies to subagent Bash calls too, because PreToolUse hooks fire inside
+ # subagents. Only the --agent requirement is enforced here; "no worktree for
+ # your own use" and "the creator owns the agent" are instruction text.
+@@ -27,14 +28,15 @@
+ # the words of each simple command, resets the collection at every separator
+ # (; & && || | newline) and inside every substitution, and decides once the
+ # command's words are complete. A command is blocked when its command word is
+-# `orca` (or a path ending in /orca), its first two non-option arguments are
++# `orca` or `orca-ide` (or a path ending in either), its first two non-option arguments are
+ # `worktree` and `create`, and none of its own words is `--agent`, starts with
+ # `--agent=`, or is `--help` or `-h`. A flag in one command never satisfies
+ # another command.
+ #
+ # Not blocked: `orca worktree list`, `orca worktree create --help`, other orca
+ # subcommands, text that only mentions the phrase inside a quoted argument
+-# (`echo "orca worktree create"`), and any create that carries `--agent`.
++# (`echo "orca worktree create"`), and any create that carries `--agent`. The
++# same examples hold when the program name is `orca-ide`.
+ #
+ # Known ceilings (creates that are NOT blocked):
+ #   - string arguments to another interpreter: bash -c / sh -c "orca ...",
+@@ -349,8 +351,8 @@ WORD="$(printf '%s' "$INPUT" \
+ [ "$WORD" = "orca" ] || exit 0
+ 
+ cat >&2 <<'MSG'
+-ORCA WORKTREE BLOCK: every Orca worktree gets an agent, and this command runs `orca worktree create` without `--agent`.
+-Use: orca worktree create --name <name> --agent claude --prompt "<task>"
++ORCA WORKTREE BLOCK: every Orca worktree gets an agent, and this command runs `orca worktree create` (or `orca-ide worktree create`) without `--agent`.
++Use: orca worktree create --name <name> --agent claude --prompt "<task>" (the same words after orca-ide where that is the program name)
+ The eligible session that creates the worktree owns that agent.
+ A supervised coordinator may be opened by a person or started by a script; workers cannot create worktrees or dispatch workers.
+ Supervised workers use `orca orchestration worker-start`.
+diff --git a/src/superclaude/hooks/scripts/worker-stop-guard.sh b/src/superclaude/hooks/scripts/worker-stop-guard.sh
+index 68395fa40d..991c0e4a4e 100755
+--- a/src/superclaude/hooks/scripts/worker-stop-guard.sh
++++ b/src/superclaude/hooks/scripts/worker-stop-guard.sh
+@@ -148,7 +148,8 @@ fi
+ #     show an open dispatch, inside the same 4 s deadline. When neither shows one, the row
+ #     keeps the result of the first program that was asked.
+ #     shortcut: orca keeps its full time limit, so where orca hangs orca-ide gets about 1
+-#     second, or no call at all when orca ignores the stop signal, and a slow orca-ide then
++#     second, or no call at all when orca ignores the stop signal or
++#     answers its pages slowly, and a slow orca-ide then
+ #     ends as unknown and the stop is allowed; split the time between the two names if a
+ #     machine with a hanging orca and a working orca-ide ever needs the guard.
+ WSG_IDENT=unknown

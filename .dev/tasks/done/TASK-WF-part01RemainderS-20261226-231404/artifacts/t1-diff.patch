@@ -1,0 +1,52 @@
+diff --git a/tests/hooks/test_require_orca_worktree_agent.py b/tests/hooks/test_require_orca_worktree_agent.py
+index 8fb3eb02f6..9f2c6b57af 100644
+--- a/tests/hooks/test_require_orca_worktree_agent.py
++++ b/tests/hooks/test_require_orca_worktree_agent.py
+@@ -31,8 +31,9 @@ BASH = shutil.which("bash") or "/bin/bash"
+ 
+ BLOCK_MESSAGE = (
+     "ORCA WORKTREE BLOCK: every Orca worktree gets an agent, and this command runs "
+-    "`orca worktree create` without `--agent`.\n"
+-    'Use: orca worktree create --name <name> --agent claude --prompt "<task>"\n'
++    "`orca worktree create` (or `orca-ide worktree create`) without `--agent`.\n"
++    'Use: orca worktree create --name <name> --agent claude --prompt "<task>" '
++    "(the same words after orca-ide where that is the program name)\n"
+     "The eligible session that creates the worktree owns that agent.\n"
+     "A supervised coordinator may be opened by a person or started by a script; workers cannot create worktrees or dispatch workers.\n"
+     "Supervised workers use `orca orchestration worker-start`.\n"
+diff --git a/tests/hooks/test_worker_stop_guard_identity.py b/tests/hooks/test_worker_stop_guard_identity.py
+index 4540a5f467..f24ad6ed50 100644
+--- a/tests/hooks/test_worker_stop_guard_identity.py
++++ b/tests/hooks/test_worker_stop_guard_identity.py
+@@ -625,6 +625,7 @@ def test_neither_showing_an_open_task_keeps_the_result_of_orca(tmp_path):
+     assert (row["identity_reason"], row["orca_exit"]) == ("orca_exit_nonzero", 3)
+     assert row["signals"]["identity"] == "unknown"
+     assert calls["orca"] == [ARGS_FIRST]
++    assert calls[IDE] == [ARGS_FIRST]
+ 
+ 
+ def test_only_orca_ide_in_log_mode_logs_would_block_and_prints_nothing(tmp_path):
+@@ -780,3 +781,4 @@ def test_script_states_the_limit_of_asking_orca_first():
+         line for line in HOOK.read_text().splitlines() if line.lstrip().startswith("#")
+     ]
+     assert any("shortcut:" in line and "orca-ide" in line for line in comments)
++    assert any("answers its pages slowly" in line for line in comments)
+diff --git a/tests/issue_pipeline/test_brief.py b/tests/issue_pipeline/test_brief.py
+index ce4004a050..9462f480ea 100644
+--- a/tests/issue_pipeline/test_brief.py
++++ b/tests/issue_pipeline/test_brief.py
+@@ -580,6 +580,14 @@ def test_the_report_line_documents_one_completion_call(level: str, stage: str) -
+     assert "--to" not in span.split() and "--run" not in span.split()
+ 
+ 
++@pytest.mark.parametrize("level", GOVERNED_LEVELS)
++@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
++def test_the_report_line_names_both_orca_program_names(level: str, stage: str) -> None:
++    lines = brief.build(452, stage, None, NONCE, level).splitlines()
++    (report,) = [line for line in lines if line.startswith("Report:")]
++    assert "none of the words orca, orca-ide, tmux," in report
++
++
+ # --- issue 790 follow-up: the hand-back round block ---------------------------
+ 
+ ROUND_LINE = (

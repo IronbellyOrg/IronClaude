@@ -52,7 +52,8 @@ set. Leave them in place when you remove freshness entries:
   also fires for subagent Bash calls. It allows the command when it cannot judge
   it, and it needs `jq`: without `jq` it allows every command.
 - `~/.claude/hooks/require-orca-worktree-agent.sh` (PreToolUse on Bash): blocks
-  `orca worktree create` without `--agent` (exit 2) and names the form to use.
+  `orca worktree create` or `orca-ide worktree create` without `--agent` (exit 2)
+  and names the form to use.
   It allows the command when it cannot judge it.
 - `~/.claude/hooks/launch-level-guard.sh` (UserPromptSubmit and PreToolUse) and
   `~/.claude/hooks/launch-job-identity.sh` (PreToolUse on Bash): govern only a
@@ -94,13 +95,14 @@ set. Leave them in place when you remove freshness entries:
 - `~/.claude/skills/ccsession-tag/hooks/session-start.sh` and
   `session-name.sh` (SessionStart, UserPromptSubmit and SessionEnd). See the
   [ccsession guide](ccsession.md).
-- `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; script version 3;
+- `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; script version 4;
   new in 6.4.0). A guard for Orca workers that logs by default and
   blocks a stop only in `enforce` mode. It never sends an Orca message and every exit
   status is 0. It does nothing unless the session has an Orca terminal handle
   (`ORCA_TERMINAL_HANDLE`). For such a session it asks Orca, read-only
   (`orca orchestration worker-list`), whether the terminal belongs to a worker with an
-  open dispatch, and appends one JSON line to
+  open dispatch. It asks the program found as `orca` first and, when that is absent or
+  shows no open task, as `orca-ide`. It appends one JSON line to
   `~/.claude/state/worker-stop/decisions.jsonl`. The row has a `would_block` field:
   true for a worker with an open dispatch (the stop `enforce` would block), null
   otherwise. When Orca cannot answer, the session is logged as unknown and the stop is

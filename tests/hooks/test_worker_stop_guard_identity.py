@@ -625,6 +625,7 @@ def test_neither_showing_an_open_task_keeps_the_result_of_orca(tmp_path):
     assert (row["identity_reason"], row["orca_exit"]) == ("orca_exit_nonzero", 3)
     assert row["signals"]["identity"] == "unknown"
     assert calls["orca"] == [ARGS_FIRST]
+    assert calls[IDE] == [ARGS_FIRST]
 
 
 def test_only_orca_ide_in_log_mode_logs_would_block_and_prints_nothing(tmp_path):
@@ -780,3 +781,4 @@ def test_script_states_the_limit_of_asking_orca_first():
         line for line in HOOK.read_text().splitlines() if line.lstrip().startswith("#")
     ]
     assert any("shortcut:" in line and "orca-ide" in line for line in comments)
+    assert any("answers its pages slowly" in line for line in comments)

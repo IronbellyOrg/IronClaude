@@ -148,7 +148,8 @@ fi
 #     show an open dispatch, inside the same 4 s deadline. When neither shows one, the row
 #     keeps the result of the first program that was asked.
 #     shortcut: orca keeps its full time limit, so where orca hangs orca-ide gets about 1
-#     second, or no call at all when orca ignores the stop signal, and a slow orca-ide then
+#     second, or no call at all when orca ignores the stop signal or
+#     answers its pages slowly, and a slow orca-ide then
 #     ends as unknown and the stop is allowed; split the time between the two names if a
 #     machine with a hanging orca and a working orca-ide ever needs the guard.
 WSG_IDENT=unknown

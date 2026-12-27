@@ -1,0 +1,44 @@
+diff --git a/docs/designs/sc-issue-launch-level-hook.md b/docs/designs/sc-issue-launch-level-hook.md
+index fdbc2842a0..b8d8f71a0d 100644
+--- a/docs/designs/sc-issue-launch-level-hook.md
++++ b/docs/designs/sc-issue-launch-level-hook.md
+@@ -175,7 +175,7 @@ No match: PUSHFORM. Match: destination is capture 5, else 3, minus one `refs/hea
+ 
+ **Tamper (FR-L-49 to FR-L-51).** T, or an edit path after the same `/` squeeze, contains `.claude/state`, `.claude/settings`, `.claude/hooks`, `disableAllHooks`, `.gitconfig`, `.git/config`, `.config/git` or `.config/superclaude` [B-4]; the last token (plan Task 13, owner decision of 2026-11-19) protects the watcher config and the approvers file, and any governed command whose text names that path is refused, reads included. Bash only: a word ending `.claude` or `.claude/`; since guard version 8, after a word `cd` or `pushd`, the first later word of the segment that does not start with `-`, compared in lower case, when it has `.git` as a whole path part (`.git`, `.git/...`, `.../.git`, `.../.git/...`; limits: §16 R18, R20); a `superclaude` or `superclaude.*` word followed later in the segment by `install` [B-9]; a word containing `install_hooks`; the coordinator-only `issue-pipeline` verbs `complete`, `release-worker`, `adopt-*` and `record-*` and the `issue_pipeline` modules behind them (best effort: the grant row of `WORKER-CONTRACT.md` is the control, and a governed command that names `issue_pipeline/complete.py` is refused on purpose). Edit tools only: a `/../` segment or trailing `/..`. Contents, prompts and arguments are never checked.
+ 
+-**Escape (FR-L-47, FR-L-48).** `orca`: NONE if the segment ends `--help` or `-h`, w1 is `status`, `help`, `--version`, or w1 w2 is `worktree current|list|show`, `terminal list|show|read`, `orchestration check|inbox|run-current|task-list|worker-show`; else ESCAPE. `ccsession*`: ESCAPE. `claude`/`claude-code` (basename cut at `@`) [B-8] with any word in the whole command among `-p --print --continue --resume --bare --settings --dangerously-skip-permissions --fork-session --session-id --permission-mode`: ESCAPE. `tmux screen xdotool ydotool`: ESCAPE.
++**Escape (FR-L-47, FR-L-48).** `orca` or `orca-ide`: NONE if the segment ends `--help` or `-h`, w1 is `status`, `help`, `--version`, or w1 w2 is `worktree current|list|show`, `terminal list|show|read`, `orchestration check|inbox|run-current|task-list|worker-show`; else ESCAPE. `ccsession*`: ESCAPE. `claude`/`claude-code` (basename cut at `@`) [B-8] with any word in the whole command among `-p --print --continue --resume --bare --settings --dangerously-skip-permissions --fork-session --session-id --permission-mode`: ESCAPE. `tmux screen xdotool ydotool`: ESCAPE.
+ 
+ ### 5.2 Other tools
+ 
+diff --git a/docs/user-guide/freshness-hooks.md b/docs/user-guide/freshness-hooks.md
+index 8d61375025..144d4b5b92 100644
+--- a/docs/user-guide/freshness-hooks.md
++++ b/docs/user-guide/freshness-hooks.md
+@@ -52,7 +52,8 @@ set. Leave them in place when you remove freshness entries:
+   also fires for subagent Bash calls. It allows the command when it cannot judge
+   it, and it needs `jq`: without `jq` it allows every command.
+ - `~/.claude/hooks/require-orca-worktree-agent.sh` (PreToolUse on Bash): blocks
+-  `orca worktree create` without `--agent` (exit 2) and names the form to use.
++  `orca worktree create` or `orca-ide worktree create` without `--agent` (exit 2)
++  and names the form to use.
+   It allows the command when it cannot judge it.
+ - `~/.claude/hooks/launch-level-guard.sh` (UserPromptSubmit and PreToolUse) and
+   `~/.claude/hooks/launch-job-identity.sh` (PreToolUse on Bash): govern only a
+@@ -94,13 +95,14 @@ set. Leave them in place when you remove freshness entries:
+ - `~/.claude/skills/ccsession-tag/hooks/session-start.sh` and
+   `session-name.sh` (SessionStart, UserPromptSubmit and SessionEnd). See the
+   [ccsession guide](ccsession.md).
+-- `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; script version 3;
++- `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; script version 4;
+   new in 6.4.0). A guard for Orca workers that logs by default and
+   blocks a stop only in `enforce` mode. It never sends an Orca message and every exit
+   status is 0. It does nothing unless the session has an Orca terminal handle
+   (`ORCA_TERMINAL_HANDLE`). For such a session it asks Orca, read-only
+   (`orca orchestration worker-list`), whether the terminal belongs to a worker with an
+-  open dispatch, and appends one JSON line to
++  open dispatch. It asks the program found as `orca` first and, when that is absent or
++  shows no open task, as `orca-ide`. It appends one JSON line to
+   `~/.claude/state/worker-stop/decisions.jsonl`. The row has a `would_block` field:
+   true for a worker with an open dispatch (the stop `enforce` would block), null
+   otherwise. When Orca cannot answer, the session is logged as unknown and the stop is
