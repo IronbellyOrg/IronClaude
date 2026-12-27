@@ -2622,6 +2622,21 @@ def test_medium_ids_one_id_on_two_different_rows_is_printed_once_and_counted(
     assert out["unreadable"] == 1 and out["medium"] == 2
 
 
+def test_medium_ids_an_id_used_by_a_skipped_row_is_not_printed_for_another(
+    mkroot, tmp_path
+):
+    """The first row repeats a finding of an earlier report; its id is still used."""
+    pkg = _mkpkg(mkroot(), _rid(1))
+    _live(pkg, "anchor listed earlier", "anchor of the other finding")
+    repeated = _v1_line("F1", "MAJOR", False, "anchor listed earlier", claim="c")
+    other = _v1_line("F1", "MAJOR", False, "anchor of the other finding")
+    first = _report(tmp_path / "a", [repeated])
+    second = _report(tmp_path / "b", [repeated, other])
+    out = _printed(_mids(pkg, first, second))
+    assert out["ids"] == ["R1:F1"]
+    assert out["unreadable"] == 1 and out["medium"] == 2
+
+
 def test_medium_ids_a_report_without_a_block_given_twice_counts_once(mkroot, tmp_path):
     pkg = _mkpkg(mkroot(), _rid(1))
     two = _report(tmp_path / "two", fence=None, counts=(0, 0, 2, 0))

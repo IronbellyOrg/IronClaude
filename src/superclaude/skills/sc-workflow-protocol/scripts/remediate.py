@@ -1809,12 +1809,13 @@ def medium_ids(package, reviews, reviews_only=False):
         ):  # no findings block of either fence: only the stated count is left
             unreadable += stated if stated is not None else 1
             continue
-        own = set()  # the ids this source printed
+        own = set()  # the ids this source used
         for fid, key, category, textual, claim in rows:
             if (key, category, claim) in kept:
+                own.add(fid)  # not listed again, but the id is taken in this source
                 continue  # the same finding: the id of the first source stays
             if fid in own:
-                bad += 1  # another finding under an id already printed: not readable
+                bad += 1  # another finding under an id already used: not readable
                 continue
             kept.add((key, category, claim))
             own.add(fid)
