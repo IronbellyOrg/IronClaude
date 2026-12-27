@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from superclaude.cli.branch_roles import ROLES_FILE, roles
@@ -78,6 +79,37 @@ def _git(cwd: Path, *args: str, timeout: int = 10) -> str:
     )
     # Leading space is data: ``status --porcelain`` starts with a status column.
     return result.stdout.rstrip()
+
+
+def git_bytes(cwd: Path, *args: str, limit: int | None = None) -> bytes:
+    """``git -C <cwd> <args>`` as raw stdout: file names and contents need not be UTF-8.
+
+    Raises like :func:`_git`. With ``limit``, at most ``limit + 1`` bytes are
+    held: a longer result means the output was cut and git was stopped.
+    """
+    command = ["git", "-C", str(cwd), *args]
+    if limit is None:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            check=True,
+            timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+        ).stdout
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    ) as process:
+        timer = threading.Timer(_SNAPSHOT_GIT_TIMEOUT_SECONDS, process.kill)
+        timer.start()
+        try:
+            data = process.stdout.read(limit + 1)
+            if len(data) > limit:
+                process.kill()
+                return data
+            if process.wait() != 0:
+                raise subprocess.CalledProcessError(process.returncode, command)
+        finally:
+            timer.cancel()
+    return data
 
 
 def _development_branch(cwd: Path) -> str:
@@ -153,6 +185,32 @@ def _resolve_base(
             f"base-unresolved: {branch!r} did not resolve; "
             "pass --base <ref> or set frontmatter start_commit"
         ) from exc
+
+
+def trusted_review_base(cwd: Path, base: str, head: str = "HEAD") -> str | None:
+    """``base``, unless it would skip commits the trusted branch does not have.
+
+    A base read from the task file is chosen by whoever can edit that file, so it
+    is kept only when it is at or before the fork point from the remote's
+    development branch (else its default branch). ``None`` when neither remote
+    ref can be read, so nothing bounds the base.
+    """
+    refs = ["refs/remotes/origin/HEAD"]
+    try:
+        refs.insert(0, f"refs/remotes/origin/{_development_branch(cwd)}")
+    except ValueError:
+        pass  # no roles file: the default branch bounds the base
+    for ref in refs:
+        try:
+            floor = _git(cwd, "merge-base", head, ref)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        try:
+            _git(cwd, "merge-base", "--is-ancestor", base, floor)
+        except subprocess.CalledProcessError:
+            return floor
+        return base
+    return None
 
 
 def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
@@ -403,6 +461,12 @@ def resolve_config(
 
     # -- <BASE> via FR-6 precedence chain (--base override first); <HEAD> via rev-parse --
     base = _resolve_base(git_cwd, frontmatter, base_branch, base_override=base_override)
+    # Pin a ref name to its commit now, so moving it mid-run cannot change the diff.
+    # A value that names no commit stays as typed and fails where it is read.
+    try:
+        base = _git(git_cwd, "rev-parse", "--verify", f"{base}^{{commit}}")
+    except (OSError, subprocess.SubprocessError):
+        pass
     try:
         head = _git(git_cwd, "rev-parse", "HEAD")
     except (OSError, subprocess.SubprocessError) as exc:

@@ -30,6 +30,7 @@ from superclaude.cli.reflect.ensemble import (
     run_tier2_ensemble,
     stub_model_id,
 )
+from superclaude.cli.reflect.findings import STUB_ANSWER
 from superclaude.cli.reflect.models import Verdict
 from superclaude.cli.swarm.models import WorkerResult
 from superclaude.cli.swarm.transports.stub import StubTransport
@@ -93,13 +94,13 @@ def _factory(slot_index: int):
     incident shape at the ensemble seam.
     """
     if slot_index == 0:
-        return StubTransport(model_id=stub_model_id(0))
+        return StubTransport(model_id=stub_model_id(0), fixtures=(STUB_ANSWER,))
     return _FailingTransport(f"stub-model-{slot_index:02d}")
 
 
 def _all_success_factory(slot_index: int):
     """All 3 slots -> vendor-distinct StubTransport successes (healthy pool)."""
-    return StubTransport(model_id=stub_model_id(slot_index))
+    return StubTransport(model_id=stub_model_id(slot_index), fixtures=(STUB_ANSWER,))
 
 
 def _base_config(temp_tasklist: Path):

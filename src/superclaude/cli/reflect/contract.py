@@ -29,7 +29,7 @@ from .models import ReflectResult, Verdict
 # fail-open tokens (search_deps:lsp_unindexed, neighbour-search:auggie_unavailable)
 # do NOT over-HALT.
 _DEGRADED_COMPONENTS_HALT_SET = frozenset(
-    {"auggie", "env-aliases", "evidence-validator"}
+    {"auggie", "env-aliases", "evidence-validator", "review-input-incomplete"}
 )
 
 # verification_ran == False is exempt (NOT degradation) for these skip reasons.

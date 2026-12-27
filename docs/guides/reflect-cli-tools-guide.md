@@ -120,7 +120,11 @@ The exact option set and defaults below are read from
 
 - `--fix` / `--no-fix` — run the bounded audit→apply→re-verify auto-fix loop.
   **Default: `--no-fix`** (audit-only). O1/O2 gate callers pass `--fix`.
-  On the current review route (every CLI run) the check does not yet fail on reviewer findings, so `--fix` has nothing to apply and has no effect.
+  On the current review route (every CLI run) a reviewer's regression or drift finding halts the check, but no remediation plan is written there, so `--fix` applies nothing and has no effect.
+
+**What the reviewers receive.** The task file and the change itself (the working tree against the base, plus new files git does not ignore) are sent to the configured external reviewer models. A file is never sent when its name or folder marks it as a secret (for example `.env*`, `*.pem`, `*.key`, `id_rsa*`, `*secret*`, `*credential*`, anything under `.ssh/`, `.aws/`, `secrets/` or `private/`). When such a file was removed or altered, no file content is sent at all. When the change edits a `.gitignore`, no untracked file is sent, so the change cannot decide which local files leave the machine. Without `--base`, a `start_commit` in the task file is used only when it is at or before the fork point from the remote's development branch (else its default branch); otherwise that fork point is used, and with neither nothing is sent. With `--isolate-reviewers` only committed content is sent; an untracked file is listed as left out. A name filter cannot find a secret written inside an ordinary file, and cannot catch a copied secret or an ignored secret file renamed to an ordinary name.
+
+**What decides the verdict.** Each reviewer ends with a structured block. A regression or drift finding that cites a changed file or the task file halts the check, and so does a `fail` verdict or a request for a human decision. An answer without a readable block does not count as a reviewer. When anything was left out or cut, or the change is empty, the result is degraded, never a pass. All findings are written to `t2-findings.yaml` in the output folder.
 - `--max-fix-iterations N` — max apply→verify cycles before terminal HALT.
   **Default: `2`.**
 - `--base <ref>` — explicit audit base ref (a single ref vs the working tree).

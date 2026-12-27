@@ -31,6 +31,7 @@ import yaml
 
 from superclaude.cli.pipeline.process import ClaudeProcess
 
+from .change_input import ReviewInputError, collect_review_input
 from .config import (
     create_review_snapshot,
     teardown_review_snapshot,
@@ -564,6 +565,15 @@ class ReflectRunner:
         else:
             fallback = "off"
         isolate = "on" if config.isolate_reviewers else "off"
+        try:
+            review = collect_review_input(config)
+        except ReviewInputError as exc:
+            brief = f"(no brief: {exc}; a real run would launch no reviewer)"
+            review = None
+            self._preview_blocker = "review-input-unreadable"
+        else:
+            brief = build_worker_prompt(config, review)
+
         # Settings that reach neither a reviewer brief nor the scorer stdin here.
         unused = []
         if config.spec_path is not None:
@@ -596,13 +606,22 @@ class ReflectRunner:
                 "Set but carried by no reviewer or scorer prompt on this route: "
                 + ", ".join(unused)
             )
+        if review is not None and review.incomplete:
+            lines.append(
+                "The reviewers would not see the whole change, so the run cannot pass. "
+                "Not sent: "
+                + (
+                    ", ".join(f"{p} ({why})" for p, why in review.left_out)
+                    or "the part over the length limit"
+                )
+            )
         lines += [
             "",
             "[1/2] REVIEWERS - sent through the transport (not through claude); "
             "the same brief goes to every reviewer slot and to every fallback "
             "reviewer",
             "--- reviewer brief ---",
-            build_worker_prompt(config),
+            brief,
             "--- end reviewer brief ---",
             "",
             "[2/2] SCORER (conditional: runs only when at least 2 reviewers "
@@ -748,7 +767,9 @@ class ReflectRunner:
         #     and return WITHOUT launching. ClaudeProcess is never constructed in
         #     this path (FR-12).
         if config.print_command or config.dry_run:
+            self._preview_blocker = None
             print(self._preview_text())
+            blocker = blocker or self._preview_blocker
             # A preview writes nothing, but a blocker the real run would hit fails it.
             return ReflectResult(
                 verdict=Verdict.PASS if blocker is None else Verdict.BLOCKED,
