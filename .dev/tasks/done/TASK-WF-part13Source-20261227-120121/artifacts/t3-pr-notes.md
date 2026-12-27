@@ -14,7 +14,7 @@ The launch guard (the hook that refuses actions a claimed session may not take) 
 ## What changed
 
 - `src/superclaude/hooks/scripts/launch-level-guard.sh`: for a governed Bash or Monitor command the script starts a second copy of itself under `timeout -s KILL 3`. Only the second copy's status 10 allows, 2 refuses, everything else refuses as `LL-BIG`. The quote scan reads in pieces of 512 and runs once per command; words over 1024 bytes are split. The `LL-BIG` text now also covers "could not check in time". Guard version 10.
-- `plugins/superclaude/hooks/scripts/launch-level-guard.sh`: byte copy.
+- The plugin copy of the guard was removed on the development branch (issue 1786), so this change no longer touches it.
 - `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`: the claim requires version 10.
 - `tests/hooks/test_launch_level_guard.py`, `tests/skills/test_issue_orca_worktree.py`: new cases and version pins; the test tool folder now links `timeout`.
 - `docs/testing/release/a6-baseline.md`: moved line numbers. Four documents and the design: version and the deadline.
@@ -40,6 +40,10 @@ Source: `./artifacts/t2-timing-2.md` (in the task package).
 No command refused before is allowed now. The new refusal: a command the guard cannot finish checking within 3 seconds.
 
 ## Tests
+
+After merging the development branch: the guard, pre-push, claim and baseline test files, 6204 passed, 1 skipped, 1 expected failure (`./artifacts/post-merge-tests.md`). One 64 KB speed case failed once in another run on a loaded machine; its inputs take about 0.06 s longer than before (`./artifacts/post-merge-large-timing.md`).
+
+Before that merge:
 
 - `tests/hooks`, `tests/identity`, `tests/skills` and the sync hook test: 18636 passed, 1 failed (`./artifacts/t3-tests.md`). The failure is the local sync check tripping on a leftover generated file that is not in this change; that test file passes 8 of 8 on a fresh copy of the sources (`./artifacts/t3-tests-sync-fresh.md`).
 - The installer test file, run by the coordinator: 56 passed (`./artifacts/t3-note.md`).
