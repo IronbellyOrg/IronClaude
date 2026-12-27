@@ -1,0 +1,12 @@
+Copied word for word from src/superclaude/skills/sc-implement-protocol/refs/retry.md, lines 92 to 95, 97 and 121 to 123, on 2026-12-26.
+
+   - `outcome: ready | dispute`. `dispute` when the AC is contradictory or infeasible, or a review finding is not supported by its own citations. A `dispute` counts as one only when it names a blocking finding of `review-<k>.md` or the AC itself. A dispute of a minor or note is written to the notes file as a dispute line in the format of "Notes file" in `refs/qa.md`, and the answer is treated as `ready` for the parent check.
+   - For `ready`: one row per original `Ti.ACk`: why earlier attempts missed it, and the change to make. Every citation points to a file that survives the revert: `attempt-<k>.md:<line>`, `review-<k>.md:<line>`, `extras-<k>.md:<line>`, or a source file unchanged since the task started (the parent checks this, below). In a run that holds `attempt-<k>.diff` or `extras-<k>.log`, those names are cited.
+   - `differs-by:` the single decision that differs from every earlier approach.
+   - Numbered steps, which become `T<id>_brief-<n>.md`. The adviser never copies or restates the AC; the parent adds the verbatim AC block (procedure step 6), and the reviewer always uses the original AC.
+
+4. **Parent check** (one line count per cited file, no extra agent). An answer fails if any of these holds: the call errored or returned no exact `outcome: ready` or `outcome: dispute` line; a citation fails `sc_cite_check` (below); or, for `ready`, a `Ti.ACk` row is missing, duplicated, or names an id that does not exist (ids match exactly, so `T1.AC1` never satisfies `T1.AC10`), or `differs-by` is empty. A `dispute` is checked on its citations only.
+
+   - No answer passes: spawn one fresh critique adviser for this escalation (same rung), given the failed checks; save it as `advice-<n>-c.md`. If it also fails, append `halt review=<k> reason=<r>` with r = `advice-rejected` and STOP `E-HALT-QA`.
+   - One answer passes: it wins.
+   - Two pass: the parent compares them and records why. The winner is the answer whose rows cite more distinct blocking findings of `review-<k>.md` (`review-<k>.md:<line>`; minors and notes are not counted); on a tie, `-a` wins. This is a mechanical comparison with no claim that it picks the more correct brief. The loser is the runner-up and its file is kept as is. The pick line that opens `T<id>_brief-<n>.md` is defined in procedure step 6.

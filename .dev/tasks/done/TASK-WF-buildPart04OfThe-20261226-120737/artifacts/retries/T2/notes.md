@@ -1,0 +1,4 @@
+e6bb04441bda315cbf5dd2942341d866b4eadd7c
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-buildPart04OfThe-20261226-120737/artifacts/t2-green.md:6 ac=scope n,n,n,n Evidence was captured under the live package id as owner; the Constraints text names the archived id ending 105550. Fix: correct the owner id in a later plan version.
+A1 r1-1 F1.2 note .dev/eval-workspaces/exp-subtract-first/sides.py:11 ac=scope n,n,n,n sides.py defines its own HERE, the same one-line expression as run.py line 24. run.py imports sides in Task 5, so importing HERE from run.py would be a circular import. Fix: none needed.
+A1 r1-1 F1.3 note .dev/eval-workspaces/exp-subtract-first/tests/test_sides.py:3 ac=scope n,n,n,n After the review the lint run asked for one blank line in the import block of the test file; the orchestrator applied only that (ruff --select I --fix) and the tests pass unchanged.
