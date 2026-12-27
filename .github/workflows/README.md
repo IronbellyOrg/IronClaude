@@ -49,6 +49,10 @@ Flags PRs that touch the swarm mechanical-merge boundary (`src/superclaude/cli/s
 
 Runs only on PRs that touch `gates.py`, `structural_checkers.py` or `*_validator.py` (paths filter), and fails if the PR body lacks a `## Generator-Constraint Considered` section.
 
+### 4. **ci-trial.yml** - Manual CI Timing Trial
+
+Started by hand (`workflow_dispatch`) to time one saved batch of tests before and after a change. It never runs on a push or a pull request.
+
 ## Local Testing
 
 Before pushing, run these commands locally:
@@ -155,7 +159,7 @@ open htmlcov/index.html
 
 1. **Keep workflows fast**: Use caching, parallel jobs
 2. **Clear names**: Job and step names should be descriptive
-3. **Version pinning**: Pin action versions (@v4, @v5)
+3. **Version pinning**: Pin actions to a full commit SHA with the tag in a comment (`uses: owner/action@<sha> # v4`)
 4. **Python version**: Test on the minimum supported Python (3.10)
 5. **Manual triggers**: Add `workflow_dispatch` for debugging
 

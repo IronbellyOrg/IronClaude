@@ -19,7 +19,7 @@ Examples from repo guidance:
 
 ```bash
 uv run pytest
-uv run pytest tests/pm_agent/ -v
+uv run pytest tests/unit/ -v
 uv pip install package
 uv run python script.py
 ```
@@ -37,7 +37,7 @@ make verify
 
 ```bash
 make test
-uv run pytest tests/pm_agent/ -v
+uv run pytest tests/unit/ -v
 uv run pytest tests/test_file.py -v
 uv run pytest -m confidence_check
 uv run pytest --cov=superclaude

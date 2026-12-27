@@ -305,33 +305,17 @@ class ReflectionEngine:
             )
 
         # Check for essential context elements
-        essential_keys = ["project_index", "current_branch", "git_status"]
+        essential_keys = ["current_branch", "git_status"]
 
         loaded_keys = [key for key in essential_keys if key in context]
 
         if len(loaded_keys) == len(essential_keys):
-            score += 0.3
+            score += 0.5
             evidence.append("All essential context loaded")
         else:
             missing = set(essential_keys) - set(loaded_keys)
             score -= 0.2
             concerns.append(f"Missing context: {', '.join(missing)}")
-
-        # Check project index exists and is fresh
-        index_path = self.repo_path / "PROJECT_INDEX.md"
-
-        if index_path.exists():
-            # Check age
-            age_days = (datetime.now().timestamp() - index_path.stat().st_mtime) / 86400
-
-            if age_days < 7:
-                score += 0.2
-                evidence.append(f"Project index is fresh ({age_days:.1f} days old)")
-            else:
-                concerns.append(f"Project index is stale ({age_days:.0f} days old)")
-        else:
-            score -= 0.2
-            concerns.append("Project index missing")
 
         # Clamp score
         score = max(0.0, min(1.0, score))

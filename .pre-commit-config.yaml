@@ -66,14 +66,16 @@ repos:
           )$
       - id: check-yaml
         name: Check for hardcoded secrets
+        types: [text]  # check-yaml would limit this hook to YAML files
         entry: |
           bash -c '
-          if grep -rE "(sk_live_[a-zA-Z0-9]{24,}|pk_live_[a-zA-Z0-9]{24,}|sk_test_[a-zA-Z0-9]{24,}|pk_test_[a-zA-Z0-9]{24,}|SUPABASE_SERVICE_ROLE_KEY\s*=\s*[^[:space:]]*eyJ|SUPABASE_ANON_KEY\s*=\s*[^[:space:]]*eyJ|NEXT_PUBLIC_SUPABASE_ANON_KEY\s*=\s*[^[:space:]]*eyJ|OPENAI_API_KEY\s*=\s*[^[:space:]]*sk-|TWILIO_AUTH_TOKEN\s*=\s*[^[:space:]]*[a-f0-9]{32}|INFISICAL_TOKEN\s*=\s*[^[:space:]]*st\.|DATABASE_URL\s*=\s*[^[:space:]]*postgres.*@.*:.*/.*(password|passwd))" "$@" 2>/dev/null; then
+          [ "$#" -gt 0 ] || exit 0
+          if grep -E "(sk_live_[a-zA-Z0-9]{24,}|pk_live_[a-zA-Z0-9]{24,}|sk_test_[a-zA-Z0-9]{24,}|pk_test_[a-zA-Z0-9]{24,}|SUPABASE_SERVICE_ROLE_KEY\s*=\s*[^[:space:]]*eyJ|SUPABASE_ANON_KEY\s*=\s*[^[:space:]]*eyJ|NEXT_PUBLIC_SUPABASE_ANON_KEY\s*=\s*[^[:space:]]*eyJ|OPENAI_API_KEY\s*=\s*[^[:space:]]*sk-|TWILIO_AUTH_TOKEN\s*=\s*[^[:space:]]*[a-f0-9]{32}|INFISICAL_TOKEN\s*=\s*[^[:space:]]*st\.|DATABASE_URL\s*=\s*[^[:space:]]*postgres.*@.*:.*/.*(password|passwd))" -- "$@" 2>/dev/null; then
             echo "🚨 BLOCKED: Hardcoded secrets detected!"
             echo "Replace with placeholders: your_token_here, \${VAR_NAME}, etc."
             exit 1
           fi
-          '
+          ' --
 
   # Conventional Commits validation
   - repo: https://github.com/compilerla/conventional-pre-commit

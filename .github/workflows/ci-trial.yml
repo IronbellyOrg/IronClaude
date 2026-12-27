@@ -3,7 +3,7 @@ name: CI trial
 # Manual only (issue 1420): runs one saved batch of tests, one strategy at a time, so a before and after
 # time can be compared on the same runner type. Started only by the coordinator, never by a push or a pull
 # request; the change under test is the commit this workflow is dispatched on, so there is no other input.
-# The install and mirror steps below repeat those of the `test` job in test.yml exactly
+# The install and mirror steps below repeat those of the `shard` job in test.yml exactly
 # (tests/identity/test_ci_trial_workflow.py checks that), so both arms stay comparable.
 
 on:
@@ -27,6 +27,9 @@ on:
         required: false
         default: tests/ci_support/trials/S-03.txt
 
+permissions:
+  contents: read
+
 jobs:
   trial:
     name: Trial ${{ inputs.strategy }} (${{ inputs.arm }})
@@ -34,10 +37,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           python-version: "3.10"
           activate-environment: true
@@ -81,7 +84,7 @@ jobs:
 
       - name: Upload the record of this trial
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-trial-record-${{ inputs.strategy }}-${{ inputs.arm }}
           path: ${{ runner.temp }}/ci-record
