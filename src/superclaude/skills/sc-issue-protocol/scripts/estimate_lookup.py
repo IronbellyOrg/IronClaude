@@ -148,10 +148,9 @@ only file written, and ``result.json`` when ``--out`` is given.
     from ``registry_sha256``, or the file cannot be read) or ``definitions
     changed since table <date>`` (the hash of ``--constants`` with its constants
     block removed differs from ``definitions_sha256``, or cannot be computed).
-    The definitions rule is the one of ``definitions_hash`` in the package table
-    builder, copied exactly: remove the fenced block that holds
-    ``estimate_constants`` from its opening fence line to its closing fence line,
-    both included, and hash the rest as UTF-8. Editing an owner value inside the
+    The definitions rule is ``definitions_hash`` of this script: remove the
+    constants block (``constants_spans``) from its opening fence line to its
+    closing fence line, both included, and hash the rest as UTF-8. Editing an owner value inside the
     block therefore never changes the hash. Nothing in the table is trusted
     beyond these checks: a figure that is not well formed is ``invalid`` too.
 
@@ -303,6 +302,15 @@ from pathlib import Path
 
 # Hours: ASCII digits only, bounded length so the exact sum stays exact.
 _HOURS_NUMBER = re.compile(r"^[0-9]{1,30}(?:\.[0-9]{1,30})?$")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+
+
+def _repo_name(text: str) -> str:
+    if not _REPO.fullmatch(text):
+        raise argparse.ArgumentTypeError("--repo must look like owner/repo")
+    return text
+
+
 _HOURS_FIELD = re.compile(r"^(?P<value>\S+) hours$")
 _TOKEN = re.compile(r"^[^\s|]+$")
 _FIELD_SEPARATOR = re.compile(r"\s*\|\s*")
@@ -319,7 +327,6 @@ MIN_ENTRIES_FOR_COMPLEX = 2
 FLAG_LABELS = ("security", "data-migration")
 REQUIRED_IGNORE = (".dev/", ".claude/")
 ENTRY_FIELDS = ("name", "capability", "boundary")
-_FENCED_BLOCK = re.compile(r"^```[A-Za-z]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
 _DEFAULT_CONSTANTS = Path(__file__).resolve().parent.parent / "refs" / "estimate.md"
 
 
@@ -568,14 +575,7 @@ def read_registry_path(constants_file: str) -> tuple[str | None, str | None]:
         text = Path(constants_file).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         return None, f"unreadable constants file {constants_file}: {exc}"
-    blocks = []
-    for match in _FENCED_BLOCK.finditer(text):
-        try:
-            data = json.loads(match.group(1))
-        except ValueError:
-            continue
-        if isinstance(data, dict) and "estimate_constants" in data:
-            blocks.append(data["estimate_constants"])
+    blocks = [value for _, value in constants_spans(text.splitlines(keepends=True))]
     if len(blocks) != 1 or not isinstance(blocks[0], dict):
         return None, f"{constants_file} has {len(blocks)} estimate_constants blocks"
     path = blocks[0].get("registry_path")
@@ -807,22 +807,37 @@ def _fenced_blocks(lines: list[str]) -> list[tuple[int, int]]:
     return blocks
 
 
+def constants_spans(lines: list[str]) -> list[tuple[tuple[int, int], object]]:
+    """``((opening, closing fence line), value)`` of each constants block.
+
+    A constants block is a fenced block whose body parses as a JSON object holding
+    ``estimate_constants``. The one finder of this script and of
+    ``estimate_filter``; a block that only mentions the word is not one.
+    """
+    found = []
+    for first, last in _fenced_blocks(lines):
+        try:
+            data = json.loads("".join(lines[first + 1 : last]))
+        except ValueError:
+            continue
+        if isinstance(data, dict) and CONSTANTS_KEY in data:
+            found.append(((first, last), data[CONSTANTS_KEY]))
+    return found
+
+
 def _constants_span(lines: list[str]) -> tuple[int, int] | None:
-    hits = [
-        b
-        for b in _fenced_blocks(lines)
-        if any(CONSTANTS_KEY in line for line in lines[b[0] : b[1]])
-    ]
-    return hits[0] if len(hits) == 1 else None
+    hits = constants_spans(lines)
+    return hits[0][0] if len(hits) == 1 else None
 
 
 def definitions_hash(text: str) -> str | None:
     """SHA-256 (hex) of ``text`` without its ``estimate_constants`` block.
 
-    The rule of the package table builder, copied exactly: the lines from the
-    opening fence line to the closing fence line of the one block that holds
-    ``estimate_constants`` are removed, the rest is hashed as UTF-8. ``None``
-    when the text has no such block or more than one.
+    The lines from the opening fence line to the closing fence line of the one
+    constants block (``constants_spans``) are removed, the rest is hashed as
+    UTF-8. ``None`` when the text has no such block or more than one. The
+    package table builder keeps its own rule: it takes the one fenced block
+    that mentions ``estimate_constants``, whether or not that block parses.
     """
     lines = text.splitlines(keepends=True)
     span = _constants_span(lines)
@@ -2082,7 +2097,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="map the predicted paths of the breakdown to registry entries",
     )
     classify.add_argument("--in", dest="input", required=True, metavar="RUN_OUTPUT")
-    classify.add_argument("--repo", required=True, metavar="OWNER/REPO")
+    classify.add_argument(
+        "--repo", required=True, type=_repo_name, metavar="OWNER/REPO"
+    )
     classify.add_argument("--root", required=True, metavar="REPO_ROOT")
     classify.add_argument("--issue", default=None, metavar="ISSUE_JSON")
     classify.add_argument("--constants", default=None, metavar="ESTIMATE_MD")
@@ -2098,7 +2115,7 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("--classified", required=True, metavar="CLASSIFIED_JSON")
     apply.add_argument("--table", required=True, metavar="TABLE_JSON")
     apply.add_argument("--constants", required=True, metavar="ESTIMATE_MD")
-    apply.add_argument("--repo", required=True, metavar="OWNER/REPO")
+    apply.add_argument("--repo", required=True, type=_repo_name, metavar="OWNER/REPO")
     apply.add_argument("--root", required=True, metavar="REPO_ROOT")
     apply.add_argument("--phase-override", type=int, choices=(1, 2, 3), default=None)
     apply.add_argument("--out", default=None, metavar="RUN_FOLDER")

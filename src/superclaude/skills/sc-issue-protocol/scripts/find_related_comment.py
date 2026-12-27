@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 MARKER = "<!-- sc:issue:create-related -->"
-REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 TIMEOUT = 120
 
 

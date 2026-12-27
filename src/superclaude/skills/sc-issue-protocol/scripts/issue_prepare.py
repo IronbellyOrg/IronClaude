@@ -71,6 +71,10 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+
 STATUS_WORDS = {
     "backlog": "Backlog",
     "research": "Research",
@@ -1496,8 +1500,8 @@ def read_status(ctx: Context) -> str:
 def write_out(path: str, report: Report, repo: str, issue: int) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        json.dumps(report.as_json(repo, issue), indent=2) + "\n", encoding="utf-8"
+    atomic_file.write_text(
+        target, json.dumps(report.as_json(repo, issue), indent=2) + "\n"
     )
 
 

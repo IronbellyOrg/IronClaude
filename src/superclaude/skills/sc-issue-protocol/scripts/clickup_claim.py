@@ -77,7 +77,7 @@ DEFAULT_MAX_PAGES = 20
 FIRST_PAGE = 0
 TIMEOUT_SECONDS = 30
 MAX_RETRY_WAIT = 60  # the longest Retry-After, in seconds, that is waited out
-_REPO = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
 
 class ClickUpError(Exception):
@@ -254,7 +254,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.issue_number <= 0:
         parser.error("--issue-number must be a positive integer")
-    if not _REPO.match(args.repo):
+    if not _REPO.fullmatch(args.repo):
         parser.error("--repo must be owner/repo")
     expected = f"https://github.com/{args.repo}/issues/{args.issue_number}"
     if args.issue_url.rstrip("/").lower() != expected.lower():
