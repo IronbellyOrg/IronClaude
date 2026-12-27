@@ -1,0 +1,39 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-ruleCheck-20261227-074647
++slug: TASK-WF-ruleCheck-20261227-080425
+ version: "1"
+ priority: High
+ created_date: "2026-12-27"
+@@ -40,7 +40,7 @@
+ 
+ Depends on: Task 1
+ 
+-New module `.dev/eval-workspaces/exp-cost-recording/expcost/recorderrule.py` with tests in `.dev/eval-workspaces/exp-cost-recording/tests/test_recorderrule.py`. For one session file: R is the `main_plus_helpers` figure and T the `total` figure of `record._totals_check` (given `sessions.replies` of the main file and `sessions.merge_replies` of the main and `sessions.helper_files` replies, as `record.rows` does); F comes from `savedsum`. For every requested model in R, F or T and each of the four token kinds the session fails when R differs from F, or R is above T, or `(T - R) * 100 > 3 * T` in whole numbers. A missing figure is 0, so a model only in T fails and a model only in R or F fails. A session with no running total is reported `not-checked`. `python -m expcost.recorderrule <session file> ...` prints one JSON object per session: id, `pass`, `fail` or `not-checked`, and per model and kind F, R, T and the reasons. A file either sum refuses is reported `fail` with the error's file and line.
++New module `.dev/eval-workspaces/exp-cost-recording/expcost/recorderrule.py` with tests in `.dev/eval-workspaces/exp-cost-recording/tests/test_recorderrule.py`. For one session file: R is the `main_plus_helpers` figure and T the `total` figure of `record._totals_check` (given `sessions.replies` of the main file and `sessions.merge_replies` of the main and `sessions.helper_files` replies, as `record.rows` does); F comes from `savedsum`. For every requested model in R, F or T and each of the four token kinds the session fails when R differs from F, or R is above T, or `(T - R) * 100 > 3 * T` in whole numbers. A missing figure is 0, so (F5) a model with a non-zero count only in T, R or F fails. A session with no running total is reported `not-checked`. `python -m expcost.recorderrule <session file> ...` prints one JSON object per session: id, `pass`, `fail` or `not-checked`, and per model and kind F, R, T and the reasons. A file either sum refuses is reported `fail` with the error's file and line.
+ 
+ Acceptance criteria:
+ - A test each for: equal sums pass; a shortfall of exactly 3% passes and one token more fails; R above T fails; R differing from F fails (with the recorder's figure replaced in the test); a total of 0 with a sum of 0 passes; a model only in T fails; no running total gives `not-checked`; a refused file gives `fail`.
+@@ -61,15 +61,16 @@
+ 
+ Acceptance criteria:
+ - `./artifacts/pass-rule.md` holds exactly one rule, the Decide run id, decision and pick, and both stated limits.
+-- `./artifacts/rule-run.md` gives, for each of the three sessions, the result, the largest shortfall per token kind and the file hash, with no message or command text.
++- `./artifacts/rule-run.md` gives, for each of the three sessions, the result, the largest shortfall per token kind and the file hash, (N1) both sums, the reasons and any refused file, with no message or command text.
+ 
+ ## Task 4: Freeze the rule and record the freeze order
+ 
+ Depends on: Task 3
+ 
+-Only when Task 1 and Task 2 are complete and a fresh run of the tests passes, write `./artifacts/freeze.md`: the time, the sha256 of `./artifacts/pass-rule.md`, `savedsum.py`, `recorderrule.py`, `record.py`, `sessions.py`, their two new test files, and of this plan; and the freeze order as proposed and confirmed by the coordinator: the plan and all pass rules are frozen, each saving's own cases and scorer are frozen before that saving's first scored call. It says what this freeze does not cover: the other five pass rules and the 12 packages' session files, which the part freezes after the eligibility walk. (F1) Do not freeze, and report to the coordinator instead, if a session unchanged since the exploration is not `pass`, or if on any of the three F differs from R or a file is refused.
++Only when Task 1 and Task 2 are complete and a fresh run of the tests passes, write `./artifacts/freeze.md`: the time, the sha256 of `./artifacts/pass-rule.md`, `savedsum.py`, `recorderrule.py`, `record.py`, `sessions.py`, their two new test files, and of this plan; and the freeze order as proposed and confirmed by the coordinator: the plan and all pass rules are frozen, each saving's own cases and scorer are frozen before that saving's first scored call. It says what this freeze does not cover: the other five pass rules and the 12 packages' session files, which the part freezes after the eligibility walk, (F4) and the experiment's own plan (issue text and part files) and the scorer copies (`.dev/issues/1666/parts/02-recorder-check.md:16`). (F1) Do not freeze, and report to the coordinator instead, if a session unchanged since the exploration is not `pass`, or if on any of the three F differs from R or a file is refused. (F3) If a listed file changes after the freeze and before the first scored call, write `./artifacts/freeze.md` again and report the new hashes.
+ 
+ Acceptance criteria:
+ - `./artifacts/freeze.md` lists each named file with a sha256 that matches the file on disk.
+ - `./artifacts/t4-tests.md` shows the tests passing on those files, captured before the freeze file was written.
+ - The freeze order is stated, with what is not yet frozen.
++- (N2) The report to the coordinator, and `freeze.md` when written, give the stop condition's result for each of the three sessions; if none of the three can be read, nothing is frozen.
