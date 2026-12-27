@@ -469,3 +469,25 @@ def test_committed_files_are_sized_first_and_read_in_batches(repo, monkeypatch):
     found = list(secret_scan._committed_blobs([f"{repo.head}:{n}" for n in names]))
     assert found == [b"b" * 60, None, None, b"c" * 60]
     assert len(batches) == 2 and max(batches) < 200
+
+
+def test_line_numbers_hold_when_git_is_set_to_join_hunks(repo, scanner):
+    rows = ["a = 1", "b = 2", "c = 3", "d = 4", "e = 5", f'f = "{TOKEN}"']
+    repo.write("joined.py", "\n".join(rows) + "\n")
+    repo.base = repo.save()
+    repo.write("joined.py", "\n".join(["a = 0", *rows[1:5], "f = 6"]) + "\n")
+    repo.head = repo.save()
+    git(repo.root, "config", "diff.interHunkContext", "20")
+    assert repo.collect("diff").exit_code == 0
+    found = {(f["path"], f["line"], f["label"]) for f in report(repo)["findings"]}
+    assert ("joined.py", 6, "removed") in found
+
+
+def test_a_patch_over_the_limit_is_refused_and_nothing_is_saved(
+    repo, scanner, monkeypatch
+):
+    monkeypatch.setattr(secret_scan, "_BATCH_BYTES", 20)
+    before = repo.saved()
+    result = repo.collect("diff")
+    assert result.exit_code == secret_scan.FAILED_GIT, result.output
+    assert "too large" in result.output and repo.saved() == before

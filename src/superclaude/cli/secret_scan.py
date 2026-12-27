@@ -71,6 +71,7 @@ _SETTINGS = (
     "diff.relative=false",
     "diff.submodule=short",
     "grep.column=false",
+    "diff.interHunkContext=0",
 )
 
 
@@ -79,16 +80,31 @@ def _git(
     ok: tuple[int, ...] = (0,),
     extra: tuple[str, ...] = (),
     data: bytes | None = None,
+    limit: int = 0,
 ) -> bytes:
-    """``git`` output; no external diff, text converter or monitor program runs."""
+    """``git`` output; no external diff, text converter or monitor program runs.
+
+    With ``limit``, output over that many bytes is refused and never all held.
+    """
     command = ["git"]
     for setting in (*_SETTINGS, *extra):
         command += ["-c", setting]
-    done = subprocess.run([*command, *args], capture_output=True, input=data)
-    if done.returncode not in ok:
+    if limit:
+        quiet = subprocess.DEVNULL
+        with subprocess.Popen([*command, *args], stdout=-1, stderr=quiet) as running:
+            output = running.stdout.read(limit + 1)
+            if len(output) > limit:
+                running.kill()
+                click.echo(f"secret-scan: git {args[0]} output is too large", err=True)
+                raise SystemExit(FAILED_GIT)
+        code = running.returncode
+    else:
+        done = subprocess.run([*command, *args], capture_output=True, input=data)
+        output, code = done.stdout, done.returncode
+    if code not in ok:
         click.echo(f"secret-scan: git {args[0]} failed", err=True)
         raise SystemExit(FAILED_GIT)
-    return done.stdout
+    return output
 
 
 def _no_filters() -> tuple[str, ...]:
@@ -263,7 +279,8 @@ class _Run:
         return ["--merge-base", self.base]
 
     def diff_output(self, *options: str) -> bytes:
-        return _git(*_DIFF, *options, *self._range(), extra=self.filters)
+        command = (*_DIFF, *options, *self._range())
+        return _git(*command, extra=self.filters, limit=_BATCH_BYTES)
 
     def _tree(self) -> list[str]:
         """Every file of the reviewed version."""
