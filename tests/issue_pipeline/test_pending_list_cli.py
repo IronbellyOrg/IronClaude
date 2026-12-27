@@ -8,6 +8,7 @@ faked except the home directory.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ from click.testing import CliRunner
 from superclaude.cli.issue_pipeline import approval_record
 from superclaude.cli.issue_pipeline import cli as cli_mod
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
-from superclaude.cli.issue_watch import record
+from superclaude.cli.issue_watch import notice, record
 from tests.issue_pipeline.test_discover import (
     ROW_TIME,
     World,
@@ -57,6 +58,14 @@ ROW_KEYS = {
     },
     "governed": {"issue", "level", "claimed_at", "level_source"},
 }
+# the two extra keys belong to the word ``approval-cancelled`` only (issue 775)
+CANCELLED_KEYS = ROW_KEYS["report"] | {"approval_event_id", "noted_at"}
+
+
+def report_rows_have_the_closed_shape(out: dict) -> None:
+    for row in out["report"]:
+        cancelled = row["word"] == "approval-cancelled"
+        assert set(row) == (CANCELLED_KEYS if cancelled else ROW_KEYS["report"])
 
 
 @pytest.fixture
@@ -126,6 +135,7 @@ def test_a_listing_prints_one_closed_json_line_with_unadopted_report_and_files(w
     assert out["schema"] == "sc-pending-list/v1" and out["repo"] == REPO
     assert [r["issue"] for r in out["unadopted"]] == [1]
     assert out["report"] == [{"issue": 4, "word": "level-unknown"}]
+    report_rows_have_the_closed_shape(out)
     assert [(r["issue"], r["kind"], r["copies"]) for r in out["files"]] == [
         (1, "result", 1),
         (1, "stage", 1),
@@ -380,3 +390,27 @@ def test_a_settled_pair_is_listed_unadopted_with_newer_claim_files_and_adopted_w
     assert [(r["issue"], r["state"]) for r in full["adopted"]] == [(2, "settled")]
     assert set(full["adopted"][0]) == ROW_KEYS["adopted"]
     assert full["counts"] == out["counts"]
+
+
+def test_a_cancelled_approval_note_prints_a_report_row_and_exits_zero__i775(world):
+    populate(world)
+    # the verb reads the real clock, so the note is written at the real time
+    noted = datetime.now(timezone.utc).replace(microsecond=0)
+    assert notice.remember_cancelled(world.state, 7, 42, noted)
+    result = run(world)
+    assert result.exit_code == 0, result.output
+    out = json.loads(result.output)
+    report_rows_have_the_closed_shape(out)
+    assert out["report"] == [
+        {"issue": 4, "word": "level-unknown"},
+        {
+            "issue": 7,
+            "word": "approval-cancelled",
+            "approval_event_id": 42,
+            "noted_at": noted.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+    ]
+    assert out["counts"]["report"] == 2
+    assert "last_seen" not in result.output
+    help_text = CliRunner().invoke(issue_pipeline_group, ["pending-list", "--help"])
+    assert "approval-cancelled" in help_text.output

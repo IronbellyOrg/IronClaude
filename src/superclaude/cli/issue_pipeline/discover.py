@@ -29,10 +29,11 @@ import re
 import stat
 import time
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from superclaude.cli.issue_watch import cycle, launch, predicates, record
+from superclaude.cli.issue_watch import cycle, launch, notice, predicates, record
 
 from . import approval_record, stage_steps
 
@@ -45,6 +46,7 @@ STAGE_NO_BRIEF = "stage-no-brief"
 ROW_INVALID = "adoption-row-invalid"
 STEPS_UNREADABLE = "next-steps-unreadable"
 WORKTREE_TOO_LARGE = "worktree-too-large"
+APPROVAL_CANCELLED = "approval-cancelled"
 REPORT_WORDS = (
     LEVEL_UNKNOWN,
     LEVEL_CONFLICT,
@@ -53,8 +55,10 @@ REPORT_WORDS = (
     ROW_INVALID,
     STEPS_UNREADABLE,
     WORKTREE_TOO_LARGE,
+    APPROVAL_CANCELLED,
 )
-"""The closed ``report`` word set: six words of the design plus ``worktree-too-large``."""
+"""The closed ``report`` word set: six words of the design, ``worktree-too-large`` and
+``approval-cancelled`` (issue 775: an approval the watcher found cancelled)."""
 
 BRIEF_STAGES = ("research", "spec", "plan", "debug")
 """The stages of level ``none`` that have a brief row; ``implement`` has none."""
@@ -440,11 +444,52 @@ def _report_key(row: dict[str, Any]) -> tuple[int, str, str]:
     return row.get("issue", 0), row["word"], row.get("worktree", "")
 
 
+_WORK_STARTED = ("pending", "launched", "claimed")
+
+
+def _cancelled_rows(
+    doc: record.StoreDoc, state_dir: Path, now: datetime
+) -> list[dict[str, Any]]:
+    """One ``report`` row per cancelled approval the watcher noted (issue 775).
+
+    A note is left out only when the store holds an entry for that issue in state
+    ``pending``, ``launched`` or ``claimed`` whose approval id is greater than the
+    note's: the ids are approval times in whole seconds, so a greater id means work
+    was started on a newer approval. An equal id, a smaller id or no id keeps the row.
+    The three values are checked integers and a re-formatted time; ``last_seen`` is not
+    returned. A notes file that cannot be read adds no row and refuses nothing.
+    """
+    try:
+        notes = notice.read_cancelled(state_dir, now)
+    except Exception:  # noqa: BLE001 - the listing never fails on the notes file
+        return []
+    rows: list[dict[str, Any]] = []
+    for note in notes:
+        held = doc.entries.get(note.issue)
+        if (
+            held is not None
+            and held.state in _WORK_STARTED
+            and held.approval_event_id is not None
+            and held.approval_event_id > note.approval_event_id
+        ):
+            continue
+        rows.append(
+            {
+                "issue": note.issue,
+                "word": APPROVAL_CANCELLED,
+                "approval_event_id": note.approval_event_id,
+                "noted_at": predicates.format_utc(note.noted_at),
+            }
+        )
+    return rows
+
+
 def build(
     state_dir: Path,
     approvals_dir: Path,
     worktrees_root: Path,
     include_all: bool = False,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
     """The whole ``sc-pending-list/v1`` object; ``repo`` is left to the caller.
 
@@ -454,7 +499,9 @@ def build(
     missing or invalid. The check of the approvals directory comes first because a
     missing one would read every claim as unadopted. ``dispatch.json`` is read once and
     never saved. With ``include_all`` the ``adopted`` and ``governed`` rows are listed
-    too; otherwise they are only counted.
+    too; otherwise they are only counted. The ``report`` rows also name the approvals the
+    watcher found cancelled (``approval-cancelled``); ``now`` (default: the current UTC
+    time) decides which of those notes are still kept.
     """
     if not _real_dir(Path(approvals_dir)):
         raise Refused("approvals-dir-missing")
@@ -476,7 +523,10 @@ def build(
     found = claims(doc, Path(state_dir), Path(approvals_dir))
     claimed = frozenset(n for n, e in doc.entries.items() if e.state == "claimed")
     files, too_large = scan_files(Path(worktrees_root), claimed)
-    report = sorted([*found["report"], *too_large], key=_report_key)
+    cancelled = _cancelled_rows(
+        doc, Path(state_dir), datetime.now(timezone.utc) if now is None else now
+    )
+    report = sorted([*found["report"], *too_large, *cancelled], key=_report_key)
     out: dict[str, Any] = {
         "schema": SCHEMA,
         "unadopted": found["unadopted"],

@@ -15,7 +15,14 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import audit, cycle, github, launch, record
+from superclaude.cli.issue_watch import (
+    audit,
+    cycle,
+    github,
+    launch,
+    notice,
+    record,
+)
 from superclaude.cli.issue_watch.launch import (
     LaunchOutcome,
     RetryOutcome,
@@ -721,6 +728,7 @@ class GhWorld:
             else f"https://github.com/{config.repo}.git"
         )
         self.issues: dict[int, dict] = {}
+        self.notices: dict[tuple[int, int], list[dict]] = {}
         self._login = login
         self._fails: dict[tuple[str, int | None], list[_Fail]] = {}
         self._hooks: dict[tuple[str, int | None], list[Callable[[], None]]] = {}
@@ -803,6 +811,33 @@ class GhWorld:
     def on(self, call: str, fn: Callable[[], None], n: int | None = None) -> GhWorld:
         """Run ``fn`` each time ``call`` is made, before the reply is chosen."""
         self._hooks.setdefault((call, n), []).append(fn)
+        return self
+
+    def serve_notice(self, n: int, event_id: int) -> GhWorld:
+        """Script the notice step's marker read and its one post (issue 775).
+
+        Only a test that runs the step calls this, so a cycle that made either
+        call would still fail as an unscripted argv. A post is remembered in
+        ``notices`` and served by the later marker reads. The calls are
+        ``notice_read`` and ``notice_post``.
+        """
+        script, repo = self.runner.script, self.config.repo
+        posted = self.notices.setdefault((n, event_id), [])
+        for page in range(1, github.PAGE_CAP + 1):
+            read = github.argv_comments(n, page, repo, notice.marker(event_id))
+            script[tuple(read)] = self._served(
+                "notice_read", n, lambda argv, p=page: self._paged(argv, posted, p)
+            )
+
+        def post(argv: tuple[str, ...]) -> CommandResult:
+            posted.append(
+                marker_comment(9000 + len(posted), self.clock.now(), login=self.login)
+            )
+            return result(stdout="9000", argv=argv)
+
+        script[tuple(notice.argv_post(n, event_id, repo))] = self._served(
+            "notice_post", n, post
+        )
         return self
 
     @property

@@ -125,6 +125,11 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "approver_roles_unreadable": ("warning", 0),
     "approvers_stale": ("warning", 0),
     "store_size_limit": ("warning", 0),
+    # The notice after a cancelled approval (issue 775), written after the cycle.
+    "notice_sent": ("warning", 0),
+    "notice_failed": ("warning", 0),
+    "notice_rate_limited": ("warning", 0),
+    "note_failed": ("warning", 0),
     # Operator reset: decision line for an entry, warning line for the rate limit.
     "operator_reset": ("skip/warning", 0),
 }

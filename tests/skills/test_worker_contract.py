@@ -6164,6 +6164,53 @@ def test_the_design_note_carries_the_same_pending_list_step():
     assert _wake_runs_pending_list_first(_DESIGN.read_text())
 
 
+# --- issue 775: the cancelled approval rows of the listing ---
+
+_CANCELLED_ROWS = (
+    "this one also covers an issue the watcher never claimed",
+    "a refused or failed `claim-status` read for that issue does not stop the telling",
+    "A `report` row of `pending-list` with the word `approval-cancelled`",
+    "it did not start new work on that approval",
+    "The coordinator tells the owner once per issue and event id.",
+    "(finish all edits, clear the `Approved` field, wait a few seconds, set it to `Yes` "
+    "as one of the approvers)",
+    "It holds no issue text.",
+    "it never tells the same pair again while that line exists",
+    "The row starts nothing, authorizes nothing and needs no grant",
+    "the coordinator writes nothing to the issue for it",
+)
+_CANCELLED_WAKE = (
+    "except that the `approval-cancelled` rows of the listing are handled by the bullet "
+    '"Cancelled approval rows" before any per-issue step'
+)
+
+
+def _cancelled_rows_duty_holds(text: str) -> bool:
+    bullet = _bullet_of(text, "- **Cancelled approval rows.**")
+    wake = _bullet_of(text, "- **Wake order.**")
+    return (
+        bool(bullet)
+        and all(s in bullet for s in _CANCELLED_ROWS)
+        and "terminal send" not in bullet
+        and _CANCELLED_WAKE in wake
+        and wake.index(_PL_WAKE_STARTS)
+        < wake.index(_CANCELLED_WAKE)
+        < wake.index("(1) read `claim-status`")
+        and text.index("- **Cancelled approval rows.**")
+        < text.index("- **Wake order.**")
+    )
+
+
+def test_the_cancelled_approval_rows_duty_is_stated_before_the_wake_order__i775():
+    assert _cancelled_rows_duty_holds(_duties())
+    assert "src/superclaude" not in _bullet("- **Cancelled approval rows.**")
+
+
+@pytest.mark.parametrize("sentence", [*_CANCELLED_ROWS, _CANCELLED_WAKE])
+def test_the_cancelled_rows_pin_fails_when_a_sentence_is_removed__i775(sentence):
+    assert not _cancelled_rows_duty_holds(_without(_duties(), sentence))
+
+
 def test_the_adopt_bullet_names_the_unadopted_report_and_ready_rows():
     assert _adopt_names_the_unadopted_rows(_duties())
     bullet = _bullet("- **Adopt from sources")

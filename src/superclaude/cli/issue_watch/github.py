@@ -1489,9 +1489,10 @@ def advance_marker_comments(
     timeout_for: Callable[[], float | None],
     *,
     repo: str = REPO,
+    marker: str = ADVANCE_MARKER_PREFIX,
 ) -> Read:
     """G4 for the advance marker: ``MarkerEvidence`` whose ``marker`` flag is set for
-    comments holding ``ADVANCE_MARKER_PREFIX``.
+    comments holding ``marker`` (``ADVANCE_MARKER_PREFIX`` unless ``notice`` passes its own).
 
     Every failure, including an incomplete read, is ``marker_unreadable`` and never an
     empty tuple, so a failed read cannot pass a coordinator move as a person's move.
@@ -1500,7 +1501,7 @@ def advance_marker_comments(
         runner,
         budget,
         timeout_for,
-        lambda page: argv_comments(n, page, repo, ADVANCE_MARKER_PREFIX),
+        lambda page: argv_comments(n, page, repo, marker),
         _marker,
         "marker_unreadable",
         "marker_unreadable",

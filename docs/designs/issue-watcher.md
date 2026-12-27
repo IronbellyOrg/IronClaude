@@ -28,7 +28,7 @@ The binding requirements are `.dev/brainstorms/20261107-064825-github-issue-watc
 | Click group `superclaude issue-watch` registered in `src/superclaude/cli/main.py` after `reflect` | Any listener, port, webhook, GitHub Action or service |
 | Tests under `tests/issue_watch/`, all mocked: no real `gh`, `orca` or network call in any test | The post-claim pipeline (what the claim session does next; since 2026-11-17 the claim ends after its comments and a coordinator starts the worker, see D2 below; the poller code and its tests still do not touch it) |
 | This design doc, plus `docs/designs/issue-watcher-setup.md` (label, approver and scheduler setup, operator runbook) | The Coder template and its `coder_script` cron (FU-2) |
-| `_assumed_shape` JSON fixtures standing in for unverified GitHub and Orca reply shapes | Writes to GitHub of any kind (NG-2), Project writes (NG-3) |
+| `_assumed_shape` JSON fixtures standing in for unverified GitHub and Orca reply shapes | Writes to GitHub of any kind (NG-2), with one exception: the approval-cancelled notice comment of `issue_watch/notice.py`, posted by a step after the cycle (issue 775); Project writes (NG-3) |
 
 **Deployment gate (spec section 1; T10).** No cron entry is enabled and `enabled` stays `false` until an owner-run live test (FU-1) shows the prompt running as a slash command, records the permission mode of each session kind it starts, and replaces every `_assumed_shape` fixture with captured replies under which `tests/issue_watch/` still passes. The agent that runs the test writes that record as `docs/designs/issue-watcher-live-test.md` from what it observed, with the owner's go given in chat; neither this design nor its implementation writes it.
 
@@ -73,7 +73,7 @@ The nine revisit conditions (FU-7 tracks them): stopped workspaces cause excessi
 | Repository | Every repository-scoped `gh` call names `IronbellyOrg/IronClaude`; zero `SuperClaude-Org`, zero `{owner}` placeholder (NFR-003). |
 | Process model | `gh`, `git` and Orca run as argv lists with `shell=False` (NFR-004). The poller is a plain process, never an Orca worker, so WC-13 ("workers never run `agent launch`", `src/superclaude/core/WORKER-CONTRACT.md:61`) does not apply to it. |
 | Platform | Linux only; `once`, `check-config`, `init-state` exit 2 elsewhere. Network-FS deny-list for `state_dir`: nfs, nfs4, cifs, smb3, sshfs, fuse.sshfs, 9p. |
-| Non-goals | NG-1 push designs B/C/D; NG-2 no GitHub write (REST GET only; GraphQL POST only with a constant query without `mutation`); NG-3 no Project writes; NG-4 no session constraint beyond the deployment gate; NG-5 no daemon mode, no in-cycle retry, at most one automatic Orca replay, next cycle, gated; never a fresh launch. |
+| Non-goals | NG-1 push designs B/C/D; NG-2 no GitHub write by the cycle (REST GET only; GraphQL POST only with a constant query without `mutation`), and the notice step after the cycle makes the one write, the approval-cancelled notice comment of `issue_watch/notice.py`; NG-3 no Project writes; NG-4 no session constraint beyond the deployment gate; NG-5 no daemon mode, no in-cycle retry, at most one automatic Orca replay, next cycle, gated; never a fresh launch. |
 | Intended owner | Candidate 1: assignee set exactly {own login} (OD-3), stricter than the claim's own rule. |
 | Project unreadable | Fail closed, no label-only mode (OD-4). |
 | Open decisions OD-1..OD-11 | Taken at their recommended defaults; every [PROPOSAL] value is listed in section 14. |
@@ -254,7 +254,8 @@ Allowed intra-package imports. Anything not listed is forbidden; `tests/issue_wa
 | `record` | `predicates` (types only, for `Entry` fields that hold an issue number) | `superclaude.cli.swarm.atomic` | none |
 | `launch` | `runner` | `superclaude.cli.install_user_setup` (`_ORCA_CLIS` only) | none |
 | `cycle` | `runner`, `github`, `predicates`, `record`, `launch`, `audit` | none | none |
-| `cli` | `cycle`, `record`, `audit`, `launch`, `runner` | none | `click` (already a dependency, `pyproject.toml` dependencies) |
+| `notice` | `runner`, `github`, `predicates`, `record`, `audit` | none | none |
+| `cli` | `cycle`, `record`, `audit`, `launch`, `runner`, `defaults`, `dispatch`, `generate`, `notice` | none | `click` (already a dependency, `pyproject.toml` dependencies) |
 
 Import cost note (verified): `superclaude.cli.swarm.atomic` itself imports only `os`, `tempfile` and `pathlib` (`swarm/atomic.py:7-11`), but importing it executes `swarm/__init__.py`, which imports `click` (line 90) and the whole `swarm.commands` tree (line 164). `install_user_setup` imports `install_hooks` (line 31), which uses only the standard library. Both costs are paid once per `once` process and are acceptable for a 5-minute batch job; the alternative (copying 25 lines of `write_prepared_bytes`) would contradict NFR-014's "reuses". `cli.py` imports the package lazily from `main.py`, so `superclaude --help` is unaffected beyond today's eager imports.
 
@@ -673,7 +674,7 @@ The JSON path of the operation id in a success reply is VERIFIED by the live tes
 | `git` origin | 10 s | as `gh` |
 | Orca launch | 120 s, never shortened | not started when `elapsed() > 120`; the step ends with no entry and no reason other than a `budget_exhausted` decision line |
 
-The worst case is therefore 120 s of reads, then a 120 s launch, ending at 240 s, inside the 300 s cadence; the final save and audit write need no external call.
+The worst case is therefore 120 s of reads, then a 120 s launch, ending at 240 s, inside the 300 s cadence; the final save and audit write need no external call. The notice step that `once` runs after the cycle (issue 775) uses what is left of the same 240 s and makes no call when nothing is left.
 
 ## 9. Security design
 
@@ -999,7 +1000,7 @@ Each repository has its own file `~/.config/superclaude/issue-watch.d/<name>.jso
 
 ### 19.3 Writers
 
-Only two modules may write to GitHub: `issue_pipeline/complete.py` (the completion update) and `issue_watch/repo_init.py` (creating the trigger label once per repository, from the first run only; the loop itself never creates a label). `tests/issue_watch/test_security_invariants.py` scans for any other writer.
+Only three modules may write to GitHub: `issue_pipeline/complete.py` (the completion update), `issue_watch/repo_init.py` (creating the trigger label once per repository, from the first run only; the loop itself never creates a label) and `issue_watch/notice.py` (the approval-cancelled notice comment, posted by a step after the cycle; the cycle itself makes no write). `tests/issue_watch/test_security_invariants.py` scans for any other writer.
 
 ### 19.4 The `Approved` issue field is the approval (R35)
 

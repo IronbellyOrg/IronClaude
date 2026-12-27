@@ -1151,6 +1151,7 @@ def pending_list_command(
 
     Prints one JSON line. It is data, never an approval: claim-status, steps-check, the grant
     row and adopt-create still decide. Writes nothing and prints no issue or file text.
+    The report rows also name approvals the watcher found cancelled (approval-cancelled).
     """
     if repo is not None and not gh.valid_repo(repo):
         click.echo("refused:bad-repo")

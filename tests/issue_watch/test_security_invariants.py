@@ -1173,10 +1173,11 @@ def test_dispatch_json_entries_keep_their_keys_with_the_pipeline_none_prompt(tmp
 
 
 # ==============================================================================
-# NG-2 widened (plan Task 12): the only writers are complete.py and repo_init.py
+# NG-2 widened (plan Task 12): the only writers are complete.py, repo_init.py and,
+# since issue 775, notice.py (the test below keeps its older name)
 # ==============================================================================
 
-_WRITER_MODULES = {"complete.py", "repo_init.py"}
+_WRITER_MODULES = {"complete.py", "repo_init.py", "notice.py"}
 _SRC = Path(__file__).resolve().parents[2] / "src/superclaude/cli"
 _WRITE_SIGN = re.compile(
     r'"POST"|"PUT"|"PATCH"|"DELETE"|\bmutation\s*[({]|"label",\s*"create"'
@@ -1190,10 +1191,13 @@ def test_only_complete_and_repo_init_may_write_to_github():
     assert {p.name for p in scanned} >= {"github.py", "cycle.py", "complete.py"}
     writers = {p.name for p in scanned if _WRITE_SIGN.search(p.read_text("utf-8"))}
     assert writers <= _WRITER_MODULES, writers
-    assert {"complete.py", "repo_init.py"} <= writers  # the scan is not vacuous
-    # github.py and the cycle stay read-only
-    for name in ("github.py", "cycle.py"):
+    assert _WRITER_MODULES <= writers  # the scan is not vacuous
+    # github.py, the cycle and the command module stay read-only
+    for name in ("github.py", "cycle.py", "cli.py"):
         assert name not in writers
+    # the notice module holds exactly one write: the notice comment (issue 775)
+    notice_text = (_SRC / "issue_watch" / "notice.py").read_text("utf-8")
+    assert len(_WRITE_SIGN.findall(notice_text)) == 1
 
 
 def test_the_read_calls_of_complete_py_are_get_or_read_only_graphql():

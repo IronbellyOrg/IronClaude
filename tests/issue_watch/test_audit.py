@@ -39,7 +39,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 80 reason names, in the order of the reason table.
+# The 84 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -120,6 +120,10 @@ EXPECTED_NAMES = [
     "approver_roles_unreadable",
     "approvers_stale",
     "store_size_limit",
+    "notice_sent",
+    "notice_failed",
+    "notice_rate_limited",
+    "note_failed",
     "operator_reset",
 ]
 
@@ -204,6 +208,10 @@ EXPECTED_TABLE = {
     "approver_roles_unreadable": ("warning", 0),
     "approvers_stale": ("warning", 0),
     "store_size_limit": ("warning", 0),
+    "notice_sent": ("warning", 0),
+    "notice_failed": ("warning", 0),
+    "notice_rate_limited": ("warning", 0),
+    "note_failed": ("warning", 0),
     "operator_reset": ("skip/warning", 0),
 }
 
@@ -258,11 +266,11 @@ def names_in(directory) -> list[str]:
 
 
 def test_reasons_pin_79_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 80
-    assert len(set(EXPECTED_NAMES)) == 80
+    assert len(EXPECTED_NAMES) == 84
+    assert len(set(EXPECTED_NAMES)) == 84
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 80
+    assert len(REASON_TABLE) == 84
     assert list(REASON_TABLE) == EXPECTED_NAMES
     assert REASON_TABLE["ready_level_none"] == ("skip", 0)
 

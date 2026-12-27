@@ -69,6 +69,10 @@ RULES: dict[str, Rule] = {
             {"runner", "github", "predicates", "record", "launch", "audit"}
         )
     ),
+    # issue 775: the notice after a cancelled approval; the one watcher module that posts a comment.
+    "notice": Rule(
+        siblings=frozenset({"runner", "github", "predicates", "record", "audit"})
+    ),
     # plan Task 17: the central defaults file; pure, it reads one file and runs no command.
     "defaults": Rule(siblings=frozenset({"cycle", "github", "predicates"})),
     # plan Task 18: the Orca repo list; commands only through the Runner, no subprocess import.
@@ -113,6 +117,7 @@ RULES: dict[str, Rule] = {
                 "defaults",
                 "dispatch",
                 "generate",
+                "notice",
             }
         ),
         third_party=frozenset({"click"}),

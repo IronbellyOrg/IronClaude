@@ -1,6 +1,7 @@
 """Create the trigger label on a repository and check the ``Approved`` field (plan Task 20).
 
-This module and ``issue_pipeline/complete.py`` are the only code that writes to GitHub. Only the
+This module, ``issue_watch/notice.py`` and ``issue_pipeline/complete.py`` are the only code that
+writes to GitHub. Only the
 per-repo first run (Task 21) calls ``ensure_trigger_label``, which creates the label when it is
 missing; the loop that runs from cron only calls ``trigger_label_state``, which reads (R14).
 

@@ -11516,3 +11516,90 @@ def test_a_clamped_role_wait_is_stored_and_reported_as_clamped(
     assert tmp_state.load().next_permitted_at == world.clock.now() + timedelta(
         seconds=3600
     )
+
+
+# ==============================================================================
+# Cancelled approvals in the result (issue 775): the cycle only reports them
+# ==============================================================================
+
+_FOREIGN_COMMENT = {
+    "comments": [
+        {
+            "id": 5,
+            "author": "other-user",
+            "created_at": _AFTER_APPROVAL,
+            "edited_at": None,
+        }
+    ]
+}
+
+
+def test_a_cancelled_approval_is_returned_and_the_cycle_runs_the_same_commands__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, edits=_FOREIGN_COMMENT)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert res.exit_code == 0 and deps.launcher.calls == []
+    assert res.cancelled_approvals == ((9, _APPROVAL_ID),)
+    assert res.own_login == OWN_LOGIN
+    # the reads of the skip as before this change, and no write of any kind
+    assert _reads(world, 9) == ["comments", "events", "edits"]
+    assert not any("POST" in argv for argv in world.gh_argvs)
+    assert not (tmp_state.state_dir / "approval-cancelled.json").exists()
+
+
+def test_a_cycle_without_a_cancelled_approval_returns_none__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert res.launched_issue == 9
+    assert res.cancelled_approvals == () and res.own_login == OWN_LOGIN
+
+
+def test_the_retry_recheck_reports_no_cancelled_approval__i775(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9, listed=0, edits=_FOREIGN_COMMENT)
+    _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert res.cancelled_approvals == ()
+
+
+def test_a_claimed_issue_rearmed_and_then_found_cancelled_is_returned__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    _edited_after_approval(world)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert deps.launcher.calls == []
+    assert res.cancelled_approvals == ((9, _APPROVAL_ID),)
+
+
+def test_run_cycle_without_a_deadline_behaves_as_with_a_fresh_one__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, edits=_FOREIGN_COMMENT)
+    deps = world.deps(tmp_path, tmp_state)
+    plain = cycle.run_cycle(deps, False)
+    calls = len(world.runner.calls)
+    world.clock.advance(60)
+    given = cycle.run_cycle(deps, False, cycle.Deadline(deps.clock))
+    assert (given.exit_code, given.reason) == (plain.exit_code, plain.reason)
+    assert given.cancelled_approvals == plain.cancelled_approvals
+    assert len(world.runner.calls) == 2 * calls
+    # a deadline that started earlier is the one the cycle uses
+    old = cycle.Deadline(deps.clock)
+    world.clock.advance(cycle.DEADLINE_TOTAL_S)
+    late = cycle.run_cycle(deps, False, old)
+    assert late.reason == "gh_timeout" and late.cancelled_approvals == ()
+    assert len(world.runner.calls) == 2 * calls
