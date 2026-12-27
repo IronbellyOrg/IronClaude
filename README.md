@@ -239,7 +239,7 @@ IronClaude is built to work with MCP-assisted workflows.
 - **Tavily** — web search (needs `TAVILY_API_KEY`)
 - **Auggie** — semantic codebase search (needs the global `auggie` npm package, Node.js 20+, and a one-time `auggie login`)
 - **Morphllm** (`morphllm-fast-apply`) — fast code edits (needs `MORPH_API_KEY`)
-- **AIRIS MCP Gateway** (`airis-mcp-gateway`): a gateway that `superclaude mcp --list` marks "Recommended" (it installs through Docker); install it with `superclaude mcp --servers airis-mcp-gateway`
+- **AIRIS MCP Gateway** (`airis-mcp-gateway`): its setup is off until it is rebuilt against a reviewed version
 - **LiteLLM** — opt-in only, for the operator's own network: an HTTP gateway at `http://ibcore:4000/mcp/` that needs `LITELLM_API_KEY`. Install it with `superclaude mcp --servers litellm`; choosing "all" in the menu leaves it out.
 
 On a terminal, bare `superclaude mcp` opens an install menu (1. Install MCP servers, 2. Cancel); without a terminal it asks for `--servers`. To inspect without changing anything:

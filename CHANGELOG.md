@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the AIRIS gateway setup is off until rebuilt against a reviewed version (issue 1766, part 04)
+
+- Choosing the gateway in `superclaude mcp` now says the setup is off and downloads, writes and starts nothing. The command reports it as failed; other servers you chose are still installed. It asks for neither Docker nor curl.
+- The menu no longer defaults to the gateway or calls it recommended.
+- An install made earlier is left as it is. To stop it, run `docker compose down` in `~/.superclaude/airis-mcp-gateway/`.
+
 ### Changed: the installers share one copy step (issue 1766, part 11)
 
 - The step that keeps your file, or saves a copy of it and replaces it, is now written once instead of five times in the installers. Nothing you can see changes.

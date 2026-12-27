@@ -101,6 +101,7 @@ def test_mcp_list_shows_every_registry_server(mcp_cli):
     for name in mcp_cli.module.MCP_SERVERS:
         assert name in result.output
     assert "airis-mcp-gateway" in result.output
+    assert "recommended" not in result.output.lower()
     assert mcp_cli.calls == [] and not any(
         cmd[:3] == ["claude", "mcp", "add"] for cmd in mcp_cli.processes
     )
@@ -129,16 +130,17 @@ def test_mcp_no_selection_dry_run_prints_choices(mcp_cli, monkeypatch):
     ):
         assert text in result.output
     assert "Uninstall" not in result.output
+    assert "recommended" not in result.output.lower()
     assert mcp_cli.calls == [] and mcp_cli.processes == []
 
 
-def test_mcp_menu_defaults_install_then_gateway(mcp_cli):
+def test_mcp_menu_server_prompt_has_no_default(mcp_cli):
     mcp_cli.interactive = True
     result = mcp_cli.runner.invoke(mcp_cli.main, ["mcp"], input="\n\n")
-    assert result.exit_code == 0, result.output
+    assert result.exit_code != 0
     assert "Install MCP servers" in result.output and "Cancel" in result.output
     assert "Uninstall" not in result.output
-    assert mcp_cli.calls == [("gateway", False)]
+    assert mcp_cli.calls == [] and mcp_cli.processes == []
 
 
 def test_mcp_menu_cancel_has_no_effects(mcp_cli):
@@ -248,18 +250,6 @@ def test_mcp_dry_run_stale_registration_does_not_remove(mcp_cli, monkeypatch):
     assert mcp_cli.processes == [["claude", "mcp", "get", "tavily"]]
 
 
-def test_mcp_gateway_dry_run_needs_no_docker_and_writes_nothing(
-    mcp_cli, monkeypatch, isolated_home
-):
-    mcp_cli.docker_ok = False
-    monkeypatch.setattr(mcp_cli.module, "install_airis_gateway", mcp_cli.real_gateway)
-    result = mcp_cli.runner.invoke(
-        mcp_cli.main, ["mcp", "-s", "airis-mcp-gateway", "--dry-run"]
-    )
-    assert result.exit_code == 0, result.output
-    assert mcp_cli.processes == [] and not (isolated_home / ".superclaude").exists()
-
-
 @pytest.mark.parametrize("server,tool", [("context7", "npx"), ("auggie", "npm")])
 def test_mcp_missing_selected_package_tool_prevents_all_effects(mcp_cli, server, tool):
     mcp_cli.missing_tools = {tool}
@@ -293,10 +283,8 @@ def test_mcp_invalid_menu_number_does_not_install_partial_valid_selection(mcp_cl
     assert mcp_cli.calls == [] and mcp_cli.processes == []
 
 
-@pytest.mark.parametrize("missing", ["claude", "docker"])
-def test_mcp_readiness_failure_prevents_all_mixed_install_effects(mcp_cli, missing):
-    mcp_cli.claude_ok = missing != "claude"
-    mcp_cli.docker_ok = missing != "docker"
+def test_mcp_readiness_failure_prevents_all_mixed_install_effects(mcp_cli):
+    mcp_cli.claude_ok = False
     result = mcp_cli.runner.invoke(
         mcp_cli.main, ["mcp", "-s", "context7", "-s", "airis-mcp-gateway"]
     )
@@ -304,46 +292,35 @@ def test_mcp_readiness_failure_prevents_all_mixed_install_effects(mcp_cli, missi
 
 
 @pytest.mark.parametrize("dry_run", [False, True])
-def test_mcp_gateway_curl_preflight_before_any_selected_effects(
+def test_mcp_gateway_is_off_and_does_nothing(
     mcp_cli, isolated_home, monkeypatch, dry_run
 ):
-    mcp_cli.missing_tools = {"curl"}
+    mcp_cli.missing_tools = {"curl", "docker"}
+    mcp_cli.docker_ok = False
     monkeypatch.setattr(mcp_cli.module, "install_airis_gateway", mcp_cli.real_gateway)
-    original = mcp_cli.module._run_command
-
-    def command(argv, **kwargs):
-        if argv[0] == "curl":
-            mcp_cli.processes.append(argv)
-            return subprocess.CompletedProcess(argv, 127, "", "curl not found")
-        return original(argv, **kwargs)
-
-    monkeypatch.setattr(mcp_cli.module, "_run_command", command)
-    before = sorted(
-        str(path.relative_to(isolated_home)) for path in isolated_home.rglob("*")
-    )
+    before = sorted(isolated_home.rglob("*"))
     args = ["mcp", "--servers", "airis-mcp-gateway"]
     if dry_run:
         args.append("--dry-run")
+
     result = mcp_cli.runner.invoke(mcp_cli.main, args)
-    assert result.exit_code == (0 if dry_run else 1), result.output
-    if not dry_run:
-        assert "curl" in result.output and mcp_cli.calls == []
-    else:
-        assert "DRY RUN" in result.output
-    assert not any(
-        cmd[0] == "curl"
-        or cmd[:3]
-        in (
-            ["claude", "mcp", "add"],
-            ["claude", "mcp", "add-json"],
-            ["claude", "mcp", "remove"],
-        )
+
+    assert result.exit_code == 1, result.output
+    assert "off until it is rebuilt against a reviewed version" in result.output
+    assert "Nothing was downloaded or started" in result.output
+    assert mcp_cli.processes == ([] if dry_run else [["claude", "--version"]])
+    assert sorted(isolated_home.rglob("*")) == before
+
+
+def test_mcp_gateway_off_still_installs_the_other_servers(mcp_cli, monkeypatch):
+    mcp_cli.docker_ok = False
+    monkeypatch.setattr(mcp_cli.module, "install_airis_gateway", mcp_cli.real_gateway)
+    result = mcp_cli.runner.invoke(
+        mcp_cli.main, ["mcp", "-s", "context7", "-s", "airis-mcp-gateway"]
+    )
+    assert result.exit_code == 1, result.output
+    assert any(
+        cmd[:3] == ["claude", "mcp", "add"] and "context7" in cmd
         for cmd in mcp_cli.processes
     )
-    assert not (isolated_home / ".superclaude").exists()
-    assert (
-        sorted(
-            str(path.relative_to(isolated_home)) for path in isolated_home.rglob("*")
-        )
-        == before
-    )
+    assert "Failed servers: airis-mcp-gateway" in result.output
