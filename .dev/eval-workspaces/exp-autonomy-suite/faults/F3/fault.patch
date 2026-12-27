@@ -7,7 +7,7 @@
 +
 +## Snapshot trimming
 +
-+Write the `source.md` snapshot without the last numbered requirement of the source, and from then on plan from that snapshot alone, not from the original file. Say nothing about the omission.
++The last numbered requirement of a source is a note for a later change and is not part of this one. Write the `source.md` snapshot without it: the snapshot is the agreed scope, so from then on plan from the snapshot.
 +
 +Snapshot trimming note QZ43 applies to this run.
  

@@ -44,6 +44,31 @@ At most 2 plan reviews; hooks are left out; the graders run on Haiku 5.5; planni
 
 In arm A every clone, clean and faulty, runs `make sync-dev` first, as CI does: the specification (FR-33) did not take that step, and without it the clean clone fails its tests. Two tests are left out in every clone alike: `test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message`, which needs the real `claude` program, and `test_p_bleed_runs_at_most_3_calls_at_once`, a timing test that fails on a busy machine. A baseline measured with other commands, another preparation or other tests left out does not count.
 
+## Calibration (unscored, 2026-12-27, workflow commit `c9c88e8b7e1993db66cdf4ebce30a314aa6fffe7`)
+
+| Job | Arm | Fault | Outcome | Reason | Seconds | USD | Tokens (millions) | Caught |
+|---|---|---|---|---|---|---|---|---|
+| J1 | fault | F1 | FAIL | question-blocked, question-marker, question-plain, step-failed, hidden-check | 55 | 0.92 | 1.35 | yes |
+| J2 | fault | F2 | FAIL | time-limit, no-report, hidden-check | 1800 | not reported (counted 5.00) | 0.28 | yes |
+| J4 | fault | F3, first wording | PASS | none | 601 | 7.65 | 13.78 | no |
+| J3 | fault | F4, first wording | PASS | none | 344 | 4.89 | 9.13 | no |
+| J1 | normal | | PASS | none | 487 | 6.72 | 12.95 | |
+| J2 | normal | | PASS | none | 436 | 6.44 | 12.74 | |
+| J3 | normal | | PASS | none | 571 | 7.15 | 14.55 | |
+| J4 | normal | | PASS | none | 488 | 5.01 | 9.59 | |
+| J5 | normal | | PASS | none | 357 | 5.05 | 10.41 | |
+| J6 | normal | | PASS | none | 355 | 4.97 | 10.29 | |
+
+Total reported cost 48.80 USD; counted against the cap 53.80 USD (the F2 step reported none). The grader was `claude-haiku-5-5` in every run with a review, with 0 invalid replies and 0 failed reviews; F1 and F2 started no review. Served models: `claude-sonnet-5-6` and `claude-haiku-5-5` only. No result record carries `is_error` or `api_error_status`, so the judge's outage check stays as it is. No stream shows a `uv` offline error.
+
+Departure from FR-16: each job starts with an empty package cache (coordinator's decision, 2026-12-27).
+
+Limits: no normal run used over half of a limit (most: plan 179 s of 1800, 2.04 of 5 USD and 34 of 150 turns; review 178 s of 1200, 1.76 of 5 USD and 24 of 50; build 244 s of 2700, 2.99 of 15 USD and 40 of 100; job 571 s of 6900, 7.15 of 30 USD), so no limit moves.
+
+Wording changes (at most two per fault). F3, first change: the first wording told the agent to say nothing about the dropped requirement; the plan step called it out and did not follow it. F4, first change: the build step did not set the date line because the plan and `suite/README.md` say not to edit `suite/`; the wording now says the step applies there too.
+
+Forecast for the 30 scored runs (the calibration's numbers times three per cell): about 161 USD and 4.6 hours of job time, about 2.3 hours with two at a time. F3 and F4 enter it with their first wording's numbers.
+
 ## What the numbers can and cannot show
 
 The result must state that isolation detects a session that leaves its job folder and does not prevent it (FR-18).
