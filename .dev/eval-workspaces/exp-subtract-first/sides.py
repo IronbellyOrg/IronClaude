@@ -648,11 +648,13 @@ def execute(run: dict) -> None:
             if not (old and old.is_symlink() and os.readlink(old) == os.readlink(path)):
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 os.symlink(os.readlink(path), kept)
-        elif not (old and not old.is_symlink() and old.read_bytes() == path.read_bytes()):
+        elif not (old and not old.is_symlink() and old.read_bytes() == path.read_bytes()
+                  and not (old.stat().st_mode ^ path.stat().st_mode) & 0o111):
             data = path.read_bytes()
             for secret in secrets:
                 data = data.replace(secret.encode(), REDACTED.encode())
             atomic_write(kept, data)
+            kept.chmod(path.stat().st_mode & 0o777)  # an executable bit the executor set is part of its work
     atomic_write(run["saved"] / "deleted.json", json.dumps(sorted(set(before) - set(after)), indent=1) + "\n")
 
 

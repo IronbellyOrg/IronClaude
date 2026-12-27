@@ -1025,6 +1025,26 @@ def test_a_side_that_breaks_twice_pauses_the_command_and_its_pair_is_left_out(be
     assert f"skipped: PKG/T1 repeat 1 side {OTHER}: the other side of its pair broke twice\n" in out.out
 
 
+def test_the_finished_side_of_a_pair_is_judged_when_the_other_side_breaks_twice(bench, made):
+    seen = []
+    code, models, out = bench(Models(executor=[deliver, BREAK, BREAK]), judge=judge_of(seen))
+    assert code == 3 and seen == [[(FIRST, 1)]] and out.out.splitlines()[-1].startswith("paused: ")
+    assert [(x["state"], x["side"]) for x in lines_of(made[1])] == [("broken", OTHER), ("broken", OTHER), ("valid", FIRST)]
+    assert ["line" in json.loads(text) for text in held(made[1]).values()] == [True]
+
+
+def test_the_saved_final_files_keep_an_executable_bit_the_executor_set(made, monkeypatch):
+    def marks(spec):
+        put(spec["cwd"] / "src/tool.sh", "#!/bin/sh\n")
+        (spec["cwd"] / "src/tool.sh").chmod(0o755)
+        (spec["cwd"] / "Makefile").chmod(0o755)  # a change of the bit alone
+        return deliver(spec)
+    side(made, monkeypatch, "B", executor=marks)
+    final = made[1] / "private/runs/c0de/final"
+    assert {p.relative_to(final).as_posix(): bool(p.stat().st_mode & 0o100) for p in final.rglob("*") if p.is_file()} == {
+        "Makefile": True, "src/new.py": False, "src/tool.sh": True}
+
+
 def test_a_side_with_one_broken_line_in_the_file_gets_exactly_one_more_run(bench, made):
     old = json.dumps({"case": "PKG/T1", "side": FIRST, "repeat": 1, "state": "broken", "reason": "service-error: x"}) + "\n"
     put(made[1] / "pilot.jsonl", old)

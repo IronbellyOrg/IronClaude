@@ -371,6 +371,7 @@ def run_cases(folder: Path, pilot: bool = False, work: Path | None = None, judge
                     append(record)
                     print(f"broken: {name}: {record['reason']}")
                     if broke[me]:
+                        judged()  # the run ends here: every finished side still held is judged
                         print(f"paused: {name} broke twice; the pair is left out")
                         return 3
                 judged({(case_id, s, repeat) for s in "AB"})
