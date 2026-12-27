@@ -99,6 +99,11 @@ def _person(field, value):
             lambda c: c["repositories"][1].update(repo="sample-org"),
             "repositories[1].repo",
         ),
+        (_person("id", ["lou"]), "people[1].id"),
+        (
+            lambda c: c["repositories"][1].update(key=["DOCS"]),
+            "repositories[1].key",
+        ),
     ],
 )
 def test_a_value_a_later_step_cannot_use_is_refused(mut, path):

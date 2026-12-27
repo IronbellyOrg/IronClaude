@@ -168,6 +168,8 @@ def _positive(v, path):
 def _no_repeat(rows: list, table: str, field: str):
     seen: list = []
     for i, r in enumerate(rows):
+        if not isinstance(r[field], str) or not r[field].strip():
+            _bad(f"{table}[{i}].{field}", "must be a non-empty text")
         if r[field] in seen:
             _bad(f"{table}[{i}].{field}", "is used twice")
         seen.append(r[field])
