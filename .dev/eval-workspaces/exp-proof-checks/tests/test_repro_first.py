@@ -917,6 +917,7 @@ def whole_run(check, tmp_path, monkeypatch, plan, reserve="rrr"):
     (root / "rules" / "repro_first.json").write_text(json.dumps({**rule, "frozen_extra": []}))
     for name in ("check.py", "cause.md", "cause_controls.json"):
         (check.HERE / name).write_text((check.REAL / name).read_text())
+    monkeypatch.setattr(common, "tool_version", lambda name: "stand-in")  # no real program is started
     common.freeze("repro_first", 1, root)
     seen = script(tmp_path, monkeypatch, **plan)
     monkeypatch.setattr(sys, "path", list(sys.path))
