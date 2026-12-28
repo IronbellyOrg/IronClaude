@@ -51,7 +51,7 @@ gh api graphql -f query='
     repository(owner:$owner,name:$repo){pullRequest(number:$pr){
       reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
         nodes{id isResolved comments(first:1){nodes{databaseId replyTo{databaseId}}}
-              recent: comments(last:20){nodes{body viewerDidAuthor}}}
+              recent: comments(last:20){nodes{body viewerDidAuthor replyTo{databaseId}}}}
       }
     }}
   }' -f owner=<owner> -f repo=<repo> -F pr=<N>
@@ -63,8 +63,8 @@ missing/repeated cursors, partial lookup or the 1000-page cap fail closed before
 candidate appeared earlier. Targets beyond thread 100 are supported. A uniquely matched
 `isResolved:true` root causes **idempotency_skip BEFORE reply** (also with `--no-resolve`).
 
-A response without the `recent` comments fails closed like any other missing field. When one of
-those 20 newest comments is the caller's own and equals the body file's text (trailing whitespace
+A response without the `recent` comments fails closed like any other missing field. When a reply among
+those 20 newest comments (the root comment never counts) is the caller's own and equals the body file's text (trailing whitespace
 removed from both), the script posts nothing and goes on to resolve (with `--no-resolve` it exits 0):
 a retry after a failed resolve adds no second reply. A matching reply older than that is not seen.
 

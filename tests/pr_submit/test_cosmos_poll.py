@@ -563,10 +563,13 @@ def test_no_resolve_still_checks_idempotency(adapter, resolved):
 _REPLY = "Fixed after verification."
 
 
-def _replied_thread(body, *, mine=True):
+def _replied_thread(body, *, mine=True, root_only=False):
     data = config()
     one = thread(101)
-    one["recent"]["nodes"] = [{"body": body, "viewerDidAuthor": mine}]
+    parent = None if root_only else {"databaseId": 101}
+    one["recent"]["nodes"] = [
+        {"body": body, "viewerDidAuthor": mine, "replyTo": parent}
+    ]
     data["threads"] = [connection([one])]
     return data
 
@@ -606,7 +609,13 @@ def test_another_author_or_another_text_does_not_stop_the_reply(adapter, body, m
 
 @pytest.mark.parametrize(
     "recent",
-    [None, {}, {"nodes": [{"body": "x"}]}, {"nodes": [{"viewerDidAuthor": True}]}],
+    [
+        None,
+        {},
+        {"nodes": [{"body": "x", "replyTo": None}]},
+        {"nodes": [{"viewerDidAuthor": True, "replyTo": None}]},
+        {"nodes": [{"body": "x", "viewerDidAuthor": True}]},
+    ],
 )
 def test_a_reply_lookup_without_the_recent_comments_writes_nothing(adapter, recent):
     data = config()
@@ -619,3 +628,9 @@ def test_a_reply_lookup_without_the_recent_comments_writes_nothing(adapter, rece
     result, calls = adapter(data, reply=True)
     assert result.returncode != 0
     assert write_calls(calls) == []
+
+
+def test_the_root_comment_with_the_same_text_is_not_an_earlier_reply(adapter):
+    result, calls = adapter(_replied_thread(_REPLY, root_only=True), reply=True)
+    assert result.returncode == 0, result.stderr
+    assert "POST" in write_calls(calls)[0]

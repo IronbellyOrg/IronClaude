@@ -75,7 +75,7 @@ for ((page=1; page<=1000; page++)); do
         repository(owner:$owner,name:$repo){pullRequest(number:$pr){
           reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
             nodes{id isResolved comments(first:1){nodes{databaseId replyTo{databaseId}}}
-              recent: comments(last:20){nodes{body viewerDidAuthor}}}
+              recent: comments(last:20){nodes{body viewerDidAuthor replyTo{databaseId}}}}
           }
         }}
       }' -f owner="$REPO_OWNER" -f repo="$REPO_NAME" -F pr="$PR" \
@@ -95,7 +95,7 @@ for ((page=1; page<=1000; page++)); do
               has("replyTo") and .replyTo == null)) and
             (.recent.nodes | type == "array" and length <= 20 and all(.[];
               type == "object" and (.body | type == "string") and
-              (.viewerDidAuthor | type == "boolean")))
+              (.viewerDidAuthor | type == "boolean") and has("replyTo")))
           ))
         ))' "$_tmp/page.json" >/dev/null 2>&1 || die "incomplete/malformed review threads" 3
     next="$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.endCursor // ""' "$_tmp/page.json")"
@@ -134,7 +134,7 @@ fi
 # people's text, so they are compared inside jq only.
 DONE_TEXT="replied to ${COMMENT_ID}"
 if jq -e --rawfile body "$BODY_FILE" 'def trim: sub("\\s+$"; "");
-    any(.[0].recent.nodes[]; .viewerDidAuthor and (.body | trim) == ($body | trim))' \
+    any(.[0].recent.nodes[]; .replyTo != null and .viewerDidAuthor and (.body | trim) == ($body | trim))' \
     "$_tmp/matches.json" >/dev/null; then
     DONE_TEXT="reply already on ${COMMENT_ID}"
 else
