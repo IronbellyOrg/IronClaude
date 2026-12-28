@@ -48,6 +48,7 @@ def test_no_planted_pilot_defect_is_matched_by_the_word_list_or_the_scan():
 
 def test_each_planted_python_file_still_compiles():
     drawn = {r["id"]: r for r in formats.read_records(ROOT / "draw/draw.jsonl", draw.FORMAT) if r["id"]}
+    missing = []
     for record in (r for r in pilots() if r["kind"] == "planted"):
         diff = (CASES / "pilot" / record["id"] / "change.diff").read_text(encoding="utf-8")
         path = record["defect"]["places"][0]["file"]
@@ -59,12 +60,15 @@ def test_each_planted_python_file_still_compiles():
             capture_output=True, text=True,
         )
         if source.returncode:
-            pytest.skip("the source snapshot is not in this clone")
+            missing.append(record["id"])  # the others are still checked
+            continue
         lines = source.stdout.split("\n")
         for line, side, number, mark in difflines.walk(diff):
             if side == path and mark == "+":
                 lines[number - 1] = line[1:]
         compile("\n".join(lines), path, "exec")
+    if missing:
+        pytest.skip(f"the source snapshot of {', '.join(missing)} is not in this clone")
 
 
 def test_the_draw_file_and_the_case_list_are_what_the_seed_draws():
