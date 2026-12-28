@@ -2,6 +2,11 @@
 
 > **Not reachable today.** On the current review route (every CLI run) no remediation
 > plan is written, so the apply loop described here never runs; `--fix` only prints a warning and nothing is fixed.
+>
+> `--depth`, `--promote` / `--no-promote`, `--reachability` / `--no-reachability` and
+> `--max-fix-iterations` have no effect on `reflect run`, and it never promotes the task;
+> a run says so when you type one of them. Text below about promotion, depth or reachability
+> describes the skill or the design, not what this command does today.
 
 This guide covers the `superclaude reflect run` CLI gate, whose apply loop was
 introduced by PR #159. It explains:
@@ -12,7 +17,7 @@ introduced by PR #159. It explains:
 - the full flag surface and defaults,
 - the auto-fixable vs human-required carve-out of the apply loop,
 - exit codes and fail-closed semantics,
-- how it fits into the **task / per-phase gate → audit → verdict → promote** workflow,
+- how it fits into the **task / per-phase gate → audit → verdict** workflow,
 - and the `superclaude reflect contract-status` readiness check.
 
 ---
@@ -49,7 +54,7 @@ tiers, the 4-category deviation taxonomy, promotion mechanics — stays inside t
 - the bounded **auto-fix loop** (`--fix/--no-fix`, `--max-fix-iterations`; not reachable today),
 - the **`SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE` recursion breaker**,
 - the **`--base`** per-phase audit-scope override,
-- the **`--promote` default flip** (promotion is now on by default),
+- the **`--promote` default flip** (the flag defaults to on, but has no effect: this command never promotes),
 - and consumption of the `remediation_plan_path` contract field (the older
   `remediation_task_path` field stays in the schema so old reports load, but the
   wrapper ignores it).
@@ -72,7 +77,7 @@ raw diffs. Implementation lives in `src/superclaude/cli/reflect/` (`commands.py`
    `pass` / `halted` / `degraded` / `blocked` (first-match-wins ordering:
    `blocked → degraded → halted → pass`).
 4. **Classify + act.**
-   - `PASS` → converged. Promote if eligible.
+   - `PASS` → converged. Nothing is promoted on the current route.
    - `HALTED` **auto-fixable** (drift/necessary only) → auto-run the corrective
      artifact (B), then re-verify (back to A):
      `/sc:implement <remediation_plan_path>`.
@@ -106,7 +111,7 @@ non-degraded Tier-2 pass exits `0`.
 ### Use when
 
 - You are gating a completed MDTM task (O1) or an end-of-phase tasklist (O2) and
-  want an independent, anti-bias adherence audit before promotion.
+  want an independent, anti-bias adherence audit before you promote the work.
 - You want a fail-closed gate: regression, human-decision items, degraded audits,
   and crashes must HALT rather than silently pass.
 
@@ -139,13 +144,12 @@ The exact option set and defaults below are read from
   `git merge-base HEAD integration` fallback (`integration` is the default base
   branch; `master` would compute the wrong base). Stored verbatim as a single ref
   (never a `<ref>..HEAD` range).
-- `--promote` / `--no-promote` — allow reflect's gated Wave-7 promotion.
-  **Default: `--promote`.** O2 (per-phase) callers pass `--no-promote`.
-- `--reachability` / `--no-reachability` — enable the §6.1 step-5.6 contracted-sink
-  reachability & oracle-admissibility gate (UC-2). **Default: `--reachability`.** Pass
-  `--no-reachability` for a telemetry-only skip.
-- `--depth standard|deep` — reflect depth passthrough (POST never runs quick).
-  **Default: `standard`.** Both values take the Tier-2 ensemble route.
+- `--promote` / `--no-promote` — no effect: this command never promotes the task.
+  **Default: `--promote`.**
+- `--reachability` / `--no-reachability` — no effect: this route runs no reachability
+  check. **Default: `--reachability`.**
+- `--depth standard|deep` — no effect: both values run the same Tier-2 review.
+  **Default: `standard`.**
 - `--transport openai_compat|stub` — Tier-2 reviewer transport.
   **Default: `openai_compat`.** Use `stub` for deterministic, credit-free CI.
 - `--reviewers N` — Tier-2 reviewer slots. **Default: `3`.** Values 2-4 are
@@ -164,13 +168,13 @@ The exact option set and defaults below are read from
   distinct fallback model so a single transient primary Tier-2 reviewer failure no
   longer collapses a deep run to Tier-1 (**DEGRADED**, exit 11). **Default:
   `--tier2-fallback`.** It is derived OFF automatically for `--transport stub` (the
-  vendor-distinct stub pool already certifies), and `--no-tier2-fallback` forces the
+  vendor-distinct stub pool already certifies; typing the flag with `stub` then prints that it has no effect), and `--no-tier2-fallback` forces the
   credit-free / deterministic lane. The fallback is additive and
   **verdict-honesty-preserving**: it never flips a verdict — when a genuine failure
   cannot be repaired the run STAYS **DEGRADED** (exit 11), and the emitted
   `t2_fallback` contract block only explains *why* it could not help. See the
   subsection below.
-- `--tmux` — run inside a detached tmux window so you can watch the run live.
+- `--tmux` — run inside a detached tmux window so you can watch the run live. When no window can open (tmux missing, already inside it, or a preview) the flag has no effect and the run says so.
   A preview (`--dry-run` or `--print-command`) never opens a window.
 - `--resume` — skip the launch when the prior `reflect_post` is a `pass` on the
   current HEAD and nothing changed since: the task file text is the same (its
@@ -245,21 +249,21 @@ rather than failing the run.
 ### Examples
 
 ```bash
-# Audit-only: one reflect pass, no promote
-superclaude reflect run path/to/TASK.md --no-fix --no-promote
+# Audit-only: one reflect pass
+superclaude reflect run path/to/TASK.md
 
-# O1 — whole-tasklist gate: deep Tier-2 audit, promote by default
-superclaude reflect run .dev/tasks/to-do/TASK-RF-XXXX/TASK.md --depth deep --promote
+# O1 — whole-tasklist gate
+superclaude reflect run .dev/tasks/to-do/TASK-RF-XXXX/TASK.md
 
-# O2 — per-phase gate: scope the audit to phase-N work, verify but do NOT promote
+# O2 — per-phase gate: scope the audit to phase-N work
 superclaude reflect run path/to/phase-3-tasklist.md \
-  --depth deep --no-promote --base <phase-3-start-sha>
+  --base <phase-3-start-sha>
 
 # Watch a run live in a detached tmux window
 superclaude reflect run path/to/TASK.md --tmux
 
 # Preview the route that would run (reviewer brief + conditional scorer argv and stdin) without launching anything
-superclaude reflect run path/to/TASK.md --depth deep --print-command
+superclaude reflect run path/to/TASK.md --print-command
 
 # Skip the launch when the prior verdict is a clean pass on the current HEAD
 superclaude reflect run path/to/TASK.md --resume
@@ -364,6 +368,8 @@ No drift, no necessary, no hard signal — nothing to fix.
 
 ### Verdict → action summary
 
+The "Promote?" column describes the design; this command never promotes.
+
 | Contract signal (post-audit)                            | Verdict   | `--fix` action                                | Promote?         |
 |---------------------------------------------------------|-----------|-----------------------------------------------|------------------|
 | `status: success` AND tier reached as expected          | PASS      | none (converged)                              | O1: yes / O2: no |
@@ -451,35 +457,23 @@ no O2-detection surface, so the **caller** (generator) selects the shape.
 ### O1 — whole tasklist (terminal gate)
 
 ```bash
-superclaude reflect run <tasklist.md> --depth deep --promote
+superclaude reflect run <tasklist.md>
 ```
 
 - `--base` is omitted → the base resolves from the frontmatter `start_commit`
   (the whole-task base).
-- Promote-by-default: the `task` adapter promotes
-  `.dev/tasks/to-do/TASK-* → done/` once the verdict is a clean
-  PASS.
+- Nothing is promoted: a clean PASS leaves the task folder where it is.
 
 ### O2 — per-phase (end-of-phase gate)
 
 ```bash
-superclaude reflect run <phase-N-file.md> --depth deep --no-promote --base <phase-N-start-sha>
+superclaude reflect run <phase-N-file.md> --base <phase-N-start-sha>
 ```
 
 - `--base <phase-N-start-sha>` pins the audit to phase-N work only (a single ref
   vs the working tree), so a phase-N gate does not audit whole-task scope.
-- The **generator passes `--no-promote` explicitly** — there is no per-phase
-  promotion adapter. Per-phase gates audit only; promotion lands once at
-  the tasklist/release level.
-
-> **Why `--no-promote` is the generator's job, not the wrapper's.** Since the
-> `--promote` default flipped to on, an absent flag would default to promote-on.
-> The wrapper does **not** force `--no-promote` for O2 (that would require
-> thickening it with O2 detection). If the generator omits `--no-promote`,
-> reflect's Wave-7 finds no per-phase adapter and safely skips
-> (`adapter-unresolved`) — a defaulted O2 promote is a harmless no-op, never a
-> mis-promote. The `--tmux` inner reinvocation forwards `--no-promote` explicitly
-> for exactly this reason.
+- Neither gate promotes, so a generator needs no `--no-promote`; a command that still
+  passes it runs the same and prints that the flag has no effect.
 
 ---
 
@@ -515,14 +509,14 @@ The engine is fail-closed by construction. The following invariants always hold.
 ## 8) Quick Command Cheat Sheet
 
 ```bash
-# Audit-only: single reflect pass, no promote
-superclaude reflect run <task.md> --no-fix --no-promote
+# Audit-only: single reflect pass
+superclaude reflect run <task.md>
 
-# O1 whole-tasklist gate: deep audit, promote by default
-superclaude reflect run <task.md> --depth deep --promote
+# O1 whole-tasklist gate
+superclaude reflect run <task.md>
 
-# O2 per-phase gate: scope to phase-N, do not promote
-superclaude reflect run <phase-N.md> --depth deep --no-promote --base <phase-N-start-sha>
+# O2 per-phase gate: scope to phase-N
+superclaude reflect run <phase-N.md> --base <phase-N-start-sha>
 
 # Watch a run live in a detached tmux window
 superclaude reflect run <task.md> --tmux
@@ -554,4 +548,4 @@ superclaude reflect run <task.md> --allow-single-vendor
 - **Budget for one audit.** A deep Tier-2 audit is the dominant cost. The apply loop
   does not run today, so `--fix` adds no further audits.
 - **Treat exit 11 and exit 2 as "do not promote, surface for a human."** Only an
-  exit-0 PASS is promotable.
+  exit-0 PASS is promotable (by you: this command does not promote).
