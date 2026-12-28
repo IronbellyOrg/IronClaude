@@ -1351,7 +1351,9 @@ def _double_quoted(command: str, position: int) -> bool:
 def _assigns(command: str, name: str) -> bool:
     read = rf"(?:^|&&|\|\||;|\bwhile)[ \t]*read(?![\w-])[^\n;&|<$\"]*\b{name}\b"
     # A value counts only when the shell produces it, never text written there.
-    return bool(re.search(rf'(?<![\w$]){name}="?\$|{read}', command, re.M))
+    # And only where a command starts: elsewhere `NAME=` is just an argument.
+    start = r"(?:^|&&|\|\||;|\{|\bthen\b|\bdo\b)[ \t]*"
+    return bool(re.search(rf'{start}{name}="?\$|{read}', command, re.M))
 
 
 def _name_faults(text: str) -> list[str]:
@@ -1400,6 +1402,7 @@ def test_no_branch_name_is_pasted_into_command_text(path):
         '```bash\nBASE=<value> && git log "origin/${BASE:?}"\n```',
         '```bash\nBASE="<value>" && git log "origin/${BASE:?}"\n```',
         "```bash\nBASE='$(cat f)' && git log \"origin/${BASE:?}\"\n```",
+        '```bash\necho BASE="$(cat f)" && git log "origin/${BASE:?}"\n```',
     ],
 )
 def test_the_name_scan_refuses_each_unsafe_form(made_up):
