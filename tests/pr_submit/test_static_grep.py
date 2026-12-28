@@ -1350,7 +1350,8 @@ def _double_quoted(command: str, position: int) -> bool:
 
 def _assigns(command: str, name: str) -> bool:
     read = rf"(?:^|&&|\|\||;|\bwhile)[ \t]*read(?![\w-])[^\n;&|<$\"]*\b{name}\b"
-    return bool(re.search(rf"(?<![\w$]){name}=|{read}", command, re.M))
+    # A value counts only when the shell produces it, never text written there.
+    return bool(re.search(rf'(?<![\w$]){name}="?\$|{read}', command, re.M))
 
 
 def _name_faults(text: str) -> list[str]:
@@ -1396,10 +1397,20 @@ def test_no_branch_name_is_pasted_into_command_text(path):
         '```bash\nread -r x && git log "origin/${BASE:?}"\n```',
         "run `git log origin/<shared-branch>` now",
         '```bash\ngit read-tree HEAD BASE\ngit log "origin/${BASE:?}"\n```',
+        '```bash\nBASE=<value> && git log "origin/${BASE:?}"\n```',
+        '```bash\nBASE="<value>" && git log "origin/${BASE:?}"\n```',
+        "```bash\nBASE='$(cat f)' && git log \"origin/${BASE:?}\"\n```",
     ],
 )
 def test_the_name_scan_refuses_each_unsafe_form(made_up):
     assert _name_faults(made_up)
+
+
+def test_the_create_block_reads_the_head_branch_from_the_worktree():
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    block = text[text.index("**Create the pull request**") :].split("```")[1]
+    assert "gh pr create" in block
+    assert 'HEAD_BRANCH="$(git -C "${WT:?}" branch --show-current)"' in block
 
 
 @pytest.mark.parametrize(

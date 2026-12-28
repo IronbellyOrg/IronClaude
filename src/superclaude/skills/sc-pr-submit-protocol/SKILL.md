@@ -396,6 +396,7 @@ REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; 
 # without --base, instead of the BASE= line: BASE="$(gh repo view "${REPO:?}" --json defaultBranchRef -q .defaultBranchRef.name)" &&
 BASE="$(cat <file-1>)" &&
 # without --head, instead of the HEAD_BRANCH= line: HEAD_BRANCH="$(git branch --show-current)" &&
+# without --head but with --worktree, instead of it, after the Folder lines: HEAD_BRANCH="$(git -C "${WT:?}" branch --show-current)" &&
 HEAD_BRANCH="$(cat <file-2>)" &&
 gh pr create --repo "${REPO:?}" --base "${BASE:?}" --head "${HEAD_BRANCH:?}" --title "..." --body "..."
 ```
