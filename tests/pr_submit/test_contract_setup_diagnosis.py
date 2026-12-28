@@ -23,6 +23,8 @@ loader path is intentionally left to that module.
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -40,6 +42,18 @@ RAW_BODY_SENTINEL = "RAW_BODY_SENTINEL_DO_NOT_PRINT"
 # The gitignored operator-local locked-contract path, relative to the repo root
 # (mirrors detection._LOCAL_OVERRIDE_REL). diagnose(cwd=...) resolves it here.
 OVERRIDE_REL = Path(".dev/pr-monitor/detection-contract.locked.md")
+
+
+def _git(folder: Path, *args: str) -> None:
+    """Run git in ``folder``, whatever ``GIT_*`` variables the caller set."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(["git", "-C", str(folder), *args], check=True, env=env)
+
+
+@pytest.fixture(autouse=True)
+def _repository(tmp_path):
+    """The local files count only where git can say nothing tracks them."""
+    _git(tmp_path, "init", "-q")
 
 
 def _write_override(tmp_path: Path, yaml_body: str) -> Path:
@@ -448,3 +462,42 @@ def test_only_passed_is_a_pass(tmp_path, word):
     d = _diagnose_report(tmp_path, {"result": word})
     assert d.state is ContractState.VALIDATION_FAILED
     assert d.validation_result == word
+
+
+# --------------------------------------------------------------------------- #
+# files that git tracks are never read                                        #
+# --------------------------------------------------------------------------- #
+
+_WHY = "git tracks it or could not say"
+
+
+def _ready_setup(tmp_path: Path) -> str:
+    """A setup that diagnoses READY; returns the probe folder's repo path."""
+    probes = ".dev/pr-monitor/probes/p1"
+    assert _diagnose_report(tmp_path, {}).state is ContractState.READY
+    return probes
+
+
+def test_tracked_override_is_missing_not_ready(tmp_path):
+    _ready_setup(tmp_path)
+    _git(tmp_path, "add", "-f", str(OVERRIDE_REL))
+
+    d = diagnose(cwd=tmp_path)
+
+    assert d.state is ContractState.MISSING
+    assert d.override_present is True
+    assert d.override_locked is None
+    assert _WHY in d.blockers[0]
+
+
+@pytest.mark.parametrize("tracked", ["", "/validation-report.yaml"])
+def test_tracked_probe_files_are_not_evidence(tmp_path, tracked):
+    probes = _ready_setup(tmp_path)
+    _git(tmp_path, "add", "-f", probes + tracked)
+
+    d = diagnose(cwd=tmp_path)
+
+    assert d.state is ContractState.EVIDENCE_MISSING
+    assert d.evidence_path is None
+    assert d.evidence_sha256 is None
+    assert _WHY in d.blockers[0]

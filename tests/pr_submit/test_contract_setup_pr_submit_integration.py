@@ -25,6 +25,8 @@ symbols imported here are REAL production symbols.
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -54,6 +56,12 @@ class _Recorder:
 
     def __call__(self, *_a, **_k) -> None:
         self.calls += 1
+
+
+def _git_init(folder):
+    """Make ``folder`` a repository, whatever ``GIT_*`` variables the caller set."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(["git", "init", "-q", str(folder)], check=True, env=env)
 
 
 def _write_locked_override(path):
@@ -90,6 +98,7 @@ def test_missing_override_for_arming_uses_shipped_and_can_arm(tmp_path, monkeypa
 
 def test_unlocked_local_override_for_arming_still_loads(tmp_path, monkeypatch):
     """An explicit ``locked:false`` local override still loads (lock flag is not a gate)."""
+    _git_init(tmp_path)
     override = tmp_path / "detection-contract.locked.md"
     override.write_text(
         '# local\n\n```yaml\naugment_bot_login: "augmentcode[bot]"\nlocked: false\n```\n',
@@ -144,6 +153,7 @@ def test_post_lock_for_arming_returns_locked_contract(tmp_path, monkeypatch):
     is arm-path only). Mirrors
     ``test_local_override_arms_without_touching_shipped_source``.
     """
+    _git_init(tmp_path)
     override = tmp_path / "detection-contract.locked.md"
     _write_locked_override(override)
     monkeypatch.setattr(detection, "_LOCAL_OVERRIDE_PATH", override)

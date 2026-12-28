@@ -8,6 +8,10 @@ reviews → only the Augment author parsed).
 
 from __future__ import annotations
 
+import logging
+import os
+import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -24,6 +28,52 @@ from superclaude.pr_submit.contract_setup import ContractState
 from superclaude.pr_submit.contract_setup.diagnosis import _next_command
 
 AUGMENT = "augment-code[bot]"
+SHIPPED = "augmentcode[bot]"
+LOCAL = "custom-bot[bot]"
+REL = Path(".dev/pr-monitor/detection-contract.locked.md")
+
+
+def _git(cwd: Path, *args: str) -> None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "protocol.file.allow=always",
+            "-C",
+            str(cwd),
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        env=env,
+    )
+
+
+def _repo(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    _git(path, "init", "-q")
+    return path
+
+
+def _put(path: Path, login: str = LOCAL) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'```yaml\naugment_bot_login: "{login}"\n```\n', encoding="utf-8")
+    return path
+
+
+def _track(repo: Path, *paths: str) -> None:
+    _git(repo, "add", "-f", "--", *paths)
+
+
+def _armed_in(folder: Path, monkeypatch) -> str:
+    """The reviewer identity that arming picks when run from ``folder``."""
+    monkeypatch.chdir(folder)
+    return DetectionContract.for_arming().augment_bot_login
 
 
 @pytest.fixture
@@ -124,6 +174,7 @@ def test_unusable_override_falls_back_to_shipped(tmp_path, monkeypatch):
     """Placeholder / empty-identity override does not hide shipped baked identity."""
     from superclaude.pr_submit import detection
 
+    _git(tmp_path, "init", "-q")
     override = tmp_path / "detection-contract.locked.md"
     override.write_text(
         '# stale\n\n```yaml\naugment_bot_login: "<PROBE-LOCKED>"\nlocked: false\n```\n',
@@ -138,6 +189,7 @@ def test_unusable_override_falls_back_to_shipped(tmp_path, monkeypatch):
 def test_whitespace_identity_override_falls_back_to_shipped(tmp_path, monkeypatch):
     from superclaude.pr_submit import detection
 
+    _git(tmp_path, "init", "-q")
     override = tmp_path / "detection-contract.locked.md"
     override.write_text(
         '# stale\n\n```yaml\naugment_bot_login: " "\naugment_app_slug: "   "\n```\n',
@@ -163,6 +215,7 @@ def test_padded_identity_override_matches_author(
 ):
     from superclaude.pr_submit import detection
 
+    _git(tmp_path, "init", "-q")
     override = tmp_path / "detection-contract.locked.md"
     override.write_text(f'# local\n\n```yaml\n{field}: " {identity} "\n```\n')
     monkeypatch.setattr(detection, "_LOCAL_OVERRIDE_PATH", override)
@@ -179,6 +232,7 @@ def test_padded_identity_override_matches_author(
 def test_malformed_yaml_override_falls_back_to_shipped(tmp_path, monkeypatch):
     from superclaude.pr_submit import detection
 
+    _git(tmp_path, "init", "-q")
     override = tmp_path / "detection-contract.locked.md"
     override.write_text("# stale\n\n```yaml\n{\ninvalid\n```\n", encoding="utf-8")
     monkeypatch.setattr(detection, "_LOCAL_OVERRIDE_PATH", override)
@@ -198,6 +252,7 @@ def test_local_override_arms_without_touching_shipped_source(tmp_path, monkeypat
     """Local override wins when present; shipped baked identity arms when it is not."""
     from superclaude.pr_submit import detection
 
+    _git(tmp_path, "init", "-q")
     override = tmp_path / "detection-contract.locked.md"
     override.write_text(
         '# local\n\n```yaml\naugment_bot_login: "custom-bot[bot]"\nlocked: true\n```\n',
@@ -239,6 +294,7 @@ def test_override_without_codex_keys_keeps_shipped_codex_identity(
     """An override with no Codex keys (what contract setup writes) keeps Codex on."""
     from superclaude.pr_submit import detection
 
+    _git(tmp_path, "init", "-q")
     override = tmp_path / "detection-contract.locked.md"
     override.write_text(
         '# local\n\n```yaml\naugment_bot_login: "custom-bot[bot]"\nlocked: true\n```\n',
@@ -256,6 +312,7 @@ def test_override_with_empty_codex_values_disables_codex(tmp_path, monkeypatch):
     """Explicitly empty (or null) Codex identities disable Codex for that override."""
     from superclaude.pr_submit import detection
 
+    _git(tmp_path, "init", "-q")
     override = tmp_path / "detection-contract.locked.md"
     override.write_text(
         '# local\n\n```yaml\naugment_bot_login: "custom-bot[bot]"\n'
@@ -556,3 +613,218 @@ def test_t1117_ec22_attributed_rereview_wins_over_decline(contract):
         classify({"reviews": [], "comments": [decline]}, contract, watermark=watermark)
         == "declined"
     )
+
+
+# --- The local override counts only when git says nothing tracks it ----------
+
+
+@pytest.fixture
+def repo(tmp_path) -> Path:
+    path = _repo(tmp_path / "repo")
+    (path / ".gitignore").write_text(".dev/pr-monitor/\n", encoding="utf-8")
+    return path
+
+
+def test_untracked_ignored_override_is_used(repo, monkeypatch):
+    _put(repo / REL)
+    assert _armed_in(repo, monkeypatch) == LOCAL
+
+
+def test_tracked_override_is_ignored_and_logged(repo, monkeypatch, caplog):
+    _put(repo / REL)
+    _track(repo, str(REL))
+    with caplog.at_level(logging.WARNING):
+        assert _armed_in(repo, monkeypatch) == SHIPPED
+    assert "detection-contract.locked.md" in caplog.text
+
+
+def test_no_override_logs_nothing(repo, monkeypatch, caplog):
+    with caplog.at_level(logging.WARNING):
+        assert _armed_in(repo, monkeypatch) == SHIPPED
+    assert caplog.text == ""
+
+
+def test_tracked_folder_link_is_ignored(repo, monkeypatch):
+    _put(repo / "other" / REL.name)
+    (repo / ".dev").mkdir()
+    (repo / ".dev/pr-monitor").symlink_to("../other")
+    _track(repo, ".dev/pr-monitor")
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_link_to_a_tracked_file_is_ignored(repo, monkeypatch):
+    _put(repo / "other.md")
+    _track(repo, "other.md")
+    (repo / REL).parent.mkdir(parents=True)
+    (repo / REL).symlink_to("../../other.md")
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+@pytest.mark.parametrize(
+    "tracked",
+    [
+        ".dev/pr-monitor/Detection-Contract.locked.md",
+        ".dev/PR-Monitor/detection-contract.locked.md",
+    ],
+)
+def test_other_letter_case_in_the_index_is_ignored(repo, monkeypatch, tracked):
+    _put(repo / tracked, "tracked[bot]")
+    _track(repo, tracked)
+    _put(repo / REL)
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_look_alike_character_in_a_tracked_name_is_ignored(repo, monkeypatch):
+    tracked = str(REL).replace("locked", "loc\u212aed")
+    _put(repo / tracked)
+    _track(repo, tracked)
+    _put(repo / REL)
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_tracked_by_the_outer_repository_over_a_nested_one(repo, monkeypatch):
+    _put(repo / REL)
+    _track(repo, str(REL))
+    _git(repo / ".dev", "init", "-q")
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_tracked_by_a_nested_repository_is_ignored(repo, monkeypatch):
+    nested = _repo(repo / ".dev")
+    _put(repo / REL)
+    _track(nested, "pr-monitor/detection-contract.locked.md")
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_tracked_bare_layout_at_the_folder_is_ignored(repo, monkeypatch):
+    folder = (repo / REL).parent
+    _put(repo / REL)
+    for name in ("HEAD", "config", "objects/keep", "refs/keep"):
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text("x\n", encoding="utf-8")
+    _track(repo, ".dev/pr-monitor")
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def _with_submodule(tmp_path: Path, repo: Path) -> Path:
+    """``repo/.dev`` as a real submodule that holds one unrelated tracked file."""
+    origin = _repo(tmp_path / "origin")
+    (origin / "readme").write_text("x", encoding="utf-8")
+    _track(origin, "readme")
+    _git(origin, "commit", "-qm", "one")
+    _git(repo, "submodule", "add", "-q", str(origin), ".dev")
+    return repo / ".dev"
+
+
+def test_tracked_by_a_submodule_is_ignored(tmp_path, repo, monkeypatch):
+    nested = _with_submodule(tmp_path, repo)
+    _put(repo / REL)
+    _track(nested, "pr-monitor/detection-contract.locked.md")
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_untracked_override_in_a_submodule_is_used(tmp_path, repo, monkeypatch):
+    _with_submodule(tmp_path, repo)
+    _put(repo / REL)
+    assert _armed_in(repo, monkeypatch) == LOCAL
+
+
+def test_untracked_override_in_a_linked_worktree_is_used(tmp_path, repo, monkeypatch):
+    _track(repo, ".gitignore")
+    _git(repo, "commit", "-qm", "one")
+    linked = tmp_path / "linked"
+    _git(repo, "worktree", "add", "-q", str(linked))
+    _put(linked / REL)
+    assert _armed_in(linked, monkeypatch) == LOCAL
+
+
+def test_own_link_to_an_untracked_folder_is_used(repo, monkeypatch):
+    _put(repo / "mine" / REL.name)
+    (repo / ".dev").mkdir()
+    (repo / ".dev/pr-monitor").symlink_to("../mine")
+    assert _armed_in(repo, monkeypatch) == LOCAL
+
+
+def test_own_link_to_another_repository_is_used(tmp_path, repo, monkeypatch):
+    other = _repo(tmp_path / "other")
+    (other / "readme").write_text("x", encoding="utf-8")
+    _track(other, "readme")
+    _put(other / "pr-monitor" / REL.name)
+    (repo / ".dev").symlink_to(other)
+    assert _armed_in(repo, monkeypatch) == LOCAL
+
+
+def test_no_repository_gives_the_shipped_contract(tmp_path, monkeypatch):
+    _put(tmp_path / REL)
+    assert _armed_in(tmp_path, monkeypatch) == SHIPPED
+
+
+@pytest.mark.parametrize(
+    "failure", [FileNotFoundError("git"), subprocess.TimeoutExpired("git", 10)]
+)
+def test_git_that_cannot_answer_gives_the_shipped_contract(repo, monkeypatch, failure):
+    def fail(*_args, **_kwargs):
+        raise failure
+
+    _put(repo / REL)
+    monkeypatch.setattr(subprocess, "run", fail)
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_unreadable_git_entry_gives_the_shipped_contract(tmp_path, monkeypatch):
+    (tmp_path / ".git").write_text("not a repository pointer\n", encoding="utf-8")
+    _put(tmp_path / REL)
+    assert _armed_in(tmp_path, monkeypatch) == SHIPPED
+
+
+@pytest.mark.parametrize("git_entry", [(), ("HEAD",)], ids=["empty", "half-made"])
+def test_broken_git_folder_does_not_apply_local_settings(
+    tmp_path, monkeypatch, git_entry
+):
+    """A folder with a broken ``.git`` must not have its own settings obeyed."""
+    marker = tmp_path / "marker"
+    folder = tmp_path / "folder"
+    (folder / ".git").mkdir(parents=True)
+    for name in git_entry:
+        (folder / ".git" / name).write_text("junk\n", encoding="utf-8")
+    (folder / "objects").mkdir()
+    (folder / "refs").mkdir()
+    (folder / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    program = tmp_path / "program.sh"
+    program.write_text(f"#!/bin/sh\ntouch {marker}\n", encoding="utf-8")
+    program.chmod(0o755)
+    (folder / "config").write_text(
+        "[core]\n\trepositoryformatversion = 0\n\tbare = false\n"
+        f"\tworktree = .\n\tfsmonitor = {program}\n",
+        encoding="utf-8",
+    )
+    _put(folder / REL)
+    assert _armed_in(folder, monkeypatch) == SHIPPED
+    assert not marker.exists()
+
+
+def test_git_call_carries_both_safety_settings(repo, monkeypatch):
+    calls = []
+    real = subprocess.run
+
+    def record(argv, *args, **kwargs):
+        calls.append(argv)
+        return real(argv, *args, **kwargs)
+
+    _put(repo / REL)
+    monkeypatch.setattr(subprocess, "run", record)
+    assert _armed_in(repo, monkeypatch) == LOCAL
+    for argv in calls:
+        assert "safe.bareRepository=explicit" in argv
+        assert "core.fsmonitor=false" in argv
+    assert calls
+
+
+def test_git_environment_of_the_caller_does_not_change_the_answer(
+    tmp_path, repo, monkeypatch
+):
+    _put(repo / REL)
+    _track(repo, str(REL))
+    other = _repo(tmp_path / "other")
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    assert _armed_in(repo, monkeypatch) == SHIPPED

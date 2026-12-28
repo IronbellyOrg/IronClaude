@@ -8,11 +8,17 @@ absent or unparseable — not because ``locked`` is false.
 NFR-6 core purity: the real review fetch is performed by the bash poller
 (``scripts/poll-augment-review.sh``); this module consumes an already-fetched
 payload (or a test-injected one). It contains no review-fetch command tokens.
+Its one version-control call is :func:`untracked_by_git`, which decides whether
+the local override may be read.
 """
 
 from __future__ import annotations
 
+import logging
+import os
 import re
+import subprocess
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -21,10 +27,12 @@ import yaml
 
 from .classifier import classify
 
+_LOG = logging.getLogger(__name__)
+
 # Location of the SHIPPED detection-contract ref, relative to this package.
 # Ships with baked Augment identity so any project can arm without a probe.
-# An optional gitignored local override (below) is preferred at arm time when
-# present.
+# An optional local override (below) is preferred at arm time when it is present
+# and git says nothing tracks it.
 _CONTRACT_PATH = (
     Path(__file__).resolve().parent.parent
     / "skills"
@@ -33,8 +41,8 @@ _CONTRACT_PATH = (
     / "detection-contract.md"
 )
 
-# Optional operator-local contract (gitignored). Preferred at arm time when
-# present; NEVER required. Resolved RELATIVE TO THE CWD (the repo root the
+# Optional operator-local contract (gitignored). Preferred at arm time when it is
+# present and untracked (see untracked_by_git); NEVER required. Resolved RELATIVE TO THE CWD (the repo root the
 # operator runs sc:pr-submit from). A module-level ``_LOCAL_OVERRIDE_PATH``
 # override wins when set (the monkeypatch seam).
 _LOCAL_OVERRIDE_REL = Path(".dev/pr-monitor/detection-contract.locked.md")
@@ -62,6 +70,70 @@ def _local_override_path() -> Path:
     if _LOCAL_OVERRIDE_PATH is not None:
         return Path(_LOCAL_OVERRIDE_PATH)
     return Path.cwd() / _LOCAL_OVERRIDE_REL
+
+
+def _folded(name: str) -> str:
+    """``name`` as a file system that ignores letter case would compare it."""
+    return unicodedata.normalize("NFD", name).casefold()
+
+
+def _tracked_at(root: Path, relative: str, env: dict[str, str]) -> bool:
+    """True when the repository at ``root`` tracks ``relative`` or anything under it.
+
+    Raises on a failed call. The names are compared here, because git's own
+    case-blind matching covers only ASCII letters.
+    """
+    listed = subprocess.run(
+        [
+            "git",
+            "-c",
+            "safe.bareRepository=explicit",
+            "-c",
+            "core.fsmonitor=false",
+            "-C",
+            str(root),
+            "ls-files",
+            "-z",
+        ],
+        capture_output=True,
+        check=True,
+        env=env,
+        timeout=10,
+    ).stdout
+    names = [_folded(os.fsdecode(name)) for name in listed.split(b"\0") if name]
+    if relative == ".":
+        return bool(names)
+    target = _folded(relative)
+    return any(name == target or name.startswith(target + "/") for name in names)
+
+
+def untracked_by_git(path: str | Path) -> bool:
+    """True only when git says that nothing tracks ``path``.
+
+    A file or folder that a branch carries must not stand in for one the person
+    made. The path as written, the resolved path and a linked parent or
+    grandparent are each asked of every repository that encloses them. git runs
+    only in folders that hold a ``.git`` entry. No repository, or any failure to
+    answer, gives False.
+    """
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        written = Path(path).absolute()
+        candidates = [written, written.resolve()]
+        candidates += [p for p in written.parents[:2] if p.is_symlink()]
+        for item in candidates:
+            # A link's own target is covered by the resolved candidate.
+            folders = item.parents if item.is_symlink() else (item, *item.parents)
+            roots = [folder for folder in folders if (folder / ".git").exists()]
+            if not roots:
+                return False
+            for folder in roots:
+                relative = item.relative_to(folder).as_posix()
+                if _tracked_at(folder, relative, env):
+                    return False
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        return False
+    return True
 
 
 def _as_str_list(value, default: list[str]) -> list[str]:
@@ -211,8 +283,9 @@ class DetectionContract:
         """Load the contract from its markdown ref, extracting the fenced YAML block.
 
         Resolution order: an explicit ``path`` wins; else if ``prefer_local_override``
-        and the gitignored operator-local override exists AND carries a usable
-        identity, that is used; else the SHIPPED ref (baked Augment identity).
+        and the operator-local override exists, git says nothing tracks it
+        (:func:`untracked_by_git`) AND it carries a usable identity, that is
+        used; else the SHIPPED ref (baked Augment identity).
         An override with placeholder/empty identity falls through to shipped.
         Raises :class:`DetectionContractLocked` when the resolved file is absent
         or unparseable. The ``locked`` flag is not checked.
@@ -220,10 +293,19 @@ class DetectionContract:
         if path is not None:
             return cls._read(Path(path))
         if prefer_local_override and _local_override_path().exists():
-            try:
-                override = cls._read(_local_override_path())
-            except DetectionContractLocked:
-                override = None
+            local = _local_override_path()
+            override = None
+            if not untracked_by_git(local):
+                _LOG.warning(
+                    "ignoring %s: git tracks it or could not say; "
+                    "using the shipped contract",
+                    local,
+                )
+            else:
+                try:
+                    override = cls._read(local)
+                except DetectionContractLocked:
+                    pass
             if override is not None and _has_identity(override):
                 return override
         return cls._read(_CONTRACT_PATH)
@@ -250,9 +332,9 @@ class DetectionContract:
     def for_arming(cls) -> "DetectionContract":
         """Load the contract for ARMING — prefers an optional local override.
 
-        Returns the gitignored local override when it has a usable identity,
-        else the shipped baked-identity contract. A missing, unparseable, or
-        placeholder override is not a halt.
+        Returns the local override when git says nothing tracks it and it has a
+        usable identity, else the shipped baked-identity contract. A missing,
+        tracked, unparseable, or placeholder override is not a halt.
         Equivalent to ``load(prefer_local_override=True)``.
         """
         return cls.load(prefer_local_override=True)

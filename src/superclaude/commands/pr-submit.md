@@ -105,7 +105,7 @@ This command does ONLY parse + environment-validate + handoff. It parses the fla
 
 ## Arming
 
-`--monitor 0` always works (it just opens the PR). At `--monitor >= 1`, `DetectionContract.for_arming()` loads the shipped baked-identity contract: Augment (`augmentcode[bot]` / `augmentcode`) and Codex (`codex_bot_login` `chatgpt-codex-connector[bot]`, `codex_app_slug` `chatgpt-codex-connector`, `codex_retrigger_phrase` `@codex review`). An override that omits the Codex keys keeps the shipped Codex values; blanking both Codex identities disables Codex. A gitignored local override at `<repo-root>/.dev/pr-monitor/detection-contract.locked.md` is preferred when present; a missing or unlocked override is not a halt. No R1 probe is required.
+`--monitor 0` always works (it just opens the PR). At `--monitor >= 1`, `DetectionContract.for_arming()` loads the shipped baked-identity contract: Augment (`augmentcode[bot]` / `augmentcode`) and Codex (`codex_bot_login` `chatgpt-codex-connector[bot]`, `codex_app_slug` `chatgpt-codex-connector`, `codex_retrigger_phrase` `@codex review`). An override that omits the Codex keys keeps the shipped Codex values; blanking both Codex identities disables Codex. A gitignored local override at `<repo-root>/.dev/pr-monitor/detection-contract.locked.md` is preferred when present and git says nothing tracks it; otherwise the shipped contract is used. A missing, unlocked or tracked override is not a halt. No R1 probe is required.
 
 ## Activation
 

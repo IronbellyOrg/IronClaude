@@ -25,6 +25,8 @@ reference only real symbols. Marker-free (``--strict-markers`` active).
 
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 
 from superclaude.pr_submit.classifier import STATE_POLLING
@@ -436,6 +438,7 @@ def test_resolve_optional_path_none_and_empty_return_none() -> None:
 def test_resolve_optional_path_differential_dropping_guard_flips_empty(
     monkeypatch, tmp_path
 ) -> None:
+    _git_init(tmp_path)
     _write_override(tmp_path, 'locked: true\nprobe_evidence: ""')
     # Real: an empty value is no evidence.
     assert diagnose(cwd=tmp_path).state is ContractState.EVIDENCE_MISSING
@@ -477,6 +480,12 @@ def test_required_unobserved_differential_skipping_field_flips_membership(
 # ===========================================================================
 # Step 2.6 builders + naive mutants (freshness gate + anti-gaming controls)
 # ===========================================================================
+def _git_init(folder) -> None:
+    """Make ``folder`` a repository, whatever ``GIT_*`` variables the caller set."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(["git", "init", "-q", str(folder)], check=True, env=env)
+
+
 def _naive_stale_blockers(data, repo, pr_number, evidence_sha256):
     """Drop the evidence-hash comparison — a stale-hash report no longer blocks."""
     blockers: list[str] = []
@@ -546,6 +555,7 @@ def test_stale_blockers_empty_report_no_blockers() -> None:
 def test_stale_blockers_differential_dropping_hash_check_flips_mismatch(
     monkeypatch, tmp_path
 ) -> None:
+    _git_init(tmp_path)
     probe_dir = tmp_path / ".dev" / "pr-monitor" / "probes" / "p1"
     _write_evidence(probe_dir, repo="IronbellyOrg/IronClaude", pr_number=42)
     _write_override(

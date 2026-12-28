@@ -25,6 +25,8 @@ a scratch cwd and NEVER touches the real ``/config/workspace/IronClaude/.dev/pr-
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -220,6 +222,8 @@ def _plant_locked_evidence_with_sentinel_body(
         ),
         encoding="utf-8",
     )
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(["git", "init", "-q", str(fs)], check=True, env=env)
     override = fs / _LOCK_REL
     override.parent.mkdir(parents=True, exist_ok=True)
     override.write_text(
@@ -284,6 +288,32 @@ def test_contract_status_validate_output_redacts_raw_payload_body(
     # boundary through the validation_summary echo.
     assert _RAW_BODY_SENTINEL not in result.output
     assert "body:" not in result.output
+
+
+def test_contract_status_validate_leaves_tracked_evidence_alone(
+    cli_runner: CliRunner,
+) -> None:
+    """A probe folder that git tracks is neither read nor written to."""
+    with cli_runner.isolated_filesystem() as fs:
+        evidence_file = _plant_locked_evidence_with_sentinel_body(
+            Path(fs), repo="owner/repo", pr_number=9
+        )
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        subprocess.run(
+            ["git", "-C", str(fs), "add", "-f", str(evidence_file.parent)],
+            check=True,
+            env=env,
+        )
+        result = cli_runner.invoke(
+            reflect_group,
+            ["contract-status", "--validate", "--repo", "owner/repo", "--pr", "9"],
+        )
+        report_exists = (evidence_file.parent / "validation-report.yaml").exists()
+
+    assert result.exit_code == 0, result.output
+    assert "state: evidence_missing" in result.output
+    assert "validation skipped" in result.output
+    assert not report_exists
 
 
 def test_contract_status_is_a_real_reflect_subcommand() -> None:

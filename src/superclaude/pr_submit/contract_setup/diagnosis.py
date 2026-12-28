@@ -15,6 +15,7 @@ from superclaude.pr_submit.detection import (
     DetectionContract,
     _extract_yaml_block,
     _local_override_path,
+    untracked_by_git,
 )
 
 from .evidence import load_evidence
@@ -96,6 +97,26 @@ def diagnose(
             next_command=_next_command(ContractState.MISSING, repo, pr_number),
         )
 
+    if not untracked_by_git(override_path):
+        return Diagnosis(
+            state=ContractState.MISSING,
+            checked_paths=checked_paths,
+            override_present=True,
+            override_locked=None,
+            shipped_locked=shipped_locked,
+            evidence_path=None,
+            evidence_sha256=None,
+            repo=repo,
+            pr_number=pr_number,
+            validation_report_path=None,
+            validation_result=None,
+            blockers=[
+                "Local contract is ignored: git tracks it or could not say "
+                f"({override_path})."
+            ],
+            next_command=_next_command(ContractState.MISSING, repo, pr_number),
+        )
+
     contract, parse_error = _read_contract(override_path)
     if contract is None:
         return Diagnosis(
@@ -152,11 +173,32 @@ def diagnose(
             next_command=_next_command(ContractState.EVIDENCE_MISSING, repo, pr_number),
         )
 
-    evidence_sha256 = _evidence_sha256(evidence_path)
-    # The validation report lives in the probe DIRECTORY. Resolve it from the
-    # probe dir so a directory-valued probe_evidence is handled the same as a
-    # file-valued one (which sits inside that dir).
+    # The evidence and the validation report live in the probe DIRECTORY. Resolve
+    # it so a directory-valued probe_evidence is handled the same as a file-valued
+    # one (which sits inside that dir).
     probe_dir = evidence_path.parent if evidence_path.is_file() else evidence_path
+    # One check on the folder covers both, before either is read.
+    if not untracked_by_git(probe_dir):
+        return Diagnosis(
+            state=ContractState.EVIDENCE_MISSING,
+            checked_paths=checked_paths,
+            override_present=True,
+            override_locked=True,
+            shipped_locked=shipped_locked,
+            evidence_path=None,
+            evidence_sha256=None,
+            repo=repo,
+            pr_number=pr_number,
+            validation_report_path=None,
+            validation_result=None,
+            blockers=[
+                "Probe folder is ignored: git tracks it or could not say "
+                f"({probe_dir})."
+            ],
+            next_command=_next_command(ContractState.EVIDENCE_MISSING, repo, pr_number),
+        )
+
+    evidence_sha256 = _evidence_sha256(evidence_path)
     validation_report_path = probe_dir / "validation-report.yaml"
     if not validation_report_path.exists():
         return Diagnosis(
