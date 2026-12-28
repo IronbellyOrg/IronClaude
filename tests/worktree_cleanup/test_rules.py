@@ -674,14 +674,19 @@ def test_ignored_build_output_and_generated_copies_are_not_a_reason_to_keep(
         "index.lock",
     ],
 )
+@pytest.mark.parametrize("repo_name", ["throwaway_repo", "dev_repo"])
 def test_a_git_operation_in_progress_keeps_the_worktree(
-    wc, runner_cls, throwaway_repo, good, marker
+    wc, runner_cls, request, good, repo_name, marker
 ):
     from pathlib import Path
 
+    throwaway_repo = request.getfixturevalue(repo_name)
     path = throwaway_repo.add_worktree("busy")
     _, probe = facts_for(wc, runner_cls, throwaway_repo, path)
-    target = Path(probe.git_dir) / marker
+    git_dir = Path(probe.git_dir)
+    if repo_name == "dev_repo":  # the marker sits in the .dev submodule's git folder
+        git_dir = Path(probe.dev.module)
+    target = git_dir / marker
     if marker.startswith("rebase"):
         target.mkdir()
     else:

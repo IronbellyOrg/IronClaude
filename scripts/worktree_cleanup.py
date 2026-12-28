@@ -2071,6 +2071,13 @@ def gather_facts(
             if os.path.exists(os.path.join(facts.git_dir, m))
         ]
     apply_dev_state(runner, facts, read_dev_state(runner, wt.path, facts.git_dir))
+    # removal also deletes what the .dev repository is in the middle of
+    if facts.dev.module:
+        facts.operations += [
+            m
+            for m in GIT_OPERATION_MARKERS
+            if os.path.exists(os.path.join(facts.dev.module, m))
+        ]
     facts.keep_file = os.path.exists(os.path.join(wt.path, KEEP_FILE))
     size, nested, errors = walk_worktree(wt.path)
     facts.size_bytes, facts.nested_checkouts = size, nested
