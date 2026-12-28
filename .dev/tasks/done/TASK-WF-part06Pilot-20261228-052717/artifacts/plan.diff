@@ -1,0 +1,51 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part06Pilot-20261228-052147
++slug: TASK-WF-part06Pilot-20261228-052717
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-28"
+@@ -27,12 +27,12 @@
+ 
+ ## Task 1: Draw the slots and save the three pilot cases' task text and change
+ 
+-Write `F/tests/test_pilot_cases.py` first: the case list holds exactly one clean and two planted pilot cases (ids `p1` to `p3`, uses `pilot`, `pilot`, `spare-pilot`), each with a confirmed ruling, and `casecheck.check_list` returns nothing; for each planted case, `protect.signals` finds no `wordlist` and no `scan` signal in a finding made of its wrong result and its accepted-place lines. Save the failing run. Then run `F/prepare_cases.py draw` with the named seed over `F/draw/candidates.jsonl` to `F/draw/draw.jsonl`. For each pilot slot, run `F/prepare_cases.py trim` on the candidate's plan, and write `F/cases/pilot/<id>/change.diff` from `git diff --no-color --no-ext-diff <start_snapshot> <end_snapshot> -- <files>`. Reject by `F/TRIMMING.md` rule 5 (append to `F/draw/rejections.jsonl`, slot holders only, then draw again) a candidate with a missing snapshot, no criterion left, over the size limit, a secret match, text that instructs a reviewer, or, for a planted slot, no added line that can take the defect.
++Write `F/tests/test_pilot_cases.py` first: the case list holds exactly one clean and two planted pilot cases (ids `p1` to `p3`, two `pilot` and one `spare-pilot`, compared without order because the seed decides which id is the spare; C6), each with a confirmed ruling, and `casecheck.check_list` returns nothing; for each planted case, `protect.signals` finds no `wordlist` and no `scan` signal in a finding made of its wrong result and its accepted-place lines; `F/draw/draw.jsonl` and the case list's seed and pilot cases equal a fresh `draw.assign` from the seed, `F/draw/candidates.jsonl` and `F/draw/rejections.jsonl` (C3). Save the failing run. Then run `F/prepare_cases.py draw` with the named seed over `F/draw/candidates.jsonl` to `F/draw/draw.jsonl`. For each pilot slot, run `F/prepare_cases.py trim` on the candidate's plan, and write `F/cases/pilot/<id>/change.diff` from `candidates.diff_text(repository, record)` (`F/ftd/candidates.py`; C5). Reject by `F/TRIMMING.md` rule 5 (one at a time in slot order: append the first failing slot holder to `F/draw/rejections.jsonl`, then draw again; C3) a candidate with a missing snapshot, no criterion left, over the size limit, a secret match, text that instructs a reviewer, or, for a planted slot, no added line that can take the defect.
+ 
+ Acceptance criteria:
+ - `F/draw/draw.jsonl` is what the command writes from the named seed, the candidate list and the rejections file; every rejection line has its reason.
+ - Each of the three folders holds only `task.md` and `change.diff`; `task.md` is the output of the trim command byte for byte and keeps at least one criterion; the removal lines are saved in `./artifacts/t1-trim.md`, each `person` removal with its one-line reason.
+-- `casecheck.diff_rule` accepts each `change.diff`, and for the clean case it is the command's output unchanged.
++- `casecheck.diff_rule` accepts each `change.diff`, and for the clean case it is `diff_text`'s output unchanged (C5).
+ - `./artifacts/t1-red.md` holds the failing run of the new tests.
+ 
+ ## Phase 2: Planting and the reader's packet
+@@ -41,12 +41,12 @@
+ 
+ Depends on: Task 1
+ 
+-In the `change.diff` of each of the two planted cases, change added lines so that there is one defect a syntax check would not show, and keep for the record the kind, the original lines, one sentence on the wrong result and the accepted places (the planted lines plus 3 lines on each side, clipped to shown lines). Add `F/review_packet.py`, a small program that writes `F/review/review-packet.md` from the saved case files and a defects file the worker keeps (`F/review/defects.jsonl`) (finding 1): per case its id, task text, change and, for a planted case, the planted place and wrong result. It takes the case ids as arguments, so parts 07 to 09 use it for their batches. The packet starts with a fixed header (finding 2): the four questions copied from `src/superclaude/skills/sc-implement-protocol/refs/qa.md:336-340`; for a planted case, confirm that the defect is real, visible in the change and worth a `yes` to one of those questions; for a clean case, confirm that every remaining criterion is met with no blocking defect; reply with one JSON line per case holding `id`, `verdict` (`confirmed` or `rejected`), `reason`, `made_by`, `date`. Add its test, which also checks the header (finding 2), to `F/tests/test_pilot_cases.py`.
++In the `change.diff` of each of the two planted cases, change added lines so that there is one defect a syntax check would not show, and keep for the record the kind, the original lines, one sentence on the wrong result and the accepted places (the planted lines plus 3 lines on each side, clipped to shown lines). Add `F/review_packet.py`, a small program that writes `F/review/review-packet.md` from the saved case files and a defects file the worker keeps (`F/review/defects.jsonl`) (finding 1): per case its id, task text, change and, for a planted case, the planted place. It takes the case ids as arguments, so parts 07 to 09 use it for their batches. The packet starts with a fixed header (finding 2): the four questions copied from `src/superclaude/skills/sc-implement-protocol/refs/qa.md:336-340`; for a planted case, confirm that the defect is real, visible in the change and worth a `yes` to one of those questions; for a clean case, confirm that every remaining criterion is met with no blocking defect; reply with one JSON line per case holding `id`, `verdict` (`confirmed` or `rejected`), `reason`, `made_by`, `date`. Add its test, which also checks the header (finding 2) and that the packet holds no path of the checkout and not the name `exp-find-then-disprove` (C1), to `F/tests/test_pilot_cases.py`.
+ 
+ Acceptance criteria:
+-- Each planted diff still passes `casecheck.diff_rule`, its added Python lines still parse as part of the new file, and every accepted place passes `casecheck.place_rule`; the check run is saved as `./artifacts/t2-plant.md`.
++- Each planted diff still passes `casecheck.diff_rule`, its added Python lines still parse as part of the new file, each planted shell script passes `bash -n` (syntax only, never run; C8), and every accepted place passes `casecheck.place_rule`; the check run is saved as `./artifacts/t2-plant.md`.
+ - No `wordlist` or `scan` signal of `protect.signals` matches either defect (FR-07 words, sub-issue failing-first test).
+-- The packet holds the three cases' saved text and, for planted cases, the place and wrong result; it holds no seed, slot use, draw record or batch, and a second run writes the same bytes.
++- The packet holds the three cases' saved text and, for planted cases, the place; it holds no seed, slot use, draw record or batch, and a second run writes the same bytes.
+ - `./artifacts/t2-red.md` holds the failing run of the packet test.
+ 
+ ## Phase 3: Rulings and the case list
+@@ -55,7 +55,7 @@
+ 
+ Depends on: Task 2
+ 
+-Send the coordinator the packet's path and wait. The reader answers one JSON line per case: `id`, `verdict` (`confirmed` or `rejected`), `reason`, `made_by`, `date`. Save the lines unchanged as `F/review/rulings.jsonl` (finding 1). A rejected case is rejected in `F/draw/rejections.jsonl` with the reader's reason, replaced by the draw's next spare through Tasks 1 and 2, and sent again. Then write `F/cases/case-list.jsonl` with `formats.write_records` (header with the seed, then `p1` to `p3`), add the new files to `F/README.md`, and add the model-name test entries for the new code files in `F/tests/test_run_step.py`.
++Copy the packet into a new folder outside the repository that holds only that file, send the coordinator the copy's path and wait; the coordinator starts the reader in that folder, tells it to read only that copy, and passes its reply back (C1). The reader answers one JSON line per case: `id`, `verdict` (`confirmed` or `rejected`), `reason`, `made_by`, `date`. Save the lines unchanged as `F/review/rulings.jsonl` (finding 1). `F/tests/test_pilot_cases.py` also checks that `casecheck.secret_lines` finds nothing in any file under `F/review/`, the reader's free text included (C4). A rejected case is rejected in `F/draw/rejections.jsonl` with the reader's reason, replaced by the draw's next spare through Tasks 1 and 2, and sent again. Then write `F/cases/case-list.jsonl` with `formats.write_records` (header with the seed, then `p1` to `p3`), add the new files to `F/README.md`, replace its statement that no seed is written in the folder with one that the draw file and case list header hold the seed the coordinator named (C7), and add the model-name test entries for the new code files in `F/tests/test_run_step.py`.
+ 
+ Acceptance criteria:
+ - Each record's `ruling` copies the reader's line (`reader` names the role, `made_by`, `date`, `verdict`) with no change, and `F/review/rulings.jsonl` (finding 1) holds exactly what the reader returned; no ruling is written before the reader answered.

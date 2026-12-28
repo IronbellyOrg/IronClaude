@@ -108,7 +108,14 @@ then tries to disprove them.
   Exit code 0: the file was written. 1: the draw or the trimming failed and no file was written
   or changed. 2: wrong usage, a folder that is no git repository, or a file that cannot be read
   or written.
-- `draw/` holds the candidate list (`draw/candidates.jsonl`), later the rejections and the draw.
-  The draw file says which case is planted and is never sent to a model. The real seed is named
-  by the coordinator; none is written in this folder.
+- `draw/` holds the candidate list (`draw/candidates.jsonl`), the rejections (`draw/rejections.jsonl`)
+  and the draw (`draw/draw.jsonl`). The draw file says which case is planted and is never sent to a
+  model. The coordinator named the seed; the draw file and the case list header hold it.
+- The pilot cases, issue 1671, part 06.
+  - `cases/case-list.jsonl` and `cases/pilot/` hold one clean and two planted cases; the case list
+    says which are which and is never sent to a model.
+  - `review_packet.py` writes `review/review-packet.md`, what the second reader confirms cases from. Run
+    `uv run python .dev/eval-workspaces/exp-find-then-disprove/review_packet.py p1 p2 p3`.
+    `review/defects.jsonl` is the planter's record and `review/rulings.jsonl` the reader's answers.
+  - Its tests are `tests/test_pilot_cases.py`.
 - `private/` is never tracked.

@@ -154,7 +154,7 @@ def test_a_held_lock_stops_the_run(tmp_path):
 def test_the_call_layer_files_name_no_model_family_and_the_documents_name_them():
     new = ["ftd/calls.py", "tests/test_calls.py", "tests/test_run_call.py", "tests/test_run_step.py"]
     new += ["ftd/run.py", "run_study.py", "tests/test_run.py", "ftd/pilot.py", "run_pilot.py", "tests/test_pilot.py"]
-    new += ["ftd/labels.py", "label_study.py", "tests/test_labels.py"]
+    new += ["ftd/labels.py", "label_study.py", "tests/test_labels.py", "review_packet.py", "tests/test_pilot_cases.py"]
     changed = [*new, "README.md", "LEFT-OUT-RULES.md"]
     assert {path: named(source(path)) for path in changed} == dict.fromkeys(changed, [])
     assert [path for path in new if f"`{path}`" not in source("README.md")] == []

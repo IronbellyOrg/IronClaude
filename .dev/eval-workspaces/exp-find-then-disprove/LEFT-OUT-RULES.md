@@ -280,3 +280,12 @@ Known limits:
 
 - The `large` command looks only under `results/<study>/`.
 - The reader sees the claim and proposed fix as the model wrote them, so their wording can hint at the method.
+
+## The pilot cases
+
+A condition of issue 1671, part 06 (coordinator decision of 2026-12-28, not an owner ruling), still open:
+
+- A saved `change.diff` keeps its `index` lines, which name the stored files; in a planted case they name the
+  version without the defect. Nothing sent to a model may keep them (FR-09: a model must not be able to tell
+  which case is planted). The part that builds the model inputs drops them, and a test pins it. Only the second
+  reader's packet drops them today.

@@ -1,0 +1,33 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part06Pilot-20261228-051859
++slug: TASK-WF-part06Pilot-20261228-052147
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-28"
+@@ -41,7 +41,7 @@
+ 
+ Depends on: Task 1
+ 
+-In the `change.diff` of each of the two planted cases, change added lines so that there is one defect a syntax check would not show, and keep for the record the kind, the original lines, one sentence on the wrong result and the accepted places (the planted lines plus 3 lines on each side, clipped to shown lines). Add `F/review_packet.py`, a small program that writes `F/cases/review-packet.md` from the saved case files and a defects file the worker keeps (`F/cases/defects.jsonl`): per case its id, task text, change and, for a planted case, the planted place and wrong result. It takes the case ids as arguments, so parts 07 to 09 use it for their batches. Add its test to `F/tests/test_pilot_cases.py`.
++In the `change.diff` of each of the two planted cases, change added lines so that there is one defect a syntax check would not show, and keep for the record the kind, the original lines, one sentence on the wrong result and the accepted places (the planted lines plus 3 lines on each side, clipped to shown lines). Add `F/review_packet.py`, a small program that writes `F/review/review-packet.md` from the saved case files and a defects file the worker keeps (`F/review/defects.jsonl`) (finding 1): per case its id, task text, change and, for a planted case, the planted place and wrong result. It takes the case ids as arguments, so parts 07 to 09 use it for their batches. The packet starts with a fixed header (finding 2): the four questions copied from `src/superclaude/skills/sc-implement-protocol/refs/qa.md:336-340`; for a planted case, confirm that the defect is real, visible in the change and worth a `yes` to one of those questions; for a clean case, confirm that every remaining criterion is met with no blocking defect; reply with one JSON line per case holding `id`, `verdict` (`confirmed` or `rejected`), `reason`, `made_by`, `date`. Add its test, which also checks the header (finding 2), to `F/tests/test_pilot_cases.py`.
+ 
+ Acceptance criteria:
+ - Each planted diff still passes `casecheck.diff_rule`, its added Python lines still parse as part of the new file, and every accepted place passes `casecheck.place_rule`; the check run is saved as `./artifacts/t2-plant.md`.
+@@ -55,9 +55,10 @@
+ 
+ Depends on: Task 2
+ 
+-Send the coordinator the packet's path and wait. The reader answers one JSON line per case: `id`, `verdict` (`confirmed` or `rejected`), `reason`, `made_by`, `date`. Save the lines unchanged as `F/cases/rulings.jsonl`. A rejected case is rejected in `F/draw/rejections.jsonl` with the reader's reason, replaced by the draw's next spare through Tasks 1 and 2, and sent again. Then write `F/cases/case-list.jsonl` with `formats.write_records` (header with the seed, then `p1` to `p3`), add the new files to `F/README.md`, and add the model-name test entries for the new code files in `F/tests/test_run_step.py`.
++Send the coordinator the packet's path and wait. The reader answers one JSON line per case: `id`, `verdict` (`confirmed` or `rejected`), `reason`, `made_by`, `date`. Save the lines unchanged as `F/review/rulings.jsonl` (finding 1). A rejected case is rejected in `F/draw/rejections.jsonl` with the reader's reason, replaced by the draw's next spare through Tasks 1 and 2, and sent again. Then write `F/cases/case-list.jsonl` with `formats.write_records` (header with the seed, then `p1` to `p3`), add the new files to `F/README.md`, and add the model-name test entries for the new code files in `F/tests/test_run_step.py`.
+ 
+ Acceptance criteria:
+-- Each record's `ruling` copies the reader's line (`reader` names the role, `made_by`, `date`, `verdict`) with no change, and `F/cases/rulings.jsonl` holds exactly what the reader returned; no ruling is written before the reader answered.
++- Each record's `ruling` copies the reader's line (`reader` names the role, `made_by`, `date`, `verdict`) with no change, and `F/review/rulings.jsonl` (finding 1) holds exactly what the reader returned; no ruling is written before the reader answered.
++- Each record's `note` is the draw record's `note`, and `F/tests/test_pilot_cases.py` checks it (finding 3).
+ - `uv run python F/check_cases.py F/cases` exits 0, and `uv run pytest F -q`, `make lint` and `uv run ruff check F` pass, each saved under `./artifacts/t3-*.md`. `make verify-sync` is run and saved, with its known local-only failures recorded; `make test` is left to the hosted checks.
+ - `./artifacts/t3-counts.md` holds added, deleted and total counted lines (below 1,500).
