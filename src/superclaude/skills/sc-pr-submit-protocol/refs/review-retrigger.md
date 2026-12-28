@@ -34,7 +34,7 @@ gh api --method POST repos/${REPO:?}/issues/<N>/comments -f body="auggie review"
   `--repo`; the repo is the path segment.
 - **Body token (S5a), per reviewer:** `retrigger_phrase(contract, reviewer)` gives the body. Augment:
   default `auggie review` (one of the contract's `accepted_trigger_phrases`, unchanged). Codex:
-  `codex_retrigger_phrase`, shipped as `@codex review` (`--body "@codex review"`), the trigger
+  `codex_retrigger_phrase`, shipped as `@codex review`, the trigger
   documented by OpenAI and by the bot's own summary text. **UNVERIFIED:** whether a Codex re-review
   after `@codex review` updates the same summary comment's `codex-review-state:v1` marker with the new
   `commit_sha` has not been observed in this repository (only PR-open reviews were). If it does not,
@@ -50,7 +50,7 @@ gh api --method POST repos/${REPO:?}/issues/<N>/comments -f body="auggie review"
   `rereview_request_count` or `round_counter`. `S5C_SILENCE_REREQUEST` is consider-once, not POST-now.
   Never treat an Augment decline comment as this POST (unreachable: decline is activity). The silence
   poke is Augment-only; Codex is never poked.
-- The actual POST is performed by `scripts/retrigger-review.sh --pr <N> --repo "${REPO:?}" [--body <phrase>]` (the script wraps this in the
+- The actual POST, the phrase written to `<phrase-file>` by the Write tool, is `jq -Rse 'test("\\S")' <phrase-file> >/dev/null && PHRASE="$(jq -Rsr 'rtrimstr("\n")' <phrase-file>)" && scripts/retrigger-review.sh --pr <N> --repo "${REPO:?}" --body "${PHRASE:?}"`, performed by the script (the script wraps this in the
   shared `set -euo pipefail` / `die()` / arg-guard / `command -v gh` shape with a SoT footer).
 
 ## 3. Watermark / attribution

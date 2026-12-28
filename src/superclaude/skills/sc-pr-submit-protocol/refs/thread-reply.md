@@ -11,7 +11,9 @@ This ref pins the exact reply + resolve surfaces for a remediated review finding
 ## 1. Reply — REST `in_reply_to` (FR-6.1)
 
 ```bash
-gh api --method POST repos/${REPO:?}/pulls/<N>/comments/<COMMENT_ID>/replies -f body="<reply-text>"
+: "${REPO:?}" &&
+jq -Rse 'test("\\S")' <reply-file> >/dev/null &&
+gh api --method POST repos/${REPO:?}/pulls/<N>/comments/<COMMENT_ID>/replies -F body=@<reply-file>
 ```
 
 - `<COMMENT_ID>` MUST be a **top-level review comment** (replies-to-replies are unsupported) — it is
@@ -39,7 +41,7 @@ The wrapper uses GraphQL `resolveReviewThread`, not a REST comment mutation, to 
 REST root `comment_id` / `review_id` and GraphQL `thread_id` are distinct identities.
 
 **(a) Confirm identity and resolution BEFORE any reply.** Invoke
-`scripts/reply-resolve-thread.sh --pr <N> --repo "${REPO:?}" --comment-id <ROOT_DATABASE_ID> --body-file <path>`
+`jq -Rse 'test("\\S")' <reply-file> >/dev/null && scripts/reply-resolve-thread.sh --pr <N> --repo "${REPO:?}" --comment-id <ROOT_DATABASE_ID> --body-file <reply-file>`
 with optional `--thread-id <THREAD_NODE_ID>`. A supplied thread ID is preferred but must match **both**
 this PR's thread and its root database ID before skip or write; a conflicting/missing ID is not a
 license to fall back to another thread. Without it, look up the exact root database ID. Compatibility
@@ -97,7 +99,7 @@ gh api graphql -f query='
   §11.4) — append an `idempotency_skip` run-log event rather than re-mutating. Reply idempotency is
   the thread-scoped `reply_key` (no duplicate annotations, NFR-1).
 - **Single summary thread:** a clean re-review posts **exactly one** summary thread (the conversation
-  comment via `gh api --method POST repos/${REPO:?}/issues/<N>/comments -F body=@<file>`, the text written to the file by the Write tool),
+  comment via `jq -Rse 'test("\\S")' <reply-file> >/dev/null && gh api --method POST repos/${REPO:?}/issues/<N>/comments -F body=@<reply-file>`, the text written to the file by the Write tool),
   NOT one comment per finding (T-642). The §17 residual summary (FR-6.4) uses the same single-thread
   surface.
 
@@ -106,7 +108,8 @@ gh api graphql -f query='
 When S5b fallback findings come only from the PR-posted `/sc:auggie-review` output and do not carry valid
 Augment inline `comment_id` values or review-thread node ids, `sc:pr-submit` MUST NOT attempt inline reply
 or GraphQL resolution. Instead, it posts **exactly one** PR conversation follow-up comment on the issue-comments
-surface, its text written to a file by the Write tool and passed as `-F body=@<file>`, summarizing:
+surface, its text written to `<reply-file>` by the Write tool and posted with
+`jq -Rse 'test("\\S")' <reply-file> >/dev/null && gh api --method POST repos/${REPO:?}/issues/<N>/comments -F body=@<reply-file>`, summarizing:
 
 - applied edits count and the pushed commit SHA or branch;
 - validation gates run and their pass/fail state, or, when `no_applicable_command` is true, the

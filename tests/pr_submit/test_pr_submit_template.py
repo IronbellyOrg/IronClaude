@@ -90,7 +90,8 @@ def test_wave0_pr_body_template_bullet_is_in_the_skill():
         "`.github/PULL_REQUEST_TEMPLATE.md` of the checkout",
         "with `test -L`",
         "a repository without the template file keeps the supplied body",
-        "`scripts/check-pr-body.sh --template <template> --body-file <that file>`",
+        "`jq -Rse 'test(\"\\\\S\")' <that file> >/dev/null && "
+        "scripts/check-pr-body.sh --template <template> --body-file <that file>`",
         "a description that lacks a template heading is refused before anything is created",
         "status `terminal_halted`, reason `pr_body_template`",
         "`gh pr create` takes `--body-file <the checked file>` in place of `--body`",

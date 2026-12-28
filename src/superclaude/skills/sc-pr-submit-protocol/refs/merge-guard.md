@@ -147,7 +147,7 @@ reviewer stream whose probe row `draft_trigger` is not `no` (section 8) and that
 `refs/review-retrigger.md` uses), post the stream's trigger phrase with
 `scripts/retrigger-review.sh`, and right after each successful post append `rereview_requested` with
 `cycle_id` `run`. Posting is post, then append: a crash between the two can post one trigger twice;
-exactly-once is not promised. A recorded trigger of cycle `run` is not posted again on a second pass.
+exactly-once is not promised. A recorded trigger of cycle `run` is not posted again on a second pass. The phrase is passed only as the read `"${PHRASE:?}"` (`refs/review-retrigger.md`): written to a file by the Write tool, never typed into the command.
 A stream whose row is `no` gets no trigger; if its review never arrives the run ends
 `terminal_augment_no_response` or `terminal_timeout`. `terminal_augment_no_response` reaches the Final
 release, which releases; `terminal_timeout` never reaches a clean CI, so the draft stays held.
@@ -202,7 +202,7 @@ conflict, failing CI) never reach it, so the draft stays held.
    deletion, holds like one on an added line; `in_diff` is not used because nothing sets it for a
    thread). Such a
    finding gets a reply naming its path and line and an issue that tracks it (an existing one found with
-   `gh issue list --repo "${REPO:?}" --search`, else one filed with `/sc:issue --create`), and is resolved
+   the search text written to `<query-file>` with the Write tool, then `jq -Rse 'test("\\S")' <query-file> >/dev/null && QUERY="$(jq -Rsr 'rtrimstr("\n")' <query-file>)" && gh issue list --repo "${REPO:?}" --search "${QUERY:?}"`, else one filed with `/sc:issue --create`), and is resolved
    like any other answered thread, so it does not hold; a finding the router lowered for being out of
    lines counts at the lowered tier (one down, or Low for architecture, layering and coupling findings)
    and a Low finding is report-only. A finding on the PR's own changed lines stays open and holds, also
@@ -232,7 +232,7 @@ conflict, failing CI) never reach it, so the draft stays held.
 
    | Action | What to do |
    |---|---|
-   | `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer's `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and post one pull request comment with `gh pr comment <N> --repo "${REPO:?}" --body "<the same in plain words>"` (skip it when this run already posted it). With no notes nothing is printed or posted. |
+   | `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer's `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and write the same in plain words to `<reply-file>` with the Write tool and post one pull request comment with `jq -Rse 'test("\\S")' <reply-file> >/dev/null && gh pr comment <N> --repo "${REPO:?}" --body-file <reply-file>` (skip it when this run already posted it). With no notes nothing is printed or posted. |
    | `HOLD` | The PR stays a draft and the run ends with the reason named as the blocker (`threads_blocking`, `threads_unanswered`, `push_unconfirmed`, `head_mismatch`, `auto_merge_armed`, `read_failed`, `timeline_unreadable`, `guard_unsettled`, `ownership_unproven`, `expected_head_unknown`, `ci_green_sha_unknown` or a `<field>_unknown` of a required fact). `redraft_without_progress` ends `terminal_halted` with the PR a draft. |
    | `SKIP_USER_OVERRIDE` | Settle `skipped` with cause `user_override`; report `user_override`; the run ends with the PR as the person left it. |
    | `HALT_PR_NOT_OPEN` | Halt `terminal_halted` with reason `pr_not_open`; report the live state. |
