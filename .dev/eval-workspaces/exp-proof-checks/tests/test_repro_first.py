@@ -1041,3 +1041,29 @@ def test_no_call_starts_without_room_for_it_in_the_money_limit(check, tmp_path):
     calls = []
     judge.judge(root, 1, reader(calls=calls))
     assert not calls
+
+
+def test_a_bug_listed_twice_is_refused(check):
+    table = {"c0": bug(), "c1": bug()}
+    (check.HERE / "private" / "bugs.json").write_text(json.dumps(
+        {"scored": ["c0"], "pilot": ["c1"], "reserve": ["c0"], "bugs": table}))
+    with pytest.raises(ValueError, match="twice"):
+        check.bugs()
+
+
+def test_an_older_frozen_round_cannot_run(check, tmp_path, monkeypatch):
+    scored, _, _ = place(check, tmp_path, monkeypatch)
+    seen = script(tmp_path, monkeypatch, arms=RIGHT)
+    freeze(check)
+    (check.HERE.parent / "frozen" / "repro_first-2.json").write_text("{}")
+    monkeypatch.setattr(sys, "argv", ["proof.py", "run", "--check", "repro_first", "--round", "1"])
+    with pytest.raises(SystemExit, match="only that round"):
+        check.run(scored[0], None)
+    assert not (tmp_path / "plan.seen.jsonl").exists() and seen  # no session ran
+
+
+def test_an_item_holds_a_bounded_answer(check, tmp_path):
+    from repro_first import judge
+
+    root = judged_round(check, tmp_path, lines((("x" * 30_000, False), ("SAME y", False))))
+    assert max(len(item["answer"]) for item in judge.items(judge.bug_lines(root, 1))) == judge.ANSWER_MAX

@@ -23,6 +23,8 @@ A test file a session writes runs on this machine as this user, outside any isol
 - One bug more or less decides the cause line. That is weak evidence.
 - When arm A names all eight causes, arm B cannot win.
 - A reader can often guess the arm from the answer, which may mention the test.
+- A reader sees the first 20,000 characters of an answer. A reader call starts only with 1 US dollar left under the limit; the caller has no cap of its own, so this is an estimate of the most a call can cost, not a hard cap.
+- Only the highest frozen round can run.
 - An unread answer counts as wrong. When more of arm A's answers go unread than arm B's, B's lead grows: `judge.py` prints both counts, and nothing stops the score.
 - A transcript that names this checkout outside `.venv` marks the session broken; a path printed by the editable install would do that too. Look at the pilot's transcripts.
 - The symptom cut is a pattern match: `PRs 1, and 2` keeps the last number, and a bulleted bold "Proposed" label is not cut. Read the drawn texts in part 11.

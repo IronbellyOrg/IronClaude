@@ -49,7 +49,7 @@ def items(lines: dict) -> list[dict]:
             if text is None:
                 continue
             made.append({"id": hashlib.sha256(f"{line['case']}:{arm}".encode()).hexdigest()[:12], "arm": arm,
-                         "control": None, "cause": bugs[line["case"]]["cause"], "answer": redact(text)})
+                         "control": None, "cause": bugs[line["case"]]["cause"], "answer": redact(text)[:ANSWER_MAX]})
     return made
 
 
@@ -78,6 +78,11 @@ def parse(text: str, served: str, asked: str, packet: list[dict]) -> tuple[dict,
     return answers, ""
 
 
+# The caller has no money cap. With answers cut to ANSWER_MAX a packet costs far less than this, output included.
+CALL_USD = 1.0
+ANSWER_MAX = 20_000
+
+
 class _Ceiling(Exception):
     pass
 
@@ -98,8 +103,7 @@ def read(wanted: list[dict], known: list[dict], rule: dict, call: Callable[[str,
     def ask(seat: str, packet: list[dict]) -> None:
         for model in (models[seat], models[seat], models["stand_in"]):
             calls, usd = spent()
-            # a call has no cap of its own: keep room for one before it starts
-            if calls >= limits["calls_max"] or usd + readers.FAILED_USD > limits["usd_max"]:
+            if calls >= limits["calls_max"] or usd + CALL_USD > limits["usd_max"]:
                 raise _Ceiling
             try:
                 reply = call(model, render(packet))

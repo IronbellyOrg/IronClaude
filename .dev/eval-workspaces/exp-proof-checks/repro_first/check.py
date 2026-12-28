@@ -6,10 +6,12 @@ this machine as this user.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import common
@@ -32,7 +34,10 @@ def bugs() -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if missing := [name for name in ("scored", "pilot", "reserve", "bugs") if name not in data]:
         raise ValueError(f"bugs.json lacks {', '.join(missing)}")
-    for case in [*data["scored"], *data["pilot"], *data["reserve"]]:
+    listed = [*data["scored"], *data["pilot"], *data["reserve"]]
+    if len(set(listed)) != len(listed):  # a repeat would count one bug as two samples
+        raise ValueError("bugs.json lists a bug twice")
+    for case in listed:
         entry = data["bugs"].get(case, {})
         if missing := [name for name in FIELDS if name not in entry]:
             raise ValueError(f"bugs.json: bug {case} lacks {', '.join(missing)}")
@@ -65,7 +70,7 @@ def cases(repo: Path, rule: dict) -> dict:
         scored = [data["bugs"][case]["kind"] for case in data["scored"]]
         have = (len(scored), scored.count("reproducible"), scored.count("fixed"), len(data["pilot"]))
         need = tuple(rule[name] for name in ("scored", "real_bugs", "fixed_bugs", "pilot"))
-        if have != need or len(set(data["scored"] + data["pilot"])) != have[0] + have[3]:
+        if have != need:
             raise ValueError(f"bugs.json: scored, reproducible, fixed and pilot bugs are {have}, the rule needs {need}")
     reserve, refused, drawn = list(data["reserve"]), [], {"scored": [], "pilot": []}
     for role, ids in drawn.items():
@@ -127,6 +132,13 @@ def controls(box: Path) -> list[dict]:
     return rows
 
 
+def _asked_round() -> int | None:
+    """`--round` of this `proof.py run`: proof.py, a file of every check's freeze, does not hand it to `run`."""
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--round", type=int)
+    return parser.parse_known_args(sys.argv[1:])[0].round
+
+
 class _Bug:
     """One place of `cases.json`: its sessions, replacements and score, resumed from the journal of this round."""
 
@@ -141,6 +153,8 @@ class _Bug:
         self.listed = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
         # the pilot bug keeps the pilot's journal whatever is frozen: a repeated pilot pays nothing again
         self.round = f"repro_first-{max(frozen)}" if frozen and place not in self.listed["pilot"] else "pilot"
+        if self.round != "pilot" and _asked_round() not in (None, max(frozen)):
+            raise SystemExit(f"stopped: round {max(frozen)} is frozen, only that round can run")
         self.results = root / "results"
         self.journal = self.results / f"repro_first.{self.round}.journal.jsonl"
         self.data = bugs()
