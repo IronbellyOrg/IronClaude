@@ -40,10 +40,11 @@ def dev_unfetched(start: Path) -> bool:
 
 def require_fetched(target: Path | str) -> None:
     """Refuse to create ``target`` when it lies in a ``.dev`` submodule that is not fetched."""
-    path = Path(os.path.abspath(target))
-    for folder in (path, *path.parents):
-        if folder.name == ".dev" and dev_unfetched(folder.parent):
-            raise DevUnfetched(FETCH_HINT)
+    # Both spellings: the path as given (``.dev`` itself may be a link) and where it lands.
+    for path in (Path(os.path.abspath(target)), Path(os.path.realpath(target))):
+        for folder in (path, *path.parents):
+            if folder.name == ".dev" and dev_unfetched(folder.parent):
+                raise DevUnfetched(FETCH_HINT)
 
 
 def main_checkout(folder: Path) -> Path:

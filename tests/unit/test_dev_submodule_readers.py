@@ -380,3 +380,20 @@ def test_only_a_dev_skip_names_the_fetch_command(reason, named):
     report = SimpleNamespace(longrepr=("f.py", 1, reason))
     _name_the_fetch(report)
     assert (DEV_FETCH in report.longrepr[2]) is named
+
+
+def test_a_link_into_an_unfetched_dev_is_refused(repos, tmp_path):
+    _, bare = repos
+    (tmp_path / "link").symlink_to(bare / ".dev")
+    with pytest.raises(PermissionError, match="not fetched"):
+        require_fetched(tmp_path / "link/x")
+    with guard(), pytest.raises(PermissionError, match="not fetched"):
+        (tmp_path / "link/y").write_text("y")
+    for name, path in (
+        ("estimate_link", "sc-issue-protocol/scripts/estimate_filter.py"),
+        ("jev_link", "sc-issue-protocol/scripts/jev_trial.py"),
+        ("report_link", "sc-implement-protocol/scripts/unattended_report.py"),
+    ):
+        module = load(name, ROOT / "src/superclaude/skills" / path)
+        assert module._dev_unfetched(tmp_path / "link/x")
+    assert list((bare / ".dev").iterdir()) == []

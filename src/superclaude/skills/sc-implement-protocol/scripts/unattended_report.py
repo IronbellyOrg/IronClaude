@@ -1173,19 +1173,21 @@ def dump(mapping: dict, indent: int = 0) -> list[str]:
 
 
 def _dev_unfetched(path) -> bool:
-    """True when ``path`` lies in a ``.dev`` submodule that is not fetched (issue 1442)."""
-    here = Path(os.path.abspath(path))
-    for folder in (here, *here.parents):
-        modules = folder.parent / ".gitmodules"
-        if (
-            folder.name == ".dev"
-            and not (folder / ".git").exists()
-            and modules.is_file()
-        ):
-            try:
-                return ".dev" in modules.read_text("utf-8").split()
-            except (OSError, UnicodeDecodeError):
-                return False
+    """True when ``path``, as given or with links followed, lies in a ``.dev``
+    submodule that is not fetched (issue 1442)."""
+    for here in (Path(os.path.abspath(path)), Path(os.path.realpath(path))):
+        for folder in (here, *here.parents):
+            modules = folder.parent / ".gitmodules"
+            if (
+                folder.name == ".dev"
+                and not (folder / ".git").exists()
+                and modules.is_file()
+            ):
+                try:
+                    if ".dev" in modules.read_text("utf-8").split():
+                        return True
+                except (OSError, UnicodeDecodeError):
+                    pass
     return False
 
 
