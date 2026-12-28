@@ -4,7 +4,7 @@ This directory contains utility scripts.
 
 ## Files
 
-- **session-init.sh** - Session initialization script
+- **ic** - Launches `claude` with configurable model aliases
 
 ## Important
 

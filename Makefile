@@ -127,10 +127,6 @@ sync-dev:
 		cp "$$hook" ".claude/hooks/$$name"; \
 		chmod +x ".claude/hooks/$$name"; \
 	done
-	@if [ -f src/superclaude/scripts/session-init.sh ]; then \
-		cp src/superclaude/scripts/session-init.sh .claude/hooks/session-init.sh; \
-		chmod +x .claude/hooks/session-init.sh; \
-	fi
 	@if [ -d src/superclaude/templates ]; then \
 		mkdir -p .claude/templates; \
 		find src/superclaude/templates -type f ! -path '*/agent-memory/*' ! -path '*/__pycache__/*' -exec sh -c ' \
@@ -265,7 +261,6 @@ verify-sync:
 	for hook in .claude/hooks/*.sh .claude/hooks/*.js .claude/hooks/*.py; do \
 		[ -f "$$hook" ] || continue; \
 		name=$$(basename "$$hook"); \
-		case "$$name" in session-init.sh) continue;; esac; \
 		if [ ! -f "src/superclaude/hooks/scripts/$$name" ]; then \
 			echo "  ❌ MISSING in src/superclaude/hooks/scripts/: $$name (not distributable!)"; \
 			drift=1; \

@@ -51,9 +51,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
     pkg_root = tmp_path / "pkg"
     hooks_pkg = pkg_root / "hooks"
     scripts_pkg = hooks_pkg / "scripts"
-    legacy_scripts_pkg = pkg_root / "scripts"
     scripts_pkg.mkdir(parents=True)
-    legacy_scripts_pkg.mkdir(parents=True)
 
     hooks_json = {
         "hooks": {
@@ -86,6 +84,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
     (hooks_pkg / "hooks.json").write_text(json.dumps(hooks_json, indent=2))
 
     for name in [
+        "session-init.sh",
         "freshness-session-start.sh",
         "freshness-user-prompt.sh",
         "freshness-pre-edit.sh",
@@ -110,7 +109,6 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "ask-format-check.sh",
     ]:
         (scripts_pkg / name).write_text("#!/usr/bin/env bash\nexit 0\n")
-    (legacy_scripts_pkg / "session-init.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
 
     # Seed data file (auggie-first-hook-proposal-v2.1.md §8): example file lives in
     # hooks/ root, not hooks/scripts/. _deploy_seed_files() copies it to the user's
@@ -126,10 +124,6 @@ def fake_source_hooks(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "superclaude.cli.install_hooks._get_hooks_scripts_source",
         lambda: scripts_pkg,
-    )
-    monkeypatch.setattr(
-        "superclaude.cli.install_hooks._get_legacy_scripts_source",
-        lambda: legacy_scripts_pkg,
     )
     monkeypatch.setattr(
         "superclaude.cli.install_hooks._get_hooks_source_root",

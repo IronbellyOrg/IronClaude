@@ -128,7 +128,7 @@ scripts/freshness-post-read.sh scripts/freshness-pre-edit.sh
 scripts/freshness-session-start.sh scripts/freshness-subagent-start.sh
 scripts/freshness-subagent-stop.sh scripts/freshness-user-prompt.sh
 scripts/pragmatic-subagent.js scripts/reject-workspace-writes.sh
-scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh
+scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh scripts/session-init.sh
 """
     ),
     "output-styles": _names(
@@ -153,7 +153,7 @@ prompts/recruiting_expert_worker_prompt.md
     ),
     "scripts": _names(
         """
-README.md __init__.py ic session-init.sh
+README.md __init__.py ic
 """
     ),
     "skills": _names(
@@ -822,6 +822,29 @@ def test_removed_clean_command_names_script_not_packaged():
     assert not (PKG / "scripts/clean_command_names.py").exists()
 
 
+def test_session_init_installs_from_the_hooks_scripts_folder(tmp_path, _isolated_home):
+    """session-init.sh lives with the other hook scripts (issue 1775)."""
+    source = PKG / "hooks/scripts/session-init.sh"
+    assert "session-init.sh" in hooks_mod._FRESHNESS_SCRIPTS
+    assert source.exists()
+    assert not (PKG / "scripts/session-init.sh").exists()
+
+    settings = tmp_path / "target" / "settings.json"
+    success, message = hooks_mod.install_hooks(target_path=settings, force=True)
+
+    assert success is True, message
+    installed = settings.parent / "hooks/session-init.sh"
+    assert installed.read_bytes() == source.read_bytes()
+    assert installed.stat().st_mode & 0o777 == 0o755
+    registered = [
+        hook["command"]
+        for groups in json.loads(settings.read_text())["hooks"].values()
+        for group in groups
+        for hook in group["hooks"]
+    ]
+    assert "~/.claude/hooks/session-init.sh" in registered
+
+
 # Installer source lookups and the package-relative path each must resolve to.
 _RESOLVERS = {
     "core": (core_mod._get_core_source, "core"),
@@ -830,7 +853,6 @@ _RESOLVERS = {
     "templates": (templates_mod._get_templates_source, "templates"),
     "hooks-json": (hooks_mod._get_hooks_source, "hooks/hooks.json"),
     "hooks-scripts": (hooks_mod._get_hooks_scripts_source, "hooks/scripts"),
-    "hooks-legacy-scripts": (hooks_mod._get_legacy_scripts_source, "scripts"),
     "hooks-seed-root": (hooks_mod._get_hooks_source_root, "hooks"),
     "rules": (lambda: user_setup_mod._package_dir("rules"), "rules"),
     "output-styles": (
@@ -914,12 +936,11 @@ def _install_templates(target):
 
 def _install_hooks(target):
     result = hooks_mod.install_hooks(target_path=target / "settings.json", force=True)
-    assert "session-init.sh" in _PACKAGE_RESOURCES["scripts"]
     expected = [
         "hooks/" + n.split("/", 1)[1]
         for n in _PACKAGE_RESOURCES["hooks"]
         if n.startswith("scripts/")
-    ] + ["hooks/session-init.sh", "settings.json"]
+    ] + ["settings.json"]
     for src_name, dest_name in hooks_mod._SEED_FILES:
         assert src_name in _PACKAGE_RESOURCES["hooks"], src_name
         expected.append(dest_name)
