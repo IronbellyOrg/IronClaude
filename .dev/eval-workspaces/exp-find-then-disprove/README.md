@@ -84,6 +84,15 @@ then tries to disprove them.
     or a report that is not usable. 2: wrong usage or any other error.
   - `run_pilot.py` starts it.
   - Its tests are `tests/test_pilot.py`. They use a made-up process and proxy; no model is called.
+- The labelling, issue 1671, part 10, fourth change.
+  - `ftd/labels.py` makes the sheet the second reader answers, turns the answers into the label records the
+    scorer reads, and lists the study's result files over 1,000 lines. It calls no model. Run
+    `uv run python .dev/eval-workspaces/exp-find-then-disprove/label_study.py sheet --study <name>`,
+    `... labels --study <name> --answers <file>` or `... large --study <name>`. An answers file holds one JSON
+    object a line: `entry`, `answer` (`yes`, `no` or `unsure`), `reader`, `date`. Exit code 0: done.
+    1: refused. 2: wrong usage or any other error.
+  - `label_study.py` starts it.
+  - Its tests are `tests/test_labels.py`.
 - `ftd/casecheck.py` passes or refuses a saved case and the case list. Run it with
   `uv run python .dev/eval-workspaces/exp-find-then-disprove/check_cases.py [--full] [<cases folder>]`.
   Exit code 0: every case passed. 1: one line per refusal. 2: wrong usage, or a list that

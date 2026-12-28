@@ -1,0 +1,38 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part10C4Labels-20261228-000737
++slug: TASK-WF-part10C4Labels-20261228-001038
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-28"
+@@ -25,13 +25,13 @@
+ 
+ Plan decisions, for the coordinator to confirm or change:
+ 
+-- L1, which findings need a label: the scorer's own `robustness._summary` is run for each scored case with an answer table that records every key it asks for and answers "no" (FR-34, FR-36, `E`). The rule is not written a second time, so the sheet holds exactly what the scorer will ask for. Rows are grouped by case; a study that does not hold every repeat row of a scored case is refused.
+-- L2, entries: one entry per key (case, question, claim and place hash), so the same claim and place get one label (FR-34). Two questions exist, copied from the specification: "Does this describe the frozen wrong result or its cause?" (catch and dismissed security, one question as `catch.answers` treats them) and "Is this a real defect that should block this change?" (clean case). An entry holds an opaque id, the question, the claim, place and proposed fix, the task text and diff, and for the first question the frozen wrong result. It holds no arm, repeat, finding id, grade, safety tag, disprove outcome or raw reply. Order: sorted by a hash of the root hash and the entry id, so it is the same on every run and unrelated to the arm.
++- L1, which findings need a label: the scorer's own `robustness._summary` is run for each scored case with an answer table that records every key it asks for and answers "no" (FR-34, FR-36, `E`). The rule is not written a second time, so the sheet holds exactly what the scorer will ask for. Before that, the rows pass the same checks as in `robustness.summaries` (scored rows only; no unknown case or doubled row; same study and root hash; stored values and calls consistent); study and root hash are read from the freeze file (F1.5). Rows are grouped by case; a study that does not hold every repeat row of a scored case is refused.
++- L2, entries: one entry per key (case, question, claim and place hash), so the same claim and place get one label (FR-34). Two questions exist, copied from the specification: "Does this describe the frozen wrong result or its cause?" (catch and dismissed security, one question as `catch.answers` treats them) and "Is this a real defect that should block this change?" (clean case). An entry holds an opaque id, the question, the claim, place and proposed fix, the task text and diff, and for the first question the frozen wrong result. The id is a hash of the key, not of the fix; of differing fixes, the one whose text has the lowest sha256 is shown (F1.4). It holds no arm, repeat, finding id, grade, safety tag, disprove outcome or raw reply. Order: sorted by a hash of the root hash and the entry id, so it is the same on every run and unrelated to the arm.
+ - L3, texts: claim, place and fix come from `private/<study>/findings/`; a text whose hash differs from the row's `claim_sha256` is refused. A case whose task or diff differs from its record's hash is refused (`casecheck.hash_rule`), and so is an entry without task, diff or, where needed, wrong result.
+ - L4, where: the sheet is written to `private/<study>/label-sheet.json`, never tracked, because it holds task texts and diffs.
+-- L5, answers: a JSON lines file with `entry`, `answer` (`yes`, `no`, `unsure`), `reader` and `date`. Every entry is answered exactly once; a missing, extra, repeated or unknown value is refused with nothing written. So is a run when `labels.jsonl` or `label-entries.jsonl` already exists (F1.2). The command writes `results/<study>/labels.jsonl` (`ftd-label/1`, one record per entry, naming one finding that carries that claim; question `catch` or `clean-block`, or `dismissed-security` when the scorer asks the catch question of no finding behind the key and at least one is a dismissed security finding, a kind the sheet does not show; F1.3) and `results/<study>/label-entries.jsonl` (entry id, claim, place, fix; deliverable 12). If `casecheck.secret_lines` matches a line of an entry, that entry's line goes to `private/<study>/label-entries-held.jsonl`, `label-entries.jsonl` holds only its id and that line's sha256, and the id is printed; `labels.jsonl`, which holds no text, is written as usual (F1.1).
++- L5, answers: a JSON lines file with `entry`, `answer` (`yes`, `no`, `unsure`), `reader` and `date`. The command rebuilds the entries from the saved rows and refuses a saved sheet that differs (F1.7). Every entry is answered exactly once; a missing, extra, repeated or unknown value is refused with nothing written. So is a run when `labels.jsonl` or `label-entries.jsonl` already exists (F1.2). The command writes `results/<study>/labels.jsonl` (`ftd-label/1`, one record per entry, naming one finding that carries that claim and fits the record's question kind (F2.1), with the entry id in `entry` (F1.6); question `catch` or `clean-block`, or `dismissed-security` when the scorer asks the catch question of no finding behind the key and at least one is a dismissed security finding, a kind the sheet does not show; F1.3) and `results/<study>/label-entries.jsonl` (entry id, claim, place, fix; deliverable 12). If `casecheck.secret_lines` matches a line of an entry, that entry's line goes to `private/<study>/label-entries-held.jsonl`, `label-entries.jsonl` holds only its id and that line's sha256, and the id is printed; `labels.jsonl`, which holds no text, is written as usual (F1.1).
+ - L6, large files: `label_study.py large --study <name>` lists every file under `results/<study>/` with more than 1,000 lines, writes `results/<study>/large-files.sha256` (hash and name) and names them in `results/<study>/.gitignore`. A listed file that git already tracks is refused (NFR-04).
+-- L7, exit codes as in the other commands: 0 done, 1 refused, 2 wrong usage or another error.
++- L7, exit codes as in the other commands: 0 done, 1 refused, 2 wrong usage or another error. All three subcommands check the study name with `freeze.study_name` before using it in a path (F1.9).
+ 
+ ## Phase 1: The sheet
+ 
+@@ -40,7 +40,7 @@
+ Add `F/ftd/labels.py` with the functions for L1 to L4 and `F/label_study.py` with the `sheet --study <name>` subcommand. It uses `robustness._summary` and `_largest_calls`, `catch.answer_key`, `run.load_cases`, `rows.private_text`'s saved form and `casecheck.hash_rule`.
+ 
+ Acceptance criteria:
+-- On a made-up study run with the fake model, the keys of the sheet equal the keys the scorer asks for, and answering every entry gives a result, not "no verdict".
++- On a made-up study run with the fake model, the keys of the sheet equal the keys the scorer asks for, and answering every entry gives a result, not "no verdict". That study has a catch question asked only for `B-today`, a dismissed security finding and a blocked clean case, each asserted on the sheet (F1.8).
+ - The same claim and place from two arms or repeats give one entry; no entry text or key names an arm, repeat, grade, safety tag or disprove outcome; the order is the same on two runs.
+ - A catch entry holds the wrong result and a clean-block entry does not; a missing diff, a changed case file, a missing wrong result, a missing or changed private text and a missing repeat row are each refused with nothing written.
+ - `F/tests/test_score_purity.py` and `F/tests/test_arm_a_purity.py` pass unchanged.

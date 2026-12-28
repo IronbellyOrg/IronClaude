@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from ftd import calls, formats, freeze, passrule, pilot, run, score
-from sample import DIFF, TASK
+from sample import DIFF, TASK, sha
 from test_calls import MODEL, USAGE, stream
 from test_counts import HEADER, clean, planted
 from test_freeze import STUDY, Tree, commit, git
@@ -224,11 +224,12 @@ def study(tmp_path, monkeypatch):
         record["defect"]["places"] = [{"file": "src/a.py", "start": 2, "end": 2}]
     (tree.experiment / "cases/scored/c01/task.md").unlink()
     (tree.experiment / "cases/scored/c01").rmdir()
-    formats.write_records(tree.experiment / "cases/case-list.jsonl", formats.CASE_LIST, [HEADER, *records])
-    for name in CASES:
+    for name, record in zip(CASES, records):
         task = TASK.replace("# Task", f"# Task {name}").replace("The second line is", f"The second line of {name}. is")
         tree.write(tree.experiment / f"cases/scored/{name}/task.md", task)
         tree.write(tree.experiment / f"cases/scored/{name}/change.diff", DIFF)
+        record.update(task_sha256=sha(task.encode()), diff_sha256=sha(DIFF.encode()))
+    formats.write_records(tree.experiment / "cases/case-list.jsonl", formats.CASE_LIST, [HEADER, *records])
     for name in ("prompts/arm_a.txt", "prompts/find.txt", "prompts/disprove.txt", "wordlist.txt"):
         tree.write(tree.experiment / name, (REAL / name).read_text())
     tree.write(tree.experiment / "plan/pass-rule.json", json.dumps(passrule.RULE))
