@@ -1001,3 +1001,43 @@ def test_a_limit_used_up_before_the_first_call_still_writes_figures(check, tmp_p
     spent.write_text("".join(json.dumps({"usd": 0.1}) + "\n" for _ in range(40)))
     found = judge.judge(root, 1, reader(calls=(calls := [])))
     assert not calls and found["unread"] == {"A": 1, "B": 1} and figures_of(root) == found
+
+
+@pytest.mark.parametrize("path", ["HOST/.venv/bin/../lib/x.py", "HOST/.venv/lib/.../x.py", "HOST/.venv:HOST/.venv/bin"])
+def test_a_path_that_stays_in_the_venv_is_not_the_checkout(tmp_path, path):
+    from repro_first import session
+
+    text = stream(note=path.replace("HOST", str(tmp_path)))
+    made = session.judged(0, text, ["claude-sonnet-5-6"], "a" * 40, 7, tmp_path)
+    assert made["broken"] is None
+
+
+def write_bugs(check, kinds, **entry):
+    table = {f"c{n}": bug("fixed" if k == "f" else "reproducible", **entry) for n, k in enumerate(kinds + "r")}
+    (check.HERE / "private" / "bugs.json").write_text(json.dumps(
+        {"scored": list(table)[:-1], "pilot": list(table)[-1:], "reserve": [], "bugs": table}))
+
+
+def test_the_drawn_set_must_be_the_one_the_rule_names(check):
+    rule = json.loads((check.REAL.parent / "rules" / "repro_first.json").read_text())
+    write_bugs(check, "rrrrrrrrrr")
+    with pytest.raises(ValueError, match="the rule needs"):
+        check.cases(check.REPO, rule)
+    write_bugs(check, "rrrrrrrrff")
+    assert len(check.cases(check.REPO, rule)["scored"]) == 10
+
+
+def test_an_empty_known_cause_is_refused(check):
+    write_bugs(check, "r", cause={"operation": " ", "trigger": "any"})
+    with pytest.raises(ValueError, match="wrong kind or cause"):
+        check.bugs()
+
+
+def test_no_call_starts_without_room_for_it_in_the_money_limit(check, tmp_path):
+    from repro_first import judge
+
+    root = judged_round(check, tmp_path, lines((("SAME x", False), ("SAME y", False))))
+    (root / "results" / "other.round1.replies.jsonl").write_text(json.dumps({"usd": 9.9}) + "\n")
+    calls = []
+    judge.judge(root, 1, reader(calls=calls))
+    assert not calls

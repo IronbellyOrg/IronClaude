@@ -36,7 +36,9 @@ def bugs() -> dict:
         entry = data["bugs"].get(case, {})
         if missing := [name for name in FIELDS if name not in entry]:
             raise ValueError(f"bugs.json: bug {case} lacks {', '.join(missing)}")
-        if entry["kind"] not in KINDS or set(entry["cause"]) != {"operation", "trigger"}:
+        cause = entry["cause"]
+        if (entry["kind"] not in KINDS or set(cause) != {"operation", "trigger"}
+                or not all(isinstance(text, str) and text.strip() for text in cause.values())):
             raise ValueError(f"bugs.json: bug {case} has a wrong kind or cause")
     if any(data["bugs"][case]["kind"] != "reproducible" for case in data["pilot"]):
         raise ValueError("bugs.json: the pilot bug must be reproducible, so that both arms run")
@@ -59,6 +61,12 @@ def _save_refused(refused: list) -> None:
 def cases(repo: Path, rule: dict) -> dict:
     """The drawn bugs; a refused one is swapped here for the next reserve bug of its kind, so the mix stays."""
     data = bugs()
+    if "scored" in rule:  # a verdict is only meaningful over the set the rule names
+        scored = [data["bugs"][case]["kind"] for case in data["scored"]]
+        have = (len(scored), scored.count("reproducible"), scored.count("fixed"), len(data["pilot"]))
+        need = tuple(rule[name] for name in ("scored", "real_bugs", "fixed_bugs", "pilot"))
+        if have != need or len(set(data["scored"] + data["pilot"])) != have[0] + have[3]:
+            raise ValueError(f"bugs.json: scored, reproducible, fixed and pilot bugs are {have}, the rule needs {need}")
     reserve, refused, drawn = list(data["reserve"]), [], {"scored": [], "pilot": []}
     for role, ids in drawn.items():
         for case in data[role]:

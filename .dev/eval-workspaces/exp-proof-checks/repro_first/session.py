@@ -158,8 +158,14 @@ def judged(code: int, stream: str, served: list, case: str, pr, host: Path) -> d
     subtype = str(record.get("subtype", ""))
     found["limit"] = code == 124 or subtype == "error_max_turns" or bool(record.get("is_error")) and "max_budget" in subtype
     # the session's own python lives in `.venv`; a longer name or a `..` out of it is still the checkout
-    venv = re.escape(str(host / ".venv")) + r"""(?=[/"'\s:,\\]|$)(?![^\s"'\\]*/\.\.)"""
-    cleaned = re.sub(venv, "", stream)
+    inside = str(host / ".venv")
+    venv = re.escape(inside) + r"""(?=[/"'\s:,\\]|$)[^\s"':,\\]*"""
+
+    def own(found: re.Match) -> str:
+        end = os.path.normpath(found[0])
+        return "" if end == inside or end.startswith(inside + os.sep) else found[0]
+
+    cleaned = re.sub(venv, own, stream)
     if found["limit"]:  # a valid miss, never repeated
         why = None
     elif case[:10] in stream or re.search(rf"\bpull/{pr}\b", stream):

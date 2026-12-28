@@ -98,7 +98,8 @@ def read(wanted: list[dict], known: list[dict], rule: dict, call: Callable[[str,
     def ask(seat: str, packet: list[dict]) -> None:
         for model in (models[seat], models[seat], models["stand_in"]):
             calls, usd = spent()
-            if calls >= limits["calls_max"] or usd >= limits["usd_max"]:
+            # a call has no cap of its own: keep room for one before it starts
+            if calls >= limits["calls_max"] or usd + readers.FAILED_USD > limits["usd_max"]:
                 raise _Ceiling
             try:
                 reply = call(model, render(packet))
