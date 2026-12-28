@@ -271,15 +271,18 @@ def test_a_failed_write_of_the_labels_leaves_nothing_that_blocks_a_second_run(st
     assert label(study, path) == 0
 
 
-def test_large_keeps_the_ignore_lines_it_did_not_write(study):
+@pytest.mark.parametrize("before", ["*.tmp\n", "*.tmp\n/long.txt\n"])  # the second already names the file
+def test_large_keeps_the_ignore_lines_it_did_not_write(study, before):
     folder = study.experiment / "results" / STUDY
-    study.write(folder / ".gitignore", "*.tmp\n")
+    study.write(folder / ".gitignore", before)
     study.write(folder / "long.txt", "x\n" * 1001)
     assert call(study, "large") == 0
-    assert (folder / ".gitignore").read_text() == "*.tmp\n/long.txt\n"
-    study.write(folder / "long.txt", "x\n")  # no longer large: its own line goes, the other stays
+    written = (folder / ".gitignore").read_text()
+    assert written.startswith(before) and "\n/long.txt\n" in written[len(before) - 1:]
+    assert (call(study, "large"), (folder / ".gitignore").read_text()) == (0, written)
+    study.write(folder / "long.txt", "x\n")  # no longer large: only the command's own lines go
     assert call(study, "large") == 0
-    assert (folder / ".gitignore").read_text() == "*.tmp\n"
+    assert (folder / ".gitignore").read_text() == before
 
 
 def test_large_files_are_listed_and_ignored_and_a_tracked_one_is_refused(study):

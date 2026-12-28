@@ -19,6 +19,7 @@ QUESTIONS = {
 ANSWERS = ("yes", "no", "unsure")
 LONGEST = 1000  # a generated file with more lines stays out of git
 _LISTED = "large-files.sha256"
+_BEGIN, _END = "# label_study.py large: begin", "# label_study.py large: end"
 
 
 def _sha(*parts):
@@ -229,12 +230,16 @@ def list_large(repo, experiment, study):
     for name, _ in found:
         if (results / name).resolve() in tracked:
             raise run.Refused(f"{name} is over {LONGEST} lines and git already tracks it")
-    listed, ignore = results / _LISTED, results / ".gitignore"
-    # only the lines of an earlier run of this command are dropped; anyone else's rules stay
-    ours = {f"/{line.split('  ', 1)[1]}" for line in _lines(listed)} | {f"/{name}" for name, _ in found}
-    kept = [line for line in _lines(ignore) if line not in ours]
-    _replace(ignore, "".join(f"{line}\n" for line in [*kept, *(f"/{name}" for name, _ in found)]))
-    _replace(listed, "".join(f"{digest}  {name}\n" for name, digest in found))
+    ignore = results / ".gitignore"
+    kept = _lines(ignore)
+    # only the marked block is this command's own; anyone else's rules stay
+    if _BEGIN in kept and _END in kept[kept.index(_BEGIN):]:
+        begin = kept.index(_BEGIN)
+        del kept[begin : kept.index(_END, begin) + 1]
+    if found:
+        kept += [_BEGIN, *(f"/{name}" for name, _ in found), _END]
+    _replace(ignore, "".join(f"{line}\n" for line in kept))
+    _replace(results / _LISTED, "".join(f"{digest}  {name}\n" for name, digest in found))
     print(f"{len(found)} files over {LONGEST} lines: {results / _LISTED}")
 
 
