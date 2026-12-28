@@ -669,6 +669,16 @@ LISTED_USES = (
         "characters of context",
     ),
     (
+        "skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh",
+        "recent: comments(last:20)",
+        "newest comments of a thread read",
+    ),
+    (
+        "skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh",
+        ".recent.nodes",
+        "newest comments of a thread read",
+    ),
+    (
         "skills/sc-release-protocol/scripts/release.sh",
         '--head "$head" --json number,isCrossRepository --limit 20',
         "pull requests listed",

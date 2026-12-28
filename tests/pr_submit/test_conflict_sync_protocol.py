@@ -134,7 +134,7 @@ MECHANICAL_PINS = (
     "uv lock --check",
     "git add -- uv.lock",
     "merge_parent_ok(<parents>, pre_push_sha, base_sha)",
-    "git merge-base --is-ancestor <base_sha> origin/<base>",
+    'git merge-base --is-ancestor <base_sha> "origin/${BASE}"',
     "The deterministic core DECIDES",
     "evaluate_sync_decision",
     "sync_started",
@@ -721,7 +721,12 @@ def test_no_src_superclaude_path(path):
 
 
 def _fenced_first_words(path: Path) -> list[str]:
-    return [line.split()[0] for _n, line in _command_lines(path) if line.strip()]
+    # `NAME="$(program ...`: the program inside the assignment is the one that runs.
+    return [
+        re.sub(r'^\s*[A-Za-z_]\w*="\$\(', "", line).split()[0]
+        for _n, line in _command_lines(path)
+        if line.strip()
+    ]
 
 
 def test_allowed_tools_cover_every_program():

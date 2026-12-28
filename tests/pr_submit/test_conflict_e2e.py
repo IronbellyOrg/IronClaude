@@ -175,11 +175,15 @@ def gh_pr_view(repos: Repos, fields: str) -> dict:
     )
 
 
+# The CI poller needs an owner/name; the merge probe keeps the folder identity.
+EVIDENCE_SLUG = "acme/widgets"
+
+
 def assert_no_retrigger_call(repos: Repos) -> None:
     """Every recorded `gh` call is a read; nothing posted a re-trigger comment."""
     calls = repos.gh_call_lines()
     assert calls, "the gh stub saw no call at all"
-    allowed = ("pr view ", "repo view ", f"api repos/{repos.repo_slug}/commits/")
+    allowed = ("pr view ", "repo view ", f"api repos/{EVIDENCE_SLUG}/commits/")
     for line in calls:
         assert line.startswith(allowed), f"unexpected gh call: {line}"
         for token in ("comment", "/issues/", "--method", " -X ", " -f ", "--field"):
@@ -339,7 +343,7 @@ def pre_push_guard(repos: Repos, *, pre_push_sha: str, target_sha: str, base_sha
 
 
 def check_evidence(repos: Repos, sha: str) -> int:
-    res = run_script(repos, POLL_CI, "--evidence-sha", sha, "--repo", repos.repo_slug)
+    res = run_script(repos, POLL_CI, "--evidence-sha", sha, "--repo", EVIDENCE_SLUG)
     assert res.returncode == 0, res.stderr
     assert res.payload["evidence_sha"] == sha
     return res.payload["evidence_checks"]

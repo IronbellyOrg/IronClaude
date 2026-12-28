@@ -59,6 +59,7 @@ def thread(number=1, *, resolved=False):
         "isResolved": resolved,
         "isOutdated": True,
         "comments": {"nodes": [root(number)]},
+        "recent": {"nodes": []},
     }
 
 
@@ -557,3 +558,79 @@ def test_no_resolve_still_checks_idempotency(adapter, resolved):
     result, calls = adapter(data, reply=True, extra=("--no-resolve",))
     assert result.returncode == 0, result.stderr
     assert len(write_calls(calls)) == (0 if resolved else 1)
+
+
+_REPLY = "Fixed after verification."
+
+
+def _replied_thread(body, *, mine=True, root_only=False):
+    data = config()
+    one = thread(101)
+    parent = None if root_only else {"databaseId": 101}
+    one["recent"]["nodes"] = [
+        {"body": body, "viewerDidAuthor": mine, "replyTo": parent}
+    ]
+    data["threads"] = [connection([one])]
+    return data
+
+
+def test_a_retry_after_a_failed_resolve_posts_no_second_reply(adapter):
+    failed = config()
+    failed["threads"] = [connection([thread(101)])]
+    failed["resolve"] = {"_exit": 1}
+    result, calls = adapter(failed, reply=True)
+    assert result.returncode != 0
+    first = len(calls)
+    result, calls = adapter(_replied_thread(_REPLY + "\n\n"), reply=True)
+    assert result.returncode == 0, result.stderr
+    writes = write_calls(calls[first:])
+    assert len(writes) == 1
+    assert any("mutation(" in arg for arg in writes[0])
+    assert "reply already on 101" in result.stdout
+
+
+def test_an_existing_reply_with_no_resolve_writes_nothing(adapter):
+    result, calls = adapter(
+        _replied_thread(_REPLY), reply=True, extra=("--no-resolve",)
+    )
+    assert result.returncode == 0, result.stderr
+    assert write_calls(calls) == []
+
+
+@pytest.mark.parametrize(
+    "body, mine",
+    [(_REPLY, False), ("Something else.", True), ("$(exit 1) `id`", True)],
+)
+def test_another_author_or_another_text_does_not_stop_the_reply(adapter, body, mine):
+    result, calls = adapter(_replied_thread(body, mine=mine), reply=True)
+    assert result.returncode == 0, result.stderr
+    assert "POST" in write_calls(calls)[0]
+
+
+@pytest.mark.parametrize(
+    "recent",
+    [
+        None,
+        {},
+        {"nodes": [{"body": "x", "replyTo": None}]},
+        {"nodes": [{"viewerDidAuthor": True, "replyTo": None}]},
+        {"nodes": [{"body": "x", "viewerDidAuthor": True}]},
+    ],
+)
+def test_a_reply_lookup_without_the_recent_comments_writes_nothing(adapter, recent):
+    data = config()
+    one = thread(101)
+    if recent is None:
+        del one["recent"]
+    else:
+        one["recent"] = recent
+    data["threads"] = [connection([one])]
+    result, calls = adapter(data, reply=True)
+    assert result.returncode != 0
+    assert write_calls(calls) == []
+
+
+def test_the_root_comment_with_the_same_text_is_not_an_earlier_reply(adapter):
+    result, calls = adapter(_replied_thread(_REPLY, root_only=True), reply=True)
+    assert result.returncode == 0, result.stderr
+    assert "POST" in write_calls(calls)[0]

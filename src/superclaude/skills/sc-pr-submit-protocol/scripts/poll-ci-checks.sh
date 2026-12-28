@@ -33,7 +33,11 @@ EVIDENCE_MODE=0
 EVIDENCE_SHA=""
 while [ $# -gt 0 ]; do
     case "$1" in
-        --pr) PR="${2:-}"; shift 2 ;;
+        --pr)
+            [ $# -ge 2 ] || die "missing value for --pr <N>" 2
+            PR="$2"
+            [[ "$PR" =~ ^[1-9][0-9]*$ ]] || die "invalid --pr value (must be a positive integer): $PR" 2
+            shift 2 ;;
         --repo) REPO="${2:-}"; shift 2 ;;
         --evidence-sha) EVIDENCE_MODE=1; EVIDENCE_SHA="${2:-}"; shift; [ $# -eq 0 ] || shift ;;
         *) die "unknown argument: $1" 2 ;;
@@ -45,8 +49,8 @@ command -v gh >/dev/null 2>&1 || die "gh CLI not found on PATH" 2
 command -v jq >/dev/null 2>&1 || die "jq not found on PATH" 2
 
 REPO="${REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##' || true)}"
-[ -n "$REPO" ] || REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || true)"
-[ -n "$REPO" ] || die "could not resolve target repo (pass --repo <owner/repo>)" 2
+[[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /\.\.?/ ]] \
+    || die "no owner/name target repo (got '${REPO}'); pass --repo <owner/repo>" 2
 
 # Evidence mode: how many checks exist on one commit. Validated before the
 # `pr checks` capability probe below, which this read does not need.

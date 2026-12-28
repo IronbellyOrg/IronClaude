@@ -175,11 +175,13 @@ Require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCro
 git rev-list --parents -n 1 <target_sha>
 ```
 
-**Step 10(c). Base ancestry.** The recorded base tip must still be on the base branch. Failure: `sync_base_moved`.
+**Step 10(c). Base ancestry.** The recorded base tip must still be on the base branch. Failure: `sync_base_moved`, also when the base name is empty or cannot be read, or the fetch fails. Never paste the base branch name into a command (git allows names that a shell would run): run these lines as one shell call.
 
 ```bash
-git fetch origin <base>
-git merge-base --is-ancestor <base_sha> origin/<base>
+REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" &&
+BASE="$(gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName)" &&
+git fetch origin "+refs/heads/${BASE}:refs/remotes/origin/${BASE}" &&
+git merge-base --is-ancestor <base_sha> "origin/${BASE}"
 ```
 
 **Step 10(d). Open check.** The sync push needs the same open check as the Wave 6 fix push (the Wave 6 open check of `SKILL.md`): the PR must still be open and its head branch must still be on origin.
