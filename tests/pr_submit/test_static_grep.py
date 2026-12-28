@@ -757,13 +757,15 @@ def test_skill_binds_checkout_and_push_target_to_pr_head():
     # anything else already staged, never the operator's own pending edits.
     assert (
         "staging only the files those edits changed, named in `<list-file>` "
-        '(`jq -Rse \'test("\\\\S") and (test("(^|\\n)\\"") | not)\' <list-file> >/dev/null && '
-        "git --literal-pathspecs add --pathspec-from-file=<list-file>`, "
-        "never `git add -A` or `git add .`"
+        "(first the shell call `"
+    ) in wave6
+    assert (
+        "`git --literal-pathspecs add --pathspec-from-file=<list-file>.nul "
+        "--pathspec-file-nul` as its own call, never `git add -A` or `git add .`"
     ) in wave6
     assert (
         "git --literal-pathspecs commit --only -F <message-file> "
-        "--pathspec-from-file=<list-file>`"
+        "--pathspec-from-file=<list-file>.nul --pathspec-file-nul`"
     ) in wave6
     # Operator files pending before the cycle's first edit (snapshot once, untracked
     # included) are refused at commit time; a halted cycle touches no thread.
@@ -1295,7 +1297,7 @@ def test_the_base_name_is_never_pasted_into_a_command(path, start, end, stop):
 
 _SPAN = re.compile(r"`([^`]+)`")
 _PROGRAM = re.compile(
-    r"(?<![\w.-])(?:git|gh|uv|superclaude|make)\s|\.sh\b|"
+    r"(?<![\w.-])(?:git|gh|uv|superclaude|make|jq)\s|\.sh\b|"
     r"--(?:base|head|diff|range|exclude)(?![\w-])"
 )
 _NAME_SLOT = re.compile(r"<[^<>]*(?:branch|base|head|ref)[^<>]*>|<name>", re.I)
@@ -1863,6 +1865,23 @@ def _fill(command: str, **files: Path) -> str:
     return command
 
 
+def _calls(kind: str, relative: str, marker: str) -> list[str]:
+    """The shell calls a documented line takes, each run on its own."""
+    if kind not in ("add", "rm", "commit"):
+        return [_documented(relative, marker)]
+    return [_documented(relative, "jq -Rsj"), _documented(relative, marker)]
+
+
+def _run_calls(
+    shell: str, calls: list[str], folder: Path, files: dict[str, Path]
+) -> subprocess.CompletedProcess:
+    for call in calls:
+        done = _status(shell, _fill(call, **files), folder)
+        if done.returncode != 0:
+            break
+    return done
+
+
 def _status(shell: str, script: str, folder: Path) -> subprocess.CompletedProcess:
     if shutil.which(shell) is None:
         pytest.skip(f"{shell} is not installed here")
@@ -1886,14 +1905,14 @@ def _status(shell: str, script: str, folder: Path) -> subprocess.CompletedProces
 
 
 def _git(work: Path, *args: str) -> str:
+    # Decoded by hand: text mode would turn a `\r` inside a file name into `\n`.
     return subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
         cwd=work,
         env=_clean_env(),
         check=True,
         capture_output=True,
-        text=True,
-    ).stdout
+    ).stdout.decode()
 
 
 def _odd_repo(folder: Path, kind: str) -> tuple[Path, dict[str, Path]]:
@@ -1949,10 +1968,10 @@ def test_a_documented_line_acts_only_on_what_its_file_lists(
     shell, kind, relative, marker, tmp_path
 ):
     work, files = _odd_repo(tmp_path, kind)
-    script = _fill(_documented(relative, marker), **files)
+    calls = _calls(kind, relative, marker)
     if kind == "search":
-        script = script.replace("git grep", "git grep --untracked")
-    done = _status(shell, script, work)
+        calls = [calls[0].replace("git grep", "git grep --untracked")]
+    done = _run_calls(shell, calls, work, files)
     assert done.returncode == 0, done.stdout + done.stderr
     if kind == "search":
         assert all(name in done.stdout for name in _ODD_NAMES)
@@ -1971,7 +1990,7 @@ def test_a_documented_line_stops_on_an_empty_or_blank_file(
         files[name].write_text(content)
     before = _git(work, "status", "--porcelain")
     head = _git(work, "rev-parse", "HEAD")
-    done = _status(shell, _fill(_documented(relative, marker), **files), work)
+    done = _run_calls(shell, _calls(kind, relative, marker), work, files)
     assert done.returncode != 0
     assert _git(work, "status", "--porcelain") == before
     assert _git(work, "rev-parse", "HEAD") == head
@@ -1986,28 +2005,40 @@ def test_the_fix_commit_stops_on_an_empty_or_blank_message_file(
     work, files = _odd_repo(tmp_path, "commit")
     files["message"].write_text(content)
     head = _git(work, "rev-parse", "HEAD")
-    line = _documented("SKILL.md", "commit --only -F")
-    assert _status(shell, _fill(line, **files), work).returncode != 0
+    calls = _calls("commit", "SKILL.md", "commit --only -F")
+    assert _run_calls(shell, calls, work, files).returncode != 0
     assert _git(work, "rev-parse", "HEAD") == head
+
+
+_GIT_LINES = [line for line in _PATH_LINES if line[0] in ("add", "rm", "commit")]
 
 
 @pytest.mark.parametrize("shell", _SHELLS)
-@pytest.mark.parametrize(
-    "kind, relative, marker",
-    [line for line in _PATH_LINES if line[0] in ("add", "rm", "commit")],
-)
-def test_a_git_path_line_refuses_a_path_that_starts_with_a_quote(
+@pytest.mark.parametrize("kind, relative, marker", _GIT_LINES)
+def test_a_git_path_line_takes_each_name_as_written(
     shell, kind, relative, marker, tmp_path
 ):
-    # git would read a leading quote as quoting and act on another path.
+    # A line-based list would read `v\r` as `v`, and unquote a quoted name.
     work, files = _odd_repo(tmp_path, kind)
-    files["list"].write_text('a b.py\n"s;t.py"\n')
-    before = _git(work, "status", "--porcelain")
-    head = _git(work, "rev-parse", "HEAD")
-    done = _status(shell, _fill(_documented(relative, marker), **files), work)
-    assert done.returncode != 0
-    assert _git(work, "status", "--porcelain") == before
-    assert _git(work, "rev-parse", "HEAD") == head
+    names = ["v", "v\r", '"v"']
+    for name in names:
+        (work / name).write_text(name)
+    if kind == "rm":
+        _git(work, "add", "-A")
+        _git(work, "commit", "-qm", "names")
+    if kind == "commit":
+        _git(work, "add", "-A")
+    files["list"].write_bytes(b'v\r\n"v"\n')
+    done = _run_calls(shell, _calls(kind, relative, marker), work, files)
+    assert done.returncode == 0, done.stderr
+    assert _acted_on(kind, work, "") == set(names[1:])
+
+
+@pytest.mark.parametrize("kind, relative, marker", _GIT_LINES)
+def test_a_staging_or_commit_call_holds_no_quoted_text(kind, relative, marker):
+    # A launched session's guard refuses a staging call it cannot read.
+    call = _documented(relative, marker)
+    assert not set("'\"()|&;") & set(call), call
 
 
 def test_blank_lines_in_a_test_list_are_dropped():

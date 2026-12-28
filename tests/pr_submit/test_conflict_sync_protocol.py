@@ -289,8 +289,8 @@ INTENT_PINS = (
     "high-suspicion",
     "configured reviewers",
     "base_authored",
-    "git --literal-pathspecs add --pathspec-from-file=<list-file>",
-    "git --literal-pathspecs rm --pathspec-from-file=<list-file>",
+    "git --literal-pathspecs add --pathspec-from-file=<list-file>.nul --pathspec-file-nul",
+    "git --literal-pathspecs rm --pathspec-from-file=<list-file>.nul --pathspec-file-nul",
 )
 
 RECORD_FIELDS = (
