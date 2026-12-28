@@ -1,0 +1,21 @@
+# Task
+
+Replace the per-path pairwise loop in `_dedupe_announcements` with an index
+
+Edit `src/superclaude/cli/sweep/asks.py`, function `_dedupe_announcements` (currently lines 558 to 608; the block to replace is lines 575 to 607, which build `by_path` and then loop `for c, block, answered in by_path.get(_norm_path(path), []):` for each file ask). Read the function first: the docstring (lines 565 to 569) states the behaviour that must be kept; `humans` (line 574) is the sorted list of record positions of a person's replies; `_any_between` (line 630) is used elsewhere and stays.
+
+Build, in one pass over `asks` (open announcements, answered flag false) and `answered_dispatch` (answered flag true), a dict `slots` keyed by `(path, exchange)` whose value maps a normalised block to `[answered flag, list of open ask ids]`. Keep the existing filter `c.kind in ("marker", "dispatch")`, the block computed as `_norm_block(_strip_marker(c.question))` and the path set `{_norm_path(token) for token in ask_format.parse(c.question)["evidence"]}` (a candidate naming several paths gets one entry per path). The exchange number of a record position `k` is `bisect_right(humans, k)` (import `bisect_right` from `bisect` next to the existing `bisect_right` use; check the module imports first). A candidate whose uuid is missing from `index` (`index.get(c.record_uuid)` is None) gets no entry, as the old loop skipped it.
+
+For each file ask `f`: `m = index.get(f.record_uuid)`; the slot is None when `m` is None, else `slots.get((_norm_path(f.source_path or ""), bisect_right(humans, m)))`. `named` means the slot exists. The entry of the file ask's own block (`_norm_block(_strip_marker(f.question))`) tells whether an answered equal announcement exists (the file ask is then removed, as before) and which open equal announcements are added to `drop`. Add the open ids of a block to `drop` once per key with a consume-once step (clearing the id list after adding is safe; never delete the slot entry or the answered flag, because a second equal file ask in the same exchange still needs them). A kept file ask gets `replace(f, quality=_merge_ids(f.quality, ("unannounced",)))` only when the slot does not exist. Keep the return line `[a for a in asks if a.ask_id not in drop] + kept_files` unchanged.
+
+Add a short comment above the exchange computation naming the invariant the equivalence rests on: every announcement and file ask comes from an assistant record (asks.py lines 104, 369 and 496) while a person's reply is a user record (line 85), so the strict `_any_between(humans, lo, hi)` is false exactly when the two exchange numbers are equal. Update the comment at lines 572 and 573 (it says a file ask meets only the announcements that name its path) so it describes the new index. Do not add a cap constant.
+
+Constraints:
+- Scope is item 1 of issue 1451 only. Do not touch the ask-format hook (src/superclaude/hooks/), the launch-prompt template, `tests/skills/`, or anything outside `src/superclaude/cli/sweep/asks.py` and `tests/sweep/test_asks.py`.
+- The result of `_dedupe_announcements` must not change for any input in which every ask sits on an assistant record (D-1): same kept asks, same order (the returned list is the kept announcements and asks in their existing order, followed by the kept file asks), same `quality` values. Do not cap the number of announcements compared per path (the issue's latest-20 suggestion is rejected in `./source.md`, Summary).
+- Signature and return type of `_dedupe_announcements` stay as they are (it is called by `detect_asks` in the same file and by tests); `detect_asks`, `probes.py` and `decision_ingest.py` need no edit.
+- All Python commands run through `uv run`. Do not stage or commit anything under `.claude/`.
+
+Acceptance criteria:
+- `_dedupe_announcements` no longer contains a loop over all announcements of a path for each file ask; it builds one `slots` index and reads one slot per file ask; the comment naming the assistant-record invariant is present above the exchange computation.
+- The `c.kind in ("marker", "dispatch")` filter is kept; a candidate or file ask whose uuid is missing from `index` gets no slot, and a file ask with a missing uuid or with `source_path` None is kept with `unannounced`.

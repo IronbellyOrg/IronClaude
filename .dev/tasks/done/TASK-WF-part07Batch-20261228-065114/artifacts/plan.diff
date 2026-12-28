@@ -1,0 +1,19 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part07Batch-20261228-064856
++slug: TASK-WF-part07Batch-20261228-065114
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-28"
+@@ -59,6 +59,6 @@
+ Send the coordinator the packet copy's path and wait. Append the reader's lines unchanged to `F/review/rulings.jsonl`. A rejected case is rejected in `F/draw/rejections.jsonl` with the reader's reason, replaced by the draw's next spare through Tasks 1 and 2, and sent again as a packet of the replaced ids only. Then add the ten records to `F/cases/case-list.jsonl` with `formats.write_records`, keeping the header and the three pilot records, update the lines of `F/README.md` that describe the cases and the packet program, and add `tests/test_batch_cases.py` to the model-name test list of `F/tests/test_run_step.py`.
+ 
+ Acceptance criteria:
+-- Each record's `ruling` copies the reader's line with no change, and no ruling is written before the reader answered.
++- Each record's `ruling` copies `verdict`, `made_by` and `date` unchanged from the reader's line, with `reader` set to `named second reader` as in the pilot records (F1), and no ruling is written before the reader answered.
+ - `uv run python F/check_cases.py F/cases` exits 0, and `uv run pytest F -q`, `make lint` and `uv run ruff check F` pass, each saved under `./artifacts/t3-*.md`; `make verify-sync` is run and saved with its known local-only failures; `make test` is left to the hosted checks.
+ - `./artifacts/t3-counts.md` holds added, deleted and total counted lines (below 1,500), and the pull request text lists the trimming removals' file, the rejections and both line counts.
