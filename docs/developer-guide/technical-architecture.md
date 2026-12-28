@@ -67,7 +67,7 @@ The lists below give counts rather than every file name. The counts are for tag 
 │                                   # of pragmatic.md; sent to subagents by pragmatic-subagent.js
 │                                   # (regenerate: `uv run python src/superclaude/cli/pragmatic_helper.py --write`)
 ├── hooks/                          # Hook scripts deposited by install_hooks
-│   ├── session-init.sh             # Pre-existing init script (legacy)
+│   ├── session-init.sh             # SessionStart banner: git state and token-budget reminder
 │   ├── freshness-session-start.sh  # SessionStart envelope (startup + resume branches)
 │   ├── freshness-user-prompt.sh    # Per-turn <session-context> envelope injection
 │   ├── freshness-pre-edit.sh       # PreToolUse gate: blocks Edit/Write against unread/stale files

@@ -1571,7 +1571,7 @@ Paths in the source column are relative to the repository root. `src/superclaude
 | Skills | `src/superclaude/skills/<folder>/` | `~/.claude/skills/<folder>/SKILL.md` | `.claude/skills/<folder>/SKILL.md` |
 | Core files | `src/superclaude/core/*.md` | `~/.claude/<FILE>.md` | none |
 | Worker contract | `src/superclaude/core/WORKER-CONTRACT.md` | `~/.claude/WORKER-CONTRACT.md` | none |
-| Hook scripts | `src/superclaude/hooks/scripts/`, and `src/superclaude/scripts/session-init.sh` | `~/.claude/hooks/` | `.claude/hooks/` |
+| Hook scripts | `src/superclaude/hooks/scripts/` | `~/.claude/hooks/` | `.claude/hooks/` |
 | Templates | `src/superclaude/templates/` | `~/.claude/templates/` | `.claude/templates/` |
 
 - The `README.md` in the commands and agents folders is not a command or an agent, and `make sync-dev` does not copy it.
