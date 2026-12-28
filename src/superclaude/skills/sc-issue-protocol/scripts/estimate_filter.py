@@ -106,6 +106,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import posixpath
 import re
 import sys
@@ -398,6 +399,23 @@ def build_input(
     return "\n\n".join(blocks) + "\n", stats
 
 
+def _dev_unfetched(path) -> bool:
+    """True when ``path`` lies in a ``.dev`` submodule that is not fetched (issue 1442)."""
+    here = Path(os.path.abspath(path))
+    for folder in (here, *here.parents):
+        modules = folder.parent / ".gitmodules"
+        if (
+            folder.name == ".dev"
+            and not (folder / ".git").exists()
+            and modules.is_file()
+        ):
+            try:
+                return ".dev" in modules.read_text("utf-8").split()
+            except (OSError, UnicodeDecodeError):
+                return False
+    return False
+
+
 def _failed(cause: str) -> dict:
     return {"status": "failed", "cause": cause}
 
@@ -505,6 +523,11 @@ def execute(args: argparse.Namespace) -> dict:
         "definitions": str(definitions),
         "root": str(root),
     }
+    for target in (run_folder, pointer):
+        if _dev_unfetched(target):
+            return _failed(
+                f"cannot write {target}: .dev is a submodule that is not fetched"
+            )
     try:
         run_folder.mkdir(parents=True, exist_ok=True)
         input_path.write_bytes(text.encode("utf-8"))

@@ -11,7 +11,7 @@ Loaded for `add` and `commit`, together with `safety.md`. The checks, the lists 
 | `add <path>...` | `git --literal-pathspecs add --pathspec-from-file=<pathspec file> --pathspec-file-nul` |
 | `commit <path>...` | `git --literal-pathspecs commit --only -F <message file> --pathspec-from-file=<pathspec file> --pathspec-file-nul` |
 | `commit` with no path | `git commit -F <message file>` |
-| staging `.dev/tasks` | `git add -- .dev/tasks` |
+| staging `.dev/tasks` | `git add -- .dev/tasks` (with `.dev` a submodule, `git -C .dev add -- tasks`) |
 
 A commit with no path has no `--only` and no pathspec file, so that exactly the index the person staged is committed and no unstaged edit of a partly staged file is pulled in. No argv carries a token of the forbidden list in `safety.md`.
 
@@ -43,7 +43,7 @@ The pathspec file holds the paths of `pathspec_file.content`, each ended by a NU
 
 ### Stage
 
-8. Commit of paths: write the pathspec file, print the path list, run the `add` shape, then run `git add -- .dev/tasks` when that folder exists. The order is fixed: the named paths and `.dev/tasks` are staged first, and then only the named paths are committed. The person's other staged changes stay staged, because `--only` leaves them out.
+8. Commit of paths: write the pathspec file, print the path list, run the `add` shape, then run `git add -- .dev/tasks` (with `.dev` a submodule, `git -C .dev add -- tasks`) when that folder exists. The order is fixed: the named paths and `.dev/tasks` are staged first, and then only the named paths are committed. The person's other staged changes stay staged, because `--only` leaves them out.
 9. Commit with no path: nothing is staged before the commit.
 
 ### Protect, then write
@@ -56,7 +56,7 @@ The pathspec file holds the paths of `pathspec_file.content`, each ended by a NU
 12. Run `git rev-parse HEAD`. When it differs from the parent, run `git rev-list --parents -n 1 HEAD` (exactly one parent, and it is the remembered parent) and `git diff-tree --no-commit-id --name-only -r -z HEAD` (the changed paths).
 13. Classify with the table in `safety.md`. The commit is `committed` when the exit status is 0, HEAD has the remembered parent as its only parent, and every changed path is in S. HEAD changed but a changed path is outside S: `hook-rewrite-committed`. Exit 0 with HEAD unchanged is not a success: report it as unexplained and stop.
 14. Take the second snapshot and make the comparison of steps 5 to 7 of "Protecting work outside the commit set" in `safety.md`. A damage report or an unverified comparison stops the run even when the commit succeeded, and the pin is then kept.
-15. Commit with no path: run `git add -- .dev/tasks` now, also after a refusal, so that package files are not left unstaged. It never widens the commit that was just made.
+15. Commit with no path: run `git add -- .dev/tasks` (with `.dev` a submodule, `git -C .dev add -- tasks`) now, also after a refusal, so that package files are not left unstaged. It never widens the commit that was just made.
 
 `vcs verify` is built for the boundaries of `/sc:implement`: it needs a boundary key and the `Implement-Boundary` trailer, which a `/sc:git` commit does not carry. For a `/sc:git` commit it answers `uncertain` with `trailer-missing`; do not read that as a failed commit, and take the class from steps 12 and 13.
 

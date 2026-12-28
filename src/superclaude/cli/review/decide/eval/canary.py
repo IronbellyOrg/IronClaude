@@ -128,4 +128,7 @@ def canary_main(argv: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    canary_main(sys.argv[1:])
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        canary_main(sys.argv[1:])

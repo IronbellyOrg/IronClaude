@@ -21,6 +21,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.conftest import dev_unfetched
+
 _REPO = Path(__file__).resolve().parents[2]
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 STYLE = _REPO / "src/superclaude/output-styles/pragmatic.md"
@@ -533,18 +535,25 @@ _RETIRED_TEMPLATE_HISTORY = {
 
 
 def _tracked_hits(name: str) -> list[str]:
-    """Tracked files whose text holds ``name``; git exit code 1 means no hit."""
-    proc = subprocess.run(
-        ["git", "grep", "-l", "-z", "-F", "-e", name],
-        cwd=_REPO,
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode == 1:
-        return []
-    if proc.returncode != 0:
-        raise RuntimeError(f"git grep failed ({proc.returncode}): {proc.stderr}")
-    return sorted(filter(None, proc.stdout.split("\0")))
+    """Tracked files whose text holds ``name``; git exit code 1 means no hit.
+
+    A fetched ``.dev`` submodule is its own repository and is searched too.
+    """
+    repos = [(_REPO, "")]
+    if (_REPO / ".dev" / ".git").exists():
+        repos.append((_REPO / ".dev", ".dev/"))
+    hits: list[str] = []
+    for where, prefix in repos:
+        proc = subprocess.run(
+            ["git", "grep", "-l", "-z", "-F", "-e", name],
+            cwd=where,
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode not in (0, 1):
+            raise RuntimeError(f"git grep failed ({proc.returncode}): {proc.stderr}")
+        hits += [prefix + p for p in proc.stdout.split("\0") if p]
+    return sorted(hits)
 
 
 def _history_key(path: str) -> str | None:
@@ -573,7 +582,10 @@ def test_retired_template_names_only_in_history():
             problems.append(f"unexplained reference: {path}")
         else:
             keys_hit.add(key)
+    unfetched = dev_unfetched(_REPO)
     for key in _RETIRED_TEMPLATE_HISTORY:
+        if unfetched and key.startswith(".dev/"):
+            continue  # those files are in the submodule that is not fetched
         if key not in keys_hit:
             problems.append(f"stale key, no tracked hit: {key}")
     for key, reason in _RETIRED_TEMPLATE_HISTORY.items():

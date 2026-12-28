@@ -1,0 +1,2 @@
+49da5018898f9a3dead4d1035f76d20f54487729
+Implementer claims. A shared skip helper and report hooks in tests/conftest.py; product fixes in the spool, launcher, shadow tally, evidence check and sweep; require_fetched() before folder creation in the other CLI writers. Believed AC1, AC2 and AC4 met. Open after review: two test files missing from the list and two on the wrong route; two write paths (decide build lock, eval run) that write before the check; two writers not covered (review telemetry append, non-detached swarm run); one docstring; two wrong counts in the run record.

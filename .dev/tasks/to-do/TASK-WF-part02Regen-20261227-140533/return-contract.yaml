@@ -1,0 +1,26 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part02Regen-20261227-140227
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 7, "note": 0}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: a1419bc1f20a3aa0764c89f68216061f09aec4c9d488ccf1f0e68d60a92baabb
+status: success
+slug: TASK-WF-part02Regen-20261227-140533
+plan_path: ./TASK-WF-part02Regen-20261227-140533.md
+source_path: ./source.md
+source_origin: .dev/issues/1442/part02-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/rereview-TASK-WF-part02Regen-20261227-140533/REPORT.md
+unresolved:
+  - "First review was a reduced reflect run: two independent reviewers, no debate merge, no calibration, no evidence validator. Later reviews are one reviewer each, changed lines plus prior blockers."
+  - "Medium pass skipped: medium-ids read no ids (12 unreadable) from .dev/reflect/rereview-TASK-WF-part02Regen-20261227-140533/REPORT.md and artifacts/prior-findings.md, so no Medium finding was repaired."
+  - "Known note, Task 4: hook template needs a secrets baseline and rewritten private-key path exclusions; test should also accept a clean file."
+  - "Known note, Task 2: count saved unsaved work when dropping .dev from the changed list; tests should restore the bundle and find the commit; the wider bundle needs the same secret scan; fallback allowed after everything found was saved and verified or nothing was found."
+  - "Known note, Task 2: staged but uncommitted changes left in modules/.dev after a forced deinit are not covered; keep the worktree when that index differs from HEAD."
+  - "Known note, Task 6: say which repository --shared-ref applies to and how the other branch is chosen."
+  - "Known note, Task 1: also run the removal sequence for .dev pushed at another commit and record whether deinit needs -f."

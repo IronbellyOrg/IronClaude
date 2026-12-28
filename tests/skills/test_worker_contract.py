@@ -3864,7 +3864,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add",
-        'Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`). An empty `git diff` with new untracked writes is not `cannot-verify`.',
+        'Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`, or `git -C .dev add tasks` where `.dev` is a submodule). An empty `git diff` with new untracked writes is not `cannot-verify`.',
     ): (
         "deferred:P4",
         "/sc:implement is converted in P4; under --unattended its .dev/tasks staging defers to the coordinator (WC-9)",
@@ -3872,7 +3872,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/ledger.md",
         "git add",
-        "One markdown file per run. Append-only. UTF-8, `\\n` endings, no wrapping of record lines. Do not `git add` a legacy ledger under `.dev/implement/`. A managed package's ledger (`<pkg>/progress.md`) sits under `.dev/tasks/`, which is always staged (`git add .dev/tasks`).",
+        "One markdown file per run. Append-only. UTF-8, `\\n` endings, no wrapping of record lines. Do not `git add` a legacy ledger under `.dev/implement/`. A managed package's ledger (`<pkg>/progress.md`) sits under `.dev/tasks/`, which is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`).",
     ): (
         "deferred:P4",
         "/sc:implement is converted in P4; under --unattended its .dev/tasks staging defers to the coordinator (WC-9)",
@@ -3880,7 +3880,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md",
         "git add",
-        '- `.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its `progress.md` ledger and `artifacts/` included. Never gitignore it, never leave it untracked, and never write "do not stage" about it in a ledger note or report. Staging is not committing. After the helper moves a package to `done/`, the new path needs `git add .dev/tasks` again.',
+        '- `.dev/tasks/` is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`): the package, its `progress.md` ledger and `artifacts/` included. Never gitignore it, never leave it untracked, and never write "do not stage" about it in a ledger note or report. Staging is not committing. After the helper moves a package to `done/`, the new path needs the same staging again.',
     ): (
         "deferred:P4",
         "/sc:implement is converted in P4; under --unattended its .dev/tasks staging defers to the coordinator (WC-9)",
@@ -3904,7 +3904,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/commit-step.md",
         "git add",
-        "| 5 | Print the full list of S, then `git` + `add_argv` (a `--literal-pathspecs` add with `--pathspec-from-file` and `--pathspec-file-nul`), then `git add -- .dev/tasks` when it exists and is not ignored | agent | index |",
+        "| 5 | Print the full list of S, then `git` + `add_argv` (a `--literal-pathspecs` add with `--pathspec-from-file` and `--pathspec-file-nul`), then `git add -- .dev/tasks` (with `.dev` a submodule, `git -C .dev add -- tasks`) when it exists and is not ignored | agent | index |",
     ): (
         "deferred:P4",
         _IMPLEMENT_COMMIT_STEP_REASON,
@@ -4365,7 +4365,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
         "git add",
-        "**Git status.** Reflect does NOT `git add` moved files. Operator stages and commits. The `task` adapter moves folders under `.dev/tasks/`, which is always staged (`git add .dev/tasks`): re-stage it after the move.",
+        "**Git status.** Reflect does NOT `git add` moved files. Operator stages and commits. The `task` adapter moves folders under `.dev/tasks/`, which is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`): re-stage it after the move.",
     ): (
         "read-only",
         "false match: states reflect does not run git add or must stop on git add -f; staging is the operator's",
@@ -4442,7 +4442,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md",
         "git add",
-        "Reflect does NOT `git add` moved files. Operator stages and commits both the original promotion and any subsequent rollback. A `task` adapter move or rollback changes paths under `.dev/tasks/`, which is always staged (`git add .dev/tasks`).",
+        "Reflect does NOT `git add` moved files. Operator stages and commits both the original promotion and any subsequent rollback. A `task` adapter move or rollback changes paths under `.dev/tasks/`, which is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`).",
     ): (
         "read-only",
         "false match: states reflect does not git add moved files; the operator stages",
@@ -4474,7 +4474,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-workflow-protocol/SKILL.md",
         "git add",
-        '`.dev/tasks/` is always staged (`git add .dev/tasks`): the package and its `artifacts/` included. Never gitignore it, never leave it untracked, and never write "never stage" about it in a generated plan (Constraints included). Staging is not committing.',
+        '`.dev/tasks/` is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`): the package and its `artifacts/` included. Never gitignore it, never leave it untracked, and never write "never stage" about it in a generated plan (Constraints included). Staging is not committing.',
     ): (
         "deferred:P1",
         "/sc:workflow is converted in P1; under --unattended the deferral of its .dev/tasks staging to the coordinator is in force (WC-9)",
@@ -4535,17 +4535,17 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-git-protocol/refs/commit.md",
         "git add",
-        "| staging `.dev/tasks` | `git add -- .dev/tasks` |",
+        "| staging `.dev/tasks` | `git add -- .dev/tasks` (with `.dev` a submodule, `git -C .dev add -- tasks`) |",
     ): ("never-worker", _GIT_REFS_REASON),
     (
         "src/superclaude/skills/sc-git-protocol/refs/commit.md",
         "git add",
-        "8. Commit of paths: write the pathspec file, print the path list, run the `add` shape, then run `git add -- .dev/tasks` when that folder exists. The order is fixed: the named paths and `.dev/tasks` are staged first, and then only the named paths are committed. The person's other staged changes stay staged, because `--only` leaves them out.",
+        "8. Commit of paths: write the pathspec file, print the path list, run the `add` shape, then run `git add -- .dev/tasks` (with `.dev` a submodule, `git -C .dev add -- tasks`) when that folder exists. The order is fixed: the named paths and `.dev/tasks` are staged first, and then only the named paths are committed. The person's other staged changes stay staged, because `--only` leaves them out.",
     ): ("never-worker", _GIT_REFS_REASON),
     (
         "src/superclaude/skills/sc-git-protocol/refs/commit.md",
         "git add",
-        "15. Commit with no path: run `git add -- .dev/tasks` now, also after a refusal, so that package files are not left unstaged. It never widens the commit that was just made.",
+        "15. Commit with no path: run `git add -- .dev/tasks` (with `.dev` a submodule, `git -C .dev add -- tasks`) now, also after a refusal, so that package files are not left unstaged. It never widens the commit that was just made.",
     ): ("never-worker", _GIT_REFS_REASON),
     (
         "src/superclaude/skills/sc-git-protocol/refs/safety.md",

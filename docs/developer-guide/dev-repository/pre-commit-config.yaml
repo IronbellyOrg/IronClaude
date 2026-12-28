@@ -1,0 +1,29 @@
+# Copy to .pre-commit-config.yaml in the .dev repository. The secret and private-key hooks
+# the code repository runs on .dev files (its detect-secrets baseline leaves .dev/ out).
+repos:
+  # Additional secret patterns (from CLAUDE.md)
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: detect-private-key
+        exclude: |
+          (?x)^(
+            releases/archive/.*|
+            releases/backlog/.*|
+            releases/complete/.*
+          )$
+  - repo: local
+    hooks:
+      - id: hardcoded-secrets
+        name: Check for hardcoded secrets
+        language: system
+        types: [text]
+        entry: |
+          bash -c '
+          [ "$#" -gt 0 ] || exit 0
+          if grep -E "(sk_live_[a-zA-Z0-9]{24,}|pk_live_[a-zA-Z0-9]{24,}|sk_test_[a-zA-Z0-9]{24,}|pk_test_[a-zA-Z0-9]{24,}|SUPABASE_SERVICE_ROLE_KEY\s*=\s*[^[:space:]]*eyJ|SUPABASE_ANON_KEY\s*=\s*[^[:space:]]*eyJ|NEXT_PUBLIC_SUPABASE_ANON_KEY\s*=\s*[^[:space:]]*eyJ|OPENAI_API_KEY\s*=\s*[^[:space:]]*sk-|TWILIO_AUTH_TOKEN\s*=\s*[^[:space:]]*[a-f0-9]{32}|INFISICAL_TOKEN\s*=\s*[^[:space:]]*st\.|DATABASE_URL\s*=\s*[^[:space:]]*postgres.*@.*:.*/.*(password|passwd))" -- "$@" 2>/dev/null; then
+            echo "🚨 BLOCKED: Hardcoded secrets detected!"
+            echo "Replace with placeholders: your_token_here, \${VAR_NAME}, etc."
+            exit 1
+          fi
+          ' --

@@ -377,7 +377,10 @@ def _dump(obj):
 
 
 if __name__ == "__main__":
-    result = run()
-    print(summary_line(result))
-    if cap_warning(result):
-        print(cap_warning(result), file=sys.stderr)
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        result = run()
+        print(summary_line(result))
+        if cap_warning(result):
+            print(cap_warning(result), file=sys.stderr)

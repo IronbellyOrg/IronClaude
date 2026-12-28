@@ -591,13 +591,16 @@ def _counts_only(summary):
 
 
 if __name__ == "__main__":
-    result = run()
-    for entry in result["repositories"]:
-        print(
-            entry["repository"],
-            entry["visibility"],
-            "files per kind:",
-            entry["files"],
-            "items:",
-            entry["items"],
-        )
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        result = run()
+        for entry in result["repositories"]:
+            print(
+                entry["repository"],
+                entry["visibility"],
+                "files per kind:",
+                entry["files"],
+                "items:",
+                entry["items"],
+            )

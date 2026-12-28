@@ -6,6 +6,7 @@ shared fixtures available to all test modules.
 """
 
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,112 @@ from tests.paid.budget import SKIP_REASON, switches_on
 collect_ignore = [
     path.removeprefix("tests/") for path in exclusions("ignore-everywhere")
 ]
+
+DEV_FETCH = "git submodule update --init .dev"
+
+
+def _dev_is_submodule(root: Path) -> bool:
+    modules = root / ".gitmodules"
+    return modules.is_file() and ".dev" in modules.read_text("utf-8").split()
+
+
+def dev_unfetched(root: Path) -> bool:
+    """True when ``.dev`` is a submodule of ``root`` and its checkout is not there."""
+    return _dev_is_submodule(root) and not (root / ".dev" / ".git").exists()
+
+
+def require_dev(root: Path) -> None:
+    """Skip when ``.dev`` is absent, as in a checkout that did not fetch it."""
+    dev = root / ".dev"
+    if dev_unfetched(root) or not dev.is_dir() or not any(dev.iterdir()):
+        pytest.skip(f".dev is not fetched; run: {DEV_FETCH}", allow_module_level=True)
+
+
+_DEV_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _missing_dev_file(error: BaseException | None) -> bool:
+    while error is not None:
+        if isinstance(error, FileNotFoundError) and error.filename is not None:
+            if (_DEV_ROOT / str(error.filename)).is_relative_to(_DEV_ROOT / ".dev"):
+                return True
+        error = error.__cause__ or error.__context__
+    return False
+
+
+# How the tests' own skips say a file under .dev is not there.
+_ABSENT_WORDS = (
+    "in this checkout",
+    "snapshot folder",
+    "registry file is absent",
+    "stored raw data",
+    "issue summary is absent",
+    "no committed snapshot",
+)
+# A path under this checkout's .dev; the same name inside another absolute path is not one.
+_DEV_PATH = re.compile(rf"(?:(?<![\w/])|{re.escape(str(_DEV_ROOT))}/)\.dev\b")
+
+
+def _name_the_fetch(report) -> None:
+    """A skip for a missing ``.dev`` file also says how to fetch ``.dev``."""
+    if isinstance(report.longrepr, tuple):
+        path, line, reason = report.longrepr
+        missing = bool(_DEV_PATH.search(reason)) or any(
+            words in reason for words in _ABSENT_WORDS
+        )
+        if missing and DEV_FETCH not in reason:
+            report.longrepr = (
+                path,
+                line,
+                f"{reason}; .dev is not fetched: {DEV_FETCH}",
+            )
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """With ``.dev`` not fetched, a test that opened a file under it is skipped."""
+    report = yield
+    if report.skipped and dev_unfetched(_DEV_ROOT):
+        _name_the_fetch(report)
+    if report.failed and call.excinfo and dev_unfetched(_DEV_ROOT):
+        if _missing_dev_file(call.excinfo.value):
+            report.outcome = "skipped"
+            report.longrepr = (
+                str(item.path),
+                0,
+                f"Skipped: .dev is not fetched; run: {DEV_FETCH}",
+            )
+    return report
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_make_collect_report(collector):
+    """The same for a module that reads a ``.dev`` file while it is imported."""
+    report = yield
+    if report.skipped and dev_unfetched(_DEV_ROOT):
+        _name_the_fetch(report)
+    if report.failed and dev_unfetched(_DEV_ROOT):
+        text = str(report.longrepr)
+        if "FileNotFoundError" in text and f"{_DEV_ROOT}/.dev/" in text:
+            report.outcome = "skipped"
+            report.longrepr = (
+                str(collector.path),
+                0,
+                f"Skipped: .dev is not fetched; run: {DEV_FETCH}",
+            )
+    return report
+
+
+def dev_ignore_target(root: Path, path: str) -> tuple[Path, str]:
+    """Where ``git check-ignore`` answers for ``path`` (under ``.dev/``), and as what.
+
+    A fetched submodule answers for its own files, by its own rules.
+    """
+    if not _dev_is_submodule(root):
+        return root, path
+    require_dev(root)
+    return root / ".dev", path.removeprefix(".dev/")
+
 
 # Repo paths used by the FU-002 pollution-snapshot guard. Defined here (not in
 # tests/unit/test_reflexion_pollution_guard.py) because the session-scoped

@@ -22,6 +22,8 @@ from pathlib import Path
 
 import yaml
 
+from tests.conftest import require_dev
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _CASES = _REPO_ROOT / ".dev/eval-workspaces/sc-reflect/cases"
 _DYNAMIC = _CASES / "uc2-surface-dynamic-dispatch"
@@ -42,6 +44,7 @@ def _diff(case_dir: Path) -> str:
 
 def test_fixtures_exist_and_are_readable_by_read() -> None:
     """Read alone suffices to access the audit material (no Bash needed)."""
+    require_dev(_REPO_ROOT)
     for case in (_DYNAMIC, _CONTROL):
         assert (case / "expected.yaml").is_file(), f"missing expected.yaml in {case}"
         assert _diff(case).strip(), f"{case} diff.patch must be non-empty / Read-able"

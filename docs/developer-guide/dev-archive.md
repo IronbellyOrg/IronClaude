@@ -75,6 +75,17 @@ There are two classes: `run-logs` (`*.log`, any size) and `jsonl-streams` (`*.js
 
 Before a file is deleted, a row is appended to `CLEANUP-SUMMARY.md` in the file's own folder: path, class, bytes, sha256, line count, the last commit that changed the file, and a short mechanical summary of the content. The file is deleted only after that row was read back. A summary file stays under 1,000 lines and at or under 200,000 bytes; further rows go to `CLEANUP-SUMMARY-2.md`, and so on.
 
+## When `.dev` is a submodule
+
+`.dev` may be its own repository, mounted as a submodule. The command works the same way and still prints, lists and archives paths as `.dev/...`, with these differences:
+
+- Git reads and staging for a path under `.dev/` happen in the `.dev` repository. `--stage` stages nothing in the code repository, and a list file records the `.dev` repository's commit.
+- A file's age counts from the commit that added it in the `.dev` repository. Items carried over when that repository was created are dated from the import, which only delays packing and clean-up.
+- `clean` needs a file's last change to be on the `.dev` repository's default branch (`origin/HEAD` there). `--shared-ref` still names the code repository's branch, whose files are searched for records. Both repositories are searched, each in its working tree and on its own shared branch.
+- A run started inside `.dev` acts on the code repository's `.dev`.
+- When `.dev` is not fetched, every subcommand refuses and writes nothing. Fetch it with `git submodule update --init .dev`.
+- To give a deleted file back, run `git show` in the `.dev` repository, with the path without `.dev/`: `git -C .dev show <commit>:runs/r1/out.log > .dev/runs/r1/out.log`.
+
 ## Finding a packed item and restoring it
 
 Archives are in `.dev/tasks/done-archive/`. Each week has one or more parts (`2026-W23.zip`, `2026-W23-2.zip`) and a per-week index (`2026-W23.index.tsv`) with one row per packed item: the item's path, the part, the part's sha256, the item's digest, its file count, its bytes and its age date.
@@ -95,6 +106,14 @@ grep 'out.log' .dev/runs/r1/CLEANUP-SUMMARY*.md      # the row: path, class, byt
 git show <commit>:.dev/runs/r1/out.log > .dev/runs/r1/out.log
 sha256sum .dev/runs/r1/out.log                       # equals the sha256 of the row
 ```
+
+For a row written while `.dev` is a submodule the commit belongs to the `.dev` repository, and paths there have no `.dev/`, so the second command becomes:
+
+```bash
+git -C .dev show <commit>:runs/r1/out.log > .dev/runs/r1/out.log
+```
+
+A summary file started before the switch gets a second heading above its first new row. Rows above that heading are restored with the plain `git show` command in this repository, and rows below it with the `.dev` one.
 
 ## Size rules
 

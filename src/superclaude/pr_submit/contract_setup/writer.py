@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from superclaude.cli.dev_submodule import require_fetched
 from superclaude.pr_submit.detection import _LOCAL_OVERRIDE_REL
 
 from .candidate import CandidateContract
@@ -35,6 +36,7 @@ def write_report(
     """Write validation report artifacts under a probe directory."""
     root = Path(dest_dir)
     _ensure_report_destination(root)
+    require_fetched(root)
     root.mkdir(parents=True, exist_ok=True)
     report_path = root / "validation-report.yaml"
     summary_path = root / "validation-summary.md"
@@ -97,6 +99,7 @@ def write_lock(
         failed = ", ".join(failure.name for failure in gate.failures)
         raise ContractSetupRefused(f"safe lock gate failed: {failed}")
     resolved_destination = _active_root_lock_path(destination)
+    require_fetched(resolved_destination)
     resolved_destination.parent.mkdir(parents=True, exist_ok=True)
     _atomic_write_text(
         resolved_destination,

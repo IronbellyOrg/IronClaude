@@ -22,6 +22,7 @@ import tempfile
 from pathlib import Path
 
 from superclaude.cli.branch_roles import ROLES_FILE, roles
+from superclaude.cli.dev_submodule import main_checkout
 from superclaude.cli.pipeline.frontmatter import extract_frontmatter
 
 from .models import ReflectConfig
@@ -188,6 +189,9 @@ def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
             # Untracked entries (??) do not make the audit tree dirty.
             if status_code == "??":
                 continue
+            # A ``.dev`` submodule entry changes whenever a record is saved; it is not code.
+            if path == ".dev":
+                continue
             # Rename entries "R  old -> new": the new path is the dirty one.
             if " -> " in path:
                 path = path.split(" -> ", 1)[1].strip()
@@ -205,10 +209,13 @@ def tree_unchanged_since_head(config) -> bool:
     excused under the output folder, and only when that folder is inside the
     repository and does not contain the task file. Any git error means changed.
     """
-    cwd = config.tasklist_path.parent
+    cwd = main_checkout(config.tasklist_path.parent)
     try:
         root = Path(_git(cwd, "rev-parse", "--show-toplevel"))
-        skip = [f":(exclude,literal){config.tasklist_path.name}"]
+        task = os.path.relpath(config.tasklist_path, cwd)
+        skip = [f":(exclude,literal){task}"]
+        if (root / ".dev" / ".git").exists():
+            skip.append(f":(exclude,literal){os.path.relpath(root / '.dev', cwd)}")
         # ``--no-relative``: ``diff.relative`` would hide changes outside ``cwd``.
         if _git(cwd, "diff", "--no-relative", "--name-only", "HEAD", "--", ":/", *skip):
             return False
@@ -244,7 +251,7 @@ def create_review_snapshot(config) -> tuple[Path | None, str | None]:
          ``reference_worktree_merge_head_path``: teardown uses ``git worktree
          remove``, never ``rm -rf`` / ``git stash``).
     """
-    git_cwd = config.tasklist_path.parent
+    git_cwd = main_checkout(config.tasklist_path.parent)
     snapshot = config.output_dir / "_review-snapshot"
     # (1) Pre-clean a leftover snapshot from a crashed prior run.
     if snapshot.exists():
@@ -304,7 +311,7 @@ def teardown_review_snapshot(config, snapshot: Path) -> None:
     swallowed so the always-write sidecar still runs; the next run's pre-clean
     handles any leftover.
     """
-    git_cwd = config.tasklist_path.parent
+    git_cwd = main_checkout(config.tasklist_path.parent)
     try:
         _git(
             git_cwd,
@@ -399,7 +406,7 @@ def resolve_config(
     )
 
     # -- git cwd: the tasklist's own directory (git -C discovers the repo root) --
-    git_cwd = resolved_tasklist.parent
+    git_cwd = main_checkout(resolved_tasklist.parent)
 
     # -- <BASE> via FR-6 precedence chain (--base override first); <HEAD> via rev-parse --
     base = _resolve_base(git_cwd, frontmatter, base_branch, base_override=base_override)

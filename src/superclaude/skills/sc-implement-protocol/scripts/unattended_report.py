@@ -1171,12 +1171,31 @@ def dump(mapping: dict, indent: int = 0) -> list[str]:
     return lines
 
 
+def _dev_unfetched(path) -> bool:
+    """True when ``path`` lies in a ``.dev`` submodule that is not fetched (issue 1442)."""
+    here = Path(os.path.abspath(path))
+    for folder in (here, *here.parents):
+        modules = folder.parent / ".gitmodules"
+        if (
+            folder.name == ".dev"
+            and not (folder / ".git").exists()
+            and modules.is_file()
+        ):
+            try:
+                return ".dev" in modules.read_text("utf-8").split()
+            except (OSError, UnicodeDecodeError):
+                return False
+    return False
+
+
 def write_contract(a) -> dict:
     """Write <report-dir>/return-contract.yaml once and atomically, or raise Refuse
     with nothing written. The ledger and every other file are only read."""
     if not a.report_dir.strip():
         raise Refuse("--report-dir is empty")
     final = Path(a.report_dir) / CONTRACT_FILE
+    if _dev_unfetched(final):
+        raise Refuse("--report-dir lies in a .dev submodule that is not fetched")
     if os.path.lexists(final):
         raise Refuse(f"{CONTRACT_FILE} already exists in the report directory")
     contract = build_contract(a)

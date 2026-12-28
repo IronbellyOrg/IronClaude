@@ -1,0 +1,2 @@
+3f17b4534ce8d91d729178d80e8af2f5af1c4e4b
+Implementer claims. A script builds throwaway repositories per case (C01 to C19) and prints each command; a test runs it and checks each case printed and the temporary folder is gone. The record file holds one summary line per case, the quoted hook result, the coordinator's removal run and the full output. Believed AC1 met by the record file, AC2 by the test, AC3 by the status listing, AC4 by owner-answers.md, AC5 by the script.

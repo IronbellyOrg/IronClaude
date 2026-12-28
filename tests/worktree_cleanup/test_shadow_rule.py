@@ -153,3 +153,38 @@ def test_a_results_folder_that_is_a_link_keeps_the_worktree(
     (path / ".dev/decide").mkdir(parents=True)
     (path / ".dev/decide/shadow").symlink_to(tmp_path / "elsewhere")
     assert state(wc, runner_cls, path) == wc.SHADOW_UNREAD
+
+
+# -- .dev as a submodule (issue 1442) ------------------------------------------------------
+
+IN_DEV = "decide/shadow/917.jsonl"
+
+
+def dev_shadow(wc, runner_cls, path) -> str:
+    runner = runner_cls()
+    git_dir = git_in(path, "rev-parse", "--absolute-git-dir").strip()
+    dev = wc.read_dev_state(runner, str(path), git_dir)
+    return wc.read_shadow_state(runner, str(path), dev)
+
+
+def test_results_inside_a_dev_submodule_count_on_its_default_branch(
+    wc, runner_cls, dev_repo
+):
+    path = dev_repo.add_worktree("topic")
+    inner = path / ".dev"
+    (inner / "decide/shadow").mkdir(parents=True)
+    (inner / IN_DEV).write_text('{"v": 1}\n', encoding="utf-8")
+    assert dev_shadow(wc, runner_cls, path) == f".dev: {wc.SHADOW_UNPUSHED}"
+    git_in(inner, "add", IN_DEV)
+    git_in(inner, "commit", "-q", "-m", "results")
+    git_in(inner, "push", "-q", "origin", "HEAD:refs/heads/side")
+    assert dev_shadow(wc, runner_cls, path) == f".dev: {wc.SHADOW_UNPUSHED}"
+    git_in(inner, "push", "-q", "origin", "HEAD:refs/heads/main")
+    assert dev_shadow(wc, runner_cls, path) == ""
+
+
+def test_plain_results_in_an_unfetched_dev_keep_the_worktree(wc, runner_cls, dev_repo):
+    path = dev_repo.add_unfetched("topic")
+    (path / ".dev/decide/shadow").mkdir(parents=True)
+    (path / ".dev" / IN_DEV).write_text('{"v": 1}\n', encoding="utf-8")
+    assert dev_shadow(wc, runner_cls, path) == f".dev: {wc.SHADOW_UNPUSHED}"

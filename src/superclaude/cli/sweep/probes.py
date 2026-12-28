@@ -122,6 +122,12 @@ ALLOWED_GIT: tuple[tuple[str, ...], ...] = (
     ("ls-files", "-z"),
     ("check-attr", "--stdin", "-z", "filter"),
 )
+# The only other git calls: a .dev submodule's own configuration read as text, run in its
+# git folder before any status runs inside .dev (issue 1442). --file runs no program.
+DEV_CONFIG_GIT: tuple[tuple[str, ...], ...] = (
+    ("config", "--file", "config", "--list", "-z"),
+    ("config", "--file", "config.worktree", "--list", "-z"),
+)
 CONFIG_LIST, LS_FILES, CHECK_ATTR = ALLOWED_GIT[1], ALLOWED_GIT[2], ALLOWED_GIT[3]
 
 ORCA_VERSION_FILE = Path("/opt/Orca/resources/app.asar.unpacked/out/package.json")
@@ -374,8 +380,9 @@ def check_orca_argv(args: tuple[str, ...]) -> None:
 
 
 def check_git_args(args: tuple[str, ...]) -> None:
-    """Raise ValueError unless ``args`` equals an ``ALLOWED_GIT`` entry exactly."""
-    if tuple(args) not in ALLOWED_GIT:
+    """Raise ValueError unless ``args`` equals an ``ALLOWED_GIT`` or ``DEV_CONFIG_GIT``
+    entry exactly."""
+    if tuple(args) not in (*ALLOWED_GIT, *DEV_CONFIG_GIT):
         raise ValueError(f"git arguments are not allowed: {args!r}")
 
 
@@ -1872,7 +1879,8 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
     path, attribute and value per path of its batch).
     """
     # shortcut: a filter named only in a submodule's own config is not seen here; the status
-    # call's --ignore-submodules=all closes it. Upgrade if submodule state is ever reported.
+    # call's --ignore-submodules=all closes it. ``_dev_unsaved`` reads .dev on its own, after
+    # inspecting that config; upgrade if another submodule's state is ever reported.
     config = _git(path, *CONFIG_LIST, timeout=timeout, binary=True)
     drivers = _filter_drivers(config)
     origin = _origin_repo(config)
@@ -1902,6 +1910,89 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
         if any(value in drivers for value in attrs[2::3]):
             return True, origin
     return False, origin
+
+
+DEV_CONFIG_REASON = "the .dev configuration could run a program"
+_DEV_IN_GITMODULES = re.compile(r"^\s*path\s*=\s*\.dev\s*$", re.MULTILINE)
+
+
+def _dev_config_runs_programs(config: bytes) -> bool:
+    """True for a monitor, any filter, or an include (``--file`` does not follow those)."""
+    for entry in filter(None, config.split(b"\0")):
+        key, separator, value = entry.partition(b"\n")
+        if key == b"core.fsmonitor":
+            if not separator or value.strip().lower() != b"false":
+                return True
+        elif key.startswith((b"filter.", b"include.", b"includeif.")):
+            return True
+    return False
+
+
+def _dev_git_dir(dev: Path) -> Path | None:
+    """The git folder ``dev/.git`` names, read as text; None when ``dev`` is not fetched."""
+    dot_git = dev / ".git"
+    try:
+        if not os.path.lexists(dot_git):
+            return None
+        if dot_git.is_dir():
+            return dot_git
+        text = dot_git.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GitCallFailed("unreadable .dev/.git") from exc
+    if not text.startswith("gitdir: "):
+        raise GitCallFailed("unreadable .dev/.git")
+    git_dir = dev / text.removeprefix("gitdir: ")
+    if not git_dir.is_dir() or os.path.lexists(git_dir / "commondir"):
+        raise GitCallFailed("unreadable .dev git folder")
+    return git_dir
+
+
+def _dev_unsaved(path: Path, timeout: float) -> tuple[bool, tuple[str, ...]]:
+    """(blocked, unsaved ".dev/..." paths) of a ``.dev`` submodule, which the status call of
+    ``path`` leaves out (--ignore-submodules=all).
+
+    Nothing that could start a program is read: a fetched .dev gets its configuration
+    inspected as text first, and only then the guarded status call, which enters no
+    submodule of its own. An unfetched .dev is plain files: every one is unsaved. Raises
+    ``GitCallFailed`` when something cannot be read, so the worktree is never called clean.
+    """
+    dev = path / ".dev"
+    try:
+        modules = path / ".gitmodules"
+        declared = modules.is_file() and bool(
+            _DEV_IN_GITMODULES.search(modules.read_text(encoding="utf-8"))
+        )
+        if not dev.is_dir() or (dev.is_symlink() and not declared):
+            return False, ()
+        if dev.is_symlink():
+            raise GitCallFailed(".dev is a link")
+        git_dir = _dev_git_dir(dev)
+        if git_dir is None:
+            if not declared:  # a plain folder: the status call of ``path`` lists it
+                return False, ()
+
+            def stop(error: OSError) -> None:
+                raise error
+
+            return False, tuple(
+                f".dev/{(Path(folder) / name).relative_to(dev).as_posix()}"
+                for folder, _, names in os.walk(dev, onerror=stop)
+                for name in names
+            )
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GitCallFailed("unreadable .dev") from exc
+    for args in DEV_CONFIG_GIT:
+        if args[2] == "config.worktree" and not os.path.lexists(git_dir / args[2]):
+            continue
+        if _dev_config_runs_programs(
+            _git(git_dir, *args, timeout=timeout, binary=True)
+        ):
+            return True, ()
+    # a filter from the user's own settings that a .dev file selects
+    if _filter_blocks_status(dev, timeout)[0]:
+        return True, ()
+    raw = _git(dev, *ALLOWED_GIT[0], timeout=timeout, limit=GIT_LARGE_LIMIT)
+    return False, tuple(f".dev/{p}" for _, p in parse_status(raw).entries)
 
 
 def _attr_batches(paths: list[bytes]) -> Iterator[list[bytes]]:
@@ -2340,7 +2431,7 @@ def _progress_reason(reason: str | None) -> str:
     """The closed worktree ``reason`` word for the ``unscanned`` text of a failed read."""
     if reason == "worktree not readable":
         return "worktree-not-readable"
-    if reason == FILTER_REASON:
+    if reason in (FILTER_REASON, DEV_CONFIG_REASON):
         return "git-filter-blocked"
     return "unscanned-budget"
 
@@ -2367,12 +2458,20 @@ def _read_worktree(
             state, row = _failed_worktree(path, packages, name, FILTER_REASON)
             return state, (row, *package_rows)
         raw = _git(path, *ALLOWED_GIT[0], timeout=timeout, limit=GIT_LARGE_LIMIT)
+        blocked, dev_paths = _dev_unsaved(path, timeout)
+        if blocked:
+            state, row = _failed_worktree(path, packages, name, DEV_CONFIG_REASON)
+            return state, (row, *package_rows)
     except GitCallFailed as exc:
         cut = str(exc).startswith("timeout") and budget.cut()
         reason = _unscanned(budget.budget_reason()) if cut else "worktree not readable"
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
-    state = _worktree_state(path, parse_status(raw), packages, origin_repo)
+    status = parse_status(raw)
+    if dev_paths:
+        entries = (*status.entries, *(("??", p) for p in dev_paths))
+        status = replace(status, entries=entries)
+    state = _worktree_state(path, status, packages, origin_repo)
     facts = read_progress_inputs(
         path, state.packages, state.changed_paths, state.branch, budget
     )

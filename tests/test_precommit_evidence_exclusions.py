@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.conftest import require_dev
+
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ".dev/tasks/archive/TASK-WF-planTheFixForIss-20261123-180531"
 DONE = ".dev/tasks/done/TASK-WF-planTheFixForIss-20261123-185337"
@@ -59,6 +61,7 @@ def excluded(hook, path):
 
 @pytest.mark.parametrize(("hook", "path"), CASES)
 def test_specific_capture_excluded(hooks, hook, path):
+    require_dev(ROOT)
     assert (ROOT / path).is_file()
     assert excluded(hooks[hook], path)
 

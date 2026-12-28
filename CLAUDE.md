@@ -36,6 +36,8 @@ See also: memory `feedback_claude_dir_gitignored.md`.
 
 `.dev/tasks/` is always staged (`git add .dev/tasks`): task packages, `progress.md` ledgers and each package's `artifacts/` included. Never gitignore it, never leave it untracked, and never write "never stage" about it in a plan, prompt or memory. Staging is not committing: commit only when asked.
 
+Submodule `.dev`: `git -C .dev add tasks`; workers push branch named like theirs if allowed, else coordinator; it merges.
+
 ## ABSOLUTE RULE: PR Target = Fork (`IronbellyOrg/IronClaude`), NEVER Upstream
 
 **SuperClaude upstream (`SuperClaude-Org/SuperClaude_Framework`) is never pushed to or interacted with.** No push, fetch or pull from it; no PR, issue, comment, review or reaction there; no remote pointing at it; and no tool call (gh, git or Orca) and no gh or Orca link flag that resolves to it. The fetch and pull ban is the literal reading of "interacted with".

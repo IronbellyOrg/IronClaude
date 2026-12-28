@@ -36,6 +36,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.dev_submodule import guard
+
 from .clock import iso_utc, parse_time, utc_now
 from .contract import ModuleContext, ModuleOutput, ModuleSpec
 from .schedule import TickBusy, is_due, tick_lock
@@ -196,6 +198,11 @@ def _expire() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     """The worker entry: run every due module named on the command line."""
+    with guard():
+        return _run(argv)
+
+
+def _run(argv: list[str] | None) -> int:
     parser = argparse.ArgumentParser(prog=WORKER_ENTRY)
     parser.add_argument("--root", required=True)
     parser.add_argument("--deadline-s", type=float, required=True)

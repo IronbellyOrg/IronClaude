@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.dev_archive import core
+from tests.conftest import dev_ignore_target
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = f"{core.ARCHIVE_DIR}/2026-W01.zip"
@@ -58,8 +59,8 @@ def test_an_archive_is_not_ignored_and_any_other_zip_is(repo):
     assert ignored(repo, f"{core.ARCHIVE_DIR}/deeper/2026-W01.zip")
     # the rule of this checkout itself, not only of the copy
     if (ROOT / ".git").exists():
-        assert not ignored(ROOT, ARCHIVE)
         assert ignored(ROOT, "some/other/file.zip")
+        assert not ignored(*dev_ignore_target(ROOT, ARCHIVE))
 
 
 def hook_runner() -> list[str] | None:

@@ -177,6 +177,9 @@ def rebuild(
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: rebuild.py <first snapshot id>")
-    print(f"new snapshot {rebuild(sys.argv[1])}")
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        if len(sys.argv) != 2:
+            sys.exit("usage: rebuild.py <first snapshot id>")
+        print(f"new snapshot {rebuild(sys.argv[1])}")

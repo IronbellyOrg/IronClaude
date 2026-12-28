@@ -544,21 +544,23 @@ Q2_LINE = (
     'exists in `$start`, diff vs `git show "$start:<path>"`; else include full '
     "new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not "
     "`git add` to the user index for this snapshot (that is not the `.dev/tasks/` "
-    "rule: `.dev/tasks/` is always staged, `git add .dev/tasks`). An empty `git diff` "
+    "rule: `.dev/tasks/` is always staged, `git add .dev/tasks`, or `git -C .dev add tasks` "
+    "where `.dev` is a submodule). An empty `git diff` "
     "with new untracked writes is not `cannot-verify`."
 )
 LEDGER_LINE_3 = (
     "One markdown file per run. Append-only. UTF-8, `\\n` endings, no wrapping of "
     "record lines. Do not `git add` a legacy ledger under `.dev/implement/`. A managed "
     "package's ledger (`<pkg>/progress.md`) sits under `.dev/tasks/`, which is always "
-    "staged (`git add .dev/tasks`)."
+    "staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`)."
 )
 MANAGED_LINE_36 = (
-    "- `.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its "
+    "- `.dev/tasks/` is always staged (`git add .dev/tasks`; where `.dev` is a "
+    "submodule, `git -C .dev add tasks`): the package, its "
     "`progress.md` ledger and `artifacts/` included. Never gitignore it, never leave "
     'it untracked, and never write "do not stage" about it in a ledger note or '
     "report. Staging is not committing. After the helper moves a package to `done/`, "
-    "the new path needs `git add .dev/tasks` again."
+    "the new path needs the same staging again."
 )
 
 

@@ -698,10 +698,13 @@ def run(folder, families=FAMILIES):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: table.py <snapshot folder>")
-    result = run(sys.argv[1])
-    print(
-        f"table of snapshot {result['snapshot_id']}: {result['counts']['records']} records, "
-        f"{result['counts']['active_authoritative']} with authoritative active hours"
-    )
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        if len(sys.argv) != 2:
+            sys.exit("usage: table.py <snapshot folder>")
+        result = run(sys.argv[1])
+        print(
+            f"table of snapshot {result['snapshot_id']}: {result['counts']['records']} records, "
+            f"{result['counts']['active_authoritative']} with authoritative active hours"
+        )

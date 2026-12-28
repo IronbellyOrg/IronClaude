@@ -280,6 +280,23 @@ def over_limit(bodies: list[bytes]) -> bool:
 # --- the trial folder, the lock and the count -------------------------------------
 
 
+def _dev_unfetched(path) -> bool:
+    """True when ``path`` lies in a ``.dev`` submodule that is not fetched (issue 1442)."""
+    here = Path(os.path.abspath(path))
+    for folder in (here, *here.parents):
+        modules = folder.parent / ".gitmodules"
+        if (
+            folder.name == ".dev"
+            and not (folder / ".git").exists()
+            and modules.is_file()
+        ):
+            try:
+                return ".dev" in modules.read_text("utf-8").split()
+            except (OSError, UnicodeDecodeError):
+                return False
+    return False
+
+
 def store_dir() -> Path | None:
     """The trial folder of the main checkout, shared by all its worktrees."""
     result = subprocess.run(
@@ -290,7 +307,8 @@ def store_dir() -> Path | None:
     common = Path(result.stdout.strip())
     if result.returncode != 0 or common.name != ".git":
         return None
-    return common.parent / ".dev" / "issues" / "1728" / "jev-trial"
+    store = common.parent / ".dev" / "issues" / "1728" / "jev-trial"
+    return None if _dev_unfetched(store) else store
 
 
 @contextmanager

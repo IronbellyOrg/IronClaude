@@ -3166,3 +3166,131 @@ def test_a_secret_in_the_tracked_edits_stops_a_reason_save_before_the_clone_is_t
     res = as_reason(case)
     assert not res.ok and res.reason.startswith("saved copy failed: possible secret")
     assert token_like() not in res.reason and not os.path.exists(case.clone)
+
+
+# -- .dev as a submodule (issue 1442) ------------------------------------------------------
+
+
+def dev_case(wc, runner_cls, repo, evidence_bare, tmp_path):
+    """A fetched .dev that holds nothing unsaved."""
+    case = Case(wc, runner_cls, repo, evidence_bare, tmp_path)
+    for rel in ("tasks/a b.md", "local/run.log", "local/__pycache__/x.pyc"):
+        (case.path / ".dev" / rel).unlink()
+    return case
+
+
+def dev_commit(inner, name) -> str:
+    write(inner / name, f"{name}\n")
+    git_in(inner, "add", name)
+    git_in(inner, "commit", "-q", "-m", name)
+    return git_in(inner, "rev-parse", "HEAD").strip()
+
+
+def only_on_a_branch(inner):
+    git_in(inner, "checkout", "-q", "-b", "side")
+    sha = dev_commit(inner, "side.md")
+    git_in(inner, "checkout", "-q", "--detach", "origin/main")
+    return sha
+
+
+def only_detached(inner):
+    git_in(inner, "checkout", "-q", "--detach")
+    return dev_commit(inner, "detached.md")
+
+
+def only_in_the_reflog(inner):
+    sha = dev_commit(inner, "reflog.md")
+    git_in(inner, "reset", "-q", "--hard", "HEAD~1")
+    return sha
+
+
+def only_in_an_older_stash(inner):
+    write(inner / "tasks/a.md", "stashed\n")
+    git_in(inner, "stash", "push", "-q")
+    sha = git_in(inner, "rev-parse", "refs/stash").strip()
+    write(inner / "tasks/a.md", "newer\n")
+    git_in(inner, "stash", "push", "-q")
+    return sha
+
+
+@pytest.mark.parametrize(
+    "work",
+    [lambda inner: dev_commit(inner, "ahead.md"), only_on_a_branch, only_detached,
+     only_in_the_reflog, only_in_an_older_stash],
+    ids=["commit", "other-branch", "detached", "reflog", "stash"],
+)  # fmt: skip
+def test_unpushed_dev_work_is_bundled_and_restorable(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path, work
+):
+    case = dev_case(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    sha = work(case.path / ".dev")
+    facts = case.facts()
+    assert facts.dev.state == wc.DEV_UNSAVED and sha in facts.dev.unpushed
+    saved = case.run(facts=facts)
+    assert saved.ok, saved.reason
+    restored = tmp_path / "restored"
+    git_in(tmp_path, "clone", "-q", str(dev_repo.root / "dev.git"), str(restored))
+    bundle = Path(case.clone) / saved.folder / wc.DEV_BUNDLE_NAME
+    git_in(restored, "fetch", "-q", str(bundle), "refs/*:refs/saved/*")
+    assert git_in(restored, "cat-file", "-t", sha).strip() == "commit"
+
+
+@pytest.mark.parametrize(
+    "name", ["tasks/new.md", "new.log"], ids=["untracked", "ignored"]
+)
+def test_unsaved_dev_files_are_in_the_backup(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path, name
+):
+    case = dev_case(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    write(case.path / ".dev" / name, "keep me\n")
+    facts = case.facts()
+    assert facts.dev.state == wc.DEV_UNSAVED and facts.state.changed_tracked == []
+    saved = case.run(facts=facts)
+    assert saved.ok, saved.reason
+    assert f".dev/{name}" in saved.saved_paths
+
+
+def test_an_unfetched_dev_that_holds_files_is_backed_up(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path
+):
+    dev_repo.add_worktree = dev_repo.add_unfetched
+    case = Case(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    facts = case.facts()
+    assert facts.dev.state == wc.DEV_FILES
+    saved = case.run(facts=facts)
+    assert saved.ok, saved.reason
+    assert {".dev/tasks/a b.md", ".dev/local/run.log"} <= saved.saved_paths
+
+
+def test_a_dev_git_folder_that_cannot_be_read_is_unreadable(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path
+):
+    case = dev_case(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    (case.path / ".dev/.git").write_text("gitdir: /nonexistent\n", encoding="utf-8")
+    facts = case.facts()
+    assert facts.dev.state == wc.DEV_UNREADABLE and facts.dev.blocked
+
+
+def test_unpushed_work_is_found_after_a_deinit(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path
+):
+    case = dev_case(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    sha = dev_commit(case.path / ".dev", "ahead.md")
+    git_in(case.path, "submodule", "deinit", "-q", "-f", ".dev")
+    facts = case.facts()
+    assert (facts.dev.state, facts.dev.unpushed) == (wc.DEV_UNSAVED, (sha,))
+    saved = case.run(facts=facts)
+    assert saved.ok, saved.reason
+    assert (Path(case.clone) / saved.folder / wc.DEV_BUNDLE_NAME).is_file()
+
+
+def test_a_secret_in_an_unpushed_dev_commit_refuses_the_save(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path
+):
+    case = dev_case(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    inner = case.path / ".dev"
+    write(inner / "note.md", f"key = {token_like()}\n")
+    git_in(inner, "add", "note.md")
+    git_in(inner, "commit", "-q", "-m", "note")
+    saved = case.run()
+    assert not saved.ok and "possible secret" in saved.reason

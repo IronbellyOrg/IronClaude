@@ -134,6 +134,31 @@ def git(root: Path, *args: str, ok: tuple[int, ...] = (0,)) -> str:
     return done.stdout
 
 
+def dev_checkout(root: Path) -> Path | None:
+    """``.dev`` when it is its own git repository (a fetched submodule), else None."""
+    dev = root / ".dev"
+    return dev if (dev / ".git").exists() else None
+
+
+def in_repo(root: Path, path: str) -> tuple[Path, str]:
+    """The repository that holds ``path``, and the path relative to it.
+
+    Paths are printed, listed and archived as ``.dev/...`` wherever git holds them.
+    """
+    dev = dev_checkout(root)
+    if dev and (path == ".dev" or path.startswith(".dev/")):
+        return dev, path[len(".dev/") :] or "."
+    return root, path
+
+
+def unfetched_dev(root: Path) -> bool:
+    """True when HEAD's index records ``.dev`` as a submodule that is not fetched."""
+    if dev_checkout(root):
+        return False
+    listing = git(root, "ls-files", "-s", "-z", "--", ".dev").split("\0")
+    return any(e.startswith("160000 ") and e.endswith("\t.dev") for e in listing)
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -165,6 +190,7 @@ def _lit(path: str) -> str:
 
 def age_date(root: Path, path: str) -> str | None:
     """Committer date of the earliest commit that added a file at ``path``."""
+    root, path = in_repo(root, path)
     lines = git(
         root, "log", "--diff-filter=A", "--format=%cI", "--", _lit(path)
     ).split()
@@ -457,12 +483,14 @@ def _row(item: Item, part: str, part_sha: str) -> str:
 
 def _tracked(root: Path, path: str) -> list[tuple[str, str]]:
     """(mode, path) of the tracked files under ``path``."""
-    out = git(root, "ls-files", "-s", "-z", "--", _lit(path))
+    repo, inner = in_repo(root, path)
+    lead = path[: len(path) - len(inner)]  # ".dev/" inside the submodule
+    out = git(repo, "ls-files", "-s", "-z", "--", _lit(inner))
     files = []
     for entry in out.split("\0"):
         if entry:
             meta, name = entry.split("\t", 1)
-            files.append((meta.split()[0], name))
+            files.append((meta.split()[0], lead + name))
     return files
 
 
@@ -471,6 +499,7 @@ def _differs_from_index(root: Path, path: str) -> bool:
 
     ``diff-files`` also lists files whose times alone changed, so each one is hashed.
     """
+    root, path = in_repo(root, path)
     names = [
         n
         for n in git(root, "diff-files", "--name-only", "-z", "--", _lit(path)).split(
@@ -499,9 +528,11 @@ def _skip_reason(
         part != part.rstrip(". ") for name in item.paths for part in name.split("/")
     ):
         return "a name ends in a dot or a space"  # restore would refuse the item
-    if git(root, "ls-files", "-o", "--exclude-standard", "-z", "--", _lit(path)):
+    repo, inner = in_repo(root, path)
+    others = ("ls-files", "-o", "--exclude-standard", "-z", "--", _lit(inner))
+    if git(repo, *others):
         return "holds a file git does not track"
-    if git(root, "ls-files", "-o", "-i", "--exclude-standard", "-z", "--", _lit(path)):
+    if git(repo, "ls-files", "-o", "-i", "--exclude-standard", "-z", "--", _lit(inner)):
         return "holds an ignored file"
     if _differs_from_index(root, path):
         return "holds a tracked file that differs from the index"
@@ -619,7 +650,7 @@ def plan(
 
 def write_list(root: Path, result: Plan, target: Path) -> None:
     """The exact list of a dry run: a first line, then one row per item to pack."""
-    head = git(root, "rev-parse", "HEAD").strip()
+    head = git(in_repo(root, ".dev")[0], "rev-parse", "HEAD").strip()
     lines = [f"pack\t{result.folder}\t{result.age_days}\t{head}\n"]
     for item in result.items:
         if item.status in ("pack", "packed"):
@@ -864,6 +895,15 @@ def stage(
     if held:
         unstaged = spool / f"{label}-unstaged-{stamp}.paths"
         write_output(root, unstaged, "".join(f"{p}\n" for p in held))
-    if staged:
-        git(root, "--literal-pathspecs", "add", f"--pathspec-from-file={listing}")
+    batches: dict[Path, list[str]] = {}
+    for path in staged:
+        repo, inner = in_repo(root, path)
+        batches.setdefault(repo, []).append(inner)
+    for repo, paths_in_repo in batches.items():
+        source = listing
+        if dev_checkout(root):  # each repository gets its own list, relative to it
+            name = "dev" if repo != root else "main"
+            source = spool / f"{label}-add-{name}-{stamp}.paths"
+            write_output(root, source, "".join(f"{p}\n" for p in paths_in_repo))
+        git(repo, "--literal-pathspecs", "add", f"--pathspec-from-file={source}")
     return staged, held, listing

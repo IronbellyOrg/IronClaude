@@ -1898,6 +1898,61 @@ def _gate_base(root, base):
     return base
 
 
+def _dev_repo(root):
+    """None while ``.dev`` is a plain folder. When the index records it as a submodule: the
+    ``.dev`` checkout, or "" when it is not fetched (git would answer for ``root`` there)."""
+    listing = _git(root, "ls-files", "-s", "-z", "--", ".dev").split("\0")
+    if not any(e.startswith("160000 ") and e.endswith("\t.dev") for e in listing):
+        return None
+    dev = Path(root) / ".dev"
+    if not dev.is_dir():
+        return ""
+    top = _git(dev, "rev-parse", "--show-toplevel").strip()
+    return dev if os.path.realpath(top) == os.path.realpath(dev) else ""
+
+
+def _blobs(root, commit, prefix):
+    """path -> blob id of every file ``commit`` holds under ``prefix``."""
+    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", commit, "--", prefix)
+    pairs = (e.partition("\t") for e in listing.split("\0") if e)
+    return {path: meta.split()[2] for meta, _, path in pairs}
+
+
+def _dev_touched(root, dev, merge_base):
+    """The ``.dev/`` paths the branch touches when ``.dev`` is a submodule."""
+    if not dev:  # not fetched: plain files there count like untracked ones
+        walk = os.walk(Path(root) / ".dev" / "tasks")
+        return [
+            os.path.relpath(os.path.join(dp, name), root).replace(os.sep, "/")
+            for dp, _, names in walk
+            for name in names
+        ]
+    entry = _git(root, "ls-tree", merge_base, "--", ".dev")
+    others = ("ls-files", "--others", "--exclude-standard", "-z")
+    if entry.startswith("160000 "):
+        # against the commit the merge base records, not the checkout's own latest one
+        recorded = entry.split()[2]
+        diff = ("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", recorded)
+        found = _git(dev, *diff) + _git(dev, *diff, "HEAD") + _git(dev, *others)
+        return [f".dev/{p}" for p in found.split("\0") if p]
+    # the merge base holds .dev as a plain folder: compare contents path by path
+    base = _blobs(root, merge_base, ".dev/tasks")
+    head = {f".dev/{p}": sha for p, sha in _blobs(dev, "HEAD", "tasks").items()}
+    listed = _git(dev, "ls-files", "-z", "--cached", *others[1:], "--", "tasks")
+    work = {}
+    for name in filter(None, listed.split("\0")):
+        full = Path(dev) / name
+        if full.is_symlink():
+            work[f".dev/{name}"] = "link"  # never equal: counted as touched
+        elif full.is_file():
+            work[f".dev/{name}"] = _git(dev, "hash-object", "--", name).strip()
+    return sorted(
+        path
+        for path in {*base, *head, *work}
+        if not base.get(path) == head.get(path) == work.get(path)
+    )
+
+
 def _gate_touched(root, base):
     """(state, id) of every package the branch touches: committed, uncommitted, untracked."""
     merge_base = _git(root, "merge-base", base, "HEAD").strip()
@@ -1919,8 +1974,14 @@ def _gate_touched(root, base):
     untracked = _git(root, "ls-files", "--others", "--exclude-standard", "-z").split(
         "\0"
     )
+    paths = changed + committed + untracked
+    dev = _dev_repo(root)
+    if dev is not None:
+        # git names only the pointer now; old plain files show as deleted, which they are not
+        paths = [p for p in paths if not p.startswith(".dev/")]
+        paths += _dev_touched(root, dev, merge_base)
     seen = []
-    for path in changed + committed + untracked:
+    for path in paths:
         m = TOUCHED_RE.match(path)
         if m and ID_RE.match(m.group(2)) and (m.group(1), m.group(2)) not in seen:
             seen.append((m.group(1), m.group(2)))
@@ -1954,6 +2015,11 @@ def _head_package(root, state, pid, dest):
     it as it does in the working tree. Only the two files the gate reads are copied.
     """
     prefix = f".dev/tasks/{state}/{pid}"
+    dev = _dev_repo(root)
+    if dev is not None:  # the committed copy lives in the .dev repository
+        if not dev:
+            return None
+        root, prefix = dev, f"tasks/{state}/{pid}"
     listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD", "--", prefix)
     entries = {}
     for entry in listing.split("\0"):

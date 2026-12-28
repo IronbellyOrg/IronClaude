@@ -63,6 +63,7 @@ from superclaude.cli.eval import (
     ScratchRootViolation,
     containment_guard,
 )
+from tests.conftest import require_dev
 
 # ---------------------------------------------------------------------------
 # Canonical M1 scratch-root fixtures
@@ -122,6 +123,7 @@ def dev_eval_runs_subdir() -> Path:
     entry and ``_resolve_prefix`` anchors it against the process CWD.
     """
 
+    require_dev(Path(__file__).resolve().parents[3])
     sub = _DEV_EVAL_RUNS_ROOT / f"test-containment-{uuid.uuid4().hex}"
     sub.mkdir(parents=True, exist_ok=True)
     try:

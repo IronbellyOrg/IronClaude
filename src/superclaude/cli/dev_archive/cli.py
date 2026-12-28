@@ -37,7 +37,17 @@ def _root() -> Path:
     )
     if done.returncode:
         raise click.ClickException("not inside a git repository")
-    return Path(done.stdout.strip()).resolve()
+    root = Path(done.stdout.strip()).resolve()
+    if root.name == ".dev":  # standing inside the .dev submodule: act on the repository
+        above = core.git(root, "rev-parse", "--show-superproject-working-tree").strip()
+        if above and Path(above).resolve() == root.parent:
+            root = root.parent
+    if core.unfetched_dev(root):
+        raise click.ClickException(
+            ".dev is a submodule that is not fetched; nothing was read or written. "
+            "Run: git submodule update --init .dev"
+        )
+    return root
 
 
 def _show(text: str) -> str:

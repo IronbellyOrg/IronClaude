@@ -18,8 +18,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import require_dev
+
 ROOT = Path(__file__).resolve().parents[2]
 RESCORE = ROOT / ".dev" / "issues" / "923" / "rescore"
+require_dev(ROOT)
 EXPECTED = Path(__file__).resolve().parent / "rescore_expected"
 
 COMPARE_TAIL = [
