@@ -268,6 +268,6 @@ def test_misrouted_pr_url_halt_documented():
     skill = REPO_ROOT / "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
     text = skill.read_text(encoding="utf-8")
     assert (
-        "verify the returned URL's `owner/repo` equals `$REPO` (a misroute → HALT)"
+        "verify the returned URL's `owner/repo` equals that repository (a misroute → HALT)"
         in text
     )

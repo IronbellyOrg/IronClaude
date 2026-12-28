@@ -380,7 +380,7 @@ def test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is():
         ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 plan gate")
     )
     assert "before `gh pr create` and before a `--pr <N>` attach" in bullet
-    assert "remediate.py gate --root . --base origin/<base>" in bullet
+    assert 'remediate.py gate --root . --base "origin/${BASE:?}"' in bullet
     assert "publish-ok record for that issue can lift a failed review" in bullet
     # pull request 1214, finding 3: a run with no issue context can still form the command
     assert "adding `--issue <N>` only when the launch prompt names an issue" in bullet
@@ -390,7 +390,8 @@ def test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is():
     # finding 4: with --pr the base is the PR's own base, read before the gate runs
     assert "for `--pr <N>`, the PR's own base branch, read first with" in bullet
     assert (
-        '`gh pr view <N> --repo "$REPO" --json baseRefName -q .baseRefName`' in bullet
+        '`gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName`'
+        in bullet
     )
     assert "reason `plan_gate_base_unreadable`" in bullet
     assert "never the repository default" in bullet
@@ -441,12 +442,15 @@ def test_wave0_evidence_range_check_bullet_names_the_command_and_the_stop():
     )
     # the base is a branch role, never a typed name (issue 1392)
     assert (
-        "`superclaude evidence check --range origin/<base>...HEAD"
-        " --exclude refs/remotes/origin/<name>`" in bullet
+        '`superclaude evidence check --range "origin/${BASE:?}...HEAD"'
+        ' --exclude "refs/remotes/origin/${NAME:?}"`' in bullet
     )
     assert "only commits on none of the protected remote branches" in bullet
     # the names come from the base branch's copy, and an unreadable file excludes nothing
-    assert "`git show origin/<base>:.github/branch-roles.conf`" in bullet
+    assert (
+        '`git config --blob "origin/${BASE:?}:.github/branch-roles.conf" --get-regexp'
+        in bullet
+    )
     assert "pass no `--exclude`, so every commit of the range is checked" in bullet
     assert "before the first push of the run" in bullet
     assert "Only exit 0 passes" in bullet

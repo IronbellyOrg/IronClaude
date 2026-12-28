@@ -23,8 +23,13 @@ MECHANICAL_REF = SKILL_DIR / "refs" / "conflict-mechanical.md"
 
 STEP_10D = "**Step 10(d). Open check.**"
 STEP_10D_END = "Every step 10 failure:"
-READ_STATE = 'gh pr view <N> --repo "$REPO" --json state -q .state'
-READ_BRANCH = 'git ls-remote origin "refs/heads/<HEAD_BRANCH>"'
+# step 10(d) reads the name into a variable first (no pasted branch name)
+STEP_10D_HEAD = (
+    'HEAD_BRANCH="$(gh pr view <N> --repo "${REPO:?}" --json headRefName '
+    '-q .headRefName)" &&'
+)
+STEP_10D_STATE = 'gh pr view <N> --repo "${REPO:?}" --json state -q .state &&'
+STEP_10D_BRANCH = 'git ls-remote origin "refs/heads/${HEAD_BRANCH:?}"'
 
 
 def _ref() -> str:
@@ -59,10 +64,12 @@ def test_step_10d_sits_between_the_ancestry_read_and_the_core_decision():
     assert positions == sorted(positions)
 
 
-def test_step_10d_fence_holds_exactly_the_two_plain_reads():
+def test_step_10d_fence_reads_the_name_then_the_state_and_the_branch():
     section = _step_10d()
-    assert _fenced_lines(section) == [READ_STATE, READ_BRANCH]
-    assert _repo_scoped(READ_STATE)
+    lines = _fenced_lines(section)
+    assert lines[0].startswith('REPO="$(git remote get-url origin | ')
+    assert lines[1:] == [STEP_10D_HEAD, STEP_10D_STATE, STEP_10D_BRANCH]
+    assert _repo_scoped(STEP_10D_STATE)
     # neither the heads option nor the exit-code option of the branch read
     assert "--heads" not in section and "--exit-code" not in section
 

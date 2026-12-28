@@ -1,0 +1,24 @@
+# Review diffs
+
+The diffs the reviewers read are raw output and are kept out of git, in `.dev/evidence/TASK-WF-part6Source-20261228-022144/` on this machine.
+
+| File | Lines | sha256 |
+|---|---|---|
+| `plan.diff` | 29 | `10569098fa00277eef063036253340d9e4a93987f2ca0b2b14f31ffbaea02e93` |
+| `t1-1-1.diff` | 348 | `e656e14cb20405314bc76b2d276500281217bad3056d38f61c5e1d8ae9991ac6` |
+| `t1-2-1.delta.diff` | 34 | `1528043a266a3025c8ec373318a01aa024fb793d82803547879ea416eb7ed936` |
+| `t1-2-1.diff` | 353 | `077ea91093107b09e48ae2cb217da8130f241316742611e6d5ecf292cb5f241f` |
+| `t1-2-2.delta.diff` | 57 | `dd2a17f1eaac703921259fc13dc2be6ce32be4321347b89fe1dcdbaa042b84bd` |
+| `t1-2-2.diff` | 359 | `c389022174072f2b040710c1441067f7482ca21f405e191ed6917df52e960bbc` |
+| `t1-2-3.delta.diff` | 21 | `fc94e648ac365747653d37f8fd5e63185be677868ab08272ea93b0f40a820348` |
+| `t1-2-3.diff` | 360 | `fb3f47840869ee87a19c38313e46f61d4d75b82b9d0f76b5df18bf1ce6d2d7e0` |
+| `t2-1-1.diff` | 522 | `3c3d35e3b3435d3293c187f72f1f2d84258fc3f8ba8deb4ef91b6b927825429a` |
+| `t2-2-1.delta.diff` | 69 | `5e081fb7220960ade42705c0a6d0a4757e0381a776ea72ff099fd8b6faee217a` |
+| `t2-2-1.diff` | 522 | `248ee7d4f3ba36c2852a0cb346a1fd8371aeb1b902a011306afb770c07e880a2` |
+| `t3-1-1.diff` | 1267 | `eec2248cf4c87f07eebbe845d83277d95a3b41eb946bd8f596d3d4e17d54f260` |
+| `t3-2-1.delta.diff` | 120 | `953a0e1cee5313b4dc0f6943067b7b489831e0669863f2d6118c424ce315e54b` |
+| `t3-2-1.diff` | 1267 | `390b463adb89352260bc46cad90e84e79766562b1aec9b2bb80ae6906e6c809f` |
+| `t3-2-2.delta.diff` | 23 | `121011fca79803e844fefc1f67cf9652c4109d26a0a2cd7bc63e10297ab9a63a` |
+| `t3-2-2.diff` | 1273 | `9b55891aac5873660f06a1dd9c2e5c29732eef4b8763970edec1e076711ef191` |
+| `t3-2-3.delta.diff` | 22 | `4ea8137bf81eb2ac68d3c1c27b95c0fdb10cab51e2625ada2299b43d71915ce0` |
+| `t3-2-3.diff` | 1275 | `15dfcb18ae0c28c5419286d4026bf36c02f91e00c72c8545f851b787518ae263` |

@@ -1,15 +1,17 @@
 # Thread Reply + Resolve (C4) — the reply/resolve contract
 
+> Every shell call that names the repository starts with the Repository lines of `SKILL.md`, section Branch name commands.
+
 This ref pins the exact reply + resolve surfaces for a remediated review finding (Augment or Codex). The order is
 **reply-FIRST-then-resolve** (T-601 → T-602). Every call pins the RESOLVED origin repo
-(`--repo <owner/repo>` for `gh pr`; `repos/<owner/repo>/...` path for `gh api`; the GraphQL
+(`--repo "${REPO:?}"` for `gh pr`; `repos/${REPO:?}/...` path for `gh api`; the GraphQL
 `owner`/`repo` vars are split from the same resolved `owner/repo`). The wrapper script
 `scripts/reply-resolve-thread.sh` implements this; this ref is its contract.
 
 ## 1. Reply — REST `in_reply_to` (FR-6.1)
 
 ```bash
-gh api --method POST repos/<owner/repo>/pulls/<N>/comments/<COMMENT_ID>/replies -f body="<reply-text>"
+gh api --method POST repos/${REPO:?}/pulls/<N>/comments/<COMMENT_ID>/replies -f body="<reply-text>"
 ```
 
 - `<COMMENT_ID>` MUST be a **top-level review comment** (replies-to-replies are unsupported) — it is
@@ -37,7 +39,7 @@ The wrapper uses GraphQL `resolveReviewThread`, not a REST comment mutation, to 
 REST root `comment_id` / `review_id` and GraphQL `thread_id` are distinct identities.
 
 **(a) Confirm identity and resolution BEFORE any reply.** Invoke
-`scripts/reply-resolve-thread.sh --pr <N> --repo <owner/repo> --comment-id <ROOT_DATABASE_ID> --body-file <path>`
+`scripts/reply-resolve-thread.sh --pr <N> --repo "${REPO:?}" --comment-id <ROOT_DATABASE_ID> --body-file <path>`
 with optional `--thread-id <THREAD_NODE_ID>`. A supplied thread ID is preferred but must match **both**
 this PR's thread and its root database ID before skip or write; a conflicting/missing ID is not a
 license to fall back to another thread. Without it, look up the exact root database ID. Compatibility
@@ -46,6 +48,7 @@ license to fall back to another thread. Without it, look up the exact root datab
 The actual wrapper completely paginates this PR-scoped connection, including when an ID is supplied:
 
 ```bash
+: "${REPO:?}" &&
 gh api graphql -f query='
   query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){
     repository(owner:$owner,name:$repo){pullRequest(number:$pr){
@@ -54,7 +57,7 @@ gh api graphql -f query='
               recent: comments(last:20){nodes{body viewerDidAuthor replyTo{databaseId}}}}
       }
     }}
-  }' -f owner=<owner> -f repo=<repo> -F pr=<N>
+  }' -f owner="${REPO%%/*}" -f repo="${REPO##*/}" -F pr=<N>
 ```
 
 Supply `-f endCursor=<previous-endCursor>` on subsequent pages until `hasNextPage:false`; validate all
@@ -94,7 +97,7 @@ gh api graphql -f query='
   §11.4) — append an `idempotency_skip` run-log event rather than re-mutating. Reply idempotency is
   the thread-scoped `reply_key` (no duplicate annotations, NFR-1).
 - **Single summary thread:** a clean re-review posts **exactly one** summary thread (the conversation
-  comment via `gh api --method POST repos/<owner/repo>/issues/<N>/comments -f body=...`),
+  comment via `gh api --method POST repos/${REPO:?}/issues/<N>/comments -F body=@<file>`, the text written to the file by the Write tool),
   NOT one comment per finding (T-642). The §17 residual summary (FR-6.4) uses the same single-thread
   surface.
 
@@ -103,7 +106,7 @@ gh api graphql -f query='
 When S5b fallback findings come only from the PR-posted `/sc:auggie-review` output and do not carry valid
 Augment inline `comment_id` values or review-thread node ids, `sc:pr-submit` MUST NOT attempt inline reply
 or GraphQL resolution. Instead, it posts **exactly one** PR conversation follow-up comment on the issue-comments
-surface summarizing:
+surface, its text written to a file by the Write tool and passed as `-F body=@<file>`, summarizing:
 
 - applied edits count and the pushed commit SHA or branch;
 - validation gates run and their pass/fail state, or, when `no_applicable_command` is true, the
