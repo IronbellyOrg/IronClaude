@@ -717,6 +717,25 @@ def test_tracked_link_far_above_a_folder_is_seen(repo):
     assert not untracked_by_git(probe)
 
 
+@pytest.mark.parametrize("hop", ["hop", "sub/../hop"])
+def test_tracked_link_in_the_middle_of_a_chain_is_seen(repo, monkeypatch, hop):
+    """The person's own link leads through a tracked link to an untracked folder."""
+    _put(repo / "store" / REL.name)
+    (repo / "sub").mkdir()
+    (repo / "hop").symlink_to("store")
+    (repo / ".dev").mkdir()
+    (repo / ".dev/pr-monitor").symlink_to(f"../{hop}")
+    assert _armed_in(repo, monkeypatch) == LOCAL
+    _track(repo, "hop")
+    assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_a_loop_of_links_gives_no(repo):
+    (repo / "a").symlink_to("b")
+    (repo / "b").symlink_to("a")
+    assert not untracked_by_git(repo / "a/file")
+
+
 def _with_submodule(tmp_path: Path, repo: Path) -> Path:
     """``repo/.dev`` as a real submodule that holds one unrelated tracked file."""
     origin = _repo(tmp_path / "origin")

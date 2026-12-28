@@ -107,25 +107,49 @@ def _tracked_at(root: Path, relative: str, env: dict[str, str]) -> bool:
     return any(name == target or name.startswith(target + "/") for name in names)
 
 
+def _links_on_the_way(path: Path) -> list[Path]:
+    """Every symbolic link passed through to reach ``path``, where each one sits."""
+    links: list[Path] = []
+    at = Path(path.anchor)
+    parts = list(path.parts[1:])
+    while parts:
+        part = parts.pop(0)
+        if part == "..":
+            at = at.parent
+        elif (at / part).is_symlink():
+            if len(links) == 40:
+                raise OSError("too many symbolic links")
+            links.append(at / part)
+            target = Path(os.readlink(at / part))
+            if target.is_absolute():
+                at = Path(target.anchor)
+                parts[:0] = target.parts[1:]
+            else:
+                parts[:0] = target.parts
+        else:
+            at = at / part
+    return links
+
+
 def untracked_by_git(path: str | Path) -> bool:
     """True only when git says that nothing tracks ``path``.
 
     A file or folder that a branch carries must not stand in for one the person
-    made. The path as written, the resolved path and every linked folder above it
-    are each asked of every repository that encloses them. git runs
+    made. The path as written, the resolved path and every link passed through on
+    the way are each asked of every repository that encloses them. git runs
     only in folders that hold a ``.git`` entry. No repository, or any failure to
     answer, gives False.
     """
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     try:
         written = Path(path).absolute()
-        linked = [p for p in written.parents if p.is_symlink()]
-        for item in (written, written.resolve(), *linked):
+        links = _links_on_the_way(written)
+        for item in (written, written.resolve(), *links):
             # A link's own target is covered by the resolved candidate.
             folders = item.parents if item.is_symlink() else (item, *item.parents)
             roots = [folder for folder in folders if (folder / ".git").exists()]
             # A link above every repository is one that no branch can carry.
-            if not roots and item not in linked:
+            if not roots and item not in links:
                 return False
             for folder in roots:
                 relative = item.relative_to(folder).as_posix()
