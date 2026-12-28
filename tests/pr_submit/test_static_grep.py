@@ -757,7 +757,7 @@ def test_skill_binds_checkout_and_push_target_to_pr_head():
     # anything else already staged, never the operator's own pending edits.
     assert (
         "staging only the files those edits changed, named in `<list-file>` "
-        "(`jq -Rse 'test(\"\\\\S\")' <list-file> >/dev/null && "
+        '(`jq -Rse \'test("\\\\S") and (test("(^|\\n)\\"") | not)\' <list-file> >/dev/null && '
         "git --literal-pathspecs add --pathspec-from-file=<list-file>`, "
         "never `git add -A` or `git add .`"
     ) in wave6
@@ -1988,6 +1988,25 @@ def test_the_fix_commit_stops_on_an_empty_or_blank_message_file(
     head = _git(work, "rev-parse", "HEAD")
     line = _documented("SKILL.md", "commit --only -F")
     assert _status(shell, _fill(line, **files), work).returncode != 0
+    assert _git(work, "rev-parse", "HEAD") == head
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+@pytest.mark.parametrize(
+    "kind, relative, marker",
+    [line for line in _PATH_LINES if line[0] in ("add", "rm", "commit")],
+)
+def test_a_git_path_line_refuses_a_path_that_starts_with_a_quote(
+    shell, kind, relative, marker, tmp_path
+):
+    # git would read a leading quote as quoting and act on another path.
+    work, files = _odd_repo(tmp_path, kind)
+    files["list"].write_text('a b.py\n"s;t.py"\n')
+    before = _git(work, "status", "--porcelain")
+    head = _git(work, "rev-parse", "HEAD")
+    done = _status(shell, _fill(_documented(relative, marker), **files), work)
+    assert done.returncode != 0
+    assert _git(work, "status", "--porcelain") == before
     assert _git(work, "rev-parse", "HEAD") == head
 
 

@@ -67,8 +67,8 @@ Give the file exactly one kind, name its structural root cause in one phrase (R-
 - Remove every conflict marker. Then stage the finished file at once (J-56), naming only that path:
 
 ```bash
-jq -Rse 'test("\\S")' <list-file> >/dev/null && git --literal-pathspecs add --pathspec-from-file=<list-file>
-jq -Rse 'test("\\S")' <list-file> >/dev/null && git --literal-pathspecs rm --pathspec-from-file=<list-file>
+jq -Rse 'test("\\S") and (test("(^|\n)\"") | not)' <list-file> >/dev/null && git --literal-pathspecs add --pathspec-from-file=<list-file>
+jq -Rse 'test("\\S") and (test("(^|\n)\"") | not)' <list-file> >/dev/null && git --literal-pathspecs rm --pathspec-from-file=<list-file>
 ```
 
 `<list-file>` names that one path, written by the Write tool. Use the `rm` line only when the resolution is a deletion. Never stage everything, never take one side for the whole tree, never stash, never skip hooks, never amend.
