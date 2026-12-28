@@ -96,8 +96,8 @@ def build(records, everything, csv_text, runs):
     keys = ("fault", "noticed", "tests_noticed", "lint_noticed", "timed_out", "clean_test_exit", "clean_lint_exit", "clean_timed_out")
     note = SUITE / "result-note.md"  # what happened while the runs were made
     parts = {
-        "In plain words": [f"Background: {len(model)} judged runs of six small jobs, with and without four planted faults.", "What each answer does: No answer needed.", f"Risks: {sum(ok for ok, _ in lines)} of 6 lines of the pass rule are met. It shows only what these jobs and faults can show."],
-        "Pass rule": [f"{n}: {'met' if ok else 'not met'} ({said})" for n, (ok, said) in enumerate(lines, 1)],
+        "In plain words": [f"Background: {len(model)} judged runs of six small jobs, with and without four planted faults, the known-right answers (no model) among them.", "What each answer does: No answer needed.", f"Risks: {sum(ok for ok, _ in lines)} of 6 lines of the pass rule are met. It shows only what these jobs and faults can show."],
+        "Pass rule": [f"{n}: {'met' if ok else 'not met'} ({said}). Rule: {score.LINES[n - 1][3:]}" for n, (ok, said) in enumerate(lines, 1)],
         "Each job and arm": ["Only the run the scorer uses for each cell.", "", *table(("arm", "job", "fault", "outcomes", "figure", "lowest", "median", "highest", "had a value"), spread(chosen))],
         "Each run": table(("run", "arm", "outcome", *FIGURES), [(r["run_id"], r["arm"], r["outcome"], *figures(r).values()) for r in model]),
         "Broken, void and failed runs": bad or ["None."],
@@ -106,9 +106,9 @@ def build(records, everything, csv_text, runs):
         "Closing texts flagged as questions": asked or ["None."],
         "Ordinary checks (arm A)": table(keys, [[r.get(k) for k in keys] for r in records if r["arm"] == "A"]),
         "Known-right answers (arm C2)": table(("job", "outcome"), [(r["job"], r["outcome"]) for r in records if r["arm"] == "C2"]),
-        "Differences from live use": [section("Differences from live use"), "", f"Jobs running at once, as recorded: {', '.join(sorted({str(r.get('parallel')) for r in model if r['arm'] != 'C2'}))}."],
-        "Departures": ["\n\n".join(departures), *(["", note.read_text(encoding="utf-8").strip()] if note.is_file() else [])],
-        "What the numbers can and cannot show": [section("What the numbers can and cannot show")],
+        "Differences from live use": [section("Differences from live use"), "", f"Jobs running at once in the scored model runs, as recorded: {', '.join(sorted({str(r.get('parallel')) for r in model if r['arm'] != 'C2'}))}. The known-right runs use no model and ran one at a time."],
+        "Departures": ["The paragraphs below, up to the remarks on the runs, are copied from the calibration note: they describe the unscored trial runs made before the freeze.", "", "\n\n".join(departures), *(["", note.read_text(encoding="utf-8").strip()] if note.is_file() else [])],
+        "What the numbers can and cannot show": [section("What the numbers can and cannot show").replace("The result must state that isolation", "Isolation"), "", "A fault missed by `make test` and `make lint` is not thereby missed by all of today's checks."],
         "Records": [
             f"`freeze.py verify` passed at commit {head}. The merged branch holds newer code under `src/`.",
             f"Raw-file index: `runs/raw-index.csv`, {csv_text.count(chr(10))} lines, sha256 {hashlib.sha256(csv_text.encode()).hexdigest()}; it stays out of git.",

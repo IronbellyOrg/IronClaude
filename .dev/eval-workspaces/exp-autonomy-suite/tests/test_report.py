@@ -82,6 +82,8 @@ def test_the_last_line_and_the_six_lines_are_the_scorers(suite, capsys, broken):
     assert text.strip().splitlines()[-1] == printed[-1] == ("FAIL" if broken else "PASS")
     assert all(line in text for line in printed[:-1]) and len(printed) == 7
     assert "raw records exist only in this worktree" in text and "Departure from FR-16" in text
+    assert "Rule: Each of the four faults is caught" in text and "unscored trial runs" in text
+    assert "must state that" not in text and "Isolation detects" in text and "not thereby missed" in text
     assert (suite / "results.jsonl").read_text().count("\n") == len(rows)
 
 
