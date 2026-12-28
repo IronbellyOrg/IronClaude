@@ -935,6 +935,24 @@ def test_unfetched_submodule_plain_package_is_refused(tmp_path):
     assert_refused(gate(root), REVIEW_FAIL, "review_verdict")
 
 
+@pytest.mark.parametrize("fetched", [True, False], ids=["fetched", "unfetched"])
+def test_submodule_recorded_commit_is_checked_whatever_is_checked_out(
+    tmp_path, fetched
+):
+    root = sub_repo(tmp_path)
+    before = git(root / ".dev", "rev-parse", "HEAD").strip()
+    write_pkg(root, FAILED)
+    commit_all(root / ".dev", "failed package")
+    commit_all(root, "record it")  # the push publishes this .dev commit
+    git(root / ".dev", "checkout", "-q", before)
+    if fetched:
+        assert_refused(gate(root), REVIEW_FAIL, "review_verdict")
+    else:
+        git(root, "submodule", "deinit", "-q", "-f", ".dev")
+        rc, out, err = gate(root)
+        assert rc != 0 and "not fetched" in f"{out}{err}"
+
+
 def test_plain_merge_base_counts_only_the_changed_package(tmp_path):
     root = make_repo(tmp_path)
     write_pkg(root, FAILED, pid=OLD_PID)

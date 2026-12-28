@@ -10,7 +10,7 @@ import subprocess
 import pytest
 import yaml
 
-from .cli_repo import CLI, POLICY, ROOT, SCRIPTS, repo_fixture  # noqa: F401
+from .cli_repo import CLI, POLICY, ROOT, SCRIPTS
 
 TEMPLATES = ROOT / "docs/developer-guide/dev-repository"
 BULKY = "tasks/to-do/pkg/artifacts/t1.log"

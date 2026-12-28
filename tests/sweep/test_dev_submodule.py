@@ -5,13 +5,14 @@ Real git on throwaway repositories only.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 from superclaude.cli.sweep import probes
 
-from .test_git_config_hole import _isolated_git, git, make_repo  # noqa: F401
+from .test_git_config_hole import git, make_repo
 
 ALLOW_FILE = ("-c", "protocol.file.allow=always")
 
@@ -29,6 +30,24 @@ def plain_repo(path: Path, files: dict[str, str]) -> Path:
     git(path, "add", "-A")
     git(path, "commit", "-q", "-m", "seed")
     return path
+
+
+@pytest.fixture(autouse=True)
+def isolated_config(monkeypatch):
+    """No host config, no inherited GIT_CONFIG_* keys, a fixed identity. Importing the
+    fixture of ``test_git_config_hole`` instead breaks ``pytest --fixtures``."""
+    for key in [k for k in os.environ if k.startswith("GIT_CONFIG")]:
+        monkeypatch.delenv(key)
+    for key, value in {
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Sweep Test",
+        "GIT_AUTHOR_EMAIL": "sweep-test@example.com",
+        "GIT_COMMITTER_NAME": "Sweep Test",
+        "GIT_COMMITTER_EMAIL": "sweep-test@example.com",
+        "GIT_TERMINAL_PROMPT": "0",
+    }.items():
+        monkeypatch.setenv(key, value)
 
 
 @pytest.fixture

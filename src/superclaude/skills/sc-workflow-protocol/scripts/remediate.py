@@ -1911,6 +1911,12 @@ def _dev_repo(root):
     return dev if os.path.realpath(top) == os.path.realpath(dev) else ""
 
 
+def _published_dev(root):
+    """The ``.dev`` commit HEAD records, which is what a push publishes, or None."""
+    entry = _git(root, "ls-tree", "HEAD", "--", ".dev")
+    return entry.split()[2] if entry.startswith("160000 ") else None
+
+
 def _blobs(root, commit, prefix):
     """path -> blob id of every file ``commit`` holds under ``prefix``."""
     listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", commit, "--", prefix)
@@ -1920,24 +1926,35 @@ def _blobs(root, commit, prefix):
 
 def _dev_touched(root, dev, merge_base):
     """The ``.dev/`` paths the branch touches when ``.dev`` is a submodule."""
+    entry = _git(root, "ls-tree", merge_base, "--", ".dev")
+    published = _published_dev(root)
     if not dev:  # not fetched: plain files there count like untracked ones
+        if published and published not in entry:
+            _fail(
+                "E-PLAN-CONTRACT",
+                "the branch records another .dev commit and .dev is not fetched; "
+                "run: git submodule update --init .dev",
+            )
         walk = os.walk(Path(root) / ".dev" / "tasks")
         return [
             os.path.relpath(os.path.join(dp, name), root).replace(os.sep, "/")
             for dp, _, names in walk
             for name in names
         ]
-    entry = _git(root, "ls-tree", merge_base, "--", ".dev")
     others = ("ls-files", "--others", "--exclude-standard", "-z")
     if entry.startswith("160000 "):
         # against the commit the merge base records, not the checkout's own latest one
         recorded = entry.split()[2]
         diff = ("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", recorded)
         found = _git(dev, *diff) + _git(dev, *diff, "HEAD") + _git(dev, *others)
+        if published:  # the checkout may sit at another commit than the one recorded
+            found += _git(dev, *diff, published)
         return [f".dev/{p}" for p in found.split("\0") if p]
     # the merge base holds .dev as a plain folder: compare contents path by path
     base = _blobs(root, merge_base, ".dev/tasks")
     head = {f".dev/{p}": sha for p, sha in _blobs(dev, "HEAD", "tasks").items()}
+    recorded = _blobs(dev, published, "tasks") if published else {}
+    recorded = {f".dev/{p}": sha for p, sha in recorded.items()}
     listed = _git(dev, "ls-files", "-z", "--cached", *others[1:], "--", "tasks")
     work = {}
     for name in filter(None, listed.split("\0")):
@@ -1948,8 +1965,9 @@ def _dev_touched(root, dev, merge_base):
             work[f".dev/{name}"] = _git(dev, "hash-object", "--", name).strip()
     return sorted(
         path
-        for path in {*base, *head, *work}
+        for path in {*base, *head, *work, *recorded}
         if not base.get(path) == head.get(path) == work.get(path)
+        or (published and recorded.get(path) != base.get(path))
     )
 
 
@@ -2007,7 +2025,7 @@ def _git_bytes(root, *args):
     return r.stdout
 
 
-def _head_package(root, state, pid, dest):
+def _head_package(root, state, pid, dest, commit="HEAD"):
     """Copy the plan and contract of a package as committed in HEAD under ``dest``.
 
     Returns the tasks directory of the copy, or ``None`` when HEAD holds no such package. A
@@ -2020,7 +2038,7 @@ def _head_package(root, state, pid, dest):
         if not dev:
             return None
         root, prefix = dev, f"tasks/{state}/{pid}"
-    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD", "--", prefix)
+    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", commit, "--", prefix)
     entries = {}
     for entry in listing.split("\0"):
         if not entry:
@@ -2334,20 +2352,33 @@ def gate(root, base=None, store=None, issue=None):
     _check_tree(root, tasks)
     base = _gate_base(root, base)
     packages, refusals, unreviewed = [], [], []
+    published = _published_dev(root) if _dev_repo(root) else None
+    committed_at = ["HEAD", published] if published else ["HEAD"]
     with tempfile.TemporaryDirectory(prefix="sc-gate-head-") as tmp:
         for state, pid in _gate_touched(root, base):
             info, refs, unrev = _gate_package(tasks, state, pid)
             # the push publishes the committed HEAD, so the committed copy is checked too: a
             # deletion, a move or a replaced contract that was never committed must not hide it
-            head_tasks = _head_package(root, state, pid, Path(tmp) / f"{state}-{pid}")
-            if head_tasks is not None:
+            # HEAD of the repository that holds the package and, for a ``.dev``
+            # submodule, the commit this branch records for it
+            for n, commit in enumerate(committed_at):
+                head_tasks = _head_package(
+                    root, state, pid, Path(tmp) / f"{state}-{pid}-{n}", commit
+                )
+                if head_tasks is None:
+                    continue
                 head_info, head_refs, head_unrev = _gate_package(head_tasks, state, pid)
                 known = {(r["code"], r["key"], r["message"]) for r in refs}
                 for r in head_refs:
-                    if (r["code"], r["key"], r["message"]) not in known:
-                        refs.append(
-                            {**r, "message": r["message"] + " (in the committed HEAD)"}
-                        )
+                    message = r["message"] + " (in the committed HEAD)"
+                    if (
+                        not {
+                            (r["code"], r["key"], r["message"]),
+                            (r["code"], r["key"], message),
+                        }
+                        & known
+                    ):
+                        refs.append({**r, "message": message})
                 if info is None:
                     info, unrev = head_info, head_unrev
             if info is None:

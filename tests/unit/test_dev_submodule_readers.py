@@ -54,6 +54,17 @@ def commit(where: Path) -> None:
     git(where, "commit", "-q", "-m", "c")
 
 
+def policy_in(where: Path, monkeypatch) -> None:
+    """The evidence rules as the project copy: a hosted runner has no installed one."""
+    scripts = where / ".claude/skills/sc-git-protocol/scripts"
+    scripts.mkdir(parents=True, exist_ok=True)
+    with (where / ".git/info/exclude").open("a") as out:
+        out.write(".claude/\n")  # not a change to the checkout
+    source = ROOT / "src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py"
+    (scripts / source.name).write_bytes(source.read_bytes())
+    monkeypatch.setenv("HOME", str(where.parent / "no-home"))
+
+
 @pytest.fixture(scope="module")
 def repos(tmp_path_factory):
     """(a checkout with a fetched ``.dev`` submodule, one without)."""
@@ -160,6 +171,7 @@ def test_nothing_is_created_under_an_unfetched_dev(repos):
 
 def test_evidence_check_runs_in_an_unfetched_checkout(repos, monkeypatch):
     _, bare = repos
+    policy_in(bare, monkeypatch)
     monkeypatch.chdir(bare)
     done = CliRunner().invoke(cli, ["evidence", "check", "--staged"])
     assert done.exit_code == 0, done.output
@@ -167,6 +179,7 @@ def test_evidence_check_runs_in_an_unfetched_checkout(repos, monkeypatch):
 
 def test_a_deleted_tracked_file_inside_dev_is_allowed(repos, monkeypatch):
     main, _ = repos
+    policy_in(main, monkeypatch)
     monkeypatch.chdir(main)
     (main / ".dev/issues/7/notes.md").unlink()
     try:
