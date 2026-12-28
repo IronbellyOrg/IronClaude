@@ -1,0 +1,68 @@
+---
+schema: workflow-plan/1.2
+source: ./source.md
+strategy: systematic
+depth: standard
+slug: TASK-WF-part5Source-20261227-235617
+version: "1"
+priority: Medium
+created_date: "2026-12-27"
+---
+
+# Issue 1774 part 5: low findings in the review scripts and one reference file
+
+Source: ./source.md
+Goal: The five review scripts never guess the target repository, the merge probe compares against the real base tip, a retried thread answer is not posted twice, and the diagnosis reference cites sections by name.
+
+## Constraints
+
+- One pull request, against `integration` in `IronbellyOrg/IronClaude`. It is the last part, so it may say it fixes issue 1774, on one line only. A person does the merge; no follow-up issues or sub-issues.
+- No guard or check is weakened. Every new rule only refuses or skips more than today.
+- Edit under `src/superclaude/` and `tests/` only, never under `.claude/`. Code, tests and skill text change fewer than 1,500 lines.
+- Tests use a stub `gh` and a temporary repository, never reach GitHub and need no Linux-only path.
+- Checks: `uv run pytest tests/pr_submit -q` plus the other test files a task names, `make lint`, `make sync-dev && make verify-sync`, `scripts/ruff.sh format --check src/ tests/`. The whole test suite is not run locally.
+- The pull request body lists C-0834, C-0831, C-0832, C-0833 and C-0943 with outcome and commit, holds one list of all 39 C-numbers across the five pull requests with one outcome each, and has one line for any file outside `src/superclaude/` and `tests/`.
+
+## Phase 1: The five review scripts
+
+## Task 1: Require an explicit or origin repository in the five review scripts (C-0834, C-0831)
+
+In `src/superclaude/skills/sc-pr-submit-protocol/scripts/`, remove the `gh repo view` fallback line from `poll-augment-review.sh`, `poll-ci-checks.sh`, `reply-resolve-thread.sh`, `retrigger-review.sh` and `set-draft-state.sh`, and correct their comments that describe it. After `--repo` or the origin URL is read, accept the value only when it matches `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`; anything else exits 2 with a message asking for `--repo <owner/repo>`, before any `gh` call. In `poll-ci-checks.sh`, a `--pr` that is given must be a positive integer, and a `--pr` with no value after it exits 2 with a message (today `shift 2` ends the script with no message); `--evidence-sha` without `--pr` keeps working. Change the Wave 0 bullet of `SKILL.md` so that an origin with no URL halts, with no `gh repo view --json nameWithOwner` fallback. Update the quoted line in `tests/skills/test_worker_contract.py`, the tests in `tests/pr_submit/test_static_grep.py` that require the fallback (keep their checks that every `gh` call is pinned to the repository and that the origin URL forms parse), and any sentence of `refs/ci-poll.md` that describes the fallback.
+
+Acceptance criteria:
+- With no origin remote and a stub `gh` that records calls, each of the five scripts exits 2, names `--repo`, and records no call. This test fails before the change.
+- A `--repo` or origin value that is not `owner/name` (for example a local folder path) exits 2 the same way in each script.
+- `poll-ci-checks.sh` exits 2 with a message for `--pr None`, `--pr 0` and a `--pr` with no value (fails before the change); `--evidence-sha` without `--pr` still prints its evidence line.
+- No script and no line of `SKILL.md` or `refs/ci-poll.md` offers a `gh repo view` fallback for the repository name.
+- Callers keep working: `tests/pr_submit/` (with `test_codex_reviews.py`, `test_conflict_sync_protocol.py`, `test_cosmos_poll.py`, `test_set_draft_state.py`, `test_conflict_e2e.py`) and `tests/skills/test_worker_contract.py` pass.
+- Start state: none, launch path unchanged: src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:36
+
+## Phase 2: Base tip and repeated answers
+
+## Task 2: Fetch the real base tip and never post a reply twice (C-0832, C-0833)
+
+Depends on: Task 1
+
+In `src/superclaude/skills/sc-pr-submit-protocol/scripts/probe-merge.sh`, fetch `+refs/heads/$BASE:refs/remotes/origin/$BASE` in place of `$BASE`; the branch name checks before it stay. In `scripts/reply-resolve-thread.sh`, add to the existing thread query an aliased field for the last 20 comments of each thread (`body`, `viewerDidAuthor`). A response without that field, or with a wrong type in it, fails closed like the other missing fields. When the thread is open and one of those comments is the caller's and equals the body file's text, with trailing whitespace removed from both, do not post: then resolve, or with `--no-resolve` exit 0. A resolved thread keeps today's skip, and the thread identity checks stay. Update the thread query stubs in `tests/pr_submit/test_codex_reviews.py` and `tests/pr_submit/test_cosmos_poll.py`, and any other test stub that answers this query, and describe the skip in `refs/thread-reply.md`. Known note: a matching reply older than the last 20 comments is not seen.
+
+Acceptance criteria:
+- In a clone whose fetch rule does not cover the base branch, the probe reports against the new base tip; this test in `tests/pr_submit/test_conflict_scripts.py` fails before the change.
+- A retry after a failed resolve posts no second reply and resolves the thread; this test in `tests/pr_submit/test_cosmos_poll.py` fails before the change.
+- A comment with the same text by another author, or a different text by the caller, does not stop the post.
+- A response without the new field exits non-zero and posts nothing.
+- `tests/pr_submit/test_codex_reviews.py`, `test_cosmos_poll.py`, `test_conflict_scripts.py`, `test_worktree_scripts.py`, `test_conflict_sync_protocol.py`, `test_worktree_protocol.py`, `test_static_grep.py` and `tests/skills/test_worker_contract.py` pass.
+- Start state: none, launch path unchanged: src/superclaude/skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh:131
+
+## Phase 3: Citations and the closing list
+
+## Task 3: Replace the line-number citations and record every finding's outcome (C-0943)
+
+Depends on: Task 2
+
+In `src/superclaude/skills/sc-pr-submit-protocol/refs/troubleshoot-dispatch.md`, replace every citation by line number (four places: the `--type` detection, the escalation decision, the `--depth quick --fix` conflict and the remediation handoff) with the section name in the troubleshoot skill files, using the installed path `~/.claude/skills/sc-troubleshoot-protocol/`. Write `./artifacts/t3-c-numbers.md`: all 39 C-numbers of `.dev/tasks/to-do/TASK-WF-issueSummary-20261227-172334/TASK-WF-issueSummary-20261227-172334.md`, each with one outcome (fixed with its pull request, not a defect with the line, or a known note), taken from the bodies of pull requests 2039, 2047, 2053 and 2061 of `IronbellyOrg/IronClaude` and from this plan.
+
+Acceptance criteria:
+- `troubleshoot-dispatch.md` holds no line number citation, and every section name it cites exists in `src/superclaude/skills/sc-troubleshoot-protocol/`.
+- `./artifacts/t3-c-numbers.md` lists 39 distinct C-numbers with one outcome each.
+- No tracked file is removed, moved or merged by this part; if one is, the artifact records the reference search run before the change.
+- `tests/commands/test_impact_command.py`, `tests/unit/test_cli_install.py` and `tests/pr_submit/` pass, and `make lint`, `make sync-dev && make verify-sync` and the format check pass.
