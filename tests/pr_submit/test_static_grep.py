@@ -18,8 +18,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -754,10 +756,15 @@ def test_skill_binds_checkout_and_push_target_to_pr_head():
     # The fix commit contains only the edited files: never the whole tree, never
     # anything else already staged, never the operator's own pending edits.
     assert (
-        "staging only the files those edits changed (`git add -- <paths>`, "
+        "staging only the files those edits changed, named in `<list-file>` "
+        "(`jq -Rse 'test(\"\\\\S\")' <list-file> >/dev/null && "
+        "git --literal-pathspecs add --pathspec-from-file=<list-file>`, "
         "never `git add -A` or `git add .`"
     ) in wave6
-    assert "committing with `git commit --only -- <paths>`" in wave6
+    assert (
+        "git --literal-pathspecs commit --only -F <message-file> "
+        "--pathspec-from-file=<list-file>`"
+    ) in wave6
     # Operator files pending before the cycle's first edit (snapshot once, untracked
     # included) are refused at commit time; a halted cycle touches no thread.
     # The snapshot is taken once per cycle in Wave 4 (so the skill may re-edit its
@@ -1298,6 +1305,20 @@ _NAME_VARIABLE = re.compile(r"(?i:branch|base|head|ref)|^NAME$")
 _READING_PARENS = re.compile(r"\s*\([^)]*\b(?:lines|block|section)\b")
 
 
+def _flat_spans(text: str) -> str:
+    """Rewrite spans of two or more backticks as single-backtick spans.
+
+    Such a span may hold single backticks, which would shift the pairing of
+    every span after it.
+    """
+    return re.sub(
+        r"(`{2,})(.*?)\1",
+        lambda m: "`" + m.group(2).replace("`", "").strip() + "`",
+        text,
+        flags=re.S,
+    )
+
+
 def _commands(text: str):
     """Yield (command text, excused) for each fenced block and command span.
 
@@ -1316,6 +1337,7 @@ def _commands(text: str):
             if not line.lstrip().startswith(("#", "/sc:")):
                 block.append(line)
         else:
+            line = _flat_spans(line)
             for match in _SPAN.finditer(line):
                 span = match.group(1)
                 if not _PROGRAM.search(span) or span.startswith("/sc:"):
@@ -1577,6 +1599,11 @@ def test_the_create_lines_make_no_call_without_an_origin(shell, tmp_path):
     for number, value in ((1, "integration"), (2, "topic")):
         (tmp_path / f"f{number}").write_text(value)
         script = script.replace(f"<file-{number}>", str(tmp_path / f"f{number}"))
+    body = tmp_path / "body"
+    body.write_text("what changed\n")
+    (tmp_path / "title").write_text("fix: a title\n")
+    script = script.replace("<title-file>", str(tmp_path / "title"))
+    script = script.replace("<body-file>", str(body))
     assert _run(shell, script, work, gh="exit 0") == []
     subprocess.run(
         ["git", "remote", "add", "origin", "https://github.com/acme/widgets.git"],
@@ -1586,7 +1613,7 @@ def test_the_create_lines_make_no_call_without_an_origin(shell, tmp_path):
     )
     assert _run(shell, script, work, gh="exit 0") == [
         "gh pr create --repo acme/widgets --base integration --head topic"
-        " --title ... --body ..."
+        f" --title fix: a title --body-file {body}"
     ]
 
 
@@ -1766,3 +1793,434 @@ def test_every_script_that_calls_github_is_in_the_refusal_list():
 )
 def test_the_rules_a_scan_cannot_see_stay_written(relative, wanted):
     assert wanted in (SKILL_DIR / relative).read_text(encoding="utf-8")
+
+
+# --- paths and symbols are read from files (issue #1774) ---------------------
+
+
+def _text(relative: str) -> str:
+    return (SKILL_DIR / relative).read_text(encoding="utf-8")
+
+
+def _documented(relative: str, marker: str) -> str:
+    """The command line, span or block of a document that holds `marker`."""
+    for command, _ in _commands(_text(relative)):
+        if "scripts/collect" in marker or "git grep" in marker:
+            if marker in command:
+                return command
+        for line in command.splitlines():
+            if marker in line:
+                return line
+    raise AssertionError(f"{relative} documents no command holding {marker!r}")
+
+
+@pytest.mark.parametrize(
+    "relative, old",
+    [
+        ("refs/conflict-intent.md", "--path <p>"),
+        ("refs/conflict-intent.md", "git grep -n -F -- <symbol>"),
+        ("refs/conflict-intent.md", "git add -- <path>"),
+        ("refs/conflict-intent.md", "git rm -- <path>"),
+        ("refs/conflict-mechanical.md", "git add -- <path>"),
+        ("refs/conflict-mechanical.md", "git rm -- <path>"),
+        ("refs/conflict-mechanical.md", "uv run pytest <"),
+        ("SKILL.md", "git add -- <paths>"),
+        ("SKILL.md", "git commit --only -- <paths>"),
+        ("SKILL.md", "uv run pytest <"),
+    ],
+)
+def test_no_path_or_symbol_is_typed_into_a_command(relative, old):
+    assert old not in _text(relative)
+
+
+def test_the_conflicted_path_is_read_from_a_file():
+    block = _documented(
+        "refs/conflict-intent.md", "scripts/collect-conflict-evidence.sh --path"
+    )
+    check = "jq -Rse 'test(\"\\\\S\")' <path-file> >/dev/null &&"
+    read = 'P="$(jq -Rsr \'rtrimstr("\\n")\' <path-file>)" &&'
+    call = 'scripts/collect-conflict-evidence.sh --path "${P:?}" '
+    assert block.index(check) < block.index(read) < block.index(call)
+
+
+_PATH_LINES = [
+    ("add", "refs/conflict-intent.md", "add --pathspec-from-file"),
+    ("rm", "refs/conflict-intent.md", "rm --pathspec-from-file"),
+    ("add", "refs/conflict-mechanical.md", "add --pathspec-from-file"),
+    ("add", "SKILL.md", "add --pathspec-from-file"),
+    ("commit", "SKILL.md", "commit --only -F"),
+    ("search", "refs/conflict-intent.md", "git grep -n -F"),
+    ("tests", "refs/conflict-mechanical.md", "console_main"),
+    ("tests", "SKILL.md", "console_main"),
+]
+_ODD_NAMES = ["a b.py", "s;t.py", "d$e.py", "star*.py", "q'u.py"]
+_MARKING_TEST = 'def test_a():\n    open(__file__ + ".ran", "w").close()\n'
+
+
+def _fill(command: str, **files: Path) -> str:
+    for name, path in files.items():
+        command = command.replace(f"<{name}-file>", shlex.quote(str(path)))
+    return command
+
+
+def _status(shell: str, script: str, folder: Path) -> subprocess.CompletedProcess:
+    if shutil.which(shell) is None:
+        pytest.skip(f"{shell} is not installed here")
+    bin_dir = folder.parent / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    # `uv run python ...` becomes this interpreter, which has pytest.
+    stub = bin_dir / "uv"
+    stub.write_text(f'#!/bin/sh\nshift 2\nexec {shlex.quote(sys.executable)} "$@"\n')
+    stub.chmod(0o755)
+    env = _clean_env()
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return subprocess.run(
+        [shell, "-c", script],
+        cwd=folder,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+
+def _git(work: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+        cwd=work,
+        env=_clean_env(),
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+
+
+def _odd_repo(folder: Path, kind: str) -> tuple[Path, dict[str, Path]]:
+    work = folder / "work"
+    work.mkdir()
+    _git(work, "init", "-q", "-b", "topic")
+    _git(work, "config", "user.name", "t")
+    _git(work, "config", "user.email", "t@example.invalid")
+    for name in [*_ODD_NAMES, "starX.py"]:
+        (work / name).write_text(_MARKING_TEST + "# needle\n")
+    if kind == "tests":
+        # Unlisted: a line that ran pytest with no paths would collect this one.
+        (work / "test_unlisted.py").write_text(_MARKING_TEST)
+    if kind == "rm":
+        _git(work, "add", "-A")
+        _git(work, "commit", "-qm", "base")
+    else:
+        _git(work, "commit", "-qm", "base", "--allow-empty")
+    if kind == "commit":
+        _git(work, "add", "-A")
+    files = {
+        "list": folder / "list",
+        "message": folder / "message",
+        "symbol": folder / "symbol",
+    }
+    prefix = "./" if kind == "tests" else ""
+    files["list"].write_text("".join(f"{prefix}{n}\n\n" for n in _ODD_NAMES))
+    if kind != "tests":
+        files["list"].write_text("".join(f"{n}\n" for n in _ODD_NAMES))
+    files["message"].write_text("listed only\n")
+    files["symbol"].write_text("needle\n")
+    return work, files
+
+
+def _acted_on(kind: str, work: Path, output: str) -> set[str]:
+    if kind == "add":
+        return set(_git(work, "diff", "--cached", "--name-only", "-z").split("\0")) - {
+            ""
+        }
+    if kind == "rm":
+        return set(_git(work, "diff", "--cached", "--name-only", "-z").split("\0")) - {
+            ""
+        }
+    if kind == "commit":
+        shown = _git(work, "show", "--name-only", "--format=", "-z", "HEAD")
+        return set(shown.split("\0")) - {""}
+    return {p.name.removesuffix(".ran") for p in work.glob("*.ran")}
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+@pytest.mark.parametrize("kind, relative, marker", _PATH_LINES)
+def test_a_documented_line_acts_only_on_what_its_file_lists(
+    shell, kind, relative, marker, tmp_path
+):
+    work, files = _odd_repo(tmp_path, kind)
+    script = _fill(_documented(relative, marker), **files)
+    if kind == "search":
+        script = script.replace("git grep", "git grep --untracked")
+    done = _status(shell, script, work)
+    assert done.returncode == 0, done.stdout + done.stderr
+    if kind == "search":
+        assert all(name in done.stdout for name in _ODD_NAMES)
+    else:
+        assert _acted_on(kind, work, done.stdout) == set(_ODD_NAMES)
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+@pytest.mark.parametrize("content", ["", "  \n\n"])
+@pytest.mark.parametrize("kind, relative, marker", _PATH_LINES)
+def test_a_documented_line_stops_on_an_empty_or_blank_file(
+    shell, content, kind, relative, marker, tmp_path
+):
+    work, files = _odd_repo(tmp_path, kind)
+    for name in ("symbol", "list"):
+        files[name].write_text(content)
+    before = _git(work, "status", "--porcelain")
+    head = _git(work, "rev-parse", "HEAD")
+    done = _status(shell, _fill(_documented(relative, marker), **files), work)
+    assert done.returncode != 0
+    assert _git(work, "status", "--porcelain") == before
+    assert _git(work, "rev-parse", "HEAD") == head
+    assert not list(work.glob("*.ran"))
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+@pytest.mark.parametrize("content", ["", "  \n\n"])
+def test_the_fix_commit_stops_on_an_empty_or_blank_message_file(
+    shell, content, tmp_path
+):
+    work, files = _odd_repo(tmp_path, "commit")
+    files["message"].write_text(content)
+    head = _git(work, "rev-parse", "HEAD")
+    line = _documented("SKILL.md", "commit --only -F")
+    assert _status(shell, _fill(line, **files), work).returncode != 0
+    assert _git(work, "rev-parse", "HEAD") == head
+
+
+def test_blank_lines_in_a_test_list_are_dropped():
+    for relative in ("refs/conflict-mechanical.md", "SKILL.md"):
+        assert "if line.strip()" in _documented(relative, "console_main")
+
+
+# --- reply text, titles, bodies, search text and the trigger phrase (#1774) ---
+
+# Every `<...>` a documented command may still hold: ids and numbers from GitHub
+# or git, files the run creates itself, and the files that carry other people's text.
+_SAFE_SLOTS = {
+    "N",
+    "PR_NUMBER",
+    "RUN_ID",
+    "COMMENT_ID",
+    "ROOT_DATABASE_ID",
+    "THREAD_NODE_ID",
+    "id",
+    "n",
+    "sha",
+    "base_sha",
+    "merge_base",
+    "merge_sha",
+    "merge_tree_oid",
+    "pre_push_sha",
+    "target_sha",
+    "target",
+    "args",
+    "subcommand",
+    "cycle_dir",
+    "output-dir",
+    "manifest_file",
+    "message_file",
+    "checked-owner/name",
+    "template",
+    "file",
+    "file-1",
+    "file-2",
+    "file-3",
+    "that file",
+    "list-file",
+    "message-file",
+    "symbol-file",
+    "path-file",
+    "reply-file",
+    "title-file",
+    "body-file",
+    "query-file",
+    "phrase-file",
+}
+_TYPED_TEXT = re.compile(
+    r"""(?:--body|--title|--search|\bbody=)[ =]?["'](?:<[^"'>]*>|\.\.\.)["']"""
+)
+_BODY_FROM_FILE = re.compile(r"(?:--body-file[ =]|\bbody=@)(<[^<>]+>|[^\s`]+)")
+
+
+def _spans_and_blocks(text: str):
+    """Every fenced block, and every code span outside one; `/sc:` lines aside."""
+    for index, part in enumerate(re.split(r"^[ \t]*```[^\n]*$", text, flags=re.M)):
+        if index % 2:
+            yield "\n".join(
+                ln for ln in part.splitlines() if not ln.lstrip().startswith("/sc:")
+            )
+        else:
+            spans = _SPAN.findall(_flat_spans(part))
+            yield from (s for s in spans if not s.startswith("/sc:"))
+
+
+def _slot_faults(text: str) -> list[str]:
+    return [
+        slot
+        for command, _ in _commands(text)
+        for slot in re.findall(r"<([^<>\n]+)>", command)
+        if slot not in _SAFE_SLOTS
+    ]
+
+
+def _typed_faults(text: str) -> list[str]:
+    return [c for c in _spans_and_blocks(text) if _TYPED_TEXT.search(c)]
+
+
+def _unchecked_bodies(text: str) -> list[str]:
+    return [
+        command
+        for command in _spans_and_blocks(text)
+        # A span that is only the flag names it; it is not a command.
+        if not command.startswith("--")
+        for slot in _BODY_FROM_FILE.findall(command)
+        if f"jq -Rse 'test(\"\\\\S\")' {slot} >/dev/null &&" not in command
+    ]
+
+
+@pytest.mark.parametrize("faults", [_slot_faults, _typed_faults, _unchecked_bodies])
+@pytest.mark.parametrize("path", _NAME_DOCUMENTS, ids=lambda p: p.name)
+def test_no_text_from_others_is_typed_into_a_command(path, faults):
+    assert faults(path.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(
+    "faults, unsafe, safe",
+    [
+        (_slot_faults, "`git add -- <path>`", "`git add -- <list-file>`"),
+        (_slot_faults, "`gh x --body <phrase>`", "`gh x --body-file <body-file>`"),
+        (_typed_faults, '`gh x --body "<reply>"`', '`gh x --body "auggie review"`'),
+        (_typed_faults, '`gh x --title "..."`', '`gh x --title "${TITLE:?}"`'),
+        (_typed_faults, '`gh api x -f body="<r>"`', "`gh api x -F body=@<file>`"),
+        (
+            _unchecked_bodies,
+            "text is passed as `-F body=@<reply-file>`",
+            "`jq -Rse 'test(\"\\\\S\")' <reply-file> >/dev/null && "
+            "gh x -F body=@<reply-file>`",
+        ),
+    ],
+)
+def test_each_text_scan_refuses_and_accepts(faults, unsafe, safe):
+    assert faults(unsafe)
+    assert faults(safe) == []
+
+
+@pytest.mark.parametrize(
+    "faults, unsafe",
+    [
+        (_unchecked_bodies, "`gh x --body-file <body-file>`"),
+        (_typed_faults, '`gh x --body "<reply>"`'),
+        (_slot_faults, "`git add -- <path>`"),
+        (_unchecked_bodies, '`gh x --body-file "$F"`'),
+        (_unchecked_bodies, "`gh x --body-file=notes.md`"),
+    ],
+)
+def test_a_text_scan_sees_past_a_longer_backtick_span(faults, unsafe):
+    assert faults(f"A ```` ```suggestion ```` block.\nThen {unsafe} runs.")
+    assert faults(f"Or written as `{unsafe}` here.")
+    assert faults(f"A ```` ```suggestion ```` block, then {unsafe} on one line.")
+
+
+@pytest.mark.parametrize(
+    "relative, wanted",
+    [
+        ("SKILL.md", '--body "${PHRASE:?}"'),
+        ("refs/review-retrigger.md", '--body "${PHRASE:?}"'),
+        ("refs/merge-guard.md", 'passed only as the read `"${PHRASE:?}"`'),
+        ("refs/merge-guard.md", '--search "${QUERY:?}"'),
+    ],
+)
+def test_the_trigger_phrase_and_issue_search_are_read_from_files(relative, wanted):
+    assert wanted in _text(relative)
+
+
+def test_the_wave1_bullet_passes_the_phrase_only_as_read():
+    bullet = next(
+        ln
+        for ln in _text("SKILL.md").splitlines()
+        if ln.startswith("- **Wave 1 initial triggers")
+    )
+    assert 'passed only as the read `"${PHRASE:?}"`' in bullet
+
+
+_CREATE_BLOCK = "Create the pull request"
+# (document, marker, the file whose text the command reads)
+_TEXT_COMMANDS = [
+    (
+        "refs/conflict-intent.md",
+        "scripts/collect-conflict-evidence.sh --path",
+        "path-file",
+    ),
+    ("refs/merge-guard.md", "gh issue list", "query-file"),
+    ("refs/review-retrigger.md", "scripts/retrigger-review.sh --pr", "phrase-file"),
+    (
+        "SKILL.md",
+        'scripts/retrigger-review.sh --pr <N> --repo "${REPO:?}" --body "$',
+        "phrase-file",
+    ),
+    ("SKILL.md", _CREATE_BLOCK, "title-file"),
+    ("refs/thread-reply.md", "comments/<COMMENT_ID>/replies", "reply-file"),
+    ("refs/thread-reply.md", "scripts/reply-resolve-thread.sh --pr", "reply-file"),
+    ("refs/merge-guard.md", "gh pr comment", "reply-file"),
+]
+_ALL_TEXT_FILES = [
+    "path-file",
+    "query-file",
+    "phrase-file",
+    "title-file",
+    "body-file",
+    "reply-file",
+]
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+@pytest.mark.parametrize("content, calls", [("", 0), ("  \n\n", 0), ("a b;c $d\n", 1)])
+@pytest.mark.parametrize("relative, marker, read", _TEXT_COMMANDS)
+def test_a_text_command_calls_only_with_text_in_its_file(
+    shell, content, calls, relative, marker, read, tmp_path
+):
+    work = _repo(tmp_path, "https://github.com/acme/widgets.git")
+    log = tmp_path / "calls"
+    log.write_text("")
+    stub = f'#!/bin/sh\necho x >> "{log}"\n'
+    (work / "scripts").mkdir()
+    (tmp_path / "bin").mkdir()
+    scripts = (
+        "collect-conflict-evidence.sh",
+        "retrigger-review.sh",
+        "reply-resolve-thread.sh",
+    )
+    for path in [work / "scripts" / n for n in scripts] + [tmp_path / "bin" / "gh"]:
+        path.write_text(stub)
+        path.chmod(0o755)
+    if marker == _CREATE_BLOCK:
+        command = _block(marker)
+    else:
+        command = next(c for c, _ in _commands(_text(relative)) if marker in c)
+    files = {}
+    for name in _ALL_TEXT_FILES:
+        files[name] = tmp_path / name
+        files[name].write_text(content if name == read else "text\n")
+        command = command.replace(f"<{name}>", shlex.quote(str(files[name])))
+    for number in (1, 2):
+        (tmp_path / f"f{number}").write_text("topic")
+        command = command.replace(f"<file-{number}>", str(tmp_path / f"f{number}"))
+    command = re.sub(r"<[^<>\n]+>(?!/dev)", "1", command)
+    env = _clean_env()
+    env["PATH"] = f"{tmp_path / 'bin'}{os.pathsep}{env['PATH']}"
+    if shutil.which(shell) is None:
+        pytest.skip(f"{shell} is not installed here")
+    done = subprocess.run(
+        [shell, "-c", f"REPO=acme/widgets\n{command}"],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert len(log.read_text().splitlines()) == calls, done.stderr
+    assert (done.returncode == 0) is bool(calls), done.stderr

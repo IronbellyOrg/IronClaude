@@ -104,7 +104,7 @@ git add -- uv.lock
 - The precheck prints `{"precheck": "ok"}` (worktree changes only on unmerged paths; it takes no manifest, which is written only at step 9). `FINISH_FAIL tree_dirty`: abort, `merge_preflight_dirty`; any other token maps as in step 9.
 - The lock is seeded from the PR side because a lock full of conflict markers is unparseable and a from-scratch resolve could upgrade unrelated pins (OQ-6). Only this one named lock file is ever seeded from one side.
 - A `uv` command fails: abort, `sync_merge_failed` (no retry loop).
-- Tier 2: follow `refs/conflict-intent.md` (Tier 2 only), one file at a time (J-40), staging each finished path with `git add -- <path>` or `git rm -- <path>` (J-56); then any `regen:*` path by its rule above, after the precheck. A Tier 2 halt condition: abort, `sync_tier3`.
+- Tier 2: follow `refs/conflict-intent.md` (Tier 2 only), one file at a time (J-40), staging each finished path, named in a list file, with `jq -Rse 'test("\\S")' <list-file> >/dev/null && git --literal-pathspecs add --pathspec-from-file=<list-file>`, or the same with `rm` (J-56); then any `regen:*` path by its rule above, after the precheck. A Tier 2 halt condition: abort, `sync_tier3`.
 
 **Step 6 (Tier 2 only). Record and grounding check.** Write `<cycle_dir>resolution.md` as `refs/conflict-intent.md` (Tier 2) describes; `resolution_record_ok(parse_resolution_record(text), plan.text_paths)` must return `[]`. Then the Tier 2 grounding check: spawn `evidence-validator` once (Tier 2 only) over `resolution.md` and the evidence directory; one revision pass. Still unsupported after one revision, or any record problem: abort, `sync_tier3`.
 
@@ -141,10 +141,11 @@ Steps 10 to 12 are section 7 (Publish); step 13 is section 8 (After the push).
 
 ```bash
 uv lock --check
-uv run pytest <tests covering the resolved paths>
+jq -Rse 'test("\\S")' <list-file> >/dev/null && uv run python -c 'import sys, pytest; sys.argv[1:] = ["--", *[line for line in open(sys.argv[1]).read().splitlines() if line.strip()]]; sys.exit(pytest.console_main())' <list-file>
 make test
 ```
 
+- `<list-file>` of the `VG-1` line holds the tests covering the resolved paths, each line starting `./`.
 - `validation_status := conflict_validation_status(tier, results)` (Tier 2 without a green `VG-2` is `failed`).
 - **Mode:** the validation mode is chosen once per conflict cycle, as in the VAL section of `SKILL.md` (the same base-branch reads, the same `superclaude.pr_submit.fsm.validation_mode` call, the same `declaration_unreadable` and `declaration_invalid` failures). The Tier 1 and Tier 2 lines above and the `conflict_validation_status` line are mode `python_default` and are unchanged; a `failed` status in that mode also prints the interim-rule sentences of the VAL section.
 - **Every mode, both tiers:** VG-5, when it applies to the merged paths, runs and is judged. In `declared` and `none` modes its command joins `selected` for `declared_validation_status`; in `python_default` a failed or missing VG-5 result makes the status `failed` (record a missing result as `"VG-5": False` before the `conflict_validation_status` call).

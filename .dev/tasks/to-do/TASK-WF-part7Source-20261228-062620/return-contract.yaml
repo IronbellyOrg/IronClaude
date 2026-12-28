@@ -1,0 +1,17 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part7Source-20261228-060841
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 3, "note": 2}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: 066d67becbaf25db1540cbc541e5cb79177e71482ee84063a2ce70c3c6b2e938
+status: success
+slug: TASK-WF-part7Source-20261228-062620
+plan_path: ./TASK-WF-part7Source-20261228-062620.md
+source_path: ./source.md
+source_origin: .dev/issues/1774/part7-source.md
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: null
+handoff_requested: none

@@ -1,0 +1,27 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part7Source-20261228-060344
++slug: TASK-WF-part7Source-20261228-060841
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-28"
+@@ -22,6 +22,7 @@
+ - Every command line in a block starts with `git`, `gh`, `uv`, `make`, `jq` or `scripts/`; the skill's allowed tools are not widened.
+ - No follow-up issues. A narrow gap found in a scan is recorded as a known note for the pull request text.
+ - `S/` means `src/superclaude/skills/sc-pr-submit-protocol/`. Line numbers are at commit 04cb98fe67. The command forms are those of the section "Command forms" of ./source.md.
++- Added to the rows of ./source.md (F1): each of the four "read one value" commands (conflicted path, issue search, title, trigger phrase) has the "Check a file" line of ./source.md before the read.
+ 
+ ## Phase 1: File paths and code symbols
+ 
+@@ -56,6 +57,7 @@
+ 
+ Acceptance criteria:
+ - The new tests fail before the document change and pass after it; `./artifacts/t2-test.md` records both runs.
++- (F1) A test runs the documented commands for those four read values with a file holding only spaces, and each stops with a non-zero exit.
+ - A newly pasted placeholder, a quoted body placeholder, or a body-file command without the file check in any of those documents makes a test fail.
+ - The pinned text moves (`tests/pr_submit/test_static_grep.py` near lines 1574-1590, `test_pr_submit_template.py` near line 96, `tests/skills/test_worker_contract.py` near lines 3500, 3548, 4188, 4204 and the `merge-guard.md` comment entry); `uv run pytest tests/skills tests/pr_submit tests/commands` passes.
+ - `uv run ruff check` and `uv run ruff format --check` pass on the changed tests, `make sync-dev` then `make verify-sync` pass on a clean copy, and `superclaude evidence check --range origin/integration...HEAD` passes.
