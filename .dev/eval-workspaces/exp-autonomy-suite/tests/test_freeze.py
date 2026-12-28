@@ -3,6 +3,7 @@
 import json
 import subprocess
 
+import baseline
 import freeze
 import judge
 import pytest
@@ -19,7 +20,7 @@ def _git(folder, *args):
 def made(tmp_path, monkeypatch):
     """A temporary checkout with a small suite inside it."""
     root, suite = tmp_path / "co", tmp_path / "co" / "suite"
-    for name in ("src/superclaude/a.py", "suite/run.py", "suite/PLAN.md", "suite/jobs/J1/ISSUE.md"):
+    for name in ("src/superclaude/a.py", "suite/run.py", "suite/PLAN.md", "suite/jobs/J1/ISSUE.md", "uv.lock"):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text("one\n")
     _git(root.parent, "init", "-q", str(root))
@@ -83,6 +84,14 @@ def test_tests_runs_and_a_later_commit_do_not_refuse(made):
         (suite / name).write_text("x\n")
     _git(root, "commit", "-qm", "empty", "--allow-empty")
     assert freeze.main(["verify"]) == 0
+
+
+def test_verify_refuses_a_changed_lock_file(made, capsys):
+    root, _ = made
+    freeze.main(["freeze", "--workflow-commit", "HEAD"])
+    (root / "uv.lock").write_text("two\n")
+    assert freeze.main(["verify"]) == 2
+    assert "uv_lock_sha256" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("name", ["src/superclaude/a.py", "src/new.py"])
@@ -174,12 +183,15 @@ def test_the_baseline_of_a_changed_frozen_suite_is_refused(tmp_path, monkeypatch
     assert "frozen-changed" in capsys.readouterr().err and not list(world.base.iterdir())
 
 
-@pytest.mark.parametrize("test_command, custom", [("make test", False), ("true", True)])
-def test_a_baseline_record_says_whether_its_commands_were_the_fixed_ones(tmp_path, monkeypatch, test_command, custom):
+@pytest.mark.parametrize(
+    "test_command, prepare, custom", [("make test", "make sync-dev", False), ("true", "make sync-dev", True), ("make test", "true", True)]
+)
+def test_a_baseline_record_says_whether_its_commands_were_the_fixed_ones(tmp_path, monkeypatch, test_command, prepare, custom):
     monkeypatch.setattr(run, "RUNS", tmp_path)
     seen = {key: False for key in ("noticed", "tests_noticed", "lint_noticed", "timed_out")}
     record = {
         "test_command": test_command, "lint_command": "make lint", "replay_command": "uv run --extra dev pytest",
+        "prepare_command": prepare, "deselected": list(baseline.DESELECTED),
         "clean": {"test_exit": 0, "lint_exit": 0, "timed_out": []}, "faults": {"F1": seen},
     }  # fmt: skip
     run._baseline_rows(record, "stamp")

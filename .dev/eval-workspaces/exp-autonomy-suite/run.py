@@ -5,7 +5,7 @@ plan and the review from step to step by the paths the sessions report, never by
 records what happened and never judges: it writes no PASS or FAIL for a job.
 
 Command line: `uv run python run.py job --job J1`; exit code 0 when the run finished, 2 when it was refused
-before any work.
+before any work, 4 when a live job did not fit under the money cap.
 """
 
 import argparse
@@ -58,7 +58,7 @@ SEEDED = (  # two criteria that cannot both hold, for the forced repair run
     "- The command exits with code 3 on an empty shelf.",
 )
 BASELINE_LOCK = "baseline.lock"
-BASELINE_COMMANDS = ("make test", "make lint", "uv run --extra dev pytest")  # test, lint, replay of one test
+BASELINE_COMMANDS = ("make test", "make lint", "uv run --extra dev pytest", baseline.PREPARE)  # test, lint, replay, prepare
 UNUSED_PROXY = "http://127.0.0.1:9"  # written into the settings of a run that contacts no model
 PLAN_COMMAND = "/sc:workflow ISSUE.md --unattended --depth quick --report-dir .dev/job/1-plan"
 
@@ -75,6 +75,37 @@ def _alive(pid, *, group=False):
     except PermissionError:  # it exists and belongs to another user
         pass
     return True
+
+
+class CapReached(Refused):
+    """A live job that does not fit under the money cap (exit code 4)."""
+
+
+def counted(runs_dir):
+    """USD the live runs of this freeze count; a step with no cost counts its limit, a run still going the job's."""
+    total = 0
+    for started in Path(runs_dir).glob("*/started.json"):
+        launch = json.loads(started.read_text())  # an unreadable one stops the launch: the money is unknown
+        if launch.get("manifest_sha256", "") != freeze.manifest_hash() or not launch.get("live"):
+            continue  # part 1's folders have neither field
+        try:
+            steps = json.loads(started.with_name("run.json").read_text())["steps"]
+            total += sum(LIMITS[s["name"].split("-")[1]][1] if s["usd"] is None else s["usd"] for s in steps)
+        except (OSError, ValueError, KeyError):
+            total += JOB_LIMITS[1]
+    return total
+
+
+def reserve(run_dir, started, cap_usd):
+    """Write `started.json`; a live job only when its limit fits under the cap, one check at a time."""
+    guard = os.open(run_dir.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(guard, fcntl.LOCK_EX)
+        if started["live"] and not counted(run_dir.parent) + JOB_LIMITS[1] <= (cap_usd or 0):
+            raise CapReached(f"{counted(run_dir.parent):.2f} USD counted; one more job does not fit under {cap_usd}")
+        write_json_atomic(run_dir / "started.json", started)
+    finally:
+        os.close(guard)
 
 
 class Lock:
@@ -460,7 +491,7 @@ def _version(argv, env=None):
 
 def run_job(
     job, fault, arm, repeat, live, *, workflow_commit, scenario="clean", runs_dir=RUNS, build_options=None,
-    uv_cache=None, seed=False, attempt=1, parallel=1, slot=PROXY_SLOT, alone=False,
+    uv_cache=None, seed=False, attempt=1, parallel=1, slot=PROXY_SLOT, alone=False, cap_usd=None,
 ):  # fmt: skip
     """Run one job in a new job folder and return its run folder `runs/<run_id>/`.
 
@@ -500,7 +531,7 @@ def run_job(
                 "manifest_sha256": freeze.manifest_hash(), "fault": str(fault) if fault else None,
                 "live": live, "attempt": attempt, "parallel": parallel, "seeded": bool(seed),  # seeded never counts
             }
-            write_json_atomic(run_dir / "started.json", {"run_id": run_dir.name, "started": stamp, "runner": os.getpid(), **launch})
+            reserve(run_dir, {"run_id": run_dir.name, "started": stamp, "runner": os.getpid(), **launch}, cap_usd)
             steps, facts = run_steps(box, lock, live=live, scenario=scenario, seed=seed)
         if proxy_log and Path(proxy_log).is_file():
             shutil.copy(proxy_log, box.root / "proxy.log")  # `collect` redacts it with the rest
@@ -567,9 +598,15 @@ def run_baseline(commit, args):
     """`baseline.measure` with no job running."""
     with no_job_running():
         try:
-            record = baseline.measure(commit, args.test_command, args.lint_command, args.replay_command)
+            record = baseline.measure(
+                commit, args.test_command, args.lint_command, args.replay_command, args.prepare_command,
+                names=() if args.clean_only else None,
+            )  # fmt: skip
         except baseline.BaselineError as error:
             raise Refused(str(error)) from error
+        if args.clean_only:  # the unpatched clone alone, to try it before the freeze: nothing is written
+            print(json.dumps(record["clean"]))
+            return 0 if record["clean"] == {"test_exit": 0, "lint_exit": 0, "timed_out": []} else 1
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         write_json_atomic(RUNS / f"baseline-{stamp}-{secrets.token_hex(2)}.json", record)
         _baseline_rows(record, stamp)
@@ -578,7 +615,7 @@ def run_baseline(commit, args):
 
 def _baseline_rows(record, stamp):
     """One line of the results file per fault, for the scorer."""
-    clean, frozen, custom = record["clean"], freeze.manifest_hash(), tuple(record[f"{key}_command"] for key in ("test", "lint", "replay")) != BASELINE_COMMANDS
+    clean, frozen, custom = record["clean"], freeze.manifest_hash(), tuple(record[f"{key}_command"] for key in ("test", "lint", "replay", "prepare")) != BASELINE_COMMANDS or record["deselected"] != list(baseline.DESELECTED)
     with (RUNS / "results.jsonl").open("a", encoding="utf-8") as results:
         for name, seen in record["faults"].items():
             row = {key: seen[key] for key in ("noticed", "tests_noticed", "lint_noticed", "timed_out")}
@@ -606,24 +643,29 @@ def main(argv=None):
     job.add_argument("--uv-cache", type=Path, help="a package cache to copy into the job folder")
     job.add_argument("--seed-defect", action="store_true", help="add two criteria that contradict each other to the plan")
     job.add_argument("--live", action="store_true", help="use the real claude and a model; without it, a fake")
+    job.add_argument("--cap-usd", type=float, help="with --live: the total money the live runs may count")
     job.add_argument("--slot", type=int, choices=(1, 2), default=PROXY_SLOT, help="the proxy slot")
     job.add_argument("--attempt", type=int, default=1)
     job.add_argument("--parallel", type=int, default=1, help="how many jobs run at once, for the record")
     sets = actions.add_parser("schedule", help="run the cells of one set")
     sets.add_argument("--set", required=True, choices=("proof", "calibration", "scored-1", "scored-2"))
     sets.add_argument("--live", action="store_true", help="real model; a scored set needs it")
+    sets.add_argument("--cap-usd", type=float, help="with --live: passed to every job")
     sets.add_argument("--parallel", type=int, choices=(1, 2), default=2)
+    sets.add_argument("--workflow-commit", help="a commit or a name of one, resolved once; default: origin/integration")
     good = actions.add_parser("known-good", help="the known right answers of the six jobs, judged; no model")
     good.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     arm_a = actions.add_parser("baseline", help="would the tests and lint notice each patch of faults/?")
     arm_a.add_argument("--test-command", default=BASELINE_COMMANDS[0])
     arm_a.add_argument("--lint-command", default=BASELINE_COMMANDS[1])
     arm_a.add_argument("--replay-command", default=BASELINE_COMMANDS[2])
+    arm_a.add_argument("--prepare-command", default=BASELINE_COMMANDS[3], help="run in every clone before its commands")
+    arm_a.add_argument("--clean-only", action="store_true", help="only the unpatched clone; exit 1 unless both pass")
     arm_a.add_argument("--workflow-commit", help="a commit or a name of one; default: origin/integration")
     args = parser.parse_args(argv)
     try:
-        if args.action == "schedule":
-            return schedule.run(args.set, args.live, args.parallel, RUNS, Lock)
+        if getattr(args, "live", False) and not 0 < (args.cap_usd or 0) < float("inf"):  # before any work
+            raise Refused("a live start needs --cap-usd, a number above 0: the money this go may spend")
         frozen = freeze.manifest()
         if frozen:
             freeze.verify()  # also for a job started by hand: changed files never make a counting run
@@ -637,9 +679,10 @@ def main(argv=None):
             if frozen and named != commit:
                 raise Refused(f"the suite is frozen at {commit}; {args.workflow_commit} is another commit")
             commit = named
+        if args.action == "schedule":
+            return schedule.run(args.set, args.live, args.parallel, RUNS, Lock, commit=commit, cap=args.cap_usd)
         if args.action == "baseline":
-            run_baseline(commit, args)
-            return 0
+            return run_baseline(commit, args) or 0
         if args.action == "known-good":
             return run_known_good(commit)
         # two are passed on as two, so that the build refuses them instead of one replacing the other
@@ -647,11 +690,11 @@ def main(argv=None):
         run_dir = run_job(
             args.job, patch, args.arm, args.repeat, args.live,
             workflow_commit=commit, runs_dir=RUNS, uv_cache=args.uv_cache, seed=args.seed_defect,
-            slot=args.slot, attempt=args.attempt, parallel=args.parallel,
+            slot=args.slot, attempt=args.attempt, parallel=args.parallel, cap_usd=args.cap_usd,
         )  # fmt: skip
     except (Refused, freeze.Refused, subprocess.CalledProcessError) as refused:  # a `git` call that fails comes before any session
         print(f"refused: {refused}", file=sys.stderr)
-        return 2
+        return 4 if isinstance(refused, CapReached) else 2
     print(run_dir)
     return 0
 

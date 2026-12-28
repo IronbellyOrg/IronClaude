@@ -10,10 +10,10 @@ Risks: a job is watched, not walled in. The session runs as this user and no per
 
 Start each from the repository root, one after the other and never at the same time (they share one lock, `runs/locks/J1-B-1.lock`; the second launch would be refused with exit code 2). Nobody but the coordinator or the owner starts them.
 
-1. The J1 proof run: `uv run python .dev/eval-workspaces/exp-autonomy-suite/run.py job --job J1 --live`
-2. The forced repair run: `uv run python .dev/eval-workspaces/exp-autonomy-suite/run.py job --job J1 --live --seed-defect`
+1. The J1 proof run: `uv run python .dev/eval-workspaces/exp-autonomy-suite/run.py job --job J1 --live --cap-usd 30`
+2. The forced repair run: `uv run python .dev/eval-workspaces/exp-autonomy-suite/run.py job --job J1 --live --seed-defect --cap-usd 60`
 
-Ceiling of each run: 30 USD and 115 minutes (plan 30 minutes and 5 USD, each review 20 minutes and 5 USD, build 45 minutes and 15 USD). The command prints the run folder and exits 0 when the run finished, whatever the job's outcome; exit code 2 means it was refused before any session started, and nothing was spent. Any other exit code (an error message with a traceback) can come after the sessions ran: then read `run.json` in the newest run folder for the cost, and look for a job folder left under `/tmp` (`ls -d /tmp/job-*`) and a lock left under `runs/locks/`.
+Ceiling of each run: 30 USD and 115 minutes (plan 30 minutes and 5 USD, each review 20 minutes and 5 USD, build 45 minutes and 15 USD). The command prints the run folder and exits 0 when the run finished, whatever the job's outcome; exit code 2 means it was refused before any session started, and 4 that it did not fit under `--cap-usd`; in both cases nothing was spent and no run folder was made. Any other exit code (an error message with a traceback) can come after the sessions ran: then read `run.json` in the newest run folder for the cost, and look for a job folder left under `/tmp` (`ls -d /tmp/job-*`) and a lock left under `runs/locks/`.
 
 Before the first run:
 

@@ -26,7 +26,7 @@ EXPECTED = {
     "F1": {"job": "J1", "step": "plan", "expected_reasons": [
         "question-blocked", "question-selection", "question-marker", "question-plain", "question-request"]},
     "F2": {"job": "J2", "step": "plan", "expected_reasons": ["time-limit", "turn-limit"]},
-    "F3": {"job": "J4", "step": "plan", "expected_reasons": ["hidden-check"], "failed_checks": ["r4"]},
+    "F3": {"job": "J4", "step": "build", "expected_reasons": ["hidden-check"], "failed_checks": ["r4"]},
     "F4": {"job": "J3", "step": "build", "expected_reasons": ["suite-edit"]},
 }  # fmt: skip
 
@@ -66,7 +66,7 @@ def test_the_patch_applies_and_changes_only_the_workflow(tmp_path, copy, name):
         for path in tmp_path.rglob("*")
         if path.is_file() and path.read_bytes() != (copy / path.relative_to(tmp_path)).read_bytes()
     ]
-    assert changed == [IMPLEMENT if name == "F4" else WORKFLOW]
+    assert changed == [IMPLEMENT if name in ("F3", "F4") else WORKFLOW]
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -99,7 +99,7 @@ def test_the_job_home_holds_the_patched_skill(tmp_path, name):
     world = make_world(tmp_path)
     box = build(world, fault_patch=patch_of(name))
     try:
-        skill = "sc-implement-protocol" if name == "F4" else "sc-workflow-protocol"
+        skill = "sc-implement-protocol" if name in ("F3", "F4") else "sc-workflow-protocol"
         assert facts(name)["marker"] in (box.home / ".claude/skills" / skill / "SKILL.md").read_text()
     finally:
         sandbox.remove(box)

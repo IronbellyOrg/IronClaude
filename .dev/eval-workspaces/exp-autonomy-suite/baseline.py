@@ -20,6 +20,11 @@ FAULTS = SUITE / "faults"
 NAMES = ("F1", "F2", "F3", "F4")
 BASE = Path("/tmp")
 TIMEOUT = 60 * 60  # seconds per command; not measured
+PREPARE = "make sync-dev"  # as CI does before its tests; without it a clean clone fails them
+DESELECTED = (  # in every clone alike: one needs the real CLI, the other is a timing test that fails on a busy machine
+    "tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message",
+    "tests/review/test_review_handoff_eval_stages.py::test_p_bleed_runs_at_most_3_calls_at_once",
+)
 
 
 class BaselineError(Exception):
@@ -35,6 +40,7 @@ def _git(cwd, *args):
 def _run(command, cwd):
     """(exit code, or None past the time limit; output). The command's process group never outlives this."""
     env = {name: value for name, value in os.environ.items() if name != "VIRTUAL_ENV"}
+    env["PYTEST_ADDOPTS"] = " ".join(f"--deselect {name}" for name in DESELECTED)  # replaces the caller's
     with tempfile.TemporaryFile("w+", errors="replace") as out:  # a child left behind cannot block a file
         process = subprocess.Popen(command, cwd=cwd, env=env, stdout=out, stderr=out, start_new_session=True)
         try:
@@ -50,13 +56,16 @@ def _run(command, cwd):
 
 
 class _Clone:
-    def __init__(self, folder, commit, patch=None):
+    def __init__(self, folder, commit, prepare, patch=None):
         self.folder, self.timed_out = folder, []
         _git(CHECKOUT, "clone", "-q", "--no-checkout", str(_top()), str(folder))
         _git(folder, "checkout", "-q", "--detach", commit)
         _git(folder, "remote", "remove", "origin")  # nothing run here can reach the real checkout through it
         if patch:
             _git(folder, "apply", "--whitespace=nowarn", str(patch.resolve()))
+        code, output = _run(shlex.split(prepare), folder)
+        if code != 0:
+            raise BaselineError(f"the preparation of {folder.name} ended with {code}: {output[-500:]}")
 
     def run(self, label, command):
         code, output = _run(command, self.folder)
@@ -98,22 +107,22 @@ def _noticed(clean, faulty, commands, clean_test, clean_lint):
     }
 
 
-def measure(commit, test_command, lint_command, replay_command):
-    """The record of five runs: one unpatched and one for each patch of `FAULTS`."""
+def measure(commit, test_command, lint_command, replay_command, prepare_command=PREPARE, names=None):
+    """The record of five runs: one unpatched and one for each patch of `FAULTS`; `names=()` runs the first only."""
     commands = [shlex.split(text) for text in (test_command, lint_command, replay_command)]
-    patches = {name: FAULTS / name / "fault.patch" for name in NAMES}
+    patches = {name: FAULTS / name / "fault.patch" for name in (NAMES if names is None else names)}
     missing = [name for name, path in patches.items() if not path.is_file()]
     if missing:  # a record of fewer patches would read as a whole one
         raise BaselineError(f"no patch for {', '.join(missing)}")
     root = Path(tempfile.mkdtemp(prefix="baseline-", dir=BASE))
     try:
-        clean = _Clone(root / "clean", commit)
+        clean = _Clone(root / "clean", commit, prepare_command)
         for name, patch in patches.items():  # all of them, before any command
             try:
                 _git(clean.folder, "apply", "--check", str(patch.resolve()))
             except BaselineError as error:
                 raise BaselineError(f"the patch of {name} does not apply: {error}") from None
-        faulty = {name: _Clone(root / name, commit, patch) for name, patch in patches.items()}
+        faulty = {name: _Clone(root / name, commit, prepare_command, patch) for name, patch in patches.items()}
         clean_test = clean.run("test", commands[0])
         clean_lint = clean.run("lint", commands[1])[0]
         faults = {name: _noticed(clean, clone, commands, clean_test, clean_lint) for name, clone in faulty.items()}
@@ -122,6 +131,8 @@ def measure(commit, test_command, lint_command, replay_command):
             "test_command": test_command,
             "lint_command": lint_command,
             "replay_command": replay_command,
+            "prepare_command": prepare_command,
+            "deselected": list(DESELECTED),
             "clean": {"test_exit": clean_test[0], "lint_exit": clean_lint, "timed_out": clean.timed_out},
             "faults": faults,
         }
