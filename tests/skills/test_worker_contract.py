@@ -3497,7 +3497,31 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        '- **Wave 0 (all ordinals):** resolve the target repo once from the origin remote (`REPO="$(git remote get-url origin | sed -E \'s#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\\.git$##\')"`; if origin has no URL, or the value is not `owner/name`, HALT and ask for the origin remote to be set; never ask gh for its default repository, because it picks an `upstream` remote over `origin`) and the base branch (`gh repo view "$REPO" --json defaultBranchRef -q .defaultBranchRef.name`, overridable via `--base`). BEFORE creating anything: confirm `git remote -v` shows origin = `$REPO` and rebase if behind `origin/<base>` only at L0 (at L1+ the create path does not rebase and does not halt: the branch is already published when `gh pr create` runs, so report how many commits it is behind, a Tier 0 result; with `--pr <N>`, at any level, do not rebase: the PR head is already published, so report how many commits it is behind instead). At L1+, also before creating or attaching, run `scripts/probe-merge.sh --ops-only --repo "$REPO"`: a non-null `foreign_op` (a merge, rebase, cherry-pick, revert or sequencer operation in progress) → HALT before Wave 1 with status `terminal_halted`, reason `foreign_op_in_progress`, nothing created (on `--resume`, `conflict_resume_plan` in `refs/conflict-mechanical.md` decides first). Then open the PR with `gh pr create --repo "$REPO" --base <base> --head <head> --title "..." --body "..."` (at L3 with the guard on the command also carries `--draft`; every other level and the guard-off path keep it as written) and verify the returned URL\'s `owner/repo` equals `$REPO` (a misroute → HALT). With `--pr <N>`, skip `gh pr create` and attach to that PR instead, checking the URL from `gh pr view <N> --repo "$REPO" --json url`. Pass `--repo "$REPO"` to every poll/reply/retrigger script too. At **L0 (`--monitor 0`)** the FSM never leaves `S0_IDLE` — open the PR and return, byte-for-byte identical to today (AC-1).',
+        '- **Wave 0 (all ordinals):** resolve the target repo once from the origin remote (the Repository lines of section Branch name commands; if origin has no URL, or the value is not `owner/name`, HALT and ask for the origin remote to be set; never ask gh for its default repository, because it picks an `upstream` remote over `origin`) and the base branch (`gh repo view "${REPO:?}" --json defaultBranchRef -q .defaultBranchRef.name` (the reading lines: section Branch name commands), overridable via `--base`). BEFORE creating anything: confirm `git remote -v` shows origin = that repository and rebase if behind `origin/<base>` only at L0 (at L1+ the create path does not rebase and does not halt: the branch is already published when `gh pr create` runs, so report how many commits it is behind, a Tier 0 result; with `--pr <N>`, at any level, do not rebase: the PR head is already published, so report how many commits it is behind instead). The level 0 rebase reads the base name first, never pastes it: `git rebase "origin/${BASE:?}"` (the rebase block of section Branch name commands). At L1+, also before creating or attaching, run `scripts/probe-merge.sh --ops-only --repo "${REPO:?}"` (the reading lines: section Branch name commands): a non-null `foreign_op` (a merge, rebase, cherry-pick, revert or sequencer operation in progress) → HALT before Wave 1 with status `terminal_halted`, reason `foreign_op_in_progress`, nothing created (on `--resume`, `conflict_resume_plan` in `refs/conflict-mechanical.md` decides first). Then open the PR with `gh pr create --repo "${REPO:?}" --base "${BASE:?}" --head "${HEAD_BRANCH:?}" --title "..." --body "..."` (the create block of section Branch name commands) (at L3 with the guard on the command also carries `--draft`; every other level and the guard-off path keep it as written) and verify the returned URL\'s `owner/repo` equals that repository (a misroute → HALT). With `--pr <N>`, skip `gh pr create` and attach to that PR instead, checking the URL from `gh pr view <N> --repo "${REPO:?}" --json url` (the reading lines: section Branch name commands). Pass `--repo "${REPO:?}"` (the reading lines: section Branch name commands) to every poll/reply/retrigger script too. At **L0 (`--monitor 0`)** the FSM never leaves `S0_IDLE` — open the PR and return, byte-for-byte identical to today (AC-1).',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
+        'gh pr view <N> --repo "${REPO:?}" --json state -q .state &&',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
+        'unless both hold: (1) `gh pr checks --repo "${REPO:?}" --help` lists `--json` (probe the installed CLI;',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "git push",
+        'git push origin "<target_sha>:${HEAD_BRANCH:?}"',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3513,7 +3537,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        "- **Wave 0 plan gate (every ordinal, before `gh pr create` and before a `--pr <N>` attach):** run `uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/<base>`, adding `--issue <N>` only when the launch prompt names an issue (`<N>` is that number; the owner's publish-ok record for that issue can lift a failed review for the head it names). A direct run, or a `--pr <N>` run, with no issue context omits `--issue`, and the gate then lifts nothing, so a refusal stands. The project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` is the second place to look. `<base>` is, for a PR this run creates, the `--base` value or else the repository default branch resolved above; for `--pr <N>`, the PR's own base branch, read first with `gh pr view <N> --repo \"$REPO\" --json baseRefName -q .baseRefName` (a failed or empty read → HALT, status `terminal_halted`, reason `plan_gate_base_unreadable`, nothing attached), never the repository default. Read the gate's JSON output with `superclaude.pr_submit.fsm.plan_gate_ok(result_json)`. A refusal (exit 1, `status: refused`) → HALT before anything is created, with status `terminal_halted`, reason `plan_gate_refused`, and name each refused package id and key from its `refusals` list. This step is prose that the agent runs: a convergence point, not a deterministic layer. A worker may already have pushed before it reaches this step, so the gate cannot undo a push that has happened. At L3 with the guard on, a `--pr <N>` attach runs the guard's engage before this gate (the Wave 0 engage bullet below), so the PR is a draft before the gate runs; a created PR is opened after the gate, as a draft.",
+        '- **Wave 6 open check (L3 only; runs with the draft guard on or off):** it runs immediately before push_decision, after the pre-push head guard and its parent check, for the Wave 6 fix push, the Branch B crash re-drive and the Wave 8 CI repair push; the Tier 1 sync and Tier 2 merge push run the same check at step 10(d) of `refs/conflict-mechanical.md`. Read the PR state with `gh pr view <N> --repo "${REPO:?}" --json state -q .state` and the head branch with `git ls-remote origin "refs/heads/${HEAD_BRANCH:?}"` (the open check block of section Branch name commands), or under `--worktree` `git -C "${WT:?}" ls-remote origin "refs/heads/${HEAD_BRANCH:?}"` (the open check block of section Branch name commands); use neither the heads option nor the exit-code option of that read, because the exit-code form reports a deleted branch as present when a decoy ref `refs/heads/refs/heads/<branch>` exists. Require `superclaude.pr_submit.fsm.pr_open_ok(state, HEAD_BRANCH, output)`, where `output` is the printed text of the branch read; a failed, unparsable or empty read counts as False. False → append `terminal_halted` (reason `pr_not_open`, plus `pr_state` and `remote_branch`, true or false), HALT with nothing pushed, write no `push_decision`, `push_initiated` or `push_completed` record, and tell the operator: "PR #<N> is not open (state <state>) or its branch `<HEAD_BRANCH>` is gone from origin. Nothing was pushed. Check the PR on GitHub, and re-run with `--pr <N>` only if it is open and its branch exists." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the branch you want and publish it yourself." A zero-edit cycle has no fix commit and skips this check, like the parent check.',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3521,7 +3545,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        '- **Wave 0 conflict check (L1+ only; L0 skips it):** after the head binding, read `gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus` (re-read an `UNKNOWN` up to 3 times, 10 s apart) and normalise it with `superclaude.pr_submit.conflicts.mergeability_hint`. Only `conflicting` or a persistent `unknown` loads `refs/conflict-mechanical.md` and runs `scripts/probe-merge.sh`; follow that ref to classify, print the plan before any edit, and route with `conflict_action(hook="wave0")` (Tier 3 at L3 halts here: `terminal_halted`, reason `conflict_tier3`, nothing touched). Any other hint is Tier 0: report "<N> commits behind, no conflicts" (or the `BLOCKED` reason) and continue; no ref is loaded.',
+        'gh pr create --repo "${REPO:?}" --base "${BASE:?}" --head "${HEAD_BRANCH:?}" --title "..." --body "..."',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3529,7 +3553,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        '- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: "PR #<N>\'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`." True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout\'s branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record\'s target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record\'s `pre_push_sha`; after Branch A, the guard\'s parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`. With `--worktree`, take the two checkout reads from `$WT` instead: `git -C "$WT" branch --show-current` and `git -C "$WT" rev-parse HEAD` (`## Worktree binding (--worktree <path>)`); the HALT message then names `$WT` where it names your checkout.',
+        '# with --pr, instead of the BASE= line: BASE="$(gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName)" &&',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3537,7 +3561,23 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        '- **Wave 8a (L1+, conflict act before the CI wait; same entry outcomes as Wave 8):** read `gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus,headRefName,headRefOid,isCrossRepository` (same `UNKNOWN` re-reads). Only `conflicting` or a persistent `unknown` loads `refs/conflict-mechanical.md`, re-probes and acts on `conflict_action(hook="wave8a", entering=<review outcome>)`: at L3 a Tier 1 conflict becomes one sync merge commit pushed fast-forward (no round, no re-trigger, no reply, no resolve; the one push a wait-only path allows), then the CI wait runs on the new head with `expect_checks`; L2 leaves it resolved and validated but uncommitted (`halt_before_push`, only after `clean` / `REPORT_ONLY`); L1 proposes (also only after `clean` / `REPORT_ONLY`). A PR still conflicting with nothing pushed skips the CI wait with reason `pr_conflicting` (GitHub runs no `pull_request` checks on it) and ends with the status `conflict_action` returns. When any hook this run read `conflicting`, re-read `mergeable` before sending `transition(clean)`; `CONFLICTING` → `terminal_halted`, reason `late_conflict` (the Wave 8 late trigger re-enters this step).',
+        '- **Wave 0 conflict check (L1+ only; L0 skips it):** after the head binding, read `gh pr view <N> --repo "${REPO:?}" --json baseRefName,mergeable,mergeStateStatus` (re-read an `UNKNOWN` up to 3 times, 10 s apart) and normalise it with `superclaude.pr_submit.conflicts.mergeability_hint`. Only `conflicting` or a persistent `unknown` loads `refs/conflict-mechanical.md` and runs `scripts/probe-merge.sh`; follow that ref to classify, print the plan before any edit, and route with `conflict_action(hook="wave0")` (Tier 3 at L3 halts here: `terminal_halted`, reason `conflict_tier3`, nothing touched). Any other hint is Tier 0: report "<N> commits behind, no conflicts" (or the `BLOCKED` reason) and continue; no ref is loaded.',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
+        '- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo "${REPO:?}" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: "PR #<N>\'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`." True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout\'s branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record\'s target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record\'s `pre_push_sha`; after Branch A, the guard\'s parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`. With `--worktree`, take the two checkout reads from `$WT` instead: `git -C "${WT:?}" branch --show-current` and `git -C "${WT:?}" rev-parse HEAD` (`## Worktree binding (--worktree <path>)`); the HALT message then names `$WT` where it names your checkout.',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
+        '- **Wave 8a (L1+, conflict act before the CI wait; same entry outcomes as Wave 8):** read `gh pr view <N> --repo "${REPO:?}" --json baseRefName,mergeable,mergeStateStatus,headRefName,headRefOid,isCrossRepository` (same `UNKNOWN` re-reads). Only `conflicting` or a persistent `unknown` loads `refs/conflict-mechanical.md`, re-probes and acts on `conflict_action(hook="wave8a", entering=<review outcome>)`: at L3 a Tier 1 conflict becomes one sync merge commit pushed fast-forward (no round, no re-trigger, no reply, no resolve; the one push a wait-only path allows), then the CI wait runs on the new head with `expect_checks`; L2 leaves it resolved and validated but uncommitted (`halt_before_push`, only after `clean` / `REPORT_ONLY`); L1 proposes (also only after `clean` / `REPORT_ONLY`). A PR still conflicting with nothing pushed skips the CI wait with reason `pr_conflicting` (GitHub runs no `pull_request` checks on it) and ends with the status `conflict_action` returns. When any hook this run read `conflicting`, re-read `mergeable` before sending `transition(clean)`; `CONFLICTING` → `terminal_halted`, reason `late_conflict` (the Wave 8 late trigger re-enters this step).',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3545,7 +3585,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "git add+git commit+gh pr+git push+gh api",
-        '- **Wave 6 (L3 only):** load `refs/thread-reply.md`. **Fix commit:** when the cycle applied edits (`applied_edits > 0`) and VAL is green, commit all of them as exactly one commit (one per cycle, never one per finding; VAL has already passed, so a validation retry never adds a second commit), staging only the files those edits changed (`git add -- <paths>`, never `git add -A` or `git add .`, which would sweep in run artifacts and other untracked files) and committing with `git commit --only -- <paths>` so nothing else already in the index is committed, and set `target_sha := git rev-parse HEAD`; every thread replied to in this cycle cites that one SHA. Before staging anything (before the `git add` above), if a path to commit is in `OPERATOR_PENDING`, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing committed or pushed, and tell the operator: "The fix touched files that had your own uncommitted changes: <paths>. Nothing was committed or pushed. Those files now hold both your changes and the fix: separate them by hand (do not discard the files), then re-run with `--pr <N>`." Otherwise, if the commit fails (for example a pre-commit hook rejects it) or HEAD did not advance, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing pushed, and tell the operator: "The fix commit failed (<error>). Nothing was pushed; the edits, and any changes a hook made, are in your working tree. Fix the cause, then either commit and push the fix yourself or discard it, and re-run with `--pr <N>`." A halted cycle replies to and resolves no thread. A crash re-drive (Branch B) skips this step and pushes the record\'s `target_sha`. **Pre-push head guard, before `push_decision`:** re-read `gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` and require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCrossRepository)` and `headRefName == HEAD_BRANCH`. Compare the stored `pre_push_sha`, never local HEAD (local HEAD is the new fix commit). False → append `terminal_halted` (reason `pr_head_mismatch`), HALT with nothing pushed, write no push record, and tell the operator: "PR #<N>\'s head moved from <pre_push_sha> to <headRefOid> (or its branch is no longer `<HEAD_BRANCH>`) during the run. Nothing was pushed. Review the new PR commits, make your checkout equal the new PR head, then re-run with `--pr <N>`." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the new head and push it yourself." Next, when the cycle applied edits (a zero-edit cycle has no fix commit; INV-016 predicate 5 blocks its push and still records `push_decision`), read the parents of the commit to push (`git rev-list --parents -n 1 <target_sha>`, dropping the first id) and require `superclaude.pr_submit.fsm.push_parent_ok(<parents>, pre_push_sha)`: a fast-forward push publishes every commit between the PR head and `target_sha`, so the push may carry only this cycle\'s fix commit. False → append `terminal_halted` (reason `push_range_mismatch`), HALT with nothing pushed and no push record, and tell the operator: "Nothing was pushed. The fix commit <target_sha> sits on top of local commits that are not on PR #<N>: <`git log --oneline <pre_push_sha>..<target_sha>^`>. Publish those commits yourself if you want them on the PR, otherwise drop them; make your checkout equal the PR head, then re-run with `--pr <N>` (the open review threads are fixed again)." Then set `target_branch := HEAD_BRANCH`. The deterministic core DECIDES (evaluates the INV-016 conjunction, records the write-ahead push triad `push_decision` → `push_initiated` (fsynced BEFORE the push) → `push_completed`, keyed on the PRE-push idempotency key `push:<run_id>:<cycle_id>:<pre_push_sha>:<target_branch>`); the SKILL performs the actual `git push origin <target_sha>:<target_branch>` (never an upstream parent remote, never the repo\'s default/protected branch, never a force push) ONLY when the conjunction holds, then set `pre_push_sha := target_sha`, then reply (citing `applied_edits` status — `applied_edits==0` says "no code change applied", never "resolved") and resolve via `scripts/reply-resolve-thread.sh` (reply FIRST, then resolve; the script finds the thread by its root comment id, so an Augment or a Codex root works the same). In a dedup group, **every verified member\'s thread** is replied to and resolved, all citing the cycle\'s one fix SHA; an unverified or Low/Nit member gets no reply here (its disposition reply and resolve come in the Wave 8b final disposition step), and the report lists the group once with "flagged by: augment, codex". **S5a re-trigger (FR-8):** load `refs/review-retrigger.md`; a push does NOT auto-trigger a re-review by either bot — AFTER resolve, and ONLY when this cycle applied edits (`applied_edits > 0`) or is a Tier 2 merge cycle (push kind `merge`; `superclaude.pr_submit.fsm.should_retrigger`), post **one re-trigger comment per present reviewer** BEFORE re-entering the S5 poll: for each reviewer in `pending_retriggers(<run-log events>, cycle_id, <present reviewers>)` (the present reviewers that have no `rereview_requested` for this `cycle_id` yet), run `scripts/retrigger-review.sh --pr <N> --repo "$REPO" --body "<retrigger_phrase(contract, reviewer)>"` (`auggie review` for Augment, `@codex review` for Codex). The core decides whether/when to re-trigger (`do_retrigger` seam, INV-R1: at most once per push cycle, `rereview_request_count <= max_rounds`, counted per cycle, not per comment); the script does the `gh api` issue-comment POST (NFR-6). Right after each reviewer\'s successful POST, take that reviewer\'s UTC watermark and append a **`rereview_requested{cycle_id, reviewer, timestamp}`** run-log event with that time (the INV-R1 producer — folded into `rereview_request_count` by distinct `cycle_id` in `rebuild_state`, and consumed by crash recovery\'s OQ-1 resume decision: a landed-push crash with NO `rereview_requested` for its cycle resumes at `S5a_RETRIGGER_REVIEW` to re-post; one WITH it resumes at `S5_AWAITING_REREVIEW`). **Resume of a re-triggered cycle:** reuse the `cycle_id` of the dangling push record (never a new one); on every resume at `S5a_RETRIGGER_REVIEW` or `S5_AWAITING_REREVIEW`, first call `pending_retriggers` and post the reviewers still missing (a crash between the Augment and the Codex post neither skips Codex nor re-posts Augment), then take each reviewer\'s watermark from the `timestamp` of its latest `rereview_requested` for the cycle before the S5 poll. The `round_counter` ticks only when the subsequent poll attributes the re-review to our pushed SHA (the relocated INV-001 increment) — a timed-out re-trigger does NOT advance the counter.',
+        '- **Wave 6 (L3 only):** load `refs/thread-reply.md`. **Fix commit:** when the cycle applied edits (`applied_edits > 0`) and VAL is green, commit all of them as exactly one commit (one per cycle, never one per finding; VAL has already passed, so a validation retry never adds a second commit), staging only the files those edits changed (`git add -- <paths>`, never `git add -A` or `git add .`, which would sweep in run artifacts and other untracked files) and committing with `git commit --only -- <paths>` so nothing else already in the index is committed, and set `target_sha := git rev-parse HEAD`; every thread replied to in this cycle cites that one SHA. Before staging anything (before the `git add` above), if a path to commit is in `OPERATOR_PENDING`, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing committed or pushed, and tell the operator: "The fix touched files that had your own uncommitted changes: <paths>. Nothing was committed or pushed. Those files now hold both your changes and the fix: separate them by hand (do not discard the files), then re-run with `--pr <N>`." Otherwise, if the commit fails (for example a pre-commit hook rejects it) or HEAD did not advance, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing pushed, and tell the operator: "The fix commit failed (<error>). Nothing was pushed; the edits, and any changes a hook made, are in your working tree. Fix the cause, then either commit and push the fix yourself or discard it, and re-run with `--pr <N>`." A halted cycle replies to and resolves no thread. A crash re-drive (Branch B) skips this step and pushes the record\'s `target_sha`. **Pre-push head guard, before `push_decision`:** re-read `gh pr view <N> --repo "${REPO:?}" --json headRefName,headRefOid,isCrossRepository` and require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCrossRepository)` and `headRefName == HEAD_BRANCH`. Compare the stored `pre_push_sha`, never local HEAD (local HEAD is the new fix commit). False → append `terminal_halted` (reason `pr_head_mismatch`), HALT with nothing pushed, write no push record, and tell the operator: "PR #<N>\'s head moved from <pre_push_sha> to <headRefOid> (or its branch is no longer `<HEAD_BRANCH>`) during the run. Nothing was pushed. Review the new PR commits, make your checkout equal the new PR head, then re-run with `--pr <N>`." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the new head and push it yourself." Next, when the cycle applied edits (a zero-edit cycle has no fix commit; INV-016 predicate 5 blocks its push and still records `push_decision`), read the parents of the commit to push (`git rev-list --parents -n 1 <target_sha>`, dropping the first id) and require `superclaude.pr_submit.fsm.push_parent_ok(<parents>, pre_push_sha)`: a fast-forward push publishes every commit between the PR head and `target_sha`, so the push may carry only this cycle\'s fix commit. False → append `terminal_halted` (reason `push_range_mismatch`), HALT with nothing pushed and no push record, and tell the operator: "Nothing was pushed. The fix commit <target_sha> sits on top of local commits that are not on PR #<N>: <`git log --oneline <pre_push_sha>..<target_sha>^`>. Publish those commits yourself if you want them on the PR, otherwise drop them; make your checkout equal the PR head, then re-run with `--pr <N>` (the open review threads are fixed again)." Then set `target_branch := HEAD_BRANCH`. The deterministic core DECIDES (evaluates the INV-016 conjunction, records the write-ahead push triad `push_decision` → `push_initiated` (fsynced BEFORE the push) → `push_completed`, keyed on the PRE-push idempotency key `push:<run_id>:<cycle_id>:<pre_push_sha>:<target_branch>`); the SKILL performs the actual `git push origin "<target_sha>:${HEAD_BRANCH:?}"` (the publish block of section Branch name commands) (never an upstream parent remote, never the repo\'s default/protected branch, never a force push) ONLY when the conjunction holds, then set `pre_push_sha := target_sha`, then reply (citing `applied_edits` status — `applied_edits==0` says "no code change applied", never "resolved") and resolve via `scripts/reply-resolve-thread.sh` (reply FIRST, then resolve; the script finds the thread by its root comment id, so an Augment or a Codex root works the same). In a dedup group, **every verified member\'s thread** is replied to and resolved, all citing the cycle\'s one fix SHA; an unverified or Low/Nit member gets no reply here (its disposition reply and resolve come in the Wave 8b final disposition step), and the report lists the group once with "flagged by: augment, codex". **S5a re-trigger (FR-8):** load `refs/review-retrigger.md`; a push does NOT auto-trigger a re-review by either bot — AFTER resolve, and ONLY when this cycle applied edits (`applied_edits > 0`) or is a Tier 2 merge cycle (push kind `merge`; `superclaude.pr_submit.fsm.should_retrigger`), post **one re-trigger comment per present reviewer** BEFORE re-entering the S5 poll: for each reviewer in `pending_retriggers(<run-log events>, cycle_id, <present reviewers>)` (the present reviewers that have no `rereview_requested` for this `cycle_id` yet), run `scripts/retrigger-review.sh --pr <N> --repo "${REPO:?}" --body "<retrigger_phrase(contract, reviewer)>"` (`auggie review` for Augment, `@codex review` for Codex). The core decides whether/when to re-trigger (`do_retrigger` seam, INV-R1: at most once per push cycle, `rereview_request_count <= max_rounds`, counted per cycle, not per comment); the script does the `gh api` issue-comment POST (NFR-6). Right after each reviewer\'s successful POST, take that reviewer\'s UTC watermark and append a **`rereview_requested{cycle_id, reviewer, timestamp}`** run-log event with that time (the INV-R1 producer — folded into `rereview_request_count` by distinct `cycle_id` in `rebuild_state`, and consumed by crash recovery\'s OQ-1 resume decision: a landed-push crash with NO `rereview_requested` for its cycle resumes at `S5a_RETRIGGER_REVIEW` to re-post; one WITH it resumes at `S5_AWAITING_REREVIEW`). **Resume of a re-triggered cycle:** reuse the `cycle_id` of the dangling push record (never a new one); on every resume at `S5a_RETRIGGER_REVIEW` or `S5_AWAITING_REREVIEW`, first call `pending_retriggers` and post the reviewers still missing (a crash between the Augment and the Codex post neither skips Codex nor re-posts Augment), then take each reviewer\'s watermark from the `timestamp` of its latest `rereview_requested` for the cycle before the S5 poll. The `round_counter` ticks only when the subsequent poll attributes the re-review to our pushed SHA (the relocated INV-001 increment) — a timed-out re-trigger does NOT advance the counter.',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3553,7 +3593,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        '- **Wave 6 open check (L3 only; runs with the draft guard on or off):** it runs immediately before push_decision, after the pre-push head guard and its parent check, for the Wave 6 fix push, the Branch B crash re-drive and the Wave 8 CI repair push; the Tier 1 sync and Tier 2 merge push run the same check at step 10(d) of `refs/conflict-mechanical.md`. Read the PR state with `gh pr view <N> --repo "$REPO" --json state -q .state` and the head branch with `git ls-remote origin "refs/heads/$HEAD_BRANCH"` (`git -C "$WT" ls-remote origin "refs/heads/$HEAD_BRANCH"` under `--worktree`); use neither the heads option nor the exit-code option of that read, because the exit-code form reports a deleted branch as present when a decoy ref `refs/heads/refs/heads/<branch>` exists. Require `superclaude.pr_submit.fsm.pr_open_ok(state, HEAD_BRANCH, output)`, where `output` is the printed text of the branch read; a failed, unparsable or empty read counts as False. False → append `terminal_halted` (reason `pr_not_open`, plus `pr_state` and `remote_branch`, true or false), HALT with nothing pushed, write no `push_decision`, `push_initiated` or `push_completed` record, and tell the operator: "PR #<N> is not open (state <state>) or its branch `<HEAD_BRANCH>` is gone from origin. Nothing was pushed. Check the PR on GitHub, and re-run with `--pr <N>` only if it is open and its branch exists." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the branch you want and publish it yourself." A zero-edit cycle has no fix commit and skips this check, like the parent check.',
+        "- **Wave 0 plan gate (every ordinal, before `gh pr create` and before a `--pr <N>` attach):** run `uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base \"origin/${BASE:?}\"` (the plan gate block of section Branch name commands), adding `--issue <N>` only when the launch prompt names an issue (`<N>` is that number; the owner's publish-ok record for that issue can lift a failed review for the head it names). A direct run, or a `--pr <N>` run, with no issue context omits `--issue`, and the gate then lifts nothing, so a refusal stands. The project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` is the second place to look. `<base>` is, for a PR this run creates, the `--base` value or else the repository default branch resolved above; for `--pr <N>`, the PR's own base branch, read first with `gh pr view <N> --repo \"${REPO:?}\" --json baseRefName -q .baseRefName` (the reading lines: section Branch name commands) (a failed or empty read → HALT, status `terminal_halted`, reason `plan_gate_base_unreadable`, nothing attached), never the repository default. Read the gate's JSON output with `superclaude.pr_submit.fsm.plan_gate_ok(result_json)`. A refusal (exit 1, `status: refused`) → HALT before anything is created, with status `terminal_halted`, reason `plan_gate_refused`, and name each refused package id and key from its `refusals` list. This step is prose that the agent runs: a convergence point, not a deterministic layer. A worker may already have pushed before it reaches this step, so the gate cannot undo a push that has happened. At L3 with the guard on, a `--pr <N>` attach runs the guard's engage before this gate (the Wave 0 engage bullet below), so the PR is a draft before the gate runs; a created PR is opened after the gate, as a draft.",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3577,7 +3617,15 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh pr",
-        'gh pr view <N> --repo "$REPO" --json state -q .state',
+        'gh pr view <N> --repo "${REPO:?}" --json state -q .state &&',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
+        "gh pr",
+        'HEAD_BRANCH="$(gh pr view <N> --repo "${REPO:?}" --json headRefName -q .headRefName)" &&',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3585,7 +3633,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md",
         "gh api",
-        "gh api repos/<owner/repo>/commits/<sha>/check-runs --jq .total_count",
+        "gh api repos/${REPO:?}/commits/<sha>/check-runs --jq .total_count",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3593,7 +3641,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md",
         "gh api",
-        "gh api repos/<owner/repo>/commits/<sha>/status --jq .total_count",
+        "gh api repos/${REPO:?}/commits/<sha>/status --jq .total_count",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3615,9 +3663,17 @@ WRITE_VERB_CLASSIFICATION = {
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
     ),
     (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md",
+        "gh pr",
+        'BASE="$(gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName)" &&',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh api",
-        'gh api "repos/${REPO}/commits/<base_sha>/check-runs" --jq \'.check_runs[] | "\\(.name) \\(.conclusion)"\'',
+        'gh api "repos/<checked-owner/name>/commits/<base_sha>/check-runs" --jq \'.check_runs[] | "\\(.name) \\(.conclusion)"\'',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3625,7 +3681,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh pr",
-        'gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus',
+        'gh pr view <N> --repo "${REPO:?}" --json baseRefName,mergeable,mergeStateStatus',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3633,7 +3689,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh pr",
-        'gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus,headRefName,headRefOid,isCrossRepository',
+        'gh pr view <N> --repo "${REPO:?}" --json baseRefName,mergeable,mergeStateStatus,headRefName,headRefOid,isCrossRepository',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3641,7 +3697,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh pr",
-        'gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository',
+        'gh pr view <N> --repo "${REPO:?}" --json headRefName,headRefOid,isCrossRepository',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3649,7 +3705,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh pr",
-        'gh pr view <N> --repo "$REPO" --json mergeStateStatus',
+        'gh pr view <N> --repo "${REPO:?}" --json mergeStateStatus',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3657,7 +3713,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh pr",
-        'gh pr view <N> --repo "$REPO" --json mergeable',
+        'gh pr view <N> --repo "${REPO:?}" --json mergeable',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3665,7 +3721,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "gh pr",
-        '| `resume_unrepresentable` (row 4b\') | `--resume` with an open conflict cycle whose dangling push no crash record matches | The merge commit `<target_sha>` of cycle `<cycle_id>` may or may not be on the PR. Nothing more was pushed. If the PR head (`gh pr view <N> --repo "$REPO" --json headRefOid`) equals it, re-run with `--pr <N>`; otherwise push or drop it yourself, then re-run. |',
+        "| `resume_unrepresentable` (row 4b') | `--resume` with an open conflict cycle whose dangling push no crash record matches | The merge commit `<target_sha>` of cycle `<cycle_id>` may or may not be on the PR. Nothing more was pushed. If the PR head (`gh pr view <N> --repo <checked-owner/name> --json headRefOid`) equals it, re-run with `--pr <N>`; otherwise push or drop it yourself, then re-run. |",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3705,7 +3761,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
         "git push",
-        "git push origin <target_sha>:<HEAD_BRANCH>",
+        'git push origin "<target_sha>:${HEAD_BRANCH:?}"',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3993,7 +4049,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        'unless both hold: (1) `gh pr checks --repo "$REPO" --help` lists `--json` (probe the installed CLI;',
+        'HEAD_BRANCH="$(gh pr view <N> --repo "${REPO:?}" --json headRefName -q .headRefName)" &&',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4025,7 +4081,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md",
         "gh api",
-        "> Every `gh`/`gh api` call below pins the RESOLVED `--repo <owner/repo>` (origin's `owner/repo`,",
+        '> Every `gh`/`gh api` call below pins the RESOLVED `--repo "${REPO:?}"` (origin\'s `owner/repo`,',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4033,15 +4089,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md",
         "gh pr",
-        "gh pr view <N> --repo <owner/repo> --json number,url,headRefName,headRefOid,baseRefName",
-    ): (
-        "never-worker",
-        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
-    ),
-    (
-        "src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md",
-        "gh api",
-        "gh api repos/<owner/repo>/pulls/<N>/reviews --method GET -F per_page=100 -F page=1",
+        'gh pr view <N> --repo "${REPO:?}" --json number,url,headRefName,headRefOid,baseRefName',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4049,7 +4097,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md",
         "gh api",
-        "gh api repos/<owner/repo>/issues/<N>/comments --method GET -F per_page=100 -F page=1",
+        "gh api repos/${REPO:?}/pulls/<N>/reviews --method GET -F per_page=100 -F page=1",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4057,7 +4105,15 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md",
         "gh api",
-        "gh api repos/<owner/repo>/pulls/<N>/comments --method GET -F per_page=100 -F page=1",
+        "gh api repos/${REPO:?}/issues/<N>/comments --method GET -F per_page=100 -F page=1",
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md",
+        "gh api",
+        "gh api repos/${REPO:?}/pulls/<N>/comments --method GET -F per_page=100 -F page=1",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4065,7 +4121,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md",
         "gh pr",
-        "gh pr view <N> --repo <owner/repo> --json number,url,headRefOid,mergeable,mergeStateStatus",
+        'gh pr view <N> --repo "${REPO:?}" --json number,url,headRefOid,mergeable,mergeStateStatus',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4073,7 +4129,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md",
         "gh pr",
-        "gh pr checks <N> --repo <owner/repo> --required --json name,state,bucket,link,workflow",
+        'gh pr checks <N> --repo "${REPO:?}" --required --json name,state,bucket,link,workflow',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4081,7 +4137,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md",
         "gh pr",
-        "gh pr checks <N> --repo <owner/repo> --json name,state,bucket,link,workflow",
+        'gh pr checks <N> --repo "${REPO:?}" --json name,state,bucket,link,workflow',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4105,7 +4161,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/review-retrigger.md",
         "gh api",
-        'gh api --method POST repos/<owner/repo>/issues/<N>/comments -f body="auggie review"',
+        'gh api --method POST repos/${REPO:?}/issues/<N>/comments -f body="auggie review"',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4121,7 +4177,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/thread-reply.md",
         "gh pr+gh api",
-        "(`--repo <owner/repo>` for `gh pr`; `repos/<owner/repo>/...` path for `gh api`; the GraphQL",
+        '(`--repo "${REPO:?}"` for `gh pr`; `repos/${REPO:?}/...` path for `gh api`; the GraphQL',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4129,7 +4185,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/thread-reply.md",
         "gh api",
-        'gh api --method POST repos/<owner/repo>/pulls/<N>/comments/<COMMENT_ID>/replies -f body="<reply-text>"',
+        'gh api --method POST repos/${REPO:?}/pulls/<N>/comments/<COMMENT_ID>/replies -f body="<reply-text>"',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4145,7 +4201,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/thread-reply.md",
         "gh api",
-        "comment via `gh api --method POST repos/<owner/repo>/issues/<N>/comments -f body=...`),",
+        "comment via `gh api --method POST repos/${REPO:?}/issues/<N>/comments -F body=@<file>`, the text written to the file by the Write tool),",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4329,7 +4385,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md",
         "gh pr",
-        'gh pr ready <N> --repo "$REPO"',
+        "gh pr ready <N> --repo <checked-owner/name>",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4337,7 +4393,15 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md",
         "gh pr",
-        '| `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer\'s `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and post one pull request comment with `gh pr comment <N> --repo "$REPO" --body "<the same in plain words>"` (skip it when this run already posted it). With no notes nothing is printed or posted. |',
+        '| `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer\'s `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and post one pull request comment with `gh pr comment <N> --repo "${REPO:?}" --body "<the same in plain words>"` (skip it when this run already posted it). With no notes nothing is printed or posted. |',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md",
+        "gh pr",
+        'with one shell call: `REPO="$(git remote get-url origin | sed -E \'s#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\\.git$##\')" && [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /[.][.]?/ ]] || REPO= && HEAD_BRANCH="$(git branch --show-current)" && gh pr list --repo "${REPO:?}" --head "${HEAD_BRANCH:?}" --state all` (with `--head`, the branch name is read from a file, as the create block does; with `--worktree`, the branch read runs in the checked folder), never by creating again. A draft found that',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4345,7 +4409,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/commands/pr-submit.md",
         "gh pr",
-        'gh pr ready <N> --repo "$REPO"',
+        "gh pr ready <N> --repo <checked-owner/name>",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4587,7 +4651,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/commands/pr-submit.md",
         "gh pr",
-        "**STOP** if `--monitor >= 1` and the CI-wait preflight fails: `gh pr checks --repo <owner/repo> --help` must list `--json`, and the runtime must import `superclaude.pr_submit.ci`. The skill's CI-wait preflight is authoritative.",
+        '**STOP** if `--monitor >= 1` and the CI-wait preflight fails: `gh pr checks --repo "${REPO:?}" --help` must list `--json`, and the runtime must import `superclaude.pr_submit.ci`. The skill\'s CI-wait preflight is authoritative.',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
