@@ -118,4 +118,9 @@ then tries to disprove them.
     `uv run python .dev/eval-workspaces/exp-find-then-disprove/review_packet.py p1 p2 p3`.
     `review/defects.jsonl` is the planter's record and `review/rulings.jsonl` the reader's answers.
   - Its tests are `tests/test_pilot_cases.py`.
+- The scored cases, batch 1, issue 1671, part 07.
+  - `cases/scored/` holds `c01` to `c10`: five planted and five clean, recorded in the same case list,
+    with their lines in `review/defects.jsonl` and `review/rulings.jsonl`.
+  - `review_packet.py` takes a last `--out <file>`, so the reader of a batch gets a file of its own.
+  - Its tests are `tests/test_batch_cases.py`.
 - `private/` is never tracked.

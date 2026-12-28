@@ -1,7 +1,8 @@
 """Write the packet the second reader confirms the cases from (SPEC.md FR-08).
 
 `uv run python review_packet.py p1 p2 p3` writes `review/review-packet.md` from the saved case files and
-`review/defects.jsonl`. It shows the planted place only: the wrong result is shown at labelling (FR-34).
+`review/defects.jsonl`; a last `--out <file>` writes it there instead. It shows the planted place only:
+the wrong result is shown at labelling (FR-34).
 Exit code 0: written. 2: wrong usage.
 """
 
@@ -47,7 +48,10 @@ def build(ids):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    ids, out = sys.argv[1:], ROOT / "review/review-packet.md"
+    if ids[-2:-1] == ["--out"]:
+        ids, out = ids[:-2], Path(ids[-1])
+    if not ids or any(name.startswith("-") for name in ids):
         print(__doc__, file=sys.stderr)
         sys.exit(2)
-    (ROOT / "review/review-packet.md").write_bytes(build(sys.argv[1:]).encode())
+    out.write_bytes(build(ids).encode())

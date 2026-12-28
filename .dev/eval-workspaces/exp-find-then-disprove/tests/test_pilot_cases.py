@@ -114,7 +114,8 @@ def test_the_readers_packet_holds_the_saved_text_and_only_the_planted_places():
         assert question in text
     for word in ("confirmed", "rejected", "made_by"):
         assert word in text
-    records = [r for r in map(json.loads, (ROOT / "review/defects.jsonl").read_text().splitlines())]
+    # later batches add their lines to the same file
+    records = [r for r in map(json.loads, (ROOT / "review/defects.jsonl").read_text().splitlines()) if r["id"] in PILOT_IDS]
     for name in PILOT_IDS:
         assert (CASES / "pilot" / name / "task.md").read_text() in text
         diff = (CASES / "pilot" / name / "change.diff").read_text()

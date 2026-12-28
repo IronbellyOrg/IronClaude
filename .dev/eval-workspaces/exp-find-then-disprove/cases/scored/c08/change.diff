@@ -1,0 +1,58 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py b/src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py
+index 98b532486329ae0db66da6cb7a69d38d17e1bd46..5d47f9b0e94417157125ec792626728daf38152d 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py
+@@ -30,6 +30,7 @@ from __future__ import annotations
+ import argparse
+ import os
+ import re
++import shutil
+ import sys
+ import tempfile
+ from dataclasses import dataclass
+@@ -205,6 +206,7 @@ def _atomic_write(path: Path, text: str) -> None:
+     try:
+         with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
+             stream.write(text)
++        shutil.copymode(path, temp)  # mkstemp made it owner-only
+         os.replace(temp, path)
+     except BaseException:
+         Path(temp).unlink(missing_ok=True)
+diff --git a/tests/skills/test_issue_allowed_files.py b/tests/skills/test_issue_allowed_files.py
+index b211b82c21494e9a766ed5727a368f71ec5895c2..bbb8d4e887932de394c4500c4d2de8d1f7fd568d 100644
+--- a/tests/skills/test_issue_allowed_files.py
++++ b/tests/skills/test_issue_allowed_files.py
+@@ -226,6 +226,33 @@ def test_append_replaces_an_existing_block_in_place(tmp_path):
+     assert text.endswith(iaf.END + "\n\n## Tail\nkept text\n")
+ 
+ 
++@pytest.mark.parametrize("mode", [0o644, 0o640])
++def test_append_keeps_the_permissions_of_the_summary(tmp_path, mode):
++    target = tmp_path / "issue-summary.md"
++    target.write_text(SUMMARY)
++    target.chmod(mode)
++    source = tmp_path / "list.md"
++    source.write_text(table())
++    result = run("append", "--list", source, "--to", target)
++    assert result.returncode == 0
++    assert target.stat().st_mode & 0o777 == mode
++    assert sorted(p.name for p in tmp_path.iterdir()) == ["issue-summary.md", "list.md"]
++
++
++def test_a_failed_write_leaves_the_summary_and_no_temporary_file(tmp_path, monkeypatch):
++    target = tmp_path / "issue-summary.md"
++    target.write_text(SUMMARY)
++
++    def fail(source, destination):
++        raise OSError("no permission bits")
++
++    monkeypatch.setattr(iaf.shutil, "copymode", fail)
++    with pytest.raises(OSError, match="no permission bits"):
++        iaf._atomic_write(target, "new text")
++    assert target.read_text() == SUMMARY
++    assert [p.name for p in tmp_path.iterdir()] == ["issue-summary.md"]
++
++
+ def test_append_adds_the_newline_a_summary_without_one_lacks(tmp_path):
+     target, _, result = _append(tmp_path, "no trailing newline")
+     assert result.returncode == 0

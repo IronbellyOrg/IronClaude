@@ -1,0 +1,60 @@
+diff --git a/src/superclaude/cli/eval/commands.py b/src/superclaude/cli/eval/commands.py
+index c0c234c967c4749d071c6b2817f7c2b88284e7bc..bb3702b4c0ff0ff1c5a97caa4d5f64761d07fded 100644
+--- a/src/superclaude/cli/eval/commands.py
++++ b/src/superclaude/cli/eval/commands.py
+@@ -1914,26 +1914,16 @@ def eval_run(
+     executor_factory = _resolve_executor_factory()
+     no_executor = getattr(executor_factory, "produces_null_executor", False)
+ 
+-    # M2: emit a one-shot stderr WARNING when the resolved factory returns
+-    # ``_NullLifecycleExecutor`` so operators cannot mistake null-runner
+-    # results for authoritative ones. Sampling once at orchestrator startup
+-    # (NOT inside ``_run_one_spec``) means the WARNING fires even when every
+-    # eval is SKIPPED via ``--no-pty``-and-``no_pty:skip`` short-circuit, and
+-    # a future test that monkeypatches ``_resolve_executor_factory`` to inject
+-    # a real executor will correctly NOT see the WARNING. The ``--json``
+-    # guard keeps machine-readable stdout clean — CliRunner mixes stderr
+-    # into stdout by default and downstream tools parsing the JSON payload
+-    # cannot tolerate the WARNING prefix.
+-    # We classify by inspecting the ``produces_null_executor`` attribute the
+-    # factory carries (set in ``_resolve_executor_factory``) rather than by
+-    # calling ``executor_factory()`` and discarding the result. When M5 / M6
+-    # lands ``ClaudeProcessAdapter + PtyDriver`` the real executor's
+-    # constructor will allocate PTY descriptors / helper threads / scratch
+-    # dirs; instantiating-and-discarding here would leak those resources
+-    # before per-spec orchestration even starts. Test monkeypatches that
+-    # inject real executors simply won't set the attribute, so the WARNING
+-    # correctly suppresses.
+-    if getattr(executor_factory, "produces_null_executor", False) and not as_json:
++    # M2: print the WARNING once per run, on stderr, with and without
++    # ``--json`` (stdout stays pure JSON), so nobody mistakes the results of
++    # a run without an executor for authoritative ones. It is printed here,
++    # not per spec, so it also appears when ``--no-pty`` skips every eval.
++    # ``no_executor`` is the ``produces_null_executor`` tag read from the
++    # factory above, without building an executor (a real executor's
++    # constructor will allocate PTY descriptors, threads and scratch dirs).
++    # A factory without the tag, such as one a test injects, prints no
++    # WARNING.
++    if no_executor:
+         click.echo(
+             "eval run: WARNING: _NullLifecycleExecutor active — "
+             "non-production executor selected; run results MUST NOT be "
+diff --git a/tests/cli/eval/test_eval_run.py b/tests/cli/eval/test_eval_run.py
+index 6fe9aae7b2dfa90aa9efcb9ba9cf8eb86903667c..2cb685ae66d8a64ed7ff9ba0197094a4f30b4bcd 100644
+--- a/tests/cli/eval/test_eval_run.py
++++ b/tests/cli/eval/test_eval_run.py
+@@ -956,3 +956,14 @@ def test_not_run_status_is_one_switch(
+         for row in payload["evals"]:
+             assert row["error_class"] == "builtins.NotImplementedError"
+             assert row["skip_reason"] is None
++
++
++def test_json_run_prints_the_warning_on_stderr(
++    clean_claude_home: Path,
++    allowlisted_output_dir: Path,
++) -> None:
++    """``--json`` keeps stdout pure JSON and still warns on stderr."""
++    result = _run_smoke_json(allowlisted_output_dir / "json-warning")
++
++    assert "NullLifecycleExecutor" in (result.stderr or "")
++    json.loads(result.stdout)
