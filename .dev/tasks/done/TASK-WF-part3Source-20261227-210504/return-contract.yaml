@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part3Source-20261227-210154
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 971ae087e8f5c9c09efd4b52bdc1d7a90507e768b7ad8d34ca41a72860bd635a
+status: success
+slug: TASK-WF-part3Source-20261227-210504
+plan_path: ./TASK-WF-part3Source-20261227-210504.md
+source_path: ./source.md
+source_origin: .dev/issues/1774/part3-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-part3Source-20261227204859/review-final.md
+unresolved:
+  - "Final review note N1: an inline comment with no completed review by the selected reviewer gives clean; validation and the lock gate still refuse."
+  - "Final review note N2: temporary-file clean-up also needs to cover a failed flush or fsync."
+  - "Review 2 had 3 medium entries that medium-ids could not read."
+  - "First review note F6: wording about the two stale differential tests."

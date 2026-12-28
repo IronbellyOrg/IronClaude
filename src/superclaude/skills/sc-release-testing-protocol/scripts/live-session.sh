@@ -17,6 +17,7 @@
 #           _FORWARD_BOUND and _POLL shorten them.
 # Site    : the installed commit is the git_sha= line of /etc/aidev02/ironclaude-provenance on
 #           the workspace, and the paired Orca server listens there on port 6768.
+# Site    : works only in a checkout of the IronbellyOrg/IronClaude repository and on its Coder site.
 
 set -f -u -o pipefail # -f: the ? names in TAKES must never match files
 

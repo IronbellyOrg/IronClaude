@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part10Source-20261227-231227
++slug: TASK-WF-part10Source-20261227-231601
+ version: "1"
+ priority: Low
+ created_date: "2026-12-27"
+@@ -40,7 +40,7 @@
+ - `./artifacts/t1-red.md` (`superclaude evidence capture --kind pytest`) shows the new test failing before the move.
+ - `uv run pytest tests/unit/test_cli_install.py tests/cli/test_settings_write_safety.py tests/skills/test_release_testing_coverage.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_step_files.py tests/cli/eval/test_hook_adapter.py tests/hooks -q -p no:cacheprovider` exits 0, saved as `./artifacts/t1-green.md`.
+ - `git diff -M HEAD --stat` shows the script as a rename with no content change.
+-- `git grep -nE 'src/superclaude/scripts/session-init|_LEGACY_SCRIPTS|_get_legacy_scripts_source' -- . ':(exclude).dev' ':(exclude)docs/testing/v*' ':(exclude)docs/testing/master-*' ':(exclude)CHANGELOG.md'`, saved as `./artifacts/t1-search.md`, shows no line.
++- `git grep -nE 'src/superclaude/scripts/session-init|_LEGACY_SCRIPTS|_get_legacy_scripts_source' -- . ':(exclude).dev' ':(exclude)docs/testing/v*' ':(exclude)docs/testing/master-*' ':(exclude)CHANGELOG.md' ':(exclude)docs/designs/sc-release-testing.md'`, saved as `./artifacts/t1-search.md`, shows no line (F1).
+ - On the fresh copy `make verify-sync` and `tests/cli/test_verify_sync_hooks.py` pass, and `make lint` and the format check exit 0, saved as `./artifacts/t1-checks.md`.
+ - `git status --short` shows changes outside `.dev/` only in the files this task names, and `./artifacts/t1-pr-notes.md` holds each item above.
+ - Start state: none, launch path unchanged: src/superclaude/hooks/hooks.json:8

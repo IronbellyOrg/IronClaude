@@ -111,6 +111,11 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+from estimate_lookup import constants_spans  # noqa: E402
+
 MASK_TEXT = "[masked line]"
 CLAIM_MARKER = "<!-- sc:issue:claim -->"
 ACCURACY_MARKER = "<!-- sc:issue:accuracy-check -->"
@@ -450,9 +455,6 @@ def default_definitions() -> Path:
     return Path(__file__).resolve().parent.parent / "refs" / "estimate.md"
 
 
-_FENCED_BLOCK = re.compile(r"^```[A-Za-z]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
-
-
 def registry_from_constants(definitions: Path, root: Path) -> str | None:
     """The registry file named by the ``registry_path`` of the constants block, in ``root``.
 
@@ -463,15 +465,9 @@ def registry_from_constants(definitions: Path, root: Path) -> str | None:
         text = Path(definitions).read_text(encoding="utf-8")
     except (OSError, ValueError):
         return None
-    blocks = []
-    for match in _FENCED_BLOCK.finditer(text):
-        try:
-            data = json.loads(match.group(1))
-        except ValueError:
-            continue
-        if isinstance(data, dict) and isinstance(data.get("estimate_constants"), dict):
-            blocks.append(data["estimate_constants"])
-    path = blocks[0].get("registry_path") if len(blocks) == 1 else None
+    blocks = [value for _, value in constants_spans(text.splitlines(keepends=True))]
+    one = len(blocks) == 1 and isinstance(blocks[0], dict)
+    path = blocks[0].get("registry_path") if one else None
     if not isinstance(path, str) or not path.strip():
         return None
     registry = root / path
@@ -515,15 +511,18 @@ def execute(args: argparse.Namespace) -> dict:
         "definitions": str(definitions),
         "root": str(root),
     }
+    wrote_input = False
     try:
         run_folder.mkdir(parents=True, exist_ok=True)
-        input_path.write_bytes(text.encode("utf-8"))
+        atomic_file.write_text(input_path, text)
+        wrote_input = True
         pointer.parent.mkdir(parents=True, exist_ok=True)
-        pointer.write_bytes(
-            (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        atomic_file.write_text(
+            pointer, json.dumps(record, indent=2, sort_keys=True) + "\n"
         )
     except OSError as error:
-        input_path.unlink(missing_ok=True)
+        if wrote_input:  # an earlier run's input stays when this one wrote nothing
+            input_path.unlink(missing_ok=True)
         return _failed(f"cannot write {error.filename}: {error.strerror or error}")
     return {
         "status": "ok",

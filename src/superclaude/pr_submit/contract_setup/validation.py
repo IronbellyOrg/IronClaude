@@ -139,7 +139,9 @@ def _structure_checks(candidate: CandidateContract) -> list[CheckResult]:
         "review_completeness_signal": contract.review_completeness_signal,
         "probe_evidence": contract.probe_evidence,
     }
-    checks = [
+    # Not a check: a candidate that cannot load raises here.
+    DetectionContract.from_yaml(_contract_to_yaml_dict(contract))
+    return [
         CheckResult(
             f"required_{field}",
             value not in (None, "", "<PROBE-LOCKED>"),
@@ -147,17 +149,6 @@ def _structure_checks(candidate: CandidateContract) -> list[CheckResult]:
         )
         for field, value in required.items()
     ]
-    checks.append(
-        CheckResult(
-            "candidate_loads",
-            isinstance(
-                DetectionContract.from_yaml(_contract_to_yaml_dict(contract)),
-                DetectionContract,
-            ),
-            "candidate loads through DetectionContract.from_yaml",
-        )
-    )
-    return checks
 
 
 def _evidence_checks(evidence: EvidenceBundle) -> list[CheckResult]:
@@ -177,7 +168,7 @@ def _evidence_checks(evidence: EvidenceBundle) -> list[CheckResult]:
         ),
         CheckResult(
             "pagination_recorded",
-            True,
+            evidence.pagination_complete is not False,
             f"pagination_complete={evidence.pagination_complete}",
         ),
     ]
@@ -216,11 +207,6 @@ def _surface_checks(
             "completion_signal_recorded",
             bool(contract.review_completeness_signal),
             "review completeness signal recorded",
-        ),
-        CheckResult(
-            "severity_path_recorded",
-            True,
-            "severity path may be null; absence is recorded",
         ),
     ]
 

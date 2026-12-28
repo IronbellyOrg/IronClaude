@@ -319,7 +319,7 @@ def test_legacy_route_preview_is_unchanged_and_equals_the_launch_prompt(
         cli_runner, temp_tasklist, out, "standard", 2, "--print-command"
     )
     assert result.exit_code == 0, result.output
-    assert result.output == expected
+    assert result.stdout == expected
     assert constructed == []
 
     runner.run()

@@ -1,0 +1,57 @@
+"""Nothing the old guard refused may be allowed by the new one. Run from the repo root."""
+
+import pathlib
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, str(pathlib.Path.cwd()))
+from tests.hooks import test_launch_level_guard as t  # noqa: E402
+
+commands = set()
+for oracle in (t.GIT_ORACLE, t.GH_ORACLE):
+    for _ids, rows in oracle.values():
+        commands.update(rows)
+for rows in t.GH_NAMED.values():
+    commands.update(row[0] for row in rows)
+base = sorted(c for c in commands if len(c) < 1000)
+wrappers = ("", "sudo -u root ", "timeout -s KILL 60 ", "env -u HOME ", "xargs -a list ", "exec -a n ")
+corpus = [w + c for w in wrappers for c in base]
+
+old_text = subprocess.run(
+    ["git", "show", "HEAD:src/superclaude/hooks/scripts/launch-level-guard.sh"],
+    check=True,
+    capture_output=True,
+    text=True,
+).stdout
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = pathlib.Path(tmp)
+    old = root / "old.sh"
+    old.write_text(old_text)
+    weaker, stricter, total = [], 0, 0
+    for level, word in t.LEVEL_FILES.items():
+        home = root / level
+        home.mkdir()
+        t._bind(home, *word)
+
+        def run(command):
+            payload = t._bash(command)
+            return (
+                t._run(payload, home, script=old).returncode,
+                t._run(payload, home, script=t.HOOK).returncode,
+            )
+
+        run(corpus[0])
+        with ThreadPoolExecutor(8) as pool:
+            for command, (before, after) in zip(corpus, pool.map(run, corpus)):
+                total += 1
+                if before != 0 and after == 0:
+                    weaker.append((level, command))
+                stricter += before == 0 and after != 0
+
+print(f"commands={len(corpus)} runs={total} newly_refused={stricter} newly_allowed={len(weaker)}")
+for row in weaker[:20]:
+    print("NEWLY ALLOWED", row)
+sys.exit(1 if weaker else 0)

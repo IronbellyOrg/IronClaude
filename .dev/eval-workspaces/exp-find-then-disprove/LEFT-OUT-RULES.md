@@ -214,3 +214,69 @@ Known limits:
 - A plain line of closing text after the last finding of today's review becomes part of that claim.
 - Runs of spaces in a claim or fix are collapsed, also where there was no tag.
 - The criteria start at the first place the words `Acceptance criteria:` appear in the brief.
+
+## The scored run
+
+These are the decisions P2 to P13 of the plan of part 10, third change, first piece. They are not owner rulings.
+
+- P2: When the model program does not start and leaves an empty reply file and no request or served line in `proxy.log`, the attempt folder is renamed to `not-started-<k>`, and a later run launches the step again as the same attempt. A step the supervisor reports as interrupted is `reply_not_recorded` and is not launched again.
+- P3: The run stops at the first repeat whose reason is `program_not_started`, writes no row for it and exits 1.
+- P4: `--study`, `--model` and `--effort` are required. The model and effort of the first run are saved in `settings.json` under the private study folder, and a later run with another value is refused.
+- P5: Cases are ordered by a hash of the root hash and the case id, the six repeats of a case stay together, and one call is in flight at a time.
+- P6: A run keeps no progress file: a finished call is read from its completion record, and the rows file is written again after each repeat.
+- P7: A check record is saved at the start of a run, before every launch and after the last case. A failed check ends the run with exit code 1, and a study whose check file holds a failed record is refused.
+- P8: A start that the freeze check refuses writes nothing, except when the study's `runs/` folder exists and either a frozen file differs or the marker holds another root hash than the calls ran with: then a failed `start` record is added.
+- P9: Before the first call the run prints the planned calls (cases times 9) and the worst case (planned calls times 6).
+- P10: A refusal, a program that did not start and a failed check exit 1, and a wrong command line or any other error exits 2. A run that ends early writes no `after-last-call` record.
+- P11: The rows and check records are under `results/<study>/`, and the settings, calls and claim texts under `private/<study>/`.
+- P12: Line endings in a prompt are turned into line feeds before the call.
+- P13: A study with a non-empty rows file or a `before-call` record and no `private/<study>/runs/` folder, or with the record of a call that was made missing, is refused with nothing written. Run a study from one checkout only.
+
+The analysis plan written before the real run (part 11) must say that a program that does not start keeps its case in the study, which departs from `SPEC.md:194`.
+
+Known limits:
+
+- A program killed before the first byte leaves an empty `stdout.jsonl.part`, and the step is launched again although it may have sent a request.
+- A proxy that never starts marks every repeat failed and leaves every case out, as SPEC.md says.
+- A deleted reply file of a finished call stops a later run with exit code 2, and no call is launched.
+- The run does not read `plan/arms.json`, so it does not compare `--model` with it.
+
+## The pilot run
+
+These are the decisions P1 to P10 of the plan of part 10, third change, second piece. They are not owner rulings.
+
+- P1: A pilot study name starts with `pilot` and has no marker, and any other name is refused.
+- P2: The pilot reads one clean and one planted case with `use` `pilot` and one planted case with `use` `spare-pilot` from `cases/pilot/<id>/`. Any other set is refused before a call.
+- P3: The pilot needs no freeze and its rows are unscored. Its input hash covers the prompts, the word list, the pilot cases and their case-list records, the Python files of `ftd/`, `run_pilot.py` and the files of `src/` they import. A pilot run again after one of them changed is refused.
+- P4: The pilot runs both methods on the clean case, then on the planted case, then one fixed-cost call, then today's review of the clean case again. It runs the spare case when no disprove call was made. It prints the planned calls (8, at most 11) and the worst case (66) before its first call. Before its first call it also writes the prompt sizes of the thirty scored cases to `sizes.json`. Any other number of scored cases is refused.
+- P5: A model program that does not start stops the pilot with exit code 1 and no report. So do two replies of the identical prompt without two different identifiers.
+- P6: Any other failed call leaves a report marked not usable with its reason, and exit code 1.
+- P7: The report holds the token ratio, the share of replies read at the first ask, the share of protected findings, the tokens of failed attempts and of the fixed-cost call, the two reply identifiers, the model, the effort, the input hash and the forecast. A report that misses a limit says which one, and missing a limit alone does not change the exit code.
+- P8: The forecast takes the mean tokens and seconds of the first pilot repeat of each case, for each method, times 3 repeats times 30 cases.
+- P9: The scored run needs `--pilot <study>`. It refuses, with nothing written, a report that is missing, not usable, made for another model, effort or input hash, over a token ratio of 1.5, or under 90 percent read at the first ask. It prints the forecast before its first call. Before it starts, it also computes the report again from the pilot's saved call records and refuses any difference.
+- P10: The pilot keeps its model and effort, makes only the missing calls when run again, and has one call in flight at a time. Both commands refuse the model that decision 7 of `SPEC.md` rules out, before anything is written.
+
+Known limits:
+
+- The time forecast leaves out failed attempts and the waits between them.
+- A find, then disprove row whose disprove call was lost to an outside fault enters the ratio with its find tokens only, and that report is marked not usable.
+- The spare case is decided by the disprove call folder, so a disprove attempt that sent no request still counts as a call made.
+- A first ask that hit the time limit counts as read at the first ask, and that report is marked not usable.
+- The recomputed report does not stop someone who can edit those records or the code.
+
+## The labelling
+
+These are the decisions L1 to L7 of the plan of part 10, fourth change. They are not owner rulings.
+
+- L1: The sheet asks for the labels the scorer's own per-case summary asks for, over rows that pass the scorer's row checks. A study without every repeat row of every scored case is refused, and so is one whose freeze no longer holds.
+- L2: Findings with the same claim and place on a case share one entry. An entry names no method, repeat, grade or outcome. Of different proposed fixes, the one whose text has the lowest hash is shown. The order comes from the root hash.
+- L3: A saved finding text that is missing or changed, or a case whose task or diff differs from its record, gives no sheet.
+- L4: The sheet is in the private folder, because it holds task texts and diffs.
+- L5: Every entry is answered exactly once, labels are written once, and only for the saved sheet. Each label record names a finding that fits its question and carries the entry id. An entry whose claim, place or fix matches a secret pattern keeps its text in the private folder.
+- L6: A result file over 1,000 lines is listed with its sha256 and ignored by git, and one that git already tracks is refused. Ignore lines the command did not write are kept.
+- L7: Exit code 0 is done, 1 refused, 2 wrong usage or another error, and every command checks the study name first.
+
+Known limits:
+
+- The `large` command looks only under `results/<study>/`.
+- The reader sees the claim and proposed fix as the model wrote them, so their wording can hint at the method.

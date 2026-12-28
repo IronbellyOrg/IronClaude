@@ -131,7 +131,7 @@ RESULT_KEYS = (
     "derived",
 )
 
-_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 _MERGE_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 _BASE = re.compile(r"^[A-Za-z0-9._/-]{1,100}$")
 _KIND = re.compile(r"^[a-z][a-z0-9-]{1,39}$")

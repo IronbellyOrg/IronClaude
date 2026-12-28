@@ -331,6 +331,23 @@ def test_a_missing_or_unknown_verb_is_a_usage_error(args):
     assert done.returncode == 64 and done.stdout == ""
 
 
+@pytest.mark.parametrize("kind", ["RuntimeError", "ForbiddenArgv"])
+def test_an_unexpected_exception_exits_69_and_names_its_type(
+    vcs, monkeypatch, capsys, tmp_path, kind
+):
+    rules = importlib.import_module("vcs_rules")
+    error = RuntimeError if kind == "RuntimeError" else rules.ForbiddenArgv
+
+    def broken(_args):
+        raise error("boom")
+
+    monkeypatch.setitem(vcs.VERBS, "preflight", broken)
+    assert vcs.main(["preflight", "--cwd", str(tmp_path)]) == 69
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert f"lookup failed: {kind}: boom" in out.err
+
+
 def test_a_failed_lookup_exits_69_with_nothing_on_stdout_for_every_verb(
     commands, tmp_path
 ):

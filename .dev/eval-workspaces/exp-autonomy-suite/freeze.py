@@ -66,6 +66,7 @@ def _state(workflow_commit):
         "workflow_commit": workflow_commit,
         "workflow_tree_sha256": _sha(_git("ls-tree", "-r", workflow_commit, "--", "src/superclaude").encode()),
         "checkout_tree_sha256": _sha(tree.encode()),
+        "uv_lock_sha256": _sha((CHECKOUT / "uv.lock").read_bytes()),
         "versions": {"claude": _version("claude"), "uv": _version("uv"), "python": platform.python_version()},
         "files": {str(path.relative_to(SUITE)): _sha(path.read_bytes()) for path in files},
     }

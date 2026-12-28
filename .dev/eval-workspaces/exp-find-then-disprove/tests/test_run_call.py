@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from ftd import calls, formats
-from test_calls import MODEL, USAGE, served, stream
+from test_calls import MODEL, STAMP, USAGE, served, stream
 from test_verdict import baseline
 
 from superclaude.cli.review.decide.eval.runner_env import Deps, RunnerError
@@ -34,7 +34,8 @@ class Fake:
                 self.how = how = fake.script[min(fake.launches, len(fake.script) - 1)]
                 fake.launches += 1
                 if how.get("no_program"):  # the real class opens its output before it starts
-                    Path(kwargs["output_file"]).write_text("")
+                    Path(kwargs["output_file"]).write_text(how.get("stream", ""))
+                    fake.logs[1].write_text(how.get("log", ""))
                     raise FileNotFoundError("no program")
                 fake.logs[1].write_text(how.get("log", served()))
                 Path(kwargs["output_file"]).write_text(how.get("stream", stream()))
@@ -64,7 +65,7 @@ class Fake:
         )
 
 
-def run(tmp_path, fake, before=None):
+def run(tmp_path, fake, before=None, prompt="the prompt"):
     private = tmp_path / "private"
     with Supervisor(
         private, study_id="s1", freeze_root="root", deps=fake.deps(tmp_path), upstream="https://up.invalid",
@@ -74,7 +75,7 @@ def run(tmp_path, fake, before=None):
             before(supervisor)
         return calls.run_call(
             supervisor, private=private, case="c1", arm="A", repeat=1, step="review", ask=1,
-            prompt="the prompt", model=MODEL, effort="high",
+            prompt=prompt, model=MODEL, effort="high",
         )
 
 
@@ -140,12 +141,52 @@ def test_a_proxy_that_does_not_start_gives_its_reason(tmp_path):
     assert (found.reason, fake.launches, len(found.calls)) == ("proxy_not_started", 0, 3)
 
 
-def test_a_program_that_does_not_start_says_so_on_both_runs(tmp_path):
-    fake = Fake({"no_program": True})
-    for _ in range(2):
+def attempts(tmp_path):
+    folder = tmp_path / "private/runs/A/c1/r1/review-1/eval"
+    return sorted(path.name for path in folder.iterdir() if path.is_dir())
+
+
+def test_a_program_that_did_not_start_is_launched_again_as_the_same_attempt(tmp_path):
+    first = run(tmp_path, Fake({"no_program": True}))
+    assert (first.reply, first.valid, first.reason, len(first.calls)) == (None, False, "program_not_started", 1)
+    fake = Fake()
+    found = run(tmp_path, fake)
+    assert (found.valid, fake.launches, [entry["attempt"] for entry in found.calls]) == (True, 1, [1])
+
+
+def test_a_repaired_step_keeps_all_its_retries(tmp_path):
+    run(tmp_path, Fake({"no_program": True}))
+    limited = {"rc": 1, "stream": stream(error="429")}
+    fake = Fake(limited, limited, {})
+    assert (run(tmp_path, fake).valid, fake.launches) == (True, 3)
+
+
+def test_each_run_without_a_program_launches_once(tmp_path):
+    for number in range(1, 6):
+        fake = Fake({"no_program": True})
         found = run(tmp_path, fake)
-        assert (found.reply, found.valid, found.reason) == (None, False, "program_not_started")
-        assert len(found.calls) == 1
+        assert (found.reason, fake.launches) == ("program_not_started", 1)
+        assert attempts(tmp_path) == [f"not-started-{k}" for k in range(1, number + 1)]
+
+
+def test_a_stop_with_nothing_written_is_not_launched_again(tmp_path):
+    with pytest.raises(KeyboardInterrupt):
+        run(tmp_path, Fake({"stop": True, "stream": "", "log": ""}))
+    fake = Fake()
+    assert (run(tmp_path, fake).reason, fake.launches) == ("reply_not_recorded", 0)
+
+
+@pytest.mark.parametrize("wrote", [{"stream": "x"}, {"log": f"{STAMP} REQUEST alias=m"}])
+def test_a_launch_error_after_something_was_written_keeps_the_attempt(tmp_path, wrote):
+    run(tmp_path, Fake({"no_program": True, **wrote}))
+    fake = Fake()
+    assert (run(tmp_path, fake).reason, fake.launches, attempts(tmp_path)) == ("reply_not_recorded", 0, ["attempt-1"])
+
+
+def test_a_prompt_with_carriage_returns_runs_and_is_read_again(tmp_path):
+    first = run(tmp_path, Fake(), prompt="one\r\ntwo\rthree")
+    fake = Fake()
+    assert first.valid and run(tmp_path, fake, prompt="one\r\ntwo\rthree") == first and fake.launches == 0
 
 
 def test_another_refusal_of_the_supervisor_goes_on(tmp_path):

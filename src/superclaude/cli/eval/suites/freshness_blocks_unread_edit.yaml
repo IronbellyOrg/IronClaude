@@ -101,7 +101,7 @@ evals:
     no_pty: skip
     # Hook contract — freshness-pre-edit.sh:64-70, 88-106:
     #   reads.jsonl contains a recent entry for $TARGET in this session →
-    #   DELTA ≤ FRESH_HORIZON (1800s) AND no external_change row →
+    #   DELTA ≤ FRESH_HORIZON (1800s) →
     #   DECISION="allow", REASON="recent_read", exit 0.
     # Telemetry row {"decision":"allow","reason":"recent_read"} appended
     # to logs/freshness-hook.jsonl on the Edit tool call.

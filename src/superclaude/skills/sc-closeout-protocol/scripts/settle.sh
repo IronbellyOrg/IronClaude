@@ -131,7 +131,10 @@ resolve_repo() {
     command -v jq >/dev/null 2>&1 || setfail no_jq "jq is required"
     local url re='^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
     url=$(git remote get-url origin 2>/dev/null </dev/null || true)
+    url=${url%/}
     url=${url%.git}
+    # An https URL may carry a user part (a token); it is dropped, never printed.
+    [[ ! "$url" =~ ^https://[^/@]+@github\.com/(.*)$ ]] || url="https://github.com/${BASH_REMATCH[1]}"
     url=${url#git@github.com:}
     url=${url#https://github.com/}
     url=${url#ssh://git@github.com/}
@@ -233,7 +236,11 @@ TOKEN_PATTERNS
         printf 'settle: the text holds a precedent marker\n' >&2
         return 0
     fi
-    if [ -n "$title" ] && grep -qiF -- "$title" "$file"; then
+    # A short title ("Fix") is an ordinary word, not a quotation: the rule needs 12
+    # characters or 3 words.
+    local words
+    read -ra words <<<"$title"
+    if { [ "${#title}" -ge 12 ] || [ "${#words[@]}" -ge 3 ]; } && grep -qiF -- "$title" "$file"; then
         printf 'settle: the text quotes the pull request title\n' >&2
         return 0
     fi
@@ -784,6 +791,16 @@ link_sentence() {
     esac
 }
 
+# set_merger_name: MERGER is the name the note credits; a profile name that the text checks
+# refuse becomes the login. Call it directly, never inside $(): text_refused can end the run.
+set_merger_name() {
+    MERGER=$(merger_name)
+    printf '%s\n' "$MERGER" >"$WORK/merger.txt"
+    if text_refused "$WORK/merger.txt" ""; then
+        MERGER=$(jq -r '.mergedBy.login // "someone GitHub does not name"' <<<"$PRJ" 2>/dev/null)
+    fi
+}
+
 write_done() {
     # The two guarded writes of a done verdict.
     local what name date commit sentence_file
@@ -796,7 +813,8 @@ write_done() {
     if [ -z "$what" ] || text_refused "$sentence_file" "$PR_TITLE"; then
         what="$PR_FILES files changed."
     fi
-    name=$(merger_name)
+    set_merger_name
+    name=$MERGER
     date=$(jq -r '(.mergedAt // "") | split("T")[0]' <<<"$PRJ" 2>/dev/null)
     commit=$(jq -r '(.mergeCommit.oid // "unknown") | .[0:7]' <<<"$PRJ" 2>/dev/null)
     [ -n "$date" ] || date=unknown
@@ -813,7 +831,8 @@ write_not_done() {
     if [ "$MARK_FOUND" -eq 1 ]; then
         note=already_there
     else
-        name=$(merger_name)
+        set_merger_name
+        name=$MERGER
         date=$(jq -r '(.mergedAt // "") | split("T")[0]' <<<"$PRJ" 2>/dev/null)
         commit=$(jq -r '(.mergeCommit.oid // "unknown") | .[0:7]' <<<"$PRJ" 2>/dev/null)
         [ -n "$date" ] || date=unknown
@@ -1334,7 +1353,7 @@ cmd_evidence() {
     done
 
     # Pull requests read: at most 10 (the target first), one header each.
-    local k=0 num pj files_total listed ptrunc state cut body_limit nchecks nshown
+    local k=0 num pj files_total listed ptrunc state body_limit nchecks nshown
     for num in $numbers; do
         pj=$(gh pr view "$num" --repo "$GH_REPO" --json state,mergedAt,baseRefName,body,files,changedFiles </dev/null 2>/dev/null) ||
             ev_fail "pull request $num could not be read"
@@ -1386,8 +1405,6 @@ cmd_evidence() {
     local events
     events=$(jq 'length' <<<"$tl")
     [ "$events" -lt 100 ] || truncated=yes
-    cut=$(grep -c '^## ' "$ev" || true)
-    : "$cut"
     printf 'EVIDENCE ok prs=%s comments=%s events=%s truncated=%s dir=%s\n' "$k" "$shown" "$events" "$truncated" "$EV_DIR"
     exit 0
 }
@@ -1787,7 +1804,7 @@ cmd_terminal() {
 # main
 # ---------------------------------------------------------------------------
 
-[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|task|terminal|check (see the header of this file)"
+[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|precedent|task|terminal|check (see the header of this file)"
 sub=$1
 shift
 case "$sub" in

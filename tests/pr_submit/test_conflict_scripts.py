@@ -2010,3 +2010,18 @@ def test_poll_pr_mode_key_order_appends_merge_state_after_checks(tmp_path):
     ).payload
     assert list(payload) == PR_POLL_KEYS
     assert list(payload["merge_state"]) == ["mergeable", "status"]
+
+
+def test_a_narrowed_fetch_rule_still_sees_the_new_base_tip(tmp_path):
+    repos = make_repos(tmp_path)
+    repos.git(
+        repos.work,
+        "config",
+        "remote.origin.fetch",
+        "+refs/heads/pr:refs/remotes/origin/pr",
+    )
+    base_sha = repos.advance_base({"other.txt": "from base\n"})
+    repos.pr_commit({"pr.txt": "from pr\n"})
+    probe = parse_probe(full(repos).payload)
+    assert probe.base_sha == base_sha
+    assert probe.behind == 1

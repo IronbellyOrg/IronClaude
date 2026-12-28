@@ -54,6 +54,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+GH_TIMEOUT = 120.0  # seconds; an expiry is a failed read
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 EXIT_BAD_INPUT = 2
 EXIT_INTEGRITY = 3
 EXIT_NO_BLOCK = 4
@@ -508,7 +510,10 @@ def _fetch_body(repo: str, number: int) -> str:
             encoding="utf-8",
             errors="replace",
             check=False,
+            timeout=GH_TIMEOUT,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise CriteriaError(EXIT_BAD_INPUT, "gh issue view timed out") from exc
     except OSError as exc:
         raise CriteriaError(EXIT_BAD_INPUT, f"gh could not run: {exc}") from exc
     if result.returncode != 0:
@@ -533,6 +538,8 @@ def cmd_extract(args: argparse.Namespace) -> int:
         if args.body_file:
             body = _read_text(Path(args.body_file))
         elif args.repo:
+            if not _REPO.fullmatch(args.repo):
+                raise CriteriaError(EXIT_BAD_INPUT, "--repo must look like owner/repo")
             body = _fetch_body(args.repo, args.number)
         else:
             raise CriteriaError(EXIT_BAD_INPUT, "extract needs --repo or --body-file")

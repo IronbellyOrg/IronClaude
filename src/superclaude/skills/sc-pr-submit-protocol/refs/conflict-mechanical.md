@@ -1,10 +1,12 @@
 # Conflict Mechanical (Wave 0, C-initial, Wave 8a) — detection and the merge cycle
 
-> With `--worktree <path>` (SKILL.md, section "Worktree binding") every command below runs in `$WT`, the linked worktree where the PR branch is checked out: `git -C "$WT" <args>`, `make -C "$WT" <target>`, and `uv --directory "$WT" <subcommand>` for `uv run`, `uv lock` and `uv lock --check`. The `<python>` call for `lock_trust_findings` is the exception and follows that section. `--worktree "$WT"` is appended to each start of `scripts/probe-merge.sh` and `scripts/finish-merge.sh`, and to each start of the evidence script. Without the option `$WT` is the current folder and nothing below changes.
+> Every shell call that names the repository starts with the Repository lines of `SKILL.md`, section Branch name commands.
+
+> With `--worktree <path>` (SKILL.md, section "Worktree binding") every command below runs in `$WT`, the linked worktree where the PR branch is checked out, and each shell call starts with the Folder lines of `SKILL.md`, section Branch name commands: `git -C "${WT:?}" <args>`, `make -C "${WT:?}" <target>`, and `uv --directory "${WT:?}" <subcommand>` for `uv run`, `uv lock` and `uv lock --check`. The `<python>` call for `lock_trust_findings` is the exception and follows that section. `--worktree "${WT:?}"` is appended to each start of `scripts/probe-merge.sh` and `scripts/finish-merge.sh`, and to each start of the evidence script. Without the option `$WT` is the current folder and nothing below changes.
 
 This ref sequences merge-conflict detection and the merge cycle (issue #305). The core (`superclaude.pr_submit.conflicts`, plus `fsm`, `ci`, `run_log` and `recovery`) decides; this ref sequences; the SKILL performs every side effect; each script does bounded I/O and prints exactly one stdout line (a JSON object on success, a `<SCRIPT>_FAIL <reason>` token with exit 2 on failure, details on stderr).
 
-> Every `gh` call below pins the RESOLVED repo (`--repo "$REPO"`, origin's `owner/repo` parsed from `git remote get-url origin`) or a `repos/<owner/repo>/` path. A bare `gh` is a defect. Nothing here ever contacts any repository but `origin`.
+> Every `gh` call below pins the RESOLVED repo (`--repo "${REPO:?}"`, origin's `owner/repo` parsed from `git remote get-url origin`) or a `repos/${REPO:?}/` path. A bare `gh` is a defect. Nothing here ever contacts any repository but `origin`.
 
 ## 1. When this ref applies
 
@@ -19,14 +21,16 @@ This ref sequences merge-conflict detection and the merge cycle (issue #305). Th
 One GitHub read per hook. Wave 0 uses the first form; the acting hooks (`C-initial`, Wave 8a) use the second, which also feeds step 1 of the merge cycle:
 
 ```bash
-gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus
-gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus,headRefName,headRefOid,isCrossRepository
+gh pr view <N> --repo "${REPO:?}" --json baseRefName,mergeable,mergeStateStatus
+gh pr view <N> --repo "${REPO:?}" --json baseRefName,mergeable,mergeStateStatus,headRefName,headRefOid,isCrossRepository
 ```
 
 While `mergeable` is `UNKNOWN`, read it again up to 3 times, 10 s apart. Normalise with `mergeability_hint(mergeable, mergeStateStatus)`; a failed read means null hints (`unknown`) and the probe runs (OQ-8). Only when `needs_probe(hint)` is true (`conflicting`, or a persistent `unknown`) does the hook run the probe (at an acting hook, after step 1):
 
 ```bash
-scripts/probe-merge.sh --repo "$REPO" --base <baseRefName> --program uv
+REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" && [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /[.][.]?/ ]] || REPO= &&
+BASE="$(gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName)" &&
+scripts/probe-merge.sh --repo "${REPO:?}" --base "${BASE:?}" --program uv
 ```
 
 - Success is one JSON line with `mode: "full"`, `merge_tree_supported`, `base_ref`, `base_sha`, `head_sha`, `merge_base`, `behind`, `ahead`, `foreign_op`, `merge_head`, `tree_clean`, `status_b64`, `clean`, `merge_tree_b64`, `numstat_ours_b64`, `numstat_theirs_b64`, `programs`, `truncated`. The core validates it with `parse_probe`.
@@ -152,7 +156,7 @@ make test
 - Red after the retry: abort, `sync_validation_failed` (Tier 2: `transition(S7_VALIDATING, "validation_failed")` to `VALIDATION_FAIL`). The message notes that a red base can cause this and names the command that shows the checks of `origin/<base>` (OQ-26):
 
 ```bash
-gh api "repos/${REPO}/commits/<base_sha>/check-runs" --jq '.check_runs[] | "\(.name) \(.conclusion)"'
+gh api "repos/<checked-owner/name>/commits/<base_sha>/check-runs" --jq '.check_runs[] | "\(.name) \(.conclusion)"'
 ```
 
 The impact advisory of VG-1 is not invoked for conflict cycles.
@@ -164,7 +168,7 @@ Steps 10 to 12. This is the Wave 6 pre-push head guard with four deltas, in this
 **Step 10(a). Head re-read.** The head re-read compares the stored `pre_push_sha`, never the local HEAD (which is now the merge commit):
 
 ```bash
-gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository
+gh pr view <N> --repo "${REPO:?}" --json headRefName,headRefOid,isCrossRepository
 ```
 
 Require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCrossRepository)` and `headRefName == HEAD_BRANCH`. Failure: `sync_head_mismatch`.
@@ -175,33 +179,37 @@ Require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCro
 git rev-list --parents -n 1 <target_sha>
 ```
 
-**Step 10(c). Base ancestry.** The recorded base tip must still be on the base branch. Failure: `sync_base_moved`.
+**Step 10(c). Base ancestry.** The recorded base tip must still be on the base branch. Failure: `sync_base_moved`, also when the base name is empty or cannot be read, or the fetch fails. Never paste the base branch name into a command (git allows names that a shell would run): run these lines as one shell call.
 
 ```bash
-git fetch origin <base>
-git merge-base --is-ancestor <base_sha> origin/<base>
+REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" && [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /[.][.]?/ ]] || REPO= &&
+BASE="$(gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName)" &&
+git fetch origin "+refs/heads/${BASE:?}:refs/remotes/origin/${BASE:?}" &&
+git merge-base --is-ancestor <base_sha> "origin/${BASE:?}"
 ```
 
 **Step 10(d). Open check.** The sync push needs the same open check as the Wave 6 fix push (the Wave 6 open check of `SKILL.md`): the PR must still be open and its head branch must still be on origin.
 
 ```bash
-gh pr view <N> --repo "$REPO" --json state -q .state
-git ls-remote origin "refs/heads/<HEAD_BRANCH>"
+REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" && [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /[.][.]?/ ]] || REPO= &&
+HEAD_BRANCH="$(gh pr view <N> --repo "${REPO:?}" --json headRefName -q .headRefName)" &&
+gh pr view <N> --repo "${REPO:?}" --json state -q .state &&
+git ls-remote origin "refs/heads/${HEAD_BRANCH:?}"
 ```
 
-Require `superclaude.pr_submit.fsm.pr_open_ok(state, HEAD_BRANCH, <the printed output of the second read>)`; a failed, unparsable or empty read counts as False. Failure: `pr_not_open`, the same code as the Wave 6 check and never renamed with a `sync_` prefix. Append `sync_concluded{halted, reason: pr_not_open}` first, then `terminal_halted{reason: pr_not_open, pr_state, remote_branch}`, and name the local merge commit. A Branch B re-drive of kind `merge`, `sync` or `ci` (section 10) runs this open check before its push too.
+Require `superclaude.pr_submit.fsm.pr_open_ok(state, HEAD_BRANCH, <the printed output of the branch listing read>)`; a failed, unparsable or empty read counts as False. Failure: `pr_not_open`, the same code as the Wave 6 check and never renamed with a `sync_` prefix. Append `sync_concluded{halted, reason: pr_not_open}` first, then `terminal_halted{reason: pr_not_open, pr_state, remote_branch}`, and name the local merge commit. A Branch B re-drive of kind `merge`, `sync` or `ci` (section 10) runs this open check before its push too.
 
 Every step 10 failure: nothing pushed, no push record, and the local merge commit is named so the operator can push or drop it. Before the first conflict push of the run, read the repository's merge settings once and print one advisory line (for example: merge commits are not allowed, so a squash or rebase merge of this PR flattens the merge commit); never halt on it (OQ-32):
 
 ```bash
-gh repo view "$REPO" --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed
+gh repo view "${REPO:?}" --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed
 ```
 
 **Step 11. The deterministic core DECIDES.** `decision := evaluate_sync_decision(monitor_ordinal=..., validation_status=..., tier=..., conflict_max_tier=..., halt_reason=None, prior_conflict_cycles=..., round_counter=..., max_rounds=...)`. Blocked (`decision.authorized` false) means `sync_fail_state(decision)` and nothing is pushed: `predicate_4_under_cap` false is `sync_cap` (s4); `predicate_1_ordinal` or `predicate_2_validated` false is report-only (s1, s2); `predicate_3_tier_allowed` false is `HALT_HUMAN` (s3). Commit-scoped check evidence for the replaced head and the base tip:
 
 ```bash
-scripts/poll-ci-checks.sh --evidence-sha <pre_push_sha> --repo "$REPO"
-scripts/poll-ci-checks.sh --evidence-sha <base_sha> --repo "$REPO"
+scripts/poll-ci-checks.sh --evidence-sha <pre_push_sha> --repo "${REPO:?}"
+scripts/poll-ci-checks.sh --evidence-sha <base_sha> --repo "${REPO:?}"
 ```
 
 Each prints `{"evidence_sha": "<sha>", "evidence_checks": <n>, "source": "ci"}` with `n = -1` on a failed or unparsable read; an exit 2 passes `None`. Both count as having checks (fail closed). Then `expect_checks := expect_checks_after_push(checks_seen_this_run=..., pre_push_evidence=<n for pre_push_sha>, base_evidence=<n for base_sha>)` and `build_push_triad(..., decision=decision, push_kind=<"sync" or "merge">, base_sha=base_sha, review_terminal=<the cycle's review_terminal, sync only>, expect_checks=expect_checks)`. Append `push_decision`, then `push_initiated` (fsynced before the push), keyed on the unchanged pre-push key `push:<run_id>:<cycle_id>:<pre_push_sha>:<target_branch>`.
@@ -209,13 +217,17 @@ Each prints `{"evidence_sha": "<sha>", "evidence_checks": <n>, "source": "ci"}` 
 **Step 12. Push.** Origin only, to the PR head branch only, never the default or a protected branch, never forced:
 
 ```bash
-git push origin <target_sha>:<HEAD_BRANCH>
+REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" && [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /[.][.]?/ ]] || REPO= &&
+HEAD_BRANCH="$(gh pr view <N> --repo "${REPO:?}" --json headRefName -q .headRefName)" &&
+git push origin "<target_sha>:${HEAD_BRANCH:?}"
 ```
+
+A failed or empty read of the branch name stops the block: nothing is published, and the failure handling below applies.
 
 - **Exit 0:** append `push_completed`, then `pre_push_sha := target_sha`. Read the merge state once and print a reason line when it is `BLOCKED`:
 
 ```bash
-gh pr view <N> --repo "$REPO" --json mergeStateStatus
+gh pr view <N> --repo "${REPO:?}" --json mergeStateStatus
 ```
 
 - **Rejected** (non-zero exit whose stderr contains `[rejected]`, `non-fast-forward`, `fetch first` or `hook declined`): append `push_aborted_or_not_landed{rejected: true, stderr_tail}` carrying the triad's `idempotency_key` and the common fields (`run_id`, `cycle_id`, `pre_push_sha`, `target_sha`, `target_branch`, `target_remote`, `kind`, `base_sha`), so `detect_crash_window` treats the key as finalized; then `sync_concluded{halted, reason: push_rejected}` and halt `push_rejected`. A rejected push is never re-driven (INV-035).
@@ -232,7 +244,7 @@ Step 13.
 - **End of the CI wait:** when any hook this run read `conflicting` (or the run was resumed), read `mergeable` once more before sending `transition(clean)`; a fired late trigger counts as a hook that read `conflicting`, so this re-read stays the backstop behind the late pass. `CONFLICTING` means no `transition(clean)`: `terminal_halted`, reason `late_conflict` (the Wave 8 late trigger in `SKILL.md` runs before this backstop).
 
 ```bash
-gh pr view <N> --repo "$REPO" --json mergeable
+gh pr view <N> --repo "${REPO:?}" --json mergeable
 ```
 
 ## 9. Where an unfinished merge is left
@@ -277,7 +289,7 @@ git rev-list --parents -n 1 HEAD
 - At a restart, `prior_conflict_cycles` counts the distinct ids in `conflict_cycles` other than the current `cycle_id`, so a restart never hits `sync_cap` because of its own earlier attempt.
 - Every `halt` row that finds an open cycle (1, 3b, 4c, 4b', 6, 8) appends `sync_concluded{halted, reason, recovered: true}` exactly once, before `terminal_halted`, and only while `rebuild_state()["open_conflict_cycle"]` still names that `cycle_id`.
 
-A dangling conflict push settled through row 4b goes through `resolve_crash_window_plan` (the unchanged `resolve_crash_window` first, then `crash_resume_plan(dangling, branch, fsm_state)`), by the record's `kind`:
+A dangling conflict push settled through row 4b goes through `resolve_crash_window_plan` (the unchanged `resolve_crash_window` first, then `crash_resume_plan(dangling, branch, fsm_state)`). A re-drive writes its new push records with the same `kind` as the record it re-drives, because an unlabelled one counts as `fix`. By the record's `kind`:
 
 | `kind` | Branch A (landed) | Branch B (not landed) | Branch C (ambiguous) |
 |---|---|---|---|
@@ -288,7 +300,7 @@ A dangling conflict push settled through row 4b goes through `resolve_crash_wind
 | unknown | `halt`, `resume_unrepresentable` | same | same |
 
 - A `sync` or `ci` push never resumes into `S4_PUSHING`, S5a or S5. A missing `review_terminal`, or for `sync` a missing `base_sha`, halts `resume_unrepresentable`.
-- Each conflict branch closes the cycle exactly once: Branch A appends `sync_concluded{pushed, recovered: true}`; Branch C appends `sync_concluded{halted, reason: ambiguous_remote_tip, recovered: true}` after its `terminal_halted`; a halt directive appends `sync_concluded{halted, reason: resume_unrepresentable, recovered: true}`; Branch B closes after the re-driven push (exit 0: `pushed`; a guard failure or rejection: `halted`). A re-drive that ends `push_failed`, or a crash during it, appends nothing now; the next `--resume` reaches row 4b'. `--resume` never retries a re-drive.
+- Each conflict branch closes the cycle exactly once: Branch A appends `sync_concluded{pushed, recovered: true}`; Branch C appends `sync_concluded{halted, reason: ambiguous_remote_tip, recovered: true}` after its `terminal_halted`; a halt directive appends `sync_concluded{halted, reason: resume_unrepresentable, recovered: true}`; Branch B closes after the re-driven push (exit 0: `pushed`; a guard failure or rejection: `halted`). A re-drive that ends `push_failed`, or a crash during it, appends nothing now; the next `--resume` reaches row 4b'. `--resume` never retries a `sync` or `merge` re-drive; a failed `fix` or `ci` re-drive is found dangling again and gets the same three-way remote check.
 
 ## 11. Prohibited operations (in words)
 
@@ -321,8 +333,8 @@ The `merge_preflight_dirty` message: "Your checkout has uncommitted changes to t
 | `sync_tier3` | steps 5 to 6 (Tier 2 escalation: semantic, intent not statable, validator disagreement, evidence failure, unreadable file); step 5 lock trust gate (Tier 1 or Tier 2: the merged `pyproject.toml` names code `uv lock` would run) | The Tier 3 template plus the reason (for the lock trust gate, each finding); the merge was aborted; `resolution.md` kept (Tier 2). |
 | `sync_validation_failed` | step 7 | The red gate; a red base can cause this (the section 6 command shows the checks of `origin/<base>`); the merge was aborted. |
 | `push_rejected` | step 12; resume row 1 | git's rejection verbatim; never re-driven. |
-| `push_failed` | step 12 (first push or Branch B re-drive) | The push failed (stderr verbatim). After a first push, `--resume` checks whether it landed (three-way remote check, row 4b). After a failed re-drive, `--resume` does not retry: it halts `resume_unrepresentable` (row 4b'). |
-| `resume_unrepresentable` (row 4b') | `--resume` with an open conflict cycle whose dangling push no crash record matches | The merge commit `<target_sha>` of cycle `<cycle_id>` may or may not be on the PR. Nothing more was pushed. If the PR head (`gh pr view <N> --repo "$REPO" --json headRefOid`) equals it, re-run with `--pr <N>`; otherwise push or drop it yourself, then re-run. |
+| `push_failed` | step 12 (first push or Branch B re-drive) | The push failed (stderr verbatim). After a first push, `--resume` checks whether it landed (three-way remote check, row 4b). After a failed `sync` or `merge` re-drive, `--resume` does not retry: it halts `resume_unrepresentable` (row 4b'); a failed `fix` or `ci` re-drive is found dangling again and gets the same remote check. |
+| `resume_unrepresentable` (row 4b') | `--resume` with an open conflict cycle whose dangling push no crash record matches | The merge commit `<target_sha>` of cycle `<cycle_id>` may or may not be on the PR. Nothing more was pushed. If the PR head (`gh pr view <N> --repo <checked-owner/name> --json headRefOid`) equals it, re-run with `--pr <N>`; otherwise push or drop it yourself, then re-run. |
 | `resume_unrepresentable` | `crash_resume_plan`, `conflict_resume_plan` | The run-log cannot place the conflict cycle safely; a local merge commit is named so the operator can push or drop it. |
 | `router_unreachable` | `conflict_action` default row | Internal routing error; nothing was changed. |
 

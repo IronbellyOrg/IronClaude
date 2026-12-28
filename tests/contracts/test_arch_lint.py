@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.contracts import ID_PATTERNS
+from superclaude.contracts import ID_PATTERNS, ROADMAP_ENTITY_ID_FAMILIES
 from superclaude.tools.arch_lint import (
     _CANONICAL_RELPATH,
     Violation,
@@ -287,3 +287,76 @@ def test_violation_dataclass_is_hashable() -> None:
     )
     assert hash(v1) == hash(v2)
     assert {v1, v2} == {v1}
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"def broken(:\n", b"x = '\xff\xfe'\n", b"x = 1\x00\n", None],
+    ids=["syntax", "not-utf8", "null-byte", "missing"],
+)
+def test_a_file_that_cannot_be_checked_is_a_violation(
+    tmp_path: Path, content: bytes | None
+) -> None:
+    f = tmp_path / "unreadable.py"
+    if content is not None:
+        f.write_bytes(content)
+    violations = scan_file(f, _CANONICAL_NAMES, _CANONICAL_PATTERN_BODIES)
+    assert [v.kind for v in violations] == ["unchecked"]
+    message = violations[0].format()
+    assert "could not be checked" in message
+    assert "redefined" not in message
+
+
+def test_main_fails_on_a_file_that_cannot_be_checked(tmp_path: Path, capsys) -> None:
+    (tmp_path / "broken.py").write_text("def broken(:\n", encoding="utf-8")
+    assert main(["--scan-paths", str(tmp_path)]) == 1
+    assert "could not be checked" in capsys.readouterr().out
+
+
+def test_a_byte_order_mark_is_still_checked(tmp_path: Path) -> None:
+    f = tmp_path / "bom.py"
+    f.write_text("x = 1\n", encoding="utf-8-sig")
+    assert scan_file(f, _CANONICAL_NAMES, _CANONICAL_PATTERN_BODIES) == []
+
+
+_REDEFINITIONS = [
+    "def ID_PATTERNS():{marker}\n    pass\n",
+    "async def THRESHOLDS():{marker}\n    pass\n",
+    "ID_PATTERNS, other = 1, 2{marker}\n",
+    "[other, THRESHOLDS] = 1, 2{marker}\n",
+    "first, *GATE_FIELD_NAMES = 1, 2{marker}\n",
+    "(a, (ID_PATTERNS, b)) = 1, (2, 3){marker}\n",
+]
+
+
+@pytest.mark.parametrize("source", _REDEFINITIONS)
+def test_functions_and_unpacked_targets_are_redefinitions(
+    tmp_path: Path, source: str
+) -> None:
+    f = tmp_path / "redefine.py"
+    f.write_text(source.format(marker=""), encoding="utf-8")
+    violations = scan_file(f, _CANONICAL_NAMES, _CANONICAL_PATTERN_BODIES)
+    assert len(violations) == 1 and violations[0].name in _CANONICAL_NAMES
+
+    f.write_text(
+        source.format(marker="  # arch-lint: allow-duplicate test-fixture"),
+        encoding="utf-8",
+    )
+    assert scan_file(f, _CANONICAL_NAMES, _CANONICAL_PATTERN_BODIES) == []
+
+
+def test_an_entity_family_literal_is_flagged_and_names_its_owner(
+    tmp_path: Path,
+) -> None:
+    body = ROADMAP_ENTITY_ID_FAMILIES["COMP"]
+    f = tmp_path / "entity.py"
+    f.write_text(f"PATTERN = {body!r}\n", encoding="utf-8")
+    violations = check_paths(_CANONICAL_RELPATH, [f])
+    assert [v.kind for v in violations] == ["literal-duplicate"]
+    assert "ROADMAP_ENTITY_ID_FAMILIES" in violations[0].format()
+
+    f.write_text(
+        f"PATTERN = {body!r}  # arch-lint: allow-duplicate test-fixture\n",
+        encoding="utf-8",
+    )
+    assert check_paths(_CANONICAL_RELPATH, [f]) == []

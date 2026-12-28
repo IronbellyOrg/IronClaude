@@ -12,7 +12,7 @@ There is one route. `--depth` never changes it, and an auto-escalation to Tier 2
 |-------|-------|---------|-------------------|
 | no `--remediate` (any depth, including `--depth deep` alone) | **None** | none | none |
 | `--remediate` (any depth) | **Plan route** | `sc:workflow-protocol` → package tasklist `<pkg>/<slug>.md` (its built-in advisory `--mode pre` review is surfaced) | `/sc:implement <pkg>/<slug>.md` |
-| headless `claude --print` + `--remediate` (reflect wrapper, `superclaude reflect run --fix`) | **Plan route** | `sc:workflow-protocol` → package tasklist `<pkg>/<slug>.md` | the wrapper auto-runs `/sc:implement <remediation_plan_path>` |
+| headless `claude --print` + `--remediate` (reflect wrapper, `superclaude reflect run --fix`) | **Plan route** | `sc:workflow-protocol` → package tasklist `<pkg>/<slug>.md` | the wrapper would run `/sc:implement <remediation_plan_path>`; today it gets no plan, so nothing is applied |
 
 - `--depth deep` alone does **not** trigger remediation: Wave 6 still requires `--remediate`.
 - `--depth quick` and `--depth deep` with `--remediate` take the plan route; there is no STOP for either.
@@ -138,11 +138,11 @@ Proceed with sc:workflow?  [yes / no]
 If no: the report at <report_path> is the final deliverable.
 ```
 
-**State carried.** `sc:workflow` cannot read a handoff file, so the state travels in the `## Reflect Verdict State` section of `remediation-source.md`. The contract fields `handoff_memory_key` and `remediation_task_path` stay in the schema so older reports still load; they are always `null` from 6.1.0. The route records `remediation_route: plan` in `audit.log` and emits the absolute path of the built tasklist `<pkg>/<slug>.md` as the `remediation_plan_path` contract field (§9.1, 1.8.0; `null` when no plan was built). The wrapper's auto-fix loop is the only consumer.
+**State carried.** `sc:workflow` cannot read a handoff file, so the state travels in the `## Reflect Verdict State` section of `remediation-source.md`. The contract fields `handoff_memory_key` and `remediation_task_path` stay in the schema so older reports still load; they are always `null` from 6.1.0. The route records `remediation_route: plan` in `audit.log` and emits the absolute path of the built tasklist `<pkg>/<slug>.md` as the `remediation_plan_path` contract field (§9.1, 1.8.0; `null` when no plan was built). The wrapper's auto-fix loop is the only consumer; on the current review route no plan is written, so that loop does not run.
 
 ## Headless auto-accept under `--print` (FR-9)
 
-**One route.** On the current review route (every CLI run) the check does not yet fail on reviewer findings, so `--fix` has nothing to apply and has no effect. What follows is the route the loop takes once it can halt. `superclaude reflect run --fix` (`src/superclaude/cli/reflect/runner.py`) passes `--depth <d> --remediate`. At every depth reflect authors a plan and emits `remediation_plan_path`; the wrapper's auto-fix loop runs `/sc:implement <remediation_plan_path>` on the final placed package (the one Phase A step 4 resolved after any `superseded_by` hop) and fails closed on a non-zero apply rc. `/sc:implement` refuses an archived plan and a plan with `review_verdict: FAIL`; that refusal is a non-zero apply, which the wrapper already handles fail-closed (no re-audit, terminal HALT), so no wrapper code change is needed.
+**One route.** On the current review route (every CLI run) a reviewer's regression or drift finding halts the check, but no remediation plan is written there, so `--fix` only prints a warning and nothing is fixed. That route sends the task file and the change itself to the configured external reviewer models, leaving out files whose names mark them as secrets. What follows is the route the loop takes once a plan is written there. In that loop, `superclaude reflect run --fix` (`src/superclaude/cli/reflect/runner.py`) passes `--depth <d> --remediate`. At every depth reflect authors a plan and emits `remediation_plan_path`; the wrapper's auto-fix loop runs `/sc:implement <remediation_plan_path>` on the final placed package (the one Phase A step 4 resolved after any `superseded_by` hop) and fails closed on a non-zero apply rc. `/sc:implement` refuses an archived plan and a plan with `review_verdict: FAIL`; that refusal is a non-zero apply, which the wrapper already handles fail-closed (no re-audit, terminal HALT), so no wrapper code change is needed.
 
 The opt-in prompt above is for **interactive** runs. When reflect runs **non-interactively**
 (the reflect-wrapper launches it as `claude --print`, with **no TTY** — `--print` mode is the
@@ -154,7 +154,7 @@ registers (solely §10.3 Drift and/or §10.2 Necessary). The authored path is th
 
 Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) this headless rule is selected whatever the terminal state, so the yes/no prompt is never shown.
 
-**Headless plan route skips Phases B and C.** There is no user to gate on, and the wrapper's own re-audit after the apply (same `--base`, bounded by `--max-fix-iterations`) is the verification. Phase A (build the plan) still runs in full, including the flatten rule and the `## Reflect Verdict State` carry. The built-in advisory pre-review still runs inside `sc:workflow` (extra cost) but the wrapper does not gate on its findings.
+**Headless plan route skips Phases B and C.** There is no user to gate on, and in the apply loop the wrapper's own re-audit (same `--base`, bounded by `--max-fix-iterations`) would be the verification; that loop does not run today. Phase A (build the plan) still runs in full, including the flatten rule and the `## Reflect Verdict State` carry. The built-in advisory pre-review still runs inside `sc:workflow` (extra cost) but the wrapper does not gate on its findings.
 
 For **HUMAN-REQUIRED** registers (any §10.4 Regression, or `needs_human_decision: true` from a
 non-empty `grounding-gaps.yaml`), the headless branch authors **nothing auto-runnable**: the

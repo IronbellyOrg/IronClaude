@@ -137,7 +137,7 @@ TREE_CLEAN=false
 [ -s "$TMP/status" ] || TREE_CLEAN=true
 
 # Step 7: fetch the base branch from origin only.
-if ! git_blocking fetch --no-tags origin "$BASE" >/dev/null 2>"$TMP/fetch.err"; then
+if ! git_blocking fetch --no-tags origin "+refs/heads/${BASE}:refs/remotes/origin/${BASE}" >/dev/null 2>"$TMP/fetch.err"; then
     cat -- "$TMP/fetch.err" >&2
     fail fetch_failed "cannot reach remote origin (git fetch of '$BASE' failed)"
 fi

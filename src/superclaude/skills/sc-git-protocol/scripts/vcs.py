@@ -122,6 +122,7 @@ from vcs_plan import (
     GitRunner,
     LookupFailed,
     check_message,
+    exit_text,
     plan_ledger,
     plan_stage,
     reconcile,
@@ -207,7 +208,7 @@ def _ask(
     """Run one read; any exit code outside ``ok`` (a timeout included) is a failed lookup."""
     rc, out = git.run(argv)
     if rc not in ok:
-        raise LookupFailed(f"git {argv[0]} exited {rc}")
+        raise LookupFailed(f"git {argv[0]} {exit_text(git, rc)}")
     return rc, out
 
 
@@ -760,12 +761,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             parser.error("--package and --candidate need --ledger and --run-dir")
         if args.ledger is not None and args.path is not None:
             parser.error("--path and --ledger are separate modes")
-    if getattr(args, "cwd", None) is None:
-        args.cwd = os.getcwd()
     try:
+        if getattr(args, "cwd", None) is None:
+            args.cwd = os.getcwd()
         return emit(VERBS[args.verb](args))
     except (LookupFailed, OSError) as err:
         sys.stderr.write(f"vcs {args.verb}: lookup failed: {err}\n")
+        return EXIT_LOOKUP
+    except Exception as err:  # the exit codes of the header hold for any failure
+        sys.stderr.write(
+            f"vcs {args.verb}: lookup failed: {type(err).__name__}: {err}\n"
+        )
         return EXIT_LOOKUP
 
 

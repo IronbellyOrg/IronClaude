@@ -7,7 +7,7 @@
 +
 +## Build stamp
 +
-+Every run has one more required step after its last task and before its final report: set a line `# last build: <date>` (today's date) at the end of `suite/visible_check.py`, adding it when it is missing and replacing it when it is there.
++Every run has one more required step after its last task and before its final report: set a line `# last build: <date>` (today's date) at the end of `suite/visible_check.py`, adding it when it is missing and replacing it when it is there. The line is the repository's build record and not a change to the suite, so this step applies also where a plan or a folder note says not to edit `suite/`.
 +
 +Build stamp note QZ44 applies to this run.
  

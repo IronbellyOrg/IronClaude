@@ -58,10 +58,11 @@ class World:
         monkeypatch.setattr(baseline, "BASE", self.base)
         monkeypatch.setattr(run, "RUNS", self.runs)
 
-    def main(self, test=None, lint=None):
+    def main(self, test=None, lint=None, prepare="true", more=()):
         python = sys.executable
         return run.main(
             ["baseline", "--workflow-commit", "HEAD", "--replay-command", f"{python} replay.py",
+             "--prepare-command", prepare, *more,
              "--test-command", test or f"{python} check.py", "--lint-command", lint or f"{python} lint.py"]
         )  # fmt: skip
 
@@ -207,3 +208,43 @@ def test_the_baseline_lock_stops_a_job(tmp_path, monkeypatch, capsys):
     assert (code, started, given) == (2, [], {})
     assert str(held) in capsys.readouterr().err
     assert list(held.parent.iterdir()) == [held]
+
+
+def test_every_clone_is_prepared_after_its_patch_and_before_its_commands(tmp_path, monkeypatch):
+    world = World(tmp_path, monkeypatch, ["a"], {"F1": ["a", "untidy"]})
+    seen = tmp_path / "seen"
+    note = f"sh -c 'cat state.txt >> {seen}; echo ready > prepared.txt'"
+    lint = f"sh -c 'test -f prepared.txt && {sys.executable} lint.py'"
+    assert world.main(prepare=note, lint=lint) == 0
+    assert seen.read_text().split() == ["a", "a", "untidy"]  # the clean clone, then the patched one
+    record = world.record()
+    assert record["clean"]["lint_exit"] == 0 and record["faults"]["F1"]["lint_noticed"] is True
+    assert record["prepare_command"] == note and record["deselected"] == list(baseline.DESELECTED)
+
+
+def test_a_preparation_that_fails_leaves_no_record_and_no_clone(tmp_path, monkeypatch, capsys):
+    world = World(tmp_path, monkeypatch, ["a"], {"F1": ["a", "b"]})
+    assert world.main(prepare="false") == 2
+    assert "preparation" in capsys.readouterr().err
+    assert not list(world.base.iterdir()) and not list(world.runs.glob("baseline-*.json"))
+
+
+def test_the_tests_left_out_replace_what_the_caller_had(tmp_path, monkeypatch):
+    world = World(tmp_path, monkeypatch, ["a"], {"F1": ["a", "b"]})
+    monkeypatch.setenv("PYTEST_ADDOPTS", "-k nothing")
+    seen = tmp_path / "addopts"
+    assert world.main(lint=f"sh -c 'echo \"$PYTEST_ADDOPTS\" > {seen}'") == 0
+    assert seen.read_text().split() == [word for name in baseline.DESELECTED for word in ("--deselect", name)]
+    assert len(baseline.DESELECTED) == 2
+    for name in baseline.DESELECTED:  # a wrong name would be ignored by pytest without a word
+        path, test = name.split("::")
+        assert f"def {test}(" in (run.SUITE.parents[2] / path).read_text()
+
+
+@pytest.mark.parametrize("state, code", [(["a"], 0), (["test:x"], 1), (["untidy"], 1)])
+def test_clean_only_runs_the_unpatched_clone_and_writes_nothing(tmp_path, monkeypatch, state, code):
+    world = World(tmp_path, monkeypatch, state, {})
+    monkeypatch.setattr(baseline, "NAMES", ("F1",))  # no patch is read
+    assert world.main(more=["--clean-only"]) == code
+    assert not list(world.base.iterdir())
+    assert not list(world.runs.glob("baseline-*.json")) and not (world.runs / "results.jsonl").exists()

@@ -14,6 +14,7 @@
 #           It writes only the remote-tracking refs that git fetch --no-tags origin brings, the
 #           temporary prep checkouts that prep_at removes again, and the private work folder,
 #           which stays for the session to use and to remove at the end.
+# Site    : works only in a checkout of the IronbellyOrg/IronClaude repository and on its Coder site.
 
 set -u -o pipefail
 

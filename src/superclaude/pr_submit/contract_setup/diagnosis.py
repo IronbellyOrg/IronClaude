@@ -323,7 +323,8 @@ def _validation_result(data: dict[str, Any]) -> str | None:
         value = data.get(key)
         if isinstance(value, str):
             normalized = value.strip().lower()
-            if normalized in {"pass", "passed", "success", "ok"}:
+            # Only the word write_report writes is a pass.
+            if normalized == "passed":
                 return "passed"
             if normalized in {"fail", "failed", "error"}:
                 return "failed"
@@ -342,19 +343,21 @@ def _stale_blockers(
     report_pr = data.get("pr_number", data.get("pr"))
     report_hash = _first_str(data, "evidence_sha256", "sha256", "evidence_hash")
 
-    if repo and report_repo and report_repo != repo:
+    if repo and not report_repo:
+        blockers.append("Validation report names no repository.")
+    elif repo and report_repo != repo:
         blockers.append(
             f"Validation report repo {report_repo!r} does not match {repo!r}."
         )
-    if (
-        pr_number is not None
-        and report_pr is not None
-        and str(report_pr) != str(pr_number)
-    ):
+    if pr_number is not None and report_pr is None:
+        blockers.append("Validation report names no PR number.")
+    elif pr_number is not None and str(report_pr) != str(pr_number):
         blockers.append(
             f"Validation report PR {report_pr!r} does not match {pr_number!r}."
         )
-    if report_hash and report_hash != evidence_sha256:
+    if not report_hash:
+        blockers.append("Validation report has no evidence hash.")
+    elif report_hash != evidence_sha256:
         blockers.append(
             "Validation report evidence hash does not match current evidence."
         )

@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issue1667Freeze-20261227-195952
+fix_cycles: 0
+reviewed_plan_sha256: ba3bc697eeb4b7a7969b4ad214120d4509c797e18f503ec94c1835405183a3a5
+status: success
+slug: TASK-WF-issue1667Freeze-20261227-195952
+plan_path: ./TASK-WF-issue1667Freeze-20261227-195952.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-issue1667Freeze-20261227204000/REPORT.md
+unresolved: []

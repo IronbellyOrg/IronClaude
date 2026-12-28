@@ -10,7 +10,6 @@ LOG_DIR="$HOME/.claude/logs"
 mkdir -p "$STATE_DIR/tool-call-counter" "$LOG_DIR" 2>/dev/null || true
 
 READS_FILE="$STATE_DIR/reads.jsonl"
-CHANGES_FILE="$STATE_DIR/changes.jsonl"
 TELEMETRY="$LOG_DIR/freshness-hook.jsonl"
 FRESH_HORIZON=1800   # 30 min per DQ-3
 
@@ -100,29 +99,17 @@ else
     if [ "$DELTA" -gt "$FRESH_HORIZON" ]; then
         DECISION="block"
         REASON="read_too_old"
-    else
-        # 7. external_change check
-        if [ -f "$CHANGES_FILE" ]; then
-            CHANGED_AFTER=$(jq -r --arg p "$TARGET" --argjson t "$LAST_READ_TS_UNIX" \
-                'select(.path == $p and .ts_unix > $t) | .path' "$CHANGES_FILE" 2>/dev/null | head -1)
-            if [ -n "$CHANGED_AFTER" ]; then
-                DECISION="block"
-                REASON="external_change"
-            fi
-        fi
     fi
 fi
 
 # 9. Telemetry
-EXT_SEEN=false
-[ "$REASON" = "external_change" ] && EXT_SEEN=true
 {
     jq -nc \
         --arg ts "$NOW_ISO" --arg tool "$TOOL_NAME" --arg path "$TARGET" \
         --arg sid "$SESSION_ID" --argjson idx "$TC_IDX" \
-        --arg age "$READ_AGE" --argjson ext "$EXT_SEEN" \
+        --arg age "$READ_AGE" \
         --arg dec "$DECISION" --arg rsn "$REASON" \
-        '{ts:$ts, event:"PreToolUse", tool:$tool, path:$path, session_id:$sid, tool_call_idx:$idx, recent_read_age_sec:($age|if . == "null" then null else (tonumber? // null) end), external_change_seen:$ext, decision:$dec, reason:$rsn}' \
+        '{ts:$ts, event:"PreToolUse", tool:$tool, path:$path, session_id:$sid, tool_call_idx:$idx, recent_read_age_sec:($age|if . == "null" then null else (tonumber? // null) end), decision:$dec, reason:$rsn}' \
         2>/dev/null
 } >> "$TELEMETRY" 2>/dev/null || true
 
@@ -136,9 +123,6 @@ if [ "$DECISION" = "block" ]; then
         read_too_old)
             echo "FRESHNESS BLOCK: You last Read \`$TARGET\` ${READ_AGE}s ago, beyond the 30-minute freshness horizon. Required action: Re-Read the file (one tool call), then retry your Edit." >&2
             echo "$AVOIDANCE_WARN" >&2 ;;
-        external_change)
-            echo "FRESHNESS BLOCK: \`$TARGET\` was modified after your last Read (mtime change detected). Required action: Re-Read the file (one tool call), then retry your Edit." >&2
-            echo "DO NOT pivot to mdformat / prettier / sed -i / a Python helper. The file changed on disk — anything other than Re-Read will edit stale content." >&2 ;;
         *)
             echo "FRESHNESS BLOCK on \`$TARGET\` (gate: $REASON). Required action: Re-Read, then retry your Edit. DO NOT pivot to bulk-reformat tools (mdformat / prettier / sed -i / scripts) to escape this hook." >&2 ;;
     esac

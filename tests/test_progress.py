@@ -446,6 +446,18 @@ def test_pins_a_repin_before_the_first_start_and_a_conflict_after_it() -> None:
     assert ok.state == "ok"
 
 
+def test_task_records_without_a_start_line_are_still_held_to_the_pin() -> None:
+    plan = _plan(3)
+    for stale, reason in (
+        ("PLAN: sha256=" + "e" * 64 + " source_sha256=" + _sha(SOURCE), "plan-changed"),
+        ("PLAN: sha256=" + _sha(plan) + " source_sha256=" + "e" * 64, "source-changed"),
+    ):
+        facts = _measure(plan, _ledger(stale, _done("1")))
+        assert (facts.state, facts.reason) == ("conflict", reason)
+    unpinned = _measure(plan, _ledger(_done("1")))
+    assert (unpinned.state, unpinned.reason) == ("unknown", "ledger-nonconforming")
+
+
 def test_a_ledger_over_the_bound_is_unknown_and_never_read_from_its_tail() -> None:
     plan = _plan(2)
     big = (

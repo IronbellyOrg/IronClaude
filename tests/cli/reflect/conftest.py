@@ -46,6 +46,26 @@ def no_live_proxy_env(monkeypatch):
             monkeypatch.delenv(name)
 
 
+@pytest.fixture(autouse=True)
+def fake_review_input(monkeypatch):
+    """Give the ensemble a small complete change without reading a repository.
+
+    ``test_change_input.py`` imports the real collector from its own module.
+    """
+    from superclaude.cli.reflect import ensemble, runner
+    from superclaude.cli.reflect.change_input import ReviewInput
+
+    def _collect(config):
+        return ReviewInput(
+            text="+x = 1\n",
+            files=["src/x.py"],
+            root=Path(config.tasklist_path).resolve().parent,
+        )
+
+    monkeypatch.setattr(ensemble, "collect_review_input", _collect)
+    monkeypatch.setattr(runner, "collect_review_input", _collect)
+
+
 @pytest.fixture
 def single_process_route(monkeypatch):
     """Take the single ``ClaudeProcess`` audit launch, which tests stub.
@@ -79,12 +99,14 @@ def temp_tasklist(tmp_path) -> Path:
 def patch_git(monkeypatch):
     """Stub ``config._git`` so resolve_config works without a real repo.
 
-    Returns ``_FAKE_HEAD`` for ``rev-parse HEAD`` and ``_FAKE_BASE`` for any
-    ``merge-base`` call. Exposes the two SHAs as attributes for assertions.
+    Returns ``_FAKE_HEAD`` for ``rev-parse HEAD``, the ref itself for
+    ``rev-parse --verify`` and ``_FAKE_BASE`` for any ``merge-base`` call. Exposes the two SHAs as attributes for assertions.
     """
     import superclaude.cli.reflect.config as config_mod
 
     def _fake_git(cwd, *args, **kwargs):
+        if args[:2] == ("rev-parse", "--verify"):
+            return args[2].removesuffix("^{commit}")
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":

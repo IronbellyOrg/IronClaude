@@ -281,7 +281,7 @@ def test_freeze_then_verify_passes_and_lists_every_hashed_input(tmp_path):
     work, skill = make_work(tmp_path)
     manifest = ev.freeze(work, "inputs", skill)
     assert sorted(manifest["inputs"]["files"]) == sorted(FROZEN_INPUTS)
-    assert ev.verify(work, "inputs", skill) == 7
+    assert ev.verify(work, "inputs", skill) == 8
     ev.freeze(work, "gold", skill)
     assert ev.verify(work, "gold", skill) == 1
     assert sorted(json.loads((work / "manifest.json").read_text())) == [

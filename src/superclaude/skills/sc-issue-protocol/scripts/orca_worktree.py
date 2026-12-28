@@ -1039,7 +1039,7 @@ L2_UNBASELINED_REMEDY = "clear the reason above and claim the issue again"
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 9"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 11"
 L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
 L2_BRANCHES = "main master integration staging".split()  # identity-floor
 GOVERNED_TOOLS = (
@@ -2358,10 +2358,11 @@ def issue_number(text: str) -> int:
     return int(text)
 
 
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
+
+
 def repo_name(text: str) -> str:
-    if not re.fullmatch(
-        r"[A-Za-z0-9_][A-Za-z0-9._-]*/[A-Za-z0-9_][A-Za-z0-9._-]*", text
-    ):
+    if not _REPO.fullmatch(text):
         raise argparse.ArgumentTypeError("must look like owner/repo")
     return text
 

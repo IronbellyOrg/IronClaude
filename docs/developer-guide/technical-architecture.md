@@ -67,7 +67,7 @@ The lists below give counts rather than every file name. The counts are for tag 
 │                                   # of pragmatic.md; sent to subagents by pragmatic-subagent.js
 │                                   # (regenerate: `uv run python src/superclaude/cli/pragmatic_helper.py --write`)
 ├── hooks/                          # Hook scripts deposited by install_hooks
-│   ├── session-init.sh             # Pre-existing init script (legacy)
+│   ├── session-init.sh             # SessionStart banner: git state and token-budget reminder
 │   ├── freshness-session-start.sh  # SessionStart envelope (startup + resume branches)
 │   ├── freshness-user-prompt.sh    # Per-turn <session-context> envelope injection
 │   ├── freshness-pre-edit.sh       # PreToolUse gate: blocks Edit/Write against unread/stale files
@@ -75,7 +75,6 @@ The lists below give counts rather than every file name. The counts are for tag 
 │   ├── freshness-subagent-start.sh # SubagentStart: background-agent counter increment, and injects the
 │   │                               # Bash inspection policy unless the subagent already gets it via CLAUDE.md
 │   ├── freshness-subagent-stop.sh  # Background-agent counter decrement
-│   ├── freshness-file-changed.sh   # Copied but NOT registered — see freshness-hooks.md
 │   ├── codegraph-session-start.sh  # SessionStart (startup): one detached `codegraph init --yes`
 │   │                               # in a git checkout with no .codegraph/codegraph.db (5.0.0)
 │   ├── auggie-flag-clear.sh        # PostToolUse after an auggie MCP call

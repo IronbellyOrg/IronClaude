@@ -548,7 +548,7 @@ mkdir -p .superclaude/memory && cp -Rn .serena/memories/. .superclaude/memory/
 |-----------|-----|
 | `/sc:tdd`, `/task`, `/task-builder`, `/roadmap` and the skills `prd`, `tdd`, `tech-research`, `tech-reference`, `operational-guide` and `readme` | Removed in 6.1.0. `/sc:workflow` writes the plan and `/sc:implement` runs it. The list is in the [6.1.0 release notes](../releases/v6.1.0.md). |
 | `/sc:brainstorm --handoff task` | Refused since 6.1.0; `--handoff` takes `none` or `design`. Plan from `merged-requirements.md` with `/sc:workflow`. |
-| `superclaude reflect run --fix` with an old report that holds only `remediation_task_path` | Since 6.1.0 `--fix` always applies the corrective plan with `/sc:implement <remediation_plan_path>`; a report with only the task pointer ends as a terminal HALT. |
+| `superclaude reflect run --fix` | It only prints a warning and nothing is fixed: the current review route writes no remediation plan. The review runs as without the flag. |
 | `/sc:pr-submit` with the earlier round limit (since 6.4.0) | The default is 4 repair rounds and `--max-rounds` accepts up to 6; 7 is rejected. |
 | `/sc:pr-submit --monitor 3` that marks the PR ready after each fix cycle (since 6.4.0) | The PR is held as a draft from create or attach until one final decision, then marked ready once. New flags: `--frozen-head` (for a PR whose head must not change) and `--worktree <path>` (for a branch checked out in another worktree); `--merge-guard off` is the way back to no guard. |
 | `/sc:reflect` Tier 2 review (since 6.4.0) | The panel is the default engine; `--t2-engine legacy` is the way back to the earlier one. |
@@ -591,7 +591,7 @@ The upgrade from a genuine 6.4.0 install to `v6.4.1` retired and kept nothing ("
 | `/sc:pr-submit --yes` | `--yes` is removed; drop it. With no `--monitor`, `/sc:pr-submit` now runs level 3 and pushes review and CI fixes; pass `--monitor 2` to stop before pushing. |
 | `superclaude mcp --uninstall` or `--yes` | Both options are removed; drop them. |
 | `superclaude mcp --servers serena` | Serena is no longer a registry server; the command reports an unknown selection. |
-| `superclaude reflect run` | Promotes by default; pass `--no-promote` for the old behaviour. |
+| `superclaude reflect run` | It does not promote: `--promote` and `--no-promote` have no effect on the current review route, and a run says so when you type one. |
 | `/sc:reflect --onboard` or `--with-hierarchy` | Removed; drop them. |
 | `/ccsession-tag` | Removed; use `/rename`. |
 
