@@ -263,3 +263,20 @@ Known limits:
 - The spare case is decided by the disprove call folder, so a disprove attempt that sent no request still counts as a call made.
 - A first ask that hit the time limit counts as read at the first ask, and that report is marked not usable.
 - The recomputed report does not stop someone who can edit those records or the code.
+
+## The labelling
+
+These are the decisions L1 to L7 of the plan of part 10, fourth change. They are not owner rulings.
+
+- L1: The sheet asks for the labels the scorer's own per-case summary asks for, over rows that pass the scorer's row checks. A study without every repeat row of every scored case is refused, and so is one whose freeze no longer holds.
+- L2: Findings with the same claim and place on a case share one entry. An entry names no method, repeat, grade or outcome. Of different proposed fixes, the one whose text has the lowest hash is shown. The order comes from the root hash.
+- L3: A saved finding text that is missing or changed, or a case whose task or diff differs from its record, gives no sheet.
+- L4: The sheet is in the private folder, because it holds task texts and diffs.
+- L5: Every entry is answered exactly once, labels are written once, and only for the saved sheet. Each label record names a finding that fits its question and carries the entry id. An entry whose claim, place or fix matches a secret pattern keeps its text in the private folder.
+- L6: A result file over 1,000 lines is listed with its sha256 and ignored by git, and one that git already tracks is refused.
+- L7: Exit code 0 is done, 1 refused, 2 wrong usage or another error, and every command checks the study name first.
+
+Known limits:
+
+- The `large` command looks only under `results/<study>/`.
+- The reader sees the claim and proposed fix as the model wrote them, so their wording can hint at the method.
