@@ -21,8 +21,17 @@ Old test code from past fixes runs on this machine as this user. It can read and
 - A test that needs a clean tree fails only without the fix.
 - A test that starts Python with its own environment can import today's installed code.
 - An inherited proving test is never labelled `text_only`.
+- A cut part of a diff is not seen by any reader.
+- The known items are not tried on the models before the freeze; one unclear item among the first two can stop all reading.
+- A missed plant or a wrong control answer gives `incomplete` in round 1.
 - The whole fix is removed at once, so a fix with three repairs and only one of them tested still counts as `proved`.
 - Only a run's process group is stopped. A child that starts its own session, a tmux server included, can stay alive.
+
+## The scored run (part 09)
+
+- **Order:** `proof.py history`, `proof.py freeze` (committed on its own), `proof.py run` detached with a log, `fix_removed/figures.py`, then the reader calls, `score` and `report`. Before any paid reader call the coordinator is asked.
+- **What a reader sees:** the diff of the fix files and of other changed `.md` files, then the diff of `tests/`, sharing 20,000 characters. The flag's location stays the fix files' common folder.
+- **Times:** the log has one `@time <case> <run> <seconds>` line for each test run, with and without the fix, that finishes.
 
 ## Departure from the design: four ways of weakening, not five
 

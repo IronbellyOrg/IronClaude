@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-runCheckOne-20261228-085443
++slug: TASK-WF-runCheckOne-20261228-085849
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-28"
+@@ -29,7 +29,7 @@
+ 
+ Write the tests in `tests/test_fix_removed.py` first and see them fail, then change the code. See `./source.md`, "What is missing for check 1".
+ 
+-In `fix_removed/check.py`: import `items` and set `items.MEANING["fix_removed"]` to "The behaviour the change claims to repair is not protected by its tests." (M1) Also replace `items._shown` on import for check `fix_removed`, as item 2 of that `./source.md` section says; `items.py` is not edited.
++In `fix_removed/check.py`: import `items` and set `items.MEANING["fix_removed"]` to "The behaviour the change claims to repair is not protected by its tests." (M1) Also replace `items._shown` on import, (F1) for check `fix_removed` only (other checks still get the frozen function); `items.py` is not edited. (F1) Take the diffs of the fix files (`check.fix_files`) and of `tests/` separately, redact each, and give each half of `SHOWN_MAX`; a half one side does not need goes to the other; mark a cut part. The flag's `where`, `location()` and `test_the_flag_location_covers_the_removed_files` stay unchanged. This supersedes item 2 of that `./source.md` list.
+ 
+ Add `fix_removed/figures.py`, run as `uv run python .dev/eval-workspaces/exp-proof-checks/fix_removed/figures.py --round 1`: it calls `common.verify`, reads `results/fix_removed.jsonl`, keeps only rows whose freeze is `fix_removed-<round>`, and writes `results/fix_removed.round<round>.figures.json` with `plants_caught` (control rows named `<case>:weakened` with state `ok`) and `median_added_seconds` (median of each scored case's last `ok` or `left_out` row). It exits with an error and writes nothing when a scored case of `fix_removed/cases.json` has no row under this freeze.
+ 
