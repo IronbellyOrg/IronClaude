@@ -346,3 +346,11 @@ def test_an_inherited_proving_test_stays_proved(check, tmp_path):
     test = HEAD + "class Base:\n    def test_add(self):\n        assert add(2, 2) == 4\n\n\nclass TestSum(Base):\n    pass\n"
     row, _, _ = judge(check, tmp_path, {"tests/test_calc.py": test})
     assert (row["state"], row["outcome"], row["reason"]) == ("ok", "proved", "")
+
+
+def test_a_limit_of_zero_is_not_replaced_by_the_default(check, tmp_path):
+    repo, case = fixed_repo(tmp_path, REAL)
+    with common.box() as box:
+        assert "exit None" in check.screen(case, box, repo, limit=0)  # the import probe is the first run
+    with common.box() as box:
+        assert "exit None" in check.run(case, box, repo, limit=0)["reason"]

@@ -243,7 +243,7 @@ def detail(case: str, box: Path, repo: Path = common.REPO, limit: float | None =
     """The row of one case and what `plants` needs; `weaken` is (way, {test file: test names})."""
     info: dict = {"proving": [], "passing": [], "stable": False, "sources": {}}
     try:
-        limit = limit or _limit()
+        limit = _limit() if limit is None else limit
         fixed, removed = clone(case, box / "with", repo), clone(case, box / "without", repo)
         remove_fix(removed, case)
         for path, names in (weaken[1] if weaken else {}).items():
@@ -340,7 +340,7 @@ def screen(case: str, box: Path, repo: Path = common.REPO, limit: float | None =
     """Why the case cannot run, or None. It never removes the fix, so it says nothing about flags."""
     folder = Path(tempfile.mkdtemp(prefix="screen-", dir=box))  # `prepare` gives one box to a case and its replacements
     try:
-        limit = limit or _limit()
+        limit = _limit() if limit is None else limit
         copy = clone(case, folder / "with", repo)
         if row := probe(case, copy, folder, limit):
             return row["reason"]
