@@ -200,8 +200,16 @@ def write_labels(repo, experiment, study, answers):
         for line in held:
             print(f"held back for a secret pattern: entry {json.loads(line)['entry']}")
     _replace(listed, "".join(f"{line}\n" for line in public))
-    run.write(labels, "ftd-label/1", records)
+    try:
+        run.write(labels, "ftd-label/1", records)
+    except BaseException:
+        listed.unlink()  # or the guard above would refuse every later run
+        raise
     print(f"{len(records)} labels: {labels}")
+
+
+def _lines(path):
+    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
 
 
 def list_large(repo, experiment, study):
@@ -221,8 +229,12 @@ def list_large(repo, experiment, study):
     for name, _ in found:
         if (results / name).resolve() in tracked:
             raise run.Refused(f"{name} is over {LONGEST} lines and git already tracks it")
-    _replace(results / _LISTED, "".join(f"{digest}  {name}\n" for name, digest in found))
-    _replace(results / ".gitignore", "".join(f"/{name}\n" for name, _ in found))
+    listed, ignore = results / _LISTED, results / ".gitignore"
+    # only the lines of an earlier run of this command are dropped; anyone else's rules stay
+    ours = {f"/{line.split('  ', 1)[1]}" for line in _lines(listed)} | {f"/{name}" for name, _ in found}
+    kept = [line for line in _lines(ignore) if line not in ours]
+    _replace(ignore, "".join(f"{line}\n" for line in [*kept, *(f"/{name}" for name, _ in found)]))
+    _replace(listed, "".join(f"{digest}  {name}\n" for name, digest in found))
     print(f"{len(found)} files over {LONGEST} lines: {results / _LISTED}")
 
 

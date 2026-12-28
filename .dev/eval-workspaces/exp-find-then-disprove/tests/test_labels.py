@@ -235,6 +235,53 @@ def test_an_entry_with_a_secret_pattern_keeps_its_text_out_of_the_committed_file
     assert score_of(study)[0] == 0
 
 
+class OneStep(Brain):
+    """The one-step review of s1 reports a finding that the two-step review does not."""
+
+    def reply(self, prompt):
+        step, case, text = super().reply(prompt)
+        if step == "review" and case == "s1":
+            text = (
+                "T1.AC1 unmet src/a.py:2 F1.1\n"
+                'F1.1 ac=T1.AC1 at=src/a.py:2 anchor="The second line of s1. is upper" chk=y,n,n,n family=f '
+                "fix=mend it: only one step"
+            )
+        return step, case, text
+
+
+def test_a_finding_of_the_one_step_review_gets_an_entry_and_a_label(study):
+    entries = sheet(ran(study, OneStep()))
+    entry = next(e for e in entries if e["claim"] == "only one step")
+    assert label(study, answers(study, entries)) == 0
+    written = formats.read_records(results(study, "labels.jsonl"), "ftd-label/1")
+    record = next(r for r in written if r["entry"] == entry["entry"])
+    assert (record["case"], record["arm"], record["question"]) == ("s1", "A", "catch")
+    assert score_of(study)[0] == 0
+
+
+def test_a_failed_write_of_the_labels_leaves_nothing_that_blocks_a_second_run(study, monkeypatch):
+    path = answers(study, sheet(ran(study, Brain())))
+
+    def fail(*given):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(run, "write", fail)
+        assert (label(study, path), outputs(study)) == (2, {})
+    assert label(study, path) == 0
+
+
+def test_large_keeps_the_ignore_lines_it_did_not_write(study):
+    folder = study.experiment / "results" / STUDY
+    study.write(folder / ".gitignore", "*.tmp\n")
+    study.write(folder / "long.txt", "x\n" * 1001)
+    assert call(study, "large") == 0
+    assert (folder / ".gitignore").read_text() == "*.tmp\n/long.txt\n"
+    study.write(folder / "long.txt", "x\n")  # no longer large: its own line goes, the other stays
+    assert call(study, "large") == 0
+    assert (folder / ".gitignore").read_text() == "*.tmp\n"
+
+
 def test_large_files_are_listed_and_ignored_and_a_tracked_one_is_refused(study):
     folder = study.experiment / "results" / STUDY
     study.write(folder / "long.txt", "x\n" * 1001)
