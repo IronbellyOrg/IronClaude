@@ -37,9 +37,9 @@ _SECTION_SHA256 = {
     # Owner's yes to rewording them and refreshing this pin: "1689 - yes", chat, 2026-12-24,
     # relayed by the coordinator.
     _CLAUDE_DIR_RULE: "67a2a2ea35222243b953e567858abec800b231f29501d134f93959c7473750a4",
-    # Issue 1442: one paragraph for a `.dev` submodule. The coordinator picked the rule
-    # (decide run 20261228T104724Z-1442-task9) under the owner's words "for my approvals
-    # coming up, run /sc:decide and decide for yourself", chat, 2026-12-27.
+    # Issue 1442: one paragraph for a `.dev` submodule. Owner's yes to adding it and
+    # refreshing this pin: "Pr 2073 - yes", chat, 2026-12-28. The coordinator wrote the
+    # wording (decide run 20261228T104724Z-1442-task9).
     _DEV_TASKS_RULE: "8a331240e3e7e4b217bdeec307e665002a93c4e62a0660361bf913ac10ee7276",
     _PR_RULE: "981aa71fde78a6a0a364672719bdf060f617a93af1f763b3a9d54e36d472b3a7",
     # Issue 1228: one sentence added to the dual-surface paragraph (name a core doc by its
