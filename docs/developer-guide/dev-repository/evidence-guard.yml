@@ -1,0 +1,58 @@
+# Copy to .github/workflows/evidence-guard.yml in the .dev repository (issue 1442).
+# Refuses bulky evidence, as the code repository's Evidence guard does for .dev/.
+name: Evidence guard
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-guard:
+    name: Evidence guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout the public code repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: IronbellyOrg/IronClaude
+          ref: integration
+          path: _ironclaude
+          persist-credentials: false
+
+      - name: Set up uv and Python 3.10
+        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        with:
+          python-version: "3.10"
+          activate-environment: true
+
+      - name: Install superclaude
+        run: uv pip install ./_ironclaude
+
+      - name: Make the rules file available
+        run: |
+          mkdir -p .claude/skills/sc-git-protocol/scripts
+          cp _ironclaude/src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py .claude/skills/sc-git-protocol/scripts/
+
+      - name: Check for bulky evidence
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            superclaude evidence check --dev-root --range "origin/$BASE_REF...HEAD"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            superclaude evidence check --dev-root --range "$BEFORE...HEAD"
+          else
+            # a new or force-pushed branch: only what it adds to the default branch
+            superclaude evidence check --dev-root --range "origin/$DEFAULT_BRANCH...HEAD"
+          fi

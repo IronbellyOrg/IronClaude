@@ -59,6 +59,11 @@ SUMMARY_HEAD = (
     "| path | class | bytes | sha256 | lines | commit | summary |\n"
     "|---|---|---|---|---|---|---|\n"
 )
+# With .dev as its own repository the commit lives there, and its paths have no ".dev/".
+SUMMARY_HEAD_SUBMODULE = SUMMARY_HEAD.replace(
+    "`git show <commit>:<path>` returns a deleted file.",
+    "`git -C .dev show <commit>:<path without .dev/>` returns a deleted file listed below.",
+)
 LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 _LEVEL = {word: re.compile(rf"\b{word}\b") for word in LEVELS}
 _STAMP = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}")
@@ -233,7 +238,8 @@ def _frozen_records(
             records.append((name, file.read_bytes()))
         else:  # deleted or replaced without a commit: the copy git still holds
             rev = "" if name in tracked else "HEAD"
-            records.append((name, _git_bytes(root, "show", f"{rev}:{name}")))
+            repo, inner = core.in_repo(root, name)
+            records.append((name, _git_bytes(repo, "show", f"{rev}:{inner}")))
     for archive in _archives(root):
         for member, data in _members(archive, frozen_only=True):
             records.append((f"{archive.name} member {member}", data))
@@ -265,6 +271,19 @@ class _State:
     cutoff: date
     min_age_days: int
     shared_ref: str
+    item_ref: str  # the shared branch of the repository that holds the candidates
+
+
+def _dev_shared_ref(root: Path) -> str:
+    """The default branch of the ``.dev`` repository, as its remote names it."""
+    ref = core.git(
+        root / ".dev", "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", ok=(0, 1)
+    ).strip()
+    if not ref:
+        raise core.Refused(
+            ".dev has no origin/HEAD; run `git -C .dev remote set-head origin --auto`"
+        )
+    return ref.removeprefix("refs/remotes/")
 
 
 def _early_reason(state: _State, item: Candidate) -> str:
@@ -291,7 +310,8 @@ def _early_reason(state: _State, item: Candidate) -> str:
     if where:
         return f"on the keep list ({where})"
     # --no-filters: the bytes on disk must be the stored ones, or git cannot give them back
-    blob = core.git(root, "hash-object", "--no-filters", "--", path).strip()
+    repo, inner = core.in_repo(root, path)
+    blob = core.git(repo, "hash-object", "--no-filters", "--", inner).strip()
     if state.head.get(path) != blob:
         return "its content differs from the blob HEAD holds"
     added = core.age_date(root, path)
@@ -300,23 +320,23 @@ def _early_reason(state: _State, item: Candidate) -> str:
     if datetime.fromisoformat(added.replace("Z", "+00:00")).date() > state.cutoff:
         return f"younger than {state.min_age_days} days"
     item.commit = core.git(
-        root, "log", "-1", "--format=%H", "--", core._lit(path)
+        repo, "log", "-1", "--format=%H", "--", core._lit(inner)
     ).strip()
     ancestor = subprocess.run(
         [
             "git",
             "-C",
-            str(root),
+            str(repo),
             "merge-base",
             "--is-ancestor",
             item.commit,
-            state.shared_ref,
+            state.item_ref,
         ],
         capture_output=True,
         check=False,
     ).returncode
     if ancestor != 0:
-        return f"its last change ({item.commit[:12]}) is not on {state.shared_ref}"
+        return f"its last change ({item.commit[:12]}) is not on {state.item_ref}"
     if core.secret_hit(root / path):
         return "has a secret hit"
     return ""
@@ -423,16 +443,23 @@ def _entry_folder(path: str) -> str:
 def _reference_search(root: Path, plan: CleanPlan, items: list[Candidate]) -> None:
     search = _Search(plan, items)
     shorts = sorted(search.by_short)
-    for record, number, text in _grep(root, shorts):
-        search.line(text, "worktree", record, "", number)
-    prefix = plan.shared_ref + ":"
-    for record, number, text in _grep(root, shorts, plan.shared_ref):
-        search.line(text, "shared-ref", record.removeprefix(prefix), "", number)
+    # git grep does not look inside a submodule, so each repository is searched
+    repos = [(root, "", plan.shared_ref)]
+    if core.dev_checkout(root):
+        repos.append((root / ".dev", ".dev/", _dev_shared_ref(root)))
+    for repo, lead, ref in repos:
+        for record, number, text in _grep(repo, shorts):
+            search.line(text, "worktree", lead + record, "", number)
+        prefix = ref + ":"
+        for record, number, text in _grep(repo, shorts, ref):
+            record = lead + record.removeprefix(prefix)
+            search.line(text, "shared-ref", record, "", number)
     for item in items:  # the bare file name, in the candidate's own entry folder only
         name = item.path.rsplit("/", 1)[-1]
-        folder = core._lit(_entry_folder(item.path))
-        for record, number, _text in _grep(root, [name], "--", folder):
-            search.add(item, name, "worktree", record, "", number)
+        repo, inner = core.in_repo(root, _entry_folder(item.path))
+        lead = ".dev/" if repo != root else ""
+        for record, number, _text in _grep(repo, [name], "--", core._lit(inner)):
+            search.add(item, name, "worktree", lead + record, "", number)
     needles = [(s.encode("utf-8", "surrogateescape"), s) for s in shorts]
     for archive in _archives(root) if items else []:
         for member, data in _members(archive):
@@ -485,11 +512,15 @@ def plan_clean(
         raise core.Refused(f"--shared-ref {shared_ref}: no such commit")
     ignored = tuple(sorted(core.repo_relative(root, p) for p in not_a_record))
     plan = CleanPlan(min_age_days, shared_ref, ignored, _candidates(root, classes))
-    tracked = set(_names(_git_bytes(root, "ls-files", "-z", "--", ".dev")))
+    repo, inner = core.in_repo(root, ".dev")
+    lead = ".dev/" if repo != root else ""
+    tracked = {
+        lead + n for n in _names(_git_bytes(repo, "ls-files", "-z", "--", inner))
+    }
     head = {}
-    for entry in _names(_git_bytes(root, "ls-tree", "-r", "-z", "HEAD", "--", ".dev")):
+    for entry in _names(_git_bytes(repo, "ls-tree", "-r", "-z", "HEAD", "--", inner)):
         meta, name = entry.split("\t", 1)
-        head[name] = meta.split()[2]
+        head[lead + name] = meta.split()[2]
     state = _State(
         root,
         tracked,
@@ -505,6 +536,7 @@ def plan_clean(
         (today or datetime.now(timezone.utc).date()) - timedelta(days=min_age_days),
         min_age_days,
         shared_ref,
+        _dev_shared_ref(root) if repo != root else shared_ref,
     )
     left = []
     for item in plan.candidates:
@@ -530,7 +562,7 @@ def plan_clean(
 
 def write_list(root: Path, plan: CleanPlan, target: Path) -> None:
     """The exact list of a dry run: a first line, then one row per file to delete."""
-    head = core.git(root, "rev-parse", "HEAD").strip()
+    head = core.git(core.in_repo(root, ".dev")[0], "rev-parse", "HEAD").strip()
     first = (
         LIST_KIND,
         plan.min_age_days,
@@ -645,6 +677,7 @@ def append_summary(
         "utf-8", "surrogateescape"
     )
     folder = (root / item.path).parent
+    head = SUMMARY_HEAD_SUBMODULE if core.dev_checkout(root) else SUMMARY_HEAD
     number = 1
     while True:
         target = _summary_file(folder, number)
@@ -653,7 +686,10 @@ def append_summary(
         old = target.read_bytes() if target.exists() else b""
         more = row
         if not old:
-            more = SUMMARY_HEAD.encode() + row
+            more = head.encode() + row
+        elif head == SUMMARY_HEAD_SUBMODULE and head.encode() not in old:
+            # rows above came from before .dev was its own repository; theirs stays true
+            more = b"\n" + head.encode() + row
         elif not old.endswith(b"\n"):
             more = b"\n" + row
         new = old + more

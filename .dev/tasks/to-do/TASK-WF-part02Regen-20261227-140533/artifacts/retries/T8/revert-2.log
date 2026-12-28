@@ -1,0 +1,36 @@
+MOVED ./artifacts/t8-dev-readers.md -> .dev/tasks/to-do/TASK-WF-part02Regen-20261227-140533/artifacts/retries/T8/artifacts-2/t8-dev-readers.md
+MOVED ./artifacts/t8-scratch-runs.md -> .dev/tasks/to-do/TASK-WF-part02Regen-20261227-140533/artifacts/retries/T8/artifacts-2/t8-scratch-runs.md
+SWEEP refs/superclaude/implement/TASK-WF-part02Regen-20261227-140533/retry/T8/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/asks/decide_commands.py
+RESTORED src/superclaude/cli/asks/decision_store.py
+RESTORED src/superclaude/cli/contract.py
+DELETED src/superclaude/cli/dev_submodule.py
+RESTORED src/superclaude/cli/estimate/collect.py
+RESTORED src/superclaude/cli/estimate/visibility.py
+RESTORED src/superclaude/cli/eval/artifact_layout.py
+RESTORED src/superclaude/cli/evidence/cli.py
+RESTORED src/superclaude/cli/evidence/spool.py
+RESTORED src/superclaude/cli/init_lite.py
+RESTORED src/superclaude/cli/issue_pipeline/approval_record.py
+RESTORED src/superclaude/cli/reflect/commands.py
+RESTORED src/superclaude/cli/reflect/config.py
+RESTORED src/superclaude/cli/review/decide/invoke/shadow.py
+RESTORED src/superclaude/cli/review/grader_eval/runner.py
+RESTORED src/superclaude/cli/review/handoff_cmd.py
+RESTORED src/superclaude/cli/swarm/commands.py
+RESTORED src/superclaude/cli/swarm/state.py
+RESTORED src/superclaude/cli/sweep/commands.py
+RESTORED src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+RESTORED tests/audit/test_invariant_preservation_NFR_6_through_10.py
+RESTORED tests/cli/reflect/test_reviewer_finding_parity.py
+RESTORED tests/complexity_facts/test_rescore_scripts.py
+RESTORED tests/conftest.py
+RESTORED tests/dev_archive/test_ignore_rules.py
+RESTORED tests/observe/test_commands.py
+RESTORED tests/recommend/test_routing_refresh.py
+RESTORED tests/skills/test_review_severity_rule.py
+RESTORED tests/test_precommit_evidence_exclusions.py
+DELETED tests/unit/test_dev_submodule_readers.py
+RESTORED tests/unit/test_shadow_results_rules.py
+DONE

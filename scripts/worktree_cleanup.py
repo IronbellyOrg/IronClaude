@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import configparser
+import copy
 import dataclasses
 import fnmatch
 import functools
@@ -402,6 +403,11 @@ _WORKTREE_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
         ("fetch", ("--prune", "origin")),
     }
 )
+# The same diffs with a .dev submodule left out: the .dev rules alone judge it.
+_NO_DEV = ("--", ".", ":(exclude).dev")
+_WORKTREE_READ_TAILS |= frozenset(
+    (verb, (*tail, *_NO_DEV)) for verb, tail in _WORKTREE_READ_TAILS if verb == "diff"
+)
 # The one search of the committed records (issue 1740): these options, then HEAD, at most
 # one branch of origin, then the records folder. ``-a`` reads every record as text and the
 # three ``--no-`` options keep a user's git settings out of the output. The checksums come on
@@ -451,6 +457,27 @@ _SHADOW_LOG_HEAD = (
     "--diff-merges=separate", "--full-history", "--format=",
 )  # fmt: skip
 _OBJECT_ID_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+# The results folder as seen from inside a .dev submodule.
+SHADOW_IN_DEV = "decide/shadow"
+# What may run on a worktree's own modules/.dev git folder (registered with
+# ``register_module``), always as git --git-dir=<folder> -c core.worktree=. <verb> <tail>.
+_DEV_UNPUSHED = ("--all", "--reflog", "HEAD", "--not", "--remotes=origin")
+_DEV_PATHS_TAIL = (
+    "--format=", "--name-only", "-z", "--no-renames", "-m", "--root", "--diff-filter=d",
+    *_DEV_UNPUSHED,
+)  # fmt: skip
+_DEV_SAVED_REF = (
+    "refs/wc-saved/"  # names a commit only the reflog reaches, for the bundle
+)
+_MODULE_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
+    {
+        ("fetch", ("--prune", "origin")),
+        ("rev-list", _DEV_UNPUSHED),
+        ("rev-list", ("--objects", *_DEV_UNPUSHED)),
+        ("log", _DEV_PATHS_TAIL),
+        ("diff-index", ("--cached", "--quiet", "HEAD")),
+    }
+)
 
 _GH_VALUE_FLAGS = frozenset({"--repo", "--head", "--state", "--json", "--limit"})
 
@@ -484,6 +511,12 @@ class Runner:
     nested: set[str] = field(default_factory=set)
     # Real paths of the private temporary folders a bundle file may live in.
     tempdirs: set[str] = field(default_factory=set)
+    # The modules/.dev git folders that may be read and bundled, the worktrees whose diffs
+    # leave .dev out, and the (worktree, main checkout) pairs whose .dev checkout may be dropped.
+    modules: set[str] = field(default_factory=set)
+    dev_excluded: set[str] = field(default_factory=set)
+    dev_drops: set[str] = field(default_factory=set)
+    dev_inits: set[str] = field(default_factory=set)
     # The output cap of the binary run now in progress (None for a text run).
     _read_cap: int | None = field(default=None, init=False, repr=False)
 
@@ -506,6 +539,16 @@ class Runner:
 
     def register_nested(self, folders: Sequence[str]) -> None:
         self.nested.update(os.path.realpath(f) for f in folders)
+
+    def register_module(self, git_dir: str) -> str:
+        """Allow the module reads on ``<git_dir>/modules/.dev`` only; returns that folder."""
+        module = os.path.join(os.path.realpath(git_dir), "modules", ".dev")
+        self.modules.add(module)
+        return module
+
+    def authorize_dev_drop(self, worktree: str, main_checkout: str) -> None:
+        self.dev_drops.add(os.path.realpath(worktree))
+        self.dev_inits.add(os.path.realpath(main_checkout))
 
     def register_tempdir(self, folder: str) -> None:
         self.tempdirs.add(os.path.realpath(folder))
@@ -581,6 +624,9 @@ class Runner:
         self, args: list[str], cwd: str | None, stdin: bytes | None = None
     ) -> None:
         rest = list(args)
+        if rest and rest[0].startswith("--git-dir="):
+            self._check_git_module(rest, cwd, stdin)
+            return
         helper = False
         while rest and rest[0] in ("-C", "-c"):
             flag = rest.pop(0)
@@ -609,11 +655,23 @@ class Runner:
         # the two reads of rule 9: the history of the results folder on a remote branch,
         # and the id of one results file (``hash-object`` without ``-w`` writes nothing)
         head = len(_SHADOW_LOG_HEAD)
+        inside_dev = cwd is not None and os.path.basename(cwd) == ".dev"
+        shadow = SHADOW_IN_DEV if inside_dev else SHADOW_DIR
+        if verb == "submodule":
+            real = os.path.realpath(cwd) if cwd is not None else ""
+            if (tail == ["deinit", "-f", ".dev"] and real in self.dev_drops) or (
+                tail == ["init", ".dev"] and real in self.dev_inits
+            ):
+                return
+            raise RefusedCommand(
+                "git submodule is allowed only as: deinit -f .dev in a worktree being "
+                "removed, init .dev in its main checkout"
+            )
         if (
             verb == "log"
             and tuple(tail[:head]) == _SHADOW_LOG_HEAD
             and len(tail) == head + 3
-            and list(tail[head + 1 :]) == ["--", SHADOW_DIR]
+            and list(tail[head + 1 :]) == ["--", shadow]
             and (tail[head] == "--remotes" or _ORIGIN_REF_RE.fullmatch(tail[head]))
         ):
             return
@@ -621,7 +679,7 @@ class Runner:
             verb == "hash-object"
             and len(tail) == 2
             and tail[0] == "--"
-            and tail[1].startswith(SHADOW_DIR + "/")
+            and tail[1].startswith(shadow + "/")
             and ".." not in tail[1].split("/")
         ):
             return
@@ -651,6 +709,37 @@ class Runner:
             self._check_git_evidence(verb, tail, cwd)
         else:
             raise RefusedCommand(f"git {verb} is not on the allowlist")
+
+    def _check_git_module(
+        self, rest: list[str], cwd: str | None, stdin: bytes | None
+    ) -> None:
+        module = rest[0][len("--git-dir=") :]
+        if not (
+            module in self.modules
+            and cwd == module
+            and rest[1:3] == ["-c", "core.worktree=."]
+            and len(rest) > 3
+        ):
+            raise RefusedCommand("git --git-dir runs only on a registered modules/.dev")
+        verb, tail = rest[3], rest[4:]
+        if (verb, tuple(tail)) in _MODULE_TAILS:
+            return
+        if verb == "cat-file" and tuple(tail) == _CAT_FILE_TAIL and stdin:
+            self._check_object_ids(stdin)
+            return
+        if (
+            verb == "update-ref"
+            and len(tail) == 2
+            and tail[0] == _DEV_SAVED_REF + tail[1]
+            and _OBJECT_ID_RE.fullmatch(tail[1])
+        ):
+            return
+        if verb == "bundle" and len(tail) >= 2:
+            create = tail[0] == "create" and tuple(tail[2:]) == _DEV_UNPUSHED
+            if create or (tail[0] in ("verify", "list-heads") and len(tail) == 2):
+                self._check_bundle_file(tail[1])
+                return
+        raise RefusedCommand(f"git {verb} is not allowed on a modules/.dev folder")
 
     def _check_git_save(
         self, verb: str, tail: list[str], cwd: str | None, stdin: bytes | None
@@ -717,6 +806,8 @@ class Runner:
             self._check_bundle_file(tail[1])
             return True
         if verb == "restore":
+            if tail == ["--staged", "--", ".dev"] and real in self.dev_drops:
+                return True
             need_worktree()
             paths = tail[len(_RESTORE_HEAD) :]
             if tuple(tail[: len(_RESTORE_HEAD)]) != _RESTORE_HEAD or not paths:
@@ -993,6 +1084,8 @@ class Runner:
     @staticmethod
     def _git_verb(args: list[str]) -> str:
         rest = list(args)
+        if rest and rest[0].startswith("--git-dir="):
+            del rest[:1]
         while rest and rest[0] in ("-C", "-c"):
             del rest[:2]
         return rest[0] if rest else ""
@@ -1628,6 +1721,205 @@ def accept_generated_claude_state(
     state.ignored_unknown[:] = keep
 
 
+# The .dev state of a worktree (issue 1442): what a removal could lose there.
+DEV_PLAIN = "not a submodule"
+DEV_EMPTY = "not fetched, empty"
+DEV_FILES = "holding files"
+DEV_CLEAN = "fetched, clean"
+DEV_UNSAVED = "unsaved work"
+DEV_UNREADABLE = "unreadable"
+DEV_ELSEWHERE = "fetched, at another commit"
+
+
+@dataclass(frozen=True)
+class DevState:
+    state: str = DEV_PLAIN
+    declared: bool = False  # HEAD records .dev as a submodule
+    fetched: bool = False
+    module: str = ""  # this worktree's own modules/.dev git folder, when it exists
+    untracked: tuple[str, ...] = ()  # ".dev/..." files to save, not ignored
+    ignored: tuple[str, ...] = ()
+    unpushed: tuple[str, ...] = ()  # commits of the .dev repository on no remote ref
+    blocked: str = ""  # why the work cannot be read or saved, so the worktree is kept
+
+
+class _DevUnread(Exception):
+    pass
+
+
+def _module_argv(module: str, *tail: str) -> list[str]:
+    return ["git", f"--git-dir={module}", "-c", "core.worktree=.", *tail]
+
+
+def _dev_output(runner: Runner, argv: list[str], cwd: str) -> str:
+    res = runner.run(argv, cwd=cwd)
+    if res.returncode != 0:
+        verb = argv[4] if argv[1].startswith("--git-dir=") else argv[1]
+        raise _DevUnread(f"git {verb} failed")
+    return res.stdout
+
+
+def _plain_dev_files(folder: str) -> tuple[str, ...]:
+    """Every file and link of an unfetched .dev folder, as ".dev/..." paths."""
+    found: list[str] = []
+    for dirpath, dirs, names in os.walk(folder, onerror=_raise):
+        links = [d for d in dirs if os.path.islink(os.path.join(dirpath, d))]
+        for name in (*names, *links):
+            rel = os.path.relpath(os.path.join(dirpath, name), folder)
+            found.append(".dev/" + rel.replace(os.sep, "/"))
+    return tuple(sorted(found))
+
+
+def _dev_status(raw: str) -> tuple[list[str], list[str], str]:
+    """(files to save, ignored files, why they cannot all be saved) of the status inside .dev."""
+    untracked: list[str] = []
+    ignored: list[str] = []
+    blocked = ""
+    items = iter(raw.split("\0"))
+    for item in items:
+        if len(item) < 4 or item[2] != " ":
+            continue
+        xy, path = item[:2], item[3:]
+        if "R" in xy or "C" in xy:
+            next(items, "")
+        if xy == "!!":
+            if "__pycache__" not in PurePosixPath(path).parts:
+                ignored.append(".dev/" + path)
+        elif xy == "??":
+            untracked.append(".dev/" + path)
+        elif "U" in xy or "D" in xy or xy == "AA":
+            blocked = f"an uncommitted deletion or conflict at {path}"
+        elif xy[0] != " " and xy[1] != " ":
+            blocked = f"{path} has a staged and a different unstaged version"
+        else:
+            untracked.append(".dev/" + path)
+    return untracked, ignored, blocked
+
+
+def read_dev_state(
+    runner: Runner, worktree: str, git_dir: str | None, fetch: bool = False
+) -> DevState:
+    """The .dev state of one worktree. Every failed read is "unreadable", never an exception.
+
+    ``fetch`` refreshes the remote refs of the .dev repository first, so a branch deleted
+    there no longer counts as pushed (only a run with ``--apply`` passes it).
+    """
+    folder = os.path.join(worktree, ".dev")
+    module = (
+        os.path.join(os.path.realpath(git_dir), "modules", ".dev") if git_dir else ""
+    )
+    has_module = bool(module) and os.path.lexists(module)
+    if not has_module and not os.path.isdir(folder):
+        return DevState()
+    declared = fetched = False
+    untracked: list[str] = []
+    ignored: list[str] = []
+    unpushed: tuple[str, ...] = ()
+    recorded = blocked = ""
+    try:
+        listed = _dev_output(runner, ["git", "ls-tree", "-z", "HEAD", ".dev"], worktree)
+        if listed.startswith("160000 commit "):
+            declared, recorded = True, listed.split()[2]
+        if not declared and not has_module:
+            return DevState()
+        if declared:
+            if os.path.islink(folder):
+                raise _DevUnread(".dev is a link")
+            if os.path.isdir(folder):
+                top = _dev_output(
+                    runner,
+                    ["git", "-C", ".dev", "rev-parse", "--show-toplevel"],
+                    worktree,
+                ).strip()
+                fetched = os.path.realpath(top) == os.path.realpath(folder)
+        if fetched:
+            own = _dev_output(
+                runner, ["git", "-C", ".dev", "rev-parse", "--git-dir"], worktree
+            ).strip()
+            if not has_module or os.path.realpath(os.path.join(folder, own)) != module:
+                raise _DevUnread("its git folder is not this worktree's modules/.dev")
+        if has_module:
+            if os.path.islink(module) or os.path.islink(os.path.dirname(module)):
+                raise _DevUnread("modules/.dev is a link")
+            for inner in ("modules", "worktrees"):
+                path = os.path.join(module, inner)
+                if os.path.isdir(path) and os.listdir(path):
+                    raise _DevUnread(f"its git folder holds its own {inner}")
+            runner.register_module(git_dir or "")
+            if fetch:
+                _dev_output(
+                    runner, _module_argv(module, "fetch", "--prune", "origin"), module
+                )
+            unpushed = tuple(
+                sorted(
+                    _dev_output(
+                        runner, _module_argv(module, "rev-list", *_DEV_UNPUSHED), module
+                    ).split()
+                )
+            )
+        if fetched:
+            status = _dev_output(
+                runner,
+                [
+                    "git",
+                    "status",
+                    "--porcelain",
+                    "-z",
+                    "--ignored",
+                    "--untracked-files=all",
+                ],
+                folder,
+            )
+            untracked, ignored, blocked = _dev_status(status)
+            head = _dev_output(runner, ["git", "rev-parse", "HEAD"], folder).strip()
+        else:
+            head = recorded
+            if declared and os.path.isdir(folder):
+                untracked = list(_plain_dev_files(folder))
+            if has_module:
+                argv = _module_argv(module, "diff-index", "--cached", "--quiet", "HEAD")
+                if runner.run(argv, cwd=module).returncode != 0:
+                    blocked = "staged changes are left in its git folder"
+    except (_DevUnread, RefusedCommand, OSError) as exc:
+        return DevState(
+            DEV_UNREADABLE,
+            declared,
+            fetched,
+            module if has_module else "",
+            blocked=str(exc),
+        )
+    if blocked or unpushed or (fetched and (untracked or ignored)):
+        state = DEV_FILES if untracked and not fetched else DEV_UNSAVED
+    elif not declared:
+        state = DEV_PLAIN
+    elif not fetched:
+        state = DEV_FILES if untracked else DEV_EMPTY
+    else:
+        state = DEV_CLEAN if head == recorded else DEV_ELSEWHERE
+    return DevState(
+        state, declared, fetched, module if has_module else "",
+        tuple(untracked), tuple(ignored), unpushed, blocked,
+    )  # fmt: skip
+
+
+def apply_dev_state(runner: Runner, facts: WorktreeFacts, dev: DevState) -> None:
+    """Put ``dev`` into the facts. For a submodule, git status says only ".dev changed" (or
+    nothing), so its files are listed here and the entry itself is dropped."""
+    facts.dev = dev
+    if not dev.declared:
+        return
+    runner.dev_excluded.add(os.path.realpath(facts.worktree.path))
+    state = facts.state
+    if state is None or dev.state == DEV_UNREADABLE:
+        return
+    state.changed_tracked = [p for p in state.changed_tracked if p != ".dev"]
+    for group, files in (
+        (state.untracked_dev, dev.untracked),
+        (state.ignored_dev, dev.ignored),
+    ):
+        group[:] = [p for p in group if not p.startswith(".dev/")] + list(files)
+
+
 @dataclass
 class WorktreeFacts:
     """Everything read about one worktree. A missing value is None; the reason is in failures."""
@@ -1650,6 +1942,7 @@ class WorktreeFacts:
     nested_checkouts: list[str] = field(default_factory=list)
     size_bytes: int | None = None
     failures: list[str] = field(default_factory=list)
+    dev: DevState = field(default_factory=DevState)
 
     def newest_activity(self) -> float | None:
         known = [
@@ -1776,6 +2069,14 @@ def gather_facts(
             m
             for m in GIT_OPERATION_MARKERS
             if os.path.exists(os.path.join(facts.git_dir, m))
+        ]
+    apply_dev_state(runner, facts, read_dev_state(runner, wt.path, facts.git_dir))
+    # removal also deletes what the .dev repository is in the middle of
+    if facts.dev.module:
+        facts.operations += [
+            m
+            for m in GIT_OPERATION_MARKERS
+            if os.path.exists(os.path.join(facts.dev.module, m))
         ]
     facts.keep_file = os.path.exists(os.path.join(wt.path, KEEP_FILE))
     size, nested, errors = walk_worktree(wt.path)
@@ -2373,6 +2674,8 @@ LOCAL_UNREAD = "local commit count unread"
 UNREAD_PREFIXES = (
     LOCAL_UNREAD,
     SHADOW_UNREAD,
+    f".dev: {SHADOW_UNREAD}",
+    f".dev: {DEV_UNREADABLE}",
     "origin lookup failed",
     "pull request lookup failed",
     "landed check said UNKNOWN",
@@ -2402,6 +2705,10 @@ def _plural(n: int, word: str) -> str:
 
 def _has_dev_files(state: LocalState | None) -> bool:
     return bool(state and (state.untracked_dev or state.ignored_dev))
+
+
+def _needs_save(facts: WorktreeFacts) -> bool:
+    return _has_dev_files(facts.state) or bool(facts.dev.unpushed)
 
 
 def saved_copy_cell(
@@ -2527,6 +2834,8 @@ def _rule5(i: RuleInputs) -> str | None:
     s = i.facts.state
     if s is None:
         return "ignored local state: git status could not be read"
+    if i.facts.dev.blocked:  # first: an unread .dev also shows as a changed file
+        return f".dev: {i.facts.dev.state}: {i.facts.dev.blocked}"
     if s.changed_tracked and not i.reason:  # under a reason they are saved as patches
         changed = _plural(len(s.changed_tracked), "changed tracked file")
         return f"{changed}; --as <label> saves them as a patch"
@@ -2540,11 +2849,15 @@ def _rule5(i: RuleInputs) -> str | None:
             else ""
         )
         return f"ignored local state: {shown}{more}"
-    if _has_dev_files(s):
+    dev = i.facts.dev
+    if _needs_save(i.facts):
+        named = "" if dev.state == DEV_PLAIN else f".dev: {dev.state}: "
         if i.save_state.startswith(SAVE_FAILED_PREFIX):
-            return f"saved copy failed: {i.save_state[len(SAVE_FAILED_PREFIX) :]}"
+            return (
+                f"{named}saved copy failed: {i.save_state[len(SAVE_FAILED_PREFIX) :]}"
+            )
         if i.save_state not in (SAVE_NEEDED, SAVE_VERIFIED):
-            return "saved copy failed: no save state for the .dev files"
+            return f"{named}saved copy failed: no save state for the .dev files"
     return None
 
 
@@ -2560,7 +2873,9 @@ def _rule6(i: RuleInputs) -> tuple[str | None, str]:
     if inside and not terminals:
         pid, name = inside[0]
         return f"in use: process {pid} ({name})", ""
-    if f.nested_checkouts:
+    # the fetched .dev submodule is judged by the .dev rules (rule 5), not as a checkout
+    own = os.path.join(".dev", ".git") if f.dev.fetched else None
+    if any(n != own for n in f.nested_checkouts):
         return "holds another checkout", ""
     if f.operations:
         return "git operation in progress", ""
@@ -2617,35 +2932,52 @@ def _development_branch(worktree: str) -> str | None:
     return value
 
 
-def read_shadow_state(runner: Runner, worktree: str) -> str:
+def read_shadow_state(
+    runner: Runner, worktree: str, dev: DevState | None = None
+) -> str:
     """ "" when every file under ``.dev/decide/shadow/`` has had, under its own name, the same
     content in a commit that the development branch on GitHub reaches (any remote-tracking branch where the repository names no
     development role), or there is no file; else the reason to keep the worktree. Anything that
     could not be read keeps it."""
     if not os.path.lexists(os.path.join(worktree, SHADOW_DIR)):
         return ""
+    submodule = dev is not None and dev.declared
+    named = ".dev: " if submodule else ""
+    if (
+        submodule and not dev.fetched
+    ):  # plain files that no repository here can vouch for
+        return named + SHADOW_UNPUSHED if dev.untracked else ""
+    folder = os.path.join(worktree, ".dev") if submodule else worktree
+    shadow = SHADOW_IN_DEV if submodule else SHADOW_DIR
 
     def read(*argv: str) -> str | None:
-        res = runner.run(["git", *argv], cwd=worktree)
+        res = runner.run(["git", *argv], cwd=folder)
         # a folder git cannot open is only a warning on standard error
         return res.stdout if res.returncode == 0 and not res.stderr.strip() else None
 
     # every file of the folder: tracked, untracked and ignored alike
-    listed = read("ls-files", "-z", "--others", "--cached", "--", SHADOW_DIR)
+    listed = read("ls-files", "-z", "--others", "--cached", "--", shadow)
     if listed is None:
-        return SHADOW_UNREAD
+        return named + SHADOW_UNREAD
     names = sorted({n for n in listed.split("\0") if n})
     if not names:
         return ""
-    if not all(n.startswith(SHADOW_DIR + "/") for n in names):
-        return SHADOW_UNREAD  # the folder itself is a link or a file
-    development = _development_branch(worktree)
+    if not all(n.startswith(shadow + "/") for n in names):
+        return named + SHADOW_UNREAD  # the folder itself is a link or a file
+    if submodule:  # the .dev repository's default branch takes the development role
+        head = read("rev-parse", "--abbrev-ref", "origin/HEAD")
+        head = (head or "").strip()
+        development = head[len("origin/") :] if head.startswith("origin/") else None
+        if development == "HEAD":
+            development = None
+    else:
+        development = _development_branch(worktree)
     if development is None:
-        return SHADOW_UNREAD
+        return named + SHADOW_UNREAD
     on = f"refs/remotes/origin/{development}" if development else "--remotes"
-    history = read("log", *_SHADOW_LOG_HEAD, on, "--", SHADOW_DIR)
+    history = read("log", *_SHADOW_LOG_HEAD, on, "--", shadow)
     if history is None:
-        return SHADOW_UNREAD
+        return named + SHADOW_UNREAD
     fields = iter(history.split("\0"))
     held = (
         set()
@@ -2657,15 +2989,16 @@ def read_shadow_state(runner: Runner, worktree: str) -> str:
     for name in names:
         found = read("hash-object", "--", name)
         if found is None:
-            return SHADOW_UNREAD
+            return named + SHADOW_UNREAD
         if (name, found.strip()) not in held:
-            return SHADOW_UNPUSHED
+            return named + SHADOW_UNPUSHED
     return ""
 
 
 def decide(i: RuleInputs) -> Decision:
     """The nine rules in order; the first that fails is the reason. Pure: starts no process."""
-    cell = saved_copy_cell(i.facts.state, i.save_state, forced=bool(i.reason))
+    forced = bool(i.reason) or bool(i.facts.dev.unpushed)
+    cell = saved_copy_cell(i.facts.state, i.save_state, forced=forced)
     note = ""
     for number, rule in enumerate(
         (_rule1, _rule2, _rule3, _rule4, _rule5, _rule6, _rule7, _rule8, _rule9), 1
@@ -3039,7 +3372,9 @@ def _raise(exc: OSError) -> None:
     raise exc
 
 
-def expand_nested(worktree: str, rels: Sequence[str]) -> tuple[list[str], list[str]]:
+def expand_nested(
+    worktree: str, rels: Sequence[str], own: str = ""
+) -> tuple[list[str], list[str]]:
     """List every nested git folder among ``rels`` file by file.
 
     Returns (the paths with each nested folder replaced by the files and symlinks under
@@ -3059,7 +3394,7 @@ def expand_nested(worktree: str, rels: Sequence[str]) -> tuple[list[str], list[s
             out.append(rel)
             # a path git listed on its own may still sit inside a nested git folder
             for parent in PurePosixPath(base).parents:
-                if str(parent) != "." and os.path.lexists(
+                if str(parent) not in (".", own) and os.path.lexists(
                     os.path.join(worktree, str(parent), ".git")
                 ):
                     nested.append(os.path.realpath(os.path.join(worktree, str(parent))))
@@ -3756,6 +4091,8 @@ TRACKED_PATCH_NAME = "tracked-changes.patch"
 STAGED_PATCH_NAME = "tracked-changes-staged.patch"
 TRACKED_PATHS_NAME = "tracked-paths.txt"
 BUNDLE_NAME = "local-commits.bundle"
+DEV_BUNDLE_NAME = "dev-commits.bundle"  # the unpushed commits of a .dev submodule
+DEV_DIGEST_LINE = "- dev-objects-digest: "
 NO_PATCH = (
     "none"  # what is recorded for a patch with nothing in it (no file is written)
 )
@@ -3792,11 +4129,17 @@ class _Refuse(Exception):
 
 
 def _read(
-    runner: Runner, worktree: str, args: Sequence[str], stdin: bytes | None = None
+    runner: Runner,
+    worktree: str,
+    args: Sequence[str],
+    stdin: bytes | None = None,
+    prefix: Sequence[str] = (),
 ) -> bytes:
     """Raw output of one allowlisted git read in the worktree; refuses on failure or size."""
     try:
-        res = runner.run(["git", *args], cwd=worktree, stdin=stdin, binary=True)
+        res = runner.run(
+            ["git", *prefix, *args], cwd=worktree, stdin=stdin, binary=True
+        )
     except OutputTooLarge:
         raise _Refuse(f"git {args[0]} gave more output than a save may hold") from None
     except RefusedCommand:
@@ -3811,12 +4154,13 @@ def _read_tracked(
 ) -> tuple[bytes, bytes, tuple[str, ...]]:
     """(working-tree patch, staged patch, union of the changed paths), all raw."""
     patches, names = [], set()
+    no_dev = _NO_DEV if os.path.realpath(worktree) in runner.dev_excluded else ()
     for tail in (_PATCH_TAIL, _with_cached(_PATCH_TAIL)):
-        patches.append(_read(runner, worktree, ["diff", *tail]))
+        patches.append(_read(runner, worktree, ["diff", *tail, *no_dev]))
     for tail in (_NAMES_TAIL, _with_cached(_NAMES_TAIL)):
         names.update(
             os.fsdecode(n)
-            for n in _read(runner, worktree, ["diff", *tail]).split(b"\0")
+            for n in _read(runner, worktree, ["diff", *tail, *no_dev]).split(b"\0")
             if n
         )
     return patches[0], patches[1], tuple(sorted(names))
@@ -3867,7 +4211,9 @@ def _added_text(patch: bytes) -> bytes:
     return b"\n".join(text for kind, text in _hunk_lines(patch) if kind == b"+")
 
 
-def _object_hit(runner: Runner, worktree: str, ids: Sequence[str]) -> str | None:
+def _object_hit(
+    runner: Runner, worktree: str, ids: Sequence[str], prefix: Sequence[str] = ()
+) -> str | None:
     """The id of the first listed object with token-shaped bytes; refuses an unreadable list.
 
     Reads each object raw through ``git cat-file --batch`` (the ids on standard input).
@@ -3879,6 +4225,7 @@ def _object_hit(runner: Runner, worktree: str, ids: Sequence[str]) -> str | None
         worktree,
         ["cat-file", *_CAT_FILE_TAIL],
         ("\n".join(ids) + "\n").encode("ascii"),
+        prefix,
     )
     hit, readable, seen = _git_object_hit(data)
     if hit:
@@ -4022,9 +4369,10 @@ def _scan_tracked(
             raise _Refuse(f"possible secret in an added line of {name}")
         if _context_has_url_password(patch):
             raise _Refuse(f"possible secret in a context or removed line of {name}")
-    binary_w = _binary_paths(_read(runner, worktree, ["diff", *_NUMSTAT_TAIL]))
+    no_dev = _NO_DEV if os.path.realpath(worktree) in runner.dev_excluded else ()
+    binary_w = _binary_paths(_read(runner, worktree, ["diff", *_NUMSTAT_TAIL, *no_dev]))
     binary_s = _binary_paths(
-        _read(runner, worktree, ["diff", *_with_cached(_NUMSTAT_TAIL)])
+        _read(runner, worktree, ["diff", *_with_cached(_NUMSTAT_TAIL), *no_dev])
     )
     for path in binary_w:
         # a path gone from the working tree is a deletion: its name is checked, it is never read
@@ -4153,6 +4501,56 @@ def _bundle_local_commits(
     ):
         raise _Refuse("a commit landed while the save was running")
     return bundle, hashlib.sha256("\n".join(ids).encode("ascii")).hexdigest()
+
+
+def _bundle_dev_commits(runner: Runner, dev: DevState) -> tuple[bytes, str]:
+    """(bundle, objects digest) of the .dev commits on no remote ref: every local ref, the
+    detached head, the reflog and the stashes. Scanned, verified, and never partial."""
+    module, prefix = dev.module, _module_argv(dev.module)[1:]
+    runner.register_module(os.path.dirname(os.path.dirname(module)))
+    ids = list(dev.unpushed)
+
+    def read(*args: str) -> bytes:
+        return _read(runner, module, args, prefix=prefix)
+
+    listing = read("rev-list", "--objects", *_DEV_UNPUSHED)
+    objects: dict[str, str] = {}
+    for line in listing.split(b"\n"):
+        if line:
+            oid, _, path = line.decode("utf-8", "surrogateescape").partition(" ")
+            objects.setdefault(oid, path)
+    names = read("log", *_DEV_PATHS_TAIL).split(b"\0")
+    for path in [*objects.values(), *(os.fsdecode(n) for n in names if n)]:
+        if path and SECRET_NAME_RE.search(path):
+            raise _Refuse(f"possible secret in {path} (in the .dev commits)")
+    hit = _object_hit(runner, module, sorted(objects), prefix)
+    if hit:
+        raise _Refuse(f"possible secret in {objects[hit] or hit} (in the .dev commits)")
+    for (
+        oid
+    ) in ids:  # a commit only the reflog reaches is left out unless a ref names it
+        read("update-ref", _DEV_SAVED_REF + oid, oid)
+    folder = tempfile.mkdtemp(prefix="wc-bundle-")  # mode 700
+    try:
+        runner.register_tempdir(folder)
+        file = os.path.join(folder, DEV_BUNDLE_NAME)
+        read("bundle", "create", file, *_DEV_UNPUSHED)
+        read("bundle", "verify", file)
+        heads = {
+            line.split()[0]
+            for line in read("bundle", "list-heads", file).split(b"\n")
+            if line
+        }
+        if not {o.encode("ascii") for o in ids} <= heads:
+            raise _Refuse("the .dev bundle does not name every unpushed commit")
+        bundle = _bundle_file_bytes(file)
+    finally:
+        left = _remove_scratch(runner, [folder])
+    if left:
+        raise _Refuse(f"the temporary folder {left[0]} could not be removed")
+    if set(read("rev-list", *_DEV_UNPUSHED).decode("ascii").split()) != set(ids):
+        raise _Refuse("a commit landed in .dev while the save was running")
+    return bundle, hashlib.sha256("\n".join(sorted(ids)).encode("ascii")).hexdigest()
 
 
 def _read_unshared(runner: Runner, worktree: str, scratch: list[str]) -> UnsharedWork:
@@ -4516,7 +4914,7 @@ def _manifest(
     facts: WorktreeFacts, pr: PullRequest | None, repo_slug: str, saved_at: str, count: int,
     sums: Mapping[str, str], reason: str | None = None, saved: UnsharedSaved | None = None,
     dropped: Sequence[str] = (), groups: Sequence[str] = (), skips: Sequence[str] = (),
-    gate_logs: int = 0,
+    gate_logs: int = 0, dev_digest: str = "",
 ) -> str:  # fmt: skip
     rows = "\n".join(f"| {name} | {sums[name]} |" for name in sorted(sums))
     lines = [
@@ -4545,6 +4943,8 @@ def _manifest(
             (STAGED_PATCH_NAME, saved.staged),
         ):
             lines.append(f"- {name}: {sums[name] if kept != NO_PATCH else NO_PATCH}")
+    if dev_digest:
+        lines.append(f"{DEV_DIGEST_LINE}{dev_digest}")
     lines += [
         f"- worktree folder: {facts.worktree.path}",
         f"- saved at (UTC): {saved_at}",
@@ -4596,6 +4996,8 @@ def archive_worktree(
     ``.dev/evidence/`` is never in that set: a skip that matches one fails the save.
     """
     say = log or (lambda _m: None)
+    if facts.dev.declared:
+        runner.dev_excluded.add(os.path.realpath(facts.worktree.path))
     if reason is None and (pr is None or pr.state != "MERGED"):
         return _fail("no merged pull request")
     if facts.state is None or facts.origin is None or not facts.present:
@@ -4662,7 +5064,8 @@ def archive_worktree(
         error = ""
         if check_save_paths(worktree, [rel]) is None:
             try:
-                files, roots = expand_nested(worktree, [rel])
+                own = ".dev" if facts.dev.declared else ""
+                files, roots = expand_nested(worktree, [rel], own)
             except OSError as exc:
                 error = type(exc).__name__
         listed[rel] = (files, roots, error, from_ignored)
@@ -4728,7 +5131,7 @@ def archive_worktree(
     left = frozenset(leave - dropped)  # never cleared: the removal keeps the worktree
     # nothing kept but something dropped still writes a folder: its MANIFEST records the
     # deletion (design A16(b))
-    if not kept and not dropped and reason is None:
+    if not kept and not dropped and reason is None and not facts.dev.unpushed:
         return ArchiveResult(
             True, verified="nothing to save", dropped=dropped, left_in_place=left
         )
@@ -4803,6 +5206,16 @@ def archive_worktree(
         if isinstance(read, ArchiveResult):
             return read
         work = read
+    dev_bundle, dev_digest = b"", ""
+    if facts.dev.unpushed:
+        try:
+            dev_bundle, dev_digest = _bundle_dev_commits(runner, facts.dev)
+        except _Refuse as why:
+            return _fail(str(why))
+        except (RefusedCommand, OSError) as exc:
+            return _fail(
+                f"the .dev commits could not be bundled ({type(exc).__name__})"
+            )
     problem = sync_evidence_clone(runner, evidence_dir, evidence_repo)
     if problem:
         return _fail(problem)
@@ -4869,6 +5282,17 @@ def archive_worktree(
             bundle_digest=same[-1][1].get("bundle", "") if same else "",
             tracked_paths=work.paths, tip=work.tip, objects_digest=work.objects_digest,
         )  # fmt: skip
+    if dev_digest:  # only a folder that holds these commits may stand in for them
+        line = DEV_DIGEST_LINE + dev_digest
+        try:
+            reused = [
+                c for c in reused
+                if line in Path(evidence_dir, c, MANIFEST_NAME).read_text("utf-8").splitlines()
+            ]  # fmt: skip
+        except (OSError, ValueError) as exc:
+            return _fail(
+                f"an earlier saved folder could not be read ({type(exc).__name__})"
+            )
     extra.update(dropped=dropped, left_in_place=left)
     free = [c for c in candidates if c not in existing]
     if reused and not todo_untracked and not todo_ignored:
@@ -4959,6 +5383,14 @@ def archive_worktree(
             sums[SAVED_PATHS_NAME] = _sha256(os.path.join(partial, SAVED_PATHS_NAME))
         if unshared is not None:
             sums.update(unshared.sums)
+        if dev_bundle:
+            writer = _PartWriter(partial, ARCHIVE_PART_BYTES, DEV_BUNDLE_NAME)
+            try:
+                writer.write(dev_bundle)
+            finally:
+                writer.close()
+            _settle_parts(writer)
+            sums[DEV_BUNDLE_NAME] = hashlib.sha256(dev_bundle).hexdigest()
         with open(
             os.path.join(partial, MANIFEST_NAME), "w", encoding="utf-8"
         ) as handle:
@@ -4966,7 +5398,7 @@ def archive_worktree(
                 _manifest(
                     facts, pr, repo_slug, saved_at, len(saved), sums, reason, unshared,
                     sorted(dropped), sorted(set(group_of.values())), skips,
-                    sum(1 for f in dropped if not_saved_name(f)),
+                    sum(1 for f in dropped if not_saved_name(f)), dev_digest,
                 )
             )  # fmt: skip
         os.makedirs(os.path.dirname(final), exist_ok=True)
@@ -5227,9 +5659,14 @@ def remove_worktree(
     steps: list[str] = []
     facts, orca = inp.facts, inp.orca
     wt = facts.worktree
-    if (
-        reason is not None or _has_dev_files(facts.state)
-    ) and inp.save_state == SAVE_NOT_NEEDED:
+    if facts.dev.module:
+        # read again with fresh remote refs: a deleted remote branch no longer holds work
+        fresh = dataclasses.replace(facts, state=copy.deepcopy(facts.state))
+        apply_dev_state(
+            runner, fresh, read_dev_state(runner, wt.path, facts.git_dir, fetch=True)
+        )
+        inp, facts = dataclasses.replace(inp, facts=fresh), fresh
+    if (reason is not None or _needs_save(facts)) and inp.save_state == SAVE_NOT_NEEDED:
         inp = dataclasses.replace(inp, save_state=SAVE_NEEDED)
     if reason is not None and inp.reason != reason:
         inp = dataclasses.replace(inp, reason=reason)
@@ -5251,7 +5688,7 @@ def remove_worktree(
     ] = {}  # each left-out path when it was checked
     saved: ArchiveResult | None = None
     local_before: int | None = None
-    if reason is not None or _has_dev_files(facts.state):
+    if reason is not None or _needs_save(facts):
         if (
             reason is not None
         ):  # the save reads the worktree with git, so it is registered
@@ -5262,6 +5699,17 @@ def remove_worktree(
         )  # fmt: skip
         if not saved.ok:
             return RemovalResult("failed", saved.reason, tuple(steps))
+        # shortcut: the record check reads this repository's records only; search the .dev
+        # repository too once left-out .dev files are common
+        unchecked = [p for p in saved.dropped if p.startswith(".dev/")]
+        if facts.dev.declared and unchecked:
+            return RemovalResult(
+                "kept",
+                f".dev: {len(unchecked)} files left out of the save cannot be checked "
+                "against committed records; copy or delete them, then run again",
+                tuple(steps),
+                verified=saved.verified,
+            )
         # a left-out file that a committed record names is never deleted (issue 1740)
         records = check_left_out_records(runner, wt.path, saved.dropped, saved.digests)
         skips = normalize_skips(skip)
@@ -5336,6 +5784,7 @@ def remove_worktree(
         )
     changed = (
         again.state != facts.state
+        or again.dev != facts.dev
         or again.head != facts.head
         or any(
             p in digests and _safe_sha(os.path.join(wt.path, p)) != digests[p]
@@ -5466,9 +5915,13 @@ def remove_worktree(
                 )
             steps.append(f"restored {len(saved_paths)} tracked paths")
 
+    dev_dropped = False
+
     def failed_after_restore(why: str) -> RemovalResult:
         """A step after the restore failed: the saved patches are re-applied, and the result
         names the saved folder and patch, which would otherwise be the only copy."""
+        if dev_dropped and saved is not None:
+            why += f"; the .dev checkout is already gone, its saved work is in {saved.folder}"
         if held is None:
             return RemovalResult("failed", why, tuple(steps), verified=verified)
         assert saved is not None
@@ -5499,8 +5952,10 @@ def remove_worktree(
                 + ", ".join(p if p.isprintable() else repr(p) for p in left[:3])
             )
         # 4. clear exactly the saved files and the files left out of the save
-        if digests or dropped:
-            paths = sorted(digests) + sorted(dropped)
+        paths = sorted(digests) + sorted(dropped)
+        if facts.dev.declared:  # git clean cannot reach into a submodule
+            paths = [p for p in paths if not p.startswith(".dev/")]
+        if paths:
             stdin = b"".join(
                 p.encode("utf-8", "surrogateescape") + b"\0" for p in paths
             )
@@ -5517,6 +5972,24 @@ def remove_worktree(
                 f"cleared {len(digests)} saved files"
                 + (f" and {len(dropped)} files left out of the save" if dropped else "")
             )
+
+        if (
+            facts.dev.declared
+        ):  # a staged .dev pointer makes git refuse the removal (t1 C21)
+            runner.authorize_dev_drop(wt.path, main_checkout)
+            unstaged = runner.run(
+                ["git", "restore", "--staged", "--", ".dev"], cwd=wt.path
+            )
+            if unstaged.returncode != 0:
+                return failed_after_restore(
+                    f"unstaging .dev failed: {_refusal_text(unstaged.stderr)}"
+                )
+        if facts.dev.fetched or facts.dev.module:
+            dev_dropped = True  # from here on a part of it may be gone
+            problem = _drop_dev_checkout(runner, wt.path, main_checkout, facts.dev, say)
+            if problem:
+                return failed_after_restore(problem)
+            steps.append("removed this worktree's .dev checkout")
 
         # 5. remove the worktree
         if orca is not None:
@@ -5547,6 +6020,43 @@ def remove_worktree(
         return RemovalResult("failed", problem, tuple(steps), branch_note, verified)
     steps.append("read back")
     return RemovalResult("removed", "", tuple(steps), branch_note, verified)
+
+
+def _drop_dev_checkout(
+    runner: Runner, worktree: str, main_checkout: str, dev: DevState,
+    say: Callable[[str], None],
+) -> str | None:  # fmt: skip
+    """Drop this worktree's own .dev checkout and modules/.dev, so that git removes the
+    worktree without force (t1 C08, C16). The caller has saved and re-checked everything.
+    None when done, else why not."""
+    if dev.fetched:
+        runner.authorize_dev_drop(worktree, main_checkout)
+        done = runner.run(["git", "submodule", "deinit", "-f", ".dev"], cwd=worktree)
+        if done.returncode != 0:
+            return f"git submodule deinit failed: {_refusal_text(done.stderr)}"
+        # deinit also unregisters .dev for every other worktree (t1 C19)
+        if (
+            runner.run(
+                ["git", "submodule", "init", ".dev"], cwd=main_checkout
+            ).returncode
+            != 0
+        ):
+            say(
+                "run `git submodule init .dev` in the main checkout to register .dev again"
+            )
+    if not dev.module:
+        return None
+    git_dir = os.path.dirname(os.path.dirname(dev.module))
+    modules = os.path.dirname(dev.module)
+    if (
+        os.path.basename(os.path.dirname(git_dir)) != "worktrees"
+        or os.path.realpath(dev.module) != dev.module
+    ):
+        return f"{dev.module} is not a linked worktree's own .dev git folder"
+    shutil.rmtree(dev.module)
+    if not os.listdir(modules):
+        os.rmdir(modules)
+    return None
 
 
 def _safe_sha(path: str) -> str | None:
@@ -5927,9 +6437,11 @@ def assess(
                 fetched=fetch,
             )
         # read last: the fetch above drops remote-tracking branches deleted on GitHub
-        inp = dataclasses.replace(inp, shadow=read_shadow_state(runner, wt.path))
+        inp = dataclasses.replace(
+            inp, shadow=read_shadow_state(runner, wt.path, facts.dev)
+        )
     # a stated reason saves tracked edits and local-only commits too, so the save is needed
-    if reason or _has_dev_files(facts.state):
+    if reason or _needs_save(facts):
         inp = dataclasses.replace(inp, save_state=SAVE_NEEDED)
     return Entry(inp, pr, decide(inp), repo_name)
 
@@ -6296,6 +6808,8 @@ def _run_verb(
         summary = _summarize(rows, entries, bool(args.apply and args.verb == "prune"))
         print(render_markdown(rows))
         print(_summary_text(summary))
+        for row, entry in zip(rows, entries):
+            print(f".dev: {row['repo']}/{row['folder']}: {entry.inp.facts.dev.state}")
         if args.verb == "prune":
             stamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             try:

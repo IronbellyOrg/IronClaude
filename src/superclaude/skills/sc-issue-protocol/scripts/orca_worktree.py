@@ -33,7 +33,8 @@ only these commands: ``git rev-parse --path-format=absolute --git-common-dir``,
 ``git fetch origin``, ``git rev-parse --verify origin/<B>``,
 ``orca worktree list``, ``orca worktree create`` (no link flag, no agent flag),
 ``git -C <wt> rev-parse --path-format=absolute --git-common-dir`` and
-``git -C <wt> ls-files .dev/issues/<N>``, ``git -C <wt> ls-files --
+``git -C <wt> ls-files .dev/issues/<N>`` (with ``.dev`` as a submodule:
+``git -C <wt>/.dev ls-files issues/<N>``), ``git -C <wt> ls-files -s -- .dev``, ``git -C <wt> ls-files --
 .claude/settings.local.json`` and ``git -C <wt> rev-parse`` (the worker settings
 check). Only Orca makes the worktree; this
 file never commits, pushes, stages or removes anything. The create has no agent
@@ -445,10 +446,16 @@ def lookup(
 
 def tracked_under(worktree: str, number: int) -> tuple[set[str], bool]:
     """Paths git tracks under ``.dev/issues/<N>`` in the worktree, and whether known."""
-    res = run(["git", "-C", worktree, "ls-files", f".dev/issues/{number}"])
-    lines = [ln for ln in res.out.splitlines() if ln]
+    dev = Path(worktree) / ".dev"
+    if (dev / ".git").exists():  # a fetched submodule tracks its own files
+        res = run(["git", "-C", str(dev), "ls-files", f"issues/{number}"])
+        prefix = ".dev/"
+    else:
+        res = run(["git", "-C", worktree, "ls-files", f".dev/issues/{number}"])
+        prefix = ""
+    lines = [prefix + ln for ln in res.out.splitlines() if ln]
     # A quoted line means git escaped an unusual name; we cannot trust the set.
-    if not res.ok or any(ln.startswith('"') for ln in lines):
+    if not res.ok or any(ln.startswith(prefix + '"') for ln in lines):
         return set(), False
     return set(lines), True
 
@@ -659,6 +666,17 @@ def finish(
             f"{wt} does not belong to this repository (git common dir differs)",
         )
         return
+    dev = Path(wt) / ".dev"
+    if not (dev / ".git").exists():
+        listed = run(["git", "-C", wt, "ls-files", "-s", "--", ".dev"])
+        if listed.out.startswith("160000 "):
+            # writing here would block the later fetch, so copy nothing and say so
+            out.fail(
+                "W-WORKTREE-COPY-FAILED",
+                f".dev is a submodule that is not fetched in {wt}; nothing was copied. "
+                f"Run: git -C {wt} submodule update --init .dev",
+            )
+            return
     tracked, known = tracked_under(wt, number)
     out.tracked_files, out.tracked_known = sorted(tracked), known
     dest = Path(wt) / ".dev" / "issues" / str(number)

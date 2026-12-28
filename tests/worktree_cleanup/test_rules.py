@@ -674,14 +674,19 @@ def test_ignored_build_output_and_generated_copies_are_not_a_reason_to_keep(
         "index.lock",
     ],
 )
+@pytest.mark.parametrize("repo_name", ["throwaway_repo", "dev_repo"])
 def test_a_git_operation_in_progress_keeps_the_worktree(
-    wc, runner_cls, throwaway_repo, good, marker
+    wc, runner_cls, request, good, repo_name, marker
 ):
     from pathlib import Path
 
+    throwaway_repo = request.getfixturevalue(repo_name)
     path = throwaway_repo.add_worktree("busy")
     _, probe = facts_for(wc, runner_cls, throwaway_repo, path)
-    target = Path(probe.git_dir) / marker
+    git_dir = Path(probe.git_dir)
+    if repo_name == "dev_repo":  # the marker sits in the .dev submodule's git folder
+        git_dir = Path(probe.dev.module)
+    target = git_dir / marker
     if marker.startswith("rebase"):
         target.mkdir()
     else:
@@ -1175,3 +1180,114 @@ def test_a_reason_makes_the_save_needed_even_with_no_dev_file(wc, good):
         ).saved_copy
         == "none needed"
     )
+
+
+# -- the .dev submodule states (issue 1442) ------------------------------------------------
+
+
+def test_dev_work_that_cannot_be_read_or_saved_keeps_the_worktree(wc, good):
+    for state in (wc.DEV_UNREADABLE, wc.DEV_UNSAVED):
+        dev = wc.DevState(state, declared=True, blocked="why")
+        d = wc.decide(
+            with_facts(wc, good, dev=dev, state=wc.LocalState(changed_tracked=[".dev"]))
+        )
+        assert (d.decision, d.rule, d.reason) == ("kept", 5, f".dev: {state}: why")
+        assert d.unread == (state == wc.DEV_UNREADABLE)
+
+
+def test_the_fetched_dev_submodule_is_not_another_checkout(wc, good):
+    dev = wc.DevState(wc.DEV_CLEAN, declared=True, fetched=True)
+    own = with_facts(wc, good, dev=dev, nested_checkouts=[".dev/.git"])
+    assert wc.decide(own).decision == "removable"
+    more = with_facts(wc, good, dev=dev, nested_checkouts=[".dev/.git", "x/.git"])
+    assert wc.decide(more).reason == "holds another checkout"
+
+
+def test_unpushed_dev_commits_need_a_save(wc, good):
+    dev = wc.DevState(wc.DEV_UNSAVED, declared=True, unpushed=("a" * 40,))
+    kept = wc.decide(with_facts(wc, good, dev=dev))
+    assert kept.reason.startswith(f".dev: {wc.DEV_UNSAVED}: saved copy failed")
+    needed = dataclasses.replace(
+        with_facts(wc, good, dev=dev), save_state=wc.SAVE_NEEDED
+    )
+    assert wc.decide(needed).saved_copy == "needed"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["git", "submodule", "deinit", "-f", ".dev"],
+        ["git", "submodule", "init", ".dev"],
+        ["git", "--git-dir=/w/main/.git/worktrees/t/modules/.dev", "-c", "core.worktree=.",
+         "fetch", "--prune", "origin"],
+        ["git", "--git-dir=/w/reg", "-c", "core.worktree=.", "gc"],
+        ["git", "--git-dir=/w/reg", "-c", "core.worktree=.", "update-ref", "refs/heads/x", "a" * 40],
+        ["git", "--git-dir=/w/reg", "-c", "core.worktree=.", "update-ref", "-d", "refs/heads/x"],
+        ["git", "--git-dir=/w/reg", "-c", "core.worktree=/", "rev-list", "--all", "--reflog",
+         "HEAD", "--not", "--remotes=origin"],
+        ["git", "--git-dir=/w/reg", "-c", "core.worktree=.", "bundle", "create", "/etc/x", "--all",
+         "--reflog", "HEAD", "--not", "--remotes=origin"],
+    ],
+)  # fmt: skip
+def test_dev_commands_outside_the_exact_shapes_are_refused(wc, never_run_runner, argv):
+    never_run_runner.modules.add("/w/reg")
+    cwd = argv[1].partition("=")[2] if argv[1].startswith("--git-dir=") else "/w/wts/t"
+    with pytest.raises(wc.RefusedCommand):
+        never_run_runner.check_allowed(argv, cwd=cwd)
+
+
+def test_the_listing_shows_the_dev_state_of_a_worktree_kept_for_another_reason(
+    wc, runner_cls, dev_repo, tmp_path, capsys
+):
+    path = dev_repo.add_worktree("topic")
+    git_in(
+        dev_repo.main, "remote", "set-url", "origin", "https://github.com/Other/x.git"
+    )
+    (path / ".dev/new.md").write_text("x\n", encoding="utf-8")
+    repos = {"ok": True, "result": {"repos": []}}
+    runner = runner_cls(
+        replies={"orca": lambda argv, cwd: wc.Result(0, json.dumps(repos), "")}
+    )
+    wc.main(
+        ["list", "--out", str(tmp_path / "out")], runner=runner, env={},
+        cwd=str(dev_repo.main), proc_root=str(tmp_path),
+    )  # fmt: skip
+    out = capsys.readouterr().out
+    assert "not our repo" in out
+    assert f".dev: main/topic: {wc.DEV_UNSAVED}" in out
+
+
+_M = ["git", "--git-dir=/w/reg", "-c", "core.worktree=."]
+_LOG = ["git", "log", "--raw", "-z", "--no-abbrev", "--no-renames", "--no-show-signature",
+        "--root", "--diff-merges=separate", "--full-history", "--format=", "--remotes", "--"]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "argv,cwd",
+    [
+        # the diffs that leave .dev out: another exclusion is not the same shape
+        # unstaging: only .dev, and only in a worktree whose .dev is being dropped
+        (["git", "restore", "--staged", "--", ".dev"], "/w/wts/t"),
+        (["git", "restore", "--staged", "--", "src"], "/w/wts/dropping"),
+        (["git", "diff", "--name-only", "-z", "--no-renames", "HEAD", "--", ".",
+          ":(exclude)src"], "/w/wts/t"),
+        # every shape on modules/.dev, each one token away
+        ([*_M, "log", "--all", "-p"], "/w/reg"),
+        ([*_M, "diff-index", "--quiet", "HEAD"], "/w/reg"),
+        ([*_M, "cat-file", "-p", "a" * 40], "/w/reg"),
+        ([*_M, "bundle", "verify", "/etc/x"], "/w/reg"),
+        ([*_M, "bundle", "list-heads", "/etc/x"], "/w/reg"),
+        ([*_M, "bundle", "unbundle", "/etc/x"], "/w/reg"),
+        # the results folder seen from inside .dev
+        ([*_LOG, "tasks"], "/w/wts/t/.dev"),
+        (["git", "hash-object", "--", "tasks/a.md"], "/w/wts/t/.dev"),
+        (["git", "hash-object", "-w", "--", "decide/shadow/x"], "/w/wts/t/.dev"),
+    ],
+)  # fmt: skip
+def test_near_misses_of_the_new_dev_shapes_are_refused(wc, never_run_runner, argv, cwd):
+    never_run_runner.modules.add("/w/reg")
+    never_run_runner.register_worktree("/w/wts/t")
+    never_run_runner.register_worktree("/w/wts/dropping")
+    never_run_runner.authorize_dev_drop("/w/wts/dropping", "/w/main")
+    with pytest.raises(wc.RefusedCommand):
+        never_run_runner.check_allowed(argv, cwd=cwd, stdin=b"a" * 40)

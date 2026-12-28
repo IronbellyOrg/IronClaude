@@ -28,6 +28,8 @@ from pathlib import Path
 
 import click
 
+from superclaude.cli.dev_submodule import FETCH_HINT, dev_unfetched
+
 from . import ledger, probes
 
 # ``classify_all``, ``render`` and ``to_json`` are called from ``sweep/module.py`` through this module
@@ -139,6 +141,9 @@ def _within(path: Path, folder: Path) -> bool:
 
 def _check_output(output: Path | None, root: Path, inputs: tuple[Path, ...]) -> Path:
     """The resolved output folder: ``<root>/.dev/sweeps/`` or below, and apart from inputs."""
+    # a report written into an unfetched .dev submodule would block the later fetch
+    if dev_unfetched(root):
+        raise click.UsageError(FETCH_HINT)
     base = (
         root / ".dev" / "sweeps"
     )  # not resolved: a symlinked sweeps folder must fail below

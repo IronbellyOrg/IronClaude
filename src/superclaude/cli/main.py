@@ -10,6 +10,7 @@ from pathlib import Path
 import click
 
 from superclaude import __version__
+from superclaude.cli.dev_submodule import guard
 
 
 def _run_step(step, *args, **kwargs):
@@ -23,13 +24,14 @@ def _run_step(step, *args, **kwargs):
 
 @click.group()
 @click.version_option(version=__version__, prog_name="SuperClaude")
-def main():
+@click.pass_context
+def main(ctx: click.Context):
     """
     SuperClaude - AI-enhanced development framework for Claude Code
 
     A pytest plugin providing PM Agent capabilities and optional skills system.
     """
-    pass
+    ctx.with_resource(guard())
 
 
 @main.command()

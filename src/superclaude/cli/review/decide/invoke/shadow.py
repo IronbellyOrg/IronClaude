@@ -1,7 +1,8 @@
 """`review decide shadow-tally`: the weekly table of the side-by-side results (issue 917).
 
-It reads the results files at a git ref (default `origin/integration`) with `git ls-tree` and
-`git show` only, and writes one file, the one `--out` names. The lines are those of
+It reads the results files at a git ref (default `origin/integration`) with `git ls-tree`,
+`git show` and, when `.dev` is a submodule, `git rev-parse` only, and writes one file, the one
+`--out` names. The lines are those of
 `asks decide shadow-record` (`docs/reference/decision-ledger.md`, "Side-by-side results").
 Standard library only.
 
@@ -59,7 +60,8 @@ def _git(*args: str) -> str:
         check=False,
     )
     if done.returncode != 0:
-        raise TallyError(f"git {args[0]} failed: {done.stderr.strip()}")
+        verb = args[2] if args[0] == "-C" else args[0]
+        raise TallyError(f"git {verb} failed: {done.stderr.strip()}")
     return done.stdout
 
 
@@ -91,21 +93,33 @@ def read(ref: str, since: str | None = None) -> tuple[list[dict], int]:
     """`(lines with their login, number of lines skipped)` of the results files at `ref`."""
     if ref.startswith("-"):
         raise TallyError(f"not a ref: {ref}")
+    folder, where = FOLDER, ()
+    if _git("ls-tree", "--full-tree", ref, "--", ".dev").startswith("160000 "):
+        # .dev is its own repository: read the commit this ref records for it
+        dev = Path(_git("rev-parse", "--show-toplevel").strip()) / ".dev"
+        if not (dev / ".git").exists():
+            raise TallyError(
+                ".dev is not fetched; run: git submodule update --init .dev"
+            )
+        ref = _git("rev-parse", "--verify", f"{ref}:.dev").strip()
+        folder, where = FOLDER.removeprefix(".dev/"), ("-C", str(dev))
     # -z: a name with other than plain characters comes as it is, not quoted
-    names = _git("ls-tree", "-r", "-z", "--name-only", "--full-tree", ref, "--", FOLDER)
+    names = _git(
+        *where, "ls-tree", "-r", "-z", "--name-only", "--full-tree", ref, "--", folder
+    )
     lines, skipped = [], 0
     for path in names.split("\0"):
-        parts = path.split("/")
-        if len(parts) != 5 or not path.endswith(".jsonl"):
-            continue  # <FOLDER>/<login>/<file>.jsonl
-        for text in _git("show", f"{ref}:{path}").splitlines():
+        parts = path.removeprefix(f"{folder}/").split("/")
+        if len(parts) != 2 or not path.endswith(".jsonl"):
+            continue  # <folder>/<login>/<file>.jsonl
+        for text in _git(*where, "show", f"{ref}:{path}").splitlines():
             if not text.strip():
                 continue
             data = _line(text)
             if data is None:
                 skipped += 1
             elif since is None or str(data.get("asked_at") or "")[:10] >= since:
-                lines.append({**data, "login": parts[3]})
+                lines.append({**data, "login": parts[0]})
     return lines, skipped
 
 

@@ -177,8 +177,8 @@ def _docs_paths() -> tuple[list[str], list[str]]:
             commit.append(os.fsdecode(entries[i]))
             i += 1
     return (
-        [path for path in commit if not path.startswith(".dev/")],
-        [path for path in stage if not path.startswith(".dev/")],
+        [path for path in commit if path != ".dev" and not path.startswith(".dev/")],
+        [path for path in stage if path != ".dev" and not path.startswith(".dev/")],
     )
 
 

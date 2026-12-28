@@ -100,6 +100,7 @@ from tests.audit.test_nfr_conv_9_zero_trust import (
     SEVERITY_TRIPLE,
     _score_rf_qa_verdict,
 )
+from tests.conftest import require_dev
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEV_TASKS_ROOT = REPO_ROOT / ".dev" / "tasks"
@@ -162,6 +163,7 @@ class TestCompositeFixtureWiring:
 
     def test_dev_tasks_root_exists(self):
         """NFR-CONV.8 surface — the persistent-artifact root."""
+        require_dev(REPO_ROOT)
         assert DEV_TASKS_ROOT.is_dir(), (
             f"NFR-CONV.8 cannot be exercised: {DEV_TASKS_ROOT} missing"
         )
@@ -291,6 +293,7 @@ class TestInvariant3_PersistentArtifact:
         return frozenset(names)
 
     def test_canonical_subdirs_all_present(self, observed_subdirs: frozenset):
+        require_dev(REPO_ROOT)
         missing = [name for name in CANONICAL_SUBDIRS if name not in observed_subdirs]
         assert not missing, (
             f"{self.INVARIANT_LABEL}: canonical subdir(s) {missing} missing "
@@ -303,6 +306,7 @@ class TestInvariant3_PersistentArtifact:
     ):
         """Cross-check: every canonical name has its exact byte-string
         present (no case change, no plural-form drift)."""
+        require_dev(REPO_ROOT)
         for name in CANONICAL_SUBDIRS:
             assert name in observed_subdirs, (
                 f"{self.INVARIANT_LABEL}: canonical name {name!r} not present "
@@ -406,6 +410,7 @@ class TestCompositeAggregateVerdict:
     detector level."""
 
     def test_all_five_invariants_pass(self):
+        require_dev(REPO_ROOT)
         verdicts = {}
 
         # NFR-CONV.6 — full-fields fixture has zero FAILs across TB-Add-1..8.

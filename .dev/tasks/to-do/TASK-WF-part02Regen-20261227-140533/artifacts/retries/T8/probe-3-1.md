@@ -1,0 +1,4 @@
+49da5018898f9a3dead4d1035f76d20f54487729
+family: untested-fix. defect: a fix whose refusal or branch no test calls. search: grep -n -E 'write_lock|execute\(|_leg_scope' tests/unit/test_dev_submodule_readers.py. before: no hit. coupled: src/superclaude/pr_submit/contract_setup/writer.py:102, src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py:526, scripts/release_prep.py:1063.
+family: skip-message. defect: the fetch command is appended to a skip that fetching .dev cannot fix. search: grep -n -E 'is absent|not present|_ABSENT' tests/conftest.py. before: hits in _ABSENT_WORDS. coupled: the list and the run record in artifacts (tests/pipeline/test_release_gate_validation.py).
+after: untested-fix: write_lock, execute and _leg_scope are each called by a test. skip-message: "is absent" and "not present" removed from _ABSENT_WORDS.

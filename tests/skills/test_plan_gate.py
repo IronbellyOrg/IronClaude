@@ -8,6 +8,7 @@ repository's ``.dev/tasks``.
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -862,3 +863,104 @@ def test_after_merge_heading_is_not_an_implement_task():
     spec.loader.exec_module(module)
     found = [m.group(1) for m in module._TASK_HEADING.finditer(AFTER_MERGE_PLAN)]
     assert found == ["1"]
+
+
+# --------------------------------------------------------------------------
+# .dev as a submodule (issue 1442): local repositories only.
+# --------------------------------------------------------------------------
+ALLOW_FILE = ("-c", "protocol.file.allow=always")
+
+
+def commit_all(root, message="more"):
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", message)
+
+
+def move_dev_to_submodule(tmp_path, root):
+    """Replace ``root``'s .dev (whatever it holds) with a submodule of the same content."""
+    seed = tmp_path / "dev-seed"
+    seed.mkdir()
+    git(seed, "init", "-q", "-b", "main")
+    (seed / "keep.md").write_text("k\n")
+    if (root / ".dev").exists():
+        shutil.copytree(root / ".dev", seed, dirs_exist_ok=True)
+        git(root, "rm", "-r", "-q", ".dev")
+    commit_all(seed, "dev content")
+    git(root, *ALLOW_FILE, "submodule", "add", "-q", str(seed), ".dev")
+    commit_all(root, ".dev becomes a submodule")
+
+
+def mark_base(root):
+    """Make HEAD the merge base the gate compares against."""
+    git(root, "update-ref", "refs/remotes/origin/integration", "HEAD")
+
+
+def sub_repo(tmp_path):
+    root = make_repo(tmp_path)
+    move_dev_to_submodule(tmp_path, root)
+    mark_base(root)
+    return root
+
+
+def test_submodule_untracked_package_is_refused(tmp_path):
+    root = sub_repo(tmp_path)
+    write_pkg(root, FAILED)
+    assert_refused(gate(root), REVIEW_FAIL, "review_verdict")
+
+
+@pytest.mark.parametrize("deleted", [True, False], ids=["deleted", "on-disk"])
+def test_submodule_committed_failed_package_is_refused(tmp_path, deleted):
+    root = sub_repo(tmp_path)
+    pkg = write_pkg(root, FAILED)
+    commit_all(root / ".dev", "failed package")
+    if deleted:
+        shutil.rmtree(pkg)
+    assert_refused(gate(root), REVIEW_FAIL, "review_verdict")
+
+
+def test_submodule_package_already_at_the_recorded_commit_is_not_counted(tmp_path):
+    root = make_repo(tmp_path)
+    write_pkg(root, FAILED)
+    commit_all(root, "old package")
+    move_dev_to_submodule(tmp_path, root)
+    mark_base(root)
+    rc, out, _ = gate(root)
+    assert rc == 0 and out["packages"] == []
+
+
+def test_unfetched_submodule_plain_package_is_refused(tmp_path):
+    root = sub_repo(tmp_path)
+    git(root, "submodule", "deinit", "-q", "-f", ".dev")
+    write_pkg(root, FAILED)
+    assert_refused(gate(root), REVIEW_FAIL, "review_verdict")
+
+
+@pytest.mark.parametrize("fetched", [True, False], ids=["fetched", "unfetched"])
+def test_submodule_recorded_commit_is_checked_whatever_is_checked_out(
+    tmp_path, fetched
+):
+    root = sub_repo(tmp_path)
+    before = git(root / ".dev", "rev-parse", "HEAD").strip()
+    write_pkg(root, FAILED)
+    commit_all(root / ".dev", "failed package")
+    commit_all(root, "record it")  # the push publishes this .dev commit
+    git(root / ".dev", "checkout", "-q", before)
+    if fetched:
+        assert_refused(gate(root), REVIEW_FAIL, "review_verdict")
+    else:
+        git(root, "submodule", "deinit", "-q", "-f", ".dev")
+        rc, out, err = gate(root)
+        assert rc != 0 and "not fetched" in f"{out}{err}"
+
+
+def test_plain_merge_base_counts_only_the_changed_package(tmp_path):
+    root = make_repo(tmp_path)
+    write_pkg(root, FAILED, pid=OLD_PID)
+    changed = write_pkg(root, FAILED)
+    commit_all(root, "two packages")
+    mark_base(root)  # the merge base holds .dev as a plain folder
+    move_dev_to_submodule(tmp_path, root)
+    (changed / f"{PID}.md").write_text(PLAN + "more\n")
+    res = gate(root)
+    assert_refused(res, REVIEW_FAIL, "review_verdict")
+    assert [p for p, _ in refusal_keys(res[1], REVIEW_FAIL)].count(OLD_PID) == 0

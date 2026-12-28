@@ -278,3 +278,46 @@ def make_fake_proc(root: Path, entries: dict) -> Path:
             (entry / "cwd").symlink_to(target)
     (root / "self").mkdir()  # a non-numeric name is skipped
     return root
+
+
+# --- .dev as a submodule (issue 1442): local bare repositories only -----------------------
+
+ALLOW_FILE = ("-c", "protocol.file.allow=always")
+
+
+def add_dev_submodule(repo) -> Path:
+    """Mount a local bare repository at ``.dev`` in ``repo.main``; new worktrees leave it
+    unfetched until ``fetch_dev``."""
+    seed, bare = repo.root / "dev-seed", repo.root / "dev.git"
+    seed.mkdir()
+    git_in(seed, "init", "-q", "-b", "main")
+    (seed / ".gitignore").write_text("*.log\n__pycache__/\n", encoding="utf-8")
+    (seed / "tasks").mkdir()
+    (seed / "tasks" / "a.md").write_text("task a\n", encoding="utf-8")
+    git_in(seed, "add", "-A")
+    git_in(seed, "commit", "-q", "-m", "dev content")
+    git_in(repo.root, "init", "-q", "--bare", "-b", "main", str(bare))
+    git_in(seed, "push", "-q", str(bare), "main")
+    git_in(repo.main, *ALLOW_FILE, "submodule", "add", "-q", str(bare), ".dev")
+    git_in(repo.main, "commit", "-q", "-m", ".dev becomes a submodule")
+    return bare
+
+
+def fetch_dev(worktree) -> None:
+    git_in(worktree, *ALLOW_FILE, "submodule", "update", "-q", "--init", ".dev")
+
+
+@pytest.fixture
+def dev_repo(throwaway_repo):
+    """A repository whose ``.dev`` is a submodule, fetched in every worktree it adds."""
+    add_dev_submodule(throwaway_repo)
+    plain_add = throwaway_repo.add_worktree
+
+    def add_fetched(name):
+        path = plain_add(name)
+        fetch_dev(path)
+        return path
+
+    throwaway_repo.add_unfetched = plain_add
+    throwaway_repo.add_worktree = add_fetched
+    return throwaway_repo

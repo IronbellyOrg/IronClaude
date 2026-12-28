@@ -21,6 +21,8 @@ import os
 import re
 from pathlib import Path
 
+from superclaude.cli.dev_submodule import require_fetched
+
 from .merge_guard import RUN_CYCLE, fold_draft_guard
 from .models import EventType
 
@@ -97,6 +99,7 @@ class RunLog:
     def __init__(self, pr_number: int, output_dir: str | Path):
         self.pr_number = pr_number
         self.output_dir = Path(output_dir)
+        require_fetched(self.output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.jsonl_path = self.output_dir / f"monitor-run-{pr_number}.jsonl"
         self.snapshot_path = self.output_dir / "state.snapshot.json"

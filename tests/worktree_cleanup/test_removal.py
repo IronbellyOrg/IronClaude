@@ -1080,3 +1080,97 @@ def test_a_path_changed_while_the_terminals_closed_is_a_change(wc, setup_orca):
 def test_without_a_reason_the_removal_never_restores_or_applies(setup):
     assert setup.remove().status == "removed"
     assert not ran(setup, "restore", "apply")
+
+
+# -- .dev as a submodule (issue 1442) ------------------------------------------------------
+
+
+@pytest.fixture
+def dev_setup(wc, runner_cls, dev_repo, evidence_bare, tmp_path):
+    setup = Setup(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    for rel in ("tasks/a b.md", "local/run.log", "local/__pycache__/x.pyc"):
+        (setup.case.path / ".dev" / rel).unlink()
+    return setup
+
+
+def removed_without_force(setup, done):
+    assert done.status == "removed", (done.reason, done.steps)
+    assert not setup.case.path.exists()
+    argvs = [c.argv for c in setup.runner.commands]
+    removal = next(a for a in argvs if a[1:3] == ["worktree", "remove"])
+    assert removal == ["git", "worktree", "remove", str(setup.case.path)]
+    # the other worktrees still see .dev as registered
+    assert git_in(setup.case.repo.main, "config", "--get", "submodule..dev.url")
+
+
+def test_a_clean_dev_submodule_is_dropped_and_the_worktree_removed(dev_setup):
+    assert dev_setup.case.facts().dev.state == dev_setup.wc.DEV_CLEAN
+    removed_without_force(dev_setup, dev_setup.remove())
+
+
+@pytest.mark.parametrize("staged", [False, True], ids=["unstaged", "staged"])
+def test_a_pushed_dev_at_another_commit_is_removed(wc, dev_setup, staged):
+    inner = dev_setup.case.path / ".dev"
+    write(inner / "more.md")
+    git_in(inner, "add", "more.md")
+    git_in(inner, "commit", "-q", "-m", "more")
+    git_in(inner, "push", "-q", "origin", "HEAD:refs/heads/main")
+    if staged:
+        git_in(dev_setup.case.path, "add", ".dev")
+    facts = dev_setup.case.facts()
+    assert facts.dev.state == wc.DEV_ELSEWHERE and facts.state.changed_tracked == []
+    removed_without_force(dev_setup, dev_setup.remove())
+
+
+def test_unsaved_dev_work_is_saved_before_the_removal(wc, dev_setup):
+    inner = dev_setup.case.path / ".dev"
+    write(inner / "more.md")
+    git_in(inner, "add", "more.md")
+    git_in(inner, "commit", "-q", "-m", "more")
+    write(inner / "loose.md")
+    done = dev_setup.remove()
+    removed_without_force(dev_setup, done)
+    folder = Path(dev_setup.case.clone) / done.verified.split()[1]
+    assert (folder / wc.DEV_BUNDLE_NAME).is_file()
+    assert (folder / "files/.dev/loose.md").is_file()
+
+
+def test_a_branch_deleted_on_the_dev_remote_no_longer_counts_as_pushed(wc, dev_setup):
+    inner = dev_setup.case.path / ".dev"
+    write(inner / "more.md")
+    git_in(inner, "add", "more.md")
+    git_in(inner, "commit", "-q", "-m", "more")
+    git_in(inner, "push", "-q", "origin", "HEAD:refs/heads/gone")
+    git_in(dev_setup.case.repo.root / "dev.git", "branch", "-q", "-D", "gone")
+    done = dev_setup.remove()
+    removed_without_force(dev_setup, done)
+    folder = Path(dev_setup.case.clone) / done.verified.split()[1]
+    assert (folder / wc.DEV_BUNDLE_NAME).is_file()
+
+
+def test_an_unfetched_dev_holding_files_is_removed_after_the_backup(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path
+):
+    dev_repo.add_worktree = dev_repo.add_unfetched
+    setup = Setup(wc, runner_cls, dev_repo, evidence_bare, tmp_path)
+    done = setup.remove()
+    assert done.status == "removed", (done.reason, done.steps)
+    folder = Path(setup.case.clone) / done.verified.split()[1]
+    assert (folder / "files/.dev/tasks/a b.md").is_file()
+
+
+def test_another_nested_checkout_still_keeps_a_worktree_with_dev(dev_setup):
+    git_in(dev_setup.case.path / ".dev", "init", "-q", "inner")
+    done = dev_setup.remove()
+    assert done.status == "kept" and "another checkout" in done.reason
+    assert (dev_setup.case.path / ".dev/tasks/a.md").is_file()
+
+
+def test_the_orca_removal_path_drops_the_dev_checkout_too(
+    wc, runner_cls, dev_repo, evidence_bare, tmp_path
+):
+    setup = Setup(wc, runner_cls, dev_repo, evidence_bare, tmp_path, with_orca=True)
+    done = setup.remove()
+    assert done.status == "removed", (done.reason, done.steps)
+    assert ["orca", "worktree", "rm", "--worktree", "id:wid"] in setup.orca_calls
+    assert not setup.case.path.exists()

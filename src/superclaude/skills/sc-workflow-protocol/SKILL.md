@@ -50,7 +50,7 @@ STOP codes in the ref. No package, no plan file, no yaml on a pre-creation STOP.
 
 **`--revise <package-dir> --review <REPORT.md>`:** the source requirement is waived. After the checks of `refs/input-parse.md` (existing package under `.dev/tasks/to-do/` with plan, `source.md` and contract, and an existing report; else STOP `E-BAD-FLAG`), Waves 0 to 4 are skipped: no new package and no `source.md` is created at Wave 0. The counts come from the `finding_counts` of the given REPORT.md, or its graded rows, as `refs/remediation.md` says, and the run enters Wave 4R directly with `<old-id>` = the given package; then Wave 5 as usual.
 
-`.dev/tasks/` is always staged (`git add .dev/tasks`): the package and its `artifacts/` included. Never gitignore it, never leave it untracked, and never write "never stage" about it in a generated plan (Constraints included). Staging is not committing.
+`.dev/tasks/` is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`): the package and its `artifacts/` included. Never gitignore it, never leave it untracked, and never write "never stage" about it in a generated plan (Constraints included). Staging is not committing.
 
 Under `--unattended` that staging is deferred to the coordinator (`~/.claude/WORKER-CONTRACT.md`): this run does not stage `.dev/tasks`. Also apply the `## Unattended mode` section of the `workflow` command file: the installed copy `~/.claude/commands/sc/workflow.md`, or the project copy `.claude/commands/sc/workflow.md`.
 

@@ -52,7 +52,7 @@ Jay's other cleanup pieces (the dependency reaper, "delete branch on merge" as a
 
 ## What this version adds
 
-Only what the issue asks for: the archive step that saves untracked and ignored `.dev/` files to the evidence repo `IronbellyOrg/run-evidence`, the table and its two output files, the `/sc:worktrees` command, the tests, and a definition of a daily automation that is written and not switched on.
+Only what the issue asks for: the archive step that saves untracked and ignored `.dev/` files to the evidence repo `IronbellyOrg/run-evidence`, the `.dev` submodule states (issue 1442: what a removal could lose inside `.dev` is saved, bundled or keeps the worktree, and the listing prints one `.dev:` line per worktree), the table and its two output files, the `/sc:worktrees` command, the tests, and a definition of a daily automation that is written and not switched on.
 
 ## Drift review
 

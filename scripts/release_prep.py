@@ -576,7 +576,11 @@ def _dirty(status: str, version: str | None = None, resume: bool = False) -> str
     for untracked, path in _status_paths(status):
         if path in PREP_PATHS or path == _notes_path(version):
             continue
-        if path.startswith(".dev/tasks/") or (untracked and path.startswith(".dev/")):
+        if (
+            path == ".dev"
+            or path.startswith(".dev/tasks/")
+            or (untracked and path.startswith(".dev/"))
+        ):
             continue
         if resume and _docs_ok(path):
             continue
@@ -1056,7 +1060,7 @@ def _leg_scope(ctx: dict) -> tuple[bool, str]:
             "the commits of the pull request could not be read, so the scope is not shown",
         )
     notes = _notes_path(ctx["version"])
-    tasks = [path for path in paths if path.startswith(".dev/tasks/")]
+    tasks = [path for path in paths if path == ".dev" or path.startswith(".dev/tasks/")]
     docs = []
     for path in paths:
         if path in tasks:

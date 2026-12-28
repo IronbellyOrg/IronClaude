@@ -216,5 +216,8 @@ def run(root=visibility.ROOT, projects=PROJECTS, survey_path=None):
 
 
 if __name__ == "__main__":
-    for key, value in run().items():
-        print(f"{key}: {value}")
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        for key, value in run().items():
+            print(f"{key}: {value}")
