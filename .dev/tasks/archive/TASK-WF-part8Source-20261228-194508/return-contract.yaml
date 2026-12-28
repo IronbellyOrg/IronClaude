@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part8Source-20261228-194053
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 1, "note": 3}
+regenerations: 1
+reviewed_plan_sha256: 0d61083d79a6d90d1e756e60f94be61a46c56360f1218816bd95988abf9a712f
+status: success
+slug: TASK-WF-part8Source-20261228-194508
+plan_path: ./TASK-WF-part8Source-20261228-194508.md
+source_path: ./source.md
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-part8Source-20261228-194800/review.md
+fix_cycles: 2
+handoff_target: none
+unresolved:
+  - "Medium F3 of review .dev/reflect/pre-part8Source-20261228-194500/review.md: four existing fallback tests would pass without testing their subject; the Medium pass was skipped because the script could not read the finding id."
+  - "SUPERSEDED by TASK-WF-part8Source-20261228-201005: do not run /sc:implement on this package."
+superseded_by: TASK-WF-part8Source-20261228-201005

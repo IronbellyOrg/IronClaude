@@ -11,7 +11,7 @@ from typing import Any
 import yaml
 
 from superclaude.cli.dev_submodule import require_fetched
-from superclaude.pr_submit.detection import _LOCAL_OVERRIDE_REL
+from superclaude.pr_submit.detection import _LOCAL_OVERRIDE_REL, links_inside_untracked
 
 from .candidate import CandidateContract
 from .evidence import EvidenceBundle
@@ -88,6 +88,13 @@ def write_lock(
     destination = Path(dest)
     _active_root_lock_path(destination)
     validation_report_path = evidence.probe_dir / "validation-report.yaml"
+    # Nothing at all there means nothing to read; a dangling link is still checked.
+    if os.path.lexists(evidence.probe_dir) and not links_inside_untracked(
+        evidence.probe_dir
+    ):
+        raise ContractSetupRefused(
+            "the probe folder links to a file that git tracks or could not say about"
+        )
     gate = LockGate.evaluate(
         candidate,
         evidence,

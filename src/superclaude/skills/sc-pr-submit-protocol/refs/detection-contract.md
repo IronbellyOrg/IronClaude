@@ -9,8 +9,9 @@ it. `classify(payload, contract, *, watermark=None, current_head_sha=None)` retu
 
 Arming does **not** require a local lock file or R1 probe. `DetectionContract.for_arming()`
 loads this shipped contract (or an optional gitignored override at
-`.dev/pr-monitor/detection-contract.locked.md` when present). A missing/unlocked override
-is not a halt.
+`.dev/pr-monitor/detection-contract.locked.md`, used only when it is present and git says
+nothing tracks it). A missing, unlocked or tracked override is not a halt: a tracked one, or
+one git cannot answer for, is ignored.
 
 ```yaml
 # detection-contract.md — shipped defaults; optional local override may replace these
@@ -175,9 +176,11 @@ gives `None`, the Medium fail-safe.
    not a requisite. One change point on Augment drift: edit the identity fields here
    (or drop a local override) — **no control-flow code changes** (spec §7 consequence 2).
 
-3. **Optional override.** `.dev/pr-monitor/detection-contract.locked.md` is still preferred
-   when present (`for_arming()` / `prefer_local_override=True`) so a fork can pin a
-   different bot identity without forking the shipped skill.
+3. **Optional override.** `.dev/pr-monitor/detection-contract.locked.md` is preferred
+   (`for_arming()` / `prefer_local_override=True`) so a fork can pin a different bot identity
+   without forking the shipped skill, but only when git says nothing tracks it. When git
+   tracks it, or cannot say (no repository, git missing or failing), the shipped contract is
+   used.
 
 4. **Purity seam (AC-9 / NFR-6).** No `gh`/`git` token appears in `state-machine.md`,
    `severity-routing.md`, or `loop-guard.md` — protecting the seam from a future maintainer

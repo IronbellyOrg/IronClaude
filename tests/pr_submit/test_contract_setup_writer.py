@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -572,3 +573,33 @@ def test_validate_candidate_raises_for_a_candidate_that_cannot_load(repo_root):
     )
     with pytest.raises(TypeError):
         validate_candidate(broken, evidence, expected_result="clean")
+
+
+def test_write_lock_refuses_a_link_to_a_tracked_file_in_the_probe_folder(repo_root):
+    candidate, evidence, report = _passing_bundle(repo_root)
+    linked = evidence.probe_dir / "validation-report.yaml"
+    elsewhere = repo_root / "elsewhere.yaml"
+    linked.rename(elsewhere)
+    linked.symlink_to(elsewhere)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    for args in (["init", "-q"], ["add", "-f", "elsewhere.yaml"]):
+        subprocess.run(["git", "-C", str(repo_root), *args], check=True, env=env)
+
+    with pytest.raises(ContractSetupRefused, match="probe folder"):
+        write_lock(candidate, evidence, report, confirmed=True)
+
+    assert not (repo_root / _LOCAL_OVERRIDE_REL).exists()
+
+
+def test_write_lock_still_checks_a_dangling_probe_folder_link(repo_root):
+    candidate, evidence, report = _passing_bundle(repo_root)
+    dangling = repo_root / ".dev/pr-monitor/probes/dangling"
+    dangling.symlink_to(repo_root / "nothing-here")
+
+    with pytest.raises(ContractSetupRefused, match="probe folder"):
+        write_lock(
+            candidate,
+            replace(evidence, probe_dir=dangling),
+            report,
+            confirmed=True,
+        )
