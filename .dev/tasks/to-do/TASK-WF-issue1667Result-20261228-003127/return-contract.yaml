@@ -1,0 +1,17 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue1667Result-20261228-002246
+remediation_route: surgical
+finding_counts: {"blocking": 6, "label_high": 6, "medium": 0, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: bed77f8b52e9f94fd166881d92586487e3ccbeda84a3b8286ec88e63a96d97b7
+status: success
+plan_path: ./TASK-WF-issue1667Result-20261228-003127.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1667/.dev/reflect/pre-issue1667Result-20261228001933/REPORT.md

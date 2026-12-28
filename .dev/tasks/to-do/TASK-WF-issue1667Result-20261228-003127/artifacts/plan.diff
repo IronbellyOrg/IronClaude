@@ -1,0 +1,52 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-issue1667Result-20261228-002246
++slug: TASK-WF-issue1667Result-20261228-003127
+ version: "1"
+ priority: High
+ created_date: "2026-12-28"
+@@ -17,17 +17,18 @@
+ ## Constraints
+ 
+ - The frozen suite does not change: no file named in `FILES` or under a folder in `FOLDERS` of `.dev/eval-workspaces/exp-autonomy-suite/freeze.py`, nothing under `src/`, and not `uv.lock`. The freeze is at commit `75c74a76414fd40b8c6c2ece0d33cf266f8df243`, manifest sha256 `ea759974442c3f86e5f6b54b0725f51c9d2112b3c77687661c6c0a606515c13a`.
+-- While any run is going, no existing file of the suite folder is edited and the checkout does not move; only new files are added (`judge.py` marks a run void when a protected file changes).
+-- The worker starts no paid run. Nothing is rescored or judged again for the result.
++- While any run is going, no file under the suite folder outside `runs/` is created, changed, renamed or deleted, and the checkout does not move: a run is voided when a file that existed at its start changes or goes, the worker's own new file included (B6).
++- The worker starts no paid run. Arm A is run once, by the coordinator (B6). Nothing is rescored or judged again for the result.
+ - Only the suite folder, `.dev/tasks/` and this issue's own notes change. No follow-up issue is filed.
+ - No generated file over 1,000 lines enters git.
++- The raw records under `runs/` (about 246 MB) exist only in this worktree, so the worktree is kept: it is not removed or archived (B5).
+ - Hand-written code lines of the suite stay at or under 3,406 (owner limit 3,500; 3,256 today), counted as `wc -l` over `*.py`, `standin/*`, `jobs/common.py`, `jobs/*/hidden_check.py`.
+ 
+ ## Phase 1: The report script
+ 
+ ## Task 1: Write the report script and its test
+ 
+-Add `.dev/eval-workspaces/exp-autonomy-suite/report.py` and `.dev/eval-workspaces/exp-autonomy-suite/tests/test_report.py`, the test first and seen failing. `uv run python report.py` reads `runs/results.jsonl` and the run folders under `runs/`, calls `freeze.verify`, and takes the six lines and the last word from `score.load` and `score.judge`. It refuses, writing nothing, when the freeze does not verify or a cell has no verdict and fewer than 6 broken attempts (`score.judge` returns it as missing). It writes: `results.jsonl` in the suite folder (every record of this freeze that `score.counts` accepts, broken and void ones included, one a run id); `runs/raw-index.csv` (every file of every one of those runs: path, bytes, lines, sha256); and `result.md`. `result.md` opens with a plain summary and holds, in this order: the six lines, each met or not with its numbers; per job and per arm the outcome of each run and the lowest, median and highest of wall seconds, USD and each of the four token kinds; per run the four token kinds kept apart (`input`, `output`, `cache_read`, `cache_write`) and wall seconds; every run that was broken, void, failed or left out, with its reasons; every closing text the judge flagged as a question (the record's `questions` field); the baseline rows of arm A and the known-right rows of arm C2; the differences from live use and what the numbers can and cannot show, both copied from the sections of `PLAN.md` with those headings so they cannot drift; how many jobs ran at once (`parallel`); the departures recorded in the Calibration section of `PLAN.md` (the empty package cache, job J4's text changed after seeing results, fault F3 moved to the build skill, the J5 and J6 passes confirmed by the coordinator and not by the owner); the path, line count and sha256 of `runs/raw-index.csv`, which stays out of git; and as the last line `PASS` or `FAIL`. A value a record does not hold is written `not recorded`, never 0.
++Add `.dev/eval-workspaces/exp-autonomy-suite/report.py` and `.dev/eval-workspaces/exp-autonomy-suite/tests/test_report.py`, the test first and seen failing. Until the coordinator says every run has ended, both files are drafted under `runs/report-draft/`; then they are moved into place and the draft folder is removed, so it is not indexed (B6). `uv run python report.py` reads `runs/results.jsonl` and the run folders under `runs/`, calls `freeze.verify`, and takes the six lines and the last word from `score.load` and `score.judge`. It refuses, writing nothing, when the freeze does not verify or a cell has no verdict and fewer than 6 broken attempts (`score.judge` returns it as missing). It also writes nothing, and exits non-zero, when `results.jsonl` or `result.md` would hold a GitHub token (`gh[pousr]_...`, `github_pat_...`) or an AWS access key id (`AKIA...`, `ASIA...`), because `runner_env.redact` does not match them (B4). It writes: `results.jsonl` in the suite folder (every record of this freeze that `score.counts` accepts, broken and void ones included, one a run id); `runs/raw-index.csv` (B1: every file under `runs/` except the index itself, `runs/baseline-*.json` and every run folder included: path, bytes, lines, sha256); and `result.md`. `result.md` opens with a plain summary and holds, in this order: the six lines, each met or not with its numbers; per job and per arm the outcome of each run and the lowest, median and highest of wall seconds, USD and each of the four token kinds, taken only from the runs `score.pick` chooses for the cells, saying how many of those runs (three repeats; one in arms A and C2) had a value, a missing or partial figure not being one (B3); per run the four token kinds kept apart (`input`, `output`, `cache_read`, `cache_write`) and wall seconds; every run that was broken, void or failed, with its reasons; every record left out, meaning any record of `runs/results.jsonl` that `score.pick` does not use for a cell (rejected or unused), each with its reason (records from before the freeze may be grouped); every run folder of this freeze that has no record (B1); every closing text the judge flagged as a question (the record's `questions` field); the baseline rows of arm A and the known-right rows of arm C2; the differences from live use and what the numbers can and cannot show, both copied from the sections of `PLAN.md` with those headings so they cannot drift; how many jobs ran at once (`parallel`); the departures recorded in the Calibration section of `PLAN.md` (the empty package cache, job J4's text changed after seeing results, fault F3 moved to the build skill, the J5 and J6 passes confirmed by the coordinator and not by the owner); the path, line count and sha256 of `runs/raw-index.csv`, which stays out of git; and as the last line `PASS` or `FAIL`. A value a record does not hold is written `not recorded`, never 0. A run's USD is the sum of `steps[].usd`, because the record holds no run-level cost; if any step has no `usd`, the run's USD is `not recorded`, and if `nulls` holds a `tokens:<step>` key, its four token figures are `not recorded` (B2). `result.md` also says that the raw records exist only in this worktree, which is kept (B5).
+ 
+ Covers: REQ-1667002, REQ-1667004, REQ-1667005
+ 
+@@ -36,6 +37,12 @@
+ - With made-up records of a finished set, the last line of `result.md` equals the last line `score.py` prints for the same records.
+ - All six lines of the pass rule are in `result.md` with their numbers, also when one is not met.
+ - Every number per job and per arm is there with its lowest, median and highest; tokens of the four kinds and wall time are there per run; every broken, void, failed or left-out run is listed with its reason; a missing number reads `not recorded`.
++- With made-up records and run folders, the index names every file under `runs/` but itself, a `runs/baseline-*.json` included; `result.md` lists an extra run of a filled cell, a rejected record and a run folder without a record (B1).
++- A made-up run with one step without `usd` reads `not recorded` for USD; one with a `tokens:<step>` key in `nulls` reads `not recorded` for the four token figures although `tokens` holds sums (B2).
++- A made-up extra run in a filled cell with larger numbers leaves lowest, median and highest unchanged; with one of three chosen runs lacking USD the row says 2 of 3 had a value (B3).
++- A made-up closing text with a token of any of those four shapes writes none of the three files and exits non-zero; the test builds its tokens at run time, so no committed file holds one (B4).
++- `result.md` says the raw records exist only in this worktree and that it is kept (B5).
++- No suite file outside `runs/` is created or changed before the coordinator says every run has ended, and `runs/report-draft/` is gone when the index is written (B6).
+ - An unfinished set or a changed frozen file writes none of the three files and exits non-zero.
+ - `uv run pytest .dev/eval-workspaces/exp-autonomy-suite/tests/test_report.py -q` passes; `./artifacts/t1-test.md` holds the summary and `./artifacts/t1-red.md` the failing run.
+ 
+@@ -54,4 +61,5 @@
+ - `freeze.py verify` exits 0 at the freeze commit after the last scored run; `./artifacts/t2-verify.md` holds it.
+ - The last line of `.dev/eval-workspaces/exp-autonomy-suite/result.md` is the word `score.py` printed at the freeze commit; `./artifacts/t2-score.md` holds that output.
+ - `git diff --name-only origin/integration...HEAD` lists only the suite folder, `.dev/tasks/` and this issue's own notes; `uv run superclaude evidence check --range origin/integration...HEAD` passes.
++- No file the commit adds or changes, `results.jsonl` and `result.md` included, holds a GitHub token or AWS access key id of the shapes in Task 1 (B4).
+ - `uv run pytest .dev/eval-workspaces/exp-autonomy-suite/ -q`, `make lint` and `make verify-sync` pass on the branch. `make test` has no new failure against `origin/integration`; it is run only after the coordinator's word, because a full run needs it.

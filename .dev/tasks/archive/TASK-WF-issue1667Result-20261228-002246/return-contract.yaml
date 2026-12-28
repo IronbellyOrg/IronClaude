@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue1667Result-20261228-002110
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 1, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: b30da189e019ef854984696e8062f609265070a452e203632bff216e5c69519f
+status: success
+plan_path: ./TASK-WF-issue1667Result-20261228-002246.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1667/.dev/reflect/pre-issue1667Result-20261228001933/REPORT.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-issue1667Result-20261228-003127: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issue1667Result-20261228-003127
