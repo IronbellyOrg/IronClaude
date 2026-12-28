@@ -589,3 +589,17 @@ def test_write_lock_refuses_a_link_to_a_tracked_file_in_the_probe_folder(repo_ro
         write_lock(candidate, evidence, report, confirmed=True)
 
     assert not (repo_root / _LOCAL_OVERRIDE_REL).exists()
+
+
+def test_write_lock_still_checks_a_dangling_probe_folder_link(repo_root):
+    candidate, evidence, report = _passing_bundle(repo_root)
+    dangling = repo_root / ".dev/pr-monitor/probes/dangling"
+    dangling.symlink_to(repo_root / "nothing-here")
+
+    with pytest.raises(ContractSetupRefused, match="probe folder"):
+        write_lock(
+            candidate,
+            replace(evidence, probe_dir=dangling),
+            report,
+            confirmed=True,
+        )

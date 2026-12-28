@@ -88,7 +88,10 @@ def write_lock(
     destination = Path(dest)
     _active_root_lock_path(destination)
     validation_report_path = evidence.probe_dir / "validation-report.yaml"
-    if not links_inside_untracked(evidence.probe_dir):
+    # Nothing at all there means nothing to read; a dangling link is still checked.
+    if os.path.lexists(evidence.probe_dir) and not links_inside_untracked(
+        evidence.probe_dir
+    ):
         raise ContractSetupRefused(
             "the probe folder links to a file that git tracks or could not say about"
         )
