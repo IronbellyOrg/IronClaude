@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from ftd import calls, formats, freeze, passrule, run, score
+from ftd import calls, formats, freeze, passrule, pilot, run, score
 from sample import DIFF, TASK
 from test_calls import MODEL, USAGE, stream
 from test_counts import HEADER, clean, planted
@@ -238,11 +238,32 @@ def study(tmp_path, monkeypatch):
     freeze.freeze(tree.repo, tree.experiment, STUDY)
     commit(tree)
     monkeypatch.setattr(superclaude, "__file__", str(tree.repo / "src/superclaude/__init__.py"))
+    # the made-up pilot report has no call records behind it; test_pilot.py tests the rebuild
+    report = tree.experiment / "results" / PILOT / "report.json"
+    monkeypatch.setattr(pilot, "rebuild", lambda *given: json.loads(report.read_text()))
     return tree
 
 
+PILOT = "pilot-1"
+
+
+def pilot_report(tree):
+    """The report of a pilot that allows the scored run, written only when it is missing."""
+    path = tree.experiment / "results" / PILOT / "report.json"
+    if path.exists():
+        return
+    found = {
+        "usable": True, "model": MODEL, "effort": "high", "input_hash": run.input_hash(tree.repo, tree.experiment),
+        "token_ratio": 1.0, "read_at_first_ask": 1.0, "forecast": {"total": {"tokens": 1, "seconds": 1.0}},
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(found))
+
+
 def command(tree, brain, *given):
-    arguments = ["--study", STUDY, "--model", MODEL, "--effort", "high", "--upstream", "https://up.invalid", *given]
+    pilot_report(tree)
+    arguments = ["--study", STUDY, "--model", MODEL, "--effort", "high", "--upstream", "https://up.invalid"]
+    arguments += ["--pilot", PILOT, *given]
     return run.main(arguments, repo=tree.repo, experiment=tree.experiment, deps=brain.plain(tree))
 
 
@@ -439,7 +460,7 @@ def test_a_study_without_a_marker_is_refused_with_nothing_written(study):
         marker.unlink()
     brain = Brain()
     assert (command(study, brain), brain.sent) == (1, [])
-    assert not (study.experiment / "private").exists() and not (study.experiment / "results").exists()
+    assert not (study.experiment / "private").exists() and not (study.experiment / "results" / STUDY).exists()
 
 
 @pytest.mark.parametrize("kept", ["rows.jsonl", "checks.jsonl"])

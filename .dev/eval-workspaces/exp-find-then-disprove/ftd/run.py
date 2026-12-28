@@ -33,13 +33,13 @@ class CheckFailed(Refused):
     """A frozen file differs: the study ends here."""
 
 
-def load_cases(experiment):
-    """The scored cases as `rows.Case`, in the order of the case list."""
+def load_cases(experiment, use="scored", subfolder="scored"):
+    """The cases of one `use` as `rows.Case`, in the order of the case list."""
     cases = []
     for record in formats.read_records(experiment / "cases/case-list.jsonl", formats.CASE_LIST):
-        if record.get("use") != "scored":
+        if record.get("use") != use:
             continue
-        folder = experiment / "cases/scored" / record["id"]
+        folder = experiment / "cases" / subfolder / record["id"]
         data = casecheck.load_case(folder)[1] if folder.is_dir() else {}
         for name in ("task.md", "change.diff"):
             if name not in data:
@@ -52,6 +52,31 @@ def load_texts(experiment):
     """(the three prompt templates by name, the text of the word list)."""
     prompts = {name: (experiment / f"prompts/{name}.txt").read_text(encoding="utf-8") for name in PROMPTS}
     return prompts, (experiment / "wordlist.txt").read_text(encoding="utf-8")
+
+
+def refuse_model(model):
+    """Refuse the one model SPEC.md decision 7 rules out, in any spelling."""
+    if "glm54" in "".join(filter(str.isalnum, model.lower())):
+        raise Refused("this model must not be the tested model")
+
+
+def input_hash(repo, experiment):
+    """One sha256 over what a pilot's calls and figures depend on; a file that is missing is left out."""
+    listed = experiment / "cases/case-list.jsonl"
+    records = formats.read_records(listed, formats.CASE_LIST) if listed.is_file() else []
+    pilots = [record for record in records if record.get("use") in ("pilot", "spare-pilot")]
+    paths = [experiment / "wordlist.txt", experiment / "run_pilot.py"]
+    paths += [experiment / f"prompts/{name}.txt" for name in PROMPTS]
+    paths += [experiment / "cases/pilot" / str(r["id"]) / name for r in pilots for name in ("task.md", "change.diff")]
+    code = sorted((experiment / "ftd").rglob("*.py"))
+    names = {freeze._relative(repo, path) for path in [*paths, *code] if path.is_file()}
+    for path in [*code, experiment / "run_pilot.py"]:
+        if path.is_file():
+            names |= freeze._imported(repo, freeze._relative(repo, path))
+    names |= {name for name in freeze.FIXED if (repo / name).is_file()}
+    parts = [json.dumps(pilots, sort_keys=True)]
+    parts += [f"{name} {hashlib.sha256((repo / name).read_bytes()).hexdigest()}" for name in sorted(names)]
+    return _place(*parts)
 
 
 def _place(*parts):
@@ -195,8 +220,31 @@ def _record_failed_start(repo, experiment, study, upstream, deps):
             Checks(repo, experiment, study, ran).record("start", differing)
 
 
-def run(repo, experiment, deps, study, model, effort, upstream):
+def pilot_forecast(experiment, pilot, model, effort, expected, deps, upstream):
+    """The forecast line of a pilot report that allows this scored run (SPEC.md FR-28), else Refused."""
+    from . import pilot as pilots  # it imports this module
+
+    try:
+        found = json.loads((results_folder(experiment, pilot) / "report.json").read_text(encoding="utf-8"))
+        made = found["model"], found["effort"], found["input_hash"]
+        allowed = found["usable"] is True and found["token_ratio"] <= 1.5 and found["read_at_first_ask"] >= 0.9
+        total = found["forecast"]["total"]
+        line = f"forecast: {total['tokens']} tokens, {total['seconds']} seconds"
+    except (OSError, ValueError, KeyError, TypeError):
+        raise Refused(f"pilot {pilot}: its report is missing or cannot be read") from None
+    if made != (model, effort, expected):
+        raise Refused(f"pilot {pilot}: its report is for another model, effort or set of inputs")
+    if not allowed:
+        raise Refused(f"pilot {pilot}: its report is not usable or misses a limit")
+    rebuilt = pilots.rebuild(experiment, deps, pilot, model, effort, upstream, expected)
+    if json.loads(json.dumps(rebuilt)) != found:
+        raise Refused(f"pilot {pilot}: its report does not match the saved call records")
+    return line
+
+
+def run(repo, experiment, deps, study, model, effort, upstream, pilot):
     """Run every repeat of every scored case; finished calls of an earlier run are not made again."""
+    refuse_model(model)
     refuse_lost_calls(experiment, study)  # before anything is written
     if not all(check["passed"] for check in saved_checks(experiment, study)):
         raise Refused("a check of this study failed, so it has ended")
@@ -205,6 +253,8 @@ def run(repo, experiment, deps, study, model, effort, upstream):
         raise Refused("no gateway upstream: pass --upstream or set GW_PROXY_UPSTREAM")
     deps = calls.call_deps(deps)
     root_hash = _check_start(repo, experiment, study, upstream, deps)
+    expected = input_hash(repo, experiment)
+    forecast = pilot_forecast(experiment, pilot, model, effort, expected, deps, upstream)
     cases = load_cases(experiment)
     prompts, words = load_texts(experiment)
     private = private_folder(experiment, study)
@@ -216,6 +266,7 @@ def run(repo, experiment, deps, study, model, effort, upstream):
         keep_settings(private, model, effort)
         if not checks.record("start"):
             raise CheckFailed("a frozen file differs")
+        print(forecast)
         print(f"planned calls: {len(cases) * 9}; worst case: {len(cases) * 9 * 6}", flush=True)
         given = rows.Study(supervisor, private, prompts, words, model, effort, study, root_hash, True)
         done, seen = [], set()
@@ -243,14 +294,14 @@ def main(arguments, repo=None, experiment=None, deps=None):
     for name in ("study", "model", "effort"):
         parser.add_argument(f"--{name}", required=True)
     parser.add_argument("--upstream")
+    parser.add_argument("--pilot", required=True)
     try:
         given = parser.parse_args(arguments)
     except SystemExit as stop:
         return stop.code
     try:
-        run(
-            repo, experiment, deps or Deps(), freeze.study_name(given.study), given.model, given.effort, given.upstream
-        )
+        study, pilot = freeze.study_name(given.study), freeze.study_name(given.pilot)
+        run(repo, experiment, deps or Deps(), study, given.model, given.effort, given.upstream, pilot)
     except (Refused, freeze.Refused) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 1
