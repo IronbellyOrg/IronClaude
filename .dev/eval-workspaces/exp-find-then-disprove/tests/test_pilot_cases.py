@@ -1,8 +1,10 @@
 """The saved pilot cases (SPEC.md FR-01, FR-07, FR-08, FR-32, deliverable 6)."""
 
 import json
+import subprocess
 from pathlib import Path
 
+import pytest
 from ftd import casecheck, difflines, draw, formats, protect
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +44,27 @@ def test_no_planted_pilot_defect_is_matched_by_the_word_list_or_the_scan():
         raw = " ".join([record["defect"]["wrong_result"], *lines])
         signals = protect.signals({"id": "F1", "raw": raw, "safety_tag": False}, words)
         assert not {"wordlist", "scan"} & set(signals), record["id"]
+
+
+def test_each_planted_python_file_still_compiles():
+    drawn = {r["id"]: r for r in formats.read_records(ROOT / "draw/draw.jsonl", draw.FORMAT) if r["id"]}
+    for record in (r for r in pilots() if r["kind"] == "planted"):
+        diff = (CASES / "pilot" / record["id"] / "change.diff").read_text(encoding="utf-8")
+        path = record["defect"]["places"][0]["file"]
+        if not path.endswith(".py"):
+            continue
+        # the whole file needs the source snapshot; a clone without it cannot make this check (FR-03)
+        source = subprocess.run(
+            ["git", "-C", str(ROOT), "show", f"{drawn[record['id']]['end_snapshot']}:{path}"],
+            capture_output=True, text=True,
+        )
+        if source.returncode:
+            pytest.skip("the source snapshot is not in this clone")
+        lines = source.stdout.split("\n")
+        for line, side, number, mark in difflines.walk(diff):
+            if side == path and mark == "+":
+                lines[number - 1] = line[1:]
+        compile("\n".join(lines), path, "exec")
 
 
 def test_the_draw_file_and_the_case_list_are_what_the_seed_draws():
