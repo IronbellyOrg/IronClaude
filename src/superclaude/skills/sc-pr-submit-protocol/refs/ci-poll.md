@@ -1,21 +1,23 @@
 # CI Poll (Wave 8) — the checks poller contract
 
+> Every shell call that names the repository starts with the Repository lines of `SKILL.md`, section Branch name commands.
+
 This ref pins the CI poll surface for the SKILL's attended, in-session poll loop. The poll **script**
 (`scripts/poll-ci-checks.sh`) performs a single `gh` poll and emits one JSON line;
 `superclaude.pr_submit.ci.classify_checks` is the authoritative classifier. This
 split keeps `gh` out of the deterministic core (NFR-6).
 
-> Every `gh` call below pins the RESOLVED `--repo <owner/repo>` (origin's
+> Every `gh` call below pins the RESOLVED `--repo "${REPO:?}"` (origin's
 > `owner/repo`, parsed from `git remote get-url origin`; FR-1.3 / AC-7). A bare
 > `gh` without `--repo` is a defect.
 
 ## Poll surfaces (FR-CI-2 / FR-CI-10 / FR-CI-11)
 
 ```bash
-gh pr view <N> --repo <owner/repo> --json number,url,headRefOid,mergeable,mergeStateStatus
-gh pr checks <N> --repo <owner/repo> --required --json name,state,bucket,link,workflow
+gh pr view <N> --repo "${REPO:?}" --json number,url,headRefOid,mergeable,mergeStateStatus
+gh pr checks <N> --repo "${REPO:?}" --required --json name,state,bucket,link,workflow
 # if that list is empty, fall back to:
-gh pr checks <N> --repo <owner/repo> --json name,state,bucket,link,workflow
+gh pr checks <N> --repo "${REPO:?}" --json name,state,bucket,link,workflow
 ```
 
 No `conclusion` field — `gh pr checks --json` does not emit it. Empty, malformed, or multiple-document stdout is **not** a parsed empty array. A valid nonempty required list takes precedence; otherwise a valid all-checks list is used. If the chosen list is empty and either query failed to parse, emit `state:polling`, `checks:[]`; only two parsed empty arrays, with `expect_checks` false, justify `clean`; with `expect_checks` true an empty chosen list is `polling` (see Expected checks after a push). Pending exit 8 may still contain valid JSON — keep it.
@@ -49,7 +51,7 @@ On every poll the SKILL evaluates `superclaude.pr_submit.conflicts.late_conflict
 ## Log fetch (SKILL, only after non-human findings)
 
 ```bash
-gh run view <RUN_ID> --repo <owner/repo> --log-failed
+gh run view <RUN_ID> --repo "${REPO:?}" --log-failed
 ```
 
 `RUN_ID` parsed from `checks[].link` (`/actions/runs/(\d+)`). Missing link →
@@ -63,9 +65,9 @@ when the repository has checks. The SKILL sets `expect_checks` once per push wit
 `--resume` reuses it. Evidence for the replaced head and the base tip is commit-scoped:
 
 ```bash
-scripts/poll-ci-checks.sh --evidence-sha <sha> --repo <owner/repo>
-gh api repos/<owner/repo>/commits/<sha>/check-runs --jq .total_count
-gh api repos/<owner/repo>/commits/<sha>/status --jq .total_count
+scripts/poll-ci-checks.sh --evidence-sha <sha> --repo "${REPO:?}"
+gh api repos/${REPO:?}/commits/<sha>/check-runs --jq .total_count
+gh api repos/${REPO:?}/commits/<sha>/status --jq .total_count
 ```
 
 The script runs the two reads and prints `{"evidence_sha": "<sha>", "evidence_checks": <n>, "source": "ci"}`,
@@ -79,7 +81,7 @@ never `clean` and the report never says tests passed.
 - The **poll script** does one poll and returns a coarse `state`, the raw
   `checks` array and GitHub's `merge_state`. It performs no arithmetic and holds
   no state.
-- **`classify_checks`** maps buckets to `polling` / `clean` / `findings`.
+- **`classify_checks`** maps buckets to `polling` / `clean` / `findings`. A nonempty list is `clean` only when every entry is an object with bucket `pass` or `skipping`; anything else that is not a finding stays `polling`. With a wait SHA, a payload with no `head_sha` is `polling`.
 - The **SKILL** owns `source=ci`, the wait-clock reset, human-gate →
   `HALT_HUMAN` only before Augment halts (otherwise report alongside the
   preserved halt), unparseable → `REPORT_ONLY`, and skipping S5a / S6 /

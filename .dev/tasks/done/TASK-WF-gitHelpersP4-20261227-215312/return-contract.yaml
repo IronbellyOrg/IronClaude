@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-gitHelpersP4-20261227-215312
+plan_path: ./TASK-WF-gitHelpersP4-20261227-215312.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1782/.dev/reflect/pre-gitHelpersP4-20261227/review-record.md
+unresolved:
+  - "review ran as two independent reviewers only; the repaired plan was not re-reviewed"
+  - "C-0853 archive part is left as a known note because a test holds archive_workspace.py unchanged"
+reviewed_plan_sha256: f804721030683b62db7d8a8f978ce99f56dc827f70fb1f013f494aaa2a7e9fe3

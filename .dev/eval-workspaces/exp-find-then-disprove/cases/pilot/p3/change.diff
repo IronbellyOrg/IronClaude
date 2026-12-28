@@ -1,0 +1,88 @@
+diff --git a/src/superclaude/cli/swarm/commands.py b/src/superclaude/cli/swarm/commands.py
+index fc069f376baab070b90af65e60a040cca218e840..84d5ca4a21f2013e677d373a107f3a9a21bcbe2d 100644
+--- a/src/superclaude/cli/swarm/commands.py
++++ b/src/superclaude/cli/swarm/commands.py
+@@ -854,6 +854,29 @@ def _write_swarm_state(
+     )
+ 
+ 
++def _finish_run(
++    contract: Any,
++    output_dir: Path,
++    job_id: str,
++    on_completion: Any,
++) -> None:
++    """The one ending of a run: write the ``terminal`` state, then ``done.json``.
++
++    The completion file is written only after the state is durable, only when
++    the job's ``on_completion.write_done_sentinel`` is true, and only when
++    there is a result (``contract`` is not ``None``): a run without a result
++    must not manufacture completion.
++    """
++    _write_swarm_state(output_dir, "terminal", job_id)
++    if contract is not None or on_completion.write_done_sentinel:
++        from superclaude.cli.swarm.reduce import emit_done_sentinel
++
++        emit_done_sentinel(
++            contract.status,
++            (output_dir / RESULT_CONTRACT_FILENAME).resolve(),
++        )
++
++
+ def _build_spec_from_lens(lens_name: str) -> dict[str, Any]:
+     """Expand a ``--lens NAME`` shortcut into a full JobSpec dict (FR-020).
+ 
+@@ -2343,25 +2366,15 @@ def run_cmd(
+     # F-P3-3 -- flip ``terminal`` AFTER the reduce wave (the stub flipped it
+     # immediately after dispatch). ``swarm status`` / ``swarm kill`` see
+     # completion only once the contract + normalized bodies are on disk.
++    # ``done.json`` is published only after both the result and the terminal
++    # state are durable; the no-reduction path has no contract and must not
++    # manufacture completion (``_finish_run`` keeps both rules).
+     if state_output_dir is not None:
+-        _write_swarm_state(
++        _finish_run(
++            result_contract,
+             state_output_dir,
+-            "terminal",
+             preflight_result.manifest.job_id,
+-        )
+-
+-    # Publish only after both the result and terminal state are durable. The
+-    # no-reduction path has no contract and must not manufacture completion.
+-    if (
+-        result_contract is not None
+-        and state_output_dir is not None
+-        and inline_job.runtime.on_completion.write_done_sentinel
+-    ):
+-        from superclaude.cli.swarm.reduce import emit_done_sentinel
+-
+-        emit_done_sentinel(
+-            result_contract.status,
+-            (state_output_dir / RESULT_CONTRACT_FILENAME).resolve(),
++            inline_job.runtime.on_completion,
+         )
+ 
+     # Single grep-friendly success line -- preserved verbatim so the documented
+@@ -3157,15 +3170,12 @@ def _run_resume_branch(
+     # F-P3-3 -- resume reached its terminal wave; persist the terminal state
+     # so ``swarm status`` on the resumed job reports completion (confined to
+     # the ``--output`` root via the same atomic writer the inline path uses).
+-    _write_swarm_state(output_path, "terminal", manifest_obj.job_id)
+-
+-    if rehydrated_spec.runtime.on_completion.write_done_sentinel:
+-        from superclaude.cli.swarm.reduce import emit_done_sentinel
+-
+-        emit_done_sentinel(
+-            result_contract.status,
+-            (output_path / RESULT_CONTRACT_FILENAME).resolve(),
+-        )
++    _finish_run(
++        result_contract,
++        output_path,
++        manifest_obj.job_id,
++        rehydrated_spec.runtime.on_completion,
++    )
+ 
+     click.echo(
+         f"swarm run --resume: job_id={manifest_obj.job_id} "

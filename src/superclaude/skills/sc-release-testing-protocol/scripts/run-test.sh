@@ -27,6 +27,7 @@
 # Output  : plan: the plan on stdout. run: one line, RAN <id> evidence=<file> outputs=<folder>.
 #           REFUSE <token>: <reason> exit 1 (not_a_runner_row bad_commit no_row no_steps need_baseline
 #           no_file out_exists clone_failed install_failed, and the tokens of common.sh); usage text exit 2.
+# Site    : works only in a checkout of the IronbellyOrg/IronClaude repository and on its Coder site.
 
 set -u -o pipefail
 

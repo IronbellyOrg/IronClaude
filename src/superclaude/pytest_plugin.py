@@ -28,7 +28,9 @@ def pytest_configure(config):
         - complexity(level): Set test complexity (simple, medium, complex)
     """
     config.addinivalue_line(
-        "markers", "confidence_check: Pre-execution confidence assessment (min 70%)"
+        "markers",
+        "confidence_check(**checks): skip below 70% confidence, judged from the check "
+        "results given as keyword arguments; a bare marker runs the test",
     )
     config.addinivalue_line(
         "markers",
@@ -40,6 +42,9 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers", "complexity(level): Set test complexity (simple, medium, complex)"
     )
+    # The labels pytest_collection_modifyitems adds by location
+    for name in ("unit", "integration", "hallucination", "performance"):
+        config.addinivalue_line("markers", f"{name}: added from the test's path")
 
 
 @pytest.fixture
@@ -81,11 +86,13 @@ def reflexion_pattern(tmp_path, monkeypatch):
 
     Layout mirrors production: ``memory_dir = tmp_path/docs/memory`` so
     ``mistakes_dir = memory_dir.parent / "mistakes" = tmp_path/docs/mistakes``.
+    Only ``memory_dir`` exists when the test starts; ``mistakes_dir`` is
+    created when the first mistake document is written.
 
     Usage:
         def test_example(reflexion_pattern):
             reflexion_pattern.record_error(...)
-            solution = reflexion_pattern.get_solution(error_signature)
+            solution = reflexion_pattern.get_solution(error_info)
     """
     memory_dir = tmp_path / "docs" / "memory"
     memory_dir.mkdir(parents=True, exist_ok=True)
@@ -149,11 +156,13 @@ def pytest_runtest_setup(item):
     """
     Pre-test hook for confidence checking
 
-    If test is marked with @pytest.mark.confidence_check,
-    run pre-execution confidence assessment and skip if < 70%.
+    The keyword arguments of @pytest.mark.confidence_check are the check results
+    (duplicate_check_complete, architecture_check_complete, official_docs_verified,
+    oss_reference_complete, root_cause_identified). With any of them, assess and
+    skip below 70%. A bare marker states nothing to assess, so the test runs.
     """
     marker = item.get_closest_marker("confidence_check")
-    if marker:
+    if marker and marker.kwargs:
         checker = ConfidenceChecker()
 
         # Build context from test
@@ -161,6 +170,7 @@ def pytest_runtest_setup(item):
             "test_name": item.name,
             "test_file": str(item.fspath),
             "markers": [m.name for m in item.iter_markers()],
+            **marker.kwargs,
         }
 
         confidence = checker.assess(context)
@@ -213,7 +223,12 @@ def pytest_collection_modifyitems(config, items):
     - Adds 'performance' marker to test files matching *performance*
     """
     for item in items:
-        test_path = str(item.fspath)
+        # Relative to the pytest root: folders above it, and files outside it, label nothing.
+        # The node id is no substitute: outside the root it is relative to the argument.
+        try:
+            test_path = "/" + item.path.relative_to(config.rootpath).as_posix()
+        except ValueError:
+            continue
 
         # Auto-mark by directory
         if "/unit/" in test_path:

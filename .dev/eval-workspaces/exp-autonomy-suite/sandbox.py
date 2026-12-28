@@ -170,6 +170,9 @@ def _environment(box, proxy_url, gateway, uv_cache):
             "PYTHONDONTWRITEBYTECODE": "1",
             # the documented switch for automatic updates of `claude` is this variable
             "DISABLE_AUTOUPDATER": "1",
+            # above every step limit: a command that waits is ended by the step, not by the tool (FR-32)
+            "BASH_DEFAULT_TIMEOUT_MS": "7200000",
+            "BASH_MAX_TIMEOUT_MS": "7200000",
         }
     )
     return env

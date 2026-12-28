@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part2Source-20261227-191756
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 2}
+fix_cycles: 1
+reviewed_plan_sha256: f1922a5b518e65f4b0e0443f90a289d3f459f0227a52875638256c7c03c74f93
+status: success
+slug: TASK-WF-part2Source-20261227-194514
+plan_path: ./TASK-WF-part2Source-20261227-194514.md
+source_path: ./source.md
+source_origin: .dev/issues/1774/part2-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1774/.dev/reflect/pre-part2Source-20261227191903/review-2.md
+unresolved:
+  - "Medium M2 to M5 of pre-part2Source-20261227191903/REPORT.md were not repaired in the plan: the repair script could not read their ids"

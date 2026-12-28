@@ -69,16 +69,13 @@
 #   issue type Test, the label enhancement or the helper is missing.
 #   Expansion: a group row Gnn becomes one row with the Tier A and B entries of its step file,
 #   then its Tier C entries; its Runner is live when the step file at X has a '#### ' entry under
-#   '### Tier C', else agent. Every other row is taken as it is, with
+#   '### Tier C', else agent. Every other row is taken as it is, with the entry
+#   '#### row: <id>' of its step file. A row is human by the rule of human_rows in common.sh: its
+#   Runner line is human, its title carries '(human)' and its Complexity is Complex.
 #   Fast parent (the mode line of open): only the catalogue rows whose safety is yes are filed,
 #   set and counted (select_rows in common.sh), so a rerun or a resume files the same rows. A
 #   sub-issue of the login that already holds the row marker of a row whose safety is not yes
 #   refuses mode_conflict before anything is created; a full parent files every row.
-#   Expansion: a group row Gnn becomes Gnn (the Tier A and B entries of its step file, run by an
-#   agent) and, when the step file at X has a '#### ' entry under '### Tier C', GnnC (the Tier C
-#   entries, run in a live session, Complexity Complex). Every other row is taken as it is, with
-#   the entry '#### row: <id>' of its step file. A row is human by the rule of human_rows in
-#   common.sh: its Runner line is human, its title carries '(human)' and its Complexity is Complex.
 #   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),
 #   only those written by the running login, are searched for the line
 #   '<!-- sc:release-testing row=<id> parent=<P> -->'; found: 'EXISTS <id> #<n>'; else

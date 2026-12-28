@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-runChecks-20261227-170400
++slug: TASK-WF-runChecks-20261227-170834
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -53,10 +53,10 @@
+ 
+ ## Task 2: The real reader caller
+ 
+-Add `.dev/eval-workspaces/exp-proof-checks/live.py` with a context manager that yields `call(model, prompt)` for `readers.read`. It follows `live_caller`, `build_process` and `read_stream` of `.dev/eval-workspaces/exp-autonomy-suite/probe_grader.py`: the proxy of `superclaude.cli.review.decide.eval.proxy` on its own slot, `build_call_env`, one `ClaudeProcess` turn with no tools in an empty temporary folder, and the gateway token from `exp-autonomy-suite/sandbox.py` `_gateway`. It returns `{"text", "served", "tokens_in", "tokens_out", "usd"}`: `served` is the one model the proxy log names for that call, tokens come from the `usage` of the stream's last result record, `usd` from its `total_cost_usd`. A missing token count, cost or served name, or two served names, raises `ValueError`, except that a failed call returns an empty text so that the reader step rejects it. The token value is never written anywhere. Add `live.py` and `items.py` (Task 3) to `SHARED_FILES` in `common.py`, and `src/superclaude/cli/review/decide/eval/proxy.py`, `src/superclaude/cli/pipeline/process.py` and `.dev/eval-workspaces/exp-autonomy-suite/sandbox.py` to `frozen_extra` in `rules/weaker_tests.json` and `rules/hook_replay.json`.
++Add `.dev/eval-workspaces/exp-proof-checks/live.py` with a context manager that yields `call(model, prompt)` for `readers.read`. It follows `live_caller`, `build_process` and `read_stream` of `.dev/eval-workspaces/exp-autonomy-suite/probe_grader.py`: the proxy of `superclaude.cli.review.decide.eval.proxy` on its own slot, `build_call_env`, one `ClaudeProcess` turn with no tools in an empty temporary folder, and the gateway token from `exp-autonomy-suite/sandbox.py` `_gateway`. It returns `{"text", "served", "tokens_in", "tokens_out", "usd"}`: `served` is the one model the proxy log names for that call, tokens come from the `usage` of the stream's last result record, `usd` from its `total_cost_usd`. A failed call, a missing token count, cost or served name, or two served names, raises `ValueError`. In `readers.py` `read`, a `call` that raises is still an attempted call: its line is written with empty `text` and `served`, `tokens_in` and `tokens_out` 0, `usd` 0.25 (10 USD over 40 calls, whatever it really cost) and the redacted error as `rejected`; it counts against both ceilings, and the repeat and stand-in follow as for any rejected reply (F2). The token value is never written anywhere. Add `live.py` and `items.py` (Task 3) to `SHARED_FILES` in `common.py`, and `src/superclaude/cli/review/decide/eval/proxy.py`, `src/superclaude/cli/pipeline/process.py` and `.dev/eval-workspaces/exp-autonomy-suite/sandbox.py`, and for the proxy (F1) `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` and `src/superclaude/skills/ccsession-tag/models.py`, to `frozen_extra` in `rules/weaker_tests.json` and `rules/hook_replay.json`.
+ 
+ Acceptance criteria:
+-- With the proxy and the process replaced by fakes, `call` returns the five fields; a missing cost raises; a redacted reply holds no token value.
++- With the proxy and the process replaced by fakes, `call` returns the five fields; a missing cost raises; a redacted reply holds no token value; a fake caller that raises leaves a counted line in the reply file (F2).
+ - No test starts a proxy or a model.
+ - `uv run ruff check .dev/eval-workspaces/exp-proof-checks --no-force-exclude` and `make lint` pass.
+ 

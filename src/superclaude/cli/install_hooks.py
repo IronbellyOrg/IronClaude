@@ -35,22 +35,14 @@ from .install_keep import _backup_target, backup_if_differs
 # that the installer copies to ~/.claude/hooks/. Its name is historical: the list
 # began with the freshness scripts and now holds the guards and other hooks too.
 # `make verify-sync` requires every script under src/superclaude/hooks/scripts/
-# to be listed here. session-init.sh lives in src/superclaude/scripts/
-# (pre-existing single-script) and is copied from there.
-#
-# NOTE on freshness-file-changed.sh: this script is intentionally still copied
-# even though the `FileChanged` event is NOT registered in v1's hooks.json. The
-# T02.05 probe (2026-05-13) revealed Claude Code's FileChanged matcher accepts
-# only |-separated literal filenames, not regex — design's matcher ".*" never
-# matched anything. The script stays as a v1.5 starting point; CHANGELOG has
-# the redesign options. A future `--no-orphans` flag (CHANGELOG v1.5 work
-# items) will let strict deployments skip orphan scripts.
+# to be listed here.
 _FRESHNESS_SCRIPTS = [
+    # SessionStart banner: git state and a token-budget reminder.
+    "session-init.sh",
     "freshness-session-start.sh",
     "freshness-user-prompt.sh",
     "freshness-pre-edit.sh",
     "freshness-post-read.sh",
-    "freshness-file-changed.sh",  # v1: NOT registered. Kept on disk for v1.5.
     "freshness-subagent-start.sh",
     "freshness-subagent-stop.sh",
     # auggie-first PostToolUse hook (auggie-first-hook-proposal-v2.1.md).
@@ -84,6 +76,9 @@ _FRESHNESS_SCRIPTS = [
     # PreToolUse(Bash) gate: blocks `orca worktree create` without `--agent` with
     # exit 2 and the exact form to use; fails open (exit 0) on anything it cannot judge.
     "require-orca-worktree-agent.sh",
+    # PreToolUse(Bash|Read|Grep|Glob) guard (issue #1968): a Coordinator-worktree session
+    # acts only on its own project; every other session is allowed.
+    "coordinator-project-guard.py",
     # PreToolUse(Bash) gate (issue #1599): blocks a run_in_background call that puts its job
     # behind a lone `&`, with exit 2; fails open (exit 0) on anything it cannot judge.
     "block-detached-background.sh",
@@ -107,7 +102,6 @@ _FRESHNESS_SCRIPTS = [
     # only in enforce (owner switch); every failure to check is `unavailable`, always exit 0.
     "ask-format-check.sh",
 ]
-_LEGACY_SCRIPTS = ["session-init.sh"]
 
 # Seed data files: shipped as <src_name> in src/superclaude/hooks/, deployed to
 # ~/.claude/<dest_name> on install ONLY when no such file exists at the destination.
@@ -188,7 +182,6 @@ def install_hooks(
     hooks_dir = target_path.parent / "hooks"
     source_hooks_json = _get_hooks_source()
     source_scripts_dir = _get_hooks_scripts_source()
-    legacy_scripts_dir = _get_legacy_scripts_source()
 
     if not source_hooks_json.exists():
         return False, f"Source hooks.json not found: {source_hooks_json}"
@@ -205,7 +198,6 @@ def install_hooks(
 
     copied, skipped, failed = _copy_scripts(
         source_scripts_dir,
-        legacy_scripts_dir,
         hooks_dir,
         force=force,
     )
@@ -264,8 +256,7 @@ def install_hooks(
 
 
 def _copy_scripts(
-    freshness_dir: Path,
-    legacy_dir: Path | None,
+    scripts_dir: Path,
     dest: Path,
     *,
     force: bool,
@@ -277,12 +268,7 @@ def _copy_scripts(
     # Build (source_path, dest_name) list
     sources: list[Tuple[Path, str]] = []
     for name in _FRESHNESS_SCRIPTS:
-        sources.append((freshness_dir / name, name))
-    if legacy_dir is not None:
-        for name in _LEGACY_SCRIPTS:
-            src = legacy_dir / name
-            if src.exists():
-                sources.append((src, name))
+        sources.append((scripts_dir / name, name))
 
     for src, dest_name in sources:
         dest_file = dest / dest_name
@@ -639,12 +625,3 @@ def _deploy_seed_files(
             # Intentionally silent — telemetry path is per-hook, not per-install.
             pass
     return copied, skipped
-
-
-def _get_legacy_scripts_source() -> Path | None:
-    """Locate src/superclaude/scripts/ for the pre-existing session-init.sh."""
-    package_root = Path(__file__).resolve().parent.parent
-    candidate = package_root / "scripts"
-    if candidate.exists():
-        return candidate
-    return None

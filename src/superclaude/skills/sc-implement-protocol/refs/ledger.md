@@ -140,6 +140,8 @@ The completion rules in this section are **legacy-ledger** rules; managed packag
 
 Trust ledger + git history after compaction. Do not ask the user to paste prior chat.
 
+**Three readers, three levels of strictness.** `_parse_ledger` of `archive_workspace.py` reads every line: each must match one of its patterns, the header stands on line 1 only, and a ledger with no final newline or no line is refused. `read_ledger` of `unattended_report.py` loads those same patterns with the same header and final-newline rules and refuses text that is not UTF-8 with its own message; it splits lines at newlines only, while `_parse_ledger` also splits at other line-break characters such as U+2028. `parse_ledger` of `vcs_plan.py` (the commit helper) is looser: only the last line must match, other lines that match nothing are passed over, the header's place is not checked, a missing final newline is accepted and an empty ledger gives an empty view. A ledger that the commit helper reads can therefore still be refused at archive time.
+
 ### Per-task resume table
 
 Definitions, over the task's records after its latest `start`: "Last record" = the last task record, ignoring ineligible Rulings. "Latest verdict" = the last `complete` or `blocked` line. A `T<id>: Ruling:` line is eligible only under the Ruling eligibility rule in `refs/retry.md`. Before any row except Row 1 runs for a task with a tree `start`, every `r<k>-<j>` ref of the task is re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`), so Rows V, S, H, B and X re-pin as well.

@@ -7,13 +7,17 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 9
+# launch-level-guard-version: 11
 
 # 1. Settings
 export LC_ALL=C
 set -u -o pipefail
 set -f
 umask 077
+# The hook is killed at 5 s and a killed hook lets the command run. So a shell
+# command is classified by a second copy of this script under this shorter limit,
+# which leaves the first copy 2 s.
+LL_LIMIT_S=3
 
 # >>> printer (parts 2 and 3; the tests run this block on its own)
 # 2. Store path: three literal parts, so this text never names the joined path.
@@ -113,8 +117,8 @@ ll_say() {
         w='The guard cannot tell whether the skill is allowed at this level.'
         y='Report it (the hook input format may have changed); the person can release the session.' ;;
     LL-BIG)
-        b='a command longer than 64 KB.'
-        w='The guard cannot check a command that long in time.'
+        b='a command longer than 64 KB, or one it could not check in time.'
+        w='The guard cannot check this command in time.'
         y='Write the content to a file with the Write tool, then run a short command.' ;;
     LL-NOBIND)
         b='this launch prompt.'
@@ -157,10 +161,15 @@ ll_deny() {
 # session is never blocked by a failure.
 LL_GOVERNED=0
 LL_BRANCH=
+# The second copy (--child) says "allowed" only with status 10, from the final
+# allow point. Its 0 is also what an early failure or an empty script gives, so
+# the first copy does not read 0 as allowed.
+LL_CHILD=0
+[ "${1:-}" != --child ] || LL_CHILD=1
 ll_on_exit() {
     local rc=$?
     trap - EXIT
-    if [ "$rc" = 0 ] || { [ "$rc" = 2 ] && [ "$LL_DENIED" = 1 ]; }; then
+    if [ "$rc" = 0 ] || { [ "$rc" = 2 ] && [ "$LL_DENIED" = 1 ]; } || { [ "$rc" = 10 ] && [ "$LL_CHILD" = 1 ]; }; then
         exit "$rc"
     fi
     if [ "$LL_GOVERNED" != 1 ]; then
@@ -276,31 +285,88 @@ LL_RE_BR='^[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}$'
 # segment of T after the subcommand (tsegs, cut at the same separators as segs) is refused too. Reads ws,
 # LL_S, LL_SI, LL_SN and tsegs from the caller; at full-submit the class blocks, below it
 # the class is allowed as before.
+LL_PIECE=512 # how much of the command ll_quoted_sep reads at a time
+LL_QSEP=     # its answer for this command (0 or 1), found once and reused
+# A word longer than this is split for its last part: ${w##*/} is quadratic.
+# IFS=/ read gives the same value; "/." keeps the empty name of a word ending in "/".
+ll_long_base() {
+    local parts
+    IFS=/ read -r -d '' -a parts <<<"$1/."
+    LL_BASE=${parts[${#parts[@]} - 2]}
+}
+# The program word of the segment in ws when a listed wrapper option that takes a value is
+# skipped together with its value. Sets LL_VP, -1 when there is none. It only adds to the
+# position loop's answer: a word at either place counts as the program. A short option counts
+# only when the letters before its value letter take no value. An option whose value the
+# earlier splitting can remove (xargs -I, -E, -d, sudo -p) and env -S are not listed.
+ll_value_prog() {
+    local k w b wr=
+    LL_VP=-1
+    for ((k = 0; k < ${#ws[@]}; k++)); do
+        w=${ws[k]}
+        case $w in
+        -*)
+            case $wr in
+            sudo) [[ $w =~ ^(-[AbBEeHiKklNnPSsVv]*[ugCDhRrTtU]|--(user|group|host|close-from|chdir|chroot|role|type|command-timeout|other-user))$ ]] && k=$((k + 1)) ;;
+            doas) [[ $w =~ ^-[nLs]*[uCa]$ ]] && k=$((k + 1)) ;;
+            timeout) [[ $w =~ ^(-[fpv]*[sk]|--(signal|kill-after))$ ]] && k=$((k + 1)) ;;
+            nice) [[ $w =~ ^(-n|--adjustment)$ ]] && k=$((k + 1)) ;;
+            ionice) [[ $w =~ ^(-[cnpPu]|--(class|classdata|pid|pgid|uid))$ ]] && k=$((k + 1)) ;;
+            stdbuf) [[ $w =~ ^(-[ioe]|--(input|output|error))$ ]] && k=$((k + 1)) ;;
+            env) [[ $w =~ ^(-[i0v]*[uC]|--(unset|chdir))$ ]] && k=$((k + 1)) ;;
+            xargs) [[ $w =~ ^(-[0rtpxo]*[nPsaL]|--(max-args|max-procs|arg-file|max-chars))$ ]] && k=$((k + 1)) ;;
+            exec) [[ $w =~ ^-[cl]*a$ ]] && k=$((k + 1)) ;;
+            time) [[ $w =~ ^(-[fo]|--(format|output))$ ]] && k=$((k + 1)) ;;
+            esac
+            continue ;;
+        esac
+        if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
+        case $b in
+        env | sudo | nohup | exec | command | builtin | timeout | xargs | setsid | time | nice | stdbuf | ionice | doas | unbuffer | eval | if | then | else | elif | do | while | until | coproc)
+            wr=$b
+            continue ;;
+        bash | sh | zsh | dash | ksh)
+            if [[ ${ws[k + 1]:-} =~ ^-[a-z]*c$ ]]; then
+                k=$((k + 1))
+                continue
+            fi ;;
+        esac
+        [[ $w =~ $LL_RE_NAME || $w =~ $LL_RE_NUM ]] && continue
+        LL_VP=$k
+        return
+    done
+}
 # True (0) when a separator (; & | ( ) or a newline) sits inside quotes or after a backslash, or
 # a quote is left open: T has lost its quotes and backslashes before it is cut, so such a
 # separator would move an option into a segment with no git word.
 ll_quoted_sep() {
-    local s=$1 c q= i=0 n=${#1}
-    while ((i < n)); do
-        c=${s:i:1}
-        if [ -n "$q" ]; then
-            if [ "$c" = "$q" ]; then
-                q=
-            elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
-                i=$((i + 1))
-                c=${s:i:1}
+    # Read in pieces: ${s:i:1} on the whole of a long command is quadratic, past
+    # the hook limit. q (the open quote) and esc (the character before was an
+    # escaping backslash) carry from piece to piece.
+    local s=$1 c q= esc=0 i k=0 m part n=${#1}
+    while ((k < n)); do
+        part=${s:k:LL_PIECE}
+        m=${#part}
+        for ((i = 0; i < m; i++)); do
+            c=${part:i:1}
+            if [ "$esc" = 1 ]; then
+                esc=0
                 case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
-            else
-                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            elif [ -n "$q" ]; then
+                if [ "$c" = "$q" ]; then
+                    q=
+                elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
+                    esc=1
+                else
+                    case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+                fi
+            elif [ "$c" = '\' ]; then
+                esc=1
+            elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+                q=$c
             fi
-        elif [ "$c" = '\' ]; then
-            i=$((i + 1))
-            c=${s:i:1}
-            case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
-        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
-            q=$c
-        fi
-        i=$((i + 1))
+        done
+        k=$((k + LL_PIECE))
     done
     [ -z "$q" ] || return 0
     return 1
@@ -325,7 +391,12 @@ ll_forceadd_scan() {
     # no text after add shows it (issue 1169). Refused whenever xargs or parallel is a word of
     # the command, so a later xargs on the same line is an over-block: run the two as separate calls.
     [[ $cmd =~ (^|[^[:alnum:]_.-])(xargs|parallel)($|[^[:alnum:]_.-]) ]] && hit=1
-    [ "$hit" = 1 ] || case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && hit=1 ;; esac
+    # Asked once per command: every add word would else scan the whole of it again.
+    if [ "$hit" = 0 ] && [ -z "$LL_QSEP" ]; then
+        LL_QSEP=0
+        case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && LL_QSEP=1 ;; esac
+    fi
+    [ "$LL_QSEP" != 1 ] || hit=1
     for ((j = LL_SI + 1; hit == 0 && j < ${#ws[@]}; j++)); do
         w=${ws[j]}
         [ "$w" = -- ] && break
@@ -537,6 +608,17 @@ if [ "$LL_BRANCH" = tool ]; then
         cmd=$LL_TEXT
         if [ "${#cmd}" -gt 65536 ]; then
             LL_CLASSES+='BIG ' # NM1: bytes under LC_ALL=C; nothing else is checked
+        elif [ "$LL_CHILD" = 0 ] && [ -n "$cmd" ] && command -v timeout >/dev/null 2>&1; then
+            # The deadline: only 10 allows, 2 refuses, anything else (killed,
+            # not started, 0) means the command was not checked.
+            timeout -s KILL "$LL_LIMIT_S" "$BASH" "${BASH_SOURCE[0]}" --child <<<"$LL_INPUT"
+            case $? in
+            10) exit 0 ;;
+            2)
+                LL_DENIED=1
+                exit 2 ;;
+            *) LL_CLASSES+='BIG ' ;;
+            esac
         elif [ -n "$cmd" ]; then
             # >>> normalise (NM1a to NM7; the tests run this block on its own)
             # NM1a: a backslash-newline continuation inside a word. The
@@ -590,7 +672,7 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_SC=0 # a superclaude word earlier in this segment
                 for ((i = 0; i < ${#ws[@]}; i++)); do
                     w=${ws[i]}
-                    b=${w##*/}
+                    if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
                     case $w in *.claude | *.claude/) LL_CLASSES+='TAMPER ' ;; esac
                     # cd or pushd into a .git folder: the first later word of the segment that does not
                     # start with "-", in lower case, with .git as a whole path part. Text only: a folder in a
@@ -771,11 +853,13 @@ if [ "$LL_BRANCH" = tool ]; then
                     ws=($seg)
                     LL_CP=-1 # index of the command-position word, -1 while skipping
                     LL_SGH=0 LL_H5= # a gh word in this segment; its H5 classes
+                    LL_VP=-2        # ll_value_prog's answer; -2 until it is asked
                     for ((i = 0; i < ${#ws[@]}; i++)); do
                         w=${ws[i]}
                         if [ "$LL_CP" = -1 ]; then
                             case $w in -*) continue ;; esac
-                            LL_B=${w##*/} # wrappers and shells match by basename (NM7)
+                            # wrappers and shells match by basename (NM7)
+                            if ((${#w} > 1024)); then ll_long_base "$w"; LL_B=$LL_BASE; else LL_B=${w##*/}; fi
                             case $LL_B in
                             env | sudo | nohup | exec | command | builtin | timeout | xargs | setsid | time | nice | stdbuf | ionice | doas | unbuffer | eval | if | then | else | elif | do | while | until | coproc) continue ;;
                             bash | sh | zsh | dash | ksh)
@@ -795,7 +879,7 @@ if [ "$LL_BRANCH" = tool ]; then
                             fi
                             case $LL_LW in *api.github.com* | *uploads.github.com*) LL_H5+='GHWRITE ' ;; esac
                         fi
-                        b=${w##*/}
+                        if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
                         if [ "$b" = gh ]; then
                             # H1: group and action, skipping -R and --repo values.
                             [ "$LL_CP" != "$i" ] || LL_SGH=1 # only gh as the segment's program sets H5 aside: a trailing "gh" must not hide a merge address
@@ -828,7 +912,9 @@ if [ "$LL_BRANCH" = tool ]; then
                             'project item-list' | 'project field-list') ;;
                             'issue '* | 'label '* | 'project '*) LL_CLASSES+='ISSUE ' ;;
                             'pr create' | 'pr edit' | 'pr comment' | 'pr ready') LL_CLASSES+='SUBMIT ' ;;
-                            *) [ "$LL_CP" != "$i" ] || LL_CLASSES+='UNKNOWN ' ;;
+                            *)
+                                [ "$LL_VP" != -2 ] || ll_value_prog
+                                [ "$LL_CP" != "$i" ] && [ "$LL_VP" != "$i" ] || LL_CLASSES+='UNKNOWN ' ;;
                             esac
                             # H4: each pr create needs a nonempty repo operand in its own segment.
                             if [ "$LL_GG $LL_GA" = 'pr create' ]; then
@@ -873,8 +959,11 @@ if [ "$LL_BRANCH" = tool ]; then
                         # ignored files; every git word and dashed git word, in command position
                         # or not (find -exec git add -f), checked in its own segment.
                         case $LL_S in add | apply | stash) ll_forceadd_scan ;; esac
-                        [ "$LL_CP" = "$i" ] || continue
-                        # G3: the subcommand table, command position only.
+                        if [ "$LL_CP" != "$i" ]; then
+                            [ "$LL_VP" != -2 ] || ll_value_prog
+                            [ "$LL_VP" = "$i" ] || continue
+                        fi
+                        # G3: the subcommand table: command position, or behind a listed wrapper option.
                         LL_NX=${ws[LL_SI + 1]:-}
                         case $LL_S in
                         '') [ "$LL_HV" = 1 ] || [ "$LL_LV" = '$' ] || LL_CLASSES+='UNKNOWN ' ;;
@@ -1004,6 +1093,7 @@ if [ "$LL_BRANCH" = tool ]; then
         *) ll_deny LL-BROKEN ;;
         esac
     done
+    [ "$LL_CHILD" = 0 ] || exit 10
     exit 0
 fi
 

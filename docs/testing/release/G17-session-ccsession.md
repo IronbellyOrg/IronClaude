@@ -2,7 +2,7 @@
 
 covers: skill:ccsession-tag, hook:session-init.sh, hook:codegraph-session-start.sh, hook:pragmatic-subagent.js, hook:ccsession-session-start.sh, hook:ccsession-session-name.sh
 
-The `ccsession` launcher and its naming hooks, and the hooks that run when a session starts. This file refreshes `docs/testing/v5.0.0/user/D08-ccsession.md`, `docs/testing/v5.0.0/sysop/E01-ccsession-tier-policy.md` and `docs/testing/v5.0.0/sysop/E02-ccsession-model-data-publishing.md` (history) by `reuse:` lines, with a new `**Expected result:**` for this release. Behaviour that `tests/` already runs is covered by C1 and is not repeated: `tests/unit/test_ccsession_tag.py` (the launcher, the shim and both naming hooks with fed events), `tests/unit/test_ccsession_tiers.py`, `tests/unit/test_install_ccsession.py`, `tests/unit/test_session_keep.py`, `tests/cli/test_codegraph_session_start_hook.py` and `tests/hooks/test_pragmatic_subagent.py`. So of the hooks of this group only `session-init.sh` has no behaviour test in `tests/` (checked on this tree) and gets a new Tier B run; the other four entries check the installed copy, and `pragmatic-subagent.js` also runs it once (read only).
+The `ccsession` launcher and its naming hooks, and the hooks that run when a session starts. This file refreshes the 5.0.0 guides D08, E01 and E02 by `reuse:` lines that point at their maintained copies, `docs/testing/release/guides/D08-ccsession.md`, `docs/testing/release/guides/E01-ccsession-tier-policy.md` and `docs/testing/release/guides/E02-ccsession-model-data-publishing.md`, with a new `**Expected result:**` for this release. Behaviour that `tests/` already runs is covered by C1 and is not repeated: `tests/unit/test_ccsession_tag.py` (the launcher, the shim and both naming hooks with fed events), `tests/unit/test_ccsession_tiers.py`, `tests/unit/test_install_ccsession.py`, `tests/unit/test_session_keep.py`, `tests/cli/test_codegraph_session_start_hook.py` and `tests/hooks/test_pragmatic_subagent.py`. So of the hooks of this group only `session-init.sh` has no behaviour test in `tests/` (checked on this tree) and gets a new Tier B run; the other four entries check the installed copy, and `pragmatic-subagent.js` also runs it once (read only).
 
 `H` is the hooks folder of the installed candidate (`~/.claude/hooks`) and `SETTINGS` its `settings.json`: both are only read.
 
@@ -16,7 +16,7 @@ Run this tier in one shell: the entry of `codegraph-session-start.sh` defines th
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D08-ccsession.md Steps 1 to 3 (Do blocks)
+reuse: docs/testing/release/guides/D08-ccsession.md Steps 1 to 3 (Do blocks)
 
 **Expected result:** the version line, two symlinks into `~/.claude/skills/ccsession-tag/`, the seven help lines below, `ccsession installed` from `doctor`, the counts `1` and `2` and the `--models-status` block.
 
@@ -134,7 +134,7 @@ The hook also prints a `Use /context to confirm token budget.` reminder and the 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D08-ccsession.md Steps 4 to 7 (Do blocks)
+reuse: docs/testing/release/guides/D08-ccsession.md Steps 4 to 7 (Do blocks)
 
 **Expected result:** Step 4 prints `4890:000 4991:000 5092:000`, `github.com-example-d08-repo`, then `my work`, `-dash name`, `wt2 task`, `wt3 task` and `my work-2`; Steps 5 to 7 print what the lists below say.
 
@@ -178,7 +178,7 @@ Never edit the real `/etc/aidev02/aienv.d/defaults.sh`; every rule lives under `
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/sysop/E02-ccsession-model-data-publishing.md Steps 3 to 7 (Do blocks)
+reuse: docs/testing/release/guides/E02-ccsession-model-data-publishing.md Steps 3 to 7 (Do blocks)
 
 The Step 3 block of the guide starts with a bare `python3 - <<'EOF'`, which the installed block-bare-python hook refuses when it runs through a Bash tool call: run that block with `uv run --no-project python - <<'EOF'` instead (same heredoc body).
 
@@ -200,7 +200,7 @@ Step 8 of the guide (the real URL, a network read of the fork's raw model data) 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D08-ccsession.md Steps 14 to 16 (Do blocks)
+reuse: docs/testing/release/guides/D08-ccsession.md Steps 14 to 16 (Do blocks)
 
 **Expected result:** the session starts as `[ccsession] Starting new session labeled 'd08 first'`, the list shows `d08 first`, and after `/rename` and one more message it shows `d08 renamed` with the same id.
 
@@ -218,7 +218,7 @@ Run every command through the guide's `c8` helper, which sets `HOME=/tmp/d08/c-h
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D08-ccsession.md Steps 8 to 12 and Step 17 (Do blocks)
+reuse: docs/testing/release/guides/D08-ccsession.md Steps 8 to 12 and Step 17 (Do blocks)
 
 Before D08 Step 17, write down Orca's current Claude command (Settings > Agents > Claude > Command). Step 17 sets it to `/tmp/d08/bin/ccsession-orca-c8`; after the test, set it back to the value you wrote down, before removing `/tmp/d08` or stopping the shim, and write in the Result which value you restored.
 

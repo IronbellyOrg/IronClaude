@@ -738,6 +738,7 @@ def _thread_page(threads):
                     }
                 ]
             },
+            "recent": {"nodes": []},
         }
         for t in threads
     ]

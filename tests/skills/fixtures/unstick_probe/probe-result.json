@@ -1,0 +1,627 @@
+{
+ "cli_version": "2.1.358 (Claude Code)",
+ "date": "2026-12-27T08:47:21Z",
+ "runs": [
+  {
+   "run": "typed",
+   "prompt_seen": true,
+   "busy_seen": true,
+   "draft_while_busy_untouched": "",
+   "draft_with_typed_text": "typed while busy",
+   "handle": "term_52c8062c-3568-469e-846c-d346e32c64fc",
+   "calls": [
+    {
+     "call": "create",
+     "seconds": 0.666,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.606,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.604,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.561,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 8.555,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.51,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.506,
+     "exit": 0
+    },
+    {
+     "call": "show",
+     "seconds": 0.602,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 0.538,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.489,
+     "exit": 0
+    },
+    {
+     "call": "close",
+     "seconds": 0.538,
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "run": "queued",
+   "prompt_seen": true,
+   "busy_seen": true,
+   "draft_while_busy_untouched": "",
+   "busy_after_escape": true,
+   "draft_after_escape": "",
+   "records_gained_by_escape": [
+    "queue-operation",
+    "user",
+    "file-history-snapshot",
+    "user",
+    "user",
+    "api-request-blob",
+    "api-request"
+   ],
+   "handle": "term_8768d8f0-ee40-4f5d-b6da-20835eba8f81",
+   "calls": [
+    {
+     "call": "create",
+     "seconds": 0.551,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.522,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.522,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.504,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 8.524,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.587,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.647,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 8.574,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.533,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 0.55,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.628,
+     "exit": 0
+    },
+    {
+     "call": "close",
+     "seconds": 0.79,
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "run": "lines",
+   "prompt_seen": true,
+   "busy_seen": true,
+   "draft_while_busy_untouched": "",
+   "busy_after_escape": false,
+   "record_kinds_gained_by_escape": [],
+   "draft_after_escape": "First line of the request.\nSecond line.\nReply with the single word OK.",
+   "draft_matches_request": true,
+   "cleared_with": "ctrl-u-x50",
+   "empty_box_unchanged": true,
+   "typed": {
+    "two_step": false,
+    "user_record_texts": [
+     "[coordinator automatic recovery] Your model request got no answer and was interrupted by a fixed rule, not by a person. Continue the task you were doing from the first unfinished step; check any uncertain tool effect before repeating it."
+    ],
+    "record_equals_line": true
+   },
+   "handle": "term_9fcbff60-84e2-4d6e-8ba5-47320ace19fe",
+   "calls": [
+    {
+     "call": "create",
+     "seconds": 0.748,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.594,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.726,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.059,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 9.307,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.854,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 2.322,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 2.679,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 2.447,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.647,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.316,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.413,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 2.056,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 9.788,
+     "exit": 0
+    },
+    {
+     "call": "close",
+     "seconds": 2.686,
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "run": "paste",
+   "prompt_seen": true,
+   "busy_seen": true,
+   "draft_while_busy_untouched": "",
+   "busy_after_escape": false,
+   "record_kinds_gained_by_escape": [],
+   "draft_after_escape": "[Pasted text #2 +59 lines]",
+   "draft_matches_request": false,
+   "cleared_with": "ctrl-u-x50",
+   "empty_box_unchanged": true,
+   "typed": {
+    "two_step": false,
+    "user_record_texts": [
+     "[coordinator automatic recovery] Your model request got no answer and was interrupted by a fixed rule, not by a person. Continue the task you were doing from the first unfinished step; check any uncertain tool effect before repeating it."
+    ],
+    "record_equals_line": true
+   },
+   "handle": "term_7983fb76-f721-4cf2-bbcb-61b58351e71b",
+   "calls": [
+    {
+     "call": "create",
+     "seconds": 1.885,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.618,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 2.01,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 2.588,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 9.414,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.273,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.258,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.769,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.758,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.143,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.281,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 2.116,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.825,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 9.998,
+     "exit": 0
+    },
+    {
+     "call": "close",
+     "seconds": 5.052,
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "run": "slash",
+   "prompt_seen": true,
+   "busy_seen": true,
+   "draft_while_busy_untouched": "",
+   "busy_after_escape": false,
+   "record_kinds_gained_by_escape": [],
+   "draft_after_escape": "/init",
+   "draft_matches_request": false,
+   "cleared_with": "ctrl-u-x50",
+   "empty_box_unchanged": true,
+   "typed": {
+    "two_step": false,
+    "user_record_texts": [
+     "[coordinator automatic recovery] Your model request got no answer and was interrupted by a fixed rule, not by a person. Continue the task you were doing from the first unfinished step; check any uncertain tool effect before repeating it."
+    ],
+    "record_equals_line": true
+   },
+   "handle": "term_076b5af2-f3c2-485a-970a-0389ef2ec69c",
+   "calls": [
+    {
+     "call": "create",
+     "seconds": 2.656,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.633,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.664,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.832,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 8.927,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.054,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.106,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.306,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.008,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.066,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.027,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 0.984,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.262,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 8.91,
+     "exit": 0
+    },
+    {
+     "call": "close",
+     "seconds": 2.4,
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "run": "two-step",
+   "prompt_seen": true,
+   "busy_seen": true,
+   "draft_while_busy_untouched": "",
+   "busy_after_escape": false,
+   "record_kinds_gained_by_escape": [],
+   "draft_after_escape": "Reply with the single word OK.",
+   "draft_matches_request": true,
+   "cleared_with": "ctrl-u-x50",
+   "empty_box_unchanged": true,
+   "typed": {
+    "two_step": true,
+    "draft_before_enter": "[coordinator automatic recovery] Your model request got no answer and was interrupted by a fixed rule, not by a\nperson. Continue the task you were doing from the first unfinished step; check any uncertain tool effect before\nrepeating it.",
+    "draft_shows_the_line": true,
+    "user_record_texts": [
+     "[coordinator automatic recovery] Your model request got no answer and was interrupted by a fixed rule, not by a person. Continue the task you were doing from the first unfinished step; check any uncertain tool effect before repeating it."
+    ],
+    "record_equals_line": true
+   },
+   "handle": "term_e252cc17-a8c1-462e-93b8-1ad2bececf1c",
+   "calls": [
+    {
+     "call": "create",
+     "seconds": 2.471,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.661,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 3.026,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.756,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 9.546,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.564,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.141,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.568,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.385,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.568,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.492,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.792,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.283,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.082,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.985,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 0.775,
+     "exit": 0
+    },
+    {
+     "call": "close",
+     "seconds": 1.388,
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "run": "tool",
+   "prompt_seen": true,
+   "busy_seen": true,
+   "draft_while_busy_untouched": "",
+   "busy_after_escape": false,
+   "draft_after_escape": "",
+   "records_gained_by_escape": [
+    "user"
+   ],
+   "handle": "term_46ebc2f9-0ffe-4f5b-9320-61589beb4a15",
+   "calls": [
+    {
+     "call": "create",
+     "seconds": 1.944,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.969,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.54,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.978,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 9.0,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 1.49,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.956,
+     "exit": 0
+    },
+    {
+     "call": "send",
+     "seconds": 1.386,
+     "exit": 0
+    },
+    {
+     "call": "read",
+     "seconds": 0.892,
+     "exit": 0
+    },
+    {
+     "call": "close",
+     "seconds": 1.498,
+     "exit": 0
+    }
+   ]
+  }
+ ],
+ "other_calls": [
+  {
+   "call": "run-list",
+   "seconds": 1.25,
+   "exit": 0
+  },
+  {
+   "call": "report-send",
+   "seconds": 2.555,
+   "exit": 0
+  }
+ ]
+}

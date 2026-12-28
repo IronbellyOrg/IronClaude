@@ -34,7 +34,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. Every `r
 
 ## Waits
 
-A wait is `release.sh wait X.Y.Z --pr <n>` started in the background (Bash `run_in_background`); the session carries on when it ends. It reads the pull request with `branch-landed.sh` and ends with one `CHECK wait` line: merged, or open and approved (it merges nothing itself). The session never merges by hand either: the rerun of `merge` or `back` makes the pinned merge. A closed or missing pull request, or a branch-landed reason that cannot change, stops the stage; say which pull request. Closing the session leaves nothing half written: the next run starts at `state`.
+A wait is `release.sh wait X.Y.Z --pr <n>` started in the background (Bash `run_in_background`); the session carries on when it ends. It reads the pull request with `branch-landed.sh` and ends with one `CHECK wait` line: merged, or open and approved (it merges nothing itself). The session never merges by hand either: the rerun of `merge` or `back` makes the pinned merge. A closed or missing pull request, or a branch-landed reason that cannot change, stops the stage, and so do 30 unreadable reads in a row, a pause or time limit setting that is not valid, and `RELEASE_WAIT_MAX_SECONDS` (default 86400); say which pull request. Closing the session leaves nothing half written: the next run starts at `state`.
 
 ## Stop codes
 
@@ -46,7 +46,7 @@ A wait is `release.sh wait X.Y.Z --pr <n>` started in the background (Bash `run_
 | `PREP` | the tag exists, no release tag is listed, `[Unreleased]` holds entries, the retire list lacks the newest tag, or the notes file is missing, holds a template token or has no title line (`notes_title`) | the release data is not ready: the prep stage (`/sc:release-prep`) must finish first; the tag list and retire data live in the installed-data module `install_retired_data` |
 | `REVIEW` | `reviewDecision` is not `APPROVED` | the pull request waits: start the wait of wave 3 or 5 |
 | `CHECKS` | CI script missing, failed, pending, empty or for another head | `why=` token; the session reruns when green |
-| `PR_SELECT` | not exactly one open, non-draft pull request whose head is the record commit, or no matching merged one | name the pull requests found |
+| `PR_SELECT` | not exactly one open, non-draft pull request whose head is the record commit (in the merge-back: the release branch tip), or no matching merged one | name the pull requests found |
 | `MERGE_SHAPE` | the merge is not a two-parent merge of the tested head, or a tag peels elsewhere or is not annotated | repair by a revert pull request; never tag |
 
 ## Return contract
@@ -97,7 +97,7 @@ A `fail` line of `release.sh` (`CHECK <name> fail why=<token>`) is not a stop co
 | `tag_appeared` | a tag appeared while this run read; the session reruns, `state` then reads `TAGGED` |
 | `tag_message_unreadable` | the tag message cannot be read or holds no parent issue number or title; give the tag name and stop |
 | `wrong_state` | a subcommand was run in a state it does not serve; the session runs `state` and follows its word |
-| `pr_closed`, `wait_unreadable` | the wait ended without a merge: the pull request is closed or missing, or `branch-landed.sh` cannot answer (the `reason=` says why); name the pull request and stop |
+| `pr_closed`, `wait_unreadable`, `wait_timeout` | the wait ended without a merge: the pull request is closed or missing; or it cannot be read (the `reason=` says why: a lasting `branch-landed.sh` reason, `bad_setting`, or `no_answer` after 30 unreadable reads in a row); or `RELEASE_WAIT_MAX_SECONDS` (default 86400) passed. Name the pull request and stop |
 | `release_failed`, `notes_unreadable` | the release page was not made, or the release notes of the tag's commit could not be read; the tag is pushed; report it; `partial`, the session reruns |
 | `post_failed`, `evidence_not_read_back` | the evidence comment was not posted, or its marker is not on the parent issue after the post; nothing was closed; report it; `partial`, the session reruns |
 | `close_failed` | an issue was not closed (`issue=` says which); report it; `partial`, the session reruns |

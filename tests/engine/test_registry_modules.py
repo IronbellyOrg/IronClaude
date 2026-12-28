@@ -10,19 +10,22 @@ from superclaude.cli.engine.allowlist import ORCA_INBOX_PEEK
 from superclaude.cli.engine.contract import ModuleSpec
 from superclaude.cli.sweep import module as sweep_module
 from superclaude.cli.sweep import probes
+from superclaude.cli.unstick import module as unstick_module
+from superclaude.cli.unstick.policy import UNSTICK_ORCA
 
 
-def test_modules_loads_the_three_specs_in_registry_order():
+def test_modules_loads_the_four_specs_in_registry_order():
     specs = registry.modules()
 
-    assert [s.name for s in specs] == ["sweep", "asks", "coord_watch"]
+    assert [s.name for s in specs] == ["sweep", "asks", "coord_watch", "unstick"]
     assert all(isinstance(s, ModuleSpec) for s in specs)
     assert specs[0] is sweep_module.SPEC
     assert specs[1] is ask_module.SPEC
     assert specs[2] is watch_module.SPEC
+    assert specs[3] is unstick_module.SPEC
 
 
-def test_validate_accepts_the_three_specs():
+def test_validate_accepts_the_four_specs():
     registry.validate(registry.modules())
 
 
@@ -65,11 +68,26 @@ def test_the_asks_spec_values():
     )
 
 
-def test_the_three_tick_modules_count_against_the_tick_budget_as_235_seconds():
+def test_the_four_tick_modules_count_against_the_tick_budget_as_300_seconds():
     tick = [s for s in registry.modules() if s.trigger == "engine-tick"]
-    assert [s.name for s in tick] == ["sweep", "asks", "coord_watch"]
+    assert [s.name for s in tick] == ["sweep", "asks", "coord_watch", "unstick"]
     total = sum(s.timeout_s for s in tick) + registry.TICK_OVERHEAD_S
-    assert total == 235.0 <= registry.TICK_BUDGET_S  # 100 + 45 + 60 + 30
+    assert total == 300.0 <= registry.TICK_BUDGET_S  # 100 + 45 + 60 + 65 + 30
+
+
+def test_the_unstick_spec_values():
+    spec = unstick_module.SPEC
+    assert (spec.trigger, spec.cadence_s, spec.needs) == (
+        "engine-tick",
+        300,
+        ("sweep",),
+    )
+    assert spec.timeout_s <= 65
+    assert spec.allowlist.orca == UNSTICK_ORCA.templates
+    assert (
+        spec.allowlist.git == WATCH_READ_GIT.templates
+    )  # the Run lookup's origin read
+    assert spec.allowlist.gh == ()
 
 
 def test_the_watcher_loads_its_module_object_by_the_name_of_its_spec():

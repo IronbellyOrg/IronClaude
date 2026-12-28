@@ -1,0 +1,57 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-073609
++slug: TASK-WF-issueSummary-20261227-074446
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -60,7 +60,7 @@
+ 
+ - `check`: is the library usable.
+ - `collect`: the only producer of saved review inputs. It runs `git` itself, holds the output in memory, masks it, and only then writes each file, atomically, inside a `.dev/evidence/` folder: the diff (also the comparison diff), the numbered copies with their `manifest.tsv` lines in today's format, and the name search. Local and snapshot reviews use `collect` too: it copies and searches the working tree and never writes to it (M1). A failed `git` call writes nothing and exits non-zero.
+-- `outputs --dir <output-dir>`: scans every file in the output folder, changes none and reads no source (M7); exit 0 only when every file was scanned and nothing was found (M2).
++- `outputs --dir <output-dir>`: scans every file in the output folder and reads no source (M7); it replaces the whole content of each file with a hit with a short notice that holds no value, and changes no other file (F1); exit 0 only when every file was scanned and nothing was found (M2).
+ 
+ Hits come from scanning each whole source file (new side, and old side for deleted or removed lines). Before the name search is written, every file shown in it is scanned the same way (M4). The same values, and the same path and line numbers, are then used to mask diff hunks and `git grep -C` blocks, so a fragment of a private key with no header is still masked. A value is matched whole, by each non-blank line and in its JSON-escaped form, so indented copies are covered too (M1). Every later `collect` call scans the reviewed files again for their values, and writes nothing when one no longer has the fingerprint the first call recorded (M8). `redact()` from `src/superclaude/cli/evidence/secrets.py` runs as an extra safeguard one line at a time, so an unclosed key header cannot blank later text. Masking keeps every line break.
+ 
+@@ -75,7 +75,7 @@
+ - Replacing or deleting a reviewed file between two calls makes the later call write nothing and save no value (M8).
+ - A planted value in an unchanged file shown by the name search is masked (M4).
+ - A value found before the scanner raises is saved nowhere, and an unscanned file shows only placeholders (M3).
+-- `outputs` changes no file and exits non-zero on a planted value, a scanner failure and a file it cannot scan (M2).
++- `outputs` exits non-zero on a planted value, a scanner failure and a file it cannot scan (M2); a file with a hit is left holding only the notice, and no other file changes (F1).
+ - Each line, the JSON-escaped form and an indented copy of a multiline value are masked (M1).
+ - Planted values appear in none of stdout, stderr, the report or written files, also when the scanner raises with the value in its message and when a command runs twice.
+ - A missing library, a raised scan, an unscanned expected file and a failed `git` call each give their own result, never completed with zero hits.
+@@ -91,13 +91,13 @@
+ 
+ Edit `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md` and add `Bash(superclaude secret-scan *)` to `allowed-tools`. Wave 0 runs `check`; when the command is missing or the library is not usable, the review uses today's steps unchanged and reports the scan as not run. Otherwise:
+ 
+-- Wave 1: `collect` replaces the diff command and the copy block. Order: diff and copies first; then the lead writes `names.txt` from the masked diff; then `collect` runs the name search.
++- Wave 1: `collect` replaces the diff command and the copy block. Order: diff and copies first; then the lead writes `names.txt` from the masked diff; then `collect` runs the name search. `inputs/metadata.json` holds neither the pull request title nor body (F1).
+ - Copies added in Waves 2 and 3 are made by `collect` too.
+ - The Wave 3 comparison compares fingerprints of the unmasked content that `collect` records in the manifest folder, not the two masked diffs, so a changed secret is still seen.
+ - In every mode the lead reads files and checks cited lines only in the numbered copies, without `codegraph_node`. The reviewer brief passes `manifest_path` and `checkout_is_reviewed: no` and says the same, also for local and snapshot reviews (M1).
+ - Every later text search by the lead, answers to reviewer questions included, runs through `collect`: no `git grep`, `git show` or content Grep on the checkout. The Wave 1 impact call is skipped, because it reads the checkout (M5).
+ - Scan hits become security findings graded High by default. They skip the excerpt match (the scanner gives the location) and are never dropped for having no visible text; a lead finding on the same line is merged into the hit. Context and removed hits are listed apart from added ones.
+-- Before the report is final or posted, run `outputs` over the output folder, including `inputs/` metadata and every inline comment file. Unless it exits 0, post nothing and set the run `partial` (M2).
++- Before the report is final or posted, run `outputs` over the output folder, including `inputs/` metadata and every inline comment file. Unless it exits 0, post nothing and set the run `partial` (M2). Under `--unattended`, `SKILL.md` and `auggie-review.md` say the coordinator does not post after a non-zero exit (F1).
+ - One always-present report header line `**Secret scan**:` with forms completed (N hits), not run (reason), failed, incomplete. Failed or incomplete makes the run `partial`; not run does not lower the status.
+ 
+ Change `src/superclaude/commands/auggie-review.md` and `refs/auggie-prompts.md` only where behavior changes, and update `tests/commands/test_auggie_review_engine.py`.
+@@ -105,9 +105,9 @@
+ Covers: REQ-1854004, REQ-1854005, REQ-1854009
+ 
+ Acceptance criteria:
+-- Tests read the skill text and check: the collection order, that `collect` makes later copies, that scan hits skip the excerpt match, that `outputs` runs before posting, that searches go through `collect` (M5), that nothing is posted unless it exits 0 (M2), that every mode reads only copies (M1), the four header forms and their status rules, and that review continues without the scanner.
++- Tests read the skill text and check: the collection order, that `collect` makes later copies, that scan hits skip the excerpt match, that `outputs` runs before posting, that searches go through `collect` (M5), that nothing is posted unless it exits 0 (M2), that the coordinator does not post after a non-zero exit and that saved metadata has no title or body (F1), that every mode reads only copies (M1), the four header forms and their status rules, and that review continues without the scanner.
+ - The existing eight-shape check stays. A clean scan is never worded as proof that there is no secret.
+-- An end-to-end test runs `collect`, interrupted and not, and finds no planted value in the evidence folder; a report made to quote one makes `outputs` exit non-zero (M7).
++- An end-to-end test runs `collect`, interrupted and not, and finds no planted value in the evidence folder; a report made to quote one makes `outputs` exit non-zero (M7), after which the value is nowhere in the output folder (F1).
+ - `uv run pytest tests/commands tests/skills tests/agents tests/unit/test_cli_install.py tests/pr_submit/test_static_grep.py tests/evidence tests/review/test_review_handoff_safety.py tests/audit/test_credential_scanner.py -q`, `make lint` and `make verify-sync` (after `make sync-dev`) pass.
+ - The full suite `uv run pytest` passes and its result is recorded; it is started only after the coordinator agrees, and the task stays incomplete until then.
+ - Before landing, `/sc:auggie-review --snapshot tests/commands/test_auggie_review_secret_scan.py --no-post-pr --no-remediation-offer`, then the same on a temporary file inside the worktree holding one fake secret made at run time, run from this worktree's project copies (`make sync-dev`, no install, its environment first on `PATH`). `./artifacts/t4-live.md` records that the project copies were the ones loaded (a run on the `~/.claude` copies does not count), a Secret scan line in both, one hit with the right line in the second, no Augment or Kingfisher program launch and no planted value in either report (M6).

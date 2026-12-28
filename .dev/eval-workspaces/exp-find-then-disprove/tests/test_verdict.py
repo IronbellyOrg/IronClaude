@@ -189,7 +189,7 @@ def test_r4_applies_the_token_rules_of_r1_and_r3_together():
     made.find("c1", "A")
     made.rows["s1", "A", 1]["calls"] = [call("review", tokens=860), call("review", tokens=40, ask=2)]
     made.rows["c1", "A", 1]["calls"] = [call("review", tokens=100)]
-    made.rows["s1", "B", 1]["calls"] = [call("find", tokens=1350)]
+    made.rows["s1", "B", 1]["calls"] = [call("find", tokens=1350), call("disprove", tokens=0)]
     made.rows["c1", "B", 1]["calls"] = [call("find", tokens=50)]
     result = verdict(made)
     assert [line(result, name, "3")["met"] for name in NAMES] == [True, True, True, True, False]

@@ -29,7 +29,7 @@ def clean_title(title):
         return text
     head = text[: TITLE_LIMIT - 2]
     space = head.rfind(" ")
-    return (head[:space] if space > 0 else head).rstrip() + "..."
+    return (head[:space] if space > 0 else head[: TITLE_LIMIT - 3]).rstrip() + "..."
 
 
 def _json(run, rel):
@@ -180,8 +180,9 @@ def _prev_story(repo, number, owner, title, url):
 
 
 def read_handoff(folder):
-    """The stories of a published handoff folder (``stories.json``, a list of rows with ``num``, ``issue`` or
-    ``key``, ``repo``, ``owner``, ``title``, ``url``). A row with no repository is listed in ``warnings``."""
+    """The stories of a published handoff folder (``stories.json``, a list of rows with ``number`` (the planning
+    skill's name), ``num``, ``issue`` or ``key`` as a whole number, ``repo``, ``owner``, and optionally ``title``
+    and ``url``). A row with no number or no repository is listed in ``warnings``."""
     base = Path(folder)
     if not base.is_dir():
         raise PlanError("the previous handoff folder does not exist")
@@ -200,7 +201,7 @@ def read_handoff(folder):
         number = next(
             (
                 row[k]
-                for k in ("num", "issue", "key")
+                for k in ("number", "num", "issue", "key")
                 if type(row.get(k)) is int and row[k] >= 0
             ),
             None,

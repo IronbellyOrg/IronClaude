@@ -15,6 +15,8 @@ import pytest
 import superclaude
 import superclaude.pytest_plugin
 
+pytest_plugins = ["pytester"]
+
 PLUGIN_FIXTURES = (
     "confidence_checker",
     "self_check_protocol",
@@ -228,3 +230,84 @@ def test_pm_context_memory_structure(pm_context):
     # Files should be readable
     content = pm_context["pm_context"].read_text()
     assert isinstance(content, str)
+
+
+ALL_CHECKS = (
+    "duplicate_check_complete=True, architecture_check_complete=True, "
+    "official_docs_verified=True, oss_reference_complete=True, "
+    "root_cause_identified=True"
+)
+
+
+class TestConfidenceMarker:
+    """A marked test is skipped only on what its marker says"""
+
+    @pytest.mark.parametrize(
+        "arguments, outcome",
+        [
+            ("", "passed"),
+            (f"({ALL_CHECKS})", "passed"),
+            (
+                f"({ALL_CHECKS.replace('duplicate_check_complete=True', 'duplicate_check_complete=False')})",
+                "passed",
+            ),
+            ("(duplicate_check_complete=True)", "skipped"),
+        ],
+    )
+    def test_marker_outcome(self, pytester, arguments, outcome):
+        pytester.makepyfile(
+            f"""
+            import pytest
+
+            @pytest.mark.confidence_check{arguments}
+            def test_marked():
+                pass
+            """
+        )
+        result = pytester.runpytest_subprocess("-rs")
+        result.assert_outcomes(**{outcome: 1})
+        if outcome == "skipped":
+            result.stdout.fnmatch_lines(["*Confidence too low: *"])
+
+
+class TestAutoMarkers:
+    """Path labels are declared by the plugin and matched inside the project only"""
+
+    STRICT = ("--strict-markers", "-W", "error::pytest.PytestUnknownMarkWarning")
+
+    def test_labels_are_declared_and_selectable(self, pytester):
+        pytester.makeini("[pytest]\n")
+        for folder, name in [
+            ("tests/unit", "test_a"),
+            ("tests/integration", "test_b"),
+            ("unit", "test_c"),
+        ]:
+            directory = pytester.path / folder
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / f"{name}.py").write_text("def test_x():\n    pass\n")
+
+        unit = pytester.runpytest_subprocess(*self.STRICT, "-m", "unit")
+        unit.assert_outcomes(passed=2, deselected=1)
+        integration = pytester.runpytest_subprocess(*self.STRICT, "-m", "integration")
+        integration.assert_outcomes(passed=1, deselected=2)
+
+    def test_folder_above_the_project_labels_nothing(self, pytester):
+        project = pytester.path / "performance" / "project"
+        project.mkdir(parents=True)
+        (project / "pytest.ini").write_text("[pytest]\n")
+        (project / "test_plain.py").write_text("def test_x():\n    pass\n")
+
+        result = pytester.runpytest_subprocess(str(project), "-m", "performance")
+        result.assert_outcomes(deselected=1)
+
+    def test_file_outside_the_root_is_not_labelled(self, pytester):
+        project = pytester.mkdir("project")
+        (project / "pytest.ini").write_text("[pytest]\n")
+        outside = pytester.mkdir("outside") / "unit"
+        outside.mkdir()
+        (outside / "test_external.py").write_text("def test_x():\n    pass\n")
+
+        result = pytester.runpytest_subprocess(
+            f"--rootdir={project}", str(outside.parent), "-m", "unit"
+        )
+        result.assert_outcomes(deselected=1)

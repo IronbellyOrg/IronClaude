@@ -32,6 +32,10 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+
 GROUP_SIZE = 6
 WRAP = 1000
 _INDEX_LINE = re.compile(r"#(\d+) \[")
@@ -82,6 +86,14 @@ def wrap(body: str) -> str:
     return "\n".join(out)
 
 
+def defuse(text: str) -> str:
+    """A backslash before each line that would read as one of the judge file's fences."""
+    return "\n".join(
+        "\\" + line if line.lstrip().startswith("========") else line
+        for line in text.split("\n")
+    )
+
+
 def group_text(g: int, records: list[dict]) -> str:
     """The text of one judge group: each issue's state, title, url and whole body."""
     numbers = ", ".join(f"#{r['number']}" for r in records)
@@ -99,7 +111,7 @@ def group_text(g: int, records: list[dict]) -> str:
             f"Title: {title}",
             f"URL: {r['url']}",
             "",
-            wrap(r["body"]),
+            defuse(wrap(r["body"])),
             "",
             f"======== end of issue #{r['number']} ========",
             "",
@@ -130,17 +142,17 @@ def build(out_dir: Path) -> tuple[list[str], dict]:
     counts = {"parts": len(indexes), "flagged": len(flagged), "groups": 0}
     if problems:
         return problems, counts
+    ordered = [by_number[n] for n in sorted(flagged)]  # before anything is deleted
     for old in [*out_dir.glob("group-*.json"), *out_dir.glob("group-*.md")]:
         old.unlink()
-    ordered = [by_number[n] for n in sorted(flagged)]
     shortlist = [
         {"number": r["number"], "id": r["id"], "state": r["state"]} for r in ordered
     ]
-    (out_dir / "shortlist.json").write_text(json.dumps(shortlist), encoding="utf-8")
+    atomic_file.write_text(out_dir / "shortlist.json", json.dumps(shortlist))
     groups = [ordered[i : i + GROUP_SIZE] for i in range(0, len(ordered), GROUP_SIZE)]
     for g, group in enumerate(groups, start=1):
-        (out_dir / f"group-{g}.json").write_text(json.dumps(group), encoding="utf-8")
-        (out_dir / f"group-{g}.md").write_text(group_text(g, group), encoding="utf-8")
+        atomic_file.write_text(out_dir / f"group-{g}.json", json.dumps(group))
+        atomic_file.write_text(out_dir / f"group-{g}.md", group_text(g, group))
     counts["groups"] = len(groups)
     return problems, counts
 

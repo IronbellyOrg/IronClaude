@@ -103,7 +103,7 @@ All token counts and percentages in this section are estimates from 2025-10-17; 
 
 ### Token Savings with Error Learning (superseded; historical estimates)
 
-The original text of this section described an always-available "ReflexionMemory" and an optional "mindbase" with token costs and savings. That description is superseded. What exists today: `ReflexionPattern` (`src/superclaude/pm_agent/reflexion.py`) is an explicit API that stores error records in `solutions_learned.jsonl` and returns the first stored row at 0.7 word-set overlap; nothing loads it automatically; MindBase is an unimplemented stub and any external deployment is optional and unverified.
+The original text of this section described an always-available "ReflexionMemory" and an optional "mindbase" with token costs and savings. That description is superseded. What exists today: `ReflexionPattern` (`src/superclaude/pm_agent/reflexion.py`) is an explicit API that stores error records in `solutions_learned.jsonl` and returns the first stored row with a solution at 0.7 word-set overlap; nothing loads it automatically; MindBase is an unimplemented stub and any external deployment is optional and unverified.
 
 The figures below are the historical estimates. They were never measured and are not current claims:
 

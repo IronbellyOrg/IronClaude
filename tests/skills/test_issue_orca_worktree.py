@@ -1488,7 +1488,7 @@ def launch_scene(
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 9\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 11\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -2311,49 +2311,61 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-three": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 3\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-four": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 4\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-five": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 5\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-six": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 6\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-seven": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 7\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-eight": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 8\n"
         ),
-        ["launch-level-guard-version: 9", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+    ),
+    "wrong-version-line-nine": (
+        lambda f, wt: guard_script(f).write_text(
+            "#!/bin/sh\n# launch-level-guard-version: 9\n"
+        ),
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+    ),
+    "wrong-version-line-ten": (
+        lambda f, wt: guard_script(f).write_text(
+            "#!/bin/sh\n# launch-level-guard-version: 10\n"
+        ),
+        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2511,7 +2523,7 @@ def test_ir4_rejects_pre_integration_guard_version(
     script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
     (reason,) = module.enforcement_preflight(str(project))
     assert "stale" in reason
-    assert "launch-level-guard-version: 9" in reason
+    assert "launch-level-guard-version: 11" in reason
     assert "superclaude install --force" in reason
 
 
@@ -3058,12 +3070,14 @@ def test_issue_branch_accepts_only_the_branch_of_that_issue(
         mod.issue_branch(ok, 1143)
 
 
-def _pending_full_submit(home: Path, wt: Path, number: int, branch: str) -> dict:
+def _pending_full_submit(
+    home: Path, wt: Path, number: int, branch: str, cwd: Path | None = None
+) -> dict:
     env = dict(os.environ, HOME=str(home))
     env.pop("CLAUDE_CONFIG_DIR", None)
     return run_json(
         "pending", "--level", "full-submit", "--number", str(number),
-        "--worktree", str(wt), "--handoff-branch", branch, env=env,
+        "--worktree", str(wt), "--handoff-branch", branch, env=env, cwd=cwd or wt,
     )  # fmt: skip
 
 
@@ -3089,6 +3103,36 @@ def test_pending_full_submit_refuses_a_branch_the_worktree_does_not_hold(
         and "not a branch of issue 303" in wrong_issue["detail"]
     )
     assert not _pending_dir(home).exists() or not list(_pending_dir(home).iterdir())
+
+
+@pytest.mark.parametrize("where", ["another repository", "no repository"])
+def test_pending_full_submit_refuses_outside_the_worktree_repository(
+    home: Path, git_repo: Path, tmp_path: Path, where: str
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    cwd = tmp_path / "elsewhere"
+    cwd.mkdir()
+    if where == "another repository":
+        git(cwd, "init", "-q")
+    data = _pending_full_submit(home, wt, 302, "ironbelly/issue-302", cwd=cwd)
+    assert data["ok"] is False
+    assert "pending has to run inside the repository" in data["detail"]
+    assert not _pending_dir(home).exists() or not list(_pending_dir(home).iterdir())
+
+
+def test_a_symlinked_source_file_is_named_and_not_copied(tmp_path: Path) -> None:
+    source, dest = tmp_path / "source", tmp_path / "wt" / "dest"
+    source.mkdir()
+    dest.mkdir(parents=True)
+    (tmp_path / "private").write_text("do not copy")
+    (source / "plain.md").write_text("copy me")
+    (source / "linked.md").symlink_to(tmp_path / "private")
+    named, errors = _module().copy_issue_dir(
+        source, dest, 1, set(), True, tmp_path / "wt"
+    )
+    assert errors == []
+    assert named == ["linked.md (a symlinked source file, not copied)"]
+    assert sorted(p.name for p in dest.iterdir()) == ["plain.md"]
 
 
 @pytest.mark.parametrize(
@@ -3708,3 +3752,58 @@ def test_route_floor_the_verb_handoff_create_and_launch_agree_on_a_held_chain(
     assert created.exit_code == 0, created.output
     data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
     assert data["status"] == "launched"
+
+
+def test_enforce_full_submit_refuses_a_branch_that_is_not_the_issues(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    subprocess.run(
+        ["git", "-C", str(wt), "checkout", "-q", "-b", "someone/other"], check=True
+    )
+    data = run_enforce(fake_orca, git_repo, issue_dir, "full-submit")
+    assert (data["status"], data["warning"]) == ("failed", "W-LAUNCH-FAILED")
+    assert "is not a branch of issue" in data["detail"]
+    assert run_enforce(fake_orca, git_repo, issue_dir, "full")["status"] == "ok"
+
+
+def test_the_owned_l2_line_names_the_version_and_every_refused_branch() -> None:
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); import orca_worktree as o; "
+        "print(o.session_report('.', ('owned', ''))[1][1])"
+    )
+    scripts = REPO_ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+    done = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(scripts)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    line = done.stdout.strip()
+    assert line.startswith("L2 pre-push: owned ")
+    assert "version 6," in line
+    assert line.endswith("to main, master, integration and staging)")
+
+
+def test_a_byte_that_is_not_utf8_gives_a_result_not_a_traceback() -> None:
+    scripts = REPO_ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+    for name in (
+        "find_related_comment",
+        "issue_criteria",
+        "jev_trial",
+        "orca_worktree",
+        "origin_repo",
+    ):
+        source = (scripts / f"{name}.py").read_text(encoding="utf-8")
+        assert source.count("text=True") == source.count('errors="replace",') >= 1, name
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); import orca_worktree as o; "
+        "r = o.run(['printf', r'\\377']); print(r.ok, r.out == chr(0xFFFD))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(scripts)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert done.stdout.split() == ["True", "True"]

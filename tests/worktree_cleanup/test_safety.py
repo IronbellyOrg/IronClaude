@@ -411,6 +411,66 @@ def sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+# -- a coordinator removes only its own project's worktrees (issue 1968) --------------------------
+
+
+def coordinator_world(wc, spy_cls, repo, bare, tmp_path, monkeypatch, own):
+    """``done`` is removable; the session is the Coordinator of its project (``own``) or another."""
+    world = World(wc, spy_cls, repo, bare, tmp_path)
+    world.runner.bare = bare
+    world.add("done")
+    world.runner.ready = frozenset({"done"})
+    coordinator = tmp_path / "worktrees" / "proj" / "Coordinator"
+    coordinator.mkdir(parents=True)
+    if own:
+        (coordinator / ".git").write_text(f"gitdir: {repo.main}/.git/worktrees/c\n")
+    base = world.env
+    world.env = lambda: {**base(), "ORCA_WORKTREE_ID": f"r::{coordinator}"}
+    return world
+
+
+@pytest.mark.parametrize(
+    "argv,code", [(("retire", "done", "--apply"), 64), (("prune", "--apply"), 0)]
+)
+def test_a_coordinator_of_another_project_removes_nothing(
+    wc,
+    spy_cls,
+    throwaway_repo,
+    evidence_bare,
+    tmp_path,
+    monkeypatch,
+    capsys,
+    argv,
+    code,
+):
+    world = coordinator_world(
+        wc, spy_cls, throwaway_repo, evidence_bare, tmp_path, monkeypatch, own=False
+    )
+    assert world.run(*argv) == code
+    assert world.removal_commands() == [] and world.paths["done"].exists()
+    out = capsys.readouterr()
+    assert "WC-19 project scope" in out.out + out.err
+
+
+@pytest.mark.parametrize("argv", [("retire", "done", "--apply"), ("prune", "--apply")])
+def test_a_coordinator_removes_its_own_projects_worktree(
+    wc, spy_cls, throwaway_repo, evidence_bare, tmp_path, monkeypatch, argv
+):
+    world = coordinator_world(
+        wc, spy_cls, throwaway_repo, evidence_bare, tmp_path, monkeypatch, own=True
+    )
+    # the worktree lies beside the main checkout, so its folder joins the project's roots
+    monkeypatch.setattr(
+        wc,
+        "_coordinator_roots",
+        lambda env, real=wc._coordinator_roots: (
+            real(env) + (world.paths["done"].resolve(),)
+        ),
+    )
+    assert world.run(*argv) == 0
+    assert not world.paths["done"].exists()
+
+
 @pytest.fixture
 def named(wc, spy_cls, throwaway_repo, evidence_bare, tmp_path, monkeypatch):
     """A removable worktree ``done`` whose HEAD holds a record with the SHA-256 of

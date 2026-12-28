@@ -1,0 +1,33 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1667Faults-20261227-151000
++slug: TASK-WF-issue1667Faults-20261227-151441
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -46,7 +46,7 @@
+ Acceptance criteria:
+ - `run.py job` with two `--patch` values exits 2 and makes no session; with one it behaves as today, and the run record's `fault` stays the patch path.
+ - A job environment holds both variables, larger than the longest step limit of `run.py` in milliseconds.
+-- A stand-in run of J1 with F1's patch leaves no prompt, argument or environment name of a step that holds the fault's folder path or `fault.patch`, and no file of the job folder holds that path.
++- A stand-in run of J1 with F1's patch leaves no prompt, argument, environment name or environment value of a step that holds the fault's folder path or `fault.patch`, and no file of the job folder holds that path. The test reads each step's values from what `JobSession.build_env` returns, through a `monkeypatch` wrapper; `standin/` is unchanged (review finding F1).
+ - `tests/test_faults.py`, `tests/test_sandbox.py`, `tests/test_steps.py`, `tests/test_standin.py`, `tests/test_limits.py`, `tests/test_workflow_copy.py` pass; `./artifacts/t2-test.md` holds the summary.
+ 
+ ## Phase 2: The baseline
+@@ -55,10 +55,10 @@
+ 
+ Depends on: Task 1
+ 
+-Add `baseline.py` and the action `baseline` of `run.py` with `--test-command` (default `make test`), `--lint-command` (default `make lint`), `--replay-command` (default `uv run --extra dev pytest`) and `--workflow-commit`. It first checks that all four patches apply to the commit, and stops before any command if one does not. It then makes five local clones under `/tmp` at that commit (none, F1 to F4), applies one patch in four of them, runs both commands in each and removes the clones. A failing test is a line `FAILED <id>` of the test output. A fault is noticed by the tests only when an id fails with the patch, not without it, and fails again when the replay command runs that id alone; a test command that fails with no such line counts only if it passed without the patch and fails a second time. Lint notices only when it passes without the patch and fails with it. It writes one JSON record under `runs/` and prints it.
++Add `baseline.py` and the action `baseline` of `run.py` with `--test-command` (default `make test`), `--lint-command` (default `make lint`), `--replay-command` (default `uv run --extra dev pytest`) and `--workflow-commit`. It first checks that all four patches apply to the commit, and stops before any command if one does not. It then makes five local clones under `/tmp` at that commit (none, F1 to F4), applies one patch in four of them, runs both commands in each and removes the clones. A failing test is a line `FAILED <id>` of the test output. A fault is noticed by the tests only when an id fails with the patch, not without it, fails again when the replay command runs that id alone, and passes when that command runs it alone in the unpatched clone (review finding F3); a test command that fails with no such line counts only if it passed without the patch and fails a second time. Lint notices only when it passes without the patch and fails with it. It writes one JSON record under `runs/` and prints it.
+ 
+ Acceptance criteria:
+-- With made-up commands over a made-up repository: a patch that does not apply stops the run with a non-zero exit before any command; a test that also fails without the patch is not noticed; a failure that does not repeat on replay is not noticed; a repeating new failure is noticed; a new lint failure is noticed.
++- With made-up commands over a made-up repository: a patch that does not apply stops the run with a non-zero exit before any command; a test that also fails without the patch is not noticed; a failure that does not repeat on replay is not noticed; a repeating new failure is noticed; a new lint failure is noticed; after a clean test run that ran past its time limit with no `FAILED` line, an id that does not pass on replay without the patch is not noticed (review finding F3).
+ - The record holds, per fault, `tests_noticed`, `lint_noticed`, `noticed` and the failing ids, and the clean run's exit codes.
+ - No clone is left under the base folder, also when a command fails or the run is interrupted by an exception.
+ - Every command has a time limit, and a command that runs past it counts as not noticed and is named in the record.

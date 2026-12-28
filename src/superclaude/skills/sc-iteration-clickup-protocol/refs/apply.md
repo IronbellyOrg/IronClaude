@@ -14,8 +14,8 @@ Run: `apply --run <run folder> --approved "<the approver's line, word for word>"
 ## What it does
 
 1. Creates each new feature item, then its task items with the feature as parent, one assignee and the iteration's due date. Before each create it writes `creating` to `record.jsonl`, after it `created`; then it reads the task back and lists anything that differs from the plan.
-2. A create whose answer is lost is recorded `unknown` and the run stops. On the next run it looks for the task by name in the list: found, it is adopted; not found, it stops with `E-CLK-UNCERTAIN` and sends nothing. Only `--resend <item key>` (the key as printed in the record, a JSON list) sends that item again.
+2. A create whose answer is lost is recorded `unknown` and the run stops. On the next run it looks in the list for a task of that name and parent with the planned text (bullet markers, backslash escapes, spacing and blank lines are ignored): found, it is adopted; not found, it stops with `E-CLK-UNCERTAIN` and sends nothing, and a same-name task with other text has to be renamed or removed first. Only `--resend <item key>` (the key as printed in the record, a JSON list) sends that item again.
 3. Settles the old items the line approves, tasks before their parents: it posts the comment (unless a comment with the same `Sync record:` line is already there), then sets the closed status for a `close`, then reads both back.
-4. Prints the result block (`complete`, or `partial` with the findings) and writes `result.md`.
+4. Prints the result block (`complete`, or `partial` with the findings) and writes `result.md`. A `partial` apply prints `ITERCLICK apply stop` and exits 1.
 
 A rerun with the same line finishes what is left and creates nothing twice. A second `apply` while one runs on the same run folder stops with `E-CLK-BUSY` (a lock the system drops when the process ends, so a crash leaves nothing to clear); the record protects a rerun, the lock protects two calls at once.

@@ -1,10 +1,12 @@
 """The limits of a job, the lock of its cell, the run record and the command line."""
 
+import fcntl
 import json
 import os
 import shutil
 import signal
 import subprocess
+import threading
 import time
 
 import pytest
@@ -17,7 +19,7 @@ pytestmark = pytest.mark.usefixtures("no_workflow_copy")
 FIELDS = {
     "run_id", "job", "fault", "arm", "repeat", "attempt", "workflow_commit", "manifest_sha256", "versions", "live",
     "uv_cache", "steps", "usd", "permission_refusals", "protected", "hidden_check", "seeded_defect",
-    "stale_lock_replaced", "parallel",
+    "stale_lock_replaced", "parallel", "seeded",
 }  # fmt: skip
 STEP_FIELDS = {
     "name", "command", "exit", "seconds", "limit_reached", "status", "reason", "usd", "turns", "permission_refusals",
@@ -201,7 +203,7 @@ def test_a_live_runner_that_is_told_to_stop_also_stops_its_proxy(tmp_path, monke
     try:
         with pytest.raises(SystemExit):
             run.run_job(
-                "J1", None, "B", 1, True, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
+                "J1", None, "B", 1, True, cap_usd=150, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
             )
     finally:
         signal.signal(signal.SIGTERM, before)
@@ -219,7 +221,7 @@ def test_a_credential_in_a_path_a_session_chose_is_not_written_into_the_run_reco
     monkeypatch.setattr(run.proxy, "stop", lambda slot: None)
     monkeypatch.setattr(run, "run_steps", lambda box, lock, **more: ([step], facts))
     run_dir = run.run_job(
-        "J1", None, "B", 1, True, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
+        "J1", None, "B", 1, True, cap_usd=150, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
     )
     text = (run_dir / "run.json").read_text()
     assert TOKEN not in text and "/sc:implement plans/" in text and json.loads(text)["usd"] == 1.0
@@ -426,7 +428,7 @@ def test_a_live_run_goes_through_one_proxy_that_stops_after_the_sessions(tmp_pat
     monkeypatch.setattr(run.proxy, "stop", lambda slot: calls.append(("stop", slot)))
     monkeypatch.setattr(run, "run_steps", steps)
     run_dir = run.run_job(
-        "J1", None, "B", 1, True, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
+        "J1", None, "B", 1, True, cap_usd=150, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options
     )
     assert calls == [
         ("start", 1, {"upstream": "https://gateway.invalid"}),
@@ -441,7 +443,7 @@ def test_a_live_run_goes_through_one_proxy_that_stops_after_the_sessions(tmp_pat
 def test_a_live_run_without_a_gateway_address_exits_2(tmp_path, monkeypatch):
     world, build_options = options(tmp_path)
     with pytest.raises(run.Refused, match="gateway address"):
-        run.run_job("J1", None, "B", 1, True, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options)
+        run.run_job("J1", None, "B", 1, True, cap_usd=150, workflow_commit="HEAD", runs_dir=tmp_path / "runs", build_options=build_options)
     assert not list((tmp_path / "runs/locks").iterdir())
 
 
@@ -469,3 +471,69 @@ def test_a_name_that_is_no_job_or_no_plain_word_is_refused(tmp_path, monkeypatch
     with pytest.raises(SystemExit) as refused:
         run.main(["job", *args, "--workflow-commit", "HEAD"])
     assert refused.value.code == 2 and not (tmp_path / "runs").exists()
+
+
+def _made_run(runs, name, steps=None, **launch):
+    folder = runs / name
+    folder.mkdir(parents=True)
+    fields = {"manifest_sha256": None, "live": True, **launch}
+    (folder / "started.json").write_text(json.dumps({"run_id": name, **fields}))
+    if steps is not None:
+        (folder / "run.json").write_text(json.dumps({"steps": [{"name": n, "usd": usd} for n, usd in steps]}))
+
+
+def test_the_money_counted_is_that_of_this_freeze_s_live_runs(tmp_path):
+    _made_run(tmp_path, "a", [("1-plan", 1.5), ("2-review-1", None), ("3-build", 2.0)])  # 1.5 + 5 + 2
+    _made_run(tmp_path, "crashed")  # no run.json: the job's limit
+    _made_run(tmp_path, "stand-in", [("1-plan", 9.0)], live=False)
+    _made_run(tmp_path, "other-freeze", [("1-plan", 9.0)], manifest_sha256="x")
+    (tmp_path / "part-1").mkdir()
+    (tmp_path / "part-1/started.json").write_text('{"run_id": "part-1"}')  # no launch fields
+    assert run.counted(tmp_path) == 8.5 + 30
+
+
+@pytest.mark.parametrize("cap, fits", [(68.5, True), (68.4, False), (None, False), (float("nan"), False)])
+def test_a_live_job_starts_only_when_its_limit_fits_under_the_cap(tmp_path, monkeypatch, cap, fits):
+    world, build_options = options(tmp_path)
+    world.environ.update(ANTHROPIC_AUTH_TOKEN=TOKEN, GW_PROXY_UPSTREAM="https://gateway.invalid")
+    _made_run(tmp_path / "runs", "a", [("1-plan", 8.5)])
+    _made_run(tmp_path / "runs", "crashed")
+    monkeypatch.setattr(run.proxy, "start", lambda slot, **more: ("http://127.0.0.1:31101", None))
+    monkeypatch.setattr(run.proxy, "stop", lambda slot: None)
+    ran = []
+    monkeypatch.setattr(run, "run_steps", lambda box, lock, **more: ran.append(1) or ([], {}))
+
+    def start():
+        return run.run_job(
+            "J1", None, "B", 1, True, cap_usd=cap, workflow_commit="HEAD", runs_dir=tmp_path / "runs",
+            build_options=build_options,
+        )  # fmt: skip
+
+    if fits:
+        assert start().is_dir() and ran
+    else:
+        with pytest.raises(run.Refused):
+            start()
+        assert not ran and not list((tmp_path / "runs").glob("J1-*"))
+
+
+def test_a_job_that_waits_for_the_check_sees_the_one_that_passed_it(tmp_path):
+    runs, seen = tmp_path, []
+    held = os.open(runs, os.O_RDONLY)
+    fcntl.flock(held, fcntl.LOCK_EX)
+    waiting = threading.Thread(target=lambda: seen.append(_reserve(runs)))
+    waiting.start()
+    waiting.join(timeout=0.5)
+    assert not seen and waiting.is_alive()  # it waits for the check that is being made
+    _made_run(runs, "first")  # the job that holds the check writes its folder, then lets go
+    os.close(held)
+    waiting.join(timeout=10)
+    assert seen == ["refused"]
+
+
+def _reserve(runs):
+    try:
+        run.reserve(runs / "second", {"live": True, "manifest_sha256": None}, 45)
+    except run.CapReached:
+        return "refused"
+    return "passed"

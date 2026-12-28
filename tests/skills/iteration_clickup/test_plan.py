@@ -1,9 +1,13 @@
 """Reading the planning run and the previous iteration's stories."""
 
+import json
+import subprocess
+import sys
+
 import pytest
 
 from . import planrun
-from .loader import FIXTURES, load_lib
+from .loader import FIXTURES, REPO, load_lib
 
 plan_lib = load_lib("plan")
 ID = planrun.ITERATION["id"]
@@ -59,3 +63,49 @@ def test_the_previous_stories_come_from_a_handoff_folder_or_from_an_earlier_plan
     assert [s["owner"] for s in earlier["stories"]] == ["Ceri", "Ceri", "Rhea", "Rhea"]
     with pytest.raises(plan_lib.PlanError):
         plan_lib.read_handoff(tmp_path / "no-such-folder")
+
+
+# A subprocess, because the planning skill has a package named ``lib`` too.
+_BUILD = """
+import sys
+sys.path.insert(0, "src/superclaude/skills/sc-iteration-plan-protocol/scripts")
+from lib import handoffs
+from tests.skills.iteration_plan.test_map import clean_map
+inp, data, _plan, _overviews = clean_map()
+print(handoffs.build(inp, data, "run-1")["handoff/stories.json"])
+"""
+
+
+def test_the_story_list_the_planning_skill_builds_today_is_read_whole(tmp_path):
+    made = subprocess.run(
+        [sys.executable, "-c", _BUILD],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    (tmp_path / "stories.json").write_text(made, encoding="utf-8")
+    rows = json.loads(made)
+    found = plan_lib.read_handoff(tmp_path)
+    assert rows and found["warnings"] == []
+    assert [(s["repo"], s["number"], s["owner"]) for s in found["stories"]] == [
+        (r["repo"], r["number"], r["owner"]) for r in rows
+    ]
+    first = found["stories"][0]
+    assert first["title"] == ""
+    assert first["url"] == f"https://github.com/{first['ref'].replace('#', '/issues/')}"
+
+
+def test_a_row_with_no_number_or_repository_is_still_a_warning(tmp_path):
+    rows = [{"key": "web-1", "repo": "sample-org/web"}, {"number": 2}]
+    (tmp_path / "stories.json").write_text(json.dumps(rows), encoding="utf-8")
+    found = plan_lib.read_handoff(tmp_path)
+    assert found["stories"] == [] and len(found["warnings"]) == 2
+
+
+@pytest.mark.parametrize("title", ["x" * 200, "x" * 108 + " tail", "word " * 40])
+def test_a_cut_title_never_passes_the_limit(title):
+    cut = plan_lib.clean_title(title)
+    assert len(cut) <= plan_lib.TITLE_LIMIT and cut.endswith("...")
+    if " " not in title:
+        assert len(cut) == plan_lib.TITLE_LIMIT

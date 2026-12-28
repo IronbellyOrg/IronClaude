@@ -1,0 +1,31 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-191545
++slug: TASK-WF-issueSummary-20261227-191950
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -99,7 +99,7 @@
+ 
+ Depends on: Task 5
+ 
+-C-0862: add one helper in `scripts/lib/state.py` that writes a file through a temporary file and a rename, and use it for every write into the run folder that replaces a file (in `iterplan.py`, `intake.py`, `live.py`, `cards.py`, `closeout.py`, `qa.py`, `qareads.py`, `apply.py`, `snapshot.py`, `gh.py`); the temporary file ends in `.tmp`, so no folder scan reads one left by a kill. K5: `read_files` in `scripts/lib/handoffs.py` skips `.tmp` files. In `build map`, call `state.clear_from(ctx.run, 7)` before the map is written. L2: in `prepare` of `scripts/lib/qa.py`, call `state.clear_from(run, 9)` after its refusals and before its first write. K1: in `_carryover` of `scripts/iterplan.py`, call `state.clear_from(ctx.run, 1)` before `carryover.tsv` is written, not after. K2: in `_ongoing`, call `state.clear_from(ctx.run, 1)` before `ongoing.tsv` is written, so a stopped write and the count failure both leave wave 1 not ended. K3: in `ruling add`, unfinish the waves the ruling feeds after `rulings.add` (`scripts/lib/rulings.py`) has passed its checks and before it appends the row: `add` takes a callback that it runs between the two, so a refused ruling still moves nothing. L1: run `tables.check_row` on the row before the callback, so a value with a line break or tab is refused before any wave is cleared. K4: in `_apply_links`, outside a dry run, call `state.clear_from(ctx.run, 4)` before `links.apply_links` writes the plan files. L5: in `_pairs`, when no candidate pair is found, remove the link plan files that `apply links` writes in `plan/` (`link-dependencies.tsv`, `overlaps.tsv`, `same-owner.tsv`, `questions.tsv`, `connected.tsv`), after wave 4 is unfinished and before it is ended again. L3: in `approved_run` of `scripts/lib/apply.py`, call `state.clear_from(run, 11)` after the refusals and before the first run-file write; keep the approval. L6: in `_ruling_approve`, call `state.clear_from(run, 10)` after its refusals and before the row is appended to `approvals.tsv`. In the driver, when `--run` names a folder that holds `state.json`, take an exclusive lock on `.lock` in it inside the error handling, hold it for the whole verb (K6: until the `record.md` line is written) and print one line to the error output while waiting, so two verbs cannot give two rows one id or lose a state change. Where the standard library has no `fcntl`, run without the lock.
++C-0862: add one helper in `scripts/lib/state.py` that writes a file through a temporary file and a rename, and use it for every write into the run folder that replaces a file (in `iterplan.py`, `intake.py`, `live.py`, `cards.py`, `closeout.py`, `qa.py`, `qareads.py`, `apply.py`, `snapshot.py`, `gh.py`); the temporary file ends in `.tmp`, so no folder scan reads one left by a kill. K5: `read_files` in `scripts/lib/handoffs.py` skips `.tmp` files. In `build map`, call `state.clear_from(ctx.run, 7)` before the map is written. L2: in `prepare` of `scripts/lib/qa.py`, call `state.clear_from(run, 9)` after its refusals and before its first write. K1: in `_carryover` of `scripts/iterplan.py`, call `state.clear_from(ctx.run, 1)` before `carryover.tsv` is written, not after. K2: in `_ongoing`, call `state.clear_from(ctx.run, 1)` before `ongoing.tsv` is written, so a stopped write and the count failure both leave wave 1 not ended. K3: in `ruling add`, unfinish the waves the ruling feeds after `rulings.add` (`scripts/lib/rulings.py`) has passed its checks and before it appends the row: `add` takes a callback that it runs between the two, so a refused ruling still moves nothing. L1: run `tables.check_row` on the row before the callback, so a value with a line break or tab is refused before any wave is cleared. K4: in `_apply_links`, outside a dry run, call `state.clear_from(ctx.run, 4)` before `links.apply_links` writes the plan files. L5: in `_pairs`, when no candidate pair is found, call `links.apply_links(ctx.run, {}, False)` after wave 4 is unfinished and before it is ended again (N1). L3: in `approved_run` of `scripts/lib/apply.py`, call `state.clear_from(run, 11)` after the refusals and before the first run-file write; keep the approval. L6: in `_ruling_approve`, call `state.clear_from(run, 10)` after its refusals and before the row is appended to `approvals.tsv`. N2: run `tables.check_row` on the approval row before that clear. In the driver, when `--run` names a folder that holds `state.json`, take an exclusive lock on `.lock` in it inside the error handling, hold it for the whole verb (K6: until the `record.md` line is written) and print one line to the error output while waiting, so two verbs cannot give two rows one id or lose a state change. Where the standard library has no `fcntl`, run without the lock.
+ 
+ Covers: REQ-1778002
+ 
+@@ -114,8 +114,9 @@
+ - L1: a test adds a ruling whose value holds a line break on a run with the fed waves ended: it is refused and every wave stays as it was.
+ - K4: a test stops a plan-file write in `apply links` on a run with wave 4 ended: wave 4 and later are not ended.
+ - L3: a test repeats `apply --approved` on a run with wave 11 ended and makes it fail: wave 11 is not ended and the approval is kept.
+-- L5: a test runs `pairs` with no candidate pairs on a run that holds the five link plan files: none of them is left.
++- L5: a test runs `pairs` with no candidate pairs on a run whose link plan files hold rows: `link-dependencies.tsv`, `overlaps.tsv`, `same-owner.tsv` and `connected.tsv` hold no rows, and `questions.tsv` holds the current cards' questions (N1).
+ - L6: a test stops the append in `ruling approve` on a run with wave 11 ended: wave 10 and later are not ended.
++- N2: a test runs `ruling approve` with a `--relayed-by` value that holds a line break on a run with wave 10 ended: it is refused, no row is appended and wave 10 stays ended.
+ - Files are still created readable by the owner only, and the whole iteration plan test folder passes.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:253
+ 

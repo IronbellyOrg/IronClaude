@@ -639,3 +639,70 @@ def test_candidate_signals_are_exact_and_each_one_alone_is_enough():
         links.candidate_pairs(["WEB-1", "WEB-2"], two, {"WEB-1": "", "WEB-2": ""}, {})
         == {}
     )  # two shared words are not enough
+
+
+def test_a_second_pairs_before_check_links_keeps_every_judgment(box, capsys):
+    to_links_wave(box, capsys)
+    filled = fill_report(box)
+    assert box.drive(capsys, "check links")[0] == 0
+    judged = filled.read_text().split("\n", 1)[1]
+    for _ in range(2):
+        code, line = box.drive(capsys, "pairs")
+        assert code == 0 and "reused=1" in line and "workers=0" in line, line
+    assert box.run.p("plan/links/links-01.md").read_text().split("\n", 1)[1] == judged
+
+
+@pytest.mark.parametrize(
+    "text, referred",
+    [
+        ("see WEB-13.", True),
+        ("see WEB-130", False),
+        ("xWEB-13 and A-WEB-13", False),
+        ("needs #13", True),
+        ("needs #130", False),
+        ("other/repo#13", False),
+        ("##13", False),
+    ],
+)
+def test_a_reference_is_found_by_the_same_rules(text, referred):
+    keys = ["WEB-12", "WEB-13"]
+    titles = {"WEB-12": "a", "WEB-13": "b"}
+    found = links.candidate_pairs(keys, titles, {"WEB-12": text}, {})
+    assert bool(found) is referred
+
+
+def test_a_stopped_link_write_leaves_wave_4_not_ended(box, capsys, monkeypatch):
+    to_links_wave(box, capsys)
+    fill_report(box)
+    assert box.drive(capsys, "check links")[0] == 0
+    state.end_wave(box.run, 4)
+    real = tables.write
+
+    def last_link_file_stops(path, *args, **kwargs):
+        if str(path).endswith("connected.tsv"):
+            raise RuntimeError("stopped")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(links.tables, "write", last_link_file_stops)
+    assert box.drive(capsys, "apply links")[0] == 2
+    assert not state.ended(box.run, 4)
+
+
+def test_pairs_with_no_candidate_empties_the_old_link_files(box, capsys):
+    assert to_links_wave(box, capsys, related=False)[0] == 0
+    names = ("link-dependencies", "overlaps", "same-owner", "connected")
+    files = {n: box.run.p("plan", f"{n}.tsv") for n in names}
+    headers = {n: f.read_text() for n, f in files.items()}
+    for n, f in files.items():
+        f.write_text(headers[n] + "left over\n")
+    card = box.run.p("cards", "batch-01.md")
+    card.write_text(
+        card.read_text().replace(
+            "open-questions: none",
+            "open-questions: - Which currency is used? | scope | the euro",
+            1,
+        )
+    )
+    assert box.drive(capsys, "pairs")[0] == 0
+    assert {n: f.read_text() for n, f in files.items()} == headers
+    assert "Which currency is used?" in box.run.p("plan", "questions.tsv").read_text()

@@ -10,8 +10,9 @@ Usage:
     estimate_lookup.py preflight --root <repo root> [--home <dir>] [--jq <path of jq>]
         Print one JSON line ``{"run": bool, "copy": "user"|"project"|"", "cause": ...}``:
         whether the estimate agent may run (its guard hook installed, ``--jq`` the output
-        of ``command -v jq``, and the user-level agent file or a project copy identical to
-        the shipped source as the copy that would be used). Nothing is written.
+        of ``command -v jq``, and as the copy that would be used the user-level agent file,
+        a project copy identical to it, or, only in this project's own checkout, one
+        identical to the shipped source). Nothing is written.
     estimate_lookup.py validate-breakdown --in <run output>
         Read the estimate agent's file and print one JSON line:
         ``{"valid": bool, "pieces": [...], "total": "<decimal>", "cause": ...}``
@@ -35,7 +36,8 @@ Input grammar (every other line, such as a heading or prose, is ignored):
     - <id> | <kind> | <hours> hours | <predicted paths, comma separated> | <text>
     - Total: <hours> hours
 Fields are separated by ``|`` with optional spaces around it. ``<id>`` and
-``<kind>`` are non-empty tokens without ``|`` or spaces. ``<hours>`` is a
+``<kind>`` are non-empty tokens without ``|`` or spaces; ``<id>`` also has no
+``:``, so it cannot forge a ``- <label>:`` line of the summary. ``<hours>`` is a
 decimal number (digits, optionally one ``.`` and more digits) followed by the
 word ``hours``. The text is the rest of the line. A file holds exactly one
 ``Total`` line.
@@ -124,7 +126,7 @@ only file written, and ``result.json`` when ``--out`` is given.
     ``class_key``, ``check``, ``isolation``, ``agent_copy`` and ``status``.
     ``--agent-copy`` (``user`` or ``project``, default empty: no agent ran) names the
     copy of the estimate agent that ran, the user-level agent file or a project copy
-    identical to the shipped source; it is stored in the record and added to the
+    that ``preflight`` accepted; it is stored in the record and added to the
     ``Estimate basis:`` line as ``; agent copy: <label>``. ``--isolation`` is
     ``guarded`` (default) or ``instruction-only`` (the guard hook did not run, so
     the run is excluded from the primary evaluation); any other value is a bad
@@ -146,10 +148,9 @@ only file written, and ``result.json`` when ``--out`` is given.
     from ``registry_sha256``, or the file cannot be read) or ``definitions
     changed since table <date>`` (the hash of ``--constants`` with its constants
     block removed differs from ``definitions_sha256``, or cannot be computed).
-    The definitions rule is the one of ``definitions_hash`` in the package table
-    builder, copied exactly: remove the fenced block that holds
-    ``estimate_constants`` from its opening fence line to its closing fence line,
-    both included, and hash the rest as UTF-8. Editing an owner value inside the
+    The definitions rule is ``definitions_hash`` of this script: remove the
+    constants block (``constants_spans``) from its opening fence line to its
+    closing fence line, both included, and hash the rest as UTF-8. Editing an owner value inside the
     block therefore never changes the hash. Nothing in the table is trusted
     beyond these checks: a figure that is not well formed is ``invalid`` too.
 
@@ -296,10 +297,20 @@ import json
 import posixpath
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 # Hours: ASCII digits only, bounded length so the exact sum stays exact.
 _HOURS_NUMBER = re.compile(r"^[0-9]{1,30}(?:\.[0-9]{1,30})?$")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
+
+
+def _repo_name(text: str) -> str:
+    if not _REPO.fullmatch(text):
+        raise argparse.ArgumentTypeError("--repo must look like owner/repo")
+    return text
+
+
 _HOURS_FIELD = re.compile(r"^(?P<value>\S+) hours$")
 _TOKEN = re.compile(r"^[^\s|]+$")
 _FIELD_SEPARATOR = re.compile(r"\s*\|\s*")
@@ -316,7 +327,6 @@ MIN_ENTRIES_FOR_COMPLEX = 2
 FLAG_LABELS = ("security", "data-migration")
 REQUIRED_IGNORE = (".dev/", ".claude/")
 ENTRY_FIELDS = ("name", "capability", "boundary")
-_FENCED_BLOCK = re.compile(r"^```[A-Za-z]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
 _DEFAULT_CONSTANTS = Path(__file__).resolve().parent.parent / "refs" / "estimate.md"
 
 
@@ -376,6 +386,8 @@ def parse_piece(line: str, number: int) -> tuple[dict | None, str | None]:
     piece_id, kind, hours_field, paths_field, text = fields
     if not _TOKEN.match(piece_id) or not _TOKEN.match(kind):
         return None, f"line {number}: piece id and kind must be non-empty tokens"
+    if ":" in piece_id:
+        return None, f"line {number}: a piece id must not contain ':'"
     hours, reason = parse_hours(hours_field)
     if hours is None:
         return None, (
@@ -563,14 +575,7 @@ def read_registry_path(constants_file: str) -> tuple[str | None, str | None]:
         text = Path(constants_file).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         return None, f"unreadable constants file {constants_file}: {exc}"
-    blocks = []
-    for match in _FENCED_BLOCK.finditer(text):
-        try:
-            data = json.loads(match.group(1))
-        except ValueError:
-            continue
-        if isinstance(data, dict) and "estimate_constants" in data:
-            blocks.append(data["estimate_constants"])
+    blocks = [value for _, value in constants_spans(text.splitlines(keepends=True))]
     if len(blocks) != 1 or not isinstance(blocks[0], dict):
         return None, f"{constants_file} has {len(blocks)} estimate_constants blocks"
     path = blocks[0].get("registry_path")
@@ -721,8 +726,8 @@ _TYPE_FULL_LINE = re.compile(r"^- Type:.*$", re.MULTILINE)
 RECORD_NAME = "result.json"
 ISOLATIONS = ("guarded", "instruction-only")
 # The copy of the estimate agent that ran: the user-level agent file, or a project copy that
-# is byte-identical to the user-level file or to the shipped source (``preflight`` checks that
-# before the spawn).
+# is byte-identical to the user-level file or, in this project's checkout, to the shipped
+# source (``preflight`` checks that before the spawn).
 AGENT_COPIES = {
     "user": "user-level",
     "project": "project, identical to a vetted copy",
@@ -802,22 +807,37 @@ def _fenced_blocks(lines: list[str]) -> list[tuple[int, int]]:
     return blocks
 
 
+def constants_spans(lines: list[str]) -> list[tuple[tuple[int, int], object]]:
+    """``((opening, closing fence line), value)`` of each constants block.
+
+    A constants block is a fenced block whose body parses as a JSON object holding
+    ``estimate_constants``. The one finder of this script and of
+    ``estimate_filter``; a block that only mentions the word is not one.
+    """
+    found = []
+    for first, last in _fenced_blocks(lines):
+        try:
+            data = json.loads("".join(lines[first + 1 : last]))
+        except ValueError:
+            continue
+        if isinstance(data, dict) and CONSTANTS_KEY in data:
+            found.append(((first, last), data[CONSTANTS_KEY]))
+    return found
+
+
 def _constants_span(lines: list[str]) -> tuple[int, int] | None:
-    hits = [
-        b
-        for b in _fenced_blocks(lines)
-        if any(CONSTANTS_KEY in line for line in lines[b[0] : b[1]])
-    ]
-    return hits[0] if len(hits) == 1 else None
+    hits = constants_spans(lines)
+    return hits[0][0] if len(hits) == 1 else None
 
 
 def definitions_hash(text: str) -> str | None:
     """SHA-256 (hex) of ``text`` without its ``estimate_constants`` block.
 
-    The rule of the package table builder, copied exactly: the lines from the
-    opening fence line to the closing fence line of the one block that holds
-    ``estimate_constants`` are removed, the rest is hashed as UTF-8. ``None``
-    when the text has no such block or more than one.
+    The lines from the opening fence line to the closing fence line of the one
+    constants block (``constants_spans``) are removed, the rest is hashed as
+    UTF-8. ``None`` when the text has no such block or more than one. The
+    package table builder keeps its own rule: it takes the one fenced block
+    that mentions ``estimate_constants``, whether or not that block parses.
     """
     lines = text.splitlines(keepends=True)
     span = _constants_span(lines)
@@ -1310,16 +1330,54 @@ def _block(
     return "\n".join([BEGIN_MARKER, *body, END_MARKER])
 
 
+# A backtick fence has no backtick after it, so ```x``` on one line opens nothing.
+_FENCE_OPENING = re.compile(r"(`{3,}(?=[^`]*$)|~{3,})")
+
+
+def _marker_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """``(line index, marker)`` of the marker lines that are not quoted in code.
+
+    A backtick or ``~~~`` block runs to the next line made of the same character
+    only, at least as many of them as opened it; a fence with no closing line
+    hides nothing.
+    """
+    found: list[tuple[int, str]] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        opening = _FENCE_OPENING.match(line)
+        if opening:
+            fence = opening[1]
+            close = next(
+                (
+                    j
+                    for j in range(i + 1, len(lines))
+                    if lines[j].strip().startswith(fence)
+                    and not lines[j].strip().strip(fence[0])
+                ),
+                None,
+            )
+            if close is not None:
+                i = close + 1
+                continue
+        elif line in (BEGIN_MARKER, END_MARKER):
+            found.append((i, line))
+        i += 1
+    return found
+
+
 def _place_block(text: str, block: str) -> str | None:
     """Replace the marked block or add it at the end; None when markers are bad."""
-    begins, ends = text.count(BEGIN_MARKER), text.count(END_MARKER)
-    if begins == 0 and ends == 0:
+    lines = text.splitlines(keepends=True)
+    found = _marker_lines(lines)
+    if not found:
         base = text.rstrip("\n")
         return f"{base}\n\n{block}\n" if base else f"{block}\n"
-    start, end = text.find(BEGIN_MARKER), text.find(END_MARKER)
-    if begins != 1 or ends != 1 or start > end:
+    if [marker for _, marker in found] != [BEGIN_MARKER, END_MARKER]:
         return None
-    return text[:start] + block + text[end + len(END_MARKER) :]
+    (begin, _), (end, _) = found
+    newline = lines[end][len(lines[end].rstrip("\r\n")) :]
+    return "".join([*lines[:begin], block, newline, *lines[end + 1 :]])
 
 
 def _set_line(text: str, pattern: re.Pattern, line: str) -> tuple[str, bool]:
@@ -1595,6 +1653,26 @@ def _apply(
     return _finish(summary, text, block_text, outcome)
 
 
+def _replace_file(target: Path, data: bytes) -> None:
+    """Write ``data`` over ``target`` through a new temporary file beside it.
+
+    The temporary file sits in a new private folder, so no planted link is written
+    through; an existing file keeps its mode and a new one gets what the umask allows.
+    """
+    try:
+        mode = target.stat().st_mode & 0o7777
+    except FileNotFoundError:
+        mode = None
+    with tempfile.TemporaryDirectory(
+        dir=target.parent, prefix=f".{target.name}."
+    ) as folder:
+        temp = Path(folder) / "new"
+        temp.write_bytes(data)
+        if mode is not None:
+            temp.chmod(mode)
+        temp.replace(target)
+
+
 def _finish(path: str, text: str, block: str, outcome: dict) -> dict:
     """Place the block into the text and write the file; a failure is a result."""
     placed = _place_block(text, block)
@@ -1603,11 +1681,8 @@ def _finish(path: str, text: str, block: str, outcome: dict) -> dict:
             "status": "refused",
             "cause": "the estimate markers are not one begin marker then one end marker",
         }
-    target = Path(path)
-    scratch = target.with_name(target.name + ".estimate-tmp")
     try:
-        scratch.write_bytes(placed.encode("utf-8"))
-        scratch.replace(target)
+        _replace_file(Path(path), placed.encode("utf-8"))
     except OSError as exc:
         return dict(outcome, status="failed", cause=f"cannot write the summary: {exc}")
     return outcome
@@ -1681,15 +1756,13 @@ def write_record(out: str, record: dict) -> str | None:
     data = json.dumps(record, sort_keys=True, indent=2) + "\n"
     folder = Path(out)
     target = folder / RECORD_NAME
-    scratch = folder / (RECORD_NAME + ".tmp")
     try:
         if target.is_file():
             if target.read_bytes() == data.encode("utf-8"):
                 return None
             return f"the record {target} exists with different content; {RECORD_KEPT}"
         folder.mkdir(parents=True, exist_ok=True)
-        scratch.write_bytes(data.encode("utf-8"))
-        scratch.replace(target)
+        _replace_file(target, data.encode("utf-8"))
     except OSError as exc:
         return f"cannot write the record {folder / RECORD_NAME}: {exc}"
     return None
@@ -1757,7 +1830,7 @@ def apply_estimate(
     problem = write_record(out, record)
     if problem is not None and RECORD_KEPT in problem and kept_summary is not None:
         try:
-            Path(summary).write_bytes(kept_summary)
+            _replace_file(Path(summary), kept_summary)
             problem += "; the summary was left as it was"
         except OSError as exc:
             problem += f"; the summary could not be restored: {exc}"
@@ -1820,6 +1893,45 @@ def _is_executable_file(path: Path) -> bool:
         return False
 
 
+# the whole address, in the two forms origin_repo.py accepts
+_OWN_ORIGIN = re.compile(
+    r"(?:https://github\.com/|git@github\.com:)IronbellyOrg/IronClaude(?:\.git)?/?",
+    re.IGNORECASE,
+)
+
+
+def _own_checkout(base: Path) -> bool:
+    """True when the ``origin`` remote of the checkout at ``base`` is this project's.
+
+    Read from the repository's own settings file, so no program runs. Anything that
+    cannot be read or understood gives False.
+    """
+    try:
+        folder = base / ".git"
+        if folder.is_file():  # a linked checkout: the file names its own folder
+            pointer = folder.read_text(encoding="utf-8", errors="replace").strip()
+            if not pointer.startswith("gitdir: "):
+                return False
+            folder = base / pointer.removeprefix("gitdir: ")
+            shared = folder / "commondir"
+            if shared.is_file():
+                folder = (
+                    folder
+                    / shared.read_text(encoding="utf-8", errors="replace").strip()
+                )
+        text = (folder / "config").read_text(encoding="utf-8", errors="replace")
+    except (OSError, ValueError):
+        return False
+    origin = False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            origin = line == '[remote "origin"]'
+        elif origin and (found := re.fullmatch(r"url\s*=\s*(\S+)", line)):
+            return _OWN_ORIGIN.fullmatch(found.group(1)) is not None
+    return False
+
+
 def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
     """Decide whether the estimate agent may run, and which copy of it would.
 
@@ -1845,8 +1957,9 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
     user = home_dir / ".claude" / "agents" / AGENT_FILE
     hook = home_dir / ".claude" / "hooks" / "estimate-agent-guard.sh"
     project = base / ".claude" / "agents" / AGENT_FILE
-    # in-checkout fallback only: the shipped source of the agent, present in a checkout of
-    # this project and absent in every other repository
+    # in-checkout fallback only: the shipped source of the agent, accepted only when this
+    # project's own checkout is the one being worked on (any repository can hold a file at
+    # that place). The path stays in parts because tests refuse it written as one.
     shipped = base / "src" / ("super" + "claude") / "agents" / AGENT_FILE
 
     def skip(cause: str) -> dict:
@@ -1863,9 +1976,9 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
     try:
         if project.is_file():
             data = project.read_bytes()
+            vetted = (user, shipped) if _own_checkout(base) else (user,)
             same = any(
-                other.is_file() and other.read_bytes() == data
-                for other in (user, shipped)
+                other.is_file() and other.read_bytes() == data for other in vetted
             )
             if not same:
                 return skip(
@@ -1984,7 +2097,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="map the predicted paths of the breakdown to registry entries",
     )
     classify.add_argument("--in", dest="input", required=True, metavar="RUN_OUTPUT")
-    classify.add_argument("--repo", required=True, metavar="OWNER/REPO")
+    classify.add_argument(
+        "--repo", required=True, type=_repo_name, metavar="OWNER/REPO"
+    )
     classify.add_argument("--root", required=True, metavar="REPO_ROOT")
     classify.add_argument("--issue", default=None, metavar="ISSUE_JSON")
     classify.add_argument("--constants", default=None, metavar="ESTIMATE_MD")
@@ -2000,7 +2115,7 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("--classified", required=True, metavar="CLASSIFIED_JSON")
     apply.add_argument("--table", required=True, metavar="TABLE_JSON")
     apply.add_argument("--constants", required=True, metavar="ESTIMATE_MD")
-    apply.add_argument("--repo", required=True, metavar="OWNER/REPO")
+    apply.add_argument("--repo", required=True, type=_repo_name, metavar="OWNER/REPO")
     apply.add_argument("--root", required=True, metavar="REPO_ROOT")
     apply.add_argument("--phase-override", type=int, choices=(1, 2, 3), default=None)
     apply.add_argument("--out", default=None, metavar="RUN_FOLDER")

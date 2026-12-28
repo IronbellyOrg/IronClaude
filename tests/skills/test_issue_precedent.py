@@ -2531,3 +2531,39 @@ def test_each_requirement_has_a_named_test():
         "| R18 (004) | owner decision 1 | none in CI; the acceptance pair of section 7 |"
         in section
     )
+
+
+@pytest.mark.parametrize("repository", [None, "text", {"name": "widgets", "owner": 1}])
+def test_a_closing_reference_without_a_usable_repository_is_no_match(repository):
+    fake = derived_world()
+    fake.prs[947]["closingIssuesReferences"][0]["repository"] = repository
+    choice, _ = pl.find_precedent(fake_reader(fake), "like #926", None)
+    assert (choice.match, choice.why) == ("none", "no_closing_pr")
+
+
+def test_a_derived_entry_that_fails_validation_is_named_as_such():
+    fake = derived_world()
+    fake.prs[947]["number"] = "947"
+    entry, why = pl.derive_entry(fake_reader(fake), 926)
+    assert (entry, why) == (None, "bad_entry")
+
+
+def test_a_revert_written_in_another_letter_case_is_found():
+    body = {"items": [{"body": "Reverts Acme/Widgets#3\n", "number": 10}]}
+    body["items"].append({"body": "reverts acme/widgets#34", "number": 9})
+    done = subprocess.run(
+        ["jq", "-r", pl.revert_program("Reverts acme/widgets#3")],
+        input=json.dumps(body),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert done.stdout.split() == ["10"]
+
+
+def test_the_precedent_writer_keeps_the_mode_of_the_target(tmp_path):
+    target = tmp_path / "summary.md"
+    target.write_text("x\n", encoding="utf-8")
+    target.chmod(0o644)
+    pl._atomic_write(target, "y\n")
+    assert target.read_text() == "y\n" and target.stat().st_mode & 0o777 == 0o644

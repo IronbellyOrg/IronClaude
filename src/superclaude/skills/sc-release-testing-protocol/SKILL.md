@@ -14,7 +14,7 @@ mcp-servers: []
 
 The command (`~/.claude/commands/sc/release-testing.md`) has validated the arguments: the optional `--commit <sha>`, `--fast` (file and run only the catalogue rows whose safety column is yes), `--coder-repo <owner/repo>` and `--coder-workflow <file>`. Running it is the owner's "promote now", and nothing is asked before anything is filed: every issue is filed unassigned. The session waits for pull requests instead of stopping, files an issue for each Medium finding, and posts GO itself on a PASS verdict. The one stop for the owner is the escalation after two failed fix rounds. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run.
 
-`<skill base>` is the directory that holds this `SKILL.md` (`~/.claude/skills/sc-release-testing-protocol/` when installed; the project `.claude/skills/sc-release-testing-protocol/` copy in a dev checkout). Read skill files from the installed copy first and the project copy second. Every `scripts/...` path below is relative to `<skill base>`; run each script from the repo root. `ROLES` in a command line means `--development <role value> --staging <role value> --release <role value>`, the three values of the `PREFLIGHT` line; every script command takes them except `scripts/preflight.sh`, `scripts/build-template.sh` and `scripts/live-session.sh` (no role flag) and `scripts/run-test.sh` (only `--staging`).
+`<skill base>` is the directory that holds this `SKILL.md` (`~/.claude/skills/sc-release-testing-protocol/` when installed; the project `.claude/skills/sc-release-testing-protocol/` copy in a dev checkout). Read skill files from the installed copy first and the project copy second. Every `scripts/...` path below is relative to `<skill base>`; run each script from the repo root. `ROLES` in a command line means `--development <role value> --staging <role value> --release <role value>`, the three values of the `PREFLIGHT` line; every script command takes them except `scripts/preflight.sh`, `scripts/build-template.sh` and `scripts/live-session.sh` (no role flag) and `scripts/run-test.sh` and `scripts/record.sh check` (only `--staging`).
 
 ## Files of this skill
 
@@ -165,7 +165,7 @@ A refusal is not a STOP code: it has a token, and the token has its own row belo
 
 ## Will Do
 
-- Resolve `<R>` from `origin` only, and pass the three role values to every script except `scripts/preflight.sh` and `scripts/build-template.sh`.
+- Resolve `<R>` from `origin` only, and pass the three role values to every script except `scripts/preflight.sh`, `scripts/build-template.sh` and `scripts/live-session.sh` (no role flag) and `scripts/run-test.sh` and `scripts/record.sh check` (only `--staging`).
 - Read GitHub before every write; rerun safely after an interruption.
 - File every issue unassigned, and ask the owner nothing before filing.
 - Wait for pull requests in the background instead of stopping, and run the same command again when one lands.

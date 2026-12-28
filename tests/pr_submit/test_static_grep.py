@@ -1,10 +1,10 @@
 """Static-grep / core-purity tests (spec FR-1.3 / AC-9, §6.3).
 
 Repo pin (T-105, T-1101, D2, D3): `gh pr`/`gh repo` commands pin
-`--repo <owner/repo>` (or ARE the `gh repo view` resolution idiom used as the
-fallback); `gh api` paths are `repos/<owner/repo>/...` (gh api takes no --repo flag);
+`--repo <owner/repo>` (`gh repo view` counts only when it names a repository);
+`gh api` paths are `repos/<owner/repo>/...` (gh api takes no --repo flag);
 `graphql` calls carry the repo in their query vars. The repo is RESOLVED at runtime
-(the origin remote URL first, fallback `gh repo view`), never a hardcoded fork — a BARE
+(`--repo` or the origin remote URL, nothing else), never a hardcoded fork — a BARE
 `gh pr`/`gh api` that would silently default onto an upstream parent is the defect.
 (The broad T-104 scan of every skill source was retired in 970c1236.) T-N50: the
 core-pure file set (state-machine.md, severity-routing.md, loop-guard.md AND
@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -31,10 +32,9 @@ PR_SUBMIT_PKG = REPO_ROOT / "src" / "superclaude" / "pr_submit"
 
 # Real gh command invocations (not the substring "gh" in prose like "through").
 _GH_CMD = re.compile(r"\bgh\s+(pr|api|repo|release|run|auth|search|workflow)\b")
-# The `gh repo view` resolution idiom — the fallback when the origin remote has no URL.
-# It reads the CLI's default repo for this checkout (so downstream calls can pin
-# `--repo "$REPO"`); it has no target to misroute, so it counts as repo-scoped on its own.
-_REPO_RESOLVE = re.compile(r"\bgh\s+repo\s+view\b")
+# `gh repo view` is scoped only when it names a repository: bare, it reads the CLI's
+# default repository, which on a fork can be the public parent.
+_REPO_VIEW_NAMED = re.compile(r"""\bgh\s+repo\s+view\s+(?:["'$A-Za-z]|<[A-Za-z])""")
 # The T-N50 core-pure file set.
 CORE_PURE_FILES = [
     SKILL_DIR / "refs" / "state-machine.md",
@@ -108,8 +108,8 @@ def _command_lines(path: Path):
 
 def _repo_scoped(line: str) -> bool:
     """A gh command line is repo-scoped if it pins a whole-token ``--repo``, is a
-    ``gh api`` call carrying a ``repos/<owner/repo>/`` path or ``graphql``, or IS the
-    ``gh repo view`` resolution idiom.
+    ``gh api`` call carrying a ``repos/<owner/repo>/`` path or ``graphql``, or is
+    ``gh repo view`` with a repository argument.
 
     This is the generalized safety property: the prior implementation required the
     literal fork slug, but the repo is now RESOLVED at runtime — so "scoped" means the
@@ -127,7 +127,7 @@ def _repo_scoped(line: str) -> bool:
     code = re.sub(r"\s+#.*$", "", line)  # strip a trailing shell / markdown comment
     if re.search(r"--repo\b", code):  # whole-token --repo (gh pr / gh repo)
         return True
-    if _REPO_RESOLVE.search(code) is not None:  # the `gh repo view` resolution idiom
+    if _REPO_VIEW_NAMED.search(code) is not None:
         return True
     # repos/ path or graphql must be on an actual `gh api` invocation, not anywhere.
     if re.search(r"\bgh\s+api\b", code) and ("repos/" in code or "graphql" in code):
@@ -174,7 +174,7 @@ def test_t105_runtime_repo_pin():
     every `gh pr` line includes `--repo` (the resolved `$REPO`, never bare), and every
     `gh api` line targets a `repos/.../` path or `graphql` (`gh api` takes no `--repo`
     flag). The de-hardcoding generalizes the prior literal-fork pin to a resolved pin:
-    the script first RESOLVES the repo (the origin remote, fallback `gh repo view`)
+    the script first RESOLVES the repo (the origin remote)
     and threads it through every call. This guards FM-11 / the PR-target
     discipline at the level of the commands actually executed, not just prose.
     """
@@ -541,68 +541,93 @@ def test_repo_resolution_sed_handles_all_url_forms():
             )
 
 
-def test_repo_resolution_prefers_origin_over_gh_default():
-    """The $REPO fallback reads the origin remote BEFORE `gh repo view`: gh prefers an
-    `upstream` remote, so asking it first could target the public parent of a fork."""
-    for script in _RESOLUTION_SCRIPTS:
-        lines = script.read_text(encoding="utf-8").splitlines()
-        origin_at = next(
-            i
-            for i, line in enumerate(lines)
-            if line.lstrip().startswith(("REPO=", "[ -n"))
-            and "git remote get-url origin" in line
-        )
-        gh_view_at = next(
-            i
-            for i, line in enumerate(lines)
-            if line.lstrip().startswith(("REPO=", "[ -n"))
-            and "gh repo view --json nameWithOwner" in line
-        )
-        assert origin_at < gh_view_at, (
-            f"{script.name}: `gh repo view` is tried before the origin remote"
-        )
+def test_no_skill_text_or_script_asks_gh_for_its_default_repo():
+    """`gh repo view` without a repository argument reads gh's default, which prefers
+    an `upstream` remote: no script or skill text may offer it."""
+    bare = re.compile(r"""gh repo view(?![ \t]+(?:["'$A-Za-z]|<[A-Za-z]))""")
+    assert bare.search("gh repo view\necho done")
+    paths = [p for p in SKILL_DIR.rglob("*") if p.suffix in (".sh", ".md")]
+    assert set(_RESOLUTION_SCRIPTS) <= set(paths)
+    offenders = [p.name for p in paths if bare.search(p.read_text(encoding="utf-8"))]
+    assert not offenders, offenders
 
 
-def _run_resolution(script: Path, tmp_path: Path, git_body: str) -> str:
-    """Run a script's two $REPO resolution lines under its own `set -euo pipefail`,
-    with stub `git` / `gh` on PATH (`gh repo view` answers the upstream parent)."""
+_SCRIPT_ARGS = {
+    "poll-augment-review.sh": ["--pr", "1"],
+    "poll-ci-checks.sh": ["--pr", "1"],
+    "retrigger-review.sh": ["--pr", "1"],
+    "reply-resolve-thread.sh": [
+        "--pr",
+        "1",
+        "--comment-id",
+        "1",
+        "--body-file",
+        "body",
+    ],
+    "set-draft-state.sh": ["--pr", "1", "--read"],
+}
+
+
+def _run_without_network(script: Path, tmp_path: Path, origin: str | None, args):
+    """Run ``script`` in a scratch repository with a `gh` stub that only records."""
     bin_dir = tmp_path / "bin"
-    bin_dir.mkdir(exist_ok=True)
-    for name, body in (
-        ("git", git_body),
-        ("gh", 'printf "%s\\n" "upstream/parent"'),
-    ):
-        stub = bin_dir / name
-        stub.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
-        stub.chmod(0o755)
-    lines = [
-        line
-        for line in script.read_text(encoding="utf-8").splitlines()
-        if line.lstrip().startswith(("REPO=", "[ -n"))
-        and ("git remote get-url origin" in line or "gh repo view" in line)
-    ]
-    program = "set -euo pipefail\nREPO=''\n" + "\n".join(lines) + '\necho "$REPO"\n'
+    bin_dir.mkdir()
+    calls = tmp_path / "gh-calls"
+    stub = bin_dir / "gh"
+    stub.write_text(f'#!/bin/sh\necho "$*" >> "{calls}"\nexit 1\n', encoding="utf-8")
+    stub.chmod(0o755)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "body").write_text("text\n", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    subprocess.run(["git", "init", "-q"], cwd=repo, env=env, check=True)
+    if origin:
+        subprocess.run(
+            ["git", "remote", "add", "origin", origin], cwd=repo, env=env, check=True
+        )
     result = subprocess.run(
-        ["bash", "-c", program],
-        env={**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"},
+        ["bash", str(script), *args],
+        cwd=repo,
+        env=env,
         capture_output=True,
         text=True,
-        timeout=5,
+        timeout=30,
     )
-    assert result.returncode == 0, f"{script.name}: resolution aborted: {result.stderr}"
-    return result.stdout.strip()
+    return result, calls.read_text(encoding="utf-8") if calls.exists() else ""
 
 
-def test_repo_resolution_runs_origin_first_then_falls_back(tmp_path):
-    """Origin wins over gh's default repo, and a failing origin lookup falls through to
-    `gh repo view` instead of aborting the script under `set -euo pipefail`."""
-    for script in _RESOLUTION_SCRIPTS:
-        with_origin = _run_resolution(
-            script, tmp_path, 'echo "https://github.com/acme/widgets.git"'
-        )
-        assert with_origin == "acme/widgets", f"{script.name}: got {with_origin!r}"
-        no_origin = _run_resolution(script, tmp_path, "exit 2")
-        assert no_origin == "upstream/parent", f"{script.name}: got {no_origin!r}"
+@pytest.mark.parametrize("script", _RESOLUTION_SCRIPTS, ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "origin, extra",
+    [
+        (None, []),
+        ("/srv/mirrors/widgets.git", []),
+        ("../widgets.git", []),
+        (None, ["--repo", "/srv/mirrors/widgets"]),
+        (None, ["--repo", "acme/.."]),
+    ],
+)
+def test_script_refuses_a_target_that_is_not_owner_name(
+    tmp_path, script, origin, extra
+):
+    result, calls = _run_without_network(
+        script, tmp_path, origin, [*_SCRIPT_ARGS[script.name], *extra]
+    )
+    assert result.returncode == 2, result.stderr
+    assert "--repo" in result.stderr
+    assert calls == ""
+
+
+@pytest.mark.parametrize("args", [["--pr", "None"], ["--pr", "0"], ["--pr"]])
+def test_poll_ci_refuses_a_pr_that_is_not_a_positive_integer(tmp_path, args):
+    script = SKILL_DIR / "scripts" / "poll-ci-checks.sh"
+    result, calls = _run_without_network(
+        script, tmp_path, None, ["--repo", "acme/widgets", *args]
+    )
+    assert result.returncode == 2, result.stderr
+    assert "--pr" in result.stderr
+    assert calls == ""
 
 
 # --- D3: _repo_scoped is structure-anchored, not a loose substring ----------
@@ -618,6 +643,8 @@ def test_repo_scoped_rejects_bare_gh_bypasses():
         "gh pr create --reposcope foo",  # --repo as a substring of --reposcope
         "gh pr merge 42 --merge  # graphql endpoint",  # incidental graphql in a comment
         "gh pr create --title t --body b",  # genuinely bare (no scope at all)
+        'REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"',
+        "gh repo view </dev/null",
     ]
     for line in bypasses:
         assert _repo_scoped(line) is False, f"bare gh line wrongly scoped: {line!r}"
@@ -628,7 +655,7 @@ def test_repo_scoped_rejects_bare_gh_bypasses():
         'gh api "repos/${REPO}/pulls/${PR}/comments"',
         "gh api repos/<owner/repo>/pulls/<N>/reviews",
         "gh api graphql -f query='...'",
-        'REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"',
+        'gh repo view "$REPO" --json defaultBranchRef',
     ]
     for line in scoped:
         assert _repo_scoped(line) is True, f"scoped gh line wrongly rejected: {line!r}"
@@ -1115,8 +1142,8 @@ def test_val_section_chooses_the_mode_and_keeps_the_python_gate_list():
     val = val[: val.index("\n## Will Do")]
     for token in (
         ".github/pr-submit-checks.conf",
-        "git show origin/<base>:.github/pr-submit-checks.conf",
-        "git fetch origin +refs/heads/<base>:refs/remotes/origin/<base>",
+        'git show "origin/${BASE:?}:.github/pr-submit-checks.conf"',
+        'git fetch origin "+refs/heads/${BASE:?}:refs/remotes/origin/${BASE:?}"',
         "validation_mode",
         "parse_declared_checks",
         "select_declared_checks",
@@ -1136,7 +1163,7 @@ def test_val_section_chooses_the_mode_and_keeps_the_python_gate_list():
     assert val.index("validation_mode") < val.index("**VG-1**")
     binding = skill[skill.index("## Worktree binding (--worktree <path>)") :]
     binding = binding[: binding.index("\n## Output Contract")]
-    assert '(cd "$WT" && <command>)' in binding
+    assert '(cd "${WT:?}" && <command>)' in binding
 
 
 # --- Open check before every remediation push (issue 1153)
@@ -1158,9 +1185,9 @@ def test_wave6_open_check_bullet_names_the_reads_the_helper_and_the_stop():
     bullet = _skill_line("- **Wave 6 open check")
     for token in (
         "pr_open_ok(",
-        '--repo "$REPO" --json state -q .state',
-        'ls-remote origin "refs/heads/$HEAD_BRANCH"',
-        'git -C "$WT" ls-remote origin "refs/heads/$HEAD_BRANCH"',
+        '--repo "${REPO:?}" --json state -q .state',
+        'ls-remote origin "refs/heads/${HEAD_BRANCH:?}"',
+        'git -C "${WT:?}" ls-remote origin "refs/heads/${HEAD_BRANCH:?}"',
         "`pr_not_open`",
         "`pr_state`",
         "`remote_branch`",
@@ -1215,3 +1242,527 @@ def test_error_handling_has_a_pr_not_open_row_with_the_three_causes():
     ):
         assert token in row, token
     assert "gh pr" not in row and "git push" not in row
+
+
+@pytest.mark.parametrize(
+    "path, start, end, stop",
+    [
+        (
+            SKILL_DIR / "refs" / "conflict-mechanical.md",
+            "**Step 10(c).",
+            "**Step 10(d).",
+            "sync_base_moved",
+        ),
+        (
+            _SKILL_MD,
+            "**Choose the validation mode",
+            "The gate list below",
+            "declaration_unreadable",
+        ),
+    ],
+    ids=["step-10c", "validation-mode"],
+)
+def test_the_base_name_is_never_pasted_into_a_command(path, start, end, stop):
+    """git allows branch names a shell would run: the name is read into a variable
+    in the same call and used only quoted, with braces (zsh reads `$BASE:r`)."""
+    text = path.read_text(encoding="utf-8")
+    part = text[text.index(start) : text.index(end)]
+    for wanted in (
+        'REPO="$(git remote get-url origin | sed -E ',
+        'BASE="$(gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName)" &&',
+        stop,
+    ):
+        assert wanted in part, wanted
+    fetched = r'"\+refs/heads/\$\{BASE:\?\}:refs/remotes/origin/\$\{BASE:\?\}"'
+    assert re.search(fetched, part)
+    commands = re.findall(r"`(git [^`]+)`", part)
+    commands += [ln for ln in part.splitlines() if ln.startswith("git ")]
+    for command in commands:
+        assert "<base>" not in command, command
+        assert "$BASE" not in command, command
+        if "origin/" in command and "refs/" not in command:
+            assert re.search(r'"origin/\$\{BASE:\?\}', command), command
+
+
+# --- no branch name is pasted into command text (issue #1774) ----------------
+
+_SPAN = re.compile(r"`([^`]+)`")
+_PROGRAM = re.compile(
+    r"(?<![\w.-])(?:git|gh|uv|superclaude|make)\s|\.sh\b|"
+    r"--(?:base|head|diff|range|exclude)(?![\w-])"
+)
+_NAME_SLOT = re.compile(r"<[^<>]*(?:branch|base|head|ref)[^<>]*>|<name>", re.I)
+_ID_SLOT = re.compile(r"(?<![A-Za-z])(?:sha|merge_base|database)(?![A-Za-z])", re.I)
+_VARIABLE = re.compile(r"\$(\{?)([A-Za-z_]\w*)")
+_NAME_VARIABLE = re.compile(r"(?i:branch|base|head|ref)|^NAME$")
+_READING_PARENS = re.compile(r"\s*\([^)]*\b(?:lines|block|section)\b")
+
+
+def _commands(text: str):
+    """Yield (command text, excused) for each fenced block and command span.
+
+    `excused` is True for a span that is followed directly by a parenthesis
+    naming the lines that read its names.
+    """
+    block: list[str] | None = None
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            if block is None:
+                block = []
+            else:
+                yield "\n".join(block), False
+                block = None
+        elif block is not None:
+            if not line.lstrip().startswith(("#", "/sc:")):
+                block.append(line)
+        else:
+            for match in _SPAN.finditer(line):
+                span = match.group(1)
+                if not _PROGRAM.search(span) or span.startswith("/sc:"):
+                    continue
+                if line.startswith("| `--") and re.fullmatch(
+                    r"--[a-z-]+ <[^<>]+>", span
+                ):
+                    continue
+                yield span, bool(_READING_PARENS.match(line, match.end()))
+
+
+def _double_quoted(command: str, position: int) -> bool:
+    """Whether the character at `position` sits inside shell double quotes."""
+    stack, i = [False], 0
+    while i < position:
+        char = command[i]
+        if char == "\\":
+            i += 1
+        elif command.startswith("$(", i):
+            stack.append(False)
+            i += 1
+        elif char == ")" and len(stack) > 1 and not stack[-1]:
+            stack.pop()
+        elif char == '"':
+            stack[-1] = not stack[-1]
+        elif char == "'" and not stack[-1]:
+            end = command.find("'", i + 1)
+            i = end if end > 0 else len(command)
+        i += 1
+    return stack[-1]
+
+
+def _assigns(command: str, name: str) -> bool:
+    read = rf"(?:^|&&|\|\||;|\bwhile)[ \t]*read(?![\w-])[^\n;&|<$\"]*\b{name}\b"
+    # A value counts only when the shell produces it, never text written there.
+    # And only where a command starts: elsewhere `NAME=` is just an argument.
+    start = r"(?:^|&&|\|\||;|\{|\bthen\b|\bdo\b)[ \t]*"
+    return bool(re.search(rf'{start}{name}="?\$|{read}', command, re.M))
+
+
+def _name_faults(text: str) -> list[str]:
+    faults = []
+    for command, excused in _commands(text):
+        for slot in _NAME_SLOT.findall(command):
+            if not _ID_SLOT.search(slot):
+                faults.append(f"pasted {slot}: {command}")
+        for match in _VARIABLE.finditer(command):
+            brace, name = match.groups()
+            if not _NAME_VARIABLE.search(name):
+                continue
+            if not brace or not _double_quoted(command, match.start()):
+                faults.append(f"unquoted {name}: {command}")
+            if not excused and not _assigns(command, name):
+                faults.append(f"never read {name}: {command}")
+    return faults
+
+
+_NAME_DOCUMENTS = [
+    *sorted(SKILL_DIR.rglob("*.md")),
+    REPO_ROOT / "src" / "superclaude" / "commands" / "pr-submit.md",
+]
+
+
+@pytest.mark.parametrize("path", _NAME_DOCUMENTS, ids=lambda p: p.name)
+def test_no_branch_name_is_pasted_into_command_text(path):
+    assert _name_faults(path.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(
+    "made_up",
+    [
+        "run `git log origin/<base>` now",
+        "```bash\ngit switch <branch>\n```",
+        "run `git ls-remote origin <name>` now",
+        '```bash\nBASE=x\ngit log "origin/$BASE"\n```',
+        "```bash\nBASE=x\ngit log origin/${BASE}\n```",
+        '```bash\ngit log "origin/${BASE}"\n```',
+        '```bash\ngit log "origin/${BASE:?}"\n```',
+        'run `git log "origin/${BASE:?}"` as the block below says',
+        "| the base | `--base <branch>` |",
+        '```bash\nread -r x && git log "origin/${BASE:?}"\n```',
+        "run `git log origin/<shared-branch>` now",
+        '```bash\ngit read-tree HEAD BASE\ngit log "origin/${BASE:?}"\n```',
+        '```bash\nBASE=<value> && git log "origin/${BASE:?}"\n```',
+        '```bash\nBASE="<value>" && git log "origin/${BASE:?}"\n```',
+        "```bash\nBASE='$(cat f)' && git log \"origin/${BASE:?}\"\n```",
+        '```bash\necho BASE="$(cat f)" && git log "origin/${BASE:?}"\n```',
+    ],
+)
+def test_the_name_scan_refuses_each_unsafe_form(made_up):
+    assert _name_faults(made_up)
+
+
+def test_the_create_block_reads_the_head_branch_from_the_worktree():
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    block = text[text.index("**Create the pull request**") :].split("```")[1]
+    assert "gh pr create" in block
+    assert 'HEAD_BRANCH="$(git -C "${WT:?}" branch --show-current)"' in block
+
+
+@pytest.mark.parametrize(
+    "made_up",
+    [
+        '```bash\nBASE="$(cat f)" && git log "origin/${BASE:?}"\n```',
+        'run `git log "origin/${BASE:?}"` (the reading lines in this block)',
+        "| `--base <branch>` | the base |",
+        "```bash\n/sc:pr-submit --head <branch>\n```",
+        "`git merge <base_sha>` and `/sc:pr-submit --head <branch>`",
+    ],
+)
+def test_the_name_scan_accepts_each_safe_form(made_up):
+    assert _name_faults(made_up) == []
+
+
+# Blocks and spans this change adds, rewrites or moves: every variable is read
+# there and refuses an empty value.
+_CHECKED_COMMANDS = [
+    ("refs/conflict-mechanical.md", "scripts/probe-merge.sh --repo"),
+    ("refs/conflict-mechanical.md", "git merge-base --is-ancestor"),
+    ("refs/conflict-mechanical.md", "git ls-remote origin"),
+    ("refs/conflict-mechanical.md", "git push origin"),
+    ("refs/conflict-intent.md", "git diff --name-only"),
+    ("refs/conflict-mechanical.md", "git fetch origin"),
+    ("refs/merge-guard.md", "gh pr list"),
+    ("refs/thread-reply.md", "reviewThreads(first:100"),
+    ("SKILL.md", 'rev-parse -q --verify "origin/${BASE:?}^{commit}'),
+    ("SKILL.md", "git push origin"),
+    ("SKILL.md", "ls-remote origin"),
+]
+# The check line of the Repository lines reads REPO to test it: that is not a use.
+_REPO_CHECK = re.compile(r'\[\[ "\$REPO" =~ .*? \]\] \|\| REPO=')
+
+
+# Exactly the two forms refs/thread-reply.md needs: the owner and name split
+# from a checked REPO, and the four GraphQL names inside the single-quoted query.
+_REPO_SPLITS = ('"${REPO%%/*}"', '"${REPO##*/}"')
+_GRAPHQL_QUERY = re.compile(r"query='[^']*'")
+_GRAPHQL_NAMES = re.compile(r"\$(?:owner|repo|pr|endCursor)\b")
+
+
+def _read_by_sentence(text: str) -> set[str]:
+    """The names a document's own sentence says every shell call reads first."""
+    names = set()
+    if _STARTS_WITH_LINES.search(text):
+        names.add("REPO")
+    return names
+
+
+def _guard_faults(command: str, excused: bool, read=frozenset()) -> list[str]:
+    checked = _REPO_CHECK.sub("", command)
+    if ': "${REPO:?}"' in checked:
+        for split in _REPO_SPLITS:
+            checked = checked.replace(split, "")
+    checked = _GRAPHQL_QUERY.sub(
+        lambda query: _GRAPHQL_NAMES.sub("", query.group(0)), checked
+    )
+    faults = []
+    for match in _VARIABLE.finditer(checked):
+        brace, name = match.groups()
+        if not brace or not checked.startswith(":?}", match.end()):
+            faults.append(f"{name} without :?")
+        if not excused and name not in read and not _assigns(command, name):
+            faults.append(f"{name} never read")
+    return faults
+
+
+@pytest.mark.parametrize("relative, marker", _CHECKED_COMMANDS)
+def test_each_changed_command_reads_and_guards_every_value(relative, marker):
+    text = (SKILL_DIR / relative).read_text(encoding="utf-8")
+    found = [(c, e) for c, e in _commands(text) if marker in c]
+    assert found, marker
+    for command, excused in found:
+        read = _read_by_sentence(text)
+        assert _guard_faults(command, excused, read) == [], command
+
+
+# --- Wave 0 commands (issue #1774) ------------------------------------------
+
+_SECTION = "## Branch name commands"
+_WAVE0_BULLETS = (
+    "- **Wave 0 (all ordinals):**",
+    "- **Wave 0 plan gate",
+    "- **Wave 0 evidence range check",
+)
+
+
+def _section_text() -> str:
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    start = text.index(_SECTION)
+    return text[start : text.index("\n## ", start + 1)]
+
+
+def _wave0_text() -> str:
+    lines = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8").splitlines()
+    return "\n".join(ln for ln in lines if ln.startswith(_WAVE0_BULLETS))
+
+
+def test_the_wave0_commands_paste_no_name_and_guard_every_value():
+    text = _wave0_text() + "\n" + _section_text()
+    assert _name_faults(text) == []
+    read = _read_by_sentence((SKILL_DIR / "SKILL.md").read_text(encoding="utf-8"))
+    for command, excused in _commands(text):
+        assert _guard_faults(command, excused, read) == [], command
+
+
+def _block(title: str) -> str:
+    part = _section_text().split(f"**{title}", 1)[1]
+    return part.split("```bash\n", 1)[1].split("```", 1)[0]
+
+
+_SHELLS = ["bash", "zsh"]
+
+
+def _clean_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
+def _run(shell: str, script: str, folder: Path, **stubs: str) -> list[str]:
+    """Run `script` with stub programs; return the lines the stubs logged."""
+    if shutil.which(shell) is None:
+        pytest.skip(f"{shell} is not installed here")
+    bin_dir = folder / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    log = folder / "calls.log"
+    log.write_text("")
+    for name, body in stubs.items():
+        stub = bin_dir / name
+        stub.write_text(f'#!/bin/sh\necho "{name} $*" >> "{log}"\n{body}\n')
+        stub.chmod(0o755)
+    env = _clean_env()
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    subprocess.run(
+        [shell, "-c", script], cwd=folder, env=env, capture_output=True, timeout=60
+    )
+    return log.read_text().splitlines()
+
+
+def _repo(folder: Path, origin: str | None) -> Path:
+    work = folder / "work"
+    work.mkdir()
+    commands = [["init", "-q", "-b", "topic"]]
+    if origin is not None:
+        commands.append(["remote", "add", "origin", origin])
+    for command in commands:
+        subprocess.run(
+            ["git", *command],
+            cwd=work,
+            env=_clean_env(),
+            check=True,
+            capture_output=True,
+        )
+    return work
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+def test_the_create_lines_make_no_call_without_an_origin(shell, tmp_path):
+    work = _repo(tmp_path, None)
+    script = _block("Create the pull request")
+    for number, value in ((1, "integration"), (2, "topic")):
+        (tmp_path / f"f{number}").write_text(value)
+        script = script.replace(f"<file-{number}>", str(tmp_path / f"f{number}"))
+    assert _run(shell, script, work, gh="exit 0") == []
+    subprocess.run(
+        ["git", "remote", "add", "origin", "https://github.com/acme/widgets.git"],
+        cwd=work,
+        env=_clean_env(),
+        check=True,
+    )
+    assert _run(shell, script, work, gh="exit 0") == [
+        "gh pr create --repo acme/widgets --base integration --head topic"
+        " --title ... --body ..."
+    ]
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+@pytest.mark.parametrize(
+    "origin, called",
+    [
+        (None, False),
+        ("https://github.com/acme", False),
+        ("https://github.com/../widgets.git", False),
+        ("https://github.com/acme/widgets/extra", False),
+        ("https://github.com/acme/widgets.git", True),
+        ("git@github.com:acme/widgets.git", True),
+    ],
+)
+def test_the_repository_lines_pass_only_an_owner_and_name(
+    shell, origin, called, tmp_path
+):
+    work = _repo(tmp_path, origin)
+    script = _block("Repository lines.") + 'gh pr list --repo "${REPO:?}"\n'
+    calls = _run(shell, script, work, gh="exit 0")
+    assert calls == (["gh pr list --repo acme/widgets"] if called else [])
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+@pytest.mark.parametrize("with_roles", [True, False])
+def test_the_evidence_lines_exclude_each_protected_branch(shell, with_roles, tmp_path):
+    work = _repo(tmp_path, "https://github.com/acme/widgets.git")
+
+    def git(*args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.test", *args],
+            cwd=work,
+            env=_clean_env(),
+            check=True,
+            capture_output=True,
+        )
+
+    if with_roles:
+        (work / ".github").mkdir()
+        (work / ".github" / "branch-roles.conf").write_text(
+            "[roles]\n\tdevelopment = integration\n\trelease = master\n"
+            "\tstaging = absent\n"
+        )
+        git("add", ".github")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    for branch in ("integration", "master"):
+        git("update-ref", f"refs/remotes/origin/{branch}", "HEAD")
+    calls = _run(
+        shell,
+        _block("Evidence range check"),
+        work,
+        gh="echo integration",
+        superclaude="exit 0",
+    )
+    excludes = (
+        " --exclude refs/remotes/origin/integration"
+        " --exclude refs/remotes/origin/master"
+        if with_roles
+        else ""
+    )
+    assert calls[-1] == (
+        f"superclaude evidence check --range origin/integration...HEAD{excludes}"
+    )
+
+
+# --- the repository name (issue #1774) --------------------------------------
+
+_SED_REPO = (
+    r"""REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; """
+    r"""s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" && """
+    r"""[[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && """
+    r"""! "/$REPO/" =~ /[.][.]?/ ]] || REPO="""
+)
+_PASSES_REPOSITORY = re.compile(r"--repo[ =]|repos/|gh repo view \"|-f owner=")
+_STARTS_WITH_LINES = re.compile(
+    r"shell call that names the repository starts with "
+    r"(?:the Repository lines|these lines)"
+)
+_REPOSITORY_FAULTS = {
+    "--repo with another value": r'--repo[ =](?!"\$\{REPO:\?\}"|<checked-owner/name>)',
+    "a repository placeholder": r"<owner/repo>|<owner>|<repo>",
+    "an unchecked REPO": r"\$REPO\b|\$\{REPO(?!:\?\}|%%/\*\}|##\*/\})",
+    "a REPO assignment without the check": r"(?<![\w$])REPO=",
+    "a repos/ path without the name": r"repos/(?!\$\{REPO:\?\}/|<checked-owner/name>/)",
+    "gh repo view of another value": r'gh repo view "(?!\$\{REPO:\?\}")',
+}
+
+
+def _repository_faults(text: str) -> list[str]:
+    # Only the whole lines: a value typed after `REPO=` stays visible.
+    rest = re.sub(re.escape(_SED_REPO) + r"(?![^\s`])", "", text)
+    faults = [
+        name for name, form in _REPOSITORY_FAULTS.items() if re.search(form, rest)
+    ]
+    if re.search(r"\$\{REPO(?:%%|##)", rest) and ': "${REPO:?}"' not in rest:
+        faults.append("the name split before it is checked")
+    if _PASSES_REPOSITORY.search(text) and not _STARTS_WITH_LINES.search(text):
+        faults.append("no sentence about the Repository lines")
+    return faults
+
+
+@pytest.mark.parametrize("path", _NAME_DOCUMENTS, ids=lambda p: p.name)
+def test_every_repository_command_takes_the_checked_name(path):
+    assert _repository_faults(path.read_text(encoding="utf-8")) == []
+
+
+_SENTENCE = (
+    "Every shell call that names the repository starts with the Repository lines. "
+)
+
+
+@pytest.mark.parametrize(
+    "made_up",
+    [
+        'gh pr view 1 --repo "$REPO"',
+        "gh pr view 1 --repo <owner/repo>",
+        "gh pr view 1 --repo acme/widgets",
+        "ask <owner> about it",
+        'echo "${REPO}"',
+        'REPO="$(git remote get-url origin)" && true',
+        _SED_REPO + "acme/widgets &&",
+        "gh api repos/acme/widgets/pulls",
+        'gh repo view "$OTHER"',
+        'printf %s "${REPO%%/*}"',
+    ],
+)
+def test_the_repository_scan_refuses_each_unsafe_form(made_up):
+    assert _repository_faults(_SENTENCE + made_up)
+
+
+def test_the_repository_scan_asks_for_the_sentence():
+    command = 'gh pr view 1 --repo "${REPO:?}"'
+    assert _repository_faults(command) == ["no sentence about the Repository lines"]
+    assert _repository_faults(_SENTENCE + command) == []
+    folder = "Every shell call that uses `WT` starts with these lines. "
+    assert _repository_faults(folder + command) == [
+        "no sentence about the Repository lines"
+    ]
+
+
+# Any subcommand, not only the ones _GH_CMD names.
+_ANY_GH = re.compile(r"(?<![\w.-])gh\s+[a-z][a-z-]*\s")
+
+
+def test_every_script_that_calls_github_is_in_the_refusal_list():
+    for command in ('gh issue list --repo "$REPO"', "x=$(gh label list --repo r)"):
+        assert _ANY_GH.search(command)
+    calling = {
+        path
+        for path in (SKILL_DIR / "scripts").glob("*.sh")
+        if any(_ANY_GH.search(line) for _n, line in _command_lines(path))
+    }
+    assert calling <= set(_RESOLUTION_SCRIPTS), calling - set(_RESOLUTION_SCRIPTS)
+
+
+@pytest.mark.parametrize(
+    "relative, wanted",
+    [
+        (
+            "refs/merge-guard.md",
+            'gh pr list --repo "${REPO:?}" --head "${HEAD_BRANCH:?}" --state all',
+        ),
+        (
+            "SKILL.md",
+            "Any command composed with a branch name, one described in words "
+            "included, follows the same rule.",
+        ),
+        (
+            "SKILL.md",
+            "A Python call gets a branch name from an environment variable set in "
+            "the same shell call and read inside Python, never written into the "
+            "Python text.",
+        ),
+        ("SKILL.md", '`git rebase "origin/${BASE:?}"`'),
+    ],
+)
+def test_the_rules_a_scan_cannot_see_stay_written(relative, wanted):
+    assert wanted in (SKILL_DIR / relative).read_text(encoding="utf-8")

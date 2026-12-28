@@ -370,6 +370,93 @@ def test_partial_result_without_dropped_citations_passes(trees, monkeypatch):
     assert check(monkeypatch, coord, plan, result) == ("pass", 0)
 
 
+def write_cards(folder: Path, cards: dict[str, str]) -> None:
+    (folder / "reviewer-cards").mkdir(parents=True, exist_ok=True)
+    for name, text in cards.items():
+        (folder / "reviewer-cards" / name).write_text(text, encoding="utf-8")
+
+
+TWO_CARDS = {"reviewer-1-card.yaml": "one\n", "reviewer-2-card.md": "two\n"}
+TWO_REVIEWERS = {"t2_model_class_diversity": "degraded"}
+
+
+def test_merged_two_reviewer_result_passes(trees, monkeypatch):
+    coord, _, plan = trees
+    result = write_result(coord / "review", **TWO_REVIEWERS)
+    write_cards(result.parent, TWO_CARDS)
+    assert check(monkeypatch, coord, plan, result) == ("pass", 0)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"regression_present": True},
+        {"unauthorized_deviation_present": True},
+        {"deviation_count_by_class": {"regression": 1}},
+        {"deviation_count_by_class": {"drift": 1}},
+        {"adversarial_unavailable": True},
+        {"merge_method": "single-reviewer-fallback"},
+        {"merge_method": ...},
+        {"adversarial_convergence_score": 0.5},
+        {"adversarial_convergence_score": None},
+        {"degraded_components": ["evidence-validator"]},
+        {"adversarial_subrun_status": "partial"},
+        {"citations_dropped": 1},
+        {"tier_reached": 1},
+    ],
+)
+def test_two_reviewer_result_keeps_every_later_refusal(trees, monkeypatch, changes):
+    coord, _, plan = trees
+    result = write_result(coord / "review", **TWO_REVIEWERS, **changes)
+    write_cards(result.parent, TWO_CARDS)
+    assert check(monkeypatch, coord, plan, result) == ("review-needs-person", 1)
+
+
+@pytest.mark.parametrize(
+    "cards",
+    [
+        {},
+        {"reviewer-1-card.yaml": "one\n"},
+        {"reviewer-1-card.yaml": "one\n", "reviewer-2-card.yaml": "one\n"},
+        {"reviewer-1-card.yaml": "one\n", "reviewer-1-card.first-parse.yaml": "two\n"},
+        {"reviewer-1-card.yaml": "one\n", "reviewer-1-card.md": "two\n"},
+        {"reviewer-1-card.yaml": "one\n", "reviewer-01-card.md": "two\n"},
+        # an empty card is a reviewer that wrote nothing
+        {"reviewer-1-card.yaml": "one\n", "reviewer-2-card.yaml": "\n"},
+    ],
+    ids=["none", "one", "identical", "first-parse", "yaml-and-md", "padded", "empty"],
+)
+def test_two_reviewer_result_needs_two_reviewers_cards(trees, monkeypatch, cards):
+    coord, _, plan = trees
+    result = write_result(coord / "review", **TWO_REVIEWERS)
+    write_cards(result.parent, cards)
+    assert check(monkeypatch, coord, plan, result) == ("review-needs-person", 1)
+
+
+def test_card_that_links_out_of_the_review_folder_does_not_count(trees, monkeypatch):
+    coord, _, plan = trees
+    result = write_result(coord / "review", **TWO_REVIEWERS)
+    write_cards(result.parent, {"reviewer-1-card.yaml": "one\n"})
+    outside = coord / "other-card.yaml"
+    outside.write_text("two\n", encoding="utf-8")
+    (result.parent / "reviewer-cards" / "reviewer-2-card.yaml").symlink_to(outside)
+    assert check(monkeypatch, coord, plan, result) == ("review-needs-person", 1)
+
+
+@pytest.mark.parametrize("tasklist", ["abc123", PLAN_SHA[:12], 7])
+def test_present_but_unusable_plan_fingerprint_is_refused(trees, monkeypatch, tasklist):
+    coord, _, plan = trees
+    result = write_result(coord / "review", input_sha256={"tasklist": tasklist})
+    assert check(monkeypatch, coord, plan, result) == ("review-broken", 1)
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_flag_left_out_of_a_success_result_is_refused(trees, monkeypatch, flag):
+    coord, _, plan = trees
+    result = write_result(coord / "review", **{flag: ...})
+    assert check(monkeypatch, coord, plan, result) == ("review-needs-person", 1)
+
+
 def test_result_reached_through_a_link_into_the_worker_worktree_is_refused(
     trees, monkeypatch
 ):

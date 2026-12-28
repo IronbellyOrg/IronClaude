@@ -184,10 +184,10 @@ def _status_fields(git: GitRunner) -> Optional[Dict[str, Tuple[bool, bool, bool]
         kind = record[:1]
         if kind == "2":  # a rename or copy: the next record is the original path
             next(records, None)
-            continue
-        # "1": 9 fields before the path; "u": 10 fields before the path.
-        fields = record.split(" ", 10 if kind == "u" else 8)
-        if kind not in ("1", "u") or len(fields) < (11 if kind == "u" else 9):
+        # Fields before the path: 8 for "1", 9 for "2", 10 for "u".
+        before = {"1": 8, "2": 9, "u": 10}.get(kind)
+        fields = record.split(" ", before) if before else []
+        if not before or len(fields) <= before:
             continue
         sub = fields[2]
         if sub.startswith("S") and len(sub) == 4:

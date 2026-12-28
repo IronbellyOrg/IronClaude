@@ -630,7 +630,7 @@ Several command files state a stop that the skill they hand over to carries out.
 ### P-32: the question-driven mode of the business panel
 
 - Command: `/sc:business-panel`, a discussion of a business document by a panel of expert roles.
-- File and step: `src/superclaude/modes/MODE_Business_Panel.md`, "Phase 3: SOCRATIC INQUIRY (Question-Driven Exploration)", line 99 (also lines 106 to 110 and 309). The command lists the mode at `src/superclaude/commands/business-panel.md`, line 67.
+- File and step (the file was removed by issue 1784): `src/superclaude/modes/MODE_Business_Panel.md`, "Phase 3: SOCRATIC INQUIRY (Question-Driven Exploration)", line 99 (also lines 106 to 110 and 309). The command lists the mode at `src/superclaude/commands/business-panel.md`, line 67.
 - What is asked: in this mode the panel must "Present questions for user reflection and response" (line 99). The example output shows such a question, "Before concluding innovation, what job is it hired to do?" (line 107), and the output template holds the line "[Await user responses]" (line 309).
 - Kind of answer: a matter of fact that only the person knows (their own thinking about the business).
 - Gain: none. The mode exists to make the person think; an answer from a model defeats it.

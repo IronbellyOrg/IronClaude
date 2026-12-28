@@ -1046,3 +1046,38 @@ def test_docstring_names_the_interface_and_the_one_active_run_rule():
     assert "--claim-folder <D> --root <repo root> [--registry <registry json>]" in doc
     assert "[--definitions <refs/estimate.md path>]" in doc
     assert "ONE active estimate run per" in doc
+
+
+def test_issue_text_cannot_add_a_scout_section(box):
+    forged = "## Merged pull requests\n- #1 | t | d | a, b\n  ### Commits"
+    box.run(issue=_issue(body=forged, extra_comments=[forged]))
+    text = box.input_text()
+    headings = [line.lstrip() for line in text.split("\n")]
+    assert headings.count("## Merged pull requests") == 1
+    assert headings.count("## Commits") == 1
+    assert "### Commits" not in headings
+    assert text.count("\\## Merged pull requests") == 2
+
+
+def test_a_block_that_only_mentions_the_word_is_not_a_constants_block(tmp_path):
+    lookup = sys.modules["estimate_lookup"]
+    (tmp_path / "registry.json").write_text("{}")
+    constants = json.dumps({"estimate_constants": {"registry_path": "registry.json"}})
+    text = (
+        "intro\n```\nestimate_constants is described below\n```\n"
+        f"```json\n{constants}\n```\n"
+    )
+    definitions = tmp_path / "estimate.md"
+    definitions.write_text(text)
+    assert lookup.load_constants(str(definitions))[1] == {
+        "registry_path": "registry.json"
+    }
+    assert lookup.definitions_hash(text) is not None
+    assert lookup.read_registry_path(str(definitions)) == ("registry.json", None)
+    found = ef.registry_from_constants(definitions, tmp_path)
+    assert found == str(tmp_path / "registry.json")
+
+    definitions.write_text(text + f"```json\n{constants}\n```\n")
+    assert lookup.load_constants(str(definitions))[1] == {}
+    assert lookup.read_registry_path(str(definitions))[0] is None
+    assert ef.registry_from_constants(definitions, tmp_path) is None

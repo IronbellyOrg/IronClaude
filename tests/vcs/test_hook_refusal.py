@@ -17,6 +17,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -424,6 +425,20 @@ def test_a_comparison_that_cannot_complete_is_outside_unverified(flow, repo):
     assert res["status"] == "committed"  # the commit proof stands apart
     assert res["outside"] == "outside-unverified"
     assert res["outside_changed"] is None and res["outside_paths"] == []
+
+
+def test_a_temporary_folder_inside_the_work_tree_is_outside_unverified(
+    flow, repo, monkeypatch
+):
+    f = flow().ready()
+    assert f.commit().returncode == 0
+    inside = repo.work / "tmp"
+    inside.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(inside))
+    res = f.verify(0)
+    assert res["status"] == "committed"
+    assert res["outside"] == "outside-unverified"
+    assert list(inside.iterdir()) == []
 
 
 def test_a_missing_worktree_pin_is_outside_unverified_for_a_class_too(flow, repo):

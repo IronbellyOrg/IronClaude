@@ -123,27 +123,12 @@ __init__.py deep_research_workflows.md release-spec-template.md tdd_template.md
         """
 README.md __init__.py auggie-projects.txt.example hooks.json
 scripts/auggie-flag-clear.sh scripts/block-bare-python.sh
-scripts/codegraph-session-start.sh scripts/freshness-file-changed.sh
+scripts/codegraph-session-start.sh
 scripts/freshness-post-read.sh scripts/freshness-pre-edit.sh
 scripts/freshness-session-start.sh scripts/freshness-subagent-start.sh
 scripts/freshness-subagent-stop.sh scripts/freshness-user-prompt.sh
 scripts/pragmatic-subagent.js scripts/reject-workspace-writes.sh
-scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh
-"""
-    ),
-    "mcp": _names(
-        """
-MCP_Airis-Agent.md MCP_Auggie.md MCP_Context7.md MCP_Mindbase.md MCP_Morphllm.md
-MCP_Playwright.md MCP_Tavily.md __init__.py configs/__init__.py
-configs/airis-agent.json configs/auggie.json configs/context7.json
-configs/mindbase.json configs/morphllm.json configs/playwright.json
-"""
-    ),
-    "modes": _names(
-        """
-MODE_Brainstorming.md MODE_Business_Panel.md MODE_DeepResearch.md
-MODE_Introspection.md MODE_Orchestration.md MODE_Task_Management.md
-MODE_Token_Efficiency.md __init__.py
+scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh scripts/session-init.sh
 """
     ),
     "output-styles": _names(
@@ -168,7 +153,7 @@ prompts/recruiting_expert_worker_prompt.md
     ),
     "scripts": _names(
         """
-README.md __init__.py clean_command_names.py ic session-init.sh
+README.md __init__.py ic
 """
     ),
     "skills": _names(
@@ -195,7 +180,7 @@ sc-brainstorm-protocol/SKILL.md
 sc-brainstorm-protocol/refs/agent-spec-builder.md
 sc-brainstorm-protocol/refs/handoff-routing.md
 sc-brainstorm-protocol/refs/socratic-templates.md
-sc-cleanup-audit-protocol/SKILL.md sc-cleanup-audit-protocol/__init__.py
+sc-cleanup-audit-protocol/SKILL.md
 sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
 sc-cleanup-audit-protocol/rules/pass1-surface-scan.md
 sc-cleanup-audit-protocol/rules/pass2-structural-audit.md
@@ -204,7 +189,6 @@ sc-cleanup-audit-protocol/rules/verification-protocol.md
 sc-graph-protocol/SKILL.md sc-cleanup-audit-protocol/scripts/repo-inventory.sh
 sc-cleanup-audit-protocol/templates/batch-report.md
 sc-cleanup-audit-protocol/templates/final-report.md
-sc-cleanup-audit-protocol/templates/finding-profile.md
 sc-cleanup-audit-protocol/templates/pass-summary.md
 sc-cli-eval-protocol/SKILL.md sc-cli-eval-protocol/__init__.py
 sc-cli-eval-protocol/refs/create-pipeline.md
@@ -264,7 +248,6 @@ sc-reflect-protocol/refs/remediation-handoff.md
 sc-reflect-protocol/refs/report-template.md
 sc-reflect-protocol/refs/reviewer-spec.md
 sc-reflect-protocol/refs/runtime-surface.md sc-release-split-protocol/SKILL.md
-sc-release-split-protocol/__init__.py
 sc-release-split-protocol/refs/adversarial-integration.md
 sc-release-split-protocol/refs/phase-templates.md
 sc-release-split-protocol/refs/verification-protocol.md
@@ -820,6 +803,48 @@ def test_retired_skill_template_not_packaged():
     assert not violations, violations
 
 
+# Unused package markers removed by issue 1782: a hyphenated folder cannot be imported.
+@pytest.mark.parametrize(
+    "skill", ["sc-cleanup-audit-protocol", "sc-release-split-protocol"]
+)
+def test_removed_skill_package_marker_not_packaged(skill):
+    assert not (PKG / "skills" / skill / "__init__.py").exists()
+
+
+def test_removed_finding_profile_template_not_packaged():
+    """The unused profile template of the cleanup audit stays removed (issue 1782)."""
+    path = "skills/sc-cleanup-audit-protocol/templates/finding-profile.md"
+    assert not (PKG / path).exists()
+
+
+def test_removed_clean_command_names_script_not_packaged():
+    """The command-name cleaner that cannot run stays removed (issue 1775)."""
+    assert not (PKG / "scripts/clean_command_names.py").exists()
+
+
+def test_session_init_installs_from_the_hooks_scripts_folder(tmp_path, _isolated_home):
+    """session-init.sh lives with the other hook scripts (issue 1775)."""
+    source = PKG / "hooks/scripts/session-init.sh"
+    assert "session-init.sh" in hooks_mod._FRESHNESS_SCRIPTS
+    assert source.exists()
+    assert not (PKG / "scripts/session-init.sh").exists()
+
+    settings = tmp_path / "target" / "settings.json"
+    success, message = hooks_mod.install_hooks(target_path=settings, force=True)
+
+    assert success is True, message
+    installed = settings.parent / "hooks/session-init.sh"
+    assert installed.read_bytes() == source.read_bytes()
+    assert installed.stat().st_mode & 0o777 == 0o755
+    registered = [
+        hook["command"]
+        for groups in json.loads(settings.read_text())["hooks"].values()
+        for group in groups
+        for hook in group["hooks"]
+    ]
+    assert "~/.claude/hooks/session-init.sh" in registered
+
+
 # Installer source lookups and the package-relative path each must resolve to.
 _RESOLVERS = {
     "core": (core_mod._get_core_source, "core"),
@@ -828,7 +853,6 @@ _RESOLVERS = {
     "templates": (templates_mod._get_templates_source, "templates"),
     "hooks-json": (hooks_mod._get_hooks_source, "hooks/hooks.json"),
     "hooks-scripts": (hooks_mod._get_hooks_scripts_source, "hooks/scripts"),
-    "hooks-legacy-scripts": (hooks_mod._get_legacy_scripts_source, "scripts"),
     "hooks-seed-root": (hooks_mod._get_hooks_source_root, "hooks"),
     "rules": (lambda: user_setup_mod._package_dir("rules"), "rules"),
     "output-styles": (
@@ -912,12 +936,11 @@ def _install_templates(target):
 
 def _install_hooks(target):
     result = hooks_mod.install_hooks(target_path=target / "settings.json", force=True)
-    assert "session-init.sh" in _PACKAGE_RESOURCES["scripts"]
     expected = [
         "hooks/" + n.split("/", 1)[1]
         for n in _PACKAGE_RESOURCES["hooks"]
         if n.startswith("scripts/")
-    ] + ["hooks/session-init.sh", "settings.json"]
+    ] + ["settings.json"]
     for src_name, dest_name in hooks_mod._SEED_FILES:
         assert src_name in _PACKAGE_RESOURCES["hooks"], src_name
         expected.append(dest_name)

@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue1667Score-20261227-172548
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 3, "medium": 1, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 892475cc3050f98f0f7aaa0fc68c0321a8cc68bd5eebc6fefb4cc9030d7667f2
+status: success
+slug: TASK-WF-issue1667Score-20261227-173046
+plan_path: ./TASK-WF-issue1667Score-20261227-173046.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: .dev/reflect/rereview-issue1667Score-20261227174500/REPORT.md
+unresolved:
+  - "medium: pass line 2 needs a clean run of the ordinary tests and lint on the frozen version"
+  - "medium: a hand-started run with --seed-defect can fill a scored cell unseen"

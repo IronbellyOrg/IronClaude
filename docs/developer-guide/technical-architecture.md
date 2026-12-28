@@ -67,7 +67,7 @@ The lists below give counts rather than every file name. The counts are for tag 
 │                                   # of pragmatic.md; sent to subagents by pragmatic-subagent.js
 │                                   # (regenerate: `uv run python src/superclaude/cli/pragmatic_helper.py --write`)
 ├── hooks/                          # Hook scripts deposited by install_hooks
-│   ├── session-init.sh             # Pre-existing init script (legacy)
+│   ├── session-init.sh             # SessionStart banner: git state and token-budget reminder
 │   ├── freshness-session-start.sh  # SessionStart envelope (startup + resume branches)
 │   ├── freshness-user-prompt.sh    # Per-turn <session-context> envelope injection
 │   ├── freshness-pre-edit.sh       # PreToolUse gate: blocks Edit/Write against unread/stale files
@@ -75,7 +75,6 @@ The lists below give counts rather than every file name. The counts are for tag 
 │   ├── freshness-subagent-start.sh # SubagentStart: background-agent counter increment, and injects the
 │   │                               # Bash inspection policy unless the subagent already gets it via CLAUDE.md
 │   ├── freshness-subagent-stop.sh  # Background-agent counter decrement
-│   ├── freshness-file-changed.sh   # Copied but NOT registered — see freshness-hooks.md
 │   ├── codegraph-session-start.sh  # SessionStart (startup): one detached `codegraph init --yes`
 │   │                               # in a git checkout with no .codegraph/codegraph.db (5.0.0)
 │   ├── auggie-flag-clear.sh        # PostToolUse after an auggie MCP call
@@ -137,7 +136,7 @@ The hook registrations themselves come from `hooks.json` in the package and are 
 |-----------|---------|------------|---------|
 | **Commands** | Define workflow patterns | `/sc:[command]` (context trigger) | User types `/sc:implement` → reads `implement.md` |
 | **Agents** | Provide domain expertise | `@agent-[name]`, a command or skill delegating, or Claude's choice by `description` | `@agent-security-engineer` → reads `security-engineer.md` |
-| **Modes** | Modify interaction style | Not installed or loaded automatically; a mode flag such as `--brainstorm` is a hint Claude may honour | Mode files ship under `src/superclaude/modes/` and are not installed to `~/.claude/` |
+| **Modes** | Modify interaction style | Not installed or loaded automatically; a mode flag such as `--brainstorm` is a hint Claude may honour | No mode files ship |
 | **Core** | Set fundamental rules | `CLAUDE.md` always loaded; the rest on demand | `CLAUDE.md` always loaded; `RULES.md`, `PRINCIPLES.md`, `HOW-WE-WORK.md` read on demand |
 
 ## The Import System
@@ -241,7 +240,7 @@ When user types `/sc:implement "feature"` in Claude Code conversation:
 
 ### Behavioral Modes
 
-Modes modify Claude's interaction style. Mode files ship in the source tree under `src/superclaude/modes/` but are not installed to `~/.claude/` or loaded automatically: `CLAUDE.md` does not import them and no shipped command or skill reads them. A mode flag such as `--brainstorm` is a hint Claude may honour. The flag and keyword triggers listed inside a mode file are guidance, not automatic switches. A mode file looks like this:
+Modes modify Claude's interaction style. No mode files ship with the package. A mode flag such as `--brainstorm` is a hint Claude may honour. The flag and keyword triggers listed inside a mode file are guidance, not automatic switches. A mode file looked like this:
 
 ```markdown
 # MODE_[Name].md
@@ -328,7 +327,7 @@ User Input (in Claude Code): "/sc:analyze src/ --focus security"
 
 ### Adding New Modes
 
-There is no way to add a mode that switches on by itself. Modes ship under `src/superclaude/modes/` and are not installed, and `CLAUDE.md` imports only `BASH_INSPECTION_POLICY.md`, so a new `~/.claude/MODE_*.md` file is never loaded. To change interaction style, put the behavior in the command or skill that needs it.
+There is no way to add a mode that switches on by itself. No mode files ship, and `CLAUDE.md` imports only `BASH_INSPECTION_POLICY.md`, so a new `~/.claude/MODE_*.md` file is never loaded. To change interaction style, put the behavior in the command or skill that needs it.
 
 ### Best Practices
 
@@ -415,6 +414,8 @@ Registered via `pyproject.toml` entry point, automatically available after insta
 ````
 
 ### 🧪 Testing with PM Agent
+
+The pinned example below is a snapshot. Its confidence skip rule is now: the keyword arguments of `@pytest.mark.confidence_check` are the check results (for example `duplicate_check_complete=True`), and the test is skipped below 70%. A bare marker states nothing to assess, so the test runs.
 
 ````markdown
 ## 🧪 Testing with PM Agent

@@ -1,0 +1,40 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-171055
++slug: TASK-WF-issueSummary-20261227-171704
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -141,10 +141,10 @@
+ 
+ ## Task 13: Close the run log's redaction, field and rebuild gaps (C-0772 to C-0774)
+ 
+-In `src/superclaude/pr_submit/run_log.py`: redact a string value whose dictionary key names a secret (token, password, secret, api key, authorization), never matching `idempotency_key`, `fix_key` or a bare `key`; walk tuples like lists; make the log's own `schema_version` and `event_id` win over the caller's, keeping them first in the written line (a crash recovery test pins that); let `check_idempotent` reuse a private cached state while the log file's size and modification time are unchanged (read them before the contents; `rebuild_state` still returns a fresh object each call), and write the snapshot through a temporary file and `os.replace`. Keep the log format. Two known notes: a re-fold after each write remains, and two processes on one log can still hand out the same event id.
++In `src/superclaude/pr_submit/run_log.py`: redact the whole value, whatever its type, under a dictionary key that names a secret (password, passwd, secret, api key, token, access key, authorization; A1), never matching `idempotency_key`, `fix_key` or a bare `key`; walk tuples like lists; make the log's own `schema_version` and `event_id` win over the caller's, keeping them first in the written line (a crash recovery test pins that); let `check_idempotent` reuse a private cached state while the log file's size and modification time are unchanged (read them before the contents; `rebuild_state` still returns a fresh object each call), and write the snapshot through a temporary file and `os.replace`. Keep the log format. Two known notes: a re-fold after each write remains, and two processes on one log can still hand out the same event id.
+ 
+ Acceptance criteria:
+-- Cases in `tests/pr_submit/test_run_log.py` for a named-key secret, a tuple and a caller `event_id` fail before the change. Test values are made-up strings.
++- Cases in `tests/pr_submit/test_run_log.py` for secrets under `access_key`, `passwd` and, as a list, `token` (A1), a tuple and a caller `event_id` fail before the change. Test values are made-up strings.
+ - `tests/pr_submit/test_idempotency.py` and `test_static_grep.py` pass, and a write by a second `RunLog` object on the same file is seen by the first.
+ 
+ ## Task 14: Remove the unreachable guard, harden the conflict router and share the repeated constants (C-0848, C-0761, C-0872)
+@@ -168,12 +168,12 @@
+ 
+ ## Task 16: Fetch the real base tip and never post a reply twice (C-0832, C-0833)
+ 
+-In `probe-merge.sh`, fetch `+refs/heads/$BASE:refs/remotes/origin/$BASE`. In `reply-resolve-thread.sh`, extend the existing thread query with an aliased field for the last 20 comments (`body`, `viewerDidAuthor`); when a comment by the caller equals the body file's text with trailing whitespace removed from both, skip the post. Then resolve, unless `--no-resolve` was given (then exit 0 without posting). A response without that field fails closed like the other missing fields, so update the query stubs in `tests/pr_submit/test_codex_reviews.py` and `test_reply_resolve.py`. Update `refs/thread-reply.md`.
++In `probe-merge.sh`, fetch `+refs/heads/$BASE:refs/remotes/origin/$BASE`. In `reply-resolve-thread.sh`, extend the existing thread query with an aliased field for the last 20 comments (`body`, `viewerDidAuthor`); when a comment by the caller equals the body file's text with trailing whitespace removed from both, skip the post. Then resolve, unless `--no-resolve` was given (then exit 0 without posting). A response without that field fails closed like the other missing fields, so update the query stubs in `tests/pr_submit/test_codex_reviews.py` and `test_cosmos_poll.py`. The latter is outside the allowed list; the pull request body line says it fakes the thread query this script reads (A3). Update `refs/thread-reply.md`.
+ 
+ Acceptance criteria:
+ - In a clone with a narrowed fetch rule the probe reports against the new base tip; this test in `test_conflict_scripts.py` fails before the change.
+-- A retry after a failed resolve posts no second reply; this test in `test_reply_resolve.py` fails before the change.
+-- `test_codex_reviews.py`, `test_worktree_scripts.py` under `tests/pr_submit/` and `tests/skills/test_worker_contract.py` pass.
++- A retry after a failed resolve posts no second reply; this test in `test_cosmos_poll.py` (A3) fails before the change.
++- `test_codex_reviews.py`, `test_cosmos_poll.py` (A3), `test_worktree_scripts.py` under `tests/pr_submit/` and `tests/skills/test_worker_contract.py` pass.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh:131
+ 
+ ## Task 17: Replace the stale line-number citations (C-0943)

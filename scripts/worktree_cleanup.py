@@ -6708,6 +6708,42 @@ def _summary_text(s: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _coordinator_roots(env: Mapping[str, str]) -> tuple[Path, ...] | None:
+    """The project folders of a coordinator session (WC-19), or None for any other session.
+
+    A coordinator session's Orca worktree is ``.../worktrees/<project>/Coordinator``; its
+    project is that worktree folder and the main checkout. The hook
+    ``coordinator-project-guard.py`` uses the same rule but cannot see the removals run here.
+    """
+    ident = env.get("ORCA_WORKTREE_ID", "")
+    path = (
+        ident.split("::", 1)[1] if "::" in ident else env.get("CLAUDE_PROJECT_DIR", "")
+    )
+    worktree = Path(path)
+    if worktree.name != "Coordinator" or worktree.parent.parent.name != "worktrees":
+        return None
+    roots = [worktree.parent.resolve()]
+    try:
+        first = (worktree / ".git").read_text().splitlines()[0]
+        gitdir = (worktree / first.removeprefix("gitdir:").strip()).resolve()
+        if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
+            roots.append(gitdir.parents[2])
+    except (OSError, IndexError, UnicodeDecodeError):
+        pass
+    return tuple(roots)
+
+
+def _foreign(cfg: Mapping[str, object], path: str) -> str | None:
+    """Why a coordinator may not remove ``path``, or None when it may."""
+    roots = cfg.get("coordinator_roots")
+    if roots is None:
+        return None
+    real = Path(path).resolve()
+    if any(real == root or root in real.parents for root in roots):
+        return None
+    return "WC-19 project scope: a coordinator removes only its own project's worktrees"
+
+
 def _inside_any(path: Path, found: Found) -> bool:
     return any(_inside(str(path), wt.path) for wt, _orca in found.worktrees)
 
@@ -6753,8 +6789,11 @@ def _run_verb(
                 and args.apply
                 and entry.decision.decision == "removable"
             ):
-                status, reason, cell = _apply_removal(
-                    runner, cfg, entry, locks, proc_root, log
+                refused = _foreign(cfg, entry.inp.facts.worktree.path)
+                status, reason, cell = (
+                    ("kept", refused, "")
+                    if refused
+                    else _apply_removal(runner, cfg, entry, locks, proc_root, log)
                 )
                 row["decision"], row["reason"] = status, reason
                 row["saved_copy"] = cell or row["saved_copy"]
@@ -6801,6 +6840,9 @@ def _one_worktree(
         # a repo whose worktree list failed may hold it: a lookup failure, not a usage error
         return EXIT_FAILED if found.failures else EXIT_USAGE
     wt, orca = match
+    if args.verb == "retire" and (refused := _foreign(cfg, wt.path)):
+        print(f"error: {refused}", file=sys.stderr)
+        return EXIT_USAGE
     if args.verb == "retire" and _inside(cwd, wt.path):
         print("error: run retire from outside the worktree", file=sys.stderr)
         return EXIT_USAGE
@@ -6912,6 +6954,7 @@ def main(
     args = parse_args(argv)
     env = os.environ if env is None else env
     cfg = settings(env)
+    cfg["coordinator_roots"] = _coordinator_roots(env)
     runner = runner or Runner(evidence_dir=str(cfg["evidence_dir"]))
     try:
         return _run_verb(

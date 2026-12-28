@@ -55,7 +55,9 @@ Output: one JSON object on stdout, always exit 0 except for bad arguments:
     {"status": "assigned", "task_id", "task_url", "rule": "github_link"|"title_number"}
     {"status": "error", "reason": "auth"|"rate_limited"|"page_cap"|"<short>"}
 HTTP 401/403 gives ``auth``. HTTP 429 waits the ``Retry-After`` seconds once,
-retries once, then gives ``rate_limited``. Bad arguments exit 2 (argparse).
+retries once, then gives ``rate_limited``; a ``Retry-After`` over 60 seconds
+gives ``rate_limited`` at once. The token is not sent on to a redirect.
+Bad arguments exit 2 (argparse).
 """
 
 from __future__ import annotations
@@ -74,7 +76,8 @@ API = "https://api.clickup.com/api/v2"
 DEFAULT_MAX_PAGES = 20
 FIRST_PAGE = 0
 TIMEOUT_SECONDS = 30
-_REPO = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
+MAX_RETRY_WAIT = 60  # the longest Retry-After, in seconds, that is waited out
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 
 
 class ClickUpError(Exception):
@@ -106,7 +109,7 @@ def request(method: str, url: str, token: str, body: dict | None = None):
     data = None if body is None else json.dumps(body).encode("utf-8")
     for attempt in (1, 2):
         req = urllib.request.Request(url, data=data, method=method)
-        req.add_header("Authorization", token)
+        req.add_unredirected_header("Authorization", token)
         req.add_header("Accept", "application/json")
         if data is not None:
             req.add_header("Content-Type", "application/json")
@@ -117,8 +120,9 @@ def request(method: str, url: str, token: str, body: dict | None = None):
             if exc.code in (401, 403):
                 raise ClickUpError("auth") from None
             if exc.code == 429:
-                if attempt == 1:
-                    time.sleep(_retry_after(exc.headers or {}))
+                wait = _retry_after(exc.headers or {})
+                if attempt == 1 and wait <= MAX_RETRY_WAIT:
+                    time.sleep(wait)
                     continue
                 raise ClickUpError("rate_limited") from None
             raise ClickUpError(f"http_{exc.code}") from None
@@ -250,7 +254,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.issue_number <= 0:
         parser.error("--issue-number must be a positive integer")
-    if not _REPO.match(args.repo):
+    if not _REPO.fullmatch(args.repo):
         parser.error("--repo must be owner/repo")
     expected = f"https://github.com/{args.repo}/issues/{args.issue_number}"
     if args.issue_url.rstrip("/").lower() != expected.lower():

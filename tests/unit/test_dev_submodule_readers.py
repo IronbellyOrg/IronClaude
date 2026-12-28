@@ -312,7 +312,6 @@ def test_the_installed_scripts_keep_out_of_an_unfetched_dev(
 def test_the_library_writers_refuse_an_unfetched_dev(repos, name, monkeypatch):
     _, bare = repos
     # The lock writer's own gate is not under test: let it pass to reach the .dev check.
-    monkeypatch.setattr(writer, "_ensure_lock_destination", lambda dest: None)
     monkeypatch.setattr(
         writer.LockGate, "evaluate", lambda *a, **k: SimpleNamespace(passed=True)
     )

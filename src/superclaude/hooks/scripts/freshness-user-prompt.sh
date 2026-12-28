@@ -84,26 +84,6 @@ if (cd "$CWD" 2>/dev/null && git rev-parse --git-dir >/dev/null 2>&1); then
     fi
 fi
 
-# 5. Consume changes.jsonl: collect distinct paths, then truncate (flocked)
-CHANGES_FILE="$STATE_DIR/changes.jsonl"
-CHANGED_PATHS=""
-CHANGED_COUNT=0
-if [ -f "$CHANGES_FILE" ]; then
-    (
-        if command -v flock >/dev/null 2>&1; then
-            exec 8>"$CHANGES_FILE.lock"
-            flock 8 2>/dev/null || exit 0
-        fi
-        CHANGED_PATHS_LOCAL=$(jq -r '.path // empty' "$CHANGES_FILE" 2>/dev/null | awk 'NF && !seen[$0]++' | head -200)
-        printf '%s' "$CHANGED_PATHS_LOCAL" > "$CHANGES_FILE.tmp" 2>/dev/null
-        : > "$CHANGES_FILE" 2>/dev/null || true
-    ) 2>/dev/null || true
-    CHANGED_PATHS=$(cat "$CHANGES_FILE.tmp" 2>/dev/null || true)
-    rm -f "$CHANGES_FILE.tmp" 2>/dev/null || true
-    CHANGED_COUNT=$(printf '%s\n' "$CHANGED_PATHS" | grep -v '^$' | wc -l | tr -d ' ')
-    [ -z "$CHANGED_COUNT" ] && CHANGED_COUNT=0
-fi
-
 # 6. Conditional items
 ITEMS=""
 if [ -n "$DELTA_SEC" ] && [ "$DELTA_SEC" -ge 300 ] 2>/dev/null; then
@@ -203,7 +183,7 @@ if [ -n "$DELTA_SEC" ] && [ "$DELTA_SEC" -ge 3600 ] 2>/dev/null; then
 fi
 
 # 8. Build envelope with truncation cascade
-# Reads globals: CHANGED_FIELD, RESUMED_LINE, AUGGIE_FLAG, AUGGIE_WARN, NOW_ISO, TURN, ITEMS.
+# Reads globals: RESUMED_LINE, AUGGIE_FLAG, AUGGIE_WARN, NOW_ISO, TURN, ITEMS.
 build_envelope() {
     {
         echo "<session-context>"
@@ -218,9 +198,6 @@ build_envelope() {
         elif [ -n "$AUGGIE_WARN" ]; then
             echo "  $AUGGIE_WARN"
         fi
-        if [ -n "$CHANGED_FIELD" ]; then
-            echo "  changed_since_last_turn=$CHANGED_FIELD"
-        fi
         if [ -n "$RESUMED_LINE" ]; then
             echo "  $RESUMED_LINE"
         fi
@@ -228,25 +205,11 @@ build_envelope() {
     }
 }
 
-CHANGED_FIELD=""
-if [ "$CHANGED_COUNT" -gt 0 ]; then
-    CHANGED_FIELD=$(printf '%s\n' "$CHANGED_PATHS" | grep -v '^$' | paste -sd ',' -)
-fi
 RESUMED_LINE="$RESUMED_FLAG"
 ENVELOPE=$(build_envelope)
 TRUNCATED=false
-FIRST_THREE=""
-DROPPED=0
 
-# Truncate changed_since_last_turn first
-if [ ${#ENVELOPE} -gt 9000 ] && [ "$CHANGED_COUNT" -gt 3 ]; then
-    FIRST_THREE=$(printf '%s\n' "$CHANGED_PATHS" | grep -v '^$' | head -3 | paste -sd ',' -)
-    DROPPED=$((CHANGED_COUNT - 3))
-    CHANGED_FIELD="${FIRST_THREE},...(${DROPPED} more)"
-    ENVELOPE=$(build_envelope)
-    TRUNCATED=true
-fi
-# Drop RESUMED if still over
+# Drop RESUMED if over
 if [ ${#ENVELOPE} -gt 9000 ] && [ -n "$RESUMED_LINE" ]; then
     RESUMED_LINE=""
     ENVELOPE=$(build_envelope)
@@ -255,8 +218,8 @@ fi
 
 # 9. Truncation telemetry
 if [ "$TRUNCATED" = true ]; then
-    printf '{"ts":"%s","event":"UserPromptSubmit","session_id":"%s","turn":%d,"truncated":true,"changed_count":%d}\n' \
-        "$NOW_ISO" "$SESSION_ID" "$TURN" "$CHANGED_COUNT" \
+    printf '{"ts":"%s","event":"UserPromptSubmit","session_id":"%s","turn":%d,"truncated":true}\n' \
+        "$NOW_ISO" "$SESSION_ID" "$TURN" \
         >> "$LOG_DIR/freshness-hook.jsonl" 2>/dev/null || true
 fi
 

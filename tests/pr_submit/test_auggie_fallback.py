@@ -70,20 +70,26 @@ def test_t1110_t1113b_decline_at_initial_poll_routes_to_fallback():
 
 
 @pytest.mark.inv
-def test_t1113_decline_at_s5_retrigger_poll_routes_to_fallback():
+def test_t1113_decline_at_s5_retrigger_poll_routes_to_fallback(load_fixture):
     """T-1113: a decline observed at the S5 re-trigger poll (after a push) → fallback."""
+    fx = load_fixture("rereview-then-decline.json")
+    invoked = []
     result = run_skill(
         RunConfig(
             monitor_ordinal=3,
-            max_rounds=2,
+            max_rounds=fx["max_rounds"],
+            review_state=fx["review_state"],
             findings=[_f(1)],
-            rereview_outcome=["declined"],
+            rereview_outcome=fx["rereview_outcome"],
             fallback_findings=[_ff(88)],
+            invoke_auggie_review=lambda *args, **kwargs: invoked.append(args),
         )
     )
-    assert result.fallback_engaged is True
+    expected = fx["expected"]
+    assert result.fallback_engaged is expected["fallback_engaged"]
+    assert bool(invoked) is expected["auggie_review_invoked"]
     # The push happened, but the declined cycle did NOT tick round_counter.
-    assert result.round_counter == 0
+    assert result.round_counter == expected["round_counter"]
     assert result.push_count >= 1
 
 

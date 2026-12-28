@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part2Summary-20261227-182844
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 2169a439f7a600c29ababffeb7c2346086e2440abef70122560c396904aba5b2
+status: success
+slug: TASK-WF-part2Summary-20261227-183152
+plan_path: ./TASK-WF-part2Summary-20261227-183152.md
+source_path: ./source.md
+source_origin: .dev/issues/1777/part2-summary.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success: first review, one scoped re-review, one Medium pass, final review PASS with notes"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1777/.dev/reflect/pre-part2Summary-20261227182642/final-review.md
+unresolved:
+  - "Final review Medium (not repaired): a lone backtick fence line quoted inside a ~~~ block can make a later real estimate block look quoted; handle inside Task 2 with one pass where the first fence to open wins."
+  - "Note: _set_line and _raise_route also match inside code blocks; not part of this part."
+  - "One earlier Medium id was not readable by medium-ids."

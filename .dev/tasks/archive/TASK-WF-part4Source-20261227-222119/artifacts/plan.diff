@@ -1,0 +1,35 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-part4Source-20261227-221903
++slug: TASK-WF-part4Source-20261227-222119
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -28,11 +28,12 @@
+ 
+ ## Task 1: Parse any repository Python path and fail closed on unknown checks (C-0759, C-0760)
+ 
+-In `src/superclaude/pr_submit/ci.py`, let `_RUFF_LINE` and `_PYTEST_LINE` match any relative `.py` path, and drop a path that is absolute, holds a `..` part, or holds a `.venv` or `site-packages` part. Judge the whole path: the pattern must not match the tail of an absolute path. Make `classify_checks` return clean for a non-empty list only when every entry is an object whose bucket is `pass` or `skipping`; the pending and findings rules keep their order, and every other case stays polling. A payload without `head_sha` stays polling when `wait_sha` is given; this includes an empty list and a non-dict payload (F2), which otherwise keep today's answers. `scripts/poll-ci-checks.sh` of `sc-pr-submit-protocol` prints `head_sha` empty only with no checks and `state: polling`. State the two new rules in the skill's `refs/ci-poll.md` where it describes `classify_checks`.
++In `src/superclaude/pr_submit/ci.py`, let `_RUFF_LINE` and `_PYTEST_LINE` match any relative `.py` path, and drop a path that is absolute, holds a `..` part, or holds a `.venv` or `site-packages` part. Judge the whole path, never the tail of an absolute one: a path starts where the unbroken run of letters, digits and `_ . - + @ /` ending in `.py` begins, so attached text such as `##[error]` is not part of it, and nothing in a token holding `://` is a path (F3). Make `classify_checks` return clean for a non-empty list only when every entry is an object whose bucket is `pass` or `skipping`; the pending and findings rules keep their order, and every other case stays polling. A payload without `head_sha` stays polling when `wait_sha` is given; this includes an empty list and a non-dict payload (F2), which otherwise keep today's answers. `scripts/poll-ci-checks.sh` of `sc-pr-submit-protocol` prints `head_sha` empty only with no checks and `state: polling`. State the two new rules in the skill's `refs/ci-poll.md` where it describes `classify_checks`.
+ 
+ Acceptance criteria:
+ - Cases in `tests/pr_submit/test_ci_classify.py` for a root-level package path, an unknown bucket, a non-object entry and a missing head (F2: also an empty list and a non-dict payload, each with `wait_sha`) fail before the change.
+-- A log line with an absolute path, a `..` part or a `site-packages` path gives no finding.
++- A log line with an absolute path, a `..` part, a `site-packages` path or a web address ending in `.py` (F3) gives no finding.
++- `##[error]src/a.py:3:1: F401` still gives `src/a.py` (F3).
+ - `tests/pr_submit/test_ci_classify.py` passes with the existing `is_human_gate` and `findings_from_logs` cases unchanged.
+ 
+ ## Task 2: Tighten the state machine's argument, gate, repository and package checks (C-0766 to C-0769)
+@@ -48,7 +49,7 @@
+ 
+ ## Task 3: Fix resume from a folder and crash detection order (C-0770, C-0771)
+ 
+-In `src/superclaude/pr_submit/recovery.py`: given an existing folder, `resume` reads the single `monitor-run-<PR>.jsonl` in it and raises when there is none or more than one; a path that does not exist raises `FileNotFoundError`; neither creates anything on disk. `tests/pr_submit/test_monitor_arm.py` calls `resume` with a log path. In `detect_crash_window`, a later `push_initiated` reopens a finalized key only when its `kind` is `fix`, `ci` or absent. For `sync` and `merge` keep today's rule. Only `push_initiated`, `push_completed` and `push_aborted_or_not_landed` change a key's state, as today.
++In `src/superclaude/pr_submit/recovery.py`: given an existing folder, `resume` reads the single `monitor-run-<PR>.jsonl` in it and raises when there is none or more than one; a path that does not exist raises `FileNotFoundError`; neither creates anything on disk. `tests/pr_submit/test_monitor_arm.py` calls `resume` with a log path. In `detect_crash_window`, a later `push_initiated` reopens a finalized key only when its `kind` is `fix`, `ci` or absent. For `sync` and `merge` keep today's rule. Only `push_initiated`, `push_completed` and `push_aborted_or_not_landed` change a key's state, as today. In `refs/conflict-mechanical.md` of `sc-pr-submit-protocol`, limit to `sync` and `merge` the two sentences saying `--resume` does not retry a failed re-drive (section 10 bullet, `push_failed` row), and say a failed `fix` or `ci` re-drive is found dangling again and gets the same remote check; state the reopen rule in the `detect_crash_window` docstring (F4).
+ 
+ Acceptance criteria:
+ - For a `fix` push, initiated, aborted, initiated returns the dangling event; a folder resume returns the real log's state; a missing path creates no folder. All three fail before the change.

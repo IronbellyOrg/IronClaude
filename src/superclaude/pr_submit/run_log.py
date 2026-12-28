@@ -53,6 +53,17 @@ _REDACTION_PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9]{16,}"),  # generic secret-key prefix
 ]
 _REDACTED = "[REDACTED]"
+# A field with such a name holds a secret, whatever its value looks like. Not the
+# shorter "authoriz": the state machine logs an ``authorized`` flag.
+_SECRET_KEY = re.compile(
+    r"password|passwd|secret|api_key|apikey|token|access_key|accesskey|authorization"
+)
+
+
+def _names_secret(key) -> bool:
+    name = str(key).lower().replace("-", "_")
+    # ``degraded_tokens`` holds warning names, not credentials.
+    return name != "degraded_tokens" and _SECRET_KEY.search(name) is not None
 
 
 def fix_key(path: str, line: int | str, body: str) -> str:
@@ -74,8 +85,10 @@ def _redact(value):
             scrubbed = pat.sub(_REDACTED, scrubbed)
         return scrubbed
     if isinstance(value, dict):
-        return {k: _redact(v) for k, v in value.items()}
-    if isinstance(value, list):
+        return {
+            k: _REDACTED if _names_secret(k) else _redact(v) for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
         return [_redact(v) for v in value]
     return value
 
@@ -91,6 +104,8 @@ class RunLog:
         self.jsonl_path = self.output_dir / f"monitor-run-{pr_number}.jsonl"
         self.snapshot_path = self.output_dir / "state.snapshot.json"
         self._event_id = 0
+        # check_idempotent's private cache: ((size, mtime_ns), state).
+        self._cache: tuple | None = None
         # If resuming an existing log, continue the event_id from the last line.
         if self.jsonl_path.exists():
             self._event_id = self._last_event_id()
@@ -128,11 +143,9 @@ class RunLog:
                 f"(not one of the {len(_VALID_EVENT_VALUES)} closed EventType values)"
             )
         self._event_id += 1
-        record = {
-            "schema_version": "1.0",
-            "event_id": self._event_id,
-            **_redact(event),
-        }
+        record = {"schema_version": "1.0", "event_id": self._event_id}
+        # The log's own two fields win over the caller's and stay first.
+        record.update((k, v) for k, v in _redact(event).items() if k not in record)
         record.setdefault("timestamp", None)
         with self.jsonl_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record) + "\n")
@@ -381,10 +394,29 @@ class RunLog:
     def materialize_snapshot(self) -> dict:
         """Write the rebuilt state to ``state.snapshot.json`` (a rebuildable cache)."""
         state = self.rebuild_state()
-        self.snapshot_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        tmp = self.snapshot_path.with_name(
+            f"{self.snapshot_path.name}.{os.getpid()}.tmp"
+        )
+        try:
+            tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+            os.replace(tmp, self.snapshot_path)
+        finally:
+            tmp.unlink(missing_ok=True)
         return state
 
     # --- idempotency ------------------------------------------------------ #
+
+    def _cached_state(self) -> dict:
+        """The rebuilt state, reused while the log's size and mtime are unchanged."""
+        # Stat before reading, so a write that lands during the read is re-read.
+        try:
+            stat = self.jsonl_path.stat()
+            seen = (stat.st_size, stat.st_mtime_ns)
+        except FileNotFoundError:
+            seen = None
+        if self._cache is None or self._cache[0] != seen:
+            self._cache = (seen, self.rebuild_state())
+        return self._cache[1]
 
     def check_idempotent(self, set_name: str, key) -> bool:
         """CHECK ``key`` against an idempotency set (does NOT itself persist membership).
@@ -401,7 +433,7 @@ class RunLog:
         """
         if set_name not in IDEMPOTENCY_SETS:
             raise ValueError(f"unknown idempotency set: {set_name!r}")
-        state = self.rebuild_state()
+        state = self._cached_state()
         if str(key) in {str(k) for k in state.get(set_name, [])}:
             self.append(
                 {

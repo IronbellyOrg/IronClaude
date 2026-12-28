@@ -1,6 +1,6 @@
 # Memory System Guide
 
-SuperClaude includes an error-learning helper called **ReflexionPattern** (`src/superclaude/pm_agent/reflexion.py`). It stores error records in a local JSONL file and looks up an earlier record that resembles a new error.
+SuperClaude includes an error-learning helper called **ReflexionPattern** (`src/superclaude/pm_agent/reflexion.py`). It stores error records in a local JSONL file and looks up an earlier solved record that resembles a new error.
 
 This guide describes what the code does today. Where something is not implemented or not measured, it says so.
 
@@ -8,7 +8,7 @@ This guide describes what the code does today. Where something is not implemente
 
 - **Explicit API**: you (or code you write) call `get_solution()` and `record_error()`. Nothing in the framework calls `get_solution()`. The only automatic `record_error()` call is the opt-in pytest recorder described below.
 - **Local file only**: records live in a JSONL file on disk. There is no database and no external backend.
-- **No setup**: the constructor creates the memory directory and its sibling `mistakes/` directory if they are missing.
+- **No setup**: `record_error()` creates the memory directory, and the sibling `mistakes/` directory when it writes a mistake document. Constructing the class and looking things up create nothing.
 - **Exports**: `ReflexionPattern` is importable from `superclaude` and from `superclaude.pm_agent`.
 
 ## What is and is not automatic
@@ -37,7 +37,7 @@ M/solutions_learned.jsonl      # one JSON object per line, append-only
 M/../mistakes/                 # sibling directory, default docs/mistakes/
 ```
 
-The constructor creates both directories if they are missing. The file itself is created on the first `record_error()` call.
+The constructor creates nothing. The memory directory and the file are created on the first `record_error()` call, and the mistakes directory when the first mistake document is written.
 
 **Format**: [JSON Lines](https://jsonlines.org/), one JSON object per line.
 
@@ -45,9 +45,9 @@ The constructor creates both directories if they are missing. The file itself is
 
 `record_error(error_info)` takes a dictionary from the caller and:
 
-1. sets `timestamp` in that same dictionary to the current local time (ISO format), replacing any `timestamp` the caller supplied;
+1. sets `timestamp` in that same dictionary to the current UTC time (ISO format with a `+00:00` offset), replacing any `timestamp` the caller supplied;
 2. appends the dictionary to `solutions_learned.jsonl` as one JSON line;
-3. if the dictionary has a non-empty `root_cause` or `solution`, also writes a Markdown file `<test_name>-YYYY-MM-DD.md` (`unknown` when there is no `test_name`) into the mistakes directory. The file name is built directly from `test_name`, and a second record for the same test on the same day overwrites that Markdown file (the JSONL row is still appended).
+3. if the dictionary has a non-empty `root_cause` or `solution`, also writes a Markdown file `<test_name>-YYYY-MM-DD.md` (`unknown` when there is no `test_name`) into the mistakes directory, with the UTC date. In the file name, every run of characters other than ASCII letters, digits, `.`, `_` and `-` in `test_name` becomes `-`, leading and trailing `.` and `-` are removed, and the name is cut to 100 characters (`unknown` if nothing is left). When that changes the name, `~` and the SHA-256 hash of the original are appended. A second record for the same test on the same day overwrites that Markdown file (the JSONL row is still appended).
 
 Fields the code reads: `error_type`, `error_message`, `test_name` (used for matching), and `solution`, `root_cause`, `prevention` (returned from a lookup). `traceback`, `why_missed` and `lesson` are used only when the mistake document is written (they are still stored in the JSONL row). Any other key is stored in the JSONL row and otherwise ignored. The recorder does not validate the dictionary.
 
@@ -66,12 +66,12 @@ Fields the code reads: `error_type`, `error_message`, `test_name` (used for matc
 1. Build a signature from the keys that are present, joined with ` | `: `error_type`, then `error_message`, then `test_name`. In the message, every run of digits becomes `N` and only the first 100 characters are kept.
 2. Read `solutions_learned.jsonl` from the top, in file order. Lines that are not valid JSON are skipped. Each stored row gets a signature built the same way.
 3. Two signatures match when their word sets overlap enough. Words are the lowercase, whitespace-separated tokens of the signature (the ` | ` separator counts as one token). The test is `shared words / all distinct words >= 0.7`. Exactly 0.7 counts as a match.
-4. The **first matching row** is returned as `{"solution", "root_cause", "prevention", "timestamp"}`. Missing fields come back as `None`.
+4. The **first matching row that has a non-empty `solution`** is returned as `{"solution", "root_cause", "prevention", "timestamp"}`. Missing fields other than `solution` come back as `None`.
 
 What this means in practice:
 
-- There is no ranking, no "best match", and no newest-first ordering. A row earlier in the file wins over a later one.
-- A matching row with no `solution` is still returned (with `solution` set to `None`).
+- There is no ranking, no "best match", and no newest-first ordering. Among solved rows, one earlier in the file wins over a later one.
+- A matching row with no `solution` is skipped: an error that was only recorded is not a known solution.
 - No other field, such as `status` or a "deprecated" marker, affects whether a row matches.
 - A row with none of `error_type`, `error_message` or `test_name` has an empty signature and never matches.
 - If the error you look up has none of `error_type`, `error_message` or `test_name`, nothing matches.
@@ -170,11 +170,11 @@ cp docs/memory/solutions_learned.jsonl "$HOME/solutions_learned.jsonl.bak"
 
 Keep the backup outside the repository so it is not committed by accident.
 
-Do not delete, deduplicate, truncate or rotate this file with a script. It may hold rows you want to keep, including rows written for other purposes. Remove or fix a line by editing it by hand after you have read it. The lookup skips a line that is not valid JSON. A line that is valid JSON but not an object makes `get_statistics()` raise and can make `get_solution()` raise. A row with an `error_type`, `error_message` or `test_name` key whose value is not a string makes `get_solution()` raise when the lookup reaches it, unless an earlier row matched first.
+Do not delete, deduplicate, truncate or rotate this file with a script. It may hold rows you want to keep, including rows written for other purposes. Remove or fix a line by editing it by hand after you have read it. The lookup skips a line that is not valid JSON. A line that is valid JSON but not an object makes `get_statistics()` raise and can make `get_solution()` raise. A row with an `error_type`, `error_message` or `test_name` key whose value is not a string makes `get_solution()` raise when the lookup reaches it, unless an earlier solved row matched first.
 
 ## Performance
 
-No token-savings, latency, file-size or error-recurrence figures have been measured for this system. Earlier versions of this guide quoted percentages and timings that no measurement in this repository supports; they have been removed. The lookup reads the file from the top on every call and stops at the first matching row, so a lookup with no match reads every line; how long that takes has not been measured.
+No token-savings, latency, file-size or error-recurrence figures have been measured for this system. Earlier versions of this guide quoted percentages and timings that no measurement in this repository supports; they have been removed. The lookup reads the file from the top on every call and stops at the first matching row that has a solution, so a lookup with no such row reads every line; how long that takes has not been measured.
 
 ## Troubleshooting
 
@@ -186,7 +186,8 @@ Normal until the first `record_error()` call.
 
 1. Check the signature: the row needs `error_type`, `error_message` or `test_name`.
 2. Compare the word overlap by hand (see the worked example). It must reach 0.7.
-3. Remember that the first matching row is returned, so an earlier row may be answering instead.
+3. Check that the row has a non-empty `solution`; rows without one are skipped.
+4. Remember that the first matching row that has a solution is returned, so an earlier one may be answering instead.
 
 ### Records appear in an unexpected directory
 

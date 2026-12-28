@@ -488,6 +488,7 @@ def test_a_governed_implement_brief_binds_the_worker_at_the_pending_level(
     env = dict(os.environ, HOME=str(home))
     args = ["--level", level]
     record = level
+    wt = None
     if level == "full-submit":
         # The script reads the branch from the issue worktree itself (issue 1143).
         wt = tmp_path / "issue-9"
@@ -508,6 +509,7 @@ def test_a_governed_implement_brief_binds_the_worker_at_the_pending_level(
         capture_output=True,
         text=True,
         env=env,
+        cwd=wt,
         check=True,
     ).stdout
     nonce = json.loads(out)["nonce"]

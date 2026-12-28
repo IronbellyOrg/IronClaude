@@ -73,10 +73,10 @@ case "$PR" in ''|*[!0-9]*) die "invalid --pr value (must be a positive integer):
 command -v gh >/dev/null 2>&1 || die "gh CLI not found on PATH" 127
 command -v jq >/dev/null 2>&1 || die "jq not found on PATH" 127
 
-# Resolve the target repo (owner/repo): the origin remote first, then the CLI default.
+# Resolve the target repo (owner/repo) from --repo or the origin remote only.
 REPO="${REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##' || true)}"
-[ -n "$REPO" ] || REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || true)"
-[ -n "$REPO" ] || die "could not resolve target repo (pass --repo <owner/repo>)" 2
+[[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /\.\.?/ ]] \
+    || die "no owner/name target repo (got '${REPO}'); pass --repo <owner/repo>" 2
 
 # The text a failed CLI call printed on stderr goes to this file, then into ERR_TEXT.
 ERRF="$(mktemp)" || die "could not create a temporary file" 1

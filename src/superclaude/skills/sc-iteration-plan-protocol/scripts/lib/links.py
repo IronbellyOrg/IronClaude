@@ -62,6 +62,10 @@ def data_block(text: str, label: str) -> str:
     return m.group(1) if m else ""
 
 
+REF_KEY = re.compile(r"(?<![\w-])[A-Z][A-Z0-9]{1,7}-[0-9]+(?!\d)")
+REF_NUMBER = re.compile(r"(?<![\w/#])#([0-9]+)(?!\d)")
+
+
 def candidate_pairs(
     keys: list[str], titles: dict, texts: dict, cards_by_key: dict
 ) -> dict[tuple, set]:
@@ -82,16 +86,12 @@ def candidate_pairs(
                 item = item.split(":", 1)[0].strip()
                 if KEY.fullmatch(item):
                     add(k, item, "card")
-        prefix = keymod.parse_key(k)[0]
-        for other in keys:
-            if other == k:
-                continue
-            n = keymod.parse_key(other)[1]
-            if re.search(rf"(?<![\w-]){re.escape(other)}(?!\d)", texts.get(k, "")) or (
-                keymod.parse_key(other)[0] == prefix
-                and re.search(rf"(?<![\w/#])#{n}(?!\d)", texts.get(k, ""))
-            ):
-                add(k, other, "reference")
+        # one scan of the text, then a look-up: a search per pair grows with the square of the issue count
+        text, prefix = texts.get(k, ""), keymod.parse_key(k)[0]
+        for other in REF_KEY.findall(text):
+            add(k, other, "reference")
+        for number in REF_NUMBER.findall(text):
+            add(k, f"{prefix}-{number}", "reference")
     for i, a in enumerate(keys):
         for b in keys[i + 1 :]:
             if len(words[a] & words[b]) >= TITLE_WORDS:
@@ -234,6 +234,22 @@ def judged_before(run) -> tuple[dict, dict]:
             {sigs["pairs"][k]: v for k, v in pairs.items() if k in sigs["pairs"]}
         )
     return old_issue, old_pair
+
+
+def keep_judgments(run) -> tuple[dict, dict]:
+    """`judged_before` merged with what earlier builds saved in `plan/kept-judgments.json`, and saved again: a second build before
+    `check links` finds only unfinished reports. Only checked reports ever enter the file; its keys are signatures."""
+    kept_file = run.p("plan", "kept-judgments.json")
+    try:
+        kept = json.loads(kept_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    old_issue, old_pair = judged_before(run)
+    issues = {**kept.get("issues", {}), **old_issue}
+    pairs = {**kept.get("pairs", {}), **old_pair}
+    kept_file.parent.mkdir(parents=True, exist_ok=True)
+    state.write_file(kept_file, json.dumps({"issues": issues, "pairs": pairs}))
+    return issues, pairs
 
 
 def prefill(stub: str, issue_text: dict, pair_text: dict) -> str:

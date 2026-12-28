@@ -477,9 +477,11 @@ class Scratch:
     def set_prs(
         self, open_prs: list[dict] | None = None, merged_prs: list[dict] | None = None
     ) -> None:
-        """What ``gh pr list`` prints: open pull requests and merged pull requests."""
+        """What ``gh pr list`` prints: open pull requests and merged pull requests.
+        An open row is from this repository unless it says otherwise."""
+        open_prs = [{"isCrossRepository": False, **row} for row in open_prs or []]
         self.state["answers"] = [
-            {"match": "--state open", "out": json.dumps(open_prs or [])},
+            {"match": "--state open", "out": json.dumps(open_prs)},
             {"match": "--state merged", "out": json.dumps(merged_prs or [])},
         ]
         self.save_state()
@@ -1983,12 +1985,21 @@ def test_open_with_an_open_pull_request_reports_it_and_removes_its_checkout(
 def test_open_back_with_an_open_pull_request_reports_it(scratch: Scratch) -> None:
     tagged_state(scratch)
     scratch.state["answers"] = [
-        {"match": "--state open", "out": json.dumps([{"number": 9}])},
+        {
+            "match": "--state open",
+            "out": json.dumps([{"number": 9, "isCrossRepository": False}]),
+        },
         {"match": "--state merged", "out": scratch.state["answers"][1]["out"]},
     ]
     scratch.save_state()
     res = run_open(scratch, "back")
     assert res.code == 0 and res.lines[-1] == "CHECK open pass pr=9"
+    scratch.state["answers"][0]["out"] = json.dumps(
+        [{"number": 9, "isCrossRepository": True}]
+    )
+    scratch.save_state()
+    res = run_open(scratch, "back")
+    assert res.lines[-1] != "CHECK open pass pr=9", res.stdout
 
 
 @pytest.mark.parametrize(
@@ -2364,6 +2375,36 @@ def test_merge_pr_select_stops(scratch: Scratch, case: str) -> None:
     assert res.lines[-1].startswith("CHECK select stop code=PR_SELECT"), res.stdout
     if case == "head_not_record":
         assert "why=head_not_record_commit" in res.lines[-1]
+    assert merge_calls(scratch) == []
+
+
+def test_merge_refuses_a_pull_request_of_another_repository_by_name(
+    scratch: Scratch,
+) -> None:
+    # `state` does not count forks, so this refusal is reached only when the list the
+    # merge step reads differs from the one `state` read.
+    c = merge_ready(scratch)
+    scratch.state["answers"].insert(
+        0,
+        {
+            "match": "isDraft,isCrossRepository",
+            "out": json.dumps([pr_row(c, isCrossRepository=True)]),
+        },
+    )
+    scratch.save_state()
+    res = run_merge(scratch, c)
+    assert res.lines[-1] == "CHECK select stop code=PR_SELECT why=other_repository pr=5"
+    assert merge_calls(scratch) == []
+
+
+def test_merge_with_only_a_forked_pull_request_finds_none_open(
+    scratch: Scratch,
+) -> None:
+    c = merge_ready(scratch)
+    scratch.state["answers"][0]["out"] = json.dumps([pr_row(c, isCrossRepository=True)])
+    scratch.save_state()
+    res = run_merge(scratch, c)
+    assert "why=no_open_pr" in res.lines[-1], res.stdout
     assert merge_calls(scratch) == []
 
 
@@ -3061,7 +3102,7 @@ def test_state_the_open_list_of_open_is_read_through_a_window_of_twenty(
     windows = [
         call[call.index("--limit") + 1]
         for call in scratch.gh_calls()
-        if "number" in call and "--limit" in call and "--head" in call
+        if "number,isCrossRepository" in call and "--limit" in call and "--head" in call
     ]
     assert windows == ["20"]
 
@@ -3208,6 +3249,53 @@ def test_wait_ends_on_a_merge_an_approval_or_a_closed_pull_request(
     assert not any(call[:2] == ["pr", "merge"] for call in scratch.gh_calls())
 
 
+def run_wait_with(scratch: Scratch, reads: list[str], view: dict, **env: str) -> Result:
+    stub = scratch.home / ".claude/skills/sc-closeout-protocol/scripts/branch-landed.sh"
+    scratch._exec(stub, LANDED_STUB)
+    landed = scratch.root / "landed.txt"
+    landed.write_text("\n".join(reads) + "\n", encoding="utf-8")
+    scratch.state["answers"] = [{"match": "pr view", **view}]
+    scratch.save_state()
+    full = scratch.env(FAKE_LANDED=str(landed), **{"RELEASE_WAIT_SECONDS": "0", **env})
+    return scratch.release("wait", VERSION, "--pr", "5", env=full)
+
+
+NOT_APPROVED = {"out": json.dumps({"reviewDecision": None})}
+
+
+@pytest.mark.parametrize(
+    "reads,view,env,want",
+    [
+        (["something else"], NOT_APPROVED, {}, "why=wait_unreadable pr=5 reason=no_answer"),
+        (["UNKNOWN reason=gh_failed"], NOT_APPROVED, {}, "why=wait_unreadable pr=5 reason=no_answer"),
+        (["OPEN pr=5 url=u"], {"out": "", "code": 1}, {}, "why=wait_unreadable pr=5 reason=no_answer"),
+        (["OPEN pr=5 url=u"], NOT_APPROVED, {"RELEASE_WAIT_MAX_SECONDS": "0"}, "why=wait_timeout pr=5"),
+        (["OPEN pr=5 url=u"], NOT_APPROVED, {"RELEASE_WAIT_MAX_SECONDS": "1h"}, "why=wait_unreadable pr=5 reason=bad_setting"),
+        (["OPEN pr=5 url=u"], NOT_APPROVED, {"RELEASE_WAIT_SECONDS": "soon"}, "why=wait_unreadable pr=5 reason=bad_setting"),
+    ],
+)  # fmt: skip
+def test_wait_ends_when_it_cannot_go_on(
+    scratch: Scratch, reads: list[str], view: dict, env: dict, want: str
+) -> None:
+    res = run_wait_with(scratch, reads, view, **env)
+    assert res.code == 1 and res.lines[-1] == f"CHECK wait fail {want}", res.stdout
+
+
+def test_wait_counts_only_unreadable_answers_in_a_row_and_takes_a_unit_pause(
+    scratch: Scratch,
+) -> None:
+    bad = ["something else"] * 29
+    reads = [*bad, "OPEN pr=5 url=u", *bad, "MERGED pr=5 by=x"]
+    res = run_wait_with(
+        scratch,
+        reads,
+        NOT_APPROVED,
+        RELEASE_WAIT_SECONDS="0m",
+        RELEASE_WAIT_MAX_SECONDS="090",  # ninety, not a bad octal number
+    )
+    assert res.lines[-1] == "CHECK wait pass pr=5 ended=merged", res.stdout
+
+
 # -- publish -------------------------------------------------------------------------
 
 
@@ -3273,35 +3361,68 @@ def test_tag_publish_rerun_after_a_refused_create_finishes_and_never_creates_twi
 
 # -- back ----------------------------------------------------------------------------
 
-BACK_HEAD = "b" * 40
 
-
-def back_ready(scratch: Scratch, decision: str = "APPROVED") -> None:
-    """A tagged release whose merge-back pull request (9, head b...) is open."""
+def back_ready(scratch: Scratch, decision: str = "APPROVED", **kw: object) -> str:
+    """A tagged release whose merge-back pull request (9) is open; returns its head,
+    the tip of the release branch."""
     c, m = tag_ready(scratch)
-    assert run_tag(scratch, c).code == 0
+    tagged = run_tag(scratch, c)
+    assert tagged.code == 0, tagged.stdout
     row = {
         "number": 9,
-        "headRefOid": BACK_HEAD,
+        "headRefOid": m,
         "isDraft": False,
+        "isCrossRepository": False,
         "reviewDecision": decision,
     }
+    row.update(kw)
     scratch.set_prs(open_prs=[row], merged_prs=[scratch.merged_pr(5, c, m)])
     scratch.state["answers"].append({"match": "pr merge", "out": ""})
     scratch.save_state()
+    return str(row["headRefOid"])
 
 
 def run_back(scratch: Scratch) -> Result:
-    env = scratch.env(FAKE_POLL_OUT=poll_line(BACK_HEAD))
+    rows = (
+        json.loads(scratch.state["answers"][0]["out"])
+        if scratch.state["answers"]
+        else []
+    )
+    head = rows[0]["headRefOid"] if rows else "b" * 40
+    env = scratch.env(FAKE_POLL_OUT=poll_line(head))
     return scratch.release("back", VERSION, env=env)
+
+
+@pytest.mark.parametrize(
+    "row,why",
+    [
+        ({"isCrossRepository": True}, "why=not_exactly_one open_prs=0"),
+        ({"headRefOid": "b" * 40}, "why=head_not_release_tip pr=9"),
+    ],
+    ids=["fork", "other_head"],
+)
+def test_tag_back_refuses_a_fork_and_a_head_that_is_not_the_release_tip(
+    scratch: Scratch, row: dict, why: str
+) -> None:
+    back_ready(scratch, **row)
+    res = run_back(scratch)
+    assert res.code == 1 and why in res.lines[-1], res.stdout
+    assert not any(c[:2] == ["pr", "merge"] for c in scratch.gh_calls())
+
+
+def test_a_refused_origin_says_where_the_script_works(scratch: Scratch) -> None:
+    env = scratch.env(FAKE_ORIGIN_URL="https://github.com/someone/else.git")
+    res = scratch.release("state", VERSION, env=env)
+    assert res.lines[-1].startswith("CHECK origin stop code=ORIGIN"), res.stdout
+    assert "works only in a checkout" in res.stderr
 
 
 def test_tag_back_merges_an_approved_clean_merge_back_once_pinned_to_its_head(
     scratch: Scratch,
 ) -> None:
-    back_ready(scratch)
+    head = back_ready(scratch)
     res = run_back(scratch)
-    assert res.lines[-1] == f"CHECK back pass pr=9 head={BACK_HEAD[:8]}", res.stdout
+    assert res.lines[-1] == f"CHECK back pass pr=9 head={head[:8]}", res.stdout
     merges = [c for c in scratch.gh_calls() if c[:2] == ["pr", "merge"]]
     assert merges == [
         [
@@ -3312,7 +3433,7 @@ def test_tag_back_merges_an_approved_clean_merge_back_once_pinned_to_its_head(
             FORK,
             "--merge",
             "--match-head-commit",
-            BACK_HEAD,
+            head,
         ]
     ]
 

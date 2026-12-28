@@ -37,7 +37,7 @@ The README reflects the product/function of the repo first, while preserving the
 - **PM-agent patterns** for confidence, self-check, and reflexion
 - **MCP-aware development** with codegraph (installed and registered by default) and optional integrations such as Auggie, Tavily, and Context7
 - **Contributor workflow support** with source/dev-mirror sync between `src/superclaude/` and `.claude/`
-- **Context freshness hooks**, six active shell hooks that inject a per-turn `<session-context>` envelope and block edits against files that have not been Read in the last 30 minutes (a seventh script, `freshness-file-changed.sh`, is installed but not registered). See [`docs/user-guide/freshness-hooks.md`](docs/user-guide/freshness-hooks.md). 5.0.0 also installs a codegraph SessionStart hook that indexes each checkout on its first session (`SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` turns it off).
+- **Context freshness hooks**, six active shell hooks that inject a per-turn `<session-context>` envelope and block edits against files that have not been Read in the last 30 minutes. See [`docs/user-guide/freshness-hooks.md`](docs/user-guide/freshness-hooks.md). 5.0.0 also installs a codegraph SessionStart hook that indexes each checkout on its first session (`SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` turns it off).
 
 ## Repository purpose
 
@@ -112,10 +112,10 @@ superclaude mcp --list
 ### Run the reflect gate
 
 ```bash
-superclaude reflect run <tasklist.md> --fix
+superclaude reflect run <tasklist.md>
 ```
 
-See `docs/guides/reflect-cli-tools-guide.md` for the reflect gate (validate → auto-fix → verify → promote).
+See `docs/guides/reflect-cli-tools-guide.md` for the reflect gate (audit → verdict; it promotes nothing, and `--fix` only prints a warning and nothing is fixed).
 
 ### Run tests
 

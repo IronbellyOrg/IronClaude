@@ -21,10 +21,43 @@ _URL = re.compile(r"https?://|www\.", re.IGNORECASE)
 _ISSUE_NUMBER = re.compile(r"#[0-9]")
 MAX_SENTENCE_WORDS, MAX_TOTAL_WORDS, MAX_ACCEPTANCE_WORDS = 35, 90, 25
 _LINK = re.compile(r"<link of (\[[^\]]*\])>")
+_BULLET = re.compile(r"^[-*+]\s+")
+_ESCAPE = re.compile(r"\\(?=[!-/:-@\[-`{-~])")  # any ASCII punctuation, "_" too
 
 
 def key_text(key):
     return json.dumps(key)
+
+
+# ---------------------------------------------------------------- is a description ours
+def plain_lines(text):
+    """The lines of a description without what ClickUp may change when it stores one: bullet markers, backslash
+    escapes, extra spaces and blank lines."""
+    lines = []
+    for line in str(text or "").split("\n"):
+        line = " ".join(_ESCAPE.sub("", _BULLET.sub("", line.strip())).split())
+        if line:
+            lines.append(line)
+    return lines
+
+
+def same_text(live, planned):
+    return " ".join(plain_lines(live)) == " ".join(plain_lines(planned))
+
+
+def own_kind(text, templates):
+    """``feature`` or ``task`` when the description holds every line of that item template that no value goes
+    into (so it does not depend on the plan or the written texts), else ``None``."""
+    found = set(plain_lines(text))
+    for kind in ("feature", "task"):
+        fixed = [
+            line
+            for line in templates[kind].split("\n", 4)[4].split("\n")
+            if "{{" not in line and line.strip()
+        ]
+        if fixed and set(plain_lines("\n".join(fixed))) <= found:
+            return kind
+    return None
 
 
 # ---------------------------------------------------------------- the due date
@@ -204,9 +237,10 @@ def create_body(config, rendered, item, due):
 
 
 # ---------------------------------------------------------------- the text file the session fills
-def make_stub(items):
+def make_stub(items, prior=None):
     """``texts.md``: one block per item, with the stories listed for the writer to read and one fill marker for
-    the what and why (and, for a task, one for its acceptance lines)."""
+    the what and why (and, for a task, one for its acceptance lines). ``prior`` is what ``read_text_file`` found
+    in an earlier file: what was written for an item key stays."""
     lines = [
         "Status: incomplete",
         '<!-- texts --check alone sets the first line to "Status: complete" -->',
@@ -216,9 +250,10 @@ def make_stub(items):
     for item in items:
         lines += [f"## {key_text(item['key'])}", f"Item: {item['name']}", "Stories:"]
         lines += [f"- {s['title']}" for s in item["stories"]]
-        lines.append(f"WHAT_WHY: {FILL}")
+        old = (prior or {}).get(key_text(item["key"]), {})
+        lines.append(f"WHAT_WHY: {old.get('what_why') or FILL}")
         if item["kind"] == "task":
-            lines += ["ACCEPTANCE:", FILL]
+            lines += ["ACCEPTANCE:", *(old.get("acceptance") or [FILL])]
         lines.append("")
     return "\n".join(lines)
 

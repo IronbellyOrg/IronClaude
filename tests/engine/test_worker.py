@@ -173,8 +173,8 @@ def test_the_worker_adds_no_click_command():
     assert "click" not in imported
 
 
-def test_the_default_constants_are_240_and_5_seconds():
-    assert (worker.TERM_AFTER_S, worker.KILL_GRACE_S) == (240.0, 5.0)
+def test_the_default_constants_are_300_and_5_seconds():
+    assert (worker.TERM_AFTER_S, worker.KILL_GRACE_S) == (300.0, 5.0)
 
 
 # --- a normal tick ----------------------------------------------------------------------------------------

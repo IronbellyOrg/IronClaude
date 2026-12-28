@@ -1,5 +1,7 @@
 # Merge Guard (MG) — hold the PR as a draft from create or attach until the verified final checkpoint (issues #375, #1047)
 
+> Every shell call that names the repository starts with the Repository lines of `SKILL.md`, section Branch name commands.
+
 This ref is the protocol for the **merge guard**. At `--monitor 3` the PR is a draft from the moment the run creates it (or attaches to it) until one final decision marks it ready. The main
 conditions are: auto-merge is off, the checks passed on the final head (or the repository has no CI workflows), that head is the one
 the run pushed, no push is unconfirmed, and no review thread is unanswered or holds a confirmed finding still to be resolved. A review
@@ -32,9 +34,9 @@ Every draft or ready change runs the same five steps, in order:
 The script is the only place that talks to GitHub:
 
 ```bash
-scripts/set-draft-state.sh --pr <N> --repo "$REPO" --read
-scripts/set-draft-state.sh --pr <N> --repo "$REPO" --to draft
-scripts/set-draft-state.sh --pr <N> --repo "$REPO" --to ready --expect-head <sha>
+scripts/set-draft-state.sh --pr <N> --repo "${REPO:?}" --read
+scripts/set-draft-state.sh --pr <N> --repo "${REPO:?}" --to draft
+scripts/set-draft-state.sh --pr <N> --repo "${REPO:?}" --to ready --expect-head <sha>
 ```
 
 Each call prints one JSON line. `--read` gives `ok`, `state`, `isDraft`, `headRefOid`,
@@ -94,7 +96,7 @@ requests and settles use `run`. The string `run` is reserved and never minted, a
    reason `pr_head_mismatch`.
 7. A failed `--draft` create halts with reason `draft_guard_unavailable` and is never retried without
    `--draft`. A lost create response is resolved by looking the PR up by its branch
-   (a PR list call scoped with `--repo "$REPO"`, the head branch and all states), never by creating again. A draft found that
+   with one shell call: `REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" && [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /[.][.]?/ ]] || REPO= && HEAD_BRANCH="$(git branch --show-current)" && gh pr list --repo "${REPO:?}" --head "${HEAD_BRANCH:?}" --state all` (with `--head`, the branch name is read from a file, as the create block does; with `--worktree`, the branch read runs in the checked folder), never by creating again. A draft found that
    way with no guard record in any log is human-owned: the next attach skips it and it is never marked
    ready.
 
@@ -133,10 +135,10 @@ run without the guard and prints the clear command. No retry is made at engage.
 `set-draft-state.sh --to` call; the create command is the one the run used before the guard.
 
 **The clear command.** Print it once, when the engage settles `confirmed`, and again in every held
-report (section 6), with `<N>` and `"$REPO"` filled in:
+report (section 6), with `<N>` and the checked owner/name filled in (never a variable: the person's shell has no such variable):
 
 ```bash
-gh pr ready <N> --repo "$REPO"
+gh pr ready <N> --repo <checked-owner/name>
 ```
 
 **Initial review triggers (Wave 1, right after the poll baseline is captured).** For every configured
@@ -200,7 +202,7 @@ conflict, failing CI) never reach it, so the draft stays held.
    deletion, holds like one on an added line; `in_diff` is not used because nothing sets it for a
    thread). Such a
    finding gets a reply naming its path and line and an issue that tracks it (an existing one found with
-   `gh issue list --repo "$REPO" --search`, else one filed with `/sc:issue --create`), and is resolved
+   `gh issue list --repo "${REPO:?}" --search`, else one filed with `/sc:issue --create`), and is resolved
    like any other answered thread, so it does not hold; a finding the router lowered for being out of
    lines counts at the lowered tier (one down, or Low for architecture, layering and coupling findings)
    and a Low finding is report-only. A finding on the PR's own changed lines stays open and holds, also
@@ -219,7 +221,7 @@ conflict, failing CI) never reach it, so the draft stays held.
    | `threads_blocking` | A verified finding routed to a fix whose thread is not resolved. |
    | `threads_unanswered` | A bot finding root with no reply (0 after the disposition replies unless a reply failed), or, if larger, the open count that `fresh_poll_evidence` returns for the fresh poll of the `security_review` row (its `open_bot_threads`): a bot thread counts unless it is resolved and this run recorded resolving it (the run log's `resolved_thread_ids`), because `isResolved` alone is not trusted: the PR opener can resolve a late thread, so such a thread is new, unreplied and unverified and holds the release. A bot thread resolved by someone else before the run holds too; the clear command releases it. `None` (an incomplete snapshot) is unknown and holds `threads_unanswered_unknown`. |
    | `pushes_unconfirmed` | A push that was initiated and neither completed nor recorded as aborted or not landed, using the crash-recovery pairing. |
-   | `security_review` | `absent` when Codex is not configured; otherwise the result of `codex_security_review(payload, contract, current_head_sha=<live head>)` over one fresh comment poll taken right before the evidence is built (run `scripts/poll-augment-review.sh` once more in the foreground, always `--repo "$REPO"`, because the poll that ended the Codex wait can predate Codex's security answer by several minutes): `answered` when a Codex-authored `codex-security-review:v1` marker with `status` `completed` and the full `headSha` names the live head, else `unobservable`. Repeat that poll every `--poll-interval` until the value is `answered` or `--timeout` seconds have passed since the evidence step began: a fresh `--timeout` for this wait, as the post-ready window uses (no new timer or option). A value other than `answered` at the deadline does not hold; an incomplete poll is retried until then, and a thread that arrives during the wait gets the step 1 reply again. The receipt comment is not read. `codex_security_review` reads comments and ignores threads, so take both values from one call, `fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>, dispositioned_thread_ids=<the run log's resolved_thread_ids>)`, which returns `(security_review, threads_unanswered)` (the `threads_unanswered` row): a Medium-or-higher thread that Codex's security review posts after the code review holds the release, and never read one value without the other. The value is one of `answered`, `pending`, `unobservable` or `absent`; any other value is unknown and holds `security_review_unknown`. |
+   | `security_review` | `absent` when Codex is not configured; otherwise the result of `codex_security_review(payload, contract, current_head_sha=<live head>)` over one fresh comment poll taken right before the evidence is built (run `scripts/poll-augment-review.sh` once more in the foreground, always `--repo "${REPO:?}"`, because the poll that ended the Codex wait can predate Codex's security answer by several minutes): `answered` when a Codex-authored `codex-security-review:v1` marker with `status` `completed` and the full `headSha` names the live head, else `unobservable`. Repeat that poll every `--poll-interval` until the value is `answered` or `--timeout` seconds have passed since the evidence step began: a fresh `--timeout` for this wait, as the post-ready window uses (no new timer or option). A value other than `answered` at the deadline does not hold; an incomplete poll is retried until then, and a thread that arrives during the wait gets the step 1 reply again. The receipt comment is not read. `codex_security_review` reads comments and ignores threads, so take both values from one call, `fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>, dispositioned_thread_ids=<the run log's resolved_thread_ids>)`, which returns `(security_review, threads_unanswered)` (the `threads_unanswered` row): a Medium-or-higher thread that Codex's security review posts after the code review holds the release, and never read one value without the other. The value is one of `answered`, `pending`, `unobservable` or `absent`; any other value is unknown and holds `security_review_unknown`. |
    | `ci_green_sha` | The head of the CI wait payload, only when it is non-empty, equal to the wait SHA and to the live head, and the payload holds a non-empty check list. |
    | `ci_vacuous` | True only when the required list and the all-checks list both parsed as empty on the final head. |
    | `final_head_reviewed`, `unverified_medium_plus_count` | Disclosure only: the head of each reviewer's last attributed review against the live head, and the count of unverified findings of Medium or higher. They never gate. |
@@ -230,7 +232,7 @@ conflict, failing CI) never reach it, so the draft stays held.
 
    | Action | What to do |
    |---|---|
-   | `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer's `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and post one pull request comment with `gh pr comment <N> --repo "$REPO" --body "<the same in plain words>"` (skip it when this run already posted it). With no notes nothing is printed or posted. |
+   | `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer's `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and post one pull request comment with `gh pr comment <N> --repo "${REPO:?}" --body "<the same in plain words>"` (skip it when this run already posted it). With no notes nothing is printed or posted. |
    | `HOLD` | The PR stays a draft and the run ends with the reason named as the blocker (`threads_blocking`, `threads_unanswered`, `push_unconfirmed`, `head_mismatch`, `auto_merge_armed`, `read_failed`, `timeline_unreadable`, `guard_unsettled`, `ownership_unproven`, `expected_head_unknown`, `ci_green_sha_unknown` or a `<field>_unknown` of a required fact). `redraft_without_progress` ends `terminal_halted` with the PR a draft. |
    | `SKIP_USER_OVERRIDE` | Settle `skipped` with cause `user_override`; report `user_override`; the run ends with the PR as the person left it. |
    | `HALT_PR_NOT_OPEN` | Halt `terminal_halted` with reason `pr_not_open`; report the live state. |

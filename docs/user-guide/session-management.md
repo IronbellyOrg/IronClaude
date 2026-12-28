@@ -92,7 +92,6 @@ persistent memory.
 ```text
 <session-context>
   ts=2026-05-13T01:07:33+00:00 turn=2 Δ=07:43 mode=plan git=feat/x dirty=3M/4U bg=2
-  changed_since_last_turn=/foo/a.go,/foo/b.go
 </session-context>
 ```
 

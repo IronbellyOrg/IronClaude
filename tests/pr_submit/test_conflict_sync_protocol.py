@@ -12,7 +12,10 @@ Skill text is pinned by literal substrings, never by line numbers.
 
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -36,7 +39,7 @@ NEW_REFS = (MECHANICAL_REF, INTENT_REF)
 NEW_SCRIPTS = (PROBE_SCRIPT, FINISH_SCRIPT, EVIDENCE_SCRIPT)
 NEW_FILES = NEW_REFS + NEW_SCRIPTS
 
-PUSH_LINE = "git push origin <target_sha>:<HEAD_BRANCH>"
+PUSH_LINE = 'git push origin "<target_sha>:${HEAD_BRANCH:?}"'
 ALLOWED_PROGRAMS = frozenset({"git", "gh", "uv", "make", "jq"})
 
 
@@ -131,7 +134,7 @@ MECHANICAL_PINS = (
     "uv lock --check",
     "git add -- uv.lock",
     "merge_parent_ok(<parents>, pre_push_sha, base_sha)",
-    "git merge-base --is-ancestor <base_sha> origin/<base>",
+    'git merge-base --is-ancestor <base_sha> "origin/${BASE:?}"',
     "The deterministic core DECIDES",
     "evaluate_sync_decision",
     "sync_started",
@@ -362,8 +365,11 @@ SKILL_EDITS = {
         "rebase and does not halt: the branch is already published when `gh pr create` "
         "runs, so report how many commits it is behind, a Tier 0 result; with `--pr "
         "<N>`, at any level, do not rebase: the PR head is already published, so report "
-        "how many commits it is behind instead). At L1+, also before creating or "
-        'attaching, run `scripts/probe-merge.sh --ops-only --repo "$REPO"`: a non-null '
+        "how many commits it is behind instead). The level 0 rebase reads the base name "
+        'first, never pastes it: `git rebase "origin/${BASE:?}"` (the rebase block of '
+        "section Branch name commands). At L1+, also before creating or attaching, run "
+        '`scripts/probe-merge.sh --ops-only --repo "${REPO:?}"` (the reading lines: '
+        "section Branch name commands): a non-null "
         "`foreign_op` (a merge, rebase, cherry-pick, revert or sequencer operation in "
         "progress) → HALT before Wave 1 with status `terminal_halted`, reason "
         "`foreign_op_in_progress`, nothing created (on `--resume`, "
@@ -371,7 +377,7 @@ SKILL_EDITS = {
     ),
     "E6": (
         "- **Wave 0 conflict check (L1+ only; L0 skips it):** after the head binding, "
-        'read `gh pr view <N> --repo "$REPO" --json '
+        'read `gh pr view <N> --repo "${REPO:?}" --json '
         "baseRefName,mergeable,mergeStateStatus` (re-read an `UNKNOWN` up to 3 times, "
         "10 s apart) and normalise it with "
         "`superclaude.pr_submit.conflicts.mergeability_hint`. Only `conflicting` or a "
@@ -411,7 +417,7 @@ SKILL_EDITS = {
     ),
     "E10": (
         "- **Wave 8a (L1+, conflict act before the CI wait; same entry outcomes as Wave "
-        '8):** read `gh pr view <N> --repo "$REPO" --json '
+        '8):** read `gh pr view <N> --repo "${REPO:?}" --json '
         "baseRefName,mergeable,mergeStateStatus,headRefName,headRefOid,"
         "isCrossRepository` (same `UNKNOWN` re-reads). Only `conflicting` or a "
         "persistent `unknown` loads `refs/conflict-mechanical.md`, re-probes and acts on "
@@ -718,7 +724,12 @@ def test_no_src_superclaude_path(path):
 
 
 def _fenced_first_words(path: Path) -> list[str]:
-    return [line.split()[0] for _n, line in _command_lines(path) if line.strip()]
+    # `NAME="$(program ...`: the program inside the assignment is the one that runs.
+    return [
+        re.sub(r'^\s*[A-Za-z_]\w*="\$\(', "", line).split()[0]
+        for _n, line in _command_lines(path)
+        if line.strip()
+    ]
 
 
 def test_allowed_tools_cover_every_program():
@@ -807,3 +818,34 @@ def test_section_6_val_chooses_the_mode_and_keeps_the_python_checks():
         "make test",
     ):
         assert token in section, token
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 11), reason="no tomllib: the gate refuses all"
+)
+def test_step5_lock_trust_command_refuses_a_uv_toml_beside_pyproject(tmp_path):
+    """Issue 1774: the gate function only sees pyproject.toml, so the command the
+    ref prints must also refuse a uv.toml beside it. Runs that command."""
+    ref = (
+        Path(__file__).resolve().parents[2]
+        / "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md"
+    )
+    program = re.search(
+        r"<python> -I -c '([^']*lock_trust_findings[^']*)'",
+        ref.read_text(encoding="utf-8"),
+    ).group(1)
+    project = tmp_path / "pyproject.toml"
+    project.write_text('[project]\nname = "a"\n', encoding="utf-8")
+
+    def run():
+        out = subprocess.run(
+            [sys.executable, "-I", "-c", program, str(project)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return json.loads(out.stdout)
+
+    assert run() == []
+    (tmp_path / "uv.toml").write_text('find-links = ["w"]\n', encoding="utf-8")
+    assert run() == ["uv.toml present"]

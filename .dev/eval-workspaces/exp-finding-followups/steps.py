@@ -61,6 +61,7 @@ def _write(files):
     try:
         for path, text in files.items():
             path.parent.mkdir(parents=True, exist_ok=True)
+            parts[path].unlink(missing_ok=True)  # a link left here would be written through
             parts[path].write_text(text, encoding="utf-8")
         for path, part in parts.items():
             part.replace(path)

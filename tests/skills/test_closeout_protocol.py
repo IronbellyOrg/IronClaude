@@ -1327,6 +1327,25 @@ def test_truth_no_origin_or_not_github_is_no_origin(scratch: Scratch) -> None:
     assert scratch.gh_calls() == []
 
 
+def test_truth_and_settle_accept_an_origin_with_a_user_part_and_a_slash(
+    scratch: Scratch,
+) -> None:
+    """``https://<user>@github.com/o/r.git/`` is this repository; the user part is
+    never printed."""
+    canary = "canary-origin-user-0003"
+    env = scratch.env(FAKE_ORIGIN_URL=f"https://{canary}@github.com/{REPO_SLUG}.git/")
+    make_world(scratch)
+    truth = scratch.run(BRANCH_LANDED, str(PR_N), env=env)
+    _expect_line(truth, "MERGED", 0, pr=str(PR_N))
+    evidence = scratch.run(
+        SETTLE, "evidence", str(PR_N), "--issue", str(ISSUE_N), env=env
+    )
+    assert evidence.code == 0, (evidence.stdout, evidence.stderr)
+    for res in (truth, evidence):
+        assert canary not in res.stdout and canary not in res.stderr
+    assert all(canary not in " ".join(call) for call in scratch.gh_calls())
+
+
 def test_truth_missing_jq_is_no_jq(scratch: Scratch, tmp_path: Path) -> None:
     empty = tmp_path / "empty-path"
     empty.mkdir()
@@ -2122,6 +2141,36 @@ def test_verdict_refuses_a_quoted_pull_request_title(scratch: Scratch) -> None:
     assert TITLE not in body
 
 
+def test_a_one_word_title_is_not_treated_as_a_quotation(scratch: Scratch) -> None:
+    make_world(scratch, title="Fix")
+    res = issue_with_verdict(scratch, verdict_text(), what="Fix the widget.")
+    _expect_line(res, "ISSUE", 0, how="closed_now")
+    assert "Fix the widget." in comments_of(scratch)[0]["body"]
+
+
+@pytest.mark.parametrize("word", ["done", "not_done"])
+def test_a_profile_name_holding_a_marker_is_replaced_by_the_login(
+    scratch: Scratch, word: str
+) -> None:
+    make_world(scratch)
+    scratch.state["users"]["octo"] = "Octo sc:closeout pr=99"
+    scratch.save_state()
+    text = verdict_text() if word == "done" else NOT_DONE_TEXT
+    res = issue_with_verdict(scratch, text)
+    assert res.code == 0, (res.stdout, res.stderr)
+    body = comments_of(scratch)[0]["body"]
+    assert "by octo" in body, body
+    assert "2026-11-19" in body, body
+    assert "pr=99" not in body
+
+
+def test_the_usage_message_lists_every_command(scratch: Scratch) -> None:
+    res = scratch.run(SETTLE)
+    assert "issue|audit|evidence|precedent|task|terminal|check" in (
+        res.stdout + res.stderr
+    )
+
+
 def _place(name: str, where: str) -> Path | str:
     text = f"Written with {name} in it."
     if where == "reason":
@@ -2460,8 +2509,8 @@ def test_handback_sentence_is_in_the_settle_reference() -> None:
     text = (REFS_DIR / "settle.md").read_text(encoding="utf-8")
     sentence = (
         "The issue is not done and stays open with one note of what remains. "
-        "The orchestrator takes the rest from here; by hand, run "
-        "`/sc:issue --plan <N>` and start a worker on what remains."
+        "The orchestrator takes the rest from here; by hand, "
+        "plan the remaining work and start a worker on what remains."
     )
     assert sentence in text
     for name in deny_names():
@@ -4622,8 +4671,8 @@ AUDIT_WHY_TOKENS = (
 AUDIT_SENTENCE = (
     "This pull request names the issue with a closing word, but the done-check "
     "lists <k> criteria that are not delivered. Closeout reopened nothing and edited "
-    "nothing; the orchestrator takes the rest from here; by hand, run "
-    "`/sc:issue --plan <N>` and start a worker on what remains."
+    "nothing; the orchestrator takes the rest from here; by hand, "
+    "plan the remaining work and start a worker on what remains."
 )
 
 

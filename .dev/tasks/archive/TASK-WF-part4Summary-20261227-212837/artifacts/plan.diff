@@ -1,0 +1,48 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part4Summary-20261227-212429
++slug: TASK-WF-part4Summary-20261227-212837
+ version: "1"
+ priority: Low
+ created_date: "2026-12-27"
+@@ -28,11 +28,11 @@
+ 
+ ## Task 1: Replace state files atomically
+ 
+-Add `atomic_file.py` with `write_text(path, text)`: the bytes are written to a new file inside a private temporary folder beside the target, an existing target's mode is kept, a new file gets the mode the umask allows, and `Path.replace` puts it in place. Use it for the in-place writers: the input file and active-run pointer in `estimate_filter.py`, the output of `merge_related_issues.py`, the outputs of `build_shortlist.py` and `fetch_candidates.py`, `write_out` in `issue_prepare.py` and `write_json` in `eval_allowed_files.py`, whose `SKILL_FILES` gains `scripts/atomic_file.py` (F2). Each of these scripts finds its sibling as `jev_trial.py` does, by putting its own folder on `sys.path`. `build_shortlist.py` looks every flagged number up before it deletes the old group files. The atomic writers that already have their own mode rules (`issue_criteria.py`, `precedent_lookup.py`, `issue_allowed_files.py`, `estimate_lookup.py`, `orca_worktree.py`, `jev_trial.py`) are not changed (C-0856).
++Add `atomic_file.py` with `write_text(path, text)`: the bytes are written to a new file inside a private temporary folder beside the target, an existing target's mode is kept, a new file gets the mode the umask allows, and `Path.replace` puts it in place. Use it for the in-place writers: the input file and active-run pointer in `estimate_filter.py`, the output of `merge_related_issues.py`, the outputs of `build_shortlist.py` and `fetch_candidates.py`, `write_out` in `issue_prepare.py` and `write_json` in `eval_allowed_files.py`, whose `SKILL_FILES` gains `scripts/atomic_file.py` (F2). Add the script's row to the files table of `SKILL.md` (R1:N1). Each of these scripts finds its sibling as `jev_trial.py` does, by putting its own folder on `sys.path`. `build_shortlist.py` looks every flagged number up before it deletes the old group files. On a write error, `estimate_filter.py` deletes `input.md` only when this run wrote it (R2:F5). The atomic writers that already have their own mode rules (`issue_criteria.py`, `precedent_lookup.py`, `issue_allowed_files.py`, `estimate_lookup.py`, `orca_worktree.py`, `jev_trial.py`) are not changed (C-0856).
+ 
+ Acceptance criteria:
+ - A failed replace leaves the old file whole and no temporary file; an existing file keeps its mode and a new one follows the umask; a symlink at the target is replaced, not written through.
+-- A flagged number with no record leaves the old group files in place. These tests fail without the change.
++- A flagged number with no record leaves the old group files in place. A failed input write on a second run with the same run id leaves the old `input.md` (R2:F5). These tests fail without the change.
+ - Each changed script still runs as a file and loads from a test by path: `uv run pytest tests/skills -q -k "shortlist or fetch_candidates or merge_related or estimate_filter or issue_prepare or allowed_files or jev"` passes.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py:520
+ 
+@@ -50,11 +50,12 @@
+ 
+ ## Task 3: Check the repository argument with one pattern
+ 
+-Use the pattern `_REPO` of `issue_prepare.py`, matched with `fullmatch`, in `issue_criteria.py` (`extract --repo`), `estimate_lookup.py` (`classify` and `apply`), `fetch_candidates.py`, `find_related_comment.py`, `precedent_lookup.py`, `clickup_claim.py` and `repo_name` in `orca_worktree.py`. Each refuses a bad value the way that script already refuses a bad argument, before any process is started. `origin_repo.py` is not changed (C-0857). The pattern is stricter than GitHub in one case: a repository whose name starts with `.` or `_` is refused, as `issue_prepare.py` already does in the claim.
++Use the pattern `_REPO` of `issue_prepare.py`, matched with `fullmatch`, in `issue_criteria.py` (`extract --repo`), `estimate_lookup.py` (`classify` and `apply`), `fetch_candidates.py`, `find_related_comment.py`, `precedent_lookup.py`, `clickup_claim.py` and `repo_name` in `orca_worktree.py`. Each refuses a bad value the way that script already refuses a bad argument, before any process is started. `origin_repo.py` is not changed (C-0857). The pattern is stricter than GitHub: it refuses a repository name that starts with `.`, `_` or `-` or is over 100 characters, and an owner that starts with `-`, holds `_` or `.`, or is over 39 characters, as `issue_prepare.py` already does in the claim (R2:F4).
+ 
+ Acceptance criteria:
+ - `HOST/owner/repo`, `../..` and `owner/..` are refused by each of the eight scripts and start no process; `IronbellyOrg/IronClaude` passes. A test fails without the change.
+ - A test reads the eight scripts and fails when one holds a different pattern.
++- `uv run pytest tests/skills tests/estimate -q -k "clickup or orca or precedent or find_comment or estimate or issue_criteria"` passes (R2:F7).
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py:119
+ 
+ ## Task 4: Give every git and gh start a timeout
+@@ -70,7 +71,7 @@
+ 
+ Depends on: Task 4
+ 
+-Write `./artifacts/pr-body.md`: an `## In plain words` section; one line for each of C-0856 to C-0860; C-0856 says which writers changed and that the already atomic ones keep their own rules; C-0860 says neither script is removed: the trial is not finished (`jev_trial.TARGET` is 20 and this session saw no recorded results); the eval is finished, but removing `eval_allowed_files.py` takes its tests and documents with it and is left to an owner decision; this change breaks the eval's recorded freeze (F3); and the line `Refs IronbellyOrg/IronClaude#1777`.
++Write `./artifacts/pr-body.md`: an `## In plain words` section; one line for each of C-0856 to C-0860; C-0856 says which writers changed and that the already atomic ones keep their own rules; C-0857 names the refused cases listed in Task 3, with a `.github` repository as the realistic one (R2:F4); C-0860 says neither script is removed: the trial is not finished (`jev_trial.TARGET` is 20 and this session saw no recorded results); the eval is finished, but removing `eval_allowed_files.py` takes its tests and documents with it and is left to an owner decision; the eval's recorded freeze hashes already did not match and this change adds more differences (F3, R1:N2); a measure by `.dev/issues/1104/research/run.py` refuses, because it records hashes of three changed scripts, and its file list lacks `atomic_file.py` (R2:F6); and the line `Refs IronbellyOrg/IronClaude#1777`.
+ 
+ Acceptance criteria:
+ - The file has five finding lines, one `Refs` line and no `Fixes`.

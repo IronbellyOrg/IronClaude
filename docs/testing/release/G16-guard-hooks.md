@@ -1,8 +1,8 @@
 # Guard and launch hooks
 
-covers: hook:block-bare-python.sh, hook:require-orca-worktree-agent.sh, hook:reject-workspace-writes.sh, hook:sc-recommend-phase0.sh, hook:launch-job-identity.sh, hook:launch-level-guard.sh, hook:launch-level-pre-push.sh, hook:estimate-agent-guard.sh, hook:worker-stop-guard.sh, hook:run-ledger-record.sh, hook:ask-format-check.sh, hook:block-detached-background.sh
+covers: hook:block-bare-python.sh, hook:require-orca-worktree-agent.sh, hook:reject-workspace-writes.sh, hook:sc-recommend-phase0.sh, hook:launch-job-identity.sh, hook:launch-level-guard.sh, hook:launch-level-pre-push.sh, hook:estimate-agent-guard.sh, hook:worker-stop-guard.sh, hook:run-ledger-record.sh, hook:ask-format-check.sh, hook:block-detached-background.sh, hook:coordinator-project-guard.py
 
-Twelve hooks that guard commands and launches. Eleven of them already have tests that run the real script with a fed event (the files are named in each entry and run in the CI `Tests` workflow: covered by C1, not repeated here). Those tests run the source copy, so each of those entries only checks the installed copy: the script is there and executable, it parses (`bash -n`, which runs nothing), and its registration in the user `settings.json` is what the entry says. `reject-workspace-writes.sh` has no behaviour test in `tests/` (checked on this tree), so it gets a Tier B run with fed events.
+Thirteen hooks that guard commands and launches. Twelve of them already have tests that run the real script with a fed event (the files are named in each entry and run in the CI `Tests` workflow: covered by C1, not repeated here). Those tests run the source copy, so each of those entries only checks the installed copy: the script is there and executable, it parses (`bash -n`, which runs nothing), and its registration in the user `settings.json` is what the entry says. `reject-workspace-writes.sh` has no behaviour test in `tests/` (checked on this tree), so it gets a Tier B run with fed events.
 
 `H` is the hooks folder of the installed candidate (`~/.claude/hooks`) and `SETTINGS` its `settings.json`: both are only read. There is no Tier C step: none of these hooks has a live-session behaviour that the tests cannot see.
 
@@ -172,6 +172,24 @@ hookcheck block-detached-background.sh
 **Expected result:** `block-detached-background.sh present=0 syntax=0 registered=1`.
 
 It is a `PreToolUse` hook on `Bash` that blocks a call with `run_in_background` true whose command puts a job behind a lone `&`, with exit 2. Behaviour with a fed event: covered by C1 in `tests/hooks/test_block_detached_background.py`.
+
+**Result:** (the runner fills this in)
+
+#### hook: coordinator-project-guard.py
+
+**Do:**
+
+```bash
+H="${H:-$HOME/.claude/hooks}"; SETTINGS="${SETTINGS:-$HOME/.claude/settings.json}"
+[ -x "$H/coordinator-project-guard.py" ]; p=$?
+python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$H/coordinator-project-guard.py"; s=$?
+r=$(jq -r '[.. | objects | .command? | strings | select(contains("coordinator-project-guard.py"))] | length' "$SETTINGS")
+echo "coordinator-project-guard.py present=$p syntax=$s registered=$r"
+```
+
+**Expected result:** `coordinator-project-guard.py present=0 syntax=0 registered=1`.
+
+It is a `PreToolUse` hook on `Bash`, `Read`, `Grep` and `Glob`; a session that is not a coordinator is never refused. Behaviour with a fed event: covered by C1 in `tests/hooks/test_coordinator_project_guard.py`.
 
 **Result:** (the runner fills this in)
 

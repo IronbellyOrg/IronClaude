@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-part10C3Pilot-20261227-220637
+remediation_route: surgical
+finding_counts: {"blocking": 5, "label_high": 0, "medium": 0, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 1896eed678653791b32cf478d16a1c6646469bd1044411d129fd9b575a21080a
+status: success
+slug: TASK-WF-part10C3Pilot-20261227-221332
+plan_path: ./TASK-WF-part10C3Pilot-20261227-221332.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/rereview-part10C3Pilot-20261227221700/REPORT.md
+handoff_status: none
+unresolved:
+  - "Note, handled while building: a test of a separated spelling of the refused model name builds it from pieces."

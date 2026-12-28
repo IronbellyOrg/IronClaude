@@ -1,0 +1,12 @@
+whole-file skip: not flagged (listed as unsupported)
+self.skipTest: not flagged
+importorskip: not flagged
+conditional to outright skip: not flagged
+== to in, sides swapped: not flagged
+timeout in a dictionary: not flagged
+timeout as a mark argument: not flagged
+timeout line also gains a comma: not flagged
+list inside a class: not flagged
+check moved to another file: ['looser']
+list in a script: ['exception']
+check moved to a second file: ['looser']

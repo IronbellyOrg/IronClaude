@@ -2,8 +2,12 @@
 
 This module is the **source of truth** for cross-skill / cross-module constants.
 Per Contract #5 + #8 (master:§Recurrence #7 + master:§Flaw 5), no other module
-may redefine these constants — ``make lint-architecture`` enforces this via
-:mod:`superclaude.tools.arch_lint`.
+may redefine these constants — ``make lint-architecture`` checks this for
+``src/superclaude/cli/`` via :mod:`superclaude.tools.arch_lint`.
+
+No runtime module reads these constants (the ``progress`` submodule, which
+runtime code does import, is separate). :mod:`superclaude.tools.arch_lint` and
+its tests read them, and they are kept because lint Check 11 guards them.
 
 The R0.3 surface lands the minimal constant set per BUILD-REQUEST §R0 item 3 +
 §MVR §5:
@@ -11,8 +15,8 @@ The R0.3 surface lands the minimal constant set per BUILD-REQUEST §R0 item 3 +
 - :data:`ID_PATTERNS` — requirement-ID regex bodies per family (FR/NFR/SC/G/D).
 - :data:`CONVERGENCE_THRESHOLDS` — per-skill ``(high, low)`` convergence pair
   per BUILD-REQUEST §MVR §5 example.
-- :data:`GATE_FIELD_NAMES` — canonical frontmatter field names that gate
-  predicates consume (the ``ambiguous_deviations`` key being the most-cited
+- :data:`GATE_FIELD_NAMES` — canonical frontmatter field names for gate
+  predicates (the ``ambiguous_deviations`` key being the most-cited
   per master:§Flaw 5 prose-vs-impl alignment hazard).
 
 R1.1 (Phase 6 in the task) extends this module with:
@@ -53,19 +57,17 @@ from typing import Final
 #     R1.1 reconciles by either widening the SoT or adding an
 #     `NFR_SUB` family — see contracts-consumer-sites.md §E.
 #
-# Pattern bodies do NOT include word-boundary anchors `\b…\b`. Consumers that
-# need anchored matching (e.g. `spec_parser._REQUIREMENT_PATTERNS`) wrap with
-# `\b{ID_PATTERNS["FR"]}\b` at compile time. Keeping bodies anchor-free keeps
-# the SoT regex composable for non-word-boundary contexts (heading-anchored
-# variants in `fidelity_checker.py` — migrated in R1.1 Step 6.3).
+# Pattern bodies do NOT include word-boundary anchors `\b…\b`. A caller that
+# needs anchored matching wraps them with `\b{ID_PATTERNS["FR"]}\b` at compile
+# time. Keeping bodies anchor-free keeps the SoT regex composable for
+# non-word-boundary contexts.
 # ---------------------------------------------------------------------------
 ID_PATTERNS: Final[dict[str, str]] = {
     # MD ordered BEFORE D: milestone-prefixed deliverable IDs (M{n}-D{nn}) form
     # their own family rather than being silently collapsed under the bare-D family.
     # Ported from PR #111 (fix/roadmap-md-family-tokenizer-canonicalizer, commit
-    # 861047c2) as the contracts-SoT body; consumers (spec_parser, structural_checkers)
-    # source it from here — the regex literal is NOT re-inlined (Contract #8 / arch-lint
-    # Rule 2). The bare-D trailing portion is de-duplicated in spec_parser.extract_requirement_ids.
+    # 861047c2) as the contracts-SoT body. The regex literal must not be re-inlined
+    # elsewhere (Contract #8 / arch-lint literal rule).
     "MD": r"M\d+-D-?\d+",
     "FR": r"FR-\d+(?:\.\d+)?",
     "NFR": r"NFR-\d+(?:\.\d+)?",  # broader than BUILD-REQUEST verbatim — see §E
@@ -91,8 +93,8 @@ CONVERGENCE_THRESHOLDS: Final[dict[str, tuple[float, float]]] = {
 }
 
 # ---------------------------------------------------------------------------
-# GATE_FIELD_NAMES — canonical frontmatter field names that gate predicates
-# consume. Centralizing these names eliminates the
+# GATE_FIELD_NAMES — canonical frontmatter field names for gate predicates.
+# Centralizing these names eliminates the
 # ``ambiguous_count``/``ambiguous_deviations`` field-mismatch class of bug
 # documented in the former roadmap gate module (B-1).
 # ---------------------------------------------------------------------------
@@ -117,8 +119,7 @@ GATE_FIELD_NAMES: Final[dict[str, dict[str, str]]] = {
 #     former roadmap structural audit.
 #
 # Distinct from :data:`CONVERGENCE_THRESHOLDS` (per-skill ``(high, low)`` pair):
-# THRESHOLDS holds single-scalar tunables used as default arguments or gate
-# comparators inside individual modules.
+# THRESHOLDS holds single-scalar tunables.
 # ---------------------------------------------------------------------------
 THRESHOLDS: Final[dict[str, float]] = {
     "fingerprint.coverage_min": 0.7,
@@ -207,10 +208,8 @@ RETURN_CONTRACTS: Final[dict[str, type]] = {
 # DECLARES). These are the entity-ID families the LLM MINTS while elaborating a
 # roadmap in tool-write mode: component / data-model / API / test / migration /
 # operational deliverables, plus milestone open-question IDs. They are kept OUT
-# of ``ID_PATTERNS`` deliberately — promoting them would make
-# ``spec_parser.extract_requirement_ids`` match roadmap-internal entity IDs as
-# if they were spec requirements, polluting the ``spec_ids`` universe that
-# ``tool_writer.validate_id_subset`` checks against
+# of ``ID_PATTERNS`` deliberately — promoting them would count roadmap-internal
+# entity IDs as spec requirements
 # (TASK-RF-20260602-162259, research/02: REJECT promoting extras into
 # ID_PATTERNS). Bodies are anchor-free; the per-step assembler
 # :func:`roadmap_ids_pattern` wraps them. This registry is the single owner of
@@ -255,7 +254,7 @@ TOOL_WRITE_ROADMAP_ID_FAMILIES: Final[dict[str, tuple[str, ...]]] = {
 def roadmap_ids_pattern(step: str) -> str:
     """Assemble the ``roadmap_ids.items.pattern`` regex for a tool-write step.
 
-    This is the single derivation source for the four roadmap tool-write
+    This is the single derivation source for the four former roadmap tool-write
     schemas' ``properties.roadmap_ids.items.pattern`` strings. It emits
     ``"^(" + "|".join(spec_bodies + entity_bodies) + ")$"`` where:
 

@@ -2,7 +2,8 @@
 
 `pull` reads every configured repository (open issues, and the pull requests that are open or merged since the ending iteration
 began) and the Project's items, counts again live, and only when the second count agrees writes `snapshot/<stamp>/` and the
-TSVs and then, last, `snapshot/current`. A failed or partial pull leaves the previous snapshot current. `carryover` and `ongoing`
+TSVs and then, last, `snapshot/current`. A refused row leaves the previous snapshot and its tables as they were; a pull stopped while writing leaves no current
+snapshot, never a mix of two. `carryover` and `ongoing`
 read the current snapshot; the comments of a carried-over issue and the branch names of a repository are read live. Every call
 is a read through `lib/gh.py`. No person, repository or branch name is typed here.
 """
@@ -16,7 +17,7 @@ from pathlib import Path
 
 from . import gh as ghmod
 from . import keys as keymod
-from . import render, tables
+from . import render, state, tables
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
 with open(SKILL_BASE / "data" / "vocabulary.json", encoding="utf-8") as _fh:
@@ -75,16 +76,28 @@ def read_open_issues(g: ghmod.Gh, repo: str) -> list[dict]:
 
 def read_pulls(g: ghmod.Gh, repo: str, since: date) -> list[dict]:
     """Pull requests that are open, or merged on or after `since` (the day the ending iteration began)."""
-    rows = (
-        g.api_json(
-            f"repos/{repo}/pulls?state=all&sort=updated&direction=desc&per_page=100",
-            paginate=True,
-        )
-        or []
+    open_rows = (
+        g.api_json(f"repos/{repo}/pulls?state=open&per_page=100", paginate=True) or []
     )
+    by_number = {p["number"]: p for p in open_rows}
+    page = 1
+    while (
+        True
+    ):  # newest update first: a page ending before `since` is the last useful one
+        rows = (
+            g.api_json(
+                f"repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page}"
+            )
+            or []
+        )
+        by_number.update({p["number"]: p for p in rows})  # the closed copy wins
+        oldest = str(rows[-1].get("updated_at") or "")[:10] if rows else ""
+        if len(rows) < 100 or oldest < since.isoformat():
+            break
+        page += 1
     keep = [
         p
-        for p in rows
+        for p in by_number.values()
         if p.get("state") == "open"
         or (p.get("merged_at") and str(p["merged_at"])[:10] >= since.isoformat())
     ]
@@ -359,12 +372,6 @@ def pull(g: ghmod.Gh, cfg: dict, facts: dict, stamp: str) -> dict:
 
 def write_pull(run, out: dict) -> list[str]:
     """Write the new snapshot folder and the TSVs, then `snapshot/current` last. Returns the run-relative files written."""
-    snap = run.p("snapshot", out["stamp"])
-    snap.mkdir(parents=True)
-    for name, body in out["json"].items():
-        (snap / name).write_text(
-            json.dumps(body, indent=1, sort_keys=True) + "\n", encoding="utf-8"
-        )
     files = {
         "keys.tsv": out["keys"],
         "issues.tsv": out["issues"],
@@ -375,8 +382,15 @@ def write_pull(run, out: dict) -> list[str]:
         "known.tsv": out["known"],
     }
     for name, rows in files.items():
+        tables.render(name, rows)  # every refusal happens before anything moves
+    snap = run.p("snapshot", out["stamp"])
+    snap.mkdir(parents=True)
+    for name, body in out["json"].items():
+        state.write_file(snap / name, json.dumps(body, indent=1, sort_keys=True) + "\n")
+    run.p("snapshot", "current").unlink(missing_ok=True)
+    for name, rows in files.items():
         tables.write(run.p(name), rows)
-    run.p("snapshot", "current").write_text(out["stamp"] + "\n", encoding="utf-8")
+    state.write_file(run.p("snapshot", "current"), out["stamp"] + "\n")
     return list(files) + ["snapshot/current"]
 
 

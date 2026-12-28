@@ -521,6 +521,7 @@ def ledger_patterns():
     )
 
 
+# How strict each ledger reader is: ~/.claude/skills/sc-implement-protocol/refs/ledger.md
 def read_ledger(path):
     """[(kind, match)] for every line. Legacy and managed ledgers share one grammar,
     so one line-by-line loop serves both. Raises LedgerCorrupt; never repairs."""

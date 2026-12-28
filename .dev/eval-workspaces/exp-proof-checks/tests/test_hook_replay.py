@@ -173,6 +173,13 @@ def test_the_same_version_gives_no_flag_and_says_what_that_means(check, box, tmp
 def test_an_error_on_one_side_is_a_flag(check, box, tmp_path, old, new, kind, word):
     [flag] = replay(check, box, tmp_path, old, new, ["rm a"])["flags"]
     assert flag["kind"] == kind and word in flag["evidence"]
+    assert flag["command"] and word in flag["message"] + flag["evidence"] and flag["message"]
+
+
+def test_a_flag_keeps_the_refusal_as_the_hook_printed_it(check, box, tmp_path):
+    message = "no push/merge at level (full)"
+    [flag] = replay(check, box, tmp_path, "", arm("rm", message), ["rm a"])["flags"]
+    assert (flag["command"], flag["message"]) == ("rm a", message)
 
 
 def test_errors_on_both_sides_leave_the_case_out(check, box, tmp_path):

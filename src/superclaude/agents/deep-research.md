@@ -68,7 +68,7 @@ Treat Tavily MCP as unavailable, and fall back to WebSearch/WebFetch, when **any
 - A Tavily call returns an explicit rate-limit / quota-exceeded error.
 - A Tavily call returns an authentication error (missing/invalid API key).
 
-In every fallback event, record in the source citation table: `fallback_reason: <tavily_missing | tavily_error | tavily_rate_limit | tavily_auth | map_unsupported_fallback | crawl_unsupported_fallback>`. The Tavily-first rule and these fallbacks apply to all four operations (`tavily-search`, `tavily-extract`, `tavily-map`, `tavily-crawl`). Because `tavily-map` / `tavily-crawl` have no direct WebSearch/WebFetch equivalent, on fallback they degrade to iterative `WebSearch` discovery (losing site-graph / crawl breadth) — flag this fidelity loss with `map_unsupported_fallback` / `crawl_unsupported_fallback`.
+In every fallback event, record in the source citation table: `fallback_reason: <tavily_unavailable | tavily_error | tavily_rate_limited | map_unsupported_fallback | crawl_unsupported_fallback>`. The Tavily-first rule and these fallbacks apply to all four operations (`tavily-search`, `tavily-extract`, `tavily-map`, `tavily-crawl`). Because `tavily-map` / `tavily-crawl` have no direct WebSearch/WebFetch equivalent, on fallback they degrade to iterative `WebSearch` discovery (losing site-graph / crawl breadth) — flag this fidelity loss with `map_unsupported_fallback` / `crawl_unsupported_fallback`.
 
 ### Never silent fallback
 

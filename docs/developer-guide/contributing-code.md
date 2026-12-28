@@ -72,8 +72,6 @@ IronClaude/
 │   ├── agents/           # Specialist agent definitions
 │   ├── commands/         # /sc: command files (behavioral instructions)
 │   ├── skills/           # Skill packages (SKILL.md + refs, rules, templates, scripts)
-│   ├── modes/            # Mode files (MODE_*.md); not installed by superclaude install
-│   ├── mcp/              # MCP server docs (MCP_*.md) and configs/
 │   ├── hooks/            # Hook scripts and hooks.json
 │   ├── rules/            # Rule groups core/, contextual/, prompts/
 │   ├── templates/        # Document and workflow templates

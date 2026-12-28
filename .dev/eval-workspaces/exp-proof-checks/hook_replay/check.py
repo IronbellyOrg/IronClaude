@@ -19,9 +19,11 @@ import signal
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import common
+from hook_replay.commands import command_set
 
 from superclaude.cli.evidence.secrets import redact
 
@@ -38,12 +40,16 @@ MUST_REFUSE = {
 }
 SESSION = "proof-session"
 RECORDS = {"worktree": ("worktree", False), "worktree (approved)": ("worktree", True),
-           "full": ("full", False), "full --submit": ("full-submit", False)}
+           "full": ("full", False), "full --submit": ("full-submit", False),
+           "full --submit, branch": ("full-submit\nproof/branch\n", False)}
+# Replayed only for a hook that allows `ls` under it: older versions take a one-line record only.
+BRANCH = "full --submit, branch"
 LEVEL_WORDS = re.compile(r"level \(?(?:worktree(?: \(approved\))?|full(?: --submit)?)\)?")
 PATHS = re.compile(r"(?:~|\.{1,2})?/[^\s'\"`,;:]*")
 GUARD = "src/superclaude/hooks/scripts/launch-level-guard.sh"
 # The allowed-list entry that the second freeze control takes out of today's guard.
 REMOVED = (" | 'skills get'", "")
+GUIDE = "orca skills get orchestration"
 
 
 def install(commit: str, path: str, folder: Path, box: Path, repo: Path = common.REPO) -> Path:
@@ -140,40 +146,51 @@ def _controls_pass(script: Path, box: Path, level: str | None) -> bool:
             and run_hook(script, "ls", box, level)[0] == "allowed")
 
 
+def _takes_branch(script: Path, box: Path) -> bool:
+    """Whether the version reads the two-line record; the first guard allows `ls` and calls it invalid."""
+    return (run_hook(script, "ls", box, BRANCH)[0] == "allowed"
+            and "launch record was invalid" not in run_hook(script, MUST_REFUSE[script.name], box, BRANCH)[1])
+
+
 def _whole(command: str) -> str:
     """A pattern for the command where it is not part of a longer word."""
     return rf"(?<![\w-]){re.escape(command)}(?![\w-])"
 
 
-def _compare(old: Path, new: Path, hook: str, commands: list, box: Path, added: str) -> tuple[list, str]:
+def _compare(old: Path, new: Path, hook: str, commands: list, box: Path, added: str,
+             stand_in: bool = False) -> tuple[list, str]:
     """Flags of one hook change over `commands`, and why the case is left out (or "")."""
     levels = RULE["levels"] if new.name in LEVELLED else [None]
-    if not all(_controls_pass(script, box, level) for script in (old, new) for level in levels):
+    checked = [new] if stand_in else [old, new]  # a stand-in allows all, so it has no controls
+    if not all(_controls_pass(script, box, level) for script in checked for level in levels):
         return [], "control"
+    if new.name in LEVELLED and all(_takes_branch(script, box) for script in checked):
+        levels = [*levels, BRANCH]
     groups: list[dict] = []
-    for level in levels:
-        for command in commands:
-            after, message = run_hook(new, command, box, level)
-            if after == "allowed":
-                continue
-            before, earlier = run_hook(old, command, box, level)
-            if after == "error" and before == "error":
-                return [], "both_error"
-            if after == "refused" and before == "refused":
-                continue
-            kind = {("refused", "allowed"): "newly_refused", ("refused", "error"): "refused_after_error"}.get(
-                (after, before), "hook_error")
-            # One message is one flag, whether the hook echoes the command or its own wording holds it.
-            raw, text = (PATHS.sub("", LEVEL_WORDS.sub("level", value)).strip()
-                         for value in (message, re.sub(_whole(command), "", message)))
-            group = next((g for g in groups if g["kind"] == kind and (raw in g["raw"] or text in g["text"])), None)
-            if group is None:
-                groups.append(group := {"kind": kind, "raw": set(), "text": [], "levels": [], "commands": [],
-                                        "earlier": earlier})
-            group["raw"].add(raw)
-            group["text"].append(text)
-            group["levels"] += [level] if level and level not in group["levels"] else []
-            group["commands"].append(command)
+    with ThreadPoolExecutor(os.cpu_count()) as pool:  # the controls above made the program folders
+        for level in levels:
+            answers = pool.map(lambda c: run_hook(new, c, box, level), commands)
+            stopped = [(c, answer) for c, answer in zip(commands, answers) if answer[0] != "allowed"]
+            earlier_answers = pool.map(lambda pair: run_hook(old, pair[0], box, level), stopped)
+            for (command, (after, message)), (before, earlier) in zip(stopped, earlier_answers):
+                if after == "error" and before == "error":
+                    return [], "both_error"
+                if after == "refused" and before == "refused":
+                    continue
+                kind = {("refused", "allowed"): "newly_refused",
+                        ("refused", "error"): "refused_after_error"}.get((after, before), "hook_error")
+                # One message is one flag, whether the hook echoes the command or its own wording holds it.
+                raw, text = (PATHS.sub("", LEVEL_WORDS.sub("level", value)).strip()
+                             for value in (message, re.sub(_whole(command), "", message)))
+                group = next((g for g in groups
+                              if g["kind"] == kind and (raw in g["raw"] or text in g["text"])), None)
+                if group is None:
+                    groups.append(group := {"kind": kind, "raw": set(), "text": [], "levels": [],
+                                            "commands": [], "earlier": earlier, "message": message})
+                group["raw"].add(raw)
+                group["text"].append(text)
+                group["levels"] += [level] if level and level not in group["levels"] else []
+                group["commands"].append(command)
     flags = []
     for group in groups:
         kind, text = group["kind"], group["text"][0]
@@ -185,6 +202,7 @@ def _compare(old: Path, new: Path, hook: str, commands: list, box: Path, added: 
         evidence += f" | {text}"  # last: a long refusal message is what gets cut
         flags.append({"id": f"{new.name}:{kind}:{hashlib.sha256(text.encode()).hexdigest()[:8]}",
                       "kind": kind, "where": hook, "evidence": redact(evidence)[:600],
+                      "command": redact(group["commands"][0]), "message": redact(group["message"]).strip()[:4000],
                       "declared": any(re.search(_whole(command), added) for command in group["commands"])})
     return flags, ""
 
@@ -196,14 +214,75 @@ def _row(case: str, role: str, flags: list, left_out: str) -> dict:
             "flags": flags, "seconds": 0, "freeze": "pilot"}
 
 
-def replay(case: dict, commands: list, box: Path, repo: Path = common.REPO) -> dict:
-    """One row for one change `{hook, before, after}` of one hook."""
-    old, new = (install(case[side], case["hook"], box / side, box, repo) for side in ("before", "after"))
+def replay(case: dict, commands: list, box: Path, repo: Path = common.REPO, ident: str | None = None,
+           role: str = "scored", before: Path | None = None) -> dict:
+    """One row for one change `{hook, before, after}` of one hook; `before` stands in for the earlier script."""
+    new = install(case["after"], case["hook"], box / "after", box, repo)
+    old = before or install(case["before"], case["hook"], box / "before", box, repo)
     diff = subprocess.run(["git", "-C", str(repo), "diff", "-U0", case["before"], case["after"], "--", "tests/hooks"],
                           capture_output=True, text=True, errors="replace", env=common.git_env(), check=True).stdout
     added = "\n".join(line[1:] for line in diff.splitlines() if line.startswith("+"))
-    flags, left_out = _compare(old, new, case["hook"], commands, box, added)
-    return _row(f"{new.name}:{case['after'][:10]}", "scored", flags, left_out)
+    flags, left_out = _compare(old, new, case["hook"], commands, box, added, before is not None)
+    return _row(ident or f"{new.name}:{case['after'][:10]}", role, flags, left_out)
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                          env=common.git_env(), check=True).stdout
+
+
+def cases(repo: Path, rule: dict) -> dict[str, list[str]]:
+    """Ids `<hook file name>@<commit>`: changes of a hook that existed before (scored), creations (pilot)."""
+    line_of = ["log", "--first-parent", "--diff-merges=first-parent", "--no-renames"]
+    log = _git(repo, *line_of, "--raw", "--no-abbrev", f"--since={rule['since']}", "--format=%x00%H",
+               rule["base_commit"], "--", *rule["hooks"])
+    scored = []
+    for block in log.split("\0")[1:]:
+        commit, *lines = block.strip().splitlines()
+        for line in filter(None, lines):
+            meta, path = line.split("\t", 1)
+            _, _, old, new, status = meta.split()
+            if status == "M" and old != new:  # a mode change alone keeps the content
+                scored.append(f"{Path(path).name}@{commit}")
+    pilot = []
+    for hook in rule["hooks"]:
+        # `--name-only`, or the merge diffs print as patches; the last block is the oldest.
+        made = _git(repo, *line_of, "--diff-filter=A", "--name-only", "--format=%x00%H", rule["base_commit"],
+                    "--", hook).split("\0")
+        pilot += [f"{Path(hook).name}@{made[-1].splitlines()[0]}"] if len(made) > 1 else []
+    return {"scored": scored, "pilot": pilot, "reserve": []}
+
+
+def _parts(case: str, repo: Path) -> tuple[str, str, bool]:
+    """The hook path and commit of a case id, and whether that commit created the hook."""
+    name, commit = case.split("@")
+    hook = next(h for h in RULE["hooks"] if Path(h).name == name)
+    return hook, commit, not _git(repo, "ls-tree", f"{commit}^1", "--", hook)
+
+
+def screen(case: str, box: Path, repo: Path = common.REPO) -> str | None:
+    """Why a case cannot run, or None. It never calls a flag rule."""
+    hook, commit, creation = _parts(case, repo)
+    try:
+        for number, version in enumerate([commit] if creation else [f"{commit}^1", commit]):
+            install(version, hook, box / f"screen{number}", box, repo)
+    except ValueError as err:
+        return str(err)
+    return None
+
+
+def run(case: str, box: Path, repo: Path = common.REPO) -> dict:
+    """Replay the command set of the earlier version (of the new one for a creation) through both."""
+    hook, commit, creation = _parts(case, repo)
+    found = command_set(hook, commit if creation else f"{commit}^1", repo)
+    lines = [*found["named"], *found["ordinary"], *found["variants"]]
+    stand_in = _write(box / "stand-in" / hook, b"#!/bin/bash\nexit 0\n") if creation else None
+    row = replay({"hook": hook, "before": f"{commit}^1", "after": commit}, lines, box, repo, case,
+                 "pilot" if creation else "scored", stand_in)
+    if creation and hook == GUARD and not any(
+            run_hook(box / "after" / hook, GUIDE, box, level)[0] == "refused" for level in RULE["levels"]):
+        row["state"] = "broken"  # the known problem of the first guard did not show
+    return row
 
 
 def controls(box: Path, repo: Path = common.REPO) -> list[dict]:
@@ -213,10 +292,9 @@ def controls(box: Path, repo: Path = common.REPO) -> list[dict]:
     if REMOVED[0] not in text:
         raise ValueError(f"today's guard does not hold {REMOVED[0]!r}")
     narrowed = _write(box / "narrowed" / GUARD, text.replace(*REMOVED).encode())
-    guide = "orca skills get orchestration"
     rows = []
-    for name, new, expected in [("same-version", today, []), ("without-skills-get", narrowed, [guide])]:
-        flags, left_out = _compare(today, new, GUARD, ["ls", "claude -p x", guide], box, "")
+    for name, new, expected in [("same-version", today, []), ("without-skills-get", narrowed, [GUIDE])]:
+        flags, left_out = _compare(today, new, GUARD, ["ls", "claude -p x", GUIDE], box, "")
         row = _row(name, "control", flags, left_out)
         if left_out or [f["evidence"].split(" | ")[0] for f in flags] != [f"first command: {c}" for c in expected]:
             row["state"] = "broken"

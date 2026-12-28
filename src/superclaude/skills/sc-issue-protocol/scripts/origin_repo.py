@@ -60,6 +60,7 @@ import sys
 
 EXIT_NO_ORIGIN = 1
 EXIT_FOREIGN_REPO = 3
+GIT_TIMEOUT = 30.0  # seconds; an expiry is no origin
 EXIT_NOT_AN_ISSUE = 4
 
 _NAME = r"[A-Za-z0-9._-]+"
@@ -160,8 +161,15 @@ def read_origin() -> str:
             ["git", "remote", "get-url", "origin"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
+            timeout=GIT_TIMEOUT,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise ClaimError(
+            "E-NO-ORIGIN", EXIT_NO_ORIGIN, "git remote get-url timed out"
+        ) from exc
     except OSError as exc:
         raise ClaimError(
             "E-NO-ORIGIN", EXIT_NO_ORIGIN, f"git could not run: {exc}"

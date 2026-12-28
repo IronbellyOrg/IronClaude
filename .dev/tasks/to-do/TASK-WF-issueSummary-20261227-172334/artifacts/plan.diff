@@ -1,0 +1,54 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261227-171704
++slug: TASK-WF-issueSummary-20261227-172334
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -27,22 +27,23 @@
+ 
+ ## Task 1: Fail closed in the lock trust gate on every local project reference (C-0705)
+ 
+-In `src/superclaude/pr_submit/conflicts.py`, extend `lock_trust_findings` so that it also reports: a `[tool.uv.workspace]` table; a `[tool.uv.sources]` entry with `workspace = true`; and any requirement string that points at a local folder or file (`@ file:` or a relative path) in `project.dependencies`, `project.optional-dependencies`, `dependency-groups`, `build-system.requires`, `tool.uv.dev-dependencies`, `tool.uv.override-dependencies` or `tool.uv.constraint-dependencies`. A wrong value type keeps returning `[LOCK_TRUST_UNREADABLE]`, but an `{include-group = "..."}` table in `dependency-groups` is valid and skipped. New findings come after today's, which keep their order and text: `tool.uv.workspace`, then `tool.uv.sources.<name> (workspace)`, then `<field> (local reference)` in the field order listed above. Update the list of findings in `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md` (the lock trust gate paragraph) to match.
++In `src/superclaude/pr_submit/conflicts.py`, extend `lock_trust_findings` so that it also reports: a `[tool.uv.workspace]` table; a `[tool.uv.sources]` entry with `workspace = true`; and any requirement string that is a bare local path, or (B2) is `name @ target` with a target that does not start with `https://`, `git+https://` or `git+ssh://`, in `project.dependencies`, `project.optional-dependencies`, `dependency-groups`, `build-system.requires`, `tool.uv.dev-dependencies`, `tool.uv.override-dependencies`, `tool.uv.constraint-dependencies` or (B2) `tool.uv.build-constraint-dependencies`. (B2) A `[tool.uv.sources]` `git` or `url` value that is a `file:` target or a plain path is a local reference too. A wrong value type keeps returning `[LOCK_TRUST_UNREADABLE]`, but an `{include-group = "..."}` table in `dependency-groups` is valid and skipped. New findings come after today's, which keep their order and text: `tool.uv.workspace`, then `tool.uv.sources.<name> (workspace)`, (B2) `tool.uv.sources.<name> (local reference)`, then `<field> (local reference)` in the field order listed above. Update the list of findings in `src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md` (the lock trust gate paragraph) to match.
+ 
+ Covers: REQ-1774002
+ 
+ Acceptance criteria:
+-- New cases in `tests/pr_submit/test_conflicts_core.py` for each new finding fail before the change and pass after it.
+-- Git, index and URL sources still produce no finding, and the existing test that runs the gate on this repository's `pyproject.toml` still passes.
++- New cases in `tests/pr_submit/test_conflicts_core.py` for each new finding fail before the change and pass after it. (B2) They include `demo @ /abs/x` and `demo @ ${PROJECT_ROOT}/x`.
++- Git, index and https URL sources (B2) still produce no finding, and the existing test that runs the gate on this repository's `pyproject.toml` still passes.
+ - `tests/pr_submit/test_conflict_sync_protocol.py` (pins the trust-limit prose) passes.
+ 
+-## Task 2: Allow the local lock file in a repository under a folder named src (C-0706)
++## Task 2: Allow the local lock file in a repository under a folder named src, and refuse a symlinked lock path (C-0706, B1)
+ 
+-Remove the `"src" in resolved.parts` and `".claude" in resolved.parts` refusals in both `_dest_under_pr_monitor` (`src/superclaude/pr_submit/contract_setup/lockgate.py`) and `_ensure_lock_destination` (`src/superclaude/pr_submit/contract_setup/writer.py`). The exact-path equality check beside each one stays and already refuses every other destination.
++Remove the `"src" in resolved.parts` and `".claude" in resolved.parts` refusals in both `_dest_under_pr_monitor` (`src/superclaude/pr_submit/contract_setup/lockgate.py`) and `_ensure_lock_destination` (`src/superclaude/pr_submit/contract_setup/writer.py`). The exact-path equality check beside each one stays. (B1) In the same change, that check (in `_dest_under_pr_monitor`, and in `_active_root_lock_path` of `writer.py`) must compare the resolved destination with the unresolved `repo_root / _LOCAL_OVERRIDE_REL`, with `repo_root` itself resolved. Today it resolves both sides, so a `.dev/pr-monitor` folder or lock file that a branch makes a symlink into `src/` or `.claude/` matches it.
+ 
+ Acceptance criteria:
+ - A test in `tests/pr_submit/test_contract_setup_writer.py` with the repository under a parent folder named `src` writes the lock, and fails before the change.
+ - The existing refusals of `.claude` and `src` destinations inside the repository still pass.
++- (B1) Tests in the same file make `.dev/pr-monitor`, and separately the lock file, a symlink into `src/` or `.claude/`: the gate and `write_lock` refuse, and the target is unchanged.
+ - `LockGate.evaluate` and `write_lock` (the only callers) keep refusing every destination other than `.dev/pr-monitor/detection-contract.locked.md`.
+ 
+ ## Task 3: Count conflict markers outside the manifest in the merge finish script (C-0732)
+@@ -102,11 +103,12 @@
+ 
+ ## Task 9: Remove the validation checks that cannot fail and anchor the report folder (C-0764, C-0765)
+ 
+-In `src/superclaude/pr_submit/contract_setup/validation.py`, make `pagination_recorded` fail when `pagination_complete` is False and remove `candidate_loads` and `severity_path_recorded`; update the test in `tests/pr_submit/test_contract_setup_validation.py` that names the latter. A candidate that cannot load must still surface as an error. In `writer.py`, `_ensure_report_destination` must require the resolved folder to be inside `<current repository root>/.dev/pr-monitor/probes`, replacing its `.claude` path-part refusal (the anchor refuses `.claude` inside the repository, and a checkout under a `.claude` parent folder must work). `_atomic_write_text` must remove its temporary file when the write fails and `fsync` before the rename.
++In `src/superclaude/pr_submit/contract_setup/validation.py`, make `pagination_recorded` fail when `pagination_complete` is False and remove `candidate_loads` and `severity_path_recorded`; update the test in `tests/pr_submit/test_contract_setup_validation.py` that names the latter. A candidate that cannot load must still surface as an error. In `writer.py`, `_ensure_report_destination` must require the resolved folder to be inside `<current repository root>/.dev/pr-monitor/probes` (B1: resolve the root, but do not resolve `.dev/pr-monitor/probes` through symlinks), replacing its `.claude` path-part refusal (the anchor refuses `.claude` inside the repository, and a checkout under a `.claude` parent folder must work). `_atomic_write_text` must remove its temporary file when the write fails and `fsync` before the rename.
+ 
+ Acceptance criteria:
+ - A partial capture validates as `failed`; this test fails before the change.
+ - A report folder outside the repository that contains the three folder names is refused; this test fails before the change.
++- (B1) A `.dev/pr-monitor/probes` that is a symlink into `src/` or `.claude/` is refused.
+ - `write_report` callers in `src/superclaude/cli/reflect/commands.py` and the tests still write under the probes folder.
+ - Start state: none, launch path unchanged: src/superclaude/pr_submit/contract_setup/writer.py:119
+ 

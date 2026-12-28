@@ -20,6 +20,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
+# Crash-recovery branch words for a dangling push, and the round budget defaults.
+BRANCH_LANDED = "landed"
+BRANCH_NOT_LANDED = "not_landed"
+BRANCH_AMBIGUOUS = "ambiguous"
+DEFAULT_MAX_ROUNDS = 4
+HARD_CAP_MAX_ROUNDS = 6
+
 
 class EventType(str, Enum):
     """Closed enum of run-log event types — EXACTLY 45 members.

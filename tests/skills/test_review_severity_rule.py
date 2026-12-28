@@ -288,14 +288,14 @@ def _failing_rows(fixture: str) -> list[str]:
 
 def test_e_every_cap_edits_row_holds():
     rows = _rows("review_severity_cap_edits.yaml")
-    assert len(rows) == 51
+    assert len(rows) == 47
     bad = _failing_rows("review_severity_cap_edits.yaml")
     assert not bad, "cap-edits rows not applied:\n" + "\n".join(bad)
 
 
 def test_j_every_sweep_edits_row_holds():
     rows = _rows("review_severity_sweep_edits.yaml")
-    assert len(rows) == 24
+    assert len(rows) == 23
     bad = _failing_rows("review_severity_sweep_edits.yaml")
     assert not bad, "sweep-edits rows not applied:\n" + "\n".join(bad)
 
@@ -441,10 +441,6 @@ _FORGERY_REASON = "closes the 'Penalty for Forgery - ZERO TOLERANCE' rule (fabri
 ZERO_TOLERANCE_ALLOW = {
     (
         "src/superclaude/rules/core/anti_hallucination_task_completion_rules.md",
-        "- This is a zero-tolerance rule with NO exceptions",
-    ): _FORGERY_REASON,
-    (
-        "src/superclaude/rules/core/anti_sycophancy.md",
         "- This is a zero-tolerance rule with NO exceptions",
     ): _FORGERY_REASON,
 }

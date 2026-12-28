@@ -15,6 +15,9 @@
 #           below; ready refuses while it holds one and never changes the template's active version.
 # Bounds  : seconds below; test-only settings RELEASE_TESTING_LIVE_IDLE_BOUND, _READY_BOUND,
 #           _FORWARD_BOUND and _POLL shorten them.
+# Site    : the installed commit is the git_sha= line of /etc/aidev02/ironclaude-provenance on
+#           the workspace, and the paired Orca server listens there on port 6768.
+# Site    : works only in a checkout of the IronbellyOrg/IronClaude repository and on its Coder site.
 
 set -f -u -o pipefail # -f: the ? names in TAKES must never match files
 
@@ -57,6 +60,13 @@ for name in ${TAKES[$VERB]}; do # every flag without a ? is needed; only send's 
     [[ "$name" == *\? || -n "${F[$name]:-}" || ("$VERB.$name" == send.line && -n "${F[line]+x}") ]] ||
         usage_error "missing --$name"
 done
+for name in workspace version folder terminal; do # these reach coder and orca as words of their own
+    [[ "${F[$name]:-}" != -* && "${F[$name]:-}" != *[[:cntrl:]]* ]] ||
+        usage_error "--$name may not start with a dash or hold a control character"
+done
+PLAIN='[A-Za-z0-9._][A-Za-z0-9._-]*'
+[ -z "${F[workspace]:-}" ] || [[ "${F[workspace]}" =~ ^$PLAIN(/$PLAIN)?$ ]] || usage_error "--workspace needs a plain name, or owner/name"
+[ -z "${F[version]:-}" ] || [[ "${F[version]}" =~ ^$PLAIN$ ]] || usage_error "--version needs a plain name"
 [ -z "${F[head]:-}" ] || [[ "${F[head]}" =~ ^[0-9a-f]{40}$ ]] || usage_error "--head needs 40 lowercase hex"
 [ -z "${F[environment]:-}" ] || [[ "${F[environment]}" =~ ^[A-Za-z0-9._-]+$ ]] || usage_error "--environment needs a plain name"
 [ -z "${F[file]:-}" ] || [ -f "${F[file]}" ] || usage_error "--file names no file"
@@ -94,7 +104,7 @@ cmd_ready() {
         coder update "$WS" --template-version "${F[version]}" -y </dev/null 2>&1 || not_ready update_failed "version=${F[version]}"
         began=$SECONDS
         until got=$(installed) && [ "$got" = "${F[head]}" ]; do
-            ((SECONDS - began < READY_BOUND)) || not_ready commit_differs "installed=${got:-unreadable} head=${F[head]}"
+            ((SECONDS - began < READY_BOUND)) || not_ready commit_differs "installed=${got:-unreadable (could not read /etc/aidev02/ironclaude-provenance)} head=${F[head]}"
             sleep "$POLL"
         done
     fi
@@ -119,27 +129,31 @@ cmd_ready() {
 # ended; <folder>.rt-env gets every variable and function that differs from the snapshot taken
 # before the block (never PATH), and <folder>/.claude/settings.local.json is written only when
 # the block exported a variable or --path-first is given (env: the exported values, PATH).
+# Values the --source file or the block set are saved on purpose, secrets included, so both
+# files are readable by their owner only.
 read -r -d '' SAVE <<'EOF'
-set +eu +o pipefail; IFS=$' \t\n'; __rt_dir=$(pwd -P)
+set +euC +o pipefail; IFS=$' \t\n'; umask 077; __rt_dir=$(pwd -P)
 case "$__rt_dir" in /tmp/?*) ;; *) printf '\n__RT_NOT_SCRATCH %s\n' "$__rt_dir"; exit 0 ;; esac
-__rt_bad() { printf '\n__RT_SAVE_FAILED %s\n' "$1"; exit 0; } # a failed write is never __RT_SAVED
-__rt_env=$__rt_dir.rt-env __rt_json='{}' __rt_x=0; : >"$__rt_env.tmp" || __rt_bad env
+__rt_t='' # the temporary file in use: a new name each time, so nothing already there is written
+__rt_bad() { [ -z "$__rt_t" ] || rm -f -- "$__rt_t"; printf '\n__RT_SAVE_FAILED %s\n' "$1"; exit 0; } # a failed write is never __RT_SAVED
+__rt_env=$__rt_dir.rt-env __rt_json='{}' __rt_x=0; __rt_t=$(mktemp "$__rt_env.XXXXXX") || __rt_bad env
 for __rt_n in $(compgen -v); do
     case $__rt_n in __rt_* | BASH* | FUNCNAME | PIPESTATUS | _ | SECONDS | RANDOM | SRANDOM | LINENO | OLDPWD | PWD | PATH | SHLVL | EPOCH* | HISTCMD | COLUMNS | LINES | DIRSTACK | GROUPS | PPID) continue ;; esac
     __rt_d=$(declare -p "$__rt_n" 2>/dev/null) && [ "${__rt_v0[$__rt_n]-}" != "$__rt_d" ] || continue
-    printf '%s\n' "$__rt_d" >>"$__rt_env.tmp" || __rt_bad env
+    printf '%s\n' "$__rt_d" >>"$__rt_t" || __rt_bad env
     __rt_fl=${__rt_d#declare -}
     case ${__rt_fl%% *} in *x*) __rt_json=$(jq -c --arg k "$__rt_n" --arg v "${!__rt_n}" '.[$k] = $v' <<<"$__rt_json") || __rt_bad json; __rt_x=1 ;; esac
 done
 for __rt_n in $(compgen -A function); do
     __rt_d=$(declare -f "$__rt_n")
-    [[ $__rt_n == __rt_* || "${__rt_f0[$__rt_n]-}" == "$__rt_d" ]] || printf '%s\n' "$__rt_d" >>"$__rt_env.tmp" || __rt_bad env
+    [[ $__rt_n == __rt_* || "${__rt_f0[$__rt_n]-}" == "$__rt_d" ]] || printf '%s\n' "$__rt_d" >>"$__rt_t" || __rt_bad env
 done
-mv "$__rt_env.tmp" "$__rt_env" || __rt_bad env
+mv -T -- "$__rt_t" "$__rt_env" || __rt_bad env
+__rt_t=''
 if [ "$__rt_x" = 1 ] || [ -n "$__rt_pf" ]; then
     [ -z "$__rt_pf" ] || __rt_json=$(jq -c --arg v "$__rt_dir/$__rt_pf:$PATH" '.PATH = $v' <<<"$__rt_json") || __rt_bad json
     __rt_s=$__rt_dir/.claude/settings.local.json
-    { mkdir -p "${__rt_s%/*}" && jq '{env: .}' <<<"$__rt_json" >"$__rt_s.tmp" && mv "$__rt_s.tmp" "$__rt_s"; } || __rt_bad settings
+    { mkdir -p "${__rt_s%/*}" && __rt_t=$(mktemp "$__rt_s.XXXXXX") && jq '{env: .}' <<<"$__rt_json" >"$__rt_t" && mv -T -- "$__rt_t" "$__rt_s"; } || __rt_bad settings
 fi
 printf '\n__RT_SAVED %s\n' "$__rt_dir"
 EOF

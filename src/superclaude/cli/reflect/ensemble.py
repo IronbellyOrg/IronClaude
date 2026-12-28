@@ -66,10 +66,20 @@ from ._diversity import (  # noqa: F401
     compute_model_class_diversity,
     compute_vendor_diversity,
 )
+from .change_input import ReviewInput, ReviewInputError, collect_review_input
 from .fallback import (
     FallbackTransportFactory,
     make_fallback_slot_factory,
     run_fallback_ladder,
+)
+from .findings import (
+    ANSWER_REQUEST,
+    STUB_ANSWER,
+    Answer,
+    Combined,
+    Unreadable,
+    combine,
+    parse_answer,
 )
 
 REFLECT_CONTRACT_VERSION = "1.0"
@@ -83,6 +93,8 @@ SWARM_SUBRUN_DIR = "t2-swarm"
 ADVERSARIAL_SUBRUN_DIR = "t2-adversarial"
 CONTRACT_FILENAME = "return-contract.yaml"
 MZERO_CONTRACT_MISSING_SLUG = "contract-missing"
+FINDINGS_FILENAME = "t2-findings.yaml"
+INPUT_INCOMPLETE_TOKEN = "review-input-incomplete"
 
 
 @dataclasses.dataclass
@@ -170,7 +182,9 @@ def resolve_t2_transport_factory(
     if transport == "stub":
 
         def _stub_factory(slot_index: int) -> Transport:
-            return StubTransport(model_id=stub_model_id(slot_index))
+            return StubTransport(
+                model_id=stub_model_id(slot_index), fixtures=(STUB_ANSWER,)
+            )
 
         return _stub_factory
 
@@ -228,7 +242,9 @@ def resolve_t1_fallback_factory(
         def _stub_factory(slot_name: str) -> Transport:
             idx = ladder.index(slot_name) if slot_name in ladder else 0
             vendor = _t1_stub_vendors[idx % len(_t1_stub_vendors)]
-            return StubTransport(model_id=f"{vendor}-t1fallback-stub")
+            return StubTransport(
+                model_id=f"{vendor}-t1fallback-stub", fixtures=(STUB_ANSWER,)
+            )
 
         return _stub_factory
 
@@ -337,7 +353,31 @@ def run_tier2_ensemble(
         reviewers=reviewers,
         env=env,
     )
-    worker_prompt = prompt or build_worker_prompt(config)
+    try:
+        review = collect_review_input(config)
+    except ReviewInputError:
+        # No reviewer is launched for a change nobody read: contract-missing.
+        _emit_reflect_contract(config.contract_path, None)
+        return None
+    worker_prompt = prompt or build_worker_prompt(config, review)
+    # final_path -> answer, or why it could not be read.
+    answers: dict[str, Answer] = {}
+    unreadable: list[dict[str, str]] = []
+
+    def _normalize_and_read(*args: Any, **kwargs: Any) -> list[WorkerResult]:
+        """``normalize_wave2``, then: an unreadable answer is not a reviewer."""
+        out = []
+        for worker in normalize_wave2(*args, **kwargs):
+            if worker.status == "success":
+                try:
+                    body = Path(worker.final_path).read_text(encoding="utf-8")
+                    answers[worker.final_path] = parse_answer(body)
+                except (OSError, UnicodeDecodeError, Unreadable) as exc:
+                    unreadable.append({"model": worker.model_id, "reason": str(exc)})
+                    worker = dataclasses.replace(worker, status="parse_error")
+            out.append(worker)
+        return out
+
     worker_spec = WorkerSpec(
         count=reviewers, models=[], timeout_sec=config.timeout_seconds
     )
@@ -348,7 +388,7 @@ def run_tier2_ensemble(
         worker_spec=worker_spec,
     )
     stamped_workers = _stamp_worker_paths(worker_results, swarm_output_dir)
-    normalized_workers = normalize_wave2(
+    normalized_workers = _normalize_and_read(
         stamped_workers,
         REFLECT_REVIEW_RECIPE,
         recipe_args={
@@ -376,6 +416,7 @@ def run_tier2_ensemble(
             prompt=worker_prompt,
             swarm_output_dir=swarm_output_dir,
             stamp=_stamp_worker_paths,
+            normalize=_normalize_and_read,
             deadline_monotonic=deadline,
             env=env,
         )
@@ -472,8 +513,30 @@ def run_tier2_ensemble(
         adversarial_result.status if adversarial_result is not None else None
     )
 
+    combined = combine(
+        [
+            (worker.model_id, answers[worker.final_path])
+            for worker in normalized_workers
+            if worker.status == "success" and worker.final_path in answers
+        ],
+        files=review.files,
+        task=Path(config.tasklist_path),
+        root=review.root,
+    )
+    regression_present = regression_present or combined.regression_present
+    needs_human_decision = needs_human_decision or combined.needs_human_decision
+    scored = deviation_count_by_class or {}
+    deviation_count_by_class = {
+        key: max(count, int(scored.get(key, 0) or 0))
+        for key, count in combined.counts.items()
+    }
+    findings_path = output_dir / FINDINGS_FILENAME
+    _write_findings(findings_path, combined, review, unreadable)
+
     contract = build_reflect_contract(
         normalized_workers,
+        findings_path=str(findings_path),
+        review_input_incomplete=review.incomplete or not review.files,
         swarm_merged_path=swarm_contract.merged_path,
         # Forward the STRING VALUE of the swarm status (a ``ResultStatus`` Literal /
         # plain ``str`` today) via ``getattr(..., "value", ...)`` so ``_worst_status``
@@ -614,39 +677,74 @@ def build_adversarial_prompt(final_paths: list[str], output_dir: Path) -> str:
     )
 
 
-def build_worker_prompt(config: ReflectConfig) -> str:
+def build_worker_prompt(
+    config: ReflectConfig, review: ReviewInput | None = None
+) -> str:
     """Compose the per-reviewer ``reflect-review`` lens brief (FR-RH2.2).
 
     Mirrors swarm ``commands._assemble_prompt``: the lens
     ``system_prompt_fragment`` (carrying the injection guard) is prepended to the
-    ``user_template`` with ``{target_content}`` filled by the review target. The
-    target is the tasklist under audit plus a base-ref header; full git-diff
-    materialization is a rollout refinement (logged follow-up).
+    ``user_template`` with ``{target_content}`` filled by the review target (the
+    tasklist and the change), and the answer format follows the data markers.
+
+    Raises :class:`~.change_input.ReviewInputError` when the change cannot be read.
     """
     lens = _REFLECT_REVIEW_LENS_ENTRY
-    # Same guard as the swarm run path: the tasklist cannot end its data block.
+    if review is None:
+        review = collect_review_input(config)
+    # Same guard as the swarm run path: the target cannot end its data block.
     target_content = neutralize_target_markers(
-        _load_review_target(config), Delimiters()
+        _load_review_target(config, review), Delimiters()
     )
     user_prompt = (lens.user_template or "").replace("{target_content}", target_content)
     fragment = lens.system_prompt_fragment or ""
-    if fragment and user_prompt:
-        return f"{fragment}\n\n{user_prompt}"
-    return fragment or user_prompt
+    return "\n\n".join(p for p in (fragment, user_prompt, ANSWER_REQUEST) if p)
 
 
-def _load_review_target(config: ReflectConfig) -> str:
-    """Read the reflect review target (tasklist body + base-ref header)."""
+def _load_review_target(config: ReflectConfig, review: ReviewInput) -> str:
+    """The reflect review target: header, tasklist body, then the change."""
     header = (
         "# Reflect Tier-2 review target\n"
-        f"Base ref: {config.base}\n"
+        f"Base ref: {review.base or config.base}\n"
         f"Tasklist: {config.tasklist_path}\n\n"
     )
     try:
         body = Path(config.tasklist_path).read_text(encoding="utf-8")
     except OSError:
         body = ""
-    return header + body
+    change = review.text or "(no content)\n"
+    if review.left_out:
+        # A count only: the names of local or secret files stay on this machine,
+        # in the findings file.
+        count = len(review.left_out)
+        change += f"\n{count} file{' is' if count == 1 else 's are'} not shown."
+    if review.cut:
+        change += "\nThe change is cut off: it is longer than the limit."
+    return f"{header}{body}\n\n# Change under review\n\n{change}"
+
+
+def _write_findings(
+    path: Path,
+    combined: Combined,
+    review: ReviewInput,
+    unreadable: list[dict[str, str]],
+) -> None:
+    """Why the check halted or degraded, for a person."""
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "findings": combined.records,
+                "unreadable_answers": unreadable,
+                "not_sent": [
+                    {"file": file, "reason": reason} for file, reason in review.left_out
+                ],
+                "cut": review.cut,
+            },
+            sort_keys=False,
+            allow_unicode=True,
+        ),
+        encoding="utf-8",
+    )
 
 
 def extract_convergence_score(contract: dict[str, Any] | None) -> float | None:
@@ -756,6 +854,8 @@ def build_reflect_contract(
     adversarial_status: str | None = None,
     reviewers_requested: int | None = None,
     t2_fallback: dict | None = None,
+    findings_path: str | None = None,
+    review_input_incomplete: bool = False,
 ) -> dict[str, Any] | None:
     """Map swarm worker facts onto the reflect return-contract namespace.
 
@@ -787,6 +887,9 @@ def build_reflect_contract(
     degraded_components: list[str] = []
     if reviewers_requested is not None and reviewer_count < reviewers_requested:
         degraded_components.append("reviewer-shortfall")
+    # The reviewers did not see the whole change (or there was none): never a pass.
+    if review_input_incomplete:
+        degraded_components.append(INPUT_INCOMPLETE_TOKEN)
 
     tier_reached = 2 if reviewer_count >= 2 else 1
     merge_method = "adversarial" if reviewer_count >= 2 else "single-reviewer-fallback"
@@ -851,6 +954,8 @@ def build_reflect_contract(
     }
     if t2_fallback is not None:
         contract["t2_fallback"] = t2_fallback
+    if findings_path is not None:
+        contract["findings_path"] = findings_path
     return contract
 
 

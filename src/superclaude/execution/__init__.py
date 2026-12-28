@@ -19,7 +19,13 @@ Usage:
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from .parallel import ExecutionPlan, ParallelExecutor, Task, should_parallelize
+from .parallel import (
+    ExecutionPlan,
+    ParallelExecutor,
+    Task,
+    TaskStatus,
+    should_parallelize,
+)
 from .reflection import ConfidenceScore, ReflectionEngine, reflect_before_execution
 from .self_correction import RootCause, SelfCorrectionEngine, learn_from_failure
 
@@ -129,9 +135,9 @@ def intelligent_execute(
 
         # Check for failures
         failures = [
-            (task_id, None)  # Placeholder - need actual error
-            for task_id, result in results.items()
-            if result is None
+            (t.id, str(t.error) or repr(t.error))
+            for t in tasks
+            if t.status is TaskStatus.FAILED
         ]
 
         if failures and auto_correct:
@@ -144,7 +150,7 @@ def intelligent_execute(
             for task_id, error in failures:
                 failure_info = {
                     "type": "execution_error",
-                    "error": "Operation returned None",
+                    "error": error,
                     "task_id": task_id,
                 }
 

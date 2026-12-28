@@ -449,7 +449,8 @@ def measure_package(
             return unknown("unknown", ledger.reason or "ledger-nonconforming")
         if not set(ledger.task_ids) <= set(ids):
             return unknown("conflict", "unknown-task-id")
-        if ledger.started:
+        # any task record counts, not only a start line: a lost start must not hide an edit
+        if ledger.task_ids:
             if ledger.pin is None:
                 return unknown("unknown", "ledger-nonconforming")
             if ledger.pin[0] != plan_sha:

@@ -23,9 +23,11 @@ Process:
     4. Store for future reference (dual storage)
 """
 
+import hashlib
 import json
 import os
-from datetime import datetime
+import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -77,10 +79,6 @@ class ReflexionPattern:
         self.solutions_file = memory_dir / "solutions_learned.jsonl"
         self.mistakes_dir = memory_dir.parent / "mistakes"
 
-        # Ensure directories exist
-        self.memory_dir.mkdir(parents=True, exist_ok=True)
-        self.mistakes_dir.mkdir(parents=True, exist_ok=True)
-
     def get_solution(self, error_info: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """
         Get known solution for similar error
@@ -125,9 +123,10 @@ class ReflexionPattern:
                 - root_cause (optional): Root cause analysis
         """
         # Add timestamp
-        error_info["timestamp"] = datetime.now().isoformat()
+        error_info["timestamp"] = datetime.now(timezone.utc).isoformat()
 
         # Append to solutions log (JSONL format)
+        self.memory_dir.mkdir(parents=True, exist_ok=True)
         with self.solutions_file.open("a") as f:
             f.write(json.dumps(error_info) + "\n")
 
@@ -159,8 +158,6 @@ class ReflexionPattern:
             # Extract key words from error message
             message = error_info["error_message"]
             # Remove numbers (often varies between errors)
-            import re
-
             message = re.sub(r"\d+", "N", message)
             parts.append(message[:100])  # First 100 chars
 
@@ -206,7 +203,11 @@ class ReflexionPattern:
                     stored_signature = self._create_error_signature(record)
 
                     # Simple similarity check
-                    if self._signatures_match(error_signature, stored_signature):
+                    # A row without a solution is only a sighting: keep reading
+                    # (signatures first: a non-object line never matches)
+                    if self._signatures_match(
+                        error_signature, stored_signature
+                    ) and record.get("solution"):
                         return {
                             "solution": record.get("solution"),
                             "root_cause": record.get("root_cause"),
@@ -262,9 +263,17 @@ class ReflexionPattern:
         """
         # Generate filename
         test_name = error_info.get("test_name", "unknown")
-        date = datetime.now().strftime("%Y-%m-%d")
-        filename = f"{test_name}-{date}.md"
-        filepath = self.mistakes_dir / filename
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        # The name is caller text: keep it inside mistakes_dir. A changed name
+        # gets "~<hash>": no unchanged name holds "~", and the full digest keeps
+        # changed names apart.
+        name = str(test_name)
+        stem = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip(".-")[:100] or "unknown"
+        if stem != name:
+            digest = hashlib.sha256(name.encode("utf-8", "surrogatepass"))
+            stem += f"~{digest.hexdigest()}"
+        self.mistakes_dir.mkdir(parents=True, exist_ok=True)
+        filepath = self.mistakes_dir / f"{stem}-{date}.md"
 
         # Create mistake document
         content = f"""# Mistake Record: {test_name}

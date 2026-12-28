@@ -67,18 +67,18 @@
 
 ## Integration with SuperClaude Commands
 
-### Combined with /analyze
+### Combined with /sc:analyze
 
 ```bash
-/analyze @business_model.md --business-panel
+/sc:analyze @business_model.md
 
 # Technical analysis followed by business expert panel review
 ```
 
-### Combined with /design
+### Combined with /sc:design
 
 ```bash
-/design business-model --business-panel --experts "drucker,porter,kim_mauborgne"
+/sc:design business-model
 
 # Business model design with expert guidance
 ```
@@ -156,48 +156,9 @@
 
 ## Integration Workflows
 
-**Strategy Development**: discussion @market_research → debate @competitive → socratic synthesis → /design strategy
-**Innovation Pipeline**: /sc:business-panel --focus innovation → /analyze opportunities --think
-**Risk Review**: /sc:business-panel --experts taleb,meadows,porter → debate assumptions → /implement mitigation --validate
-
-## Customization Options
-
-### Expert Behavior Modification
-
-```bash
-# Focus specific expert on particular aspect
-/sc:business-panel @doc.pdf --christensen-focus "disruption-potential"
-/sc:business-panel @doc.pdf --porter-focus "competitive-moats"
-
-# Adjust expert interaction style  
-/sc:business-panel @doc.pdf --interaction "collaborative" # softer debate mode
-/sc:business-panel @doc.pdf --interaction "challenging" # stronger debate mode
-```
-
-### Output Customization
-
-```bash
-# Symbol density control
-/sc:business-panel @doc.pdf --symbols minimal  # reduce symbol usage
-/sc:business-panel @doc.pdf --symbols rich     # full symbol system
-
-# Analysis depth control
-/sc:business-panel @doc.pdf --depth surface    # high-level overview
-/sc:business-panel @doc.pdf --depth detailed   # comprehensive analysis
-```
-
-### Time and Resource Management
-
-```bash
-# Quick analysis for time constraints
-/sc:business-panel @doc.pdf --quick --experts-max 3
-
-# Comprehensive analysis for important decisions  
-/sc:business-panel @doc.pdf --comprehensive --all-experts
-
-# Resource-aware analysis
-/sc:business-panel @doc.pdf --budget 10000  # token limit
-```
+**Strategy Development**: discussion @market_research → debate @competitive → socratic synthesis → /sc:design strategy
+**Innovation Pipeline**: /sc:business-panel --focus innovation → /sc:analyze opportunities --think
+**Risk Review**: /sc:business-panel --experts taleb,meadows,porter → debate assumptions → /sc:implement mitigation --validate
 
 ## Quality Standards
 

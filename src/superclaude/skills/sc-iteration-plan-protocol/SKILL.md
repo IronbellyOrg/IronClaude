@@ -73,7 +73,8 @@ Each code has its wave, cause, effect and exit in `data/error-codes.json`.
 | `E-ITER-GH-AUTH`, `E-ITER-WRITER` | `gh` not signed in, or not the configured writer: stop |
 | `E-ITER-REPO-REFUSED`, `E-ITER-REPO-UNREADABLE` | A call the wrapper refuses, or a repository that cannot be read: stop |
 | `E-ITER-PROJECT-FIELD`, `E-ITER-NO-ITERATION` | The Project, its Iteration field or the iteration does not resolve: stop |
-| `E-ITER-GH-READ` | A read failed after its retries: stop; some reads are recorded `unknown` |
+| `E-ITER-INTERNAL` | An unexpected error in a verb: stop; the line names its class only |
+| `E-ITER-GH-READ` | A read failed after its retries, or an answer is not JSON: stop; some reads are recorded `unknown` |
 | `E-ITER-RULING-INVALID` | A ruling breaks its rule: stop |
 | `E-ITER-SNAPSHOT-COUNT` | Snapshot count mismatch or no snapshot: run `pull` again |
 | `E-ITER-CYCLE`, `E-ITER-THEME-TOO-LARGE`, `E-ITER-NO-OWNER` | Fix the input (dependency lines, theme size, card needs or people) and rerun |

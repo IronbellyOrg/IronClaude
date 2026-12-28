@@ -482,3 +482,108 @@ def test_empty_probe_dir_with_no_json_raises(tmp_path):
     empty.mkdir()
     with pytest.raises(FileNotFoundError):
         load_evidence(empty)
+
+
+# ---------------------------------------------------------------------------
+# 8. The expected result comes from the classifier, not from words (C-0762).
+# ---------------------------------------------------------------------------
+
+
+def _review(body: str, **extra) -> dict:
+    return {
+        "author": {"login": AUGMENT},
+        "state": "COMMENTED",
+        "submitted_at": "2026-07-01T11:59:00Z",
+        "body": body,
+        **extra,
+    }
+
+
+def _inline(**extra) -> dict:
+    return {
+        "user": {"login": AUGMENT},
+        "id": 11,
+        "path": "a.py",
+        "line": 3,
+        "body": "Please guard this.",
+        "created_at": "2026-07-01T11:58:00Z",
+        **extra,
+    }
+
+
+def _derive(tmp_path, combined: dict):
+    bundle = load_evidence(_build_probe(tmp_path / "probe", combined=combined))
+    return derive_candidate(bundle), bundle
+
+
+@pytest.mark.parametrize("body", ["No issues found", "no findings"])
+def test_reviewer_words_alone_are_not_findings(tmp_path, body):
+    candidate, _ = _derive(tmp_path, {"reviews": [_review(body)], "comments": []})
+    assert candidate.expected_classifier_result == "clean"
+
+
+@pytest.mark.parametrize(
+    ("body", "unwanted"),
+    [("one issue, one finding", "findings"), ("abnormally large", "declined")],
+)
+def test_entry_without_author_is_not_the_reviewer(tmp_path, body, unwanted):
+    combined = {"reviews": [_review("Looks good.")], "comments": [{"body": body}]}
+    candidate, _ = _derive(tmp_path, combined)
+    assert candidate.expected_classifier_result != unwanted
+
+
+@pytest.mark.parametrize("flag", [{"has_findings": True}, {"findings_count": 1}])
+def test_review_flags_give_findings_and_validate(tmp_path, flag):
+    combined = {
+        "metadata": {"repo": "acme/repo", "pr_number": 5},
+        "reviews": [_review("Please look.", **flag)],
+        "comments": [],
+    }
+    candidate, bundle = _derive(tmp_path, combined)
+    assert candidate.expected_classifier_result == "findings"
+    report = validate_candidate(
+        candidate, bundle, expected_result=candidate.expected_classifier_result
+    )
+    assert report.classifier_result == "findings"
+    assert report.passed, report.blockers
+
+
+def _thread(resolved: bool) -> dict:
+    root = {
+        "id": "C1",
+        "databaseId": 11,
+        "author": {"login": AUGMENT},
+        "path": "a.py",
+        "line": 3,
+        "originalLine": 3,
+        "body": "Please guard this.",
+        "createdAt": "2026-07-01T11:58:00Z",
+        "replyTo": None,
+        "pullRequestReview": {"id": "R1", "commit": {"oid": "a" * 40}},
+    }
+    return {
+        "id": "T1",
+        "isResolved": resolved,
+        "isOutdated": False,
+        "comments": {"nodes": [root]},
+    }
+
+
+@pytest.mark.parametrize(
+    ("resolved", "expected"), [(True, "clean"), (False, "findings")]
+)
+def test_only_an_unresolved_thread_is_a_finding(tmp_path, resolved, expected):
+    combined = {
+        "reviews": [_review("Please look.")],
+        "comments": [_inline()],
+        "threads": [_thread(resolved)],
+    }
+    candidate, _ = _derive(tmp_path, combined)
+    assert candidate.expected_classifier_result == expected
+
+
+@pytest.mark.parametrize("extra", [{"in_reply_to_id": 5}, {"isResolved": True}])
+def test_reply_and_resolved_comments_are_not_findings(tmp_path, extra):
+    combined = {"reviews": [_review("Please look.")], "comments": [_inline(**extra)]}
+    candidate, _ = _derive(tmp_path, combined)
+    assert candidate.expected_classifier_result == "clean"

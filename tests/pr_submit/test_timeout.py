@@ -79,3 +79,13 @@ def test_backoff_caps_at_300():
     assert seq == [30, 60, 120, 240, 300, 300]
     # The backoff is bounded so it always counts toward (never exceeds) the timeout window.
     assert timed_out(300, 300) is True
+
+
+@pytest.mark.parametrize("value", ["29", "0", "-5"])
+def test_timeout_below_30_rejected(value):
+    with pytest.raises(ValueError, match="--timeout minimum is 30 seconds"):
+        parse_args(["--timeout", value])
+
+
+def test_timeout_of_exactly_30_is_accepted():
+    assert parse_args(["--timeout", "30"]).timeout == 30

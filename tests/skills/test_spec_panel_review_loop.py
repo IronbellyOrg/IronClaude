@@ -201,3 +201,15 @@ def test_t10_routing_guide_sentence_carries_the_new_flags(rel, literal):
 @pytest.mark.parametrize("rel", HOW_WE_WORK + RELEASE_GUIDES)
 def test_t10_old_sentence_is_gone(rel):
     assert OLD_SENTENCE not in _flat("\n".join(_lines(rel)))
+
+
+def test_no_missing_command_and_one_review_position():
+    from pathlib import Path
+
+    for tree in ("src/superclaude",):
+        text = (
+            Path(__file__).resolve().parents[2] / tree / "commands/spec-panel.md"
+        ).read_text(encoding="utf-8")
+        assert "code-to-spec" not in text
+        assert "**Review Order**: 6 (after Fowler at 4" in text
+        assert "[--downstream roadmap]" in text

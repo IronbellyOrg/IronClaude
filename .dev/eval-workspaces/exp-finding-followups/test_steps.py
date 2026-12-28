@@ -613,3 +613,12 @@ def test_every_prompt_limits_the_helper_to_the_three_reading_tools():
 def test_the_plan_file_says_to_start_a_helper_without_a_session_name():
     plan = (HERE / "PLAN.md").read_text(encoding="utf-8")
     assert "Start every helper without a session name" in plan
+
+
+def test_a_link_at_a_part_name_is_never_written_through(tmp_path):
+    victim, target = tmp_path / "victim", tmp_path / "a.json"
+    victim.write_text("mine", encoding="utf-8")
+    (tmp_path / "a.json.part").symlink_to(victim)
+    steps._write({target: "new"})
+    assert victim.read_text(encoding="utf-8") == "mine"
+    assert target.read_text(encoding="utf-8") == "new" and not target.is_symlink()

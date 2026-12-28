@@ -57,14 +57,14 @@ PM Agent Role: None (the PM agent definition does not call it)
 
 Capabilities:
   - record_error(): append a caller-supplied error dictionary to solutions_learned.jsonl
-  - get_solution(): return the first stored row whose signature overlaps at 0.7 or higher
+  - get_solution(): return the first stored row with a solution whose signature overlaps at 0.7 or higher
   - get_statistics(): count rows and rows that have a solution
 
 Implementation:
   Location: src/superclaude/pm_agent/reflexion.py
   Storage: <memory_dir>/solutions_learned.jsonl (default docs/memory/); mistake notes in the sibling mistakes/ directory
   Directory: memory_dir argument > non-empty REFLEXION_OUTPUT_DIR > docs/memory/ under the current directory
-  Search: lowercase word-set overlap on error_type + error_message + test_name; 0.7 inclusive; first match in file order
+  Search: lowercase word-set overlap on error_type + error_message + test_name; 0.7 inclusive; first solved match in file order
 
 Note: Internal Python class, not an external MCP server. It does not redact secrets;
       callers must redact before recording.

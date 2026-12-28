@@ -21,6 +21,8 @@ from datetime import datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+from . import state
+
 TRIES = 3
 TIMEOUT_SECONDS = 60
 with open(
@@ -51,6 +53,14 @@ class GhError(Exception):
 
 def scrub(text: str) -> str:
     return _TOKEN.sub("[token removed]", text or "")
+
+
+def _json(text: str):
+    """The answer of a read as JSON; anything else is a failed read."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise GhError("E-ITER-GH-READ", "a GitHub answer is not JSON", 3) from None
 
 
 @dataclass
@@ -175,6 +185,12 @@ class Gh:
         return vals
 
     def _need_repo_flag(self, args: list[str], positional_ok: bool = False) -> None:
+        if any(re.match(r"-(?:[A-Za-z]+R|R.)", a) for a in args):
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a glued or grouped -R is refused: give --repo <configured repository>",
+                4,
+            )
         vals = self._repo_values(args)
         if (
             positional_ok
@@ -241,15 +257,18 @@ class Gh:
         if path is None:
             raise GhError("E-ITER-REPO-REFUSED", "a gh api call has no path", 4)
         for flag in ("-X", "--method", "--input"):
-            if flag in rest or any(a.startswith(flag + "=") for a in rest):
+            # -X may be glued to its value or grouped behind -i (`-iXDELETE`)
+            glued = flag == "-X" and any(re.match(r"-i*X", a) for a in rest)
+            if glued or flag in rest or any(a.startswith(flag + "=") for a in rest):
                 raise GhError(
                     "E-ITER-REPO-REFUSED",
                     f"gh api {flag} is refused: this skill reads only",
                     4,
                 )
         has_fields = any(
-            a in ("-f", "-F", "--field", "--raw-field")
-            or a.startswith(("-f", "-F", "--field=", "--raw-field="))
+            a in ("--field", "--raw-field")
+            or a.startswith(("--field=", "--raw-field="))
+            or re.match(r"-i*[fF]", a)
             for a in rest
         )
         bare = path.split("?", 1)[0].strip("/")
@@ -325,7 +344,7 @@ class Gh:
             ["api", *(["--paginate", "--slurp"] if paginate else []), path],
             not_found_ok=True,
         )
-        data = json.loads(out) if out and out.strip() else None
+        data = _json(out) if out and out.strip() else None
         if paginate and isinstance(data, list):  # --slurp gives a list of pages
             flat: list = []
             for page in data:
@@ -335,7 +354,7 @@ class Gh:
 
     def api_json(self, path: str, paginate: bool = False):
         out = self.read(["api", *(["--paginate", "--slurp"] if paginate else []), path])
-        data = json.loads(out) if out.strip() else None
+        data = _json(out) if out.strip() else None
         if paginate and isinstance(data, list):  # --slurp gives a list of pages
             flat = []
             for page in data:
@@ -347,7 +366,7 @@ class Gh:
         args = ["api", "graphql", "-f", f"query={query}"]
         for k, v in variables.items():
             args += ["-F" if isinstance(v, (int, bool)) else "-f", f"{k}={v}"]
-        return json.loads(self.read(args))
+        return _json(self.read(args))
 
     def login(self) -> str:
         return self.read(["api", "user", "--jq", ".login"]).strip()
@@ -382,7 +401,7 @@ class Gh:
         date = re.search(r"^date:\s*(.+?)\s*$", head, re.IGNORECASE | re.MULTILINE)
         if not date:
             raise GhError("E-ITER-GH-READ", "the answer has no Date header", 3)
-        return (json.loads(body) if body.strip() else None), parsedate_to_datetime(
+        return (_json(body) if body.strip() else None), parsedate_to_datetime(
             date.group(1)
         )
 
@@ -606,7 +625,7 @@ class Gh:
                         4,
                     )
             file = Path(args[5])
-            file.write_text(input_text, encoding="utf-8")
+            state.write_file(file, input_text)
             os.chmod(file, 0o600)
         if self.validate_write(args, tmp_dir) != call_name:
             raise GhError(

@@ -18,3 +18,11 @@ def no_workflow_copy(monkeypatch):
     import sandbox
 
     monkeypatch.setattr(sandbox, "_install_workflow", lambda box, commit, patch: None)
+
+
+@pytest.fixture(autouse=True)
+def no_manifest(tmp_path_factory, monkeypatch):
+    """No test reads the real freeze: the manifest of a test is in a folder of its own."""
+    import freeze
+
+    monkeypatch.setattr(freeze, "MANIFEST", tmp_path_factory.mktemp("freeze") / "manifest.json")

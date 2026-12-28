@@ -27,6 +27,11 @@ class ConfidenceChecker:
     """
     Pre-implementation confidence assessment
 
+    The checks read flags the caller puts in the context dict; they do not
+    inspect the code or the web themselves. The one exception is the official
+    documentation check: without its flag it looks for README.md, CLAUDE.md or
+    docs/ above ``test_file``.
+
     Usage:
         checker = ConfidenceChecker()
         confidence = checker.assess(context)
@@ -201,58 +206,6 @@ class ConfidenceChecker:
         # 3. Confirm fix aligns with best practices
         root_cause_check = context.get("root_cause_identified", False)
         return root_cause_check
-
-    def _has_existing_patterns(self, context: Dict[str, Any]) -> bool:
-        """
-        Check if existing patterns can be followed
-
-        Looks for:
-        - Similar test files
-        - Common naming conventions
-        - Established directory structure
-        """
-        test_file = context.get("test_file")
-        if not test_file:
-            return False
-
-        test_path = Path(test_file)
-        test_dir = test_path.parent
-
-        # Check for other test files in same directory
-        if test_dir.exists():
-            test_files = list(test_dir.glob("test_*.py"))
-            return len(test_files) > 1
-
-        return False
-
-    def _has_clear_path(self, context: Dict[str, Any]) -> bool:
-        """
-        Check if implementation path is clear
-
-        Considers:
-        - Test name suggests clear purpose
-        - Markers indicate test type
-        - Context has sufficient information
-        """
-        # Check test name clarity
-        test_name = context.get("test_name", "")
-        if not test_name or test_name == "test_example":
-            return False
-
-        # Check for markers indicating test type
-        markers = context.get("markers", [])
-        known_markers = {
-            "unit",
-            "integration",
-            "hallucination",
-            "performance",
-            "confidence_check",
-            "self_check",
-        }
-
-        has_markers = bool(set(markers) & known_markers)
-
-        return has_markers or len(test_name) > 10
 
     def get_recommendation(self, confidence: float) -> str:
         """

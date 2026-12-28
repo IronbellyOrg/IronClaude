@@ -10,10 +10,11 @@ Module rules (design section 5.1):
 
 - Standard library only (``base64``, ``re``, ``dataclasses``, ``typing`` and, on
   Python 3.11 and later, ``tomllib``; on 3.10 ``tomllib`` is ``None`` and the lock
-  trust gate fails closed); the only internal imports are ``MonitorState`` from ``.models`` and, for the validation
-  status helper, ``run_validation_gates`` from ``.fsm``. This module never imports
-  ``recovery`` (``recovery`` imports this module), so it defines its own branch
-  literals.
+  trust gate fails closed); the only internal imports are ``MonitorState`` and the
+  three ``BRANCH_*`` words from ``.models``, for the validation status helper
+  ``run_validation_gates`` from ``.fsm``, and ``local_references`` from
+  ``.lock_references``. This module never imports ``recovery`` (``recovery``
+  imports this module), so the branch words live in ``.models``.
 - No I/O, no clock, no environment reads, and no version-control command names
   anywhere in this file. The probe, the merge and the merge-tree command are named
   in words.
@@ -32,7 +33,13 @@ except ImportError:  # Python 3.10: no TOML parser; lock_trust_findings fails cl
     tomllib = None
 
 from .fsm import run_validation_gates
-from .models import MonitorState
+from .lock_references import local_references
+from .models import (
+    BRANCH_AMBIGUOUS,
+    BRANCH_LANDED,
+    BRANCH_NOT_LANDED,
+    MonitorState,
+)
 
 # ---------------------------------------------------------------------------
 # Constants (design section 5.2)
@@ -182,10 +189,6 @@ HALT_REASONS: frozenset[str] = frozenset(
 # "merge_tree_unsupported", "github_disagrees", "sync_cap", "late_conflict", "router_unreachable"},
 # pinned by a test so a new reason must be placed deliberately.
 
-BRANCH_LANDED: str = "landed"  # equal to recovery.BRANCH_A_LANDED (pinned by a test)
-BRANCH_NOT_LANDED: str = "not_landed"  # equal to recovery.BRANCH_B_NOT_LANDED
-BRANCH_AMBIGUOUS: str = "ambiguous"  # equal to recovery.BRANCH_C_AMBIGUOUS
-
 
 # ---------------------------------------------------------------------------
 # Data types (design section 5.2)
@@ -232,7 +235,9 @@ def lock_trust_findings(pyproject_text: object) -> list[str]:
     ``"project.dynamic"`` (a non-empty list), then for each ``[tool.uv.sources]`` name
     in sorted order ``"tool.uv.sources.<name> (path)"`` and
     ``"tool.uv.sources.<name> (editable)"`` (a source value is a table or a list of
-    tables). Fails closed: no TOML parser (Python 3.10), a non-string input, a parse
+    tables). Then, for local code the lock command could build: ``tool.uv.workspace``,
+    workspace and local repository or URL sources, ``<field> (local reference)`` for
+    requirement lists, and local ``find-links`` and index values. Fails closed: no TOML parser (Python 3.10), a non-string input, a parse
     error or an unexpected shape returns ``[LOCK_TRUST_UNREADABLE]``.
     """
     unreadable = [LOCK_TRUST_UNREADABLE]
@@ -270,7 +275,8 @@ def lock_trust_findings(pyproject_text: object) -> list[str]:
             findings.append(f"tool.uv.sources.{name} (path)")
         if any(e.get("editable") is True for e in entries):
             findings.append(f"tool.uv.sources.{name} (editable)")
-    return findings
+    local = local_references(data)
+    return unreadable if local is None else findings + local
 
 
 @dataclass(frozen=True)
@@ -932,6 +938,8 @@ def _router_domain_ok(
     if hook == "c_initial" and ordinal != 3:
         return False
     echoed = plan_tier is None or (plan_tier == 0 and hook == "wave0")
+    if not isinstance(plan_reason, str):
+        return False
     if echoed and plan_reason not in _ECHO_PLAN_REASONS[plan_tier]:
         return False
     return True

@@ -54,7 +54,7 @@ from .state import (
 )
 
 TERM_AFTER_S = (
-    240.0  # the controller terminates the group at this age (tests shorten it)
+    300.0  # the controller terminates the group at this age (tests shorten it)
 )
 KILL_GRACE_S = (
     5.0  # then waits this long before it kills what is left (tests shorten it)

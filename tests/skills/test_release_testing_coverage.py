@@ -51,7 +51,7 @@ CROSS_COMPLEXITY = {
     ),
 }
 # A folder a step names on purpose because it does not exist (G10, `cmd: validate-tests`).
-ABSENT_ON_PURPOSE = {"tests/sc-task/"}
+ABSENT_ON_PURPOSE: set[str] = set()
 
 GROUP_ID = re.compile(r"G\d\d")
 ROW_LINE = re.compile(r"^\| [A-Z][0-9A-Za-z]* \|")
@@ -133,7 +133,7 @@ def shipped_names() -> dict[str, str]:
     """Every shipped name (written as in the catalogue) and where the installer lists it."""
     from superclaude.cli.install_agents import list_available_agents
     from superclaude.cli.install_commands import list_available_commands
-    from superclaude.cli.install_hooks import _FRESHNESS_SCRIPTS, _LEGACY_SCRIPTS
+    from superclaude.cli.install_hooks import _FRESHNESS_SCRIPTS
     from superclaude.cli.install_skill import list_available_skills
     from superclaude.cli.main import main
 
@@ -143,7 +143,6 @@ def shipped_names() -> dict[str, str]:
         ("agent", "list_available_agents()", list_available_agents()),
         ("skill", "list_available_skills()", list_available_skills()),
         ("hook", "_FRESHNESS_SCRIPTS", _FRESHNESS_SCRIPTS),
-        ("hook", "_LEGACY_SCRIPTS", _LEGACY_SCRIPTS),
         ("cli", "main.commands", sorted(main.commands)),
     ):
         for name in found:

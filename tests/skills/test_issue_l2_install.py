@@ -640,6 +640,41 @@ def test_ir7_l2_switch(
             assert "W-L2-ABSENT" not in data["detail"]
 
 
+def test_enforce_does_not_report_owned_when_the_baseline_was_not_written(
+    fake_orca, git_repo, issue_dir, monkeypatch, capsys
+):
+    import argparse
+    import json
+
+    wt = launch_tests.launch_scene(fake_orca, git_repo, issue_dir)
+    module = _load()
+    for key, value in fake_orca.env(SC_ORCA_SHIM_INTERVAL="0").items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.chdir(git_repo)
+    # The launch fixture's uv is a no-op; the installer needs the real selector.
+    (fake_orca.tools / "uv").unlink()
+    monkeypatch.setenv("UV_PYTHON", sys.executable)
+    monkeypatch.setenv("UV_PYTHON_DOWNLOADS", "never")
+    for origin in (HOOK, SELECTOR):
+        target = fake_orca.home / ".claude/hooks" / origin.name
+        shutil.copyfile(origin, target)
+        target.chmod(0o755)
+    assert module.install_l2(str(wt))[0] == "installed"
+    why = "the exclude baseline could not be written: No space left on device"
+    monkeypatch.setattr(module, "_l2_write_exclude_baseline", lambda *a: why)
+    args = argparse.Namespace(
+        source=str(issue_dir), number=launch_tests.NUMBER, level="full", submit=False
+    )
+    assert module.cmd_enforce(args) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["status"] == "ok" and data["warning"] == "W-L2-ABSENT"
+    assert why in data["detail"]
+    assert "installed but may refuse this session's pushes" in data["detail"]
+    shown = data["detail"] + " ".join(data["layers"])
+    for wrong in ("not in effect", "L1 guard only", "L2 pre-push: owned"):
+        assert wrong not in shown
+
+
 def test_ir7_shipped_switch_is_off():
     assert _load().IR7_REFUSE is False
 

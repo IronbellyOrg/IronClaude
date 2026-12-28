@@ -3,7 +3,7 @@
 
 Standard library only. Called by the claim flow as
 ``orca_worktree.py <subcommand> ...`` (subcommands ``preflight``, ``worktree``,
-``prompt``, ``launch``, ``pending``); the skill reads the one JSON object printed
+``prompt``, ``launch``, ``pending``, ``enforce``); the skill reads the one JSON object printed
 on stdout. ``pending --level worktree|full|full-submit`` writes one launch record
 (``publish_pending``) and prints ``{"ok": true, "nonce": "<32 hex>", "level": ...}``
 so a coordinator can bind the worker it starts to the launch-level guard. For
@@ -48,11 +48,17 @@ changes ``status``, and a reused worktree gets no ``terminal`` call. The step al
 writes the worker-only ``.claude/settings.local.json`` (prompt suggestions off)
 into the worktree; a refusal is the non-fatal warning ``W-WORKER-SETTINGS-FAILED``.
 
-``prompt --template <file> --level worktree|full [--submit] --number <N>
---repo <owner/repo> [--source <D>] --out <file>`` renders ``launch-prompt.md`` from the four blocks of
+``prompt --template <file> --level worktree|full [--submit] [--stage <S>]
+[--round <K>] [--prior-pr <P>]... --number <N> --repo <owner/repo> [--source <D>]
+--out <file>`` renders ``launch-prompt.md`` from the four blocks of
 ``templates/launch-prompt.md`` (``common``, the level block, ``submit`` with
 ``--submit``) and prints ``{"status": "written", "path": "<out>"}``. ``--submit``
 with ``--level worktree`` is a bad argument (exit 2).
+
+``enforce --number <N> --source <D> --level worktree|full|full-submit`` runs the
+pre-start checks of ``launch`` and installs the enforcement layers; it starts no
+agent and writes no launch record. For ``full-submit`` the worktree must be on a
+branch of issue ``<N>``. It prints ``{status, warning, detail, layers}``.
 
 ``launch --number <N> --source <D> --level worktree|full [--submit]`` starts one
 Claude Code agent in the worktree recorded in ``<D>/worktree.json``. It first
@@ -158,6 +164,8 @@ def run(
             argv,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=_timeout(timeout),
             check=False,
             cwd=cwd,
@@ -497,6 +505,9 @@ def copy_issue_dir(
             if rel.as_posix() in (RECORD_NAME, LAUNCH_RESULT_NAME):
                 continue
             if rel.parts[0] == "handoff" and len(rel.parts) > 1:
+                continue
+            if src_file.is_symlink():
+                named.append(f"{rel} (a symlinked source file, not copied)")
                 continue
             dst_file = dest / rel
             bad = first_symlink(root, dst_file.parent)
@@ -1027,18 +1038,28 @@ IR7_REFUSAL = (
 )
 
 
-def remedy(code: str) -> str:
-    """REMEDY[code], or the IR-7 refusal text for W-L2-ABSENT when IR7_REFUSE is on (FR-062)."""
-    return IR7_REFUSAL if code == "W-L2-ABSENT" and IR7_REFUSE else REMEDY[code]
+def remedy(code: str, text: str = "") -> str:
+    """The remedy of ``code``; W-L2-ABSENT has its own for IR-7 refusal (FR-062) and for
+    a hook that is linked but has no fresh exclude baseline."""
+    if code == "W-L2-ABSENT" and IR7_REFUSE:
+        return IR7_REFUSAL
+    if code == "W-L2-ABSENT" and text.startswith(L2_UNBASELINED_WHY):
+        return L2_UNBASELINED_REMEDY
+    return REMEDY[code]
 
 
 L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: "
+L2_UNBASELINED_WHY = (
+    "the owned L2 pre-push hook is installed but may refuse this session's pushes: "
+)
+L2_UNBASELINED_REMEDY = "clear the reason above and claim the issue again"
 # IR-4: what the claim checks before a governed launch. It reads files and the
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 9"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 11"
 L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
+L2_BRANCHES = "main master integration staging".split()  # identity-floor
 GOVERNED_TOOLS = (
     "Bash",
     "Skill",
@@ -1250,7 +1271,7 @@ def l2_status(wt: str) -> tuple[str, str]:
     """IR-6, source §3.4: the L2 pre-push state of ``wt`` as (state, reason).
 
     ``owned`` (empty reason) only when the entry at the common hooks directory
-    is the packaged version-1 hook and its data file matches; else ``absent``,
+    is the packaged hook and its data file matches; else ``absent``,
     ``conflict`` or ``unsupported`` with the reason. Read only: it never
     writes, never creates the hooks directory and never runs the hook or the
     selector (FR-042). ``install_l2`` reports its own precondition and
@@ -1524,7 +1545,7 @@ def _l2_selftest(wt: str, staged: Path, data_copy: Path, env: Mapping[str, str])
     if not hook(push("refs/heads/main")).ok:
         return "main-push"
     data_copy.unlink()
-    for name in "main master integration staging".split():  # identity-floor
+    for name in L2_BRANCHES:
         ref = f"refs/heads/{name}"
         res = hook(push(ref))
         if res.rc != 1 or "L2-UNKNOWN" not in res.err:
@@ -1794,9 +1815,15 @@ def session_report(
         "launch-level state prints the exact rm command)"
     )
     state, reason = l2
+    if state == "unbaselined":
+        return release, [
+            "L1 guard: effective (the IR-4 preflight passed)",
+            f"L2 pre-push: installed, may refuse this session's pushes ({reason})",
+        ]
     l2_line = (
-        "L2 pre-push: owned (the launch-level pre-push hook, version 1, refuses "
-        "this session's pushes to main and master)"
+        "L2 pre-push: owned (the launch-level pre-push hook, version "
+        f"{L2_VERSION_LINE.rsplit(' ', 1)[1]}, refuses this session's pushes to "
+        f"{', '.join(L2_BRANCHES[:-1])} and {L2_BRANCHES[-1]})"
         if state == "owned"
         else f"L2 pre-push: {state} ({reason}; the limits are enforced by the "
         "L1 guard only)"
@@ -1889,6 +1916,12 @@ def cmd_pending(args: argparse.Namespace) -> int:
             if branch != args.handoff_branch:
                 raise BranchError(
                     f"--handoff-branch {args.handoff_branch!r} differs from the worktree's branch {branch!r}"
+                )
+            own, theirs = git_common_dir(), git_common_dir(args.worktree)
+            if own is None or theirs is None or real(own) != real(theirs):
+                raise BranchError(
+                    f"pending has to run inside the repository that {args.worktree!r} "
+                    "is a worktree of; run it from there"
                 )
         except BranchError as exc:
             return emit({"ok": False, "detail": f"no launch record written: {exc}"})
@@ -2027,8 +2060,8 @@ def record_launch(
 def launch_result(status: str, notes: list[tuple[str, str]], **fields: object) -> dict:
     """One launch JSON object; ``warning`` is the first code, the rest go in detail."""
     warning = notes[0][0] if notes else None
-    parts = [f"{notes[0][1]} ({remedy(warning)})"] if notes else []
-    parts += [f"also {c}: {t} ({remedy(c)})" for c, t in notes[1:]]
+    parts = [f"{notes[0][1]} ({remedy(warning, notes[0][1])})"] if notes else []
+    parts += [f"also {c}: {t} ({remedy(c, t)})" for c, t in notes[1:]]
     base: dict = {
         "status": status,
         "warning": warning,
@@ -2117,7 +2150,9 @@ def check_enforcement(
     when the IR-4 preflight failed (enforcement_hook "missing") or, with
     IR7_REFUSE on, when the L2 hook is not owned (enforcement_hook "installed");
     else None. ``l2`` is the (state, reason) answer of l2_status after
-    install_l2; ``l2_notes`` holds the W-L2-ABSENT note when it is not owned.
+    install_l2, or ("unbaselined", install_l2's reason) when that says owned but
+    install_l2 could not write the exclude baseline; ``l2_notes`` holds the
+    W-L2-ABSENT note when ``l2`` is not owned.
     """
     absent = enforcement_preflight(wt)
     if absent:
@@ -2137,9 +2172,13 @@ def check_enforcement(
     # Source §3.2 steps 4-6: claim the L2 hook (its answer is advisory), re-check
     # it read-only (that answer is the one reported), and warn when it is not
     # owned. With IR7_REFUSE on, the same note refuses here instead.
-    install_l2(wt)
+    installed, install_reason = install_l2(wt)
     l2, l2_reason = l2_status(wt)
-    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
+    why = L2_ABSENT_WHY
+    # l2_status does not read the exclude baseline, so keep the installer's failure.
+    if l2 == "owned" and installed not in ("installed", "owned"):
+        l2, l2_reason, why = "unbaselined", install_reason, L2_UNBASELINED_WHY
+    l2_notes = [("W-L2-ABSENT", why + l2_reason)] if l2 != "owned" else []
     if IR7_REFUSE and l2_notes:
         return (
             launch_result("failed", l2_notes, enforcement_hook="installed"),
@@ -2167,6 +2206,11 @@ def cmd_enforce(args: argparse.Namespace) -> int:
         # The same stale-prompt and route floor refusals as launch (the handoff worker
         # reads these worktree copies), then the enforcement layers.
         refusal = start_refusal(Path(args.source), Path(wt), args.number)
+        if not refusal and args.level == "full-submit":
+            try:
+                issue_branch(wt, args.number)
+            except BranchError as exc:
+                refusal = f"cannot bind the push permission to a branch: {exc}"
         if refusal:
             refused, l2, l2_notes = (
                 launch_result("failed", [("W-LAUNCH-FAILED", refusal)]),
@@ -2332,10 +2376,11 @@ def issue_number(text: str) -> int:
     return int(text)
 
 
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
+
+
 def repo_name(text: str) -> str:
-    if not re.fullmatch(
-        r"[A-Za-z0-9_][A-Za-z0-9._-]*/[A-Za-z0-9_][A-Za-z0-9._-]*", text
-    ):
+    if not _REPO.fullmatch(text):
         raise argparse.ArgumentTypeError("must look like owner/repo")
     return text
 

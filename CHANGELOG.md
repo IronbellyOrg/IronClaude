@@ -4,6 +4,14 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `superclaude reflect run` says which flags have no effect (issue 1764)
+
+- `--depth`, `--promote` / `--no-promote`, `--reachability` / `--no-reachability` and `--max-fix-iterations` change nothing on the current review route, and it never promotes the task. A run now prints a note when you type one. The same holds for `--tmux` when no window can open and for `--tier2-fallback` with the stub transport. Behaviour and exit codes are unchanged.
+
+### Changed: `superclaude reflect run --fix` says that it does nothing (issue 1764)
+
+- The flag never fixed anything on the current review route, because no remediation plan is written there. It now prints a warning that nothing will be fixed, and the review runs as before. The exit code and the files written are unchanged.
+
 ### Changed: the guides say which codebase-memory-mcp entry the install step removes (issue 1766, part 09)
 
 - The install step removes a user-scope `codebase-memory-mcp` entry by its shape, also one you added by hand. The guides and the install help text said it removes only what it can prove IronClaude wrote; they now state the rule. What the step does is unchanged.
@@ -26,6 +34,12 @@ All notable changes to IronClaude are documented in this file.
 ### Changed: the installers share one copy step (issue 1766, part 11)
 
 - The step that keeps your file, or saves a copy of it and replaces it, is now written once instead of five times in the installers. Nothing you can see changes.
+
+### Added: offline secret scan in `/sc:auggie-review` (issue 1854)
+
+- With the optional extra `secret-scan` installed (`kingfisher-secret-scanner` 1.7.5), the review scans the reviewed files offline, reports hits as security findings, and saves only masked copies of its inputs. A new command group `superclaude secret-scan` does the work.
+- Without the extra the review works as before and its report says the scan was not run.
+- The commit hook is unchanged. Results and limits: `docs/developer-guide/auggie-review-secret-scan.md`.
 
 ### Changed: Understand-Anything is no longer installed by default (issue 1766, part 13)
 

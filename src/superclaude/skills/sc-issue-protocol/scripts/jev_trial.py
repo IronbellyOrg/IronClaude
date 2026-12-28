@@ -52,6 +52,7 @@ ISSUE_URL = f"https://github.com/{REPO}/issues/"
 MODEL = "jev-1.14.0"
 LIMIT = 0.23
 TARGET = 20
+GIT_TIMEOUT = 30.0  # seconds
 BATCH = 32
 FILING_TOKENS = 2_000_000  # coordinator order of 2026-12-24; was 1,000,000
 REQUEST_TOKENS = 60_000
@@ -298,11 +299,17 @@ def _dev_unfetched(path) -> bool:
 
 
 def store_dir() -> Path | None:
-    """The trial folder of the main checkout, shared by all its worktrees."""
+    """The trial folder of the main checkout, shared by all its worktrees.
+
+    A missing or hanging ``git`` raises: an unread folder is not an empty trial.
+    """
     result = subprocess.run(
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=GIT_TIMEOUT,
     )
     common = Path(result.stdout.strip())
     if result.returncode != 0 or common.name != ".git":

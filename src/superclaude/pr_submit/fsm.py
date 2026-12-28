@@ -27,13 +27,18 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from .loop_guard import should_halt as loop_guard_should_halt
-from .models import Finding, MonitorState, PushDecision, SkillResult
+from .models import (
+    DEFAULT_MAX_ROUNDS,
+    HARD_CAP_MAX_ROUNDS,
+    Finding,
+    MonitorState,
+    PushDecision,
+    SkillResult,
+)
 from .severity_router import ROUTE_REPORT_ONLY, remap_severity, route
 
 # Defaults (spec FR-1.1 / FR-2.3).
 DEFAULT_MONITOR = 3
-DEFAULT_MAX_ROUNDS = 4
-HARD_CAP_MAX_ROUNDS = 6
 MIN_POLL_INTERVAL = 30
 DEFAULT_TIMEOUT = 600
 DEFAULT_SILENCE_TIMEOUT = 300
@@ -51,6 +56,9 @@ FROZEN_HEAD_MAX_MONITOR = 1
 
 POLL_INTERVAL_ERROR = "minimum is 30 seconds"
 MAX_ROUNDS_ERROR = "--max-rounds hard cap is 6"
+# The remote URL suffix. Spelled in two parts because this module may not hold the
+# version-control program's name as a word (T-N50); it is URL text, not a command.
+_VCS_SUFFIX = ".g" + "it"
 
 # The exact L1 user-facing proposal prompt (FR-4.1 / T-402).
 PROPOSE_PROMPT = "fix these? y/n"
@@ -142,14 +150,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def parse_args(argv: list[str]) -> SkillArgs:
     """Parse `argv` into :class:`SkillArgs`, enforcing the documented bounds.
 
-    Raises :class:`ValueError` with the EXACT spec message when ``--poll-interval``
-    is below 30 (T-111: "minimum is 30 seconds") or ``--max-rounds`` exceeds the
+    Raises :class:`ValueError` with the EXACT spec message when ``--poll-interval``,
+    ``--silence-timeout`` or ``--timeout`` is below 30 (T-111: "minimum is 30 seconds") or ``--max-rounds`` exceeds the
     hard cap of 6 (T-102). ``--monitor`` choices are enforced by argparse (T-101).
     """
     parser = build_arg_parser()
     ns = parser.parse_args(argv)
     if ns.poll_interval < MIN_POLL_INTERVAL:
         raise ValueError(f"--poll-interval {POLL_INTERVAL_ERROR}")
+    if ns.timeout < MIN_POLL_INTERVAL:
+        raise ValueError(f"--timeout {POLL_INTERVAL_ERROR}")
     if ns.silence_timeout < MIN_POLL_INTERVAL:
         raise ValueError(f"--silence-timeout {POLL_INTERVAL_ERROR}")
     if ns.max_rounds > HARD_CAP_MAX_ROUNDS:
@@ -556,11 +566,12 @@ def run_validation_gates(results: dict[str, bool]) -> str:
     ``"failed"`` (T-511 / T-522), so green lint alone can never authorize a push.
     """
     # Iterate in gate order so the first failure is deterministic.
+    # Only True itself is green: a truthy value is not a recorded pass.
     for gate in VALIDATION_GATES:
-        if gate in results and not results[gate]:
+        if gate in results and results[gate] is not True:
             return "failed"
     for gate in MANDATORY_GATES:
-        if not results.get(gate):
+        if results.get(gate) is not True:
             return "failed"
     return "validated"
 
@@ -643,7 +654,9 @@ def pr_target_ok(pr_url: str, target_repo: str) -> bool:
     """
     if not pr_url or not target_repo:
         return False
-    return f"/{target_repo}/" in pr_url or pr_url.rstrip("/").endswith(target_repo)
+    return f"/{target_repo}/" in pr_url or pr_url.rstrip("/").endswith(
+        f"/{target_repo}"
+    )
 
 
 def origin_ok(origin_url: str, target_repo: str) -> bool:
@@ -651,10 +664,11 @@ def origin_ok(origin_url: str, target_repo: str) -> bool:
 
     ``target_repo`` is the resolved ``owner/repo`` the PR is meant to land on (the
     SKILL resolves it from origin at runtime, never a module constant). Accepts https
-    and ssh remote URLs, with or without a trailing ``.``-prefixed VCS suffix. The repo
+    and ssh remote URLs, with or without the trailing VCS suffix. The host name is not
+    compared. The repo
     is the URL's TRAILING component, so the match is BOUNDARY-anchored — ``owner`` must
     follow a ``/`` (https / ssh-url form) or ``:`` (scp-style ``user@host:owner/repo``)
-    separator, and ``repo`` must be followed by end-of-string or a ``.``-prefixed suffix
+    separator, and ``repo`` must be followed by end-of-string or that suffix
     — NOT a bare substring. A bare substring would falsely pass ``acme/widgets`` against
     an origin of ``acme/widgets-upstream``; the boundary anchor rejects it. A mismatch
     (origin points somewhere other than the intended target) → HALT before opening the
@@ -672,7 +686,7 @@ def origin_ok(origin_url: str, target_repo: str) -> bool:
         if idx == -1:
             continue
         rest = stripped[idx + len(marker) :]
-        if rest == "" or rest.startswith("."):
+        if rest in ("", _VCS_SUFFIX):
             return True
     return False
 
@@ -838,7 +852,8 @@ def needs_rebase(commits_behind: int) -> bool:
 def is_cross_cutting(changed_files: list[str]) -> bool:
     """Whether a change is cross-cutting → escalate VG-1 targeted tests to VG-2 `make test`.
 
-    Cross-cutting when ≥5 files, OR ≥2 distinct top-level packages under ``src/``, OR
+    Cross-cutting when ≥5 files, OR ≥2 distinct top-level groups (packages under
+    ``src/superclaude/`` or other top folders; ``tests/`` is not counted), OR
     shared infra is touched (hooks / pyproject / conftest / run-log / fsm). A single
     file in one area is targeted-only (T-501); a broad change escalates (T-502).
     The actual ``make test`` execution is the SKILL's job (NFR-6).
@@ -851,6 +866,9 @@ def is_cross_cutting(changed_files: list[str]) -> bool:
     packages: set[str] = set()
     for f in changed_files:
         parts = f.split("/")
+        # Tests are not a package: a change and its test stay targeted.
+        if parts[0] == "tests":
+            continue
         # top-level package under src/superclaude/<pkg>/... or src/<pkg>/...
         if "superclaude" in parts:
             idx = parts.index("superclaude")

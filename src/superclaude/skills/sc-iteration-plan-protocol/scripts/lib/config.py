@@ -23,7 +23,13 @@ with open(
     Path(__file__).resolve().parents[2] / "data" / "vocabulary.json", encoding="utf-8"
 ) as _fh:
     VOCAB = json.load(_fh)
-
+with open(
+    Path(__file__).resolve().parents[2] / "data" / "release-pieces.json",
+    encoding="utf-8",
+) as _fh:
+    STATUS_WORDS = tuple(json.load(_fh)["status_words"])
+ACCESS_WORDS = ("none", "read", "write")  # the words the selection ranks
+LOADS = ("normal", "light")
 WRITE_KINDS = VOCAB["write_kinds"]
 LINK_KINDS = VOCAB["write_kinds_default_off"]
 RE_LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
@@ -149,6 +155,26 @@ def _login(v, path):
     return v
 
 
+def _one_of(v, path, words):
+    if v not in words:
+        _bad(path, f"must be one of {', '.join(words)}")
+
+
+def _positive(v, path):
+    if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+        _bad(path, "must be a positive whole number")
+
+
+def _no_repeat(rows: list, table: str, field: str):
+    seen: list = []
+    for i, r in enumerate(rows):
+        if not isinstance(r[field], str) or not r[field].strip():
+            _bad(f"{table}[{i}].{field}", "must be a non-empty text")
+        if r[field] in seen:
+            _bad(f"{table}[{i}].{field}", "is used twice")
+        seen.append(r[field])
+
+
 def validate(raw: dict) -> dict:
     """Validate a parsed team file and return it with every default filled. Refuses with the key path."""
     if not isinstance(raw, dict):
@@ -162,6 +188,7 @@ def validate(raw: dict) -> dict:
     if c["schema"] != SCHEMA:
         _bad("schema", f"must be exactly {SCHEMA}")
     org = _login(c["organization"], "organization")
+    _positive(c["project_number"], "project_number")
     try:
         zoneinfo.ZoneInfo(c["time_zone"])
     except Exception:
@@ -174,9 +201,12 @@ def validate(raw: dict) -> dict:
         ("key", "repo", "in_scope"),
     )
     for i, r in enumerate(repos):
+        if not re.fullmatch(r"[^/\s]+/[^/\s]+", str(r["repo"])):
+            _bad(f"repositories[{i}].repo", "must be owner/name")
         if str(r["repo"]).split("/")[0].lower() != org.lower():
             _bad(f"repositories[{i}].repo", "the owner must equal organization")
         r.setdefault("watched", False)
+    _no_repeat(repos, "repositories", "key")
     keys = {r["key"] for r in repos}
     people = _rows(
         c,
@@ -187,9 +217,19 @@ def validate(raw: dict) -> dict:
     for i, p in enumerate(people):
         _login(p["login"], f"people[{i}].login")
         _obj(p["access"], f"people[{i}].access", keys, keys)
+        for key, word in p["access"].items():
+            _one_of(word, f"people[{i}].access.{key}", ACCESS_WORDS)
         p.setdefault("load", "normal")
         p.setdefault("share", 1)
         p.setdefault("launch", "watcher")
+        if not isinstance(p["role"], str) or not p["role"].strip():
+            _bad(f"people[{i}].role", "must be a non-empty text")
+        _one_of(p["status"], f"people[{i}].status", VOCAB["person_status"])
+        _one_of(p["launch"], f"people[{i}].launch", VOCAB["launch_routes"])
+        _one_of(p["load"], f"people[{i}].load", LOADS)
+        if p["status"] == "active":  # only an active person's share divides
+            _positive(p["share"], f"people[{i}].share")
+    _no_repeat(people, "people", "id")
     approvers = [p for p in people if p["role"] == "approver"]
     if len(approvers) != 1 or approvers[0]["status"] != "active":
         _bad("people", "exactly one person must have role approver, and be active")
@@ -224,6 +264,7 @@ def validate(raw: dict) -> dict:
     if release is not None:
         _obj(release, "release", {*RELEASE_REQUIRED, "status_word"}, RELEASE_REQUIRED)
         release = {**release, "status_word": release.get("status_word", "ready")}
+        _one_of(release["status_word"], "release.status_word", STATUS_WORDS)
     elif any(r["watched"] for r in repos):
         _bad("release", "required when any repository has watched true")
     pattern = c.get("branch_issue_pattern")

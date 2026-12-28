@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-part5Source-20261227-131107
++slug: TASK-WF-part5Source-20261227-131259
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -47,7 +47,7 @@
+ 
+ Acceptance criteria:
+ - It names the issue on exactly one line, as `Refs IronbellyOrg/IronClaude#1790`.
+-- It states part 5 of 5, that all 11 borrowed guides are now maintained copies, the number of changed delivery lines (under 1,500), and that the coordinator, not the owner, accepted leaving the `.dev/tasks` records uncounted.
++- It states part 5 of 5, that all 11 borrowed guides are now maintained copies, the number of changed delivery lines (under 1,500), and that the coordinator, not the owner, accepted leaving the `.dev/tasks` records uncounted. It notes the ignored leftover file `.claude/skills/sc-coordinator-protocol/templates/entry.md` that the sync check reports here (F1).
+ - It has one outcome line for each of the 25 C-numbers of part 1's description, with C-1509 fixed, and says that findings kept as known notes were not moved to follow-up issues because the owner ordered none.
+ - `uv run pytest tests/skills tests/docs -q -k 'release or post_release or testing'` and `make lint` pass, summarized in `./artifacts/t2-checks.md`.
+ - `make sync-dev && make verify-sync` passes, in this worktree or, when the only difference here is the ignored leftover `.claude/skills/sc-coordinator-protocol/templates/entry.md`, on a fresh copy of `Makefile`, `src/` and `scripts/`; the fresh copy's two targets are captured together and no file is deleted.

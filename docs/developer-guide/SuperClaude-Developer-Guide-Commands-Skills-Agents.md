@@ -923,7 +923,7 @@ A command accepts `--unattended` only when its file has an `## Unattended mode` 
 
 #### Deciding whether a new command can be a worker
 
-- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1, Terms): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`. These commands are never dispatched as workers and get no `--unattended` mode. `/sc:pr-submit` is on the list too while decision D3 keeps it off workers, and the contract's one kind of exception is a governed work agent (Terms, "Governed work agent"), which runs `/sc:pr-submit --monitor 3` in its own session.
+- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1, Terms): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-pipeline`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`. These commands are never dispatched as workers and get no `--unattended` mode. `/sc:pr-submit` is on the list too while decision D3 keeps it off workers, and the contract's one kind of exception is a governed work agent (Terms, "Governed work agent"), which runs `/sc:pr-submit --monitor 3` in its own session.
 - The list changes only when the coordinator-only command set or decision D3 changes, never per phase (Terms, "Never-as-worker list").
 - Adding a command to the list is a maintainer edit of `src/superclaude/core/WORKER-CONTRACT.md` and of `NEVER_AS_WORKER` in `tests/skills/test_worker_contract.py`, plus the list line above, which a test in `tests/docs/test_post_release_docs.py` keeps equal to the contract.
 - Any other command gets `--unattended` only after each of its gates has an unattended resolution (WC-2).
@@ -1571,7 +1571,7 @@ Paths in the source column are relative to the repository root. `src/superclaude
 | Skills | `src/superclaude/skills/<folder>/` | `~/.claude/skills/<folder>/SKILL.md` | `.claude/skills/<folder>/SKILL.md` |
 | Core files | `src/superclaude/core/*.md` | `~/.claude/<FILE>.md` | none |
 | Worker contract | `src/superclaude/core/WORKER-CONTRACT.md` | `~/.claude/WORKER-CONTRACT.md` | none |
-| Hook scripts | `src/superclaude/hooks/scripts/`, and `src/superclaude/scripts/session-init.sh` | `~/.claude/hooks/` | `.claude/hooks/` |
+| Hook scripts | `src/superclaude/hooks/scripts/` | `~/.claude/hooks/` | `.claude/hooks/` |
 | Templates | `src/superclaude/templates/` | `~/.claude/templates/` | `.claude/templates/` |
 
 - The `README.md` in the commands and agents folders is not a command or an agent, and `make sync-dev` does not copy it.

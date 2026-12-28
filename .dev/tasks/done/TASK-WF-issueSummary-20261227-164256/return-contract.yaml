@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261227-163429
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 3}
+fix_cycles: 1
+reviewed_plan_sha256: d13c3cfb3cb204e1cf23efee01576a307ac34b37846aa069bdf26879a7b17f96
+status: success
+slug: TASK-WF-issueSummary-20261227-164256
+plan_path: ./TASK-WF-issueSummary-20261227-164256.md
+source_path: ./source.md
+source_origin: .dev/issues/1776/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1776/.dev/reflect/pre-issue1776p1-20261227163508/REPORT.md
+unresolved:
+  - "Medium pass skipped: no readable Medium ids in .dev/reflect/pre-issue1776p1-20261227163508/REPORT.md (label test needs a separate process; documented example uses a key never read; no case for FAIL or a cross mark)"
