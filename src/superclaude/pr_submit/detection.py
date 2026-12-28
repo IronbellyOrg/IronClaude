@@ -111,21 +111,21 @@ def untracked_by_git(path: str | Path) -> bool:
     """True only when git says that nothing tracks ``path``.
 
     A file or folder that a branch carries must not stand in for one the person
-    made. The path as written, the resolved path and a linked parent or
-    grandparent are each asked of every repository that encloses them. git runs
+    made. The path as written, the resolved path and every linked folder above it
+    are each asked of every repository that encloses them. git runs
     only in folders that hold a ``.git`` entry. No repository, or any failure to
     answer, gives False.
     """
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     try:
         written = Path(path).absolute()
-        candidates = [written, written.resolve()]
-        candidates += [p for p in written.parents[:2] if p.is_symlink()]
-        for item in candidates:
+        linked = [p for p in written.parents if p.is_symlink()]
+        for item in (written, written.resolve(), *linked):
             # A link's own target is covered by the resolved candidate.
             folders = item.parents if item.is_symlink() else (item, *item.parents)
             roots = [folder for folder in folders if (folder / ".git").exists()]
-            if not roots:
+            # A link above every repository is one that no branch can carry.
+            if not roots and item not in linked:
                 return False
             for folder in roots:
                 relative = item.relative_to(folder).as_posix()

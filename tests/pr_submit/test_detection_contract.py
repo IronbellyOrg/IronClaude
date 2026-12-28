@@ -26,6 +26,7 @@ from superclaude.pr_submit import (
 )
 from superclaude.pr_submit.contract_setup import ContractState
 from superclaude.pr_submit.contract_setup.diagnosis import _next_command
+from superclaude.pr_submit.detection import untracked_by_git
 
 AUGMENT = "augment-code[bot]"
 SHIPPED = "augmentcode[bot]"
@@ -704,6 +705,16 @@ def test_tracked_bare_layout_at_the_folder_is_ignored(repo, monkeypatch):
         (folder / name).write_text("x\n", encoding="utf-8")
     _track(repo, ".dev/pr-monitor")
     assert _armed_in(repo, monkeypatch) == SHIPPED
+
+
+def test_tracked_link_far_above_a_folder_is_seen(repo):
+    """The probe folder sits three levels under ``.dev``."""
+    (repo / "store/pr-monitor/probes/p1").mkdir(parents=True)
+    (repo / ".dev").symlink_to("store")
+    probe = repo / ".dev/pr-monitor/probes/p1"
+    assert untracked_by_git(probe)
+    _track(repo, ".dev")
+    assert not untracked_by_git(probe)
 
 
 def _with_submodule(tmp_path: Path, repo: Path) -> Path:
