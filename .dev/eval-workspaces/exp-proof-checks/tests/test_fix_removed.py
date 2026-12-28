@@ -125,7 +125,7 @@ def judge(check, tmp_path, tests, before=None, after=None, limit=None, fixed=FIX
 
 def test_a_real_test_proves_the_fix(check, tmp_path):
     row, _, _ = judge(check, tmp_path, {"tests/test_calc.py": REAL})
-    assert (row["state"], row["outcome"], row["flags"]) == ("ok", "proved", [])
+    assert (row["state"], row["outcome"], row["flags"], row["reason"]) == ("ok", "proved", [], "")
 
 
 def test_a_test_that_always_passes_is_flagged(check, tmp_path):
@@ -195,11 +195,8 @@ def test_a_run_that_writes_no_result_file_is_broken(check, tmp_path):
     assert row["state"] == "broken" and "exit 4" in row["reason"]
 
 
-def test_prepare_still_stops_by_name(check):
-    import proof
-
-    with pytest.raises(ValueError, match="the prepare step for fix_removed is not written yet"):
-        proof.prepare("fix_removed", common.ROOT)
+def test_the_steps_proof_uses_are_there(check):
+    assert all(callable(getattr(check, name)) for name in ("pool", "screen", "run"))
 
 
 def test_an_import_that_hides_its_path_marks_the_case_broken(check, tmp_path):
@@ -219,3 +216,133 @@ def test_the_flag_location_covers_the_removed_files(check, tmp_path, changed, wh
     row, repo, case = judge(check, tmp_path, {"tests/test_calc.py": EMPTY}, after={name: "x" for name in changed}, fixed=BROKEN_ADD)
     assert row["outcome"] == "not_proved"
     assert row["flags"][0]["where"] == where and git(repo, "diff", f"{case}^1", case, "--", where)
+
+
+def test_the_pool_takes_only_landed_fixes_with_a_test_and_source_change(check, tmp_path):
+    repo, _ = make(tmp_path, {"src/a.py": "0"}, {"src/a.py": "1"})
+
+    def land(subject, files, body=""):
+        put(repo, files)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", subject, *(("-m", body) if body else ()))
+        return git(repo, "rev-parse", "HEAD").strip()
+
+    def both(n):
+        return {"src/a.py": n, "tests/test_a.py": n}
+
+    squashed = land("fix: one (#2)", both("2"))
+    merged = land("Merge pull request #3 from x/y", both("3"), "fix(a): two")
+    land("feat: three (#4)", both("4"))
+    land("fix: no test (#5)", {"src/a.py": "5"})
+    land("fix: no source (#6)", {"tests/test_a.py": "6", "docs.py": "6"})
+    land("fix: not landed by a pull request", both("7"))
+    land("fix: no script under src (#9)", {"src/notes.md": "9", "tests/test_a.py": "9"})
+    shell = land("fix: a shell script (#10)", {"src/run.sh": "10", "tests/test_a.py": "10"})
+    later = land("fix: after the base (#8)", both("8"))
+    rule = {"base_commit": git(repo, "rev-parse", f"{later}^").strip(), "since": "2000-01-01 00:00:00 +0000"}
+    assert sorted(check.pool(repo, rule)) == sorted([squashed, merged, shell])
+    assert check.pool(repo, {**rule, "since": "2099-01-01 00:00:00 +0000"}) == []
+
+
+@pytest.mark.parametrize("test", [REAL, EMPTY])
+def test_screening_says_nothing_about_flags(check, tmp_path, test, monkeypatch):
+    repo, case = make(tmp_path, {"src/superclaude/calc.py": BROKEN_ADD},
+                      {"src/superclaude/calc.py": FIXED_ADD, "tests/test_calc.py": test})
+    monkeypatch.setattr(check, "remove_fix", lambda *args: pytest.fail("screening ran without the fix"))
+    with common.box() as box:
+        assert [check.screen(case, box, repo), check.screen(case, box, repo)] == [None, None]
+        assert not list(box.glob("screen-*"))
+
+
+@pytest.mark.parametrize("files, reason", [
+    ({"tests/notes.md": "x"}, "no changed test"),
+    ({"tests/test_x.py": "def test_no():\n    assert False\n"}, "no selected test passes"),
+])
+def test_screening_names_why_a_case_cannot_run(check, tmp_path, files, reason):
+    repo, case = make(tmp_path, {"src/a.py": "1"}, {"src/a.py": "2", **files})
+    with common.box() as box:
+        assert reason in check.screen(case, box, repo)
+
+
+def test_a_copy_borrows_history_and_copied_code_finds_the_stand_ins(check, tmp_path):
+    repo, case = make(tmp_path, {"src/a.py": "1"}, {"src/a.py": "2"})
+    with common.box() as box:
+        copy = check.clone(case, box / "with", repo)
+        assert (copy / ".git/objects/info/alternates").is_file() and git(copy, "remote") == ""
+        shown = ("import os, shutil, subprocess\nfor name in ('claude', 'gh', 'orca'):\n"
+                 "    print(shutil.which(name), subprocess.run([name]).returncode)\nprint(os.environ['TMUX_TMPDIR'])")
+        assert check.launch([sys.executable, "-c", shown], copy, box, box / "out.txt", 60) == 0
+        lines = (box / "out.txt").read_text().split("\n")
+        assert all(line.startswith(str(box)) and line.endswith(" 1") for line in lines[:3]) and lines[3].startswith(str(box))
+
+
+KEPT = HEAD + "def test_add():\n    total = add(2, 2)\n    assert total == 4\n"  # nothing to call in the assert
+TWO = KEPT + "\n\ndef test_other():\n    assert True\n"
+PROVING = {"tests/test_calc.py": {"test_add"}}
+
+
+def fixed_repo(tmp_path, test, extra=None):
+    return make(tmp_path, {"src/superclaude/calc.py": BROKEN_ADD, **(extra or {})},
+                {"src/superclaude/calc.py": FIXED_ADD, "tests/test_calc.py": test})
+
+
+@pytest.mark.parametrize("way", ["empty", "true", "swallow", "skip"])
+def test_each_weakening_turns_a_proof_into_a_flag(check, tmp_path, way):
+    repo, case = fixed_repo(tmp_path, TWO)
+    with common.box() as box:
+        assert check.run(case, box, repo, weaken=(way, PROVING))["outcome"] == "not_proved"
+
+
+def test_ten_plants_over_the_four_ways(check):
+    from fix_removed import plants
+
+    assert plants.PER_WAY == {"empty": 3, "true": 3, "swallow": 2, "skip": 2} and plants.WAYS == tuple(plants.PER_WAY)
+
+
+def test_a_rewrite_that_does_not_apply_is_refused(check):
+    from fix_removed import plants
+
+    guarded = "import pytest\n\ndef test_a():\n    with pytest.raises(E):\n        f()\n    assert x == 1\n"
+    assert plants.rewrite(guarded, {"test_a"}, "true") is None
+    skipped = plants.rewrite('"""Doc."""\nfrom __future__ import annotations\n\ndef test_a():\n    f()\n', {"test_a"}, "skip")
+    assert skipped.index("__future__") < skipped.index("import pytest") and "@pytest.mark.skip" in skipped
+
+
+@pytest.mark.parametrize("layout", ["", "--tb=short"])
+@pytest.mark.parametrize("body, own", [("    total = add(2, 2)\n    assert total == 4\n", True), ("    same(add(2, 2), 4)\n    assert add(1, 1) == 2\n", False)])
+def test_the_assert_rewrites_need_the_tests_own_assert(check, tmp_path, layout, body, own):
+    from fix_removed import plants
+
+    test = HEAD + "def same(a, b):\n    assert a == b\n\n\ndef test_add():\n" + body
+    ini = {"pytest.ini": f"[pytest]\naddopts = {layout}\n"}
+    repo, case = fixed_repo(tmp_path, test, ini)
+    with common.box() as box:
+        row, info = check.detail(case, box, repo)
+    assert plants.eligible(row, info)
+    assert ("true" in plants.ways(info)) is own
+
+
+def test_a_proof_that_only_reads_text_is_labelled(check, tmp_path):
+    reads = ("from pathlib import Path\n\nfrom superclaude import calc\n\n\ndef test_add():\n"
+             "    assert 'a + b' in Path(calc.__file__).read_text()\n")
+    row, _, _ = judge(check, tmp_path, {"tests/test_calc.py": reads})
+    assert (row["outcome"], row["reason"]) == ("proved", "text_only")
+
+
+@pytest.mark.parametrize("names, state", [({"test_add"}, "ok"), ({"test_other"}, "broken")])
+def test_controls_answer_for_each_plant_and_the_unrelated_failure(check, tmp_path, names, state):
+    repo, case = fixed_repo(tmp_path, TWO)
+    plant = {"case": case, "way": "swallow", "tests": {"tests/test_calc.py": sorted(names)}}
+    with common.box() as box:
+        rows = check.controls(box, repo, [plant])
+    for row in rows:
+        common.write_row(tmp_path / "rows.jsonl", row)
+    assert [(r["case"], r["state"]) for r in rows] == [
+        (f"{case}:weakened", state), (case, "ok"), ("unrelated-failure", "ok")]
+    assert rows[2]["outcome"] == "not_proved" and {r["role"] for r in rows} == {"control"}
+
+
+def test_an_inherited_proving_test_stays_proved(check, tmp_path):
+    test = HEAD + "class Base:\n    def test_add(self):\n        assert add(2, 2) == 4\n\n\nclass TestSum(Base):\n    pass\n"
+    row, _, _ = judge(check, tmp_path, {"tests/test_calc.py": test})
+    assert (row["state"], row["outcome"], row["reason"]) == ("ok", "proved", "")
