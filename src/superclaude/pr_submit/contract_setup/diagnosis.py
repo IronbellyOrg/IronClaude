@@ -15,6 +15,7 @@ from superclaude.pr_submit.detection import (
     DetectionContract,
     _extract_yaml_block,
     _local_override_path,
+    links_inside_untracked,
     untracked_by_git,
 )
 
@@ -177,8 +178,8 @@ def diagnose(
     # it so a directory-valued probe_evidence is handled the same as a file-valued
     # one (which sits inside that dir).
     probe_dir = evidence_path.parent if evidence_path.is_file() else evidence_path
-    # One check on the folder covers both, before either is read.
-    if not untracked_by_git(probe_dir):
+    # The folder and every link in it, before either is read.
+    if not (untracked_by_git(probe_dir) and links_inside_untracked(probe_dir)):
         return Diagnosis(
             state=ContractState.EVIDENCE_MISSING,
             checked_paths=checked_paths,

@@ -160,6 +160,17 @@ def untracked_by_git(path: str | Path) -> bool:
     return True
 
 
+def links_inside_untracked(folder: Path) -> bool:
+    """True when every link directly in ``folder`` passes :func:`untracked_by_git`.
+
+    Reading a link reads its target, which a check on the folder does not cover.
+    """
+    try:
+        return all(untracked_by_git(p) for p in folder.iterdir() if p.is_symlink())
+    except OSError:
+        return False
+
+
 def _as_str_list(value, default: list[str]) -> list[str]:
     """Coerce a YAML field to a list of strings without char-splitting a scalar.
 

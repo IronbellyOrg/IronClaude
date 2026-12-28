@@ -501,3 +501,47 @@ def test_tracked_probe_files_are_not_evidence(tmp_path, tracked):
     assert d.evidence_path is None
     assert d.evidence_sha256 is None
     assert _WHY in d.blockers[0]
+
+
+# One entry per file that is read out of the probe folder.
+_PROBE_FILES = [
+    "combined-payload.json",
+    "manifest.json",
+    "gh-reviews.json",
+    "gh-comments.json",
+    "gh-check-runs.json",
+    "validation-report.yaml",
+]
+
+
+def _link_probe_file(tmp_path: Path, name: str) -> None:
+    """Make ``name`` in the probe folder a link to a file outside it."""
+    probe = tmp_path / ".dev/pr-monitor/probes/p1"
+    elsewhere = tmp_path / "elsewhere" / name
+    elsewhere.parent.mkdir()
+    if (probe / name).exists():
+        (probe / name).rename(elsewhere)
+    else:
+        elsewhere.write_text("{}", encoding="utf-8")
+    (probe / name).symlink_to(elsewhere)
+
+
+@pytest.mark.parametrize("name", _PROBE_FILES)
+def test_link_to_a_tracked_file_in_the_probe_folder_is_not_read(tmp_path, name):
+    _ready_setup(tmp_path)
+    _link_probe_file(tmp_path, name)
+    _git(tmp_path, "add", "-f", f"elsewhere/{name}")
+
+    d = diagnose(cwd=tmp_path)
+
+    assert d.state is ContractState.EVIDENCE_MISSING
+    assert d.evidence_path is None
+    assert d.evidence_sha256 is None
+    assert _WHY in d.blockers[0]
+
+
+def test_own_link_to_an_untracked_file_in_the_probe_folder_is_read(tmp_path):
+    _ready_setup(tmp_path)
+    _link_probe_file(tmp_path, "validation-report.yaml")
+
+    assert diagnose(cwd=tmp_path).state is ContractState.READY
