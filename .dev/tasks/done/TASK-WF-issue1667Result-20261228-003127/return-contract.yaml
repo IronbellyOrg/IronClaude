@@ -6,6 +6,7 @@ medium_pass: used
 fix_cycles: 1
 reviewed_plan_sha256: bed77f8b52e9f94fd166881d92586487e3ccbeda84a3b8286ec88e63a96d97b7
 status: success
+slug: TASK-WF-issue1667Result-20261228-003127
 plan_path: ./TASK-WF-issue1667Result-20261228-003127.md
 source_path: ./source.md
 source_origin: inline

@@ -1,3 +1,0 @@
-# implement ledger — source: ./TASK-WF-issue1667Result-20261228-003127.md — created: 2026-12-28T00:39:13Z
-PLAN: sha256=bed77f8b52e9f94fd166881d92586487e3ccbeda84a3b8286ec88e63a96d97b7 source_sha256=14f231d7e2b3ba6a5140b6fb642b3bbba072e077fb62cd0878c8c211e6a4e062
-T1: start sha=66db772526c1a846c050fae9d005ae62014e5b97

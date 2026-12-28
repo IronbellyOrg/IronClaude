@@ -3,7 +3,7 @@ exit code: 0
 result: pass
 complete: yes
 summary: kind=lint kept=200 of=200 truncated=no
-raw: .dev/evidence/TASK-WF-issue1667Result-20261228-003127/t2-lint-20261228T052525Z-ff8486c1.log sha256=ff8486c156a6280f69c9397a5f008a622c100755d943c263a8c630f71ca71310 bytes=10562 lines=200 redactions=0
+raw: .dev/evidence/TASK-WF-issue1667Result-20261228-003127/t2-lint-20261228T054958Z-ff8486c1.log sha256=ff8486c156a6280f69c9397a5f008a622c100755d943c263a8c630f71ca71310 bytes=10562 lines=200 redactions=0
 @@ raw 1-200 sha256=ff8486c156a6280f69c9397a5f008a622c100755d943c263a8c630f71ca71310
 🔍 Checking architecture policy compliance...
 
