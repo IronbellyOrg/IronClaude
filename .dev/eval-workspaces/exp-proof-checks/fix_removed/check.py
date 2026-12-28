@@ -18,10 +18,12 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from xml.etree import ElementTree
 
 import common
+import items
 import testdiff
 from fix_removed import plants
 
@@ -32,6 +34,31 @@ IMPORTS = "import superclaude, superclaude.pytest_plugin as p; print('@@' + supe
 RANK = ("failure", "error", "skipped")
 MISSING = re.compile(r"(ImportError|ModuleNotFoundError|AttributeError|NameError):|TypeError:.*unexpected keyword argument", re.S)
 STAND_INS = ("claude", "gh", "orca")
+
+CUT = "[cut here: the rest of this diff was too long to show]"
+items.MEANING["fix_removed"] = "The behaviour the change claims to repair is not protected by its tests."
+_frozen_shown = items._shown
+
+
+def _shown(check: str, case: str, flag: dict, repo: Path) -> str:
+    """What a reader sees of check 1: the fix and its tests, each with a share of the room. Others are unchanged."""
+    if check != "fix_removed":
+        return _frozen_shown(check, case, flag, repo)
+
+    def diff(paths: list) -> str:  # an empty path list would show the whole change
+        return items._git(repo, "--literal-pathspecs", "diff", "--no-renames", f"{case}^1", case, "--",
+                          *paths) if paths else ""
+
+    documents = [path for _, path in changes(repo, case)
+                 if path.endswith(".md") and not path.startswith(("tests/", ".dev/"))]
+    code = diff([path for _, path in fix_files(repo, case)]) + diff(documents)
+    sides = [redact(code), redact(diff(["tests"]))]
+    half = items.SHOWN_MAX // 2
+    rooms = [max(half, items.SHOWN_MAX - len(other)) for other in reversed(sides)]
+    return "\n".join(text if len(text) <= room else f"{text[:room]}\n{CUT}" for text, room in zip(sides, rooms))
+
+
+items._shown = _shown
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -258,7 +285,12 @@ def detail(case: str, box: Path, repo: Path = common.REPO, limit: float | None =
         files = selected(repo, case)
         if not files:
             return _row(case, "left_out", "none", "no changed test function"), info
-        runs = [_run_all(copy, box, files, limit) for copy in (fixed, removed, removed)]
+        runs = []
+        for label, copy in (("with", fixed), ("without-1", removed), ("without-2", removed)):
+            start = time.monotonic()
+            runs.append(_run_all(copy, box, files, limit))
+            name = case + (":weakened" if weaken else "")
+            print(f"@time {name} {label} {time.monotonic() - start:.1f}", flush=True)
         row = classify(case, location(repo, case), *runs)
         if row["outcome"] == "proved":
             info = _info(fixed, *runs)

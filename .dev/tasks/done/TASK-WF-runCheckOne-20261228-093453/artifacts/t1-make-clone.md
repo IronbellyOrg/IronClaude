@@ -1,0 +1,5 @@
+# make test, lint and verify-sync for Task 1, run by the coordinator
+
+The text below is the coordinator's message to this session (2026-12-28), word for word. The run was made in a throwaway clone at `/tmp/sc1672/p09clone` (this branch plus the six changed files, with its own `make sync-dev`); this session did not run it and did not see its log. The run in this worktree, which failed on stale local dev copies, is in `./t1-make.md`.
+
+> Check results from the /tmp clone at your branch plus your six files: make sync-dev exit 0; make lint exit 0; make verify-sync exit 0; make test 58261 passed, 4 failed. Rerun on their own: three of the four pass (timing under load). The one that still fails, tests/worktree_cleanup/test_retire_copy.py::test_the_script_launched_by_absolute_path_runs_retire_copy_from_its_own_checkout, fails only because the clone sits outside this project's worktree folder (the script refuses with 'WC-19 project scope', exit 64 instead of 69). None of the four comes from your .dev change. Go on with the re-review and the freeze. The clone is removed.

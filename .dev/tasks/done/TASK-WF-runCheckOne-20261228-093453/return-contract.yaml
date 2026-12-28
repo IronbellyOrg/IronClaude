@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-runCheckOne-20261228-093453
+plan_path: ./TASK-WF-runCheckOne-20261228-093453.md
+source_path: ./source.md
+source_origin: .dev/issues/1672/worker-spec/run-check-1.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1672/.dev/reflect/pre-runCheckOne-r6/review.md
+unresolved:
+  - "Note N1: the constraint line saying paid calls stay inside the ceiling does not mention the accepted one-call overshoot"
+supersedes: TASK-WF-runCheckOne-20261228-091609
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 1}
+fix_cycles: 4
+reviewed_plan_sha256: ca154756568bdff8df306b866014fcc9adcbb62e532ac9d5527cd0bf628ee777

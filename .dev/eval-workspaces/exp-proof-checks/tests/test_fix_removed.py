@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -354,3 +355,144 @@ def test_a_limit_of_zero_is_not_replaced_by_the_default(check, tmp_path):
         assert "exit None" in check.screen(case, box, repo, limit=0)  # the import probe is the first run
     with common.box() as box:
         assert "exit None" in check.run(case, box, repo, limit=0)["reason"]
+
+
+def scored(case, freeze, seconds, state="ok", role="scored"):
+    return {"case": case, "role": role, "state": state, "seconds": seconds, "freeze": freeze}
+
+
+def figures_root(tmp_path, rows):
+    (tmp_path / "fix_removed").mkdir()
+    (tmp_path / "results").mkdir()
+    (tmp_path / "fix_removed" / "cases.json").write_text(json.dumps({"scored": ["a", "b", "c"]}))
+    (tmp_path / "results" / "fix_removed.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    return tmp_path
+
+
+def test_a_result_line_from_another_freeze_is_refused(tmp_path, monkeypatch, capsys):
+    from fix_removed import figures
+
+    root = figures_root(tmp_path, [scored("a", "fix_removed-1", 1), scored("b", "fix_removed-1", 1),
+                                   scored("c", "fix_removed-2", 1)])
+    monkeypatch.setattr(common, "verify", lambda *args: None)
+    assert figures.main(["--round", "1"], root) == 1
+    assert "1 scored cases have no row for fix_removed-1" in capsys.readouterr().err
+    assert not list((root / "results").glob("*.figures.json"))
+
+
+def test_figures_count_caught_plants_and_the_median_of_this_freeze(tmp_path, monkeypatch):
+    from fix_removed import figures
+
+    rows = [scored("x:weakened", "fix_removed-1", 0, role="control"),
+            scored("y:weakened", "fix_removed-1", 0, state="broken", role="control"),
+            scored("x", "fix_removed-1", 0, role="control"),
+            scored("z:weakened", "fix_removed-2", 0, role="control"),
+            scored("a", "fix_removed-1", 9, state="broken"), scored("a", "fix_removed-1", 10),
+            scored("a", "fix_removed-2", 500), scored("b", "fix_removed-1", 30, state="left_out"),
+            scored("c", "fix_removed-1", 0, state="broken")]
+    root = figures_root(tmp_path, rows)
+    monkeypatch.setattr(common, "verify", lambda *args: None)
+    assert figures.main(["--round", "1"], root) == 0
+    saved = json.loads((root / "results" / "fix_removed.round1.figures.json").read_text())
+    assert saved == {"plants_caught": 1, "median_added_seconds": 20}
+
+
+def test_the_figures_script_runs_as_a_command():
+    script = common.ROOT / "fix_removed" / "figures.py"
+    done = subprocess.run([sys.executable, str(script), "--round", "99"], capture_output=True, text=True,
+                          env=common.git_env(), cwd=common.REPO)
+    assert done.returncode == 1 and "no freeze file" in done.stderr
+
+
+def flagged(tmp_path, code_lines, test_lines, document=True):
+    """The reader item of a made-up flagged fix, as `items.locations` builds it."""
+    import items
+
+    def text(word, count):
+        return "".join(f"{word}_{n} = {n}\n" for n in range(count))
+
+    after = {"src/a.py": text("code", code_lines), "tests/test_a.py": text("test", test_lines), ".dev/note": "record"}
+    if document:
+        after["docs/a.md"] = "a changed document\n"
+    repo, case = make(tmp_path, {"src/a.py": ""}, after)
+    row = {"case": case, "flags": [{"id": "not_proved", "where": "src/a.py"}]}
+    [item] = items.locations("fix_removed", [row], {}, repo)
+    return item
+
+
+def test_readers_get_code_and_tests_of_a_long_diff(check, tmp_path):
+    import items
+
+    item = flagged(tmp_path, 3000, 3000)
+    shown = item["shown"]
+    assert "+code_0 = 0" in shown and "+test_0 = 0" in shown and ".dev/note" not in shown
+    assert shown.count(check.CUT) == 2 and len(shown) <= items.SHOWN_MAX + 2 * len(check.CUT) + 3
+    assert item["meaning"] == "The behaviour the change claims to repair is not protected by its tests."
+
+
+def test_a_short_side_gives_its_room_to_the_other(check, tmp_path):
+    import items
+
+    shown = flagged(tmp_path, 1, 3000)["shown"]
+    assert shown.count(check.CUT) == 1 and "a changed document" in shown
+    assert len(shown) >= items.SHOWN_MAX
+
+
+def test_without_a_changed_document_no_second_diff_shows_everything(check, tmp_path):
+    shown = flagged(tmp_path, 1, 1, document=False)["shown"]
+    assert shown.count("diff --git") == 2 and ".dev/note" not in shown and check.CUT not in shown
+
+
+def test_the_other_checks_keep_the_frozen_text(check, tmp_path):
+    import items
+
+    repo, case = make(tmp_path, {"tests/test_a.py": "1\n"}, {"tests/test_a.py": "2\n" * 20_000})
+    shown = items._shown("weaker_tests", case, {"where": "tests/test_a.py"}, repo)
+    assert shown.endswith("\n[cut]") and len(shown) == items.SHOWN_MAX + len("\n[cut]")
+
+
+def test_the_known_items_are_enough_and_need_no_model(check):
+    import items
+    import readers
+
+    known = items.controls("fix_removed", common.ROOT)
+    rule = common.load_rule(common.ROOT / "rules" / "shared.json")
+    location = {**known[0], "id": "f", "control": None}
+    [(packet, text)] = readers.packets("fix_removed", [location], known, rule)
+    assert len(packet) == 3 and "not protected by its tests" in text
+
+
+def test_the_report_names_the_way_that_was_not_tested():
+    coverage = common.load_rule(common.ROOT / "rules" / "fix_removed.json", ("coverage",))["coverage"]
+    assert '"compared with itself" was not tested' in coverage
+
+
+def test_the_log_times_each_run_of_a_case(check, tmp_path, capsys):
+    row, _, case = judge(check, tmp_path, {"tests/test_calc.py": REAL})
+    lines = [line.split() for line in capsys.readouterr().out.splitlines() if line.startswith("@time ")]
+    assert row["outcome"] == "proved"
+    assert [(line[1], line[2]) for line in lines] == [(case, "with"), (case, "without-1"), (case, "without-2")]
+
+
+@pytest.mark.parametrize("quote, kind", [("", "new"), ("the tests do not cover it", "caught")])
+def test_a_flag_with_saved_history_is_read_and_decided_without_a_model(check, tmp_path, quote, kind):
+    import items
+    import readers
+
+    repo, case = make(tmp_path, {"src/a.py": "1"}, {"src/a.py": "2", "tests/test_a.py": "def test_a(): pass\n"})
+    row = {"case": case, "flags": [{"id": "not_proved", "where": "src/a.py"}]}
+    saved = {case: {"description": "fix: a", "history": "review: the tests do not cover it"}}
+    locations = items.locations("fix_removed", [row], saved, repo)
+    known = items.controls("fix_removed", common.ROOT)
+    harmless = [item["shown"] for item in known if item["control"] == "harmless"]
+
+    def fake(model, prompt):
+        blocks = prompt.split("\n## Item ")[1:]
+        answers = [{"n": n, "real": "no" if any(shown in block for shown in harmless) else "yes",
+                    "caught": "yes" if quote and quote in block else "no", "quote": quote}
+                   for n, block in enumerate(blocks, 1)]
+        return {"text": json.dumps({"items": answers}), "served": model, "tokens_in": 1, "tokens_out": 1, "usd": 0.0}
+
+    rule = common.load_rule(common.ROOT / "rules" / "shared.json")
+    [decided] = readers.read("fix_removed", locations, known, rule, fake, tmp_path / "x.replies.jsonl")
+    assert (decided["class"], decided["unread"]) == (kind, False)
