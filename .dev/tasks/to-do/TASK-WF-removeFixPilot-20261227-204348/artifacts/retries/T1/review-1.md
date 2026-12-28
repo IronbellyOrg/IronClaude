@@ -1,0 +1,5 @@
+c1f3584d731976f638131b7b7e7edfbab13eac1a tree=none
+T1.AC2,T1.AC3 met at tests/test_fix_removed.py:245,265; T1.AC1 unmet (F1.1); T1.AC4 not judged yet (cases.json still being written).
+F1.1 sev=blocking trigger=B1 ac=T1.AC1 at=.dev/eval-workspaces/exp-proof-checks/tests/test_fix_removed.py:236 anchor="change both a test file and `.py` or `.sh` under `src/`" chk=y,n,n,n family=pool-test-suffix fix=add a landed fix that changes only a non-script file under src/ and one that changes only a .sh file first=A1 origin=new: the test never shows the file-type limit.
+F1.2 sev=minor trigger=none ac=scope at=.dev/eval-workspaces/exp-proof-checks/fix_removed/PLAN.md:13 anchor=none chk=n,n,n,n family=plan-readings fix=name the date and both file conditions first=A1 origin=new: the reading is shorter than the rule.
+F1.3 sev=minor trigger=none ac=T1.AC1 at=.dev/eval-workspaces/exp-proof-checks/fix_removed/check.py:230 anchor=none chk=n,n,n,n family=pool-quoted-paths fix=read the log with -z first=A1 origin=new: a path with non-English characters would be quoted and missed.

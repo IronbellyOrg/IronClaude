@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-removeFixPilot-20261227-203855
++slug: TASK-WF-removeFixPilot-20261227-204200
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-27"
+@@ -61,7 +61,7 @@
+ - swallowed: the body wrapped in `try` / `except BaseException: pass`;
+ - skip mark, adding `import pytest` when the file lacks it.
+ 
+-A rewrite is "not applicable" when it changes nothing. The comparison and condition rewrites are also not applicable unless assert statements are the only checks in the function: no call named `raises`, `warns` or `fail`, or starting with `assert`; for the comparison rewrite every assert is a single comparison.
++A rewrite is "not applicable" when it changes nothing. The comparison and condition rewrites are also not applicable unless assert statements are the only checks in the function: no call named `raises`, `warns` or `fail`, or starting with `assert`; for the comparison rewrite every assert is a single comparison. Both rewrites also require that, in the ordinary run without the fix, every proving test's failure message (which `run` names with the test) starts with `assert` or `AssertionError` (F1).
+ 
+ `check.py`: `run` takes an optional `weaken` argument applied to the selected test files in both copies before any run, and has a way to name the proving tests and the other passing tests' states. A `proved` row's reason is `text_only` when every proving test calls `read_text` in its body.
+ 
