@@ -18,8 +18,8 @@ One `path:line` per line, sorted by path and then by line number. The test reads
 src/superclaude/hooks/scripts/launch-level-guard.sh:76
 src/superclaude/hooks/scripts/launch-level-guard.sh:81
 src/superclaude/hooks/scripts/launch-level-guard.sh:88
-src/superclaude/hooks/scripts/launch-level-guard.sh:762
-src/superclaude/hooks/scripts/launch-level-guard.sh:806
+src/superclaude/hooks/scripts/launch-level-guard.sh:804
+src/superclaude/hooks/scripts/launch-level-guard.sh:848
 src/superclaude/hooks/scripts/launch-level-pre-push.sh:516
 src/superclaude/rules/core/changelog_maintenance.md:140
 src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:124

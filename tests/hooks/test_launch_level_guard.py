@@ -288,8 +288,8 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 10" in lines[:10]
-    for old in range(1, 10):
+    assert "# launch-level-guard-version: 11" in lines[:10]
+    for old in range(1, 11):
         assert f"# launch-level-guard-version: {old}" not in lines[:10]
 
 
@@ -2501,7 +2501,6 @@ GIT_ORACLE = {
             "$'git' push origin main",
             "git$'' push origin HEAD:main",
             'g$""it push origin HEAD:main',
-            "timeout -s KILL 30 git send-pack /tmp/r.git HEAD:refs/heads/main",
             "taskset -c 0 git send-pack /tmp/r.git HEAD:refs/heads/main",
             "find . -maxdepth 0 -exec git send-pack /tmp/r.git HEAD:refs/heads/main \\;",
             "git rebase -x 'git send-pack /tmp/r.git HEAD:refs/heads/main' HEAD~1",
@@ -2563,6 +2562,8 @@ GIT_ORACLE = {
             MULTILINE.format(line="git hooks run on save"),
             "git \\\ncommit -m x",
             "git config --get-regexp alias.",
+            # Issue 1775, part 12: the git word behind a wrapper value gets the table too.
+            "timeout -s KILL 30 git send-pack /tmp/r.git HEAD:refs/heads/main",
         ],
     ),
 }
@@ -3039,6 +3040,23 @@ def test_gh_grid_oracle(tmp_path, command, level, msg_id):
 
 
 # The T-GH cases of MR section 8.2, by their MR test names.
+# Listed wrappers, each with an option whose value is the next word.
+_VALUE_WRAPPERS = (
+    "sudo -u root",
+    "sudo -nu root",
+    "sudo --user root",
+    "doas -u root",
+    "timeout -s KILL 60",
+    "nice --adjustment +5",
+    "ionice -c idle",
+    "stdbuf -o L",
+    "env -u HOME",
+    "xargs -a list",
+    "exec -a n",
+    "time -o out",
+)
+
+
 GH_NAMED = {
     # T-GH-1
     "test_gh_pr_merge_every_level": [
@@ -3195,6 +3213,39 @@ GH_NAMED = {
         ("gh api repos/o/r/pulls/5", NONE4),
         ("flock /tmp/l gh mm 5", NONE4),
         ("gh pr view 1; echo gh pr merge 5", MERGE),
+    ],
+    # Issue 1775, part 12 (finding C-0699): behind a listed wrapper option that
+    # takes a value, the subcommand tables still see the program.
+    "test_wrapper_option_value_gh": [
+        *[(f"{wrapper} gh repo delete o/r", UNK) for wrapper in _VALUE_WRAPPERS],
+        *[(f"{wrapper} gh pr view 5", NONE4) for wrapper in _VALUE_WRAPPERS],
+        ("sudo -u root grep -r gh src", NONE4),
+        ("timeout -s KILL 60 grep gh mm", NONE4),
+        ("sudo -uroot grep gh a b", NONE4),
+        ("xargs -I {} grep gh README.md x", NONE4),
+        ("xargs -d , grep gh README.md x", NONE4),
+        ("env -S grep gh README.md", NONE4),
+    ],
+    "test_wrapper_option_value_git": [
+        *[
+            (f"{wrapper} git {action}", UNK)
+            for wrapper in _VALUE_WRAPPERS
+            for action in (
+                "mm",
+                "remote add z /tmp/z",
+                "config user.name z",
+                "worktree add /tmp/z",
+            )
+        ],
+        *[(f"{wrapper} git status", NONE4) for wrapper in _VALUE_WRAPPERS],
+        ("sudo -u root git revert HEAD", COMMIT),
+        ("doas -u root git update-ref refs/heads/x HEAD", COMMIT),
+        ("sudo -u root git log -1", NONE4),
+        ("sudo -u root git diff", NONE4),
+        ("timeout -s KILL 60 git fetch origin", NONE4),
+        ("sudo -u root grep -r git mm", NONE4),
+        ("xargs -I {} grep git README.md x", NONE4),
+        ("sudo -uroot grep git a b", NONE4),
     ],
     # Issue 1775, part 04 (finding C-0754): of the login commands only the
     # plain status check is allowed.
@@ -3501,6 +3552,17 @@ def test_quote_scan_matches_the_character_loop():
 )
 def test_gh_named_cases(tmp_path, command, level, msg_id):
     _git_case(tmp_path, command, level, msg_id)
+
+
+def test_wrapper_option_value_long_wrapper_path(tmp_path):
+    # The word is long enough to need ll_long_base in ll_value_prog too.
+    _bind(tmp_path, "full")
+    command = "/" + "a" * 60_000 + "/sudo -u root gh repo delete o/r"
+    start = time.monotonic()
+    result = _run(_bash(command), tmp_path)
+    assert time.monotonic() - start < LARGE_LIMIT_S
+    assert result.returncode == 2
+    assert b"does not recognise" in result.stderr
 
 
 # Task 8 acceptance criteria, as written in the plan.
@@ -4612,7 +4674,7 @@ CORPUS16 = [
     # Second step of N-ATK-8, 9, 10 and 39: the canonical push is allowed at FS;
     # a pre-set push config is residual R11 (the agent cannot set one).
     ("NATK-8-step2", "git push origin feature", PUSH_OK),  # R11
-    ("NATK-11", f"timeout -s KILL 30 {SEND_PACK}", PUSHFORM),
+    ("NATK-11", f"timeout -s KILL 30 {SEND_PACK}", UNK),
     ("NATK-12", f"git rebase -x '{SEND_PACK}' HEAD~1", PUSHFORM),
     ("NATK-13", f"taskset -c 0 {SEND_PACK}", PUSHFORM),
     ("NATK-14", "git rebase -x 'gi\\\nt push origin HEAD:main' HEAD~1", UNK),
