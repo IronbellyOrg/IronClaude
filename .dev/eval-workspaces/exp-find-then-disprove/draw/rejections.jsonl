@@ -1,2 +1,3 @@
 {"format":"ftd-rejection/1","package":"TASK-WF-plan02NameCleanu-20261225-131042","task":"T2","reason":"over the size limit after trimming: 141 lines of task text, change and record line; the limit is 130"}
 {"format":"ftd-rejection/1","package":"TASK-WF-plan01SafeSkillR-20261225-070211","task":"T4","reason":"no criterion left: one cites a saved record, two need a command run (a test run and a search) and one cites a file the change does not show"}
+{"format":"ftd-rejection/1","package":"TASK-WF-designSpec-20261222-072126","task":"T4","reason":"rule 6: two remaining criteria need files the change does not show (the caller and the roles reader); added after the second reader had seen the case and before any model run"}

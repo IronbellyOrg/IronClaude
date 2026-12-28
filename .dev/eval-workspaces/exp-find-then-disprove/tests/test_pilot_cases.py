@@ -105,8 +105,16 @@ def test_the_readers_packet_holds_the_saved_text_and_only_the_planted_places():
     for record in records:
         assert record["wrong_result"] not in text and record["kind"] not in text
     # nothing points back to the checkout, and nothing tells how the cases were chosen
-    for unwanted in (str(ROOT.parents[2]), "exp-find-then-disprove", "441723584", "spare", "seed", "batch"):
+    for unwanted in (str(ROOT.parents[2]), "exp-find-then-disprove", "441723584"):
         assert unwanted not in text, unwanted
+    # these are ordinary words in a task text, so only the packet's own words are checked for them
+    own = text
+    for name in PILOT_IDS:
+        own = own.replace((CASES / "pilot" / name / "task.md").read_text(), "")
+        diff = (CASES / "pilot" / name / "change.diff").read_text().splitlines(keepends=True)
+        own = own.replace("".join(line for line in diff if not line.startswith("index ")), "")
+    for unwanted in ("spare", "seed", "batch"):
+        assert unwanted not in own, unwanted
 
 
 def test_no_file_of_the_review_folder_holds_a_secret():

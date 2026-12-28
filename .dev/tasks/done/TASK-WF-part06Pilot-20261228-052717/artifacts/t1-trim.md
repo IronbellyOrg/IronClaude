@@ -44,3 +44,16 @@ The plan was packed into a weekly archive after the candidate list was made; its
 
 - TASK-WF-plan02NameCleanu-20261225-131042 T2: over the size limit (141 lines).
 - TASK-WF-plan01SafeSkillR-20261225-070211 T4: no criterion left after trimming.
+
+## After the pull request review (coordinator decision 20261228T055611Z-1671-p2-case)
+
+- TASK-WF-designSpec-20261222-072126 T4, the first confirmed clean case: rejected under TRIMMING.md rule 6 (added then).
+
+## p2 replacement: TASK-WF-issue821Stage2Bo-20261222-194155 T7
+
+- a2 person: needs a test run
+- k2 person: design choices for documents and the store that this change does not show
+- k3 person: invariants pinned by tests the change does not show
+- k4 person: lost evidence documented and tested outside this change
+- k6 person: how programs are run
+- k7 person: gates that need command runs

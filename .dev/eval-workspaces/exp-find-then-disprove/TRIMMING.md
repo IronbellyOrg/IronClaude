@@ -14,6 +14,10 @@ This is the rule for cutting the text of a past task down to what a reader of it
 4. Everything else is kept: every criterion and constraint that a reader of the task text and the diff can check. When in doubt, keep. A criterion that names a file by its bare name or by a folder is kept when the diff shows that file or a file of that folder.
 5. A task with no criterion left is rejected. A case that is still over the size limit of the checker after trimming (130 lines or 24 KB for task text, diff and record line together) is rejected too. A rejected candidate is written at the end of `draw/rejections.jsonl` with its reason, and the draw gives its slot the next spare. That file is append-only: a line is added at the end and never sorted, merged or moved, because the order of the lines decides which spare fills which slot. Reject a candidate when it holds a slot, not ahead of time. The draw still accepts the line of a spare (it lists the spare as rejected and changes no slot), but it refuses the file as soon as a later line empties a slot that this spare would have filled.
 
+6. A clean case is rejected when a criterion that remains after trimming cannot be judged from the shown change. The planter or the second reader decides this before any tested model sees the case. It applies the same way to the case parts of issue 1671 that follow. The candidate is rejected as in rule 5.
+
+Rule 6 is a coordinator decision of 2026-12-28, not an owner ruling. It was added after the second reader had seen the first clean pilot case, which it then rejected, and before any tested model was run.
+
 ## Labels
 
 The command numbers the bullets by their place in the plan, before any removal: `a1`, `a2` and so on for the acceptance criteria of the task, `k1`, `k2` and so on for the constraints of the plan. A label that names no bullet is refused.

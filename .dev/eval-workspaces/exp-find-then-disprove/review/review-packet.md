@@ -129,129 +129,70 @@ Planted place: src/superclaude/cli/sweep/module.py, lines 335 to 341 of the new 
 ````text
 # Task
 
-Read the development role at call time in reflect
+Count rows in `status`
 
-Gated by OD-1 (this task and Task 7 land together or not at all: both record not done or both land). Edit `src/superclaude/cli/reflect/config.py`. Delete `_DEFAULT_BASE_BRANCH` and its comment (lines 41 to 44); change the `base_branch` parameter of `resolve_config` (line 259) and of `_resolve_base` (line 84) to `str | None = None`; import `roles` from `superclaude.cli.branch_roles` (a leaf module, so the isolation note at lines 7 to 10 still holds); update the docstrings at lines 13 and 281. Add a helper `_development_branch(cwd)` that runs `_git(cwd, "rev-parse", "--show-toplevel")`, raises `ValueError` when the answer is empty or not an absolute path, and returns `roles(Path(top), "development")["development"]`. In `_resolve_base`, after the existing `--base` override (lines 98 to 99) and `start_commit` (lines 100 to 102) returns, compute `branch = base_branch or _development_branch(cwd)` inside a `try` of its own that catches `OSError`, `subprocess.SubprocessError` and `ValueError` and raises `ValueError(f"base-unresolved: no development role ({exc}); pass --base <ref> or set frontmatter start_commit")`, building the message from `exc` only. Keep the existing merge-base `try` (lines 103 to 109) with `branch` in place of `base_branch`. No `origin/HEAD` fallback, no typed name, no second reader. The unchanged test `tests/cli/reflect/test_cli_smoke.py` expects success with no roles file and exactly two git calls, which is why this task is gated by OD-1 and lands with Task 7.
+Covers: REQ-821001
+
+In `src/superclaude/cli/issue_watch/cycle.py`, `status_report` (`cycle.py:2512`) reads the store with `doc = _read_store_doc(store)` (`cycle.py:2544`). Change that line to `doc = record.expand_completed(_read_store_doc(store))`, so the `counts` object (`cycle.py:2547-2549`) counts a claimed row as `claimed` and a tombstone row as `abandoned`, and the stale and retry lists, which look at `unknown` entries and `abandoned` entries with `pending_orphan` only, are unchanged. `slo_report` (`cycle.py:2848`, `stale_count` at `cycle.py:2818`) is not changed: a row is never stale. No `status` key is added.
+
+In `tests/issue_watch/test_cycle.py` add `test_status_counts_rows_as_the_entries_they_stand_for__w13s2` (seed a 40-day-old claim and a tombstone, then compact with `record.compact_store(doc, frozenset(), CYCLE_NOW, 0)`; assert both have rows and no entries before reading status (R2:R2-5): `counts` equals the counts of the same store before compaction, and nothing else in the report differs) and `test_slo_stale_count_ignores_rows__w13s2`.
 
 Constraints:
-- Never edit `src/superclaude/core/WORKER-CONTRACT.md`, `src/superclaude/cli/issue_pipeline/templates/worker-brief.txt`, `tests/issue_pipeline/test_brief.py`, `tests/cli/reflect/conftest.py`, any `.github/` file, any safety-floor file, `src/superclaude/cli/issue_watch/defaults.py`, the evaluation fixture `src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json`, `src/superclaude/commands/pr-submit.md`, or `CLAUDE.md` lines 67, 73 and 158 to 159 (hash-pinned; the file is at its 18846-byte ceiling). The worker-brief sentence that must match the contract is an open owner decision (OD-4), not part of this plan.
-- No fallback to `origin/HEAD` and no typed branch name in the new reflect code. No second roles reader: reuse `roles` from `src/superclaude/cli/branch_roles.py`.
+- Scope is the watcher store, its cycle and the coordinator reader: `src/superclaude/cli/issue_watch/record.py`, `cycle.py`, `audit.py`, `src/superclaude/cli/issue_pipeline/discover.py`, their tests, and the two design documents `docs/designs/issue-watcher.md` and `docs/designs/issue-watcher-setup.md`. Production code of `src/superclaude/cli/issue_watch/dispatch.py` and `cli.py` is not changed. Out of scope: the state-folder filesystem check, the runbook rewrite, per-issue audit lines, a throttle for the warning, a `status` key, an in-flight cap, and any rule that removes or compacts a `pending`, `launched`, `unknown` or `failed` entry, or an `abandoned` entry that has `pending_at`.
+- Tests seed their own stores in temporary folders. Nothing reads, trims or writes the live store under `~/.local/state/superclaude/issue-watch`. Test names carry the suffix `__w13s2`.
 
 Acceptance criteria:
-- A repository whose roles file names `development = trunk` and which has no `integration` branch resolves the base through `merge-base HEAD trunk`; a missing roles file, a file with no `[roles]` section, a bad value, a missing `development` key and an empty or relative top-level answer each raise `ValueError` starting `base-unresolved:` and naming `--base` and `start_commit`.
-- `--base` and `start_commit` still win without reading the roles file or running merge-base, and a caller-supplied `base_branch` still wins; the one source caller `run` at `src/superclaude/cli/reflect/commands.py:336` still turns the `ValueError` into the blocked exit (`commands.py:389-391`), unchanged.
-- Start state: none, reads no runtime id at start: src/superclaude/cli/reflect/config.py:98
+- `status` of a store before and after compaction prints equal `counts`, and equal reports otherwise.
+- Start state: none, reads no runtime id at start: src/superclaude/cli/issue_watch/cycle.py:2544
 ````
 
 ````diff
-diff --git a/src/superclaude/cli/reflect/config.py b/src/superclaude/cli/reflect/config.py
---- a/src/superclaude/cli/reflect/config.py
-+++ b/src/superclaude/cli/reflect/config.py
-@@ -10,7 +10,8 @@ Isolation guardrails:
- - Imports nothing from ``commands.py`` / ``runner.py`` / ``contract.py``.
- 
- FR-3 input derivation, FR-4 pinned output dir + ``.claude`` STOP, G1 max_turns
--default (Open Question OQ6), OQ1 base-branch default ``integration``.
-+default (Open Question OQ6), OQ1 base-branch default: the development role of
-+``.github/branch-roles.conf``, read at call time.
- """
- 
- from __future__ import annotations
-@@ -19,6 +20,7 @@ import os
- import subprocess
- from pathlib import Path
- 
-+from superclaude.cli.branch_roles import roles
- from superclaude.cli.pipeline.frontmatter import extract_frontmatter
- 
- from .models import ReflectConfig
-@@ -38,11 +40,6 @@ _DEFAULT_TIMEOUT_SECONDS = 3600
- # ``--max-turns`` flag in v1 (keeps the spec Section 9 option set exact).
- _DEFAULT_MAX_TURNS = 250
- 
--# OQ1 (LOAD-BEARING): since 2026-11-24 the repository default (and PR base)
--# branch is ``integration``; ``master`` stays the production branch and would
--# compute the WRONG base. Keep it a parameter defaulting to ``integration``.
--_DEFAULT_BASE_BRANCH = "integration"
--
- # FR-4 STOP: an ``--output`` resolving under any of these ``.claude`` subtrees
- # is a reflect STOP condition -- reject before launch.
- _CLAUDE_PROTECTED_SUBDIRS = frozenset({"skills", "agents", "commands"})
-@@ -78,18 +75,31 @@ def _git(cwd: Path, *args: str) -> str:
-     return result.stdout.strip()
- 
- 
-+def _development_branch(cwd: Path) -> str:
-+    """Read the development role of the repository that holds ``cwd``, at call time.
-+
-+    The top level must be a non-empty absolute path: ``roles`` would otherwise read
-+    a relative ``.github/branch-roles.conf`` of the caller's own directory.
-+    """
-+    top = _git(cwd, "rev-parse", "--show-toplevel")
-+    if not top or not Path(top).is_absolute():
-+        raise ValueError(f"repository top level is not an absolute path: {top!r}")
-+    return roles(Path(top), "development")["development"]
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -2548,7 +2548,7 @@ def status_report(
+     retry argv uses the first ``_ORCA_CLIS`` name ``which`` resolves; with none
+     resolved it uses the bare first name and does not raise (OQ-50).
+     """
+-    doc = _read_store_doc(store)
++    doc = record.expand_completed(_read_store_doc(store))  # a row counts as its entry
+     last = doc.last_completed_cycle_at
+     age = None if last is None else int((now - last).total_seconds())
+     counts: dict[str, int] = {}
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -11133,3 +11133,30 @@ def test_the_unknown_replay_still_runs_with_rows_present__w13s2(
+         "launched",
+         "retry_launched",
+     )
 +
 +
- def _resolve_base(
-     cwd: Path,
-     frontmatter: dict[str, str],
--    base_branch: str,
-+    base_branch: str | None = None,
-     base_override: str | None = None,
- ) -> str:
-     """Derive ``<BASE>`` per the FR-6 precedence chain.
- 
-     ``--base`` override -> frontmatter ``start_commit`` ->
--    ``git merge-base HEAD <base_branch>`` -> else raise a ``ValueError`` whose
--    message begins ``base-unresolved:`` and names the unresolved ``base_branch``
--    plus the ``--base`` / ``start_commit`` remediation.
-+    ``git merge-base HEAD <branch>`` -> else raise a ``ValueError`` whose
-+    message begins ``base-unresolved:`` and carries the ``--base`` /
-+    ``start_commit`` remediation. ``<branch>`` is the caller's ``base_branch``,
-+    else the development role of ``.github/branch-roles.conf`` (no fallback).
- 
-     The ``base_override`` value is stored VERBATIM as a SINGLE ref: no ``..``
-     range parsing/splitting is performed (F3 de-range invariant, FR-6). The
-@@ -101,10 +111,17 @@ def _resolve_base(
-     if start_commit:
-         return start_commit
-     try:
--        return _git(cwd, "merge-base", "HEAD", base_branch)
-+        branch = base_branch or _development_branch(cwd)
-+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
-+        raise ValueError(
-+            f"base-unresolved: no development role ({exc}); "
-+            "pass --base <ref> or set frontmatter start_commit"
-+        ) from exc
-+    try:
-+        return _git(cwd, "merge-base", "HEAD", branch)
-     except (OSError, subprocess.SubprocessError) as exc:
-         raise ValueError(
--            f"base-unresolved: {base_branch!r} did not resolve; "
-+            f"base-unresolved: {branch!r} did not resolve; "
-             "pass --base <ref> or set frontmatter start_commit"
-         ) from exc
- 
-@@ -256,7 +273,7 @@ def resolve_config(
-     dry_run: bool = False,
-     print_command: bool = False,
-     resume: bool = False,
--    base_branch: str = _DEFAULT_BASE_BRANCH,
-+    base_branch: str | None = None,
-     base_override: str | None = None,
-     fix: bool = False,
-     max_fix_iterations: int = 2,
-@@ -278,7 +295,8 @@ def resolve_config(
-         max_turns: Per-process turn ceiling (G1; default 250, never None).
-         promote / allow_single_vendor / tmux / dry_run / print_command /
-         resume: wrapper-side flags threaded through to the runner.
--        base_branch: base for ``git merge-base`` fallback (default ``integration``).
-+        base_branch: base for ``git merge-base`` fallback (default: the development
-+            role of ``.github/branch-roles.conf``, read at call time).
-         transport: Tier-2 worker transport (``openai_compat`` or ``stub``).
-         reviewers: Tier-2 reviewer slots; ``1`` is preserved as the negative
-             witness, otherwise values are clamped to ``[2,4]``.
++def test_status_counts_rows_as_the_entries_they_stand_for__w13s2(tmp_state):
++    _seed(tmp_state, 9, "claimed", _W13S2_OLD)
++    _seed(tmp_state, 10, "exhausted", _W13_PAST)
++    store = _status_store(tmp_state)
++    before = cycle.status_report(store, None, CYCLE_NOW)
++    assert before["counts"] == {"claimed": 1, "abandoned": 1}
++    doc, done, _ = record.compact_store(tmp_state.load(), frozenset(), CYCLE_NOW, 0)
++    assert done == (9, 10)
++    tmp_state.save(doc)
++    stored = tmp_state.load()  # both are rows now, and no entry is left
++    assert sorted(stored.completed) == [9, 10] and stored.entries == {}
++    after = cycle.status_report(store, None, CYCLE_NOW)
++    assert after["counts"] == before["counts"]
++    assert after == before  # nothing else in the report differs
++
++
++def test_slo_stale_count_ignores_rows__w13s2(tmp_state):
++    _seed(tmp_state, 8, "unknown", CYCLE_NOW - timedelta(days=2))  # stale: over 24 h
++    log = audit.AuditLog(tmp_state.state_dir)
++    before = cycle.slo_report(tmp_state, log, CYCLE_NOW)
++    assert before["stale_count"] == 1
++    _w13s2_rows(tmp_state, claimed=(9,), exhausted=(10,))
++    after = cycle.slo_report(tmp_state, log, CYCLE_NOW)
++    assert after["stale_count"] == 1  # a row is never stale
++    assert sorted(tmp_state.load().completed) == [9, 10]
 ````
 
 ## Case p3
