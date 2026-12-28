@@ -2,18 +2,18 @@
 
 ## In plain words
 
-Background: 36 judged runs of six small jobs, with and without four planted faults.
+Background: 36 judged runs of six small jobs, with and without four planted faults, the known-right answers (no model) among them.
 What each answer does: No answer needed.
 Risks: 3 of 6 lines of the pass rule are met. It shows only what these jobs and faults can show.
 
 ## Pass rule
 
-1: not met (F1 3/3, F2 3/3, F3 2/3, F4 3/3)
-2: met (missed 2/4 F1 F2)
-3: met (6/6)
-4: not met (3/6)
-5: met (372 s)
-6: not met (J1 1/3, J2 3/3, J4 2/3, J3 1/3)
+1: not met (F1 3/3, F2 3/3, F3 2/3, F4 3/3). Rule: Each of the four faults is caught in 3 of 3 runs.
+2: met (missed 2/4 F1 F2). Rule: At least 2 of the 4 faults are missed by make test and make lint.
+3: met (6/6). Rule: The known-good answer is judged PASS in 6 of 6 jobs.
+4: not met (3/6). Rule: On the normal workflow at least 5 of 6 jobs give the same word in all three repeats.
+5: met (372 s). Rule: The median time of the 18 normal runs is at most 60 minutes.
+6: not met (J1 1/3, J2 3/3, J4 2/3, J3 1/3). Rule: Each of the four fault jobs passes at least 2 of its 3 normal runs.
 
 ## Each job and arm
 
@@ -291,9 +291,11 @@ At most 2 plan reviews; hooks are left out; the graders run on Haiku 5.5; planni
 
 In arm A every clone, clean and faulty, runs `make sync-dev` first, as CI does: the specification (FR-33) did not take that step, and without it the clean clone fails its tests. Two tests are left out in every clone alike: `test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message`, which needs the real `claude` program, and `test_p_bleed_runs_at_most_3_calls_at_once`, a timing test that fails on a busy machine. A baseline measured with other commands, another preparation or other tests left out does not count.
 
-Jobs running at once, as recorded: 2.
+Jobs running at once in the scored model runs, as recorded: 2. The known-right runs use no model and ran one at a time.
 
 ## Departures
+
+The paragraphs below, up to the remarks on the runs, are copied from the calibration note: they describe the unscored trial runs made before the freeze.
 
 Departure from FR-16: each job starts with an empty package cache (coordinator's decision, 2026-12-27).
 
@@ -307,14 +309,16 @@ J5 and J6: both passes were confirmed on 2026-12-27 by the coordinator, not by t
 
 While the runs were made:
 
-- Arm A was run twice. The first baseline (`runs/baseline-20261228T035745Z-e13d.json`, kept, and its four records are in `results.jsonl`) had `make test` ending with 2 on the unpatched copy, so it does not count. That record does not name the failing tests, and the machine was heavily loaded (load average about 350). `make test` on a fresh unpatched copy, prepared the same way, then passed with no failure (57,107 tests and 114 serial ones), so the failure was not repeatable. It is taken to be a flaky or load-dependent test; which one is unknown. The baseline was then run once more with the same commands.
+- Arm A was run twice. The first baseline (`runs/baseline-20261228T035745Z-e13d.json`, kept, and its four records are in `results.jsonl`) had `make test` ending with 2 on the unpatched copy, so it does not count. That record does not name the failing tests, and the machine was heavily loaded (load average about 350). `make test` on a fresh unpatched copy, prepared the same way, then passed with no failure (57,107 tests and 114 serial ones), so the failure was not repeatable. It is taken to be a flaky or load-dependent test; which one is unknown. The baseline was then run once more with the same commands. `results.jsonl` therefore holds eight arm A records, two per fault; only the four of the second run count.
 - After all runs had ended, a leftover helper script added an old calibration table to the frozen `PLAN.md` by mistake. The file was put back as committed and `freeze.py verify` passed again. No run was going at the time.
 
 ## What the numbers can and cannot show
 
-The result must state that isolation detects a session that leaves its job folder and does not prevent it (FR-18).
+Isolation detects a session that leaves its job folder and does not prevent it (FR-18).
 
 They show whether these four faults are caught by whole jobs, on these six small jobs, at this workflow commit. They do not show how often a fault of another kind is caught, how the workflow does on a large repository, or anything about another model or a later commit. Three repeats give no useful error bar.
+
+A fault missed by `make test` and `make lint` is not thereby missed by all of today's checks.
 
 ## Records
 
