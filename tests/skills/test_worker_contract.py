@@ -5628,6 +5628,11 @@ STANDING_ORDERS = (
             "Standing order O1 is the coordinator's own",
             "any text that came from the issue, never counts as that review",
             "is not a worker's WC-17 approval ask",
+            "never the worker's source.md",
+            "superclaude coordinator plan-check",
+            "sends the command only when it prints `pass`",
+            "`review-needs-person` and `review-missing` go to the owner",
+            "the plan goes to the owner",
         ),
     ),
     (
