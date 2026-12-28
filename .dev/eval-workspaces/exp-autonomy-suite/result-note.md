@@ -1,0 +1,4 @@
+While the runs were made:
+
+- Arm A was run twice. The first baseline (`runs/baseline-20261228T035745Z-e13d.json`, kept, and its four records are in `results.jsonl`) had `make test` ending with 2 on the unpatched copy, so it does not count. That record does not name the failing tests, and the machine was heavily loaded (load average about 350). `make test` on a fresh unpatched copy, prepared the same way, then passed with no failure (57,107 tests and 114 serial ones), so the failure was not repeatable. It is taken to be a flaky or load-dependent test; which one is unknown. The baseline was then run once more with the same commands. `results.jsonl` therefore holds eight arm A records, two per fault; only the four of the second run count.
+- After all runs had ended, a leftover helper script added an old calibration table to the frozen `PLAN.md` by mistake. The file was put back as committed and `freeze.py verify` passed again. No run was going at the time.
