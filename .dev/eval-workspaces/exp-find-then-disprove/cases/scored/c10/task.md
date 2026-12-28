@@ -13,5 +13,3 @@ Constraints:
 
 Acceptance criteria:
 - `_origin_repository` calls `_git` with the arguments remote, get-url, --push, --all, origin and returns None for empty output, for one unreadable line, and for lines that reduce to different repositories.
-- The reason strings contain no URL, and "origin cannot be read" is still a substring of the unreadable reason (the assertion at `tests/skills/test_plan_gate.py` line 649 passes).
-- The new and changed text in `remediate.py` contains none of the words git push, git add, git commit or gh pr, and `tests/skills/test_worker_contract.py` write-verb classification tests still pass.

@@ -4,5 +4,5 @@ Counted: everything under the experiment folder (tracked changes plus new files)
 Not counted: the task records under `.dev/tasks`.
 
 - Added: 1050 (against the branch start b1038a9146)
-- Deleted: 18
-- Total: 1068, below 1,500
+- Deleted: 19
+- Total: 1069, below 1,500

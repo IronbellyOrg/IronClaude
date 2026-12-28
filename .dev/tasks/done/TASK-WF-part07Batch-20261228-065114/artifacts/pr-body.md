@@ -22,12 +22,13 @@ The first batch of scored cases for the review experiment: `c01` to `c10`, five 
 
 ## Size
 
-Counted: 1050 lines added and 18 deleted (1068 in total). The task records under `.dev/tasks` are not counted.
+Counted: 1050 lines added and 19 deleted (1069 in total). The task records under `.dev/tasks` are not counted.
 
 ## Known notes
 
 - The saved `change.diff` files and `ftd/numbered_diff.py` keep the `index` lines that name stored files. The reader's packet drops them. Removing them from model inputs is left to the later part that builds those inputs, and happens before any input reaches a model.
 - The five clean cases are confirmed by one reader from the saved text alone; no tests were run on them by the reader.
+- A last review fix removed every kept bullet of the ten cases that claims a test passes or a tool runs clean (`TRIMMING.md` rule 3 says so now). The merged pilot case `p1` still has one such bullet.
 
 Refs IronbellyOrg/IronClaude#1671 (part 07)
 

@@ -15,4 +15,3 @@ Constraints:
 Acceptance criteria:
 - The switch is opt-in: a call without the keyword, and a call with `hard_fail=False`, return the same rows and fill the cache exactly as before; `verify_cmd.py` line 103 (four positional arguments) is unedited and `review verify-citations` still exits 0 with bad citations.
 - The shared check fails hard when asked for every non-`None` flag (`missing-file` with its three reasons, `out-of-range`, `quote-not-found`) and for malformed citations and lists, and flags only by default.
-- `git diff` shows `check_citation_file` unchanged; `uv run ruff check src/superclaude/cli/review/findings.py` is clean.

@@ -11,5 +11,4 @@ Constraints:
 - Do not change `src/superclaude/agents/issue-allowed-files.md` (its body is pinned by a hash) or `src/superclaude/skills/sc-issue-protocol/refs/allowed-files.md`.
 
 Acceptance criteria:
-- After `append`, a summary that had mode `0o644` or `0o640` still has that mode; the test fails without the change.
 - A refused or failed `append` still writes nothing and leaves no temporary file.

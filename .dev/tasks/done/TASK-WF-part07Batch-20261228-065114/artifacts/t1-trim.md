@@ -57,6 +57,7 @@ Removals per case: label, `artifacts` (by the program) or `person`, and the reas
 ## c07
 
     a2 person: needs the output of a command run, which the reader does not get
+    a4 person: says that a test passes or fails or that a tool runs clean, which needs a run the reader does not get
     k1 artifacts
     k4 person: is about the steps of the plan's run (order, commits, records), which the reader does not get
     k5 person: is about the steps of the plan's run (order, commits, records), which the reader does not get
@@ -68,6 +69,7 @@ Removals per case: label, `artifacts` (by the program) or `person`, and the reas
 
 ## c08
 
+    a1 person: says that a test passes or fails or that a tool runs clean, which needs a run the reader does not get
     a3 person: records how the run's start was read, from a line of a file the diff does not show
     k3 person: asks for work of other tasks of the plan, which the diff does not show
 
@@ -80,8 +82,10 @@ Removals per case: label, `artifacts` (by the program) or `person`, and the reas
 
 ## c10
 
-    a2 person: needs test runs and test files that the change does not show
+    a2 person: says that a test passes or fails or that a tool runs clean, which needs a run the reader does not get
     a3 artifacts
+    a4 person: says that a test passes or fails or that a tool runs clean, which needs a run the reader does not get
+    a5 person: says that a test passes or fails or that a tool runs clean, which needs a run the reader does not get
     a6 person: asks which functions call which across a whole file, and the change shows only parts of it
     a7 person: records how the run's start was read, from a line of a file the diff does not show
     k5 person: is about the new tests of another task, which the diff does not show
