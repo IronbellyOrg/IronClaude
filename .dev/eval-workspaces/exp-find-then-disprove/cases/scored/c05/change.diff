@@ -1,70 +1,78 @@
-diff --git a/src/superclaude/cli/coord_watch/pending.py b/src/superclaude/cli/coord_watch/pending.py
-index f974ed8d9c4aacf38c581815de6ab0c4b8626ca3..53f2cf13ce3d1658bea1a1f2d3d2269422d41b14 100644
---- a/src/superclaude/cli/coord_watch/pending.py
-+++ b/src/superclaude/cli/coord_watch/pending.py
-@@ -263,15 +263,22 @@ def _accept(s: WatchState, slot: dict[str, Any], *, carry: bool = False) -> Watc
- 
-     A row the snapshot holds with a hold or join marker, and the live baseline also holds, takes the
-     live record: a later tick may have cleared the marker (a held row that promoted silently), and the
--    older snapshot must not bring the hold back (issue 1618, G1). A snapshot record without a marker
--    is never replaced.
-+    older snapshot must not bring the hold back (issue 1618, G1).
-+
-+    A row both hold that the slot's changes do not name takes the live record too: it may have been
-+    recorded since without a wake, for example a silent worker that replied (issue 1699). Such a
-+    row's snapshot record without a marker is still never replaced by a held or joined one.
-     """
-     baseline = slot["snapshot"]
-     if carry:
-         removed = {c["row_id"] for c in slot["changes"] if c["kind"] in GONE_KINDS}
-+        named = {c["row_id"] for c in slot["changes"]}
-         baseline = {
-             **{
--                k: s.baseline[k] if k in s.baseline and _marked(v) else v
-+                k: s.baseline[k]
-+                if k in s.baseline
-+                and (_marked(v) or (k in named and not _marked(s.baseline[k])))
-+                else v
-                 for k, v in baseline.items()
-             },
-             **{
-diff --git a/tests/coord_watch/test_pending.py b/tests/coord_watch/test_pending.py
-index 5623e66b5b32ebf75c70c0dba9a34fc4ad3ca3fe..a2c9417989b781e5f801c807377609cf164a7c46 100644
---- a/tests/coord_watch/test_pending.py
-+++ b/tests/coord_watch/test_pending.py
-@@ -397,6 +397,35 @@ def test_an_accepted_resend_delivers_the_old_event_and_the_new_fact_waits_for_th
-     assert "orca:d3" in stored(folder).baseline
- 
- 
-+def test_an_accepted_resend_keeps_a_silent_workers_reply_recorded_without_a_wake(
-+    folder, root
-+):
-+    """Issue 1699: the older event's snapshot still says silent, so accepting it must not undo the
-+    reply recorded since, or the next silence is never announced."""
-+    silent = row("orca:w", cls="live but silent", rule="silent")
-+    replying = row("orca:w", cls="working", rule="working")
-+    other = row("orca:d2")
-+    seed(folder, root, silent)
-+    down = Sender(*[UNCERTAIN] * 3)
-+
-+    # an event about another row that cannot be sent, then the reply, confirmed two ticks later
-+    tick(folder, root, obs(300, silent, other), send=down, now=at(300))
-+    for seconds in (900, 1500):
-+        tick(folder, root, obs(seconds, replying, other), send=down, now=at(seconds))
-+    assert stored(folder).baseline["orca:w"]["class"] == "working"
-+
-+    up = Sender()
-+    tick(folder, root, obs(2100, replying, other), send=up, now=at(2100))
-+    assert [c["row_id"] for c in up.calls[0][2]["changes"]] == ["orca:d2"]
-+    assert stored(folder).baseline["orca:w"]["class"] == "working"
-+
-+    for seconds in (2700, 3300):
-+        tick(folder, root, obs(seconds, silent, other), send=up, now=at(seconds))
-+
-+    assert [c["row_id"] for c in up.calls[-1][2]["changes"]] == ["orca:w"]
-+    assert up.calls[-1][2]["changes"][0]["to"]["class"] == "live but silent"
-+
-+
- # --- replacement and obligations ---------------------------------------------------------------------
- 
+diff --git a/src/superclaude/cli/sweep/asks.py b/src/superclaude/cli/sweep/asks.py
+index 80362ebf135666a37932305bf62478a95d0b6748..be038e88b960756240960f44e184a1f431ea9505 100644
+--- a/src/superclaude/cli/sweep/asks.py
++++ b/src/superclaude/cli/sweep/asks.py
+@@ -569,41 +569,53 @@ def _dedupe_announcements(
+     A file ask no ask names gets ``unannounced``."""
+     drop: set[str] = set()
+     kept_files: list[AskEvidence] = []
+-    # Each announcement is parsed once and indexed by the file path its Evidence line names, so a file
+-    # ask meets only the announcements that name its path, and a person's reply is a binary search.
++    # Each announcement is parsed once and filed under (the file path its Evidence line names, its
++    # exchange), then under its normalised block, so a file ask reads one slot instead of meeting every
++    # announcement of its path. The exchange of a record at position k is the number of a person's
++    # replies at or before k. Every announcement and file ask comes from an assistant record (lines 104,
++    # 369 and 496) while a person's reply is a user record (line 85), so the strict ``_any_between(humans,
++    # lo, hi)`` is false exactly when the two exchange numbers are equal.
+     humans = [k for k, r in enumerate(records) if _is_human_reply(r)]
+-    by_path: dict[str, list[tuple[AskEvidence, str, bool]]] = {}
++    # slots[(path, exchange)][block] = [an answered announcement has this block, open announcement ids]
++    slots: dict[tuple[str, int], dict[str, list]] = {}
+     for answered, group in ((False, asks), (True, answered_dispatch)):
+         for c in group:
+             if c.kind not in ("marker", "dispatch"):
+                 continue
++            n = index.get(c.record_uuid)
++            if n is None:
++                continue
++            exchange = bisect_right(humans, n)
+             block = _norm_block(_strip_marker(c.question))
+             named_paths = {
+                 _norm_path(token) for token in ask_format.parse(c.question)["evidence"]
+             }
+             for named_path in named_paths:
+-                by_path.setdefault(named_path, []).append((c, block, answered))
++                entry = slots.setdefault((named_path, exchange), {}).setdefault(
++                    block, [False, []]
++                )
++                if answered:
++                    entry[0] = True
++                else:
++                    entry[1].append(c.ask_id)
+     for f in files:
+-        path = f.source_path or ""
+-        named = False
+-        removed = False
+-        f_block = _norm_block(_strip_marker(f.question))
+         m = index.get(f.record_uuid)
+-        for c, block, answered in by_path.get(_norm_path(path), []):
+-            n = index.get(c.record_uuid)
+-            if m is None or n is None or _any_between(humans, min(m, n), max(m, n)):
+-                continue
+-            named = True
+-            if block != f_block:
+-                continue
+-            if answered:
+-                removed = True
+-            else:
+-                drop.add(c.ask_id)
++        slot = (
++            None
++            if m is None
++            else slots.get((_norm_path(f.source_path or ""), bisect_right(humans, m)))
++        )
++        entry = None if slot is None else slot.get(_norm_block(_strip_marker(f.question)))
++        removed = False
++        if entry is not None:
++            removed = entry[0]
++            # Consume once: a second equal file ask of the same key still sees the answered flag.
++            drop.update(entry[1])
++            entry[1].clear()
+         if removed:
+             continue
+         kept_files.append(
+-            f if named else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))
++            f if entry is not None else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))
+         )
+     return [a for a in asks if a.ask_id not in drop] + kept_files
  

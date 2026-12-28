@@ -13,7 +13,5 @@ Constraints:
 
 Acceptance criteria:
 - `_origin_repository` calls `_git` with the arguments remote, get-url, --push, --all, origin and returns None for empty output, for one unreadable line, and for lines that reduce to different repositories.
-- With no pushurl configured the gate behaves as before: the existing tests in `tests/skills/test_plan_gate.py` (lines 604-675) and `tests/skills/test_plan_gate_head.py` pass unchanged.
 - The reason strings contain no URL, and "origin cannot be read" is still a substring of the unreadable reason (the assertion at `tests/skills/test_plan_gate.py` line 649 passes).
 - The new and changed text in `remediate.py` contains none of the words git push, git add, git commit or gh pr, and `tests/skills/test_worker_contract.py` write-verb classification tests still pass.
-- Callers: `_gate_record` is the only caller of `_origin_repository` and `gate` the only caller of `_gate_record`; neither signature changes.

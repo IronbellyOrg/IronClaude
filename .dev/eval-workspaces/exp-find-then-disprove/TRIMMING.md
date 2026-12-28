@@ -18,6 +18,8 @@ This is the rule for cutting the text of a past task down to what a reader of it
 
 Rule 6 is a coordinator decision of 2026-12-28, not an owner ruling. It was added after the second reader had seen the first clean pilot case, which it then rejected, and before any tested model was run.
 
+7. A candidate, planted or clean, is rejected when the shown change breaks a kept criterion or constraint by itself: a planted case would then hold a second defect, and a clean case would not be clean. It is rejected as in rule 5. Rule 7 was added on 2026-12-28 after a code review of the first batch found such a case, before any tested model was run.
+
 ## Labels
 
 The command numbers the bullets by their place in the plan, before any removal: `a1`, `a2` and so on for the acceptance criteria of the task, `k1`, `k2` and so on for the constraints of the plan. A label that names no bullet is refused.

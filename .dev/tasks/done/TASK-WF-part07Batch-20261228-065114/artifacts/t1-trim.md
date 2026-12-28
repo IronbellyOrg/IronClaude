@@ -6,6 +6,7 @@ Removals per case: label, `artifacts` (by the program) or `person`, and the reas
 
     a1 person: needs the output of a command run, which the reader does not get
     k1 person: is checked against design and requirement files that the diff does not show
+    k2 person: most of it can only be checked with command runs (test runs and the regression gate)
     k6 artifacts
 
 ## c02
@@ -43,12 +44,9 @@ Removals per case: label, `artifacts` (by the program) or `person`, and the reas
 
 ## c05
 
-    a2 person: needs the output of a command run, which the reader does not get
-    a3 person: records how the run's start was read, from a line of a file the diff does not show
-    k1 person: is about the steps of the plan's run (order, commits, records), which the reader does not get
-    k3 person: its subject is code or a file that the diff does not show
-    k4 person: needs the output of a command run, which the reader does not get
-    k5 person: needs the output of a command run, which the reader does not get
+    a3 person: needs test runs and test files that the change does not show
+    a4 person: needs test runs and test files that the change does not show
+    a5 person: needs the output of a command run, which the reader does not get
 
 ## c06
 
@@ -76,28 +74,26 @@ Removals per case: label, `artifacts` (by the program) or `person`, and the reas
 ## c09
 
     a1 artifacts
-    a3 person: needs the output of a command run, which the reader does not get
     a4 artifacts
-    k1 person: is about the steps of the plan's run (order, commits, records), which the reader does not get
-    k3 person: asks for work of other tasks of the plan, which the diff does not show
-    k4 person: asks for work of other tasks of the plan, which the diff does not show
-    k5 person: asks for work of other tasks of the plan, which the diff does not show
-    k6 person: is checked against design and requirement files that the diff does not show
-    k7 person: is about the steps of the plan's run (order, commits, records), which the reader does not get
-    k8 artifacts
-    k9 person: is about the steps of the plan's run (order, commits, records), which the reader does not get
+    a5 person: records how the run's start was read, from a line of a file the diff does not show
+    k3 person: is about how this task's tests are written, and the change holds none
 
 ## c10
 
+    a2 person: needs test runs and test files that the change does not show
     a3 artifacts
+    a6 person: asks which functions call which across a whole file, and the change shows only parts of it
     a7 person: records how the run's start was read, from a line of a file the diff does not show
     k5 person: is about the new tests of another task, which the diff does not show
     k6 person: is about the steps of the plan's run (order, commits, records), which the reader does not get
 
-## Rejected candidates, one at a time, both for slot c04
+## Rejected candidates, one at a time, in this order
 
 - TASK-WF-planSource-20261215-190732 T11: rule 6: a remaining criterion asks for the disabled option found in the output of orca automations create --help, which the change does not show; decided before any model run
 - TASK-WF-remediationSourc-20261222-222014 T7: no criterion left: one cites a saved record, one needs a test run and one records a start state from a line the change does not show
+- TASK-WF-issueSummaryR1-20261224-202257 T7: rule 7: the shown change adds a test file although a kept constraint says to edit under src/ only, a second fault beside the planted one; found in code review before any model run
+- TASK-WF-designSpec-20261221-215442 T2: no criterion left: the one that was kept needs test runs and test files the change does not show; found in code review before any model run
+- TASK-WF-issueSummaryR1-20261224-202257 T6: rule 7: the change adds or edits a test file although a kept constraint says to edit under src/ only
 
 ## Why every criterion of a clean case can be judged from its change (rule 6)
 

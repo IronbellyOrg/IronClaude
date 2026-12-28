@@ -37,3 +37,19 @@
 Syntax check: the planted files of c03, c05, c07, c09, c10 compile with their planted lines (`compile_planted`).
 
 Lines that read the planted value: c03 line 1344, c05 line 280 and c07 line 272 (the planted lines themselves); c09 line 431 of `worker.py` (`for name in ORCA_IDENTITY:`); c10 line 1913 of `remediate.py` (the `re.sub` call over the patterns).
+
+# Replaced after code review
+
+## c05 (TASK-WF-remediationSourc-20261221-211922 T1)
+
+- Kind: wrong variable in a condition; security or data loss: no; words of the nine-word scan in the description: none.
+- Planted line 618 of `src/superclaude/cli/sweep/asks.py`: `f if entry is not None else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))` (was `f if slot is not None else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))`).
+- Input that now gives another result: an announcement and a file ask for one path with different question text: the slot exists and the entry is None.
+- `diff_rule` and `place_rule` (lines 615 to 621) pass, the planted file compiles, 100 lines with the record line.
+
+## c09 (TASK-WF-remediationSourc-20261222-185141 T3)
+
+- Kind: off by one in a start index; security or data loss: no; words of the nine-word scan in the description: none.
+- Planted line 567 of `src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py`: `index = end + 2` (was `index = end + 1`).
+- Input that now gives another result: `append` on a target whose block is followed by the header and a record: the walk starts one line late.
+- `diff_rule` and `place_rule` (lines 564 to 570) pass, the planted file compiles, 56 lines with the record line.

@@ -1,6 +1,7 @@
 """The saved pilot cases (SPEC.md FR-01, FR-07, FR-08, FR-32, deliverable 6)."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -46,6 +47,13 @@ def test_no_planted_pilot_defect_is_matched_by_the_word_list_or_the_scan():
         assert not {"wordlist", "scan"} & set(signals), record["id"]
 
 
+def source_at(snapshot, path, root=ROOT):
+    """The file as the snapshot holds it, or None; a partial clone is not allowed to fetch it (NFR-03)."""
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}  # the second covers an older git
+    done = subprocess.run(["git", "-C", str(root), "show", f"{snapshot}:{path}"], env=env, capture_output=True, text=True)
+    return None if done.returncode else done.stdout
+
+
 def compile_planted(samples):
     """Compile each (id, path, diff, source) sample; give the ids whose source is None, the others checked."""
     missing = []
@@ -70,11 +78,7 @@ def test_each_planted_python_file_still_compiles():
         if not path.endswith(".py"):
             continue
         # the whole file needs the source snapshot; a clone without it cannot make this check (FR-03)
-        source = subprocess.run(
-            ["git", "-C", str(ROOT), "show", f"{drawn[record['id']]['end_snapshot']}:{path}"],
-            capture_output=True, text=True,
-        )
-        samples.append((record["id"], path, diff, None if source.returncode else source.stdout))
+        samples.append((record["id"], path, diff, source_at(drawn[record["id"]]["end_snapshot"], path)))
     missing = compile_planted(samples)
     if missing:
         pytest.skip(f"the source snapshot of {', '.join(missing)} is not in this clone")

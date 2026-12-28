@@ -1,5 +1,6 @@
 """The saved scored cases, batch by batch (SPEC.md FR-01, FR-07, FR-32, deliverables 7 to 9)."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 import pytest
 import review_packet
 from ftd import casecheck, difflines, draw, formats
-from test_pilot_cases import case_list, compile_planted
+from test_pilot_cases import case_list, compile_planted, source_at
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "cases"
@@ -60,10 +61,7 @@ def test_each_planted_file_of_a_batch_still_passes_its_syntax_check(batch, tmp_p
             continue
         path = record["defect"]["places"][0]["file"]
         diff = (CASES / "scored" / name / "change.diff").read_text(encoding="utf-8")
-        source = subprocess.run(
-            ["git", "-C", str(ROOT), "show", f"{record['end_snapshot']}:{path}"], capture_output=True, text=True
-        )
-        text = None if source.returncode else source.stdout
+        text = source_at(record["end_snapshot"], path)
         if path.endswith(".py"):
             python.append((name, path, diff, text))
         elif path.endswith(".sh"):
@@ -88,3 +86,24 @@ def test_the_packet_program_writes_to_the_named_file_and_leaves_the_saved_packet
     subprocess.run([sys.executable, str(ROOT / "review_packet.py"), "p1", "--out", str(out)], check=True)
     assert out.read_text() == review_packet.build(["p1"])
     assert (ROOT / "review/review-packet.md").read_bytes() == saved
+
+
+def test_a_partial_clone_without_the_snapshot_does_not_fetch_it(tmp_path):
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    env |= {f"GIT_{who}_{what}": "t@t" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
+
+    def run(where, *arguments):
+        done = subprocess.run(["git", "-C", str(where), *arguments], env=env, capture_output=True, check=True, text=True)
+        return done.stdout.strip()
+
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    origin.mkdir()
+    run(origin, "init", "-q")
+    run(origin, "config", "uploadpack.allowFilter", "true")
+    (origin / "a.py").write_text("a = 1\n")
+    run(origin, "add", "a.py")
+    run(origin, "commit", "-q", "-m", "one")
+    run(tmp_path, "clone", "-q", "--no-checkout", "--filter=blob:none", origin.as_uri(), str(clone))
+    head = run(clone, "rev-parse", "HEAD")
+    assert source_at(head, "a.py", root=clone) is None
+    assert run(clone, "show", f"{head}:a.py") == "a = 1"  # the clone could have fetched it
