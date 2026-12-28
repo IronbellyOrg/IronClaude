@@ -310,6 +310,7 @@ def test_the_installed_scripts_keep_out_of_an_unfetched_dev(
 
 @pytest.mark.parametrize("name", ("run_log", "report", "lock"))
 def test_the_library_writers_refuse_an_unfetched_dev(repos, name, monkeypatch):
+    monkeypatch.chdir(repos[1])
     _, bare = repos
     # The lock writer's own gate is not under test: let it pass to reach the .dev check.
     monkeypatch.setattr(
