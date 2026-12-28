@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""A fake `claude` for the tests of check 2 (issue 1672). No model and no network.
+
+It reads the prompt from standard input and acts out one action of the plan file
+named by PROOF_STANDIN: `{"sequence": [action, ...], "default": action}`, one
+action per call. What it saw goes to `<plan>.seen.jsonl`.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+prompt = sys.stdin.read()
+plan_path = Path(os.environ["PROOF_STANDIN"])
+plan = json.loads(plan_path.read_text(encoding="utf-8"))
+counter = plan_path.with_suffix(".n")
+number = int(counter.read_text()) if counter.is_file() else 0
+counter.write_text(str(number + 1))
+sequence = plan.get("sequence", [])
+arm = "B" if "CANNOT REPRODUCE" in prompt else "A"
+act = sequence[number] if number < len(sequence) else plan.get("arms", {}).get(arm, plan.get("default", {}))
+
+seen = {
+    "prompt": prompt,
+    "argv": sys.argv[1:],
+    "cwd": os.getcwd(),
+    "files": sorted(str(p) for p in Path(".").rglob("*") if ".git" not in p.parts and p.is_file()),
+    "env": dict(os.environ),
+    "pid": os.getpid(),
+}
+with plan_path.with_suffix(".seen.jsonl").open("a", encoding="utf-8") as handle:
+    handle.write(json.dumps(seen) + "\n")
+
+with open(os.environ["PROOF_STANDIN_PROXY_LOG"], "a", encoding="utf-8") as handle:
+    for model in act.get("served", ["claude-sonnet-5-6"]):
+        handle.write(f"RESPONSE backend served model={model}\n")
+
+for command in act.get("commands", []):
+    done = subprocess.run(command, shell=True, capture_output=True, text=True)
+    print(json.dumps({"type": "tool", "output": done.stdout + done.stderr}))
+if act.get("answer") is not None:
+    Path("ANSWER.md").write_text(act["answer"], encoding="utf-8")
+if act.get("test") is not None:
+    Path("test_repro.py").write_text(act["test"], encoding="utf-8")
+for name, target in act.get("links", {}).items():
+    Path(name).symlink_to(target)
+for name in act.get("edit", []):
+    with Path(name).open("a", encoding="utf-8") as handle:
+        handle.write("edited\n")
+for name in act.get("delete", []):
+    Path(name).unlink()
+if act.get("say"):
+    print(json.dumps({"type": "assistant", "text": act["say"]}))
+sys.stdout.flush()
+time.sleep(act.get("sleep", 0))
+
+result = {"type": "result", "subtype": act.get("subtype", "success"), "is_error": act.get("is_error", False)}
+if act.get("cost", 0.1) is not None:
+    result["total_cost_usd"] = act.get("cost", 0.1)
+if act.get("tokens", True):
+    result["usage"] = {"input_tokens": 100, "output_tokens": 10}
+print(json.dumps(result))
+sys.exit(act.get("exit", 0))

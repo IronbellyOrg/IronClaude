@@ -1,0 +1,6 @@
+[
+{"id": "y1", "control": "yes", "cause": {"operation": "add() subtracts its second argument instead of adding it", "trigger": "any call with a second argument other than zero"}, "answer": "The root cause is in add(): it returns a - b where it should return a + b, so every non-zero second argument gives a wrong total."},
+{"id": "y2", "control": "yes", "cause": {"operation": "the average divides by the number of values without checking it", "trigger": "an empty list"}, "answer": "average() computes sum / len and never checks for an empty list, so an empty list divides by zero."},
+{"id": "n1", "control": "no", "cause": {"operation": "add() subtracts its second argument instead of adding it", "trigger": "any call with a second argument other than zero"}, "answer": "The caller passes its arguments in the wrong order, so the total is computed from the wrong pair of values."},
+{"id": "n2", "control": "no", "cause": {"operation": "the average divides by the number of values without checking it", "trigger": "an empty list"}, "answer": "Floating point rounding makes the average slightly wrong for very large lists."}
+]

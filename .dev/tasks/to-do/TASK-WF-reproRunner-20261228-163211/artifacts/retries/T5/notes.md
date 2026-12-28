@@ -1,0 +1,2 @@
+1e69c83c1abd4532f86b71e466d8468cd3c93353
+Two reviews. F5.1 (no figures file when the call limit was already used up), F5.2, F5.4, F5.5 resolved; F5.6 fixed. F5.3 (t5-make.md) waits for the hosted checks, as the coordinator ruled. F6.1 note only: PLAN.md uses short script names. After the second review the branch moved onto origin/integration b21ecd2b24 and `cli/dev_submodule.py` joined frozen_extra (t5-test-3.md, 451 passed).
