@@ -143,6 +143,13 @@ def check_base(root: Path, ref: str) -> tuple[str, str]:
     files = records(git(root, "ls-tree", "-r", "-z", f"{commit}:.dev"))
     if any(f.startswith("160000 ") for f in files):
         raise Refusal(".dev holds a submodule entry")
+    for name in (f.split("\t", 1)[1] for f in files):
+        if (
+            name.split("/")[0].lower() == ".github"
+        ):  # would be live at the new repository's root
+            raise Refusal(
+                f".dev/{name} would run as a workflow or setting in the new repository; remove it first"
+            )
     paths = "".join(".dev/" + f.split("\t", 1)[1] + "\0" for f in files)
     attrs = records(
         git(

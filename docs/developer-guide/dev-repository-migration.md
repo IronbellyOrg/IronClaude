@@ -16,6 +16,8 @@ project. It needs git 2.40 or newer.
 ## Before you start
 
 - Get the owner's go for this project, including for a private repository.
+- Remove any `.dev/.github/` folder on the base branch: in the new repository it would be a live
+  workflow. The script refuses it.
 - Fetch every branch: `git fetch --all --prune`.
 - Check open pull requests by hand with `gh pr list`, including those from forks: a fork's branch is
   not in your clone, so the script cannot see its `.dev` changes.
@@ -170,6 +172,7 @@ on a `.dev` branch named like yours, commit and push it:
 <!-- run:old-commit -->
 
 ```sh
+! grep -qz "^\.github/" "$save/files.list" &&
 git -C .dev switch -c "$(git branch --show-current)" &&
 git -C .dev --literal-pathspecs add -f --pathspec-from-file="$(realpath "$save/files.list")" --pathspec-file-nul &&
 git -C .dev commit -m "docs: carry over .dev changes from $(git branch --show-current)" &&
