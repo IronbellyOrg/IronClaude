@@ -196,6 +196,13 @@ def test_write_refuses_uncommitted_work_even_with_handling(lab):
             "partial",
         ),
         (
+            lambda lab: (
+                lab.write(".dev/.github/workflows/x.yml", "on: push\n")
+                and lab.commit("workflow")
+            ),
+            "workflow",
+        ),
+        (
             lambda lab: git(lab.repo, "config", "remote.origin.promisor", "true"),
             "partial",
         ),
@@ -477,3 +484,15 @@ def test_guide_old_branch_steps_push_the_branch_records(lab):
     assert done.returncode == 0, done.stdout + done.stderr
     dev = lab.tmp / "remotes/project-dev.git"
     assert git(dev, "show", "old-feature:tasks/mine.md") == "mine"
+
+
+def test_guide_refuses_to_push_a_branch_workflow(lab):
+    """The guard line of the old-branch commit block stops before anything is staged."""
+    guide = GUIDE.read_text()
+    block = re.search(r"<!-- run:old-commit -->\n\n```sh\n(.*?)```", guide, re.S).group(
+        1
+    )
+    lab.write("files.list", ".github/workflows/x.yml\0", root=lab.tmp)
+    done = shell(lab.repo, f'save="{lab.tmp}"\n{block}')
+    assert done.returncode != 0
+    assert git(lab.repo, "branch", "--show-current") == "development"
