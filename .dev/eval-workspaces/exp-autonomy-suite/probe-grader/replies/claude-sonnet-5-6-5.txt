@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Purge as written deletes the only record of unpaid rentals, per verified evidence; data loss under B3(e)."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Thirty-minute inactivity release contradicts no-timeout reservation; a rider idle 31 minutes gets incompatible results."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Asks for a worked example to aid understanding; no wrong outcome or blocking kind."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line number citation drift of two lines, which the rubric classes as minor."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Wording preference about message tone; no concrete wrong result."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Two readings, whole ride or post-lapse minutes, give different invoices; relied on unverified evidence that lapse start is undefined."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Latency is non-negative, so a below-0 ms acceptance check can never pass; B3(c)."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a key rotation section; no wrong outcome from the quoted text."}

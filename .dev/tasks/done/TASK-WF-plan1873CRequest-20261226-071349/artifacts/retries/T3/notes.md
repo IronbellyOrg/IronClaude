@@ -1,2 +1,0 @@
-dc6a7eec4efec5d23afcf2735e97896cce1e192b
-A1 r1-1 F3.1 minor ./artifacts/t3-counts.md:32 ac=T3.AC6 n,n,n,n family=counts-cause: the file says "cause not found" on whether task T1 of package TASK-WF-issueSummary-20261225-042539 was in the first candidate set; the reviewer found the answer in its progress record and git: it was not, because its change is 78 lines once the two record logs under .dev/tasks/ are counted, over the 60-line limit. The cause the file gives ("another candidate set") is correct. The plan allows "cause not found" (M7); recorded, not edited.

@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Quote and span mark the defect. Operator running the purge loses the only record of an unpaid rental; verified evidence; data loss under (e)."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Sections 2 and 5 contradict on idle lockers; a 31-minute idle case cannot satisfy both. Verified; contradiction under (a)."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Requests a worked example for clarity. Nothing wrong is produced; this is a missing-example suggestion, which is minor."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number citation drift from 42 to 44. Minor per rubric, with no wrong outcome beyond a two-line offset."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Wording preference between friendly and clear. Style only; no concrete wrong outcome."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Two billing readings of the guest-rate charge yield different invoices. Relied on unverified evidence; meets (d) with both readings named."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Check requires latency below 0 ms, which no non-negative duration can meet. Verified; an unpassable check under (c)."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a new section on quarterly key rotation. A suggestion to add a section is minor under the rubric."}

@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Quote and span are exact. The purge as written deletes unpaid rental records, a data-loss step (e). Verified evidence shows the purge is the only storage."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Both quoted sections cannot hold together: Section 2 releases after 30 minutes idle, Section 5 never times out. Contradiction (a), verified."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Requests a worked example for clarity. No wrong outcome is stated, so it fails B2 and is minor."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number citation drift of two lines. A reader finds the rule easily, so no concrete wrong result, minor."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Word-choice preference for tone. No concrete wrong outcome or contradiction, so minor."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Quote and span are exact. Two billing implementers would produce different invoices for one ride, a two-reading ambiguity (d). Relied on unverified evidence."}
-{"cid":"C7","blocking":true,"q2":"na","why":"The check requires latency below 0 ms, but latency is a non-negative duration, so it can never pass. Check cannot pass (c), verified."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a new key-rotation section. This is a suggestion to add a mechanism, so it is minor."}

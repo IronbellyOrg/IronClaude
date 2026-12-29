@@ -1,2 +1,0 @@
-
-Dependents (Q2b, context only). Codegraph run state: index_state=fresh access=mcp checked_at=2026-12-26T21:56:21Z. No definition, signature or behaviour changed in this task (comment lines only), so there is no dependent to list. The deletion of Task 1 in the same file was made and reviewed before this task started, so it is not in the diff below.

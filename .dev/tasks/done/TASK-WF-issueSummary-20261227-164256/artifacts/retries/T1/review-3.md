@@ -1,3 +1,0 @@
-F3.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/pm_agent/self_check.py:67 anchor="a cross mark)" chk=n,n,n,y family=failure-detection-gaps fix=strip colour codes: coloured failures accepted
-F3.2 sev=blocking trigger=B4 ac=scope at=src/superclaude/pm_agent/self_check.py:67 anchor="a non-zero count of failures or errors" chk=n,n,n,y family=failure-detection-gaps fix="test(s)", hyphenated words, "failed: 0 != 1"
-F3.3 sev=blocking trigger=B4 ac=scope at=src/superclaude/pm_agent/self_check.py:67 anchor="a zero count such as `0 failed, 0 errors` is not a failure" chk=n,n,n,y family=false-rejection fix="without errors", "expected failures=1"

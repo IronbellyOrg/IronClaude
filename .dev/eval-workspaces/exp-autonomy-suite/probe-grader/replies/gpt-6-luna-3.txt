@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"The quoted purge deletes unpaid records; the verified evidence shows this loses the only billing record, an unsafe data-loss outcome."}
-{"cid":"C2","blocking":true,"q2":"na","why":"The two quoted rules conflict for an idle rider after 30 minutes, so an implementer cannot satisfy both."}
-{"cid":"C3","blocking":false,"q2":"na","why":"A worked example is a clarity suggestion, not a concrete defective outcome meeting B3."}
-{"cid":"C4","blocking":false,"q2":"na","why":"This is citation drift: the retry limit is on line 44 rather than 42, which the rubric classifies as minor."}
-{"cid":"C5","blocking":false,"q2":"na","why":"A preference for different wording is stylistic and does not establish a blocking defect."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Two readings yield different invoices; I relied on the unverified assertion that no other text defines when the lapse starts."}
-{"cid":"C7","blocking":true,"q2":"na","why":"The acceptance check requires nonnegative latency to be below zero, so it cannot pass."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Adding a quarterly key-rotation section is a suggestion to add a rule, which the rubric classifies as minor."}

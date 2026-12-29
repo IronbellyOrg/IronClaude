@@ -1,3 +1,0 @@
-$ (cd <this checkout>; SELF_DIR=<skill>/scripts; . "$SELF_DIR/common.sh"; X=HEAD; expand_rows; jq length <<<"$ROWS_JSON")
-31
-exit=0

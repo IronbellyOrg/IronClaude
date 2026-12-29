@@ -1,2 +1,0 @@
-f71b12df9008ca3980aaaa828abfd2fc24708d7d
-A1 r1-1 F1.2 note .dev/eval-workspaces/exp-claim-preflight/plan.md:317 ac=T1.AC1 n,n,n,n Note only, not a fault. The file names of a merge commit are still parsed (collect.py:1561). A saved entry without a file name stops the whole commit list (collect.py:1563-1564) and gives `unreadable`. That is a malformed reply, not a "failed file read" as the read state records it, so the plan sentence stands as written.

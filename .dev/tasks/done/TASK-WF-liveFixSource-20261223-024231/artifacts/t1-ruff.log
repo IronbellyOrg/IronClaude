@@ -1,4 +1,0 @@
-$ uv run ruff check tests/sweep
-All checks passed!
-$ uv run ruff format --check tests/sweep
-26 files already formatted

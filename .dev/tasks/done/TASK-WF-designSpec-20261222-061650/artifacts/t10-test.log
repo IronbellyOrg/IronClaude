@@ -1,1 +1,0 @@
-T10 tests: tests/skills/test_worker_contract.py all pass including 34 replay and walkthrough tests; ruff check and format clean.

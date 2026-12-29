@@ -1,6 +1,0 @@
-contract_version: "1.1"
-slug: TASK-WF-part3Summary-20261227-194815
-status: success
-unresolved:
-  - "SUPERSEDED by TASK-WF-part3Summary-20261227-195324: do not run /sc:implement on this package."
-superseded_by: TASK-WF-part3Summary-20261227-195324

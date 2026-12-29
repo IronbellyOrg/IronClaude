@@ -1,8 +1,0 @@
-# implement ledger — source: ./TASK-WF-part3Source-20261227-105018.md — created: 2026-12-27T10:54:55Z
-PLAN: sha256=f64f7838d52a46fe9ac0e9dca7dfa4e28674d08f9b5adaa111ab3986542649f5 source_sha256=72e61e6399035003b0cc44a3dd93592d743988c1b68b919208f6c5c7964645c2
-T1: start sha=f31888d2778ac010b67c5330ad1d1f8dbccc0805
-T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5,T1.AC6 evidence=T1.AC1@docs/testing/release/guides/D03-codegraph-graph-impact.md:1,T1.AC2@docs/testing/release/G12-graph-context.md:47,T1.AC3@docs/testing/release/G01-routing-help.md:115,T1.AC4@./artifacts/t1-test-1.md:8,T1.AC5@./artifacts/t1-references.md:1,T1.AC6@docs/testing/release/G12-graph-context.md:5 extras=lint:skip,typecheck:skip,test:pass files=docs/testing/release/guides/D03-codegraph-graph-impact.md,docs/testing/release/guides/D16-init-lite-recommend-ic.md,docs/testing/release/G12-graph-context.md,docs/testing/release/G01-routing-help.md
-T2: start sha=43b6dff463e55027066a09b8938e303f31ef0218
-T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@./artifacts/t2-description.md:7,T2.AC2@./artifacts/t2-checks.md:3,T2.AC3@./artifacts/t2-checks.md:6,T2.AC4@docs/testing/release/G01-routing-help.md:115,notes@./artifacts/retries/T2/notes.md:2-2 extras=lint:pass,typecheck:skip,test:pass files=.dev/tasks/to-do/TASK-WF-part3Source-20261227-105018/artifacts/t2-description.md,.dev/tasks/to-do/TASK-WF-part3Source-20261227-105018/artifacts/t2-checks.md
-FINAL: pass evidence=docs/testing/release/G12-graph-context.md:5,docs/testing/release/G01-routing-help.md:115,./artifacts/t2-checks.md:3 state=80a5a301b8de4f2740f56ab4dab4a7a2959f8496d144d4cde1a940b40f0700b4
-ARCHIVE: start id=TASK-WF-part3Source-20261227-105018 token=29fb9d74acc6e016

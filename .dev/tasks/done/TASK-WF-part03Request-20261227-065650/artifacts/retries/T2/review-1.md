@@ -1,9 +1,0 @@
-e7cb2bdb9698011f98be469356023d856a0fe165 9ccb6a325ada185879c0d6f579aa35e3a23731bc
-| T2.AC1: records carry the raw text and the safety tag, and findings with four "no" answers are kept | met | `/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/ftd/reply.py:279-288`, `.../tests/test_reply_find.py:11-18` |
-| T2.AC2: one test for each kind of refused reply | met | `/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/tests/test_reply_find.py:26-55` |
-| T2.AC3: `NO FINDINGS` alone gives no error and no findings | met | `.../ftd/reply.py:260-261`, `.../tests/test_reply_find.py:21-23` |
-| T2.AC4: words before the first key, inside an unquoted fix, and on a continuation line stay in the raw text | unmet (F1.1) | `/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/ftd/reply.py:259` |
-| T2.AC5: a doubtful `safety=n` leaves the record without a safety tag | met | `.../ftd/reply.py:246-250`, `.../tests/test_reply_find.py:77-92` |
-| T2.AC6: the existing reply tests pass unchanged | met | `/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/tasks/to-do/TASK-WF-part03Request-20261227-065650/artifacts/t2-green.md:8`. The diff does not touch `test_reply.py`. |
-| T2.AC7: the failing and passing runs are saved | met | `.../TASK-WF-part03Request-20261227-065650/artifacts/t2-red.md:2-3`, `.../artifacts/t2-green.md:2-3` |
-F1.1 sev=blocking trigger=B1 ac=T2.AC4 at=.dev/eval-workspaces/exp-find-then-disprove/ftd/reply.py:259 anchor="a continuation line" chk=y,y,n,y family=fence-line-drop fix=skip only a bare code-fence line covers="a continuation line" first=A1 origin=new: every line that starts with three backticks is dropped, also one that carries text or a whole finding

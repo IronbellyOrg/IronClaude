@@ -1,6 +1,0 @@
-99a55ba220355d744cfb345c1d772a581d474dfd
-A1 r1-1 F1.3 minor src/superclaude/cli/dev_archive/clean.py:244 ac=scope n,n,n,n A tracked candidate whose file name is not valid UTF-8 makes `.encode()` raise, so the whole dry run stops with an error trace. Nothing is deleted.
-A1 r1-1 F1.4 minor src/superclaude/cli/dev_archive/clean.py:197 ac=scope n,n,n,n A tracked `freeze.json` that was deleted but not committed is skipped without a message. A log it names only by bare file name can then be listed for deletion.
-A2 r2-1 F2.1 minor src/superclaude/cli/dev_archive/clean.py:509 ac=scope n,n,n,n A tracked log whose name is not valid UTF-8 and would be deleted makes `--list-out` stop with an encoding error. Nothing is deleted. This comes from reading the code; I did not run it.
-A2 r2-1 F2.2 minor src/superclaude/cli/dev_archive/clean.py:146 ac=scope n,n,n,n A deleted but uncommitted marker file is still read for the names it lists, but its folder no longer counts as a frozen study. An unnamed log in that folder would then be listed for deletion. This follows the plan's wording, since the folder no longer holds the file.
-A2 r2-1 F2.3 minor src/superclaude/cli/dev_archive/cli.py:452 ac=scope n,n,n,n A class with no candidates gets no heading and no zero totals in the output.

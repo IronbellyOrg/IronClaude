@@ -1,7 +1,0 @@
-64e4f378d28172312182a99c2e4a006db6010b67 cfa3533efcc60ba877c214a0e5a95dc77a3789b4
-T3.AC1 met T3.AC1@tests/docs/test_retired_docs_absent.py:38
-T3.AC2 met T3.AC2@.dev/tasks/to-do/TASK-WF-issueSummary-20261227-085214/artifacts/t3-pin-before.md:12
-T3.AC3 unmet F1.1 T3.AC3@docs/developer-guide/review-severity-rule.md:98
-F1.1 sev=blocking trigger=B1 ac=T3.AC3 at=docs/developer-guide/review-severity-rule.md:98 anchor="no live file outside the dated records named in the Constraints still points at a removed path" chk=y,n,n,n family=stale-root-reference fix=List src/ and plugins/ in that row and record the hit in reference-search.md first=start origin=inherited covers="no live file outside the dated records named in the Constraints still points at a removed path": The maintained guide says the wording guard scans the removed commands/ and agents/ folders.
-F1.2 sev=blocking trigger=B4 ac=scope at=tests/docs/test_retired_docs_absent.py:28 anchor="replacing the now redundant `commands/sc-git.md` entry only if its coverage stays the same" chk=n,n,n,y family=retired-link-coverage fix=Put commands/sc-git.md back in _RETIRED first=A1 origin=new: The link check matches exact paths, so removing the entry lost its coverage.
-F1.3 sev=minor trigger=none ac=T3.AC3 at=.dev/tasks/to-do/TASK-WF-issueSummary-20261227-085214/artifacts/reference-search.md:51 anchor=none chk=n,n,n,n family=reference-search-label fix=Say the hit is not the root copy first=A1 origin=new: One row labels a source-relative path as a root hit.

@@ -1,8 +1,0 @@
-argv: uv run pytest -p no:cacheprovider tests/skills/test_coordinator_protocol.py tests/skills/test_coordinator_startup_contract.py tests/skills/test_coordinator_return_contract.py tests/skills/test_coordinator_guide_load.py tests/skills/test_coordinator_decide_step.py tests/skills/test_coordinator_decide_depth.py tests/skills/test_coordinator_shadow_step.py tests/skills/test_primitive_dual_surface_lookup.py tests/commands/test_coordinator_command.py -q
-exit code: 0
-result: pass
-complete: yes
-summary: kind=pytest kept=1 of=10 truncated=no
-raw: .dev/evidence/TASK-WF-issueSummary-20261227-064403/t4-tests-20261227T071012Z-7467abc4.log sha256=7467abc4aa90e9e3ae7086c859a08d70333ea66008fd076f30ec7ede71cbd02f bytes=850 lines=10 redactions=0
-@@ raw 10-10 sha256=21a134fedf825a43eac014a41ef9e9057026af2457e89b5cd5d33393e605e08a
-173 passed, 1 warning in 1.95s

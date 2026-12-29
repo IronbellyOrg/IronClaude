@@ -1,3 +1,0 @@
-run1 exit=0
-run2 exit=0
-done

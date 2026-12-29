@@ -1,1 +1,0 @@
-- run: index_state=fresh access=mcp checked_at=2026-12-27T16:30:54Z (some caller edges missing: confirm with Grep)

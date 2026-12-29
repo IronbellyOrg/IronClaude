@@ -1,8 +1,0 @@
-# implement ledger — source: ./TASK-WF-part09PlanSource-20261227-093700.md — created: 2026-12-27T10:00:13Z
-PLAN: sha256=2d2d7f2cb2b138df59e1d43efe90f1d7909a540c12e162d9183256335b7b9fad source_sha256=30503c8c11bbf368f96e819ca6e403c5068e79cb8966a631273664140614f98b
-T1: start sha=dcfdea068d6327ae2a640cf8298e5c12024c5f61
-T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=src/superclaude/cli/install_retired_mcp.py:1-10,docs/user-guide/mcp-installation.md:66,docs/getting-started/upgrading.md:143,docs/developer-guide/codegraph-integration.md:103,docs/getting-started/installation.md:729,./artifacts/t1-tests.md:1-8,notes@./artifacts/retries/T1/notes.md:1-3 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/cli/install_retired_mcp.py,src/superclaude/cli/main.py,README.md,docs/user-guide/mcp-installation.md,docs/getting-started/installation.md,docs/getting-started/upgrading.md,docs/developer-guide/codegraph-integration.md
-T2: start sha=c9d2acefc6becbe31c89fc1391913f40803b719d
-T2: complete verdict=compliant ac=T2.AC1,T2.AC2 evidence=CHANGELOG.md:7-9,./artifacts/t2-checks.md:3-5 extras=lint:pass,typecheck:skip,test:pass files=CHANGELOG.md
-FINAL: pass evidence=src/superclaude/cli/install_retired_mcp.py:1-10,docs/user-guide/mcp-installation.md:66,docs/getting-started/upgrading.md:143-149,docs/developer-guide/codegraph-integration.md:103,CHANGELOG.md:7-9,./artifacts/t1-tests.md:1-8,./artifacts/t2-checks.md:3-5 state=ef6ac4ad4f70c732c6f9abee79f2defa304e2735dfc41fae93acb58db31316e3
-ARCHIVE: start id=TASK-WF-part09PlanSource-20261227-093700 token=0b68ea356a067b4e

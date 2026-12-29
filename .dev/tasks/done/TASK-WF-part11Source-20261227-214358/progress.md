@@ -1,6 +1,0 @@
-# implement ledger — source: ./TASK-WF-part11Source-20261227-214358.md — created: 2026-12-27T21:49:29Z
-PLAN: sha256=231682a8afbdd8779baa4f1cc0db112cb3940d935a523738edd7f5606bf34ea5 source_sha256=b8bea5c3a29d29aa02955580b1cbb27b3837f70ce2d0ce7b411e589a8c2fc416
-T1: start sha=1fb9fea4f7daf1e1e347c64839edb7a9ba730461
-T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5,T1.AC6 evidence=T1.AC1@./artifacts/t1-red.md:18,T1.AC2@./artifacts/t1-green.md:8,T1.AC3@./artifacts/t1-search.md:9,T1.AC4@./artifacts/t1-checks.md:20,T1.AC4@./artifacts/t1-checks.md:65,T1.AC5@./artifacts/t1-pr-notes.md:3,T1.AC6@src/superclaude/scripts/README.md:7,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/scripts/clean_command_names.py,src/superclaude/scripts/README.md,tests/unit/test_cli_install.py,./artifacts/t1-red.md,./artifacts/t1-green.md,./artifacts/t1-search.md,./artifacts/t1-checks.md,./artifacts/t1-pr-notes.md,./artifacts/t1-diff.md
-FINAL: pass evidence=./artifacts/t1-green.md:8,./artifacts/t1-checks.md:20,./artifacts/t1-search.md:9,src/superclaude/scripts/README.md:7 state=47ec20ea3316bd0065896ba249bd6835035b3bcd37aba36c4ee239ae0ffc0d48
-ARCHIVE: start id=TASK-WF-part11Source-20261227-214358 token=5b75a9b64d65f51b

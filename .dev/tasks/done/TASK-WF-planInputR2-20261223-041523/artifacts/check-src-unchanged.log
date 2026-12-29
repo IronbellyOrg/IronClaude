@@ -1,4 +1,0 @@
-git status --short -- src/superclaude
-(end)
-git diff origin/integration...HEAD -- src/superclaude
-(end)

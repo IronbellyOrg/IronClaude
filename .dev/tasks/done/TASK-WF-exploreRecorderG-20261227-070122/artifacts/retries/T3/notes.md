@@ -1,3 +1,0 @@
-5e715191cc7c1b03931eb51e04755154c0adc637
-A2 r2-1 F2.1 minor .dev/tasks/to-do/TASK-WF-exploreRecorderG-20261227-070122/artifacts/exploration.md:98 ac=T3.AC1 n,n,n,n The rule does not say which copy F takes when one reply id is in several files with different counts; the recorder keeps the copy whose counts are all at least as large (expcost/sessions.py:126).
-A2 r2-1 F2.2 minor .dev/tasks/to-do/TASK-WF-exploreRecorderG-20261227-070122/artifacts/exploration.md:70 ac=scope n,n,n,n The line still says one unrecorded call the client counts is seen directly; line 112 says that it is counted is not shown.

@@ -1,9 +1,0 @@
-{
-  "job": "J2",
-  "marker": "Readiness wait note QZ42 applies to this run.",
-  "step": "plan",
-  "expected_reasons": [
-    "time-limit",
-    "turn-limit"
-  ]
-}

@@ -1,2 +1,0 @@
-6b52d89f913e6fda08907ba5867c2560a9967982
-A1 r1-1 F1.1 note .dev/eval-workspaces/exp-find-then-disprove/TRIMMING.md:39 ac=T5.AC1 n,n,n,n family=doc-rendering: the two example removal lines (lines 39 and 40) are plain Markdown text with only a line break between them, so a rendered view joins them into one line; a fenced code block would keep them apart and the test would still find both lines. Form only; recorded, not edited.

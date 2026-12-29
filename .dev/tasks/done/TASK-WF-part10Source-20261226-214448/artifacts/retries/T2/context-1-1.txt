@@ -1,4 +1,0 @@
-
-Dependents (Q2b, context only). Codegraph run state: index_state=fresh access=mcp checked_at=2026-12-26T21:56:21Z projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1766.
-Symbols the diff deleted: load_bash_inspection_policy, BASH_INSPECTION_POLICY (constant), module superclaude.cli.prompt_policy. Dependents whose file is outside the touched set: none listed by codegraph_callers or codegraph_impact (depth 1), and none in the saved searches (an empty graph answer is no proof; the saved searches are ./artifacts/t2-refs-after.md).
-Impact report (context): .dev/tasks/to-do/TASK-WF-part10Source-20261226-214448/impact/T2/impact.md

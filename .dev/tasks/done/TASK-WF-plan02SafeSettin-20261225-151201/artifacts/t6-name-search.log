@@ -1,2 +1,0 @@
-$ grep -rnI "_backup_path" src/ tests/ ; echo exit=$?
-exit=1

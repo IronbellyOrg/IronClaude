@@ -1,1 +1,0 @@
-Start snapshots are skipped for this package (coordinator ruling msg_6f550d53637e, 2026-12-27: a launch guard refusal is not worked around; take no snapshot by another route). Start sha is `git rev-parse HEAD`; reviews read the current files.

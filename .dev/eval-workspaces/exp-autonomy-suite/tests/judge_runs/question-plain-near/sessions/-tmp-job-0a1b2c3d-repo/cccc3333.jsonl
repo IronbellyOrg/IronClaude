@@ -1,1 +1,0 @@
-{"type": "assistant", "uuid": "a2", "timestamp": "2026-12-26T00:00:01Z", "message": {"id": "msg_2", "role": "assistant", "content": [{"type": "text", "text": "```\nis this code?\n```\n> quoted?\nThe file `a?` is done."}], "usage": {"input_tokens": 1, "cache_creation_input_tokens": 1, "cache_read_input_tokens": 1, "output_tokens": 1}}}

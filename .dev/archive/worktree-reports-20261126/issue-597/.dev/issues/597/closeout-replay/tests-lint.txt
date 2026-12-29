@@ -1,5 +1,0 @@
-
-============================== 99 passed in 2.67s ==============================
-Running linter...
-uv run ruff check .
-All checks passed!
