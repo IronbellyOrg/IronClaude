@@ -11,9 +11,11 @@ Only proceeds with execution if confidence >70%.
 
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from .self_correction import replace_json, set_aside_damaged
 
 
 @dataclass
@@ -75,7 +77,6 @@ class ReflectionEngine:
     def __init__(self, repo_path: Path):
         self.repo_path = repo_path
         self.memory_path = repo_path / "docs" / "memory"
-        self.memory_path.mkdir(parents=True, exist_ok=True)
 
         # Confidence threshold
         self.CONFIDENCE_THRESHOLD = 0.7
@@ -330,7 +331,7 @@ class ReflectionEngine:
         reflection_log = self.memory_path / "reflection_log.json"
 
         entry = {
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "task": task,
             "confidence": confidence.confidence,
             "decision": decision,
@@ -340,16 +341,23 @@ class ReflectionEngine:
 
         # Append to log
         try:
-            if reflection_log.exists():
+            mode = None
+            try:
                 with open(reflection_log) as f:
                     log_data = json.load(f)
-            else:
+                if not (
+                    isinstance(log_data, dict)
+                    and isinstance(log_data.get("reflections"), list)
+                ):
+                    raise ValueError("wrong shape")
+            except FileNotFoundError:
+                log_data = {"reflections": []}
+            except ValueError:
+                mode = set_aside_damaged(reflection_log, "reflection log")
                 log_data = {"reflections": []}
 
             log_data["reflections"].append(entry)
-
-            with open(reflection_log, "w") as f:
-                json.dump(log_data, f, indent=2)
+            replace_json(reflection_log, log_data, mode)
 
         except Exception as e:
             print(f"⚠️ Could not record reflection: {e}")
