@@ -120,6 +120,23 @@ def check_project(repo: Path) -> Path:
     return root
 
 
+def refuse_pointers(root: Path, commit: str, blobs: dict[str, str]) -> None:
+    """A pointer stays a pointer whatever the attributes say, so look at the content too."""
+    ids = "".join(sha + "\n" for sha in blobs).encode()
+    sizes = git(
+        root, "cat-file", "--batch-check=%(objectname) %(objectsize)", data=ids
+    ).split(b"\n")
+    for line in sizes:
+        if line and int(line.split()[1]) < 1024:
+            sha = line.split()[0].decode()
+            if git(root, "cat-file", "blob", sha).startswith(
+                b"version https://git-lfs.github.com/spec/"
+            ):
+                raise Refusal(
+                    f"{blobs[sha]} at {commit[:10]} is a large file storage (LFS) pointer"
+                )
+
+
 def refuse_lfs(root: Path, commit: str, paths: list[str]) -> None:
     """Only a pointer is stored for these, so a copy would lose the content."""
     data = "".join(p + "\0" for p in paths).encode("utf-8", "surrogateescape")
@@ -172,6 +189,9 @@ def check_base(root: Path, ref: str) -> tuple[str, str]:
                 f".dev/{name} would run as a workflow or setting in the new repository; remove it first"
             )
     refuse_lfs(root, commit, [".dev/" + f.split("\t", 1)[1] for f in files])
+    refuse_pointers(
+        root, commit, {f.split()[2]: ".dev/" + f.split("\t", 1)[1] for f in files}
+    )
     return commit, entry[2]
 
 
@@ -367,7 +387,8 @@ git -C {new} ls-remote origin
 ## 4. Stop tracking `.dev` and add the submodule
 
 Both `.dev` tree ids must still be `{tree}` (the project's tree, not the new repository's, which
-also holds the copied files). Nothing may be staged, and the status check must show nothing.
+also holds the copied files). Nothing may be staged, `.gitmodules` may hold no local edit, and the
+status check must show nothing.
 
 ```sh
 cd {r} &&
@@ -377,6 +398,7 @@ test "$(git rev-parse {q(base)}:.dev)" = {tree} &&
 git switch -c dev-submodule {q(base)} &&
 test "$(git rev-parse HEAD:.dev)" = {tree} &&
 test -z "$({status})" &&
+test -z "$(git status --porcelain --ignored --untracked-files=all -- .gitmodules)" &&
 git rm -r --cached -q .dev &&
 git config -f .gitmodules submodule..dev.path .dev &&
 git config -f .gitmodules submodule..dev.url {q(url)} &&
@@ -619,11 +641,13 @@ def run(args: argparse.Namespace) -> None:
 
     archived = [b for b in branches if handling_for(rules, b[0]) == "archive"]
     for _, tip, fork in archived:
-        refuse_lfs(
-            root,
-            tip,
-            [path for status, _, _, path in changes(root, fork, tip) if status != "D"],
-        )
+        copied = {
+            sha: path
+            for status, _, sha, path in changes(root, fork, tip)
+            if status != "D"
+        }
+        refuse_lfs(root, tip, list(copied.values()))
+        refuse_pointers(root, tip, copied)
     for path in build(root, out, base, tree, archived):
         print(f"kept the project's own {path}")
     steps = next_steps(

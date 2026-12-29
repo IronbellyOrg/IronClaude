@@ -345,6 +345,13 @@ def test_printed_steps_move_and_undo(lab):
     assert git(repo, "branch", "--list", "dev-submodule") == ""
     git(repo, "reset", "-q", "--hard", old)
 
+    # so does a local .gitmodules, which the move would commit
+    lab.write(".gitmodules", "# draft\n")
+    assert shell(repo, move).returncode != 0
+    (repo / ".gitmodules").unlink()
+    git(repo, "switch", "-q", "development")
+    git(repo, "branch", "-q", "-D", "dev-submodule")
+
     second = lab.tmp / "second"
     git(repo, "worktree", "add", "-q", "-b", "other", str(second), "development")
     status, checkout = blocks(steps, "5. In each checkout")
@@ -521,4 +528,17 @@ def test_write_refuses_an_lfs_file_on_an_archived_branch(lab):
     git(lab.repo, "switch", "-q", "development")
     done = lab.write_run()
     assert done.returncode == 1 and "LFS" in done.stderr, done.stderr
+    assert not (lab.tmp / "out").exists()
+
+
+def test_write_refuses_an_lfs_pointer_whose_attribute_was_removed(lab):
+    git(lab.repo, "switch", "-q", "-c", "big")
+    lab.write(
+        ".dev/tasks/big.bin",
+        "version https://git-lfs.github.com/spec/v1\noid sha256:0\n",
+    )
+    lab.commit("a pointer with no attribute")
+    git(lab.repo, "switch", "-q", "development")
+    done = lab.write_run()
+    assert done.returncode == 1 and "pointer" in done.stderr, done.stderr
     assert not (lab.tmp / "out").exists()
