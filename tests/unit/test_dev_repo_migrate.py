@@ -487,12 +487,27 @@ def test_guide_old_branch_steps_push_the_branch_records(lab):
 
 
 def test_guide_refuses_to_push_a_branch_workflow(lab):
-    """The guard line of the old-branch commit block stops before anything is staged."""
+    """Without the guard line the rest of the block would succeed, so only the guard stops it."""
     guide = GUIDE.read_text()
     block = re.search(r"<!-- run:old-commit -->\n\n```sh\n(.*?)```", guide, re.S).group(
         1
     )
+    project = lab.tmp / "with-dev"
+    dev = project / ".dev"
+    git(lab.tmp, "init", "-q", str(project))
+    git(project, "symbolic-ref", "HEAD", "refs/heads/old-feature")
+    git(project, "commit", "-q", "--allow-empty", "-m", "start")
+    git(lab.tmp, "init", "-q", str(dev))
+    git(dev, "commit", "-q", "--allow-empty", "-m", "start")
+    git(dev, "remote", "add", "origin", str(lab.tmp / "remotes/project-dev.git"))
+    lab.write(".github/workflows/x.yml", "on: push\n", root=dev)
     lab.write("files.list", ".github/workflows/x.yml\0", root=lab.tmp)
-    done = shell(lab.repo, f'save="{lab.tmp}"\n{block}')
-    assert done.returncode != 0
-    assert git(lab.repo, "branch", "--show-current") == "development"
+    script = f'save="{lab.tmp}"\n{block}'
+
+    assert shell(project, script).returncode != 0
+    assert git(lab.tmp / "remotes/project-dev.git", "for-each-ref") == ""
+    assert git(dev, "status", "--porcelain") == "?? .github/"
+
+    unguarded = script.replace('! grep -qz "^\\.github/" "$save/files.list" &&\n', "")
+    assert unguarded != script
+    assert shell(project, unguarded).returncode == 0
