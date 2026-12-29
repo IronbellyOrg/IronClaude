@@ -35,14 +35,58 @@ unfetched `.dev` do not show in `git status`, and an unforced `git worktree remo
 them.
 
 If `.dev` already holds files, the fetch refuses and leaves them as they were. Move the
-folder aside, fetch, then copy the files back without overwriting a fetched one:
+folder aside into a new folder of its own, fetch, then copy the files back without
+overwriting a fetched one:
 
-    mv .dev ../dev-aside
+    aside=$(mktemp -d ../dev-aside.XXXXXX)
+    mv .dev "$aside/dev"
     mkdir .dev
     git submodule update --init .dev
-    cp -an ../dev-aside/. .dev/
+    cp -an "$aside/dev/." .dev/
+    echo "$aside"
 
-Compare anything that was not copied, and keep `../dev-aside` until you have.
+Compare anything that was not copied, and keep that folder until you have.
+
+## A branch made before the move
+
+Merging the development branch into a branch that changed tracked `.dev` files conflicts,
+and git moves the submodule to `.dev~<branch>`. Take the `.dev` changes off the branch first.
+Commit your work, then:
+
+    git fetch origin
+    base=$(git merge-base origin/integration HEAD)
+    save=$(mktemp -d ../dev-branch.XXXXXX)
+    git diff --name-status --no-renames $base HEAD -- .dev > "$save/changes.txt"
+    git diff --name-only -z --no-renames --diff-filter=d $base HEAD -- .dev | tar --null -cf "$save/files.tar" -T -
+    git diff --name-only -z --no-renames --diff-filter=d --relative=.dev/ $base HEAD > "$save/files.list"
+    git restore --source=$base --staged --worktree -- .dev
+    git commit -m "chore: take .dev changes off this branch before the move"
+    git merge origin/integration
+
+Then move the plain files that are left aside and fetch:
+
+    mv .dev "$save/dev"
+    mkdir .dev
+    git submodule update --init .dev
+    cp -an "$save/dev/." .dev/
+
+Put the branch's changes into the `.dev` repository:
+
+    tar -xf "$save/files.tar" --strip-components=1 -C .dev
+    git -C .dev status
+    git -C .dev diff
+
+The extracted files replace the fetched ones, so read that output and keep any newer change
+that was already in the `.dev` repository. For each line of `$save/changes.txt` that starts
+with `D`, run `git -C .dev rm` on the path without its `.dev/` prefix, if the deletion is
+still wanted. Then, on a `.dev` branch named like yours, stage every file the branch changed,
+in any folder, and commit:
+
+    git -C .dev switch -c "$(git branch --show-current)"
+    git -C .dev --literal-pathspecs add -f --pathspec-from-file="$(realpath "$save/files.list")" --pathspec-file-nul
+    git -C .dev commit -m "docs: carry over .dev changes from $(git branch --show-current)"
+
+Push that branch as under "Staging records".
 
 ## Files from old branches
 

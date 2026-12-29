@@ -171,3 +171,23 @@ Registering the scratch repository in Orca made the coordinator's 5-minute `coor
 ## Evidence
 
 Raw output summaries: `t7-states.md`, `t7-checks.md`, `t7-stepC.md`, `t7-rerun.md` and `t7-coordinator-run.md` in the artifacts folder of the plan package `TASK-WF-part02Regen-20261227-140533` under `.dev/tasks/`.
+
+## After the move (2026-12-29, this repository)
+
+The coordinator repeated the worktree check on `integration` at `57f52e447` (pull request 2080 merged),
+with a new worktree `issue-1442-check`, and then removed it. The commands and full output are in
+`.dev/tasks/to-do/TASK-WF-part02Regen-20261227-140533/artifacts/t10-wtcheck.log`.
+
+| Step | Observed |
+|---|---|
+| `orca worktree create` | `.dev` is there and empty; `git submodule status` shows `-1f581b6c…`: not fetched |
+| `worktree_cleanup.py list` | `not fetched, empty` |
+| `worktree_cleanup.py archive` | refused, exit 64: `cannot archive: no pull request` |
+| `worktree_cleanup.py retire` | refused, exit 64: `not removable: no pull request` |
+| `git submodule update --init .dev`, then `list` | exit 0; `fetched, clean` |
+| `orca worktree rm` | refused, exit 1: the checkout contains submodules |
+| `git -C .dev status --porcelain`, then `orca worktree rm --force` | status printed nothing; `removed: true` |
+
+The check worktree had no pull request, so the cleanup script's own removal of a worktree with a
+fetched `.dev` was not exercised on this repository. The fixture tests named under Setup cover it.
+A forced removal by hand also deletes anything in `.dev` that was never pushed, so check that first.
