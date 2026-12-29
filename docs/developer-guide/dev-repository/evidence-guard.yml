@@ -24,7 +24,9 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: IronbellyOrg/IronClaude
-          ref: integration
+          # A full commit SHA, never a branch: this code runs next to the private records.
+          # To update: review the new IronClaude commits, then paste `git rev-parse origin/integration`.
+          ref: ea7f902342a083475f01efbc097cb4428a84b6d2
           path: _ironclaude
           persist-credentials: false
 
