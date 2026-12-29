@@ -100,7 +100,6 @@ class RunLog:
         self.pr_number = pr_number
         self.output_dir = Path(output_dir)
         require_fetched(self.output_dir)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
         self.jsonl_path = self.output_dir / f"monitor-run-{pr_number}.jsonl"
         self.snapshot_path = self.output_dir / "state.snapshot.json"
         self._event_id = 0
@@ -130,6 +129,16 @@ class RunLog:
             last = max(last, int(json.loads(line).get("event_id", 0)))
         return last
 
+    def _create_output_dir(self) -> None:
+        """Create the folder for the first write of a new log, and only then.
+
+        A log that already has events does not recreate a lost folder: the write
+        fails instead of starting a partial log.
+        """
+        if self._event_id == 0:
+            require_fetched(self.output_dir)
+            self.output_dir.mkdir(parents=True, exist_ok=True)
+
     def append(self, event: dict) -> dict:
         """Append a validated, redacted event with a monotonic ``event_id`` and fsync.
 
@@ -142,6 +151,7 @@ class RunLog:
                 f"unknown event_type: {event_type!r} "
                 f"(not one of the {len(_VALID_EVENT_VALUES)} closed EventType values)"
             )
+        self._create_output_dir()
         self._event_id += 1
         record = {"schema_version": "1.0", "event_id": self._event_id}
         # The log's own two fields win over the caller's and stay first.
@@ -394,6 +404,7 @@ class RunLog:
     def materialize_snapshot(self) -> dict:
         """Write the rebuilt state to ``state.snapshot.json`` (a rebuildable cache)."""
         state = self.rebuild_state()
+        self._create_output_dir()
         tmp = self.snapshot_path.with_name(
             f"{self.snapshot_path.name}.{os.getpid()}.tmp"
         )

@@ -19,9 +19,42 @@ import secrets
 import stat
 import tempfile
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+
+def replace_json(path: Path, data: dict, mode: Optional[int] = None):
+    """Replace a JSON file in one step, keeping its permissions"""
+    if path.exists():
+        mode = stat.S_IMODE(path.stat().st_mode)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.parent / f".{secrets.token_hex(8)}.tmp"
+    # os.open applies the umask itself, so it is never read or changed here
+    create_mode = 0o666 if mode is None else mode
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f, indent=2)
+        if mode is not None:
+            os.chmod(tmp, mode)  # restore any bits the umask removed
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def set_aside_damaged(path: Path, label: str) -> Optional[int]:
+    """Move a damaged file to a new ``.damaged-`` name; return its permissions"""
+    if not path.exists():
+        return None
+    mode = stat.S_IMODE(path.stat().st_mode)
+    # mkstemp reserves an unused name, so no earlier copy is overwritten
+    fd, aside = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.damaged-")
+    os.close(fd)
+    os.replace(path, aside)
+    print(f"⚠️ Damaged {label} kept as {aside}")
+    return mode
 
 
 @dataclass
@@ -86,19 +119,14 @@ class SelfCorrectionEngine:
     def __init__(self, repo_path: Path):
         self.repo_path = repo_path
         self.memory_path = repo_path / "docs" / "memory"
-        self.memory_path.mkdir(parents=True, exist_ok=True)
-
+        # The folder and the file are created on the first write, not here.
         self.reflexion_file = self.memory_path / "reflexion.json"
-
-        # Initialize reflexion memory if needed
-        if not self.reflexion_file.exists():
-            self._init_reflexion_memory()
 
     def _init_reflexion_memory(self, mode: Optional[int] = None):
         """Initialize empty reflexion memory"""
         initial_data = {
             "version": "1.0",
-            "created": datetime.now().isoformat(),
+            "created": datetime.now(timezone.utc).isoformat(),
             "mistakes": [],
             "patterns": [],
             "prevention_rules": [],
@@ -108,21 +136,7 @@ class SelfCorrectionEngine:
 
     def _write_memory(self, data: dict, mode: Optional[int] = None):
         """Replace the memory file in one step, keeping its permissions"""
-        if self.reflexion_file.exists():
-            mode = stat.S_IMODE(self.reflexion_file.stat().st_mode)
-
-        tmp = self.memory_path / f".{secrets.token_hex(8)}.tmp"
-        # os.open applies the umask itself, so it is never read or changed here
-        create_mode = 0o666 if mode is None else mode
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
-        try:
-            with os.fdopen(fd, "w") as f:
-                json.dump(data, f, indent=2)
-            if mode is not None:
-                os.chmod(tmp, mode)  # restore any bits the umask removed
-            os.replace(tmp, self.reflexion_file)
-        finally:
-            tmp.unlink(missing_ok=True)
+        replace_json(self.reflexion_file, data, mode)
 
     def _load_memory(self) -> dict:
         """Read the memory file; keep a damaged one aside and start a new one"""
@@ -139,17 +153,7 @@ class SelfCorrectionEngine:
         except (FileNotFoundError, ValueError, KeyError, TypeError, AttributeError):
             pass
 
-        mode = None
-        if self.reflexion_file.exists():
-            mode = stat.S_IMODE(self.reflexion_file.stat().st_mode)
-            # mkstemp reserves an unused name, so no earlier copy is overwritten
-            fd, aside = tempfile.mkstemp(
-                dir=self.memory_path, prefix=f"{self.reflexion_file.name}.damaged-"
-            )
-            os.close(fd)
-            os.replace(self.reflexion_file, aside)
-            print(f"⚠️ Damaged reflexion memory kept as {aside}")
-
+        mode = set_aside_damaged(self.reflexion_file, "reflexion memory")
         self._init_reflexion_memory(mode)
         with open(self.reflexion_file) as f:
             return json.load(f)
@@ -264,6 +268,8 @@ class SelfCorrectionEngine:
 
             return similar
 
+        except FileNotFoundError:
+            return []  # nothing learned yet
         except Exception as e:
             print(f"⚠️ Could not load reflexion memory: {e}")
             return []
@@ -347,7 +353,7 @@ class SelfCorrectionEngine:
         # Create failure entry
         entry = FailureEntry(
             id=failure_id,
-            timestamp=datetime.now().isoformat(),
+            timestamp=datetime.now(timezone.utc).isoformat(),
             task=task,
             failure_type=failure.get("type", "unknown"),
             error_message=failure.get("error", "Unknown error"),

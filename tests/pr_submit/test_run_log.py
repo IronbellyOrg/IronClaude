@@ -9,9 +9,11 @@ T-N52 (NFR-8): replaying a fixture twice yields identical deterministic decision
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
 
+from superclaude.pr_submit import run_log
 from superclaude.pr_submit.conflicts import conflict_resume_plan
 from superclaude.pr_submit.fsm import (
     RunConfig,
@@ -887,3 +889,44 @@ def test_a_failed_snapshot_replace_keeps_the_old_one(tmp_path, monkeypatch):
         "monitor-run-1.jsonl",
         "state.snapshot.json",
     ]
+
+
+def test_construction_and_reading_create_no_folder(tmp_path):
+    RunLog(1, tmp_path / "run").rebuild_state()
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_each_writer_creates_the_folder_on_first_write(tmp_path):
+    _run_started(RunLog(1, tmp_path / "a"))
+    RunLog(1, tmp_path / "b").materialize_snapshot()
+
+    assert (tmp_path / "a" / "monitor-run-1.jsonl").exists()
+    assert (tmp_path / "b" / "state.snapshot.json").exists()
+
+
+def test_a_folder_lost_after_a_write_is_not_recreated(tmp_path):
+    log = RunLog(1, tmp_path / "run")
+    _run_started(log)
+    shutil.rmtree(tmp_path / "run")
+
+    with pytest.raises(FileNotFoundError):
+        _run_started(log)
+    with pytest.raises(FileNotFoundError):
+        log.materialize_snapshot()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_unfetched_check_runs_again_before_the_folder_is_created(tmp_path, monkeypatch):
+    log = RunLog(1, tmp_path / "run")
+
+    def refuse(path):
+        raise RuntimeError("not fetched")
+
+    monkeypatch.setattr(run_log, "require_fetched", refuse)
+
+    with pytest.raises(RuntimeError, match="not fetched"):
+        _run_started(log)
+    with pytest.raises(RuntimeError, match="not fetched"):
+        log.materialize_snapshot()
+    assert list(tmp_path.iterdir()) == []
