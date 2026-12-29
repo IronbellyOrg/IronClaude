@@ -131,18 +131,23 @@ Never use `git submodule deinit` for this: it deletes ignored files without a wa
 Merging the development branch into a branch that changed tracked `.dev` files conflicts. Take the
 `.dev` changes off the branch first. Commit your work, then:
 
+<!-- run:old-branch -->
+
 ```sh
 git fetch origin &&
 base=$(git merge-base origin/<development branch> HEAD) &&
 save=$(mktemp -d ../dev-branch.XXXXXX) &&
 git diff --name-status --no-renames $base HEAD -- .dev > "$save/changes.txt" &&
 git diff --name-only -z --no-renames --diff-filter=d $base HEAD -- .dev | tar --null -cf "$save/files.tar" -T - &&
+git diff --name-only -z --no-renames --diff-filter=d --relative=.dev/ $base HEAD > "$save/files.list" &&
 git restore --source=$base --staged --worktree -- .dev &&
 git commit -m "chore: take .dev changes off this branch before the move" &&
 git merge origin/<development branch>
 ```
 
 Then move what is left aside and fetch:
+
+<!-- run:old-fetch -->
 
 ```sh
 mkdir -p .dev && mv .dev "$save/dev" && mkdir .dev && git submodule update --init .dev
@@ -151,14 +156,28 @@ mkdir -p .dev && mv .dev "$save/dev" && mkdir .dev && git submodule update --ini
 Copy back only what the new folder lacks, and compare the rest by hand. Never copy an older file over
 a newer one:
 
+<!-- run:old-copy -->
+
 ```sh
 mkdir "$save/branch" && tar -xf "$save/files.tar" -C "$save/branch" &&
 { cp -an "$save/branch/.dev/." .dev/; cp -an "$save/dev/." .dev/; diff -rq -x .git "$save/branch/.dev" .dev; }
 ```
 
 For each line of `$save/changes.txt` that starts with `D`, run `git -C .dev rm` on the path without
-its `.dev/` prefix, if the deletion is still wanted. Commit on a `.dev` branch named like yours, push
-it, and keep `$save` until you have compared everything.
+its `.dev/` prefix, if the deletion is still wanted. Then stage every file the branch added or changed
+on a `.dev` branch named like yours, commit and push it:
+
+<!-- run:old-commit -->
+
+```sh
+git -C .dev switch -c "$(git branch --show-current)" &&
+git -C .dev --literal-pathspecs add -f --pathspec-from-file="$(realpath "$save/files.list")" --pathspec-file-nul &&
+git -C .dev commit -m "docs: carry over .dev changes from $(git branch --show-current)" &&
+git -C .dev push -u origin HEAD
+```
+
+Run these blocks in one shell (they share `$base` and `$save`), and keep `$save` until you have
+compared everything.
 
 ## What does not move
 

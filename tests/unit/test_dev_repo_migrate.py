@@ -331,6 +331,13 @@ def test_printed_steps_move_and_undo(lab):
     assert git(repo, "branch", "--list", "dev-submodule") == ""
     git(repo, "reset", "-q", "--hard", old)
 
+    # unrelated staged work stops the move commit
+    lab.write("code.py", "changed\n")
+    git(repo, "add", "code.py")
+    assert shell(repo, move).returncode != 0
+    assert git(repo, "branch", "--list", "dev-submodule") == ""
+    git(repo, "reset", "-q", "--hard", old)
+
     second = lab.tmp / "second"
     git(repo, "worktree", "add", "-q", "-b", "other", str(second), "development")
     status, checkout = blocks(steps, "5. In each checkout")
@@ -443,3 +450,30 @@ def test_guide_has_the_old_branch_steps_and_warnings():
                 [sys.executable, str(SCRIPT), "--help"], capture_output=True, text=True
             ).stdout
         )
+
+
+def test_guide_old_branch_steps_push_the_branch_records(lab):
+    git(lab.repo, "switch", "-q", "-c", "old-feature")
+    lab.write(".dev/tasks/mine.md", "mine\n")
+    lab.commit("records on an old branch")
+    git(lab.repo, "switch", "-q", "development")
+    assert lab.write_run("*\tby hand\n").returncode == 0
+    steps = (lab.tmp / "out/next-steps.md").read_text()
+    create = blocks(steps, "3. Create")[0].replace(
+        "gh repo create acme/project-dev --private &&", ""
+    )
+    assert shell(lab.repo, create).returncode == 0
+    assert shell(lab.repo, blocks(steps, "4. Stop tracking")[0]).returncode == 0
+    git(lab.repo, "push", "-q", "-u", "origin", "dev-submodule")
+    shutil.rmtree(lab.repo / ".dev")
+    git(lab.repo, "switch", "-q", "old-feature")
+
+    guide = GUIDE.read_text()
+    script = "\n".join(
+        re.search(rf"<!-- run:{name} -->\n\n```sh\n(.*?)```", guide, re.S).group(1)
+        for name in ("old-branch", "old-fetch", "old-copy", "old-commit")
+    ).replace("<development branch>", "dev-submodule")
+    done = shell(lab.repo, script)
+    assert done.returncode == 0, done.stdout + done.stderr
+    dev = lab.tmp / "remotes/project-dev.git"
+    assert git(dev, "show", "old-feature:tasks/mine.md") == "mine"

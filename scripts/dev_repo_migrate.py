@@ -353,11 +353,12 @@ git -C {new} ls-remote origin
 ## 4. Stop tracking `.dev` and add the submodule
 
 Both `.dev` tree ids must still be `{tree}` (the project's tree, not the new repository's, which
-also holds the copied files). The status check must show nothing.
+also holds the copied files). Nothing may be staged, and the status check must show nothing.
 
 ```sh
 cd {r} &&
 git fetch --all --prune &&
+git diff --cached --quiet &&
 test "$(git rev-parse {q(base)}:.dev)" = {tree} &&
 git switch -c dev-submodule {q(base)} &&
 test "$(git rev-parse HEAD:.dev)" = {tree} &&
