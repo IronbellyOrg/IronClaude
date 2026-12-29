@@ -29,6 +29,7 @@ This fork is not published to PyPI, so there is no publishing script or workflow
 
 | File | What it does |
 |------|--------------|
+| `dev_repo_migrate.py` | Prepares the move of a project's `.dev` into its own repository, with a dry run |
 | `apply_org_rulesets.py` | Applies the three branch rulesets to one repository of an organisation |
 | `staging_parity.py` | Compares the staging branch with the development and release branches |
 | `merged_pr_log.py` | Daily log of merged pull requests, per day and per person |
