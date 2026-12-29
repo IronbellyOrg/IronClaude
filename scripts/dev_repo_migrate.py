@@ -120,6 +120,27 @@ def check_project(repo: Path) -> Path:
     return root
 
 
+def refuse_lfs(root: Path, commit: str, paths: list[str]) -> None:
+    """Only a pointer is stored for these, so a copy would lose the content."""
+    data = "".join(p + "\0" for p in paths).encode("utf-8", "surrogateescape")
+    attrs = records(
+        git(
+            root,
+            "check-attr",
+            "-z",
+            "--stdin",
+            f"--source={commit}",
+            "filter",
+            data=data,
+        )
+    )
+    for path, value in zip(attrs[0::3], attrs[2::3]):
+        if value == "lfs":
+            raise Refusal(
+                f"{path} at {commit[:10]} is stored with large file storage (LFS)"
+            )
+
+
 def check_base(root: Path, ref: str) -> tuple[str, str]:
     """The base commit and its `.dev` tree, or a refusal."""
     commit = text(
@@ -150,21 +171,7 @@ def check_base(root: Path, ref: str) -> tuple[str, str]:
             raise Refusal(
                 f".dev/{name} would run as a workflow or setting in the new repository; remove it first"
             )
-    paths = "".join(".dev/" + f.split("\t", 1)[1] + "\0" for f in files)
-    attrs = records(
-        git(
-            root,
-            "check-attr",
-            "-z",
-            "--stdin",
-            f"--source={commit}",
-            "filter",
-            data=paths.encode("utf-8", "surrogateescape"),
-        )
-    )
-    for path, value in zip(attrs[0::3], attrs[2::3]):
-        if value == "lfs":
-            raise Refusal(f"{path} is stored with large file storage (LFS)")
+    refuse_lfs(root, commit, [".dev/" + f.split("\t", 1)[1] for f in files])
     return commit, entry[2]
 
 
@@ -611,6 +618,12 @@ def run(args: argparse.Namespace) -> None:
         raise Refusal(f"--out {args.out} is inside a checkout of the project")
 
     archived = [b for b in branches if handling_for(rules, b[0]) == "archive"]
+    for _, tip, fork in archived:
+        refuse_lfs(
+            root,
+            tip,
+            [path for status, _, _, path in changes(root, fork, tip) if status != "D"],
+        )
     for path in build(root, out, base, tree, archived):
         print(f"kept the project's own {path}")
     steps = next_steps(

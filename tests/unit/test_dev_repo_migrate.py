@@ -511,3 +511,14 @@ def test_guide_refuses_to_push_a_branch_workflow(lab):
     unguarded = script.replace('! grep -qz "^\\.github/" "$save/files.list" &&\n', "")
     assert unguarded != script
     assert shell(project, unguarded).returncode == 0
+
+
+def test_write_refuses_an_lfs_file_on_an_archived_branch(lab):
+    git(lab.repo, "switch", "-q", "-c", "big")
+    lab.write(".gitattributes", "*.bin filter=lfs\n")
+    lab.write(".dev/tasks/big.bin", "pointer\n")
+    lab.commit("lfs on a branch")
+    git(lab.repo, "switch", "-q", "development")
+    done = lab.write_run()
+    assert done.returncode == 1 and "LFS" in done.stderr, done.stderr
+    assert not (lab.tmp / "out").exists()
