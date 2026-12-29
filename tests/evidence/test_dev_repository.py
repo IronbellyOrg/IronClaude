@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -139,3 +140,16 @@ def test_the_template_secret_hook_refuses_a_fake_key_and_allows_a_clean_file(rep
 
     assert run("leak.md") == 1
     assert run("clean.md") == 0
+
+
+def test_the_workflow_pins_every_outside_code_to_a_commit():
+    """It runs next to the private records, so no branch or tag may move under it."""
+    workflow = yaml.safe_load((TEMPLATES / "evidence-guard.yml").read_text())
+    refs = []
+    for step in workflow["jobs"]["evidence-guard"]["steps"]:
+        if "uses" in step:
+            refs.append(step["uses"].partition("@")[2])
+        if step.get("with", {}).get("repository"):
+            refs.append(step["with"].get("ref", ""))
+    assert len(refs) == 4
+    assert all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in refs), refs

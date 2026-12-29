@@ -372,7 +372,7 @@ python3 {q(str(Path(__file__).resolve()))} --repo {r} --base {q(base)}
 ## 2. Review the copied files
 
 Read `.gitignore`, `.pre-commit-config.yaml` and `.github/workflows/evidence-guard.yml` in `{new}`.
-The guard checks out `IronbellyOrg/IronClaude`. Carry over every ignore rule for a `.dev` path from
+The guard runs `IronbellyOrg/IronClaude` at a pinned commit. Carry over every ignore rule for a `.dev` path from
 the project's top-level ignore files. Commit what you change there.
 
 ## 3. Create, push and read back

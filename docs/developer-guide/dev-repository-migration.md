@@ -71,7 +71,9 @@ Follow `<out>/next-steps.md` in order: check again, review the copied ignore rul
 and push the private repository, stop tracking and add the submodule, update each checkout.
 
 Review before the push: ignore rules in the project's top-level files do not follow (a `.gitignore`
-already inside `.dev` is kept), and `evidence-guard.yml` checks out `IronbellyOrg/IronClaude`.
+already inside `.dev` is kept), and `evidence-guard.yml` checks out and runs
+`IronbellyOrg/IronClaude` at one pinned commit. To update the pin, review the newer commits, then
+replace the `ref:` value with their full commit SHA, never a branch name.
 
 ## Get `.dev` in a clone or a new worktree
 

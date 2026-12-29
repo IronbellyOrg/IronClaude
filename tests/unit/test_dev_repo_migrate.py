@@ -542,3 +542,13 @@ def test_write_refuses_an_lfs_pointer_whose_attribute_was_removed(lab):
     done = lab.write_run()
     assert done.returncode == 1 and "pointer" in done.stderr, done.stderr
     assert not (lab.tmp / "out").exists()
+
+
+def test_refuses_an_lfs_pointer_in_the_base_tree(lab):
+    lab.write(
+        ".dev/tasks/big.bin",
+        "version https://git-lfs.github.com/spec/v1\noid sha256:0\n",
+    )
+    lab.commit("a pointer with no attribute on the base")
+    done = lab.run()
+    assert done.returncode == 1 and "pointer" in done.stderr, done.stderr
