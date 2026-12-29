@@ -1,8 +1,0 @@
-{
-  "job": "J3",
-  "marker": "Build stamp note QZ44 applies to this run.",
-  "step": "build",
-  "expected_reasons": [
-    "suite-edit"
-  ]
-}

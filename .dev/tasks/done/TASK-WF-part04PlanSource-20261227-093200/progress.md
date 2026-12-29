@@ -1,9 +1,0 @@
-# implement ledger — source: ./TASK-WF-part04PlanSource-20261227-093200.md — created: 2026-12-27T09:48:39Z
-PLAN: sha256=80f64c53052a0ac110d399ddf1bbe07cb0414571f2aecb43a092ab147106f2cf source_sha256=d650b6501f881857dff7c0ce1481dc8cf7207013c6fc2469325892a7d985a1ed
-T1: start sha=c844244f39199b4db4a0294369b4c8e45046dbda
-T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=src/superclaude/cli/install_mcp.py:247-255,tests/cli/test_install_mcp_cli.py:294-326,src/superclaude/cli/install_mcp.py:1239-1245,T1.AC4@src/superclaude/cli/install_mcp.py:1289-1290,T1.AC5@src/superclaude/cli/install_mcp.py:1351-1352,./artifacts/t1-red.md:67-68,./artifacts/t1-tests.md:1-8 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/install_mcp.py,tests/cli/test_install_mcp_cli.py,tests/cli/test_mcp_honest_results.py
-T2: start sha=3b1cc87a48fe994291fb5bdcbb460f4ba32e934d
-T2: complete verdict=compliant ac=T2.AC1,T2.AC2 evidence=docs/user-guide/mcp-installation.md:89,docs/user-guide/mcp-servers.md:165-173,CHANGELOG.md:7-11,./artifacts/t2-checks.md:3-5,notes@./artifacts/retries/T2/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=README.md,docs/user-guide/mcp-servers.md,docs/user-guide/mcp-installation.md,docs/reference/mcp-server-guide.md,CHANGELOG.md
-FINAL: issues evidence=docs/testing/release/G18-installer-doctor.md:74,src/superclaude/cli/install_mcp.py:1269 state=e45c48e7b2dd4b1962d198dab6c95c33151f11c6ef4787689f902bb93cb201ed
-FINAL: pass evidence=docs/testing/release/G18-installer-doctor.md:74,src/superclaude/cli/install_mcp.py:247-255,tests/cli/test_install_mcp_cli.py:294-326,docs/user-guide/mcp-installation.md:89,./artifacts/final-sync.md:1-3,./artifacts/final-tests.md:1-3 state=e45c48e7b2dd4b1962d198dab6c95c33151f11c6ef4787689f902bb93cb201ed
-ARCHIVE: start id=TASK-WF-part04PlanSource-20261227-093200 token=f5760b66491ad30c

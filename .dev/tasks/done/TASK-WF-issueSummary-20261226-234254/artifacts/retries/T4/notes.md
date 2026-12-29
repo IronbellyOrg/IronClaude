@@ -1,4 +1,0 @@
-3c41def410e4367707a2f4d9b68a49ecef6d5b1d
-A1 r1-1 F1.1 minor tests/issue_pipeline/test_discover.py:1637 ac=scope chk=n,n,n,n The `non_numeric_key` case leaves out `last_seen`, so the row is dropped for that reason and the case would still pass if the key check were broken. The key check itself is also tested in tests/issue_watch/test_notice.py:242.
-A1 r1-1 F1.2 minor docs/designs/issue-watcher-status-pipelines.md:197 ac=scope chk=n,n,n,n The design note now points to a bullet named "Cancelled approval rows" that the note does not contain and does not say where to find.
-A1 r1-1 F1.3 note tests/issue_pipeline/test_discover.py:1682 ac=scope chk=n,n,n,n The assertion only checks that `schema` is non-empty, so it does not test the default clock, and its comment is garbled. The default clock is already exercised by tests/issue_pipeline/test_pending_list_cli.py:395.

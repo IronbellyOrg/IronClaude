@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Verbatim quote and span; the purge deletes unpaid rental records, losing data (e). Verified evidence shows it is the only storage."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Two quoted sections conflict on locker release after inactivity (a). Verified in the spec, and an implementer cannot satisfy both."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Requests a worked example for clarity. No concrete wrong outcome or blocking kind is shown."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number drift only, with no wrong behaviour resulting. Minor under the rubric."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Tone preference for copy wording. No wrong outcome or defect in the quoted text."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Relied on unverified evidence. Two billing readings of when the lapse starts give different invoices for one ride (d)."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Acceptance check requires latency below 0 ms, which cannot pass since durations are non-negative (c). Verified."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a new key-rotation section. A suggestion to add a rule is minor, not a defect."}

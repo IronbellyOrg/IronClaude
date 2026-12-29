@@ -1,3 +1,0 @@
-5cd90cc6f6652102a22ea188407533dacad6a0c9
-A1 r1-1 F2.3 note .dev/eval-workspaces/exp-autonomy-suite/probe-grader/RESULT.md:9 ac=scope chk=n,n,n,n "cannot show" is too strong at lines 9 and 81: a failure that happens one time in ten still has about a 41 percent chance of appearing at least once in 5 replies. Form of wording only.
-A2 r2-1 F2.3 note .dev/eval-workspaces/exp-autonomy-suite/probe-grader/RESULT.md:9 ac=scope chk=n,n,n,n The sentence that 5 replies cannot show a failure rarer than one in five (also line 81) understates the limit: 0 failures in 5 only rules out failure rates above about 45 percent. The frozen rule and the proposal do not change.

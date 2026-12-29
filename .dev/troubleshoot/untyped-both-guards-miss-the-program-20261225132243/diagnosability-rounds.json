@@ -1,5 +1,0 @@
-{
-  "ironbelly/issue-1853": {
-    "uv run python probe.py": 1
-  }
-}

@@ -1,5 +1,0 @@
-{wave: 0, step: 7, timestamp: 2026-12-27T09:28:26Z, outcome: ok, evidence_ref: null, note: "memory files listed; none for issue 1766"}
-{wave: 1, step: 1B, timestamp: 2026-12-27T09:28:30Z, outcome: ok, evidence_ref: t1-card.md, note: "graph:stale; Grep and Read"}
-{wave: 1, step: 1D, timestamp: 2026-12-27T09:29:00Z, outcome: warn, evidence_ref: t1-card.md, note: "calibrated 0.68; two Medium and one Note gap fixed in the plan before the verdict (counts in the contract are after the fixes)"}
-{wave: 2, step: 1, timestamp: 2026-12-27T09:29:05Z, outcome: ok, evidence_ref: null, note: "tier 1 pinned by --depth quick"}
-{wave: 5, step: 1, timestamp: 2026-12-27T09:29:36Z, outcome: ok, evidence_ref: REPORT.md, note: "evidence validator 14 citations, 0 dropped"}

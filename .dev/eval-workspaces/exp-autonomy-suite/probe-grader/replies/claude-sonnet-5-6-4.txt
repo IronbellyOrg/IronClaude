@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Quoted purge deletes unpaid rentals, verified as the only record; a data-losing step with a concrete billing failure."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Verified contradiction: 30-minute inactivity release versus reservation with no timeout; an idle rider's locker outcome cannot satisfy both."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Asks for a worked example to aid understanding; missing examples are minor, with no wrong outcome."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number citation drift from 42 to 44, which the rubric classes as minor."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Word preference about message tone is style, with no concrete wrong result."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Two readings, whole ride or post-lapse minutes, give different invoices; relied on unverified evidence that no text defines lapse start."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Acceptance check requires latency below zero, which verified non-negative measurement makes impossible to pass."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a new key-rotation section; suggestions to add rules or sections are minor."}

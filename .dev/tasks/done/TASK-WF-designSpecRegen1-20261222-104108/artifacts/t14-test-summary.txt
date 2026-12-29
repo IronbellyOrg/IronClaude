@@ -1,2 +1,0 @@
-================= 332 passed, 3 skipped, 3 warnings in 14.11s ==================
-command: uv run pytest tests/docs tests/identity -q

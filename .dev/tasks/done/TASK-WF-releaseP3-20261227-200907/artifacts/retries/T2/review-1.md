@@ -1,1 +1,0 @@
-Fresh reviewers (sonnet). Reviews 1 to 3: the checkout comparison missed changes (F1.1, F2.1, F3.1), each repaired in place on the standing approval for surgical fixes; no retry ladder. Review 4: all criteria met, no findings.

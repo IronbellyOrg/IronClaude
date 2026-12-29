@@ -1,3 +1,0 @@
-a5d209f9e5408dad3adb8236104455c1026ad29f ed23c301455660152e00476c84fb5e6343e86523
-T6.AC1 met: artifacts/pr-body.md:11-18, :7. T6.AC2 met: t6-test-1.md:8, t6-lint-1.md:207, t6-sync-2.md:68. T6.AC3 met: artifacts/pr-body.md:1.
-F1.1 sev=blocking trigger=B2 ac=scope at=.dev/tasks/to-do/TASK-WF-part2Summary-20261227-183152/artifacts/pr-body.md:15 anchor=src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1325 chk=n,y,n,n family=pr-text-overclaim fix=name the two kinds of closed block first=A1 origin=new: the C-0801 line says markers count only outside code blocks, but indented blocks and unclosed fences are not skipped

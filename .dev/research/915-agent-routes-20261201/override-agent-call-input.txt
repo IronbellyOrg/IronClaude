@@ -1,1 +1,0 @@
-{"description":"Route test no model","subagent_type":"routes915-nomodel","prompt":"say OK"}

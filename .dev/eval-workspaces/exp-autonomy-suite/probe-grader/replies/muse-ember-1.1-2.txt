@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Quote and span present; purge loses sole unpaid record, data-loss kind (e) with concrete billing outcome."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Two quoted sections contradict on timeout; implementer cannot satisfy both, concrete 31-minute outcome, kind (a)."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Outcome only requests a worked example; missing example is minor, no concrete wrong outcome or B3 kind."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number drift from 42 to 44 is explicitly minor citation drift, no B2 outcome or B3 kind."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Preference for wording clear over friendly is style only, no concrete wrong outcome meeting B2/B3."}
-{"cid":"C6","blocking":true,"q2":"na","why":"One text has two readings giving different invoices, kind (d); relied on unverified evidence no other text defines lapse."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Acceptance check requires negative latency, cannot pass on any run, kind (c), with quoted span and input."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggestion to add a new rotation section is minor completeness suggestion, no concrete wrong outcome or B3 kind."}

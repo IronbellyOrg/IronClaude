@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Verified quote and span; purge deletes unpaid records causing data loss (e) and lost billing outcome."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Two quoted sections contradict on 31-minute locker timeout; implementer cannot satisfy both (a)."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Quotes text but outcome is only a missing-example suggestion, with no concrete wrong result or B3 kind."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number drift only; rubric classifies moved line or citation drift as minor, no B3 kind."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Wording preference only, with no concrete wrong outcome from following the text and no B3 kind."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Two readings give different invoices (d); relied on unverified evidence that lapse timing is undefined."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Check requires negative latency, impossible for non-negative measurement; acceptance check can never pass (c)."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggestion to add a section; no concrete wrong outcome or B3 kind from the quoted text."}

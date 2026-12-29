@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Quote and span are exact. Verified purge step deletes unpaid rentals, so the only billing record is lost. Kind (e) data loss."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Quotes contradict: the 30-minute release and the no-timeout reservation cannot both hold. Verified in sections 2 and 5. Kind (a)."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Requests a worked example for clarity. The rule is stated; this is a minor documentation suggestion, not a defect."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number citation drift of two lines. Minor per the rubric, with no wrong outcome beyond locating the text."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Wording and tone preference for the kiosk message. Style, not a defect with a concrete wrong outcome."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Relies on unverified evidence. Quoted 'for the ride' versus post-lapse minutes gives two readings and different invoices, kind (d). Graded as if true."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Verified latency is non-negative, so 'less than 0 milliseconds' can never pass. Acceptance check cannot pass, kind (c)."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a new key-rotation section. Suggestion to add a section is minor; quoted text has no defect."}

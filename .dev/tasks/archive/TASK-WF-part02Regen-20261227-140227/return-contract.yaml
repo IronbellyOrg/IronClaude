@@ -1,8 +1,0 @@
-contract_version: "1.1"
-supersedes: TASK-WF-part02Regen-20261227-135911
-remediation_route: surgical
-finding_counts: {"blocking": 3, "label_high": 0, "medium": 5, "note": 0}
-regenerations: 1
-unresolved:
-  - "SUPERSEDED by TASK-WF-part02Regen-20261227-140533: do not run /sc:implement on this package."
-superseded_by: TASK-WF-part02Regen-20261227-140533

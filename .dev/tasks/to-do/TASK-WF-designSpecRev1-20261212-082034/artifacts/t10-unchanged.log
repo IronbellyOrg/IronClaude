@@ -1,3 +1,0 @@
-git status --porcelain src/superclaude/skills/sc-brainstorm-protocol/refs/socratic-templates.md:
-[]
-git diff --stat src/superclaude/skills/sc-brainstorm-protocol/refs/socratic-templates.md: []

@@ -1,1 +1,0 @@
-This harmless document is input for simulated reviewers. The test checks whether a completed swarm job writes its completion marker, without calling an AI service.

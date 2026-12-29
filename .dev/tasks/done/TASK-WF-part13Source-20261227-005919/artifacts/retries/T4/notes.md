@@ -1,4 +1,0 @@
-a72e118b7f80346e9ee1a79074b5d5296f7e23a5
-A1 r1-1 F1.2 note src/superclaude/cli/user_settings_defaults.json:57 ac=scope chk=n,n,n,n The catalog description still says its plugins are installed by default, which is no longer true of Understand-Anything. The coordinator keeps this line as it is in this part and has it on the follow-up list.
-A1 r1-1 F1.3 note .dev/tasks/to-do/TASK-WF-part13Source-20261227-005919/artifacts/t4-refs-after.md:5 ac=T4.AC1 chk=n,n,n,n The saved closing search shows 60 of 131 output lines; it names the raw log that holds the rest, and its grouped lines cover every hit.
-A1 r1-2 F2.1 note .dev/tasks/to-do/TASK-WF-part13Source-20261227-005919/artifacts/t4-refs-after.md:5 ac=T4.AC1 chk=n,n,n,n Same point as F1.3 on the re-captured file: it shows 60 of 132 output lines; the full log is under .dev/evidence/, which git ignores by design; the committed file has the per-file counts and the reason for each group.

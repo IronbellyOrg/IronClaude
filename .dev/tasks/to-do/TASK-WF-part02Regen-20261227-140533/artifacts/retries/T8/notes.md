@@ -1,2 +1,0 @@
-49da5018898f9a3dead4d1035f76d20f54487729
-superseded A2 r2-1 F2.7 note tests/conftest.py:46 ac=T8.AC2 n,n,n,n skip-message fix=Drop the general phrases such as "is absent", or append the command only when the skipped test reads a `.dev` path. The phrase match also catches an unrelated skip: `tests/swarm/test_tmux_detached.py:117` ("this branch only fires when tmux is absent") now tells the reader to fetch `.dev`, which would not help.

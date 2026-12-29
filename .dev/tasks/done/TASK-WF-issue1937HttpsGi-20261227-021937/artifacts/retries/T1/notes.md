@@ -1,2 +1,0 @@
-2d9ba964b4ccc3761577d1430d6363504ccb16f4
-A1 r1-1 F1.1 minor src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:1794 ac=T1.AC5 n,n,n,n When a contract states a count and one id sits on two different rows, the second row is counted as unreadable and the gap between the stated count and the distinct ids counts it again (stated 2, two rows under F1: medium is 3). The total is the same as before the change and the AC only covers the case with no stated count.

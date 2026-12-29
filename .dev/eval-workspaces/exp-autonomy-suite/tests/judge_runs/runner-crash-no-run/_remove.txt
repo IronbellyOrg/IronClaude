@@ -1,3 +1,0 @@
-run.json
-links.json
-proxy.log

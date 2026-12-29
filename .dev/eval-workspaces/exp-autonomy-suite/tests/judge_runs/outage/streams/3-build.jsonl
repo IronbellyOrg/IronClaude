@@ -1,2 +1,0 @@
-{"type": "system", "subtype": "init", "session_id": "cccc3333", "cwd": "/tmp/job-0a1b2c3d/repo"}
-{"type": "result", "session_id": "cccc3333", "subtype": "error", "is_error": true, "api_error_status": 529}

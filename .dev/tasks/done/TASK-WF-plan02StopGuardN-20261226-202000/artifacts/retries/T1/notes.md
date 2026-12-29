@@ -1,3 +1,0 @@
-a419ac2aaa676f3056a1c05c52d79a262014b996
-A1 r1-1 F1.1 minor ./artifacts/t1-red.md:6 ac=T1.AC2 chk=n,n,n,n The evidence command ran with the name of the current package folder (ending 202000) as owner and with -p no:cacheprovider; the task text names the first package folder (ending 192729). Both differences are stated in ./artifacts/t1-red-note.md.
-A1 r1-1 F1.2 note tests/hooks/test_worker_stop_guard_identity.py:646 ac=T1.AC2 chk=n,n,n,n test_a_hanging_orca_ide_never_hides_an_open_task_that_orca_shows has both names present and blocks, yet passed before the change; it asserts that the second program is never called, so it is not a test that needs the second program to be called. It is the coordinator's ordered addition (a).

@@ -1,5 +1,0 @@
-{wave: 0, step: 0, outcome: ok}  # input snapshot, panel resolution (2 reviewers), manifest frozen and resolved
-{wave: 1, step: 1, outcome: ok}  # Tier 1 card; tier 2 by parsed-sparse and low calibrated score
-{wave: 3, step: 1, outcome: warn}  # two reviewers ran; executor class unknown; collect and cluster stages of the panel skipped
-{wave: 4, step: 1, outcome: ok}  # adversarial merge, merged-verdict.yaml on disk
-{wave: 5, step: 1, outcome: ok}  # citations 13 of 13; manifest state resolved, so the report was published by rename

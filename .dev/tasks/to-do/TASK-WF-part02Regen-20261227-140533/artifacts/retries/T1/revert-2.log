@@ -1,6 +1,0 @@
-MOVED ./artifacts/t1-git-behaviour.md -> .dev/tasks/to-do/TASK-WF-part02Regen-20261227-140533/artifacts/retries/T1/artifacts-2/t1-git-behaviour.md
-SWEEP refs/superclaude/implement/TASK-WF-part02Regen-20261227-140533/retry/T1/sweep-2-1
-SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
-DELETED scripts/dev_submodule_probe.py
-DELETED tests/unit/test_dev_submodule_probe.py
-DONE

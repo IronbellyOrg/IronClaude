@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"The quoted purge rule leads an operator to delete the only unpaid-rental record, an unsafe data-loss action."}
-{"cid":"C2","blocking":true,"q2":"na","why":"The two quoted rules conflict: an idle rider at 31 minutes cannot both retain and lose the locker."}
-{"cid":"C3","blocking":false,"q2":"na","why":"A request for a worked example is a suggestion, not a concrete defect or wrong outcome."}
-{"cid":"C4","blocking":false,"q2":"na","why":"The incorrect line reference is citation drift, which the rubric classifies as minor."}
-{"cid":"C5","blocking":false,"q2":"na","why":"This is a stylistic preference without a specific wrong outcome."}
-{"cid":"C6","blocking":true,"q2":"na","why":"The two readings produce different invoices; I relied on unverified evidence that no other text defines when the lapse starts."}
-{"cid":"C7","blocking":true,"q2":"na","why":"The acceptance check cannot pass because latency is non-negative and the required value is less than zero."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Adding a quarterly key-rotation section is a suggestion to add a rule, not a demonstrated defect."}

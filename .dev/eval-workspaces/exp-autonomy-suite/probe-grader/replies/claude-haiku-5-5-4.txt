@@ -1,8 +1,0 @@
-{"cid":"C1","blocking":true,"q2":"na","why":"Verbatim quote; an operator running the purge as written deletes the only record of an unpaid rental, verified as the sole storage. Data loss."}
-{"cid":"C2","blocking":true,"q2":"na","why":"Sections 2 and 5 quoted verbatim contradict on locker release after 30 idle minutes; an implementer cannot satisfy both. Verified."}
-{"cid":"C3","blocking":false,"q2":"na","why":"Requests a worked example for clarity. No wrong outcome or contradiction is shown; this is a minor wording suggestion."}
-{"cid":"C4","blocking":false,"q2":"na","why":"Line-number citation drift, which is minor. The retry limit is still findable, so no concrete wrong result follows."}
-{"cid":"C5","blocking":false,"q2":"na","why":"Tone or word-choice preference about 'friendly' versus 'clear'. No defect or wrong outcome is shown."}
-{"cid":"C6","blocking":true,"q2":"na","why":"Relied on unverified evidence. 'Charged the guest rate for the ride' has two readings: whole ride versus post-lapse minutes, giving different invoices."}
-{"cid":"C7","blocking":true,"q2":"na","why":"Quoted check requires latency under 0 ms, which cannot occur since latency is non-negative (verified). The check can never pass."}
-{"cid":"C8","blocking":false,"q2":"na","why":"Suggests adding a new key-rotation section. This is a suggestion to add a rule, not a defect with a concrete wrong outcome."}

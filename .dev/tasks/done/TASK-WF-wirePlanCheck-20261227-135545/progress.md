@@ -1,8 +1,0 @@
-# implement ledger — source: ./TASK-WF-wirePlanCheck-20261227-135545.md — created: 2026-12-27T14:15:10Z
-PLAN: sha256=fe52d6c014a7c6fb6657680bb26c4b1887dfdb3fabd15107529e481409ae8f37 source_sha256=c8b13f17c49ad265536371ea4f8445a9f4b36168436f9f0c55a65f9508fc5eb3
-T1: start sha=cfdfb34a462fd373139e0abb7f0635c4503edef2
-T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@tests/skills/test_worker_contract.py:5550,T1.AC2@./artifacts/t1-test-1.md:8,T1.AC3@src/superclaude/core/WORKER-CONTRACT.md:339,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md,tests/skills/test_worker_contract.py
-T2: start sha=195263f1cf722744ba46107597fe6e4b7c4d0bd1
-T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@tests/skills/test_coordinator_protocol.py:565,T2.AC2@./artifacts/t2-test-1.md:8,T2.AC3@./artifacts/t2-sync-1.md:68,T2.AC4@src/superclaude/skills/sc-coordinator-protocol/SKILL.md:74,notes@./artifacts/retries/T2/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/skills/sc-coordinator-protocol/SKILL.md,src/superclaude/skills/sc-coordinator-protocol/refs/chain.md,src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md,docs/designs/issue-watcher-chain-map.md,tests/skills/test_coordinator_protocol.py
-FINAL: pass evidence=src/superclaude/core/WORKER-CONTRACT.md:339,src/superclaude/skills/sc-coordinator-protocol/SKILL.md:74 state=7be9f5622da544e6b7b49fc1abcda52667fbb49caad30f4c0c4fa087e212998b
-ARCHIVE: start id=TASK-WF-wirePlanCheck-20261227-135545 token=5a28c8af833fe013

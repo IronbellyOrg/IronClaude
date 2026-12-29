@@ -1,1 +1,0 @@
-Coordinator note given with the plan approval (dispatch task_a6e77fb670cf): the pull request body says that the known space gap can report a wrong ordinary file path (never one under .claude/ or .github/). It is not a criterion of any task.

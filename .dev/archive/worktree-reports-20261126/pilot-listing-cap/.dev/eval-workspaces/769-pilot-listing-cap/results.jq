@@ -1,1 +1,0 @@
-select(.type=="user") | .message.content[]? | select(.type=="tool_result") | "tool_result is_error=\(.is_error // false) len=\((.content|if type=="array" then (map(.text//"")|join("")) else (.|tostring) end)|length)"

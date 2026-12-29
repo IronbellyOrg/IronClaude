@@ -1,4 +1,0 @@
-08d760979cd8e07215941a5aa211fa0d3218c3e6 tree=none
-AC marks: T2.AC1 met, T2.AC2 met, T2.AC3 met, T2.AC4 met, T2.AC5 met, with the citations of the reviewer reply.
-F1.1 sev=blocking trigger=B2 ac=T2.AC3 at=./artifacts/t2-note.md:7 anchor=docs/developer-guide/branch-protection.md:133 chk=n,y,n,n family=incomplete-search-list fix=add the other history mentions of version 8 to the list, or say the list is only examples first=A1 origin=unknown: the note lists three places under "What still names 8", but branch-protection.md, release-pipeline.md, freshness-hooks.md and design lines also name version 8 as history.
-F1.2 sev=blocking trigger=B4 ac=scope at=./artifacts/t2-green.md:6 anchor="Each `superclaude evidence capture` command is run from the repository root with `--owner TASK-WF-part04Source-20261227-073112` (F29)" chk=n,n,n,y family=evidence-owner fix=capture again with that owner first=A1 origin=unknown: the task captures used the current package id as owner.

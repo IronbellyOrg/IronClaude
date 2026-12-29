@@ -1,5 +1,0 @@
-cb041e1e6148dca3aa6e1b2a917da2f9eee403af tree=none
-T3.AC1 met cases.json:3; T3.AC2 unmet F1.1; T3.AC3 met results/weaker_tests.pilot.jsonl:1; T3.AC4 met check.py:1
-F1.1 sev=blocking trigger=B1 ac=T3.AC2 at=.dev/eval-workspaces/exp-proof-checks/weaker_tests/PLAN.md:16 anchor=.dev/eval-workspaces/exp-proof-checks/weaker_tests/check.py:181 chk=n,y,n,n family=plan-limit-overstated fix=say a replaced check is not seen unless an equality check became a weaker one origin=new: the stated limit of the looser rule is wider than the code.
-F1.2 sev=minor ac=T3.AC2 at=.dev/eval-workspaces/exp-proof-checks/weaker_tests/PLAN.md:24 anchor=.dev/eval-workspaces/exp-proof-checks/weaker_tests/check.py:270 chk=n,n,n,n family=plan-pool-wording fix=say the 373 change a file a rule reads: the sentence leaves out the filter.
-F1.3 sev=minor ac=T3.AC4 at=.dev/eval-workspaces/exp-proof-checks/tests/test_weaker_tests.py:95 anchor=.dev/eval-workspaces/exp-proof-checks/tests/test_weaker_tests.py:95 chk=n,n,n,n family=test-layout fix=two blank lines before def git: layout only.

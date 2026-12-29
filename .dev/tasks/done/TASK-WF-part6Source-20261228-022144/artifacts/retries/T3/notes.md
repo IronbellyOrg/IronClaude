@@ -1,4 +1,0 @@
-65b0b62517164331ad305d3eeb5f9c5a134800f1
-A2 r2-3 F3.2 note src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:283 ac=scope n,n,n,n departure: reworded after the fourth review and not reviewed again as a task review. The sentence now claims only what was checked in the five scripts that call gh (the check line comes before the first gh call; their one git command reads the origin URL). Coordinator's decision, not the owner's ruling, resting on the standing leave recorded 2026-12-23 for issue 917: "when the only thing left is how a sentence describes something, and the behaviour is right, write the narrower sentence that claims only what you tested, record it, and go on without asking."
-A2 r2-3 F3.3 note tests/pr_submit/test_static_grep.py:1666 ac=scope n,n,n,n a value in backticks right after REPO= would still pass
-A2 r2-3 F3.4 note src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md:99 ac=scope n,n,n,n says the checked folder where the skill says WT
