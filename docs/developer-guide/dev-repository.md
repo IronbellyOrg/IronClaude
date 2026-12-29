@@ -3,6 +3,8 @@
 `.dev/` (working records: task plans, reviews, evidence) lives in its own private repository,
 `IronbellyOrg/IronClaude-dev`, mounted here as a submodule at `.dev` (issue 1442).
 
+To move another project's `.dev`, see [the migration guide](dev-repository-migration.md).
+
 ## Fetch it
 
 After a clone, and in every new worktree:
