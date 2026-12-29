@@ -43,8 +43,14 @@ from superclaude.cli.engine.orca import orca_binary_path
 from superclaude.cli.unstick.act import screen_busy, status_busy
 from superclaude.cli.unstick.policy import RESUME_LINE
 
-BEHAVIOURS = ("error", "silent", "answer", "tool_request", "slow")
+BEHAVIOURS = ("error", "silent", "answer", "tool_request", "slow", "rate_limit")
 DUMMY_KEY = "sk-ant-harness-dummy-not-a-real-credential"
+RETRY_AFTER_S = 300
+# the default cases of --retry-probe (issue 1264): a plain retryable error and a long ordered
+# wait. ``--retry-cases rate_limit-45,rate_limit-90`` asks for other ordered waits, in seconds.
+RETRY_RUNS = ("error", "rate_limit")
+SECOND_READ_S = 10  # between the two reads of a long countdown: does the number fall?
+LEFT_OVER_S = 60  # how long the next request has hung when the screen is read again
 RESUME_PROMPT = (
     "[coordinator] The model request was stuck in a retry and was interrupted. "
     "Continue the task you were doing."
@@ -131,7 +137,10 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(200, {"input_tokens": 1})
             return
         behaviour, word = gateway.behaviour(bool(request.get("tools")))
-        gateway.requests.append({"at": time.time(), "behaviour": behaviour})
+        tools = bool(request.get("tools"))  # False for a side request of the client
+        gateway.requests.append(
+            {"at": time.time(), "behaviour": behaviour, "tools": tools}
+        )
         model = request.get("model") or "harness-model"
         if behaviour == "error":
             self._json(
@@ -144,6 +153,21 @@ class _Handler(BaseHTTPRequestHandler):
                     },
                 },
                 {"x-should-retry": "true"},
+            )
+        elif behaviour == "rate_limit":
+            self._json(
+                429,
+                {
+                    "type": "error",
+                    "error": {
+                        "type": "rate_limit_error",
+                        "message": "Scripted rate limit",
+                    },
+                },
+                {
+                    "x-should-retry": "true",
+                    "retry-after": str(int(word or RETRY_AFTER_S)),
+                },
             )
         elif behaviour == "silent":
             self._hold_open(gateway)
@@ -986,6 +1010,114 @@ def run_probe(name: str, out: Path, args: argparse.Namespace) -> dict:
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def shows_countdown(screen: dict) -> bool:
+    """Whether the screen reply holds a retry countdown, also one wrapped over two lines."""
+    tail = screen.get("tail") or []
+    lines = tail.splitlines() if isinstance(tail, str) else tail
+    return "retrying in" in " ".join(" ".join(map(str, lines)).split()).lower()
+
+
+def run_retry_probe(behaviour: str, out: Path, args: argparse.Namespace) -> dict:
+    """What the sender reads of a retry countdown, live and left over (issue 1264)."""
+    scratch = Path(tempfile.mkdtemp(prefix=f"unstick-retry-{behaviour}-"))
+    workdir, config_dir = scratch / "work", scratch / "config"
+    workdir.mkdir()
+    config_dir.mkdir()
+    write_client_config(config_dir, workdir)
+    control = scratch / "control"
+    kind, _, seconds = behaviour.partition("-")  # "rate_limit-45": an ordered 45 s wait
+    control.write_text(f"{kind} {seconds}")
+    gateway = Gateway(control).start()
+    sid = str(uuid.uuid4())
+    script = scratch / "start.sh"
+    script.write_text(_launcher(args.claude, gateway.port, workdir, config_dir, sid))
+    result: dict = {"run": behaviour}
+    term = None
+
+    def logs() -> list[Path]:
+        return list((config_dir / "projects").glob(f"*/{sid}.jsonl"))
+
+    def save(label: str, screen: dict) -> None:
+        value = {
+            "read_at": datetime.now(timezone.utc).isoformat(),
+            "screen": screen,
+        }
+        text = json.dumps(value, indent=1).replace(str(Path.home()), "~")
+        (out / f"probe-retry-{behaviour}-{label}.json").write_text(text + "\n")
+
+    def held() -> bool:  # the request after the countdown is in and never answered
+        return any(r["behaviour"] == "silent" and r["tools"] for r in gateway.requests)
+
+    try:
+        term = ProbeTerminal(f"bash {shlex.quote(str(script))}")
+        result["prompt_seen"] = _wait(lambda: idle_prompt(term.read()), 90)
+        if not result["prompt_seen"]:
+            save("countdown", term.read())
+            result["failed"] = "no prompt"
+            return result
+        term.send(PROMPTS["typed"], enter=True)
+        seen: dict = {}
+
+        def counting() -> bool:
+            seen.update(term.read())
+            return shows_countdown(seen)
+
+        result["countdown_seen"] = _wait(counting, 120)
+        save("countdown", seen)  # also when it never showed: what was there instead
+        if not result["countdown_seen"]:
+            result["failed"] = "no countdown"
+            return result
+        if kind == "rate_limit":
+            time.sleep(SECOND_READ_S)
+            save("countdown-later", term.read())
+        control.write_text("silent")
+        result["held_request_seen"] = _wait(held, RETRY_AFTER_S + 120)
+        if not result["held_request_seen"]:
+            result["failed"] = "no request after the countdown"
+        time.sleep(LEFT_OVER_S)
+        save("after-countdown", term.read())
+        return result
+    finally:
+        if term is not None:
+            term.close()
+        result["gateway_requests"] = sum(1 for r in gateway.requests if r["tools"])
+        gateway.stop()
+        records = 0
+        for path in logs():
+            text = path.read_text(errors="replace").replace(str(Path.home()), "~")
+            (out / f"probe-retry-{behaviour}.jsonl").write_text(text)
+            records += sum('"type":"api-request"' in line for line in text.splitlines())
+        result["request_records"] = records
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def retry_probe_main(args: argparse.Namespace, version: str) -> int:
+    """Only the retry cases: no probe run, no Run list call, no message.
+
+    Other cases than the default two get their own result file, so an earlier one is kept.
+    """
+    cases = args.retry_cases
+    name = "retry-probe-result"
+    if cases != RETRY_RUNS:
+        name += "-" + "-".join(cases)
+    runs = []
+    for behaviour in cases:
+        try:
+            runs.append(run_retry_probe(behaviour, args.out, args))
+        except Exception as error:  # one failed case must not hide the other
+            runs.append({"run": behaviour, "failed": repr(error)})
+        print(f"{behaviour}: done", flush=True)
+    summary = {
+        "cli_version": version,
+        "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "runs": runs,
+    }
+    text = json.dumps(summary, indent=1).replace(str(Path.home()), "~")
+    (args.out / f"{name}.json").write_text(text + "\n")
+    print(text)
+    return 1 if any("failed" in run for run in runs) else 0
+
+
 def probe_main(args: argparse.Namespace, version: str) -> int:
     runs = []
     for name in PROBE_RUNS:
@@ -1021,6 +1153,13 @@ def probe_main(args: argparse.Namespace, version: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unstick-probe", action="store_true")
+    parser.add_argument("--retry-probe", action="store_true")
+    parser.add_argument(
+        "--retry-cases",
+        type=lambda text: tuple(text.split(",")),
+        default=RETRY_RUNS,
+        help="with --retry-probe: error, rate_limit or rate_limit-<seconds>",
+    )
     parser.add_argument(
         "--report-run", help="with --unstick-probe: time one report send"
     )
@@ -1049,6 +1188,8 @@ def main() -> int:
         parser.error("scenarios are error, silent and slow")
     if args.unstick_probe and args.scenarios not in ("error,silent,slow", "silent"):
         parser.error("--unstick-probe probes the silent hang only")
+    if any(not re.fullmatch(r"error|rate_limit(-\d+)?", c) for c in args.retry_cases):
+        parser.error("retry cases are error, rate_limit and rate_limit-<seconds>")
     resolved = shutil.which(args.claude)
     if resolved is None:
         parser.error(f"program not found: {args.claude}")
@@ -1065,6 +1206,8 @@ def main() -> int:
     version = subprocess.run(
         [args.claude, "--version"], capture_output=True, text=True, check=False
     ).stdout.strip()
+    if args.retry_probe:
+        return retry_probe_main(args, version)
     if args.unstick_probe:
         return probe_main(args, version)
     results: dict[str, dict] = {}

@@ -14,6 +14,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .models import (
+    BRIEF_CAP_REASON,
+    BRIEF_SOURCE,
     CLASSES,
     PACKAGE_STATES,
     PROGRESS_ADVANCING,
@@ -1044,6 +1046,72 @@ def _join_transcripts(
     return j
 
 
+def _open(row: OrcaObservation) -> bool:
+    return row.dispatch_ended is None and row.dispatch_status in (
+        "pending",
+        "dispatched",
+    )
+
+
+def _join_proven(
+    j: _Joins,
+    ordered: list[TranscriptTail],
+    rows: list[OrcaObservation],
+    inp: SweepInput,
+) -> None:
+    """Join what the join by pane refused only because the session is older (issue 1264).
+
+    A second pass over open Dispatches whose brief is in the session's log. What the first pass
+    joined stays; a session proven for two open Dispatches, or held by another open one, goes to
+    neither. A search that could not finish for a passing reason leaves the row "not readable".
+    """
+    by_id = {r.dispatch: r for r in rows}
+
+    def older_and_unjoined(dispatch: str) -> bool:
+        return (
+            dispatch in by_id
+            and _open(by_id[dispatch])
+            and dispatch not in j.joined
+            and NOTE_BEFORE_WINDOW in j.forced.get(dispatch, ())
+        )
+
+    held = {
+        tail.session_id
+        for dispatch, tail in j.joined.items()
+        if dispatch in by_id and _open(by_id[dispatch])
+    }
+    claims = [sid for _, sid in inp.brief_proofs]
+    # a pane with a search that did not finish could hold a second claim on its session
+    unread = {
+        by_id[d].pane_key
+        for s in inp.sources
+        if s.name.startswith(BRIEF_SOURCE)
+        and (d := s.name[len(BRIEF_SOURCE) :]) in by_id
+    }
+    for dispatch, sid in inp.brief_proofs:
+        tails = [i for i, t in enumerate(ordered) if t.session_id == sid]
+        if (
+            len(tails) != 1
+            or claims.count(sid) > 1
+            or sid in held
+            or not older_and_unjoined(dispatch)
+            or by_id[dispatch].pane_key in unread
+            or j.forced[dispatch] != [NOTE_BEFORE_WINDOW]
+        ):
+            continue
+        j.joined[dispatch] = ordered[tails[0]]
+        j.taken.add(tails[0])
+        j.left.pop(tails[0], None)
+        del j.forced[dispatch]
+        _add(j.row_notes, dispatch, NOTE_JOINED_BY_PANE)
+    for source in inp.sources:
+        if not source.name.startswith(BRIEF_SOURCE):
+            continue
+        dispatch = source.name[len(BRIEF_SOURCE) :]
+        if source.unscanned != BRIEF_CAP_REASON and older_and_unjoined(dispatch):
+            _add(j.forced, dispatch, NOTE_TRANSCRIPT_UNREADABLE)
+
+
 def _entry_keys(entry: TabMapEntry) -> tuple[str, str]:
     return entry.file_name, entry.terminal_handle
 
@@ -1356,6 +1424,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
     joins = _join_transcripts(
         ordered, inp.tab_map, orca_rows, inp.collected_start, conflicts
     )
+    _join_proven(joins, ordered, orca_rows, inp)
     guard = _guard(inp, ctx, orca_rows, joins)
     # Record times are compared with the end of collection, so a session that writes while the
     # sweep reads it is not "in the future" (issue 1599). ``ctx`` still gives the window, the

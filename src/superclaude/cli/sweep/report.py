@@ -728,6 +728,8 @@ REQUEST_LOOP_LIMITS = (
     "helper activity is also not counted as a reply and an ended turn is not confirmed, so "
     "the row can read live but silent after 45 minutes while its helpers still work.",
     "A settled worker that was resumed and hangs is never marked.",
+    "A worker whose session is older than its Dispatch is joined only when its log holds the "
+    "brief line within the 128 MiB and the 10 seconds searched.",
     "A helper's mark can clear and return when its parent writes any record, and that can give "
     "extra wakes.",
     "A run whose first record lies before the bytes the sweep read (a log above 4 MiB is read "
