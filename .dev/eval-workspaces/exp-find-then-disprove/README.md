@@ -123,4 +123,6 @@ then tries to disprove them.
     with their lines in `review/defects.jsonl` and `review/rulings.jsonl`.
   - `review_packet.py` takes a last `--out <file>`, so the reader of a batch gets a file of its own.
   - Its tests are `tests/test_batch_cases.py`.
+- The scored cases, batch 2, issue 1671, part 08.
+  - `cases/scored/` also holds `c11` to `c20`: five planted and five clean, recorded and ruled like batch 1.
 - `private/` is never tracked.

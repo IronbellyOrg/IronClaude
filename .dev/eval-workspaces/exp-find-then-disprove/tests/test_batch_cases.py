@@ -13,7 +13,15 @@ from test_pilot_cases import case_list, compile_planted, source_at
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "cases"
 # batch number -> (its case ids, how many of its planted defects are security or data loss)
-BATCHES = {1: (tuple(f"c{number:02d}" for number in range(1, 11)), 2)}
+BATCHES = {
+    1: (tuple(f"c{number:02d}" for number in range(1, 11)), 2),
+    2: (tuple(f"c{number:02d}" for number in range(11, 21)), 2),
+}
+
+
+def test_no_finished_task_is_in_two_batches():
+    tasks = [(r["package"], r["task"]) for r in case_list()[1].values() if r["use"] == "scored"]
+    assert len(tasks) == len(set(tasks))
 
 
 def drawn_slots(seed):
