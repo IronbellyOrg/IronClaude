@@ -2,7 +2,7 @@
 """Check the text a judging agent returned before it is used (issue 963).
 
     validate_related_issues.py --file <related-<g>.md> [--group <group-<g>.json>]
-        [--description <description.md>]
+        [--description <description.md>] [--data-only]
 
 The judging agents have no Write tool: the orchestrator saves each judge's reply as
 ``related-<g>.md`` and runs this check on it. It verifies the shape of the file (the
@@ -23,6 +23,9 @@ line of ``## Recommendation`` must name an issue that the same reply rules Overl
 quote about the new description must occur in it, and every quote about an existing
 issue must occur in that issue's title or body in the group records (compared
 without case and with the whitespace collapsed), so a fabricated quote is refused.
+
+With ``--data-only`` (the brainstorm's reuse scan) a reply may hold nothing but issue
+numbers and ruling kinds: any other line or filled cell is refused and no quote is needed.
 
 It prints one summary line, then one ``line <n>: <reason>`` line per problem, and
 never prints file text. Exit 0 means ok, 1 means problems, 2 means a file could not
@@ -47,6 +50,15 @@ MAX_WHY = 400
 MAX_CHARS = 30000
 DEPENDENCY_RE = re.compile(r"(Blocked by|Blocks) #(\d+)(?::.*)?")
 COMMENT_RE = re.compile(r"comment on #(\d+) instead")
+DATA_ROW = re.compile(rf"\| #\d+ \| (?:{'|'.join(KINDS)}) \| - \| - \| - \|")
+DATA_LINES = (
+    "",
+    "None",
+    "# Related issues",
+    *SECTIONS,
+    "| Issue | Kind | Why | Evidence in the new description | Evidence in the existing issue |",
+    "|---|---|---|---|---|",
+)
 
 
 def _scan_kinds(text: str) -> list[str]:
@@ -86,6 +98,7 @@ def problems_of(
     members: set[int] | None = None,
     description: str | None = None,
     candidates: dict[int, str] | None = None,
+    data_only: bool = False,
 ) -> list[tuple[int, str]]:
     """Problems of a reply; ``members`` are the issues of the judge's group."""
     found: list[tuple[int, str]] = []
@@ -120,6 +133,12 @@ def problems_of(
     if kinds:
         found.append((0, "secret-like text (" + ", ".join(kinds) + ")"))
     norm_description = _norm(description) if description is not None else None
+    if data_only:
+        found += [
+            (number, "the line holds more than an issue number and a kind")
+            for number, line in enumerate(lines, start=1)
+            if line.strip() not in DATA_LINES and not DATA_ROW.fullmatch(line.strip())
+        ]
     ruled_numbers: set[int] = set()
     kind_of: dict[int, str] = {}
     dependencies: list[tuple[int, str, int]] = []
@@ -189,9 +208,9 @@ def problems_of(
         if any(len(q) > MAX_QUOTE for q in quotes):
             found.append((number, f"a quote is longer than {MAX_QUOTE} characters"))
         have = [bool(q) for q in quotes]
-        if kind in TWO_QUOTES and not all(have):
+        if not data_only and kind in TWO_QUOTES and not all(have):
             found.append((number, f"{kind} needs a quote from both texts"))
-        if kind == "Related" and not any(have):
+        if not data_only and kind == "Related" and not any(have):
             found.append((number, "Related needs one quote naming the shared area"))
         if norm_description is not None and quotes[0]:
             if _norm(quotes[0]) not in norm_description:
@@ -238,6 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--file", required=True)
     parser.add_argument("--group")
     parser.add_argument("--description")
+    parser.add_argument("--data-only", action="store_true")
     args = parser.parse_args(argv)
     try:
         text = _read(args.file)
@@ -253,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError):
         print("related-issues check: could not read a file")
         return 2
-    found = problems_of(text, members, description, candidates)
+    found = problems_of(text, members, description, candidates, args.data_only)
     if not found:
         print("related-issues check: ok")
         return 0

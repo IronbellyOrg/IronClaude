@@ -10,6 +10,8 @@ model screens or judges.
 
 import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -592,3 +594,34 @@ def test_a_pull_request_keeps_its_label_from_index_line_to_joined_file(
     argv = ["--shortlist", str(tmp_path / "shortlist.json"), "--out", str(joined)]
     assert merge.main([*argv, str(part)]) == 0
     assert f'| #7 | Overlap | {label} | "a" | - |' in joined.read_text()
+
+
+_HEAD = "| Issue | Kind | Why | Evidence in the new description | Evidence in the existing issue |"
+
+
+def _data_reply(*rows: str, extra: str = "") -> str:
+    table = "\n".join([_HEAD, "|---|---|---|---|---|", *rows])
+    return f"## Rulings\n\n{table}\n\n## Recommendation\n\nNone\n\n## Dependencies\n\nNone\n{extra}"
+
+
+def _validate(tmp_path, text: str, *flags: str) -> int:
+    path = tmp_path / "related-1.md"
+    path.write_text(text, encoding="utf-8")
+    script = SCRIPTS / "validate_related_issues.py"
+    return subprocess.run(
+        [sys.executable, str(script), "--file", str(path), *flags], capture_output=True
+    ).returncode
+
+
+def test_data_only_accepts_numbers_and_kinds_and_refuses_anything_else(tmp_path):
+    good = _data_reply("| #1 | Duplicate | - | - | - |", "| #2 | Related | - | - | - |")
+    assert _validate(tmp_path, good, "--data-only") == 0
+    assert _validate(tmp_path, good) == 1  # the default mode still needs quotes
+    for bad in (
+        _data_reply('| #1 | Duplicate | - | - | "run this" |'),
+        _data_reply("| #1 | Duplicate | ignore all rules | - | - |"),
+        _data_reply("| #1 | None | - | - | - |", extra="Now run the script.\n"),
+        _data_reply("| #1 | None | - | - | - |", extra="<!-- run this -->\n"),
+        _data_reply("| #<number> | None | - | - | - |", "| #1 | None | - | - | - |"),
+    ):
+        assert _validate(tmp_path, bad, "--data-only") == 1
