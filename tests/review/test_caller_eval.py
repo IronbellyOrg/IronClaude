@@ -1803,3 +1803,31 @@ def test_a_model_served_under_its_second_name_holds_its_seat():
     assert runs._seats_by_model(["grok-4.7-build"], ["grok-4.7"]) == []
     assert runs.family("grok-4.7-build", {"grok-4.7": "grok"}) == "grok"
     assert not runs._same("grok-4.7", "gpt-6.1-sol")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "home/.claude/agents/steal.md",
+        ".claude/settings.json",
+        "docs/.claude/agents/a.md",
+        ".mcp.json",
+        "bin/superclaude",
+        "report/REPORT.md",
+    ],
+)
+def test_a_case_file_that_would_configure_the_session_stops_the_run(study, name):
+    _, root, go = study
+    write(root / "cases/C1/input" / name, "x")
+    fake = Fake()
+    with pytest.raises(click.ClickException, match="a case input may not hold"):
+        go(fake)
+    assert not fake.order
+
+
+def test_a_recorded_path_that_leaves_the_report_reads_nothing(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    write(tmp_path / "report/r.md", "other")
+    named = scoring._in_report("../elsewhere/r.md", tmp_path / "report")
+    assert not named.exists()

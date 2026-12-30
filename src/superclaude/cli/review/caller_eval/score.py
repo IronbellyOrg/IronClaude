@@ -230,7 +230,9 @@ def _in_report(original: str, report: Path) -> Path:
     found = report.joinpath(*parts).resolve()
     # never a file outside the copied report
     # a missing file fails the read: another report of the same name is never taken instead
-    return found if found.is_relative_to(report.resolve()) else report / path.name
+    return (
+        found if found.is_relative_to(report.resolve()) else report / "outside-report"
+    )
 
 
 def report_findings(folder: Path, caller: str) -> tuple[list[dict] | str, list[str]]:

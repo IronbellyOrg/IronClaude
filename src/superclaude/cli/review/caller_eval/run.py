@@ -851,6 +851,25 @@ def _copy_reports(report: Path, out: Path, secrets: list[str]) -> None:
             target.write_text(runner_env.redact(text, secrets), encoding="utf-8")
 
 
+def _refuse_reserved_inputs(inputs: Path) -> None:
+    """Stop when a case file would land in the run's own folders or be session settings.
+
+    The input is copied over the run folder, so such a file would add an agent, a hook or a
+    server to a session that holds the gateway credentials.
+    """
+    for path in sorted(inputs.rglob("*")):
+        parts = path.relative_to(inputs).parts
+        if (
+            path.is_symlink()
+            or parts[0] in ("home", "report", "bin")
+            or {".claude", ".mcp.json"} & set(parts)
+        ):
+            raise click.ClickException(
+                f"{path}: a case input may not hold home/, report/, bin/, .claude, "
+                ".mcp.json or a symlink"
+            )
+
+
 def run(
     root: Path,
     caller: str,
@@ -896,6 +915,7 @@ def run(
     if (out / "run.json").exists():
         raise click.ClickException(f"{out} already holds a run")
 
+    _refuse_reserved_inputs(root / "cases" / cid / "input")
     scratch = Path(deps.mkdtemp()).resolve()
     closed = [root, real_home, repo.resolve(), runs_root]
     if _inside(scratch, closed):
