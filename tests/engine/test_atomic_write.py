@@ -50,6 +50,12 @@ def test_flushes_before_the_rename(tmp_path, events):
     assert events == ["fsync", "replace"]
 
 
+@pytest.mark.parametrize("name", ["n" * 250, "é" * 120])
+def test_a_long_target_name_still_writes(tmp_path, name):
+    atomic.write_bytes(tmp_path / name, b"x")
+    assert (tmp_path / name).read_bytes() == b"x"
+
+
 def test_sync_dir_flushes_the_folder_after_the_rename(tmp_path, events):
     atomic.write_bytes(tmp_path / "f", b"x", sync_dir=True)
     assert events == ["fsync", "replace", "dir"]

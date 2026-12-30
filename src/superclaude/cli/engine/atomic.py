@@ -35,7 +35,8 @@ def write_bytes(
     must exist.
     """
     path = Path(path)
-    tmp = path.parent / f".{path.name}.tmp.{secrets.token_hex(8)}"
+    # Name cut to 50 characters (at most 200 bytes) so a long target name stays under the limit.
+    tmp = path.parent / f".{path.name[:50]}.tmp.{secrets.token_hex(8)}"
     create_mode = mode if exact_mode is None else 0o600
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
     try:
