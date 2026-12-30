@@ -24,6 +24,15 @@ def _fail(exc: Exception) -> click.ClickException:
     return click.ClickException(f"{type(exc).__name__}: {exc}")
 
 
+def _load_valid(path: Path) -> dict:
+    """A manifest a command may change: it must load and pass `mf.validate`."""
+    manifest = mf.load(path)
+    errors = mf.validate(manifest)
+    if errors:
+        raise mf.Invalid("; ".join(errors))
+    return manifest
+
+
 def _read_json(path: str, what: str) -> dict:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -137,7 +146,7 @@ def init_cmd(
     path = _path(out)
     try:
         if path.exists():
-            current = mf.load(path)
+            current = _load_valid(path)
             manifest, new = mf.resume(
                 current,
                 frozen=frozen,
@@ -221,7 +230,7 @@ def advance_cmd(
         raise click.UsageError("--report-draft goes with --stage published")
     path = _path(out)
     try:
-        manifest = mf.load(path)
+        manifest = _load_valid(path)
         body = _read_json(payload, "payload") if payload else {}
         changed = True
         if stage == mf.FAILED:

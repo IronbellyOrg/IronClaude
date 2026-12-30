@@ -874,5 +874,5 @@ def test_module_does_not_import_v1_cluster():
         and "findings" in node.module
         for alias in node.names
     }
-    assert imported == {"refs_norm", "_check_citation"}
+    assert imported == {"refs_norm", "check_citation_shape"}
     assert "findings.cluster" not in MODULE.read_text(encoding="utf-8")

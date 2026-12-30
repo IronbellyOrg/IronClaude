@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from click.testing import CliRunner
 
 from superclaude.cli.main import main
+from superclaude.cli.review import ledger as ledger_mod
 
 FIX = Path(__file__).parent / "fixtures"
 SEEDED = (FIX / "seeded.md").read_text()
@@ -512,3 +514,83 @@ def test_merge_refuses_a_round_with_no_valid_block_and_writes_nothing(tmp_path):
     assert res.exit_code != 0
     assert "no reviewer produced a valid findings block" in res.output
     assert not ledger.exists() and not out.exists()
+
+
+def _merge_once(tmp_path, out):
+    doc = tmp_path / "spec.md"
+    doc.write_text("The worker retries a failed delivery up to 8 times.\n")
+    report = tmp_path / "r1.md"
+    report.write_text(
+        "review: 1 of 3\n\n## Findings block\n\n```findings-v1\n```\n\nverdict: PASS\n"
+    )
+    return CliRunner().invoke(
+        main,
+        [
+            "review",
+            "merge",
+            "--ledger",
+            str(tmp_path / "ledger.json"),
+            "--doc",
+            str(doc),
+            "--round",
+            "1",
+            "--report",
+            f"t1b-1={report}",
+            "--out",
+            str(out),
+        ],
+    )
+
+
+def _refused(res):
+    assert res.exit_code == 1 and isinstance(res.exception, SystemExit), res.output
+
+
+def test_merge_publishes_nothing_when_the_ledger_cannot_be_saved(tmp_path, monkeypatch):
+    def fail(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(ledger_mod, "save", fail)
+    out = tmp_path / "out" / "merged.md"
+    out.parent.mkdir()
+    out.write_text("old")
+    _refused(_merge_once(tmp_path, out))
+    assert out.read_text() == "old" and list(out.parent.iterdir()) == [out]
+
+
+def test_merge_leaves_the_ledger_when_the_report_cannot_be_written(tmp_path):
+    (tmp_path / "blocker").write_text("a file, not a folder")
+    _refused(_merge_once(tmp_path, tmp_path / "blocker" / "merged.md"))
+    assert not (tmp_path / "ledger.json").exists()
+
+
+def test_merge_keeps_the_report_when_the_final_rename_fails(tmp_path, monkeypatch):
+    out = tmp_path / "merged.md"
+    real = os.replace
+
+    def replace(src, dst):
+        if str(dst) == str(out):
+            raise OSError("rename refused")
+        real(src, dst)
+
+    monkeypatch.setattr(os, "replace", replace)
+    res = _merge_once(tmp_path, out)
+    _refused(res)
+    (kept,) = tmp_path.glob("merged.md.*.tmp")
+    assert str(kept) in res.output and "# Merged review 1" in kept.read_text()
+    assert (tmp_path / "ledger.json").exists() and not out.exists()
+
+
+def test_merge_refuses_one_path_for_the_report_and_the_ledger(tmp_path):
+    res = _merge_once(tmp_path, tmp_path / "ledger.json")
+    assert res.exit_code == 2 and "must be different files" in res.output
+    assert not (tmp_path / "ledger.json").exists()
+
+
+def test_merge_report_keeps_normal_permissions(tmp_path):
+    plain = tmp_path / "plain"
+    plain.write_text("")
+    out = tmp_path / "merged.md"
+    assert _merge_once(tmp_path, out).exit_code == 0
+    assert out.stat().st_mode == plain.stat().st_mode
+    assert not list(tmp_path.glob("merged.md.*"))

@@ -5,6 +5,8 @@ from __future__ import annotations
 import difflib
 import json
 
+import pytest
+
 from superclaude.cli.review import findings as fnd
 
 DOC = """# Title
@@ -264,7 +266,9 @@ def test_core_finding_rejects_a_bad_citation_or_no_anchor_and_no_citation():
         fv2.check_finding(json.loads(_no_anchor_line()), set())
         == "a finding needs an anchor or citations"
     )
-    assert fv2._check_citation is fnd.check_citation_shape
+    from superclaude.cli.review import cluster
+
+    assert cluster.check_citation_shape is fnd.check_citation_shape
     assert fv2.ROLES is fnd.ROLES
 
 
@@ -360,3 +364,23 @@ def test_shared_fingerprint_without_refs_is_not_one_defect():
     b = {"fp": "sec", "span": (40, 41), "span2": None, "refs_norm": []}
     assert not fnd.same_defect(a, b)
     assert fnd.same_defect(a, dict(b, span=(12, 12)))  # still merged when near
+
+
+@pytest.mark.parametrize("sep", ["\x0c", "\u2028", "\r"])
+def test_locate_counts_lines_like_splitlines(sep):
+    text = f"first{sep}second\nthe quoted words here\n"
+    ((start, end),) = fnd.locate(text, "the quoted words here")
+    assert text.splitlines()[start:end] == ["the quoted words here"]
+
+
+def test_locate_spans_are_unchanged_for_newline_and_crlf():
+    for nl in ("\n", "\r\n"):
+        assert fnd.locate(
+            nl.join(["a", "b", "the quoted words", "c"]), "the quoted words"
+        ) == [(2, 3)]
+
+
+def test_unusual_line_breaks_cannot_turn_a_missing_block_into_a_clean_one():
+    tail = "```findings-v1\n```\n\n## Findings block\n"
+    assert fnd.parse_block("intro\n" + tail)["ok"] is False
+    assert fnd.parse_block("intro" + "\u2028" * 4 + "\n" + tail)["ok"] is False
