@@ -8900,6 +8900,11 @@ WC24_PINS = (
     "A result file counts only when it did not exist before the start or is newer than this start, wherever it lies.",
     "The worker reads the result only when this prints `ok`",
     "A value with any character other than letters, digits and `_ . / -` is never put into that command.",
+    "with `<k>` a whole number and no part of it below `<worktree>` a link; with any other folder the worker reads nothing from it and reports the run `refused`.",
+    "Each other value from the reply or the run folder is used only in its one form:",
+    "`handle` is `term_` followed by letters, digits and `-`; `started` is `YYYY-MM-DDTHH:MM:SSZ`; `max` is a whole number from 1 to 240",
+    "`exit` holds one whole number from 0 to 255.",
+    "A value in any other form is never used",
 )
 
 # A duration or a wake-up written close to the coordinator or its reply, in one sentence.

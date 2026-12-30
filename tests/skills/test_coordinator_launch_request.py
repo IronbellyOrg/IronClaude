@@ -45,6 +45,7 @@ PINS = {
     "path-command": "`study`, `prompt` and `result` must each print `ok` here, else `bad-value`",
     "approval-one-place": "Who may approve a launch is said in this check and nowhere else.",
     "started-before": "`started` is the UTC time read just before the start, and every reply for that run repeats it",
+    "started-form": "written `YYYY-MM-DDTHH:MM:SSZ`",
     "plan-path-first": "The plan path is copied only when it resolves to a plan file `.dev/tasks/to-do/<id>/<id>.md` inside the worktree and passes the character rule; otherwise it is `bad-value` and nothing is copied",
     "never-passed": "Never pass `--upstream`, `--private`, `--probes-dir`, `--public-dir` or `--repo`.",
     "real-program": "`<claude>` is the real program, resolved at start time and confirmed not to be the `ccsession` wrapper",
@@ -97,7 +98,7 @@ def _start_line() -> str:
 
 def _assignments() -> str:
     line = next(ln for ln in _text().splitlines() if ln.startswith("`<assignments>`"))
-    return re.findall(r"`(ANTHROPIC_BASE_URL=[^`]+)`", line)[0]
+    return re.findall(r"`(printenv [^`]+)`", line)[0]
 
 
 def _address_command(start: str) -> str:
@@ -171,6 +172,11 @@ def test_the_evaluation_and_headless_commands() -> None:
 
 def test_the_headless_line_sets_the_address_before_the_key() -> None:
     assignments = _assignments()
+    # Only this kind needs the key, so its text, not the shared line, checks for it.
+    assert assignments.startswith(
+        "printenv LITELLM_API_KEY > /dev/null && ANTHROPIC_BASE_URL="
+    )
+    assert "printenv" not in _start_line()
     assert assignments.index("ANTHROPIC_BASE_URL=") < assignments.index(
         "ANTHROPIC_AUTH_TOKEN="
     )
@@ -189,14 +195,20 @@ def test_the_ref_states_no_wait_time_for_the_reply() -> None:
 
 
 def _fill(
-    line: str, root: Path, run: str, command: str, maximum: str, start: str = "1"
+    line: str,
+    root: Path,
+    run: str,
+    command: str,
+    maximum: str,
+    start: str = "1",
+    assignments: str = "",
 ) -> str:
     for placeholder, value in (
         ("<start id>", start),
         ("<worktree>", str(root)),
         ("<parent>", str(root / "launch")),
         ("<run>", str(root / "launch" / run)),
-        ("<assignments> ", ""),
+        ("<assignments> ", assignments),
         ("<max>m", maximum),
         ("<command>", command),
         ("<input>", "/dev/null"),
@@ -247,13 +259,35 @@ def test_a_run_over_its_limit_leaves_exit_code_124(tmp_path: Path) -> None:
     assert (tmp_path / "launch" / "T2-r1" / "exit").read_text() == "124\n"
 
 
-def test_the_start_line_starts_nothing_without_the_key_variable(tmp_path: Path) -> None:
-    line = _fill(_start_line(), tmp_path, "T3-r1", "echo ran", "1m")
+def _run_line_without_the_key(line: str) -> None:
     env = {k: v for k, v in os.environ.items() if k != "LITELLM_API_KEY"}
     subprocess.run(["bash", "-c", line], capture_output=True, env=env, timeout=60)
+
+
+def test_a_headless_start_starts_nothing_without_the_key_variable(
+    tmp_path: Path,
+) -> None:
+    assignments = re.sub(r"<[^>]+>", "placeholder", _assignments()) + " "
+    _run_line_without_the_key(
+        _fill(
+            _start_line(),
+            tmp_path,
+            "T3-r1",
+            "echo ran",
+            "1m",
+            assignments=assignments,
+        )
+    )
     run = tmp_path / "launch" / "T3-r1"
     assert (run / "exit").read_text() != "0\n"
     assert not (run / "out.log").exists()
+
+
+def test_an_evaluation_run_starts_without_the_key_variable(tmp_path: Path) -> None:
+    _run_line_without_the_key(_fill(_start_line(), tmp_path, "T4-r1", "echo ran", "1m"))
+    run = tmp_path / "launch" / "T4-r1"
+    assert (run / "exit").read_text() == "0\n"
+    assert (run / "out.log").read_text() == "ran\n"
 
 
 # (address, what the command may print). A refused address is never printed.
@@ -419,6 +453,17 @@ def test_an_old_result_left_by_an_earlier_run_does_not_count(
     # The same file written again by this run counts.
     _write(tree / result, 60)
     assert _read_check(tree, result) == "ok"
+
+
+def test_out_log_is_named_from_the_worktree_root(tmp_path: Path) -> None:
+    rule = "`out.log` is the run folder's path from the worktree root plus `/out.log`"
+    for source in (CONTRACT, REF):
+        assert rule in source.read_text(encoding="utf-8"), source.name
+    tree = _worktree(tmp_path)
+    _write(tree / RUN / "out.log", 60)
+    assert _read_check(tree, f"{RUN}/out.log") == "ok"
+    # `<run>` itself is absolute, so a result built from it is refused.
+    assert _read_check(tree, f"{tree / RUN}/out.log") == "bad-value"
 
 
 def test_without_the_start_id_file_no_result_counts(tmp_path: Path) -> None:
