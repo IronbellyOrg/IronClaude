@@ -1,6 +1,6 @@
 # Deep Research Workflows
 
-## Example 1: Planning-Only Strategy
+## Example 1: Planning Strategy
 
 ### Scenario
 
@@ -9,7 +9,7 @@ Clear research question: "Latest TensorFlow 3.0 features"
 ### Execution
 
 ```bash
-/sc:research "Latest TensorFlow 3.0 features" --strategy planning-only --depth standard
+/sc:research "Latest TensorFlow 3.0 features" --strategy planning --depth standard
 ```
 
 ### Workflow
@@ -30,7 +30,7 @@ Clear research question: "Latest TensorFlow 3.0 features"
    - Performance comparisons
 ```
 
-## Example 2: Intent-to-Planning Strategy
+## Example 2: Intent Strategy
 
 ### Scenario
 
@@ -39,7 +39,7 @@ Ambiguous request: "AI safety"
 ### Execution
 
 ```bash
-/sc:research "AI safety" --strategy intent-planning --depth deep
+/sc:research "AI safety" --strategy intent --depth deep
 ```
 
 ### Workflow
@@ -71,7 +71,7 @@ Ambiguous request: "AI safety"
    - Confidence: 0.82 ✓
 ```
 
-## Example 3: Unified Intent-Planning with Replanning
+## Example 3: Unified Strategy with Replanning
 
 ### Scenario
 
@@ -80,7 +80,7 @@ Complex research: "Build AI startup competitive analysis"
 ### Execution
 
 ```bash
-/sc:research "Build AI startup competitive analysis" --strategy unified --hops 5
+/sc:research "Build AI startup competitive analysis" --strategy unified --depth exhaustive
 ```
 
 ### Workflow
@@ -117,7 +117,7 @@ Complex research: "Build AI startup competitive analysis"
    - Competitive matrix: Generated ✓
 ```
 
-## Example 4: Case-Based Research with Learning
+## Example 4: Research on a Familiar Topic
 
 ### Scenario
 
@@ -126,7 +126,7 @@ Similar to previous research: "Rust async runtime comparison"
 ### Execution
 
 ```bash
-/sc:research "Rust async runtime comparison" --memory enabled
+/sc:research "Rust async runtime comparison" --depth standard
 ```
 
 ### Workflow
@@ -167,7 +167,7 @@ Evolving research: "Quantum computing for optimization"
 ### Execution
 
 ```bash
-/sc:research "Quantum computing for optimization" --confidence 0.8 --depth exhaustive
+/sc:research "Quantum computing for optimization" --depth exhaustive
 ```
 
 ### Workflow
@@ -176,7 +176,7 @@ Evolving research: "Quantum computing for optimization"
 1. Initial Research Phase:
    - Academic papers collected
    - Basic concepts understood
-   - Confidence: 0.65 (below threshold)
+   - Confidence: 0.65 (below the 0.9 target)
    
 2. Self-Reflection Analysis:
    Gaps Identified:
@@ -195,7 +195,7 @@ Evolving research: "Quantum computing for optimization"
    - Hop 5: Tutorial videos for complex math
    
 5. Quality Achievement:
-   - Confidence raised to 0.82 ✓
+   - Confidence raised to 0.91 (target 0.9 at exhaustive depth) ✓
    - Comprehensive coverage achieved
    - Multiple perspectives included
 ```
@@ -209,7 +209,7 @@ Research the latest Next.js 14 App Router features
 ### Execution
 
 ```bash
-/sc:research "Next.js 14 App Router complete guide" --depth deep --scrape selective --screenshots
+/sc:research "Next.js 14 App Router complete guide" --depth deep
 ```
 
 ### Workflow
@@ -249,7 +249,7 @@ Analyze competitor pricing and features
 ### Execution
 
 ```bash
-/sc:research "AI writing assistant tools pricing features 2024" --scrape all --screenshots --interactive
+/sc:research "AI writing assistant tools pricing features 2024" --depth deep
 ```
 
 ### Workflow
@@ -281,7 +281,7 @@ Analyze competitor pricing and features
    - Strategic recommendations
 ```
 
-## Example 8: Academic Research with Authentication
+## Example 8: Academic Research with Gated Sources
 
 ### Scenario
 
@@ -290,7 +290,7 @@ Research latest machine learning papers
 ### Execution
 
 ```bash
-/sc:research "transformer architecture improvements 2024" --depth exhaustive --auth --scrape auto
+/sc:research "transformer architecture improvements 2024" --depth exhaustive
 ```
 
 ### Workflow
@@ -307,7 +307,7 @@ Research latest machine learning papers
    
 3. Extraction Approach:
    - Public papers: Tavily extraction
-   - Gated content: Playwright with auth
+   - Gated content: Listed as not accessible
    - PDFs: Download and process
    
 4. Citation Network:
@@ -331,7 +331,7 @@ Gather current cryptocurrency market analysis
 ### Execution
 
 ```bash
-/sc:research "cryptocurrency market analysis BTC ETH 2024" --scrape all --interactive --screenshots
+/sc:research "cryptocurrency market analysis BTC ETH 2024" --depth deep
 ```
 
 ### Workflow
@@ -373,7 +373,7 @@ Comprehensive analysis of "AI in healthcare 2024"
 ### Execution
 
 ```bash
-/sc:research "AI in healthcare applications 2024" --depth exhaustive --hops 5 --parallel
+/sc:research "AI in healthcare applications 2024" --depth exhaustive
 ```
 
 ### Workflow

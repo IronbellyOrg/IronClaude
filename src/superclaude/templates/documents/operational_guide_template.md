@@ -24,7 +24,7 @@ tags:
 - operational-guide
 - tag2
 - tag3
-template_schema_doc: ".claude/templates/documents/operational_guide_template.md"
+template_schema_doc: "~/.claude/templates/documents/operational_guide_template.md"
 estimation: ""
 sprint: ""
 due_date: ""
@@ -563,7 +563,7 @@ TEMPLATE USAGE INSTRUCTIONS (Remove this block when creating a guide from this t
    - `title`: Human-readable guide title
    - `status`: Start with `"🟡 Draft"`, update to `"🟢 Published"` after review
    - `type`: Keep as `"📘 Operational Guide"`
-   - `template_schema_doc`: Set to `".claude/templates/documents/operational_guide_template.md"`
+   - `template_schema_doc`: Set to `"~/.claude/templates/documents/operational_guide_template.md"`
    - Fill in all dates, tags, and related_docs
 
 3. **Adapt the section structure** to fit your guide:

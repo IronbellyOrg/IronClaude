@@ -57,8 +57,8 @@ The lists below give counts rather than every file name. The counts are for tag 
 │       └── hooks/
 │           ├── session-start.sh    # SessionStart (startup|resume)
 │           └── session-name.sh     # UserPromptSubmit and SessionEnd: keeps session names in step
-├── templates/                      # 53 document and workflow templates (documents/,
-│                                   # workflow/, modularization-template-review/)
+├── templates/                      # 18 templates installed now, not at the tag; the
+│                                   # review folder and five layouts are not installed
 ├── rules/                          # Rule groups core/, contextual/, prompts/; listed in
 │                                   # settings.json claudeMdExcludes, read on demand
 ├── output-styles/
