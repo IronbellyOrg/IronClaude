@@ -11,13 +11,13 @@ Exit 0: every row holds. Exit 20: a row is rejected. Exit 2: the input cannot be
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review import findings
 
 LABELS = (
@@ -66,7 +66,7 @@ def check_legend(data: Any, run_dir: Path) -> tuple[dict[Path, dict[str, str]], 
         except (KeyError, TypeError, OSError):
             rejected.append(f"a record cannot be read: {record!r:.200}")
             continue
-        if record.get("digest") != hashlib.sha256(raw).hexdigest():
+        if record.get("digest") != sha256_hex(raw):
             rejected.append(f"{path}: the record changed since it was mapped")
             continue
         lines = raw.decode("utf-8", errors="replace").splitlines()

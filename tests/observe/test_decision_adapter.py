@@ -354,7 +354,7 @@ def test_no_orca_call_is_made(root, monkeypatch):
         (shutil, ("which",)),
         (
             orca_adapter,
-            ("production_runner", "_find_orca", "build_argv", "build_question_argv"),
+            ("production_runner", "find_orca", "build_argv", "build_question_argv"),
         ),
         (orca_adapter.LiveSource, ("discover", "read_pages", "read_questions")),
     ):

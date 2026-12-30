@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
+TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+
 # The two accepted time forms (DESIGN 7.2): SQLite, or ISO 8601 with seconds.
 _TIME_RE = re.compile(
     r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|z|[+-]\d{2}:\d{2})?"
@@ -44,8 +46,13 @@ def parse_time(value: object) -> datetime | None:
 
 def iso_utc(value: datetime) -> str:
     """``YYYY-MM-DDTHH:MM:SSZ`` for an aware datetime."""
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return value.astimezone(timezone.utc).strftime(TIME_FORMAT)
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def utc_stamp() -> str:
+    """The current time as ``iso_utc`` writes it."""
+    return iso_utc(utc_now())

@@ -33,6 +33,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.atomic import fsync_dir
 from superclaude.cli.issue_watch.record import FileStore, LockError, LockHeld
 from superclaude.cli.swarm.atomic import write_prepared_bytes
 
@@ -79,14 +80,6 @@ def _issue(issue: int) -> int:
     if isinstance(issue, bool) or not isinstance(issue, int) or issue < 1:
         raise ApprovalError("bad-issue")
     return issue
-
-
-def fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def init_dir(directory: str | Path) -> None:

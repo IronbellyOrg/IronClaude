@@ -21,12 +21,12 @@ the watcher's own clock times.
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from uuid import uuid4
+
+from superclaude.cli.engine.atomic import write_bytes
 
 from . import audit, github, predicates, record
 from .runner import Runner
@@ -207,7 +207,6 @@ def remember_cancelled(
     repairs it because it reports the approval again. Each write goes through
     its own temporary file, so an overlap never leaves a half-written file.
     """
-    tmp: Path | None = None
     try:
         if not predicates.valid_issue_number(issue) or not _event_id_ok(event_id):
             return False
@@ -228,18 +227,10 @@ def remember_cancelled(
             for n, (eid, noted, seen) in kept
         }
         target = Path(state_dir) / CANCELLED_FILE
-        tmp = Path(state_dir) / f"{CANCELLED_FILE}.{uuid4().hex}.tmp"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, sort_keys=True)
-        os.replace(tmp, target)
+        text = json.dumps(data, sort_keys=True)
+        write_bytes(target, text.encode("utf-8"), mode=0o600)
         return True
     except Exception:  # noqa: BLE001 - a note must never break the command
-        if tmp is not None:
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
         return False
 
 

@@ -718,7 +718,7 @@ def test_orca_forced_refresh_preserves_edits_and_reports_output(
             path.parent.mkdir(parents=True)
             path.write_text("user edited")
     calls = []
-    monkeypatch.setattr(setup, "_find_orca", lambda: "/bin/orca-ide")
+    monkeypatch.setattr(setup, "find_orca", lambda: "/bin/orca-ide")
 
     def fake_run(command, **kwargs):
         calls.append(command)
@@ -761,7 +761,7 @@ def test_orca_forced_refresh_absent_or_timeout_is_nonfatal(
         path.parent.mkdir(parents=True)
         path.write_text("existing")
     monkeypatch.setattr(
-        setup, "_find_orca", lambda: "/bin/orca-ide" if available else None
+        setup, "find_orca", lambda: "/bin/orca-ide" if available else None
     )
 
     def fail_run(command, **_kwargs):
@@ -799,7 +799,7 @@ def test_orca_timeout_retains_partial_output(
     for path in paths:
         path.parent.mkdir(parents=True)
         path.write_text("user edited")
-    monkeypatch.setattr(setup, "_find_orca", lambda: "/bin/orca-ide")
+    monkeypatch.setattr(setup, "find_orca", lambda: "/bin/orca-ide")
 
     def timeout(command, **kwargs):
         assert "--force" not in command

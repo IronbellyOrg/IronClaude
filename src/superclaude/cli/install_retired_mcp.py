@@ -22,7 +22,7 @@ from typing import Callable, NamedTuple
 import click
 
 from . import install_mcp
-from .install_mcp import _remove_exact_user_entry, read_user_mcp_servers
+from .install_mcp import read_user_mcp_servers, remove_exact_user_entry
 
 CBM_NAME = "codebase-memory-mcp"
 SERENA_NAME = "serena"
@@ -431,7 +431,7 @@ def run_retire_step(codegraph_ready: bool = False) -> dict[str, str]:
             outcomes[name] = "skipped"
         else:
             classify = RETIRED_MCP_SERVERS.get(name, _classify_serena)
-            status = _remove_exact_user_entry(
+            status = remove_exact_user_entry(
                 name,
                 lambda entry, _c=classify: (
                     _c(entry, home, codegraph_ready)[0] == "remove"

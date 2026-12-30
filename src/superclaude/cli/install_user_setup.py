@@ -35,8 +35,8 @@ import time
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_hooks import _atomic_write_json, _private_copy
-from .install_keep import _backup_target, same_content, save_and_replace
+from .install_hooks import private_copy, write_user_json
+from .install_keep import backup_target, same_content, save_and_replace
 
 _RULE_GROUPS = ("core", "contextual", "prompts")
 _ORCA_SKILLS = ("computer-use", "orca-cli", "orchestration")
@@ -161,10 +161,10 @@ def _write_settings(path: Path, data: dict) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     backup = ""
     if path.exists():
-        backup_file = _backup_target(path)
-        _private_copy(path, backup_file)
+        backup_file = backup_target(path)
+        private_copy(path, backup_file)
         backup = str(backup_file)
-    _atomic_write_json(path, data)
+    write_user_json(path, data)
     return backup
 
 
@@ -310,7 +310,7 @@ def apply_settings_defaults(home: Path | None = None) -> Tuple[bool, str]:
     return True, message
 
 
-def _find_orca() -> str | None:
+def find_orca() -> str | None:
     """Return an Orca CLI that answers `skills list`, never another program.
 
     On Linux a bare `orca` outside Orca's own terminals is usually the GNOME
@@ -363,7 +363,7 @@ def install_orca_skills(
         (skills_dir / name / "SKILL.md").exists() for name in _ORCA_SKILLS
     ):
         return True, "✅ Orca skills: already installed"
-    orca = _find_orca()
+    orca = find_orca()
     if orca is None:
         return True, "⏭️  Orca skills: Orca CLI not found; skipped"
     command = [orca, "skills", "install", "--agent", "claude-code"]
@@ -418,7 +418,7 @@ def _write_catalog(home: Path, catalog: dict) -> bool:
     if _read_json(path) == catalog:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
-    _atomic_write_json(path, catalog)
+    write_user_json(path, catalog)
     return True
 
 

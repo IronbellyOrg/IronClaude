@@ -35,6 +35,7 @@ ASKS_MAY_IMPORT = {
     "superclaude.cli.engine.allowlist",  # asks/module.py policies (Task 15)
     "superclaude.cli.engine.clock",
     "superclaude.cli.engine.contract",  # asks/module.py (Task 10)
+    "superclaude.cli.engine.digest",  # asks/relay.py project folder key (issue 1773)
     "superclaude.cli.engine.orca",
     "superclaude.cli.engine.state",
     "superclaude.cli.issue_watch.launch",

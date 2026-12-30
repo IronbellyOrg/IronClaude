@@ -8,12 +8,12 @@ Atomic writes via write-to-temp-then-rename pattern.
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from superclaude.cli.engine.atomic import write_bytes
 
 
 @dataclass
@@ -71,21 +71,7 @@ class CheckpointWriter:
 
         self._path.parent.mkdir(parents=True, exist_ok=True)
 
-        fd, tmp_path = tempfile.mkstemp(
-            dir=str(self._path.parent),
-            prefix=".progress_",
-            suffix=".tmp",
-        )
-        try:
-            with os.fdopen(fd, "w") as f:
-                json.dump(data, f, indent=2)
-            os.replace(tmp_path, str(self._path))
-        except Exception:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-            raise
+        write_bytes(self._path, json.dumps(data, indent=2).encode("utf-8"), mode=0o600)
 
 
 class CheckpointReader:

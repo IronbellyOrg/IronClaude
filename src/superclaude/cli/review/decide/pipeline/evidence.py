@@ -22,13 +22,13 @@ Exit 2: the input cannot be read.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review import findings
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.eval import _proc
@@ -152,7 +152,7 @@ def _record_entry(
         raw = record.read_bytes()
     except OSError:
         return None
-    if entry["digest"] != hashlib.sha256(raw).hexdigest():
+    if entry["digest"] != sha256_hex(raw):
         return None  # the cited lines must be the record's own
     first, last = entry["location"]["lines"]
     found = [
@@ -182,7 +182,7 @@ def _snapshot(entry: dict[str, Any], run_dir: Path) -> tuple[str | None, str]:
         raw = path.read_bytes()
     except OSError:
         return "the snapshot cannot be read", ""
-    if entry["digest"] != hashlib.sha256(raw).hexdigest():
+    if entry["digest"] != sha256_hex(raw):
         return "the snapshot changed since it was saved", ""
     text = raw.decode("utf-8", errors="replace")
     lines = text.splitlines()

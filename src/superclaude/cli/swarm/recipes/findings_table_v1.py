@@ -88,6 +88,9 @@ from superclaude.cli.swarm.recipes._primitives import (
     strip_frontmatter,
     yaml_str,
 )
+from superclaude.cli.swarm.recipes._primitives import (
+    truncate_cell as _truncate,
+)
 
 __all__ = [
     "FindingsTableV1",
@@ -137,11 +140,6 @@ FALLBACK_NOTES_CAP: int = 300
 def iso_now() -> str:
     """ISO-8601 UTC timestamp, matches :func:`bare_review_v1.iso_now`."""
     return format_timestamp(datetime.now(timezone.utc))
-
-
-def _truncate(cell: str, cap: int) -> str:
-    """Whitespace-collapse + hard-cap a cell string."""
-    return " ".join(cell.split())[:cap]
 
 
 def parse_findings_table(text: str) -> list[dict[str, str]]:

@@ -597,6 +597,25 @@ def test_publish_renames_the_three_files_then_commits(tmp_path):
     assert not [p for p in tmp_path.iterdir() if ".tmp-" in p.name]
 
 
+def test_every_file_is_flushed_before_any_is_renamed(tmp_path, monkeypatch):
+    path = tmp_path / "panel" / "manifest.json"
+    mf.save(path, walk(fresh("panel"), "validated"))
+    for name in mf.PUBLISH_FILES:
+        (tmp_path / name).write_bytes(b"old")
+    real, calls = mf.os.fsync, []
+
+    def fail_second(fd):
+        calls.append(fd)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real(fd)
+
+    monkeypatch.setattr(mf.os, "fsync", fail_second)
+    with pytest.raises(OSError):
+        mf.publish_files(tmp_path, contents(), path)
+    assert [(tmp_path / n).read_bytes() for n in mf.PUBLISH_FILES] == [b"old"] * 3
+
+
 def test_a_crash_between_rename_and_commit_leaves_a_manifest_readers_refuse(tmp_path):
     path = tmp_path / "panel" / "manifest.json"
     mf.save(path, walk(fresh("panel"), "validated"))

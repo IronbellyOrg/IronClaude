@@ -51,7 +51,27 @@ class TallyError(ValueError):
     pass
 
 
+# A local copy of the read-only guard of ``eval/_proc.py``: this module imports nothing of
+# ``superclaude``, and that guard refuses the ``-C <folder>`` pair used here.
+_READ_VERBS = ("ls-tree", "show", "rev-parse")
+_WRITE_WORDS = frozenset(
+    "create edit close comment merge delete reopen review ready lock unlock transfer add rm "
+    "set-url prune --method --input --field --raw-field --output".split()
+)
+_WRITE_SHORT_FLAGS = ("-X", "-f", "-F")
+
+
+def _check_read_only(args: tuple[str, ...]) -> None:
+    words = args[2:] if args[:1] == ("-C",) else args
+    if not words or words[0] not in _READ_VERBS:
+        raise TallyError(f"refusing a git command that is not a read: {words[:1]}")
+    for word in words[1:]:
+        if word.split("=", 1)[0] in _WRITE_WORDS or word.startswith(_WRITE_SHORT_FLAGS):
+            raise TallyError(f"refusing a write word or flag: {word}")
+
+
 def _git(*args: str) -> str:
+    _check_read_only(args)
     done = subprocess.run(  # a bad byte spoils its own line, not the whole tally
         ["git", *args],
         capture_output=True,

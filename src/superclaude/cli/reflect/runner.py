@@ -23,12 +23,12 @@ import hashlib
 import os
 import re
 import shutil
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
 
+from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.pipeline.process import ClaudeProcess
 
 from .change_input import ReviewInputError, collect_review_input
@@ -92,28 +92,6 @@ class _IndentDumper(yaml.SafeDumper):
 
     def increase_indent(self, flow=False, indentless=False):  # noqa: N802 (PyYAML API)
         return super().increase_indent(flow, False)
-
-
-def _atomic_write_text(path: Path, text: str) -> None:
-    """Atomically write ``text`` to ``path`` (randomized same-dir temp + os.replace).
-
-    Uses a randomized same-directory temp name (NOT a deterministic ``.tmp``
-    suffix, which collides under parallel sessions) so ``os.replace`` stays
-    atomic and the worktree-concurrency last-write-wins window is bounded. A
-    ``finally`` block removes a leftover temp file if ``os.replace`` never ran.
-    """
-    parent = path.parent
-    parent.mkdir(parents=True, exist_ok=True)
-    tmp = parent / f".{path.name}.tmp.{os.getpid()}.{uuid.uuid4().hex}"
-    try:
-        tmp.write_text(text, encoding="utf-8")
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
 
 
 def _build_reflect_post_value(
@@ -238,7 +216,8 @@ def write_reflect_post(
     if tasklist_path.read_bytes() != raw:
         return "frontmatter-stale"
 
-    _atomic_write_text(tasklist_path, new_text)
+    tasklist_path.parent.mkdir(parents=True, exist_ok=True)
+    write_bytes(tasklist_path, new_text.encode("utf-8"))
     return "written"
 
 
@@ -293,16 +272,15 @@ def write_sidecar(
         "error_detail": result.error_detail,
     }
     sidecar_path = output_dir / "wrapper-result.yaml"
-    _atomic_write_text(
-        sidecar_path,
-        yaml.dump(
-            data,
-            Dumper=_IndentDumper,
-            sort_keys=False,
-            default_flow_style=False,
-            allow_unicode=True,
-        ),
+    text = yaml.dump(
+        data,
+        Dumper=_IndentDumper,
+        sort_keys=False,
+        default_flow_style=False,
+        allow_unicode=True,
     )
+    sidecar_path.parent.mkdir(parents=True, exist_ok=True)
+    write_bytes(sidecar_path, text.encode("utf-8"))
     return sidecar_path
 
 

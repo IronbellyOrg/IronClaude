@@ -70,13 +70,8 @@ SWARM_PKG = REPO_ROOT / "src" / "superclaude" / "cli" / "swarm"
 def test_state_module_uses_tmp_plus_os_replace() -> None:
     """state.py owns the replace-shaped writer; tmp + os.replace must be present."""
     source = (SWARM_PKG / "state.py").read_text(encoding="utf-8")
-    assert ".tmp" in source, (
-        "state.py must stage writes to a .tmp sibling before swapping "
-        "(NFR-002 atomicity)."
-    )
-    assert "os.replace(" in source, (
-        "state.py must invoke os.replace( to perform the atomic swap "
-        "(NFR-002 atomicity)."
+    assert "write_bytes(" in source, (
+        "state.py must write through the shared atomic writer (NFR-002)."
     )
 
 

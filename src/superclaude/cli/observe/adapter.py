@@ -1,7 +1,7 @@
 """The one read-only edge to the Orca CLI (AD-3, AD-4, AD-5).
 
 Only three argv shapes are ever run: the worker-list template (with optional run and cursor
-pairs), the one-time binary discovery probe that ``_find_orca`` makes, and the one R2
+pairs), the one-time binary discovery probe that ``find_orca`` makes, and the one R2
 message template for a single named Run (used only past the gate guard in ``commands.py``).
 Every argv is checked against a forbidden set before any call, and the set only ever grows.
 """
@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from superclaude.cli.install_user_setup import _find_orca
+from superclaude.cli.install_user_setup import find_orca
 from superclaude.cli.observe.sanitize import sanitize
 
 Runner = Callable[
@@ -357,7 +357,7 @@ class LiveSource:
     def __init__(
         self,
         runner: Runner = production_runner,
-        discover: Discover = _find_orca,
+        discover: Discover = find_orca,
         per_call_timeout: float = PER_CALL_TIMEOUT,
     ) -> None:
         self._runner = runner

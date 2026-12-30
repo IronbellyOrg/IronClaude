@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 
 from superclaude.cli.dev_submodule import require_fetched
+from superclaude.cli.engine.atomic import write_bytes
 
 from .merge_guard import RUN_CYCLE, fold_draft_guard
 from .models import EventType
@@ -405,14 +406,7 @@ class RunLog:
         """Write the rebuilt state to ``state.snapshot.json`` (a rebuildable cache)."""
         state = self.rebuild_state()
         self._create_output_dir()
-        tmp = self.snapshot_path.with_name(
-            f"{self.snapshot_path.name}.{os.getpid()}.tmp"
-        )
-        try:
-            tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
-            os.replace(tmp, self.snapshot_path)
-        finally:
-            tmp.unlink(missing_ok=True)
+        write_bytes(self.snapshot_path, json.dumps(state, indent=2).encode("utf-8"))
         return state
 
     # --- idempotency ------------------------------------------------------ #

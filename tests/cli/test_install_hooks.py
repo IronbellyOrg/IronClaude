@@ -30,10 +30,10 @@ from unittest.mock import patch
 import pytest
 
 from superclaude.cli.install_hooks import (
-    _atomic_write_json,
     install_hooks,
+    write_user_json,
 )
-from superclaude.cli.install_keep import _backup_target
+from superclaude.cli.install_keep import backup_target
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -509,7 +509,7 @@ def test_case_8_atomic_write_no_partial(tmp_path):
         side_effect=OSError("simulated crash"),
     ):
         with pytest.raises(OSError):
-            _atomic_write_json(target, {"version": 2})
+            write_user_json(target, {"version": 2})
 
     # Target still has the original (atomic guarantee)
     assert target.read_text() == original
@@ -526,7 +526,7 @@ def test_case_8_atomic_write_no_partial(tmp_path):
 def test_settings_backup_name_format(tmp_path):
     target = tmp_path / "settings.json"
     target.touch()
-    b1 = _backup_target(target)
+    b1 = backup_target(target)
     # Has the .bak. prefix and a Zulu timestamp suffix
     assert ".bak." in b1.name
     assert b1.name.endswith("Z")

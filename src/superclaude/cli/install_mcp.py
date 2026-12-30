@@ -699,7 +699,7 @@ def _run_argv(argv: list[str], timeout: float) -> tuple[int, str]:
     return _bounded(argv, timeout, capture=True)
 
 
-def _remove_exact_user_entry(
+def remove_exact_user_entry(
     name: str,
     matcher,
     *,
@@ -875,7 +875,7 @@ def install_codegraph_mcp(
         _prune(launcher)
         return True, done
     if kind == "owned":
-        removed = _remove_exact_user_entry("codegraph", lambda e: e == previous)
+        removed = remove_exact_user_entry("codegraph", lambda e: e == previous)
         if removed not in ("removed", "absent"):
             if removed in ("timeout", "failed", "unverified") and _restore_user_entry(
                 "codegraph", previous, previous

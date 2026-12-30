@@ -13,11 +13,11 @@ import os
 import re
 import shutil
 import stat
-import tempfile
 from dataclasses import fields
 from datetime import datetime
 from pathlib import Path
 
+from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.engine.state import root_key, state_base
 
 from .models import AskEvidence, RequestRun, TranscriptTail
@@ -31,7 +31,8 @@ def code_version() -> str:
     """A hash of the code that turns a log or a reply into a reading."""
     here = Path(__file__).parent
     digest = hashlib.sha256()
-    for path in (*sorted(here.glob("*.py")), here.parent / "engine" / "clock.py"):
+    shared = (here.parent / "engine" / name for name in ("clock.py", "digest.py"))
+    for path in (*sorted(here.glob("*.py")), *shared):
         data = path.read_bytes()
         digest.update(f"{path.name}\0{len(data)}\0".encode())
         digest.update(data)
@@ -129,19 +130,14 @@ class Cache:
         """Atomic, mode 0600. A failure only means the next run reads again."""
         path = self._path(kind, key)
         self._used.add(path.name)
-        temp = None
         try:
             entry = {**data, "key": key}
             text = json.dumps(
                 {**entry, "sha256": _digest(json.loads(json.dumps(entry)))}
             )
-            fd, temp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-            with open(fd, "w", encoding="utf-8") as handle:
-                handle.write(text)
-            os.replace(temp, path)
+            write_bytes(path, text.encode("utf-8"), mode=0o600)
         except (OSError, TypeError, ValueError, RecursionError):
-            if temp is not None:
-                Path(temp).unlink(missing_ok=True)
+            pass
 
     def prune(self) -> None:
         """Delete the saved readings of session logs that no longer exist."""

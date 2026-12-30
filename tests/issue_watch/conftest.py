@@ -365,7 +365,7 @@ class FakeLauncher:
 # Every gh or Orca reply whose shape is unverified is built from an
 # ``_assumed_shape`` fixture (decision DF-32), never from inline JSON. Two
 # replies have no fixture and are written here: the Orca ``skills list --json``
-# probe reply (the shape ``install_user_setup._find_orca`` already reads) and
+# probe reply (the shape ``install_user_setup.find_orca`` already reads) and
 # ``git remote get-url`` (plain text).
 # ==============================================================================
 
@@ -996,7 +996,7 @@ class GhWorld:
         return result(stdout=self.origin_url + "\n", argv=argv)
 
     def _probe_reply(self, argv: tuple[str, ...]) -> CommandResult:
-        # The shape install_user_setup._find_orca reads: a list of named topics.
+        # The shape install_user_setup.find_orca reads: a list of named topics.
         return self._ok(argv, {"topics": [{"name": "orca-cli"}]})
 
     def _approvers_reply(self, argv: tuple[str, ...]) -> CommandResult:

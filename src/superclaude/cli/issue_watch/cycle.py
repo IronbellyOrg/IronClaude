@@ -24,6 +24,8 @@ from pathlib import Path
 from typing import Any, Protocol
 from uuid import uuid4
 
+from superclaude.cli.engine.clock import utc_now
+
 from . import audit, github, launch, predicates, record
 from .launch import Launcher
 from .predicates import ApprovalResult, DiscoveredIssue, format_utc, parse_utc
@@ -859,7 +861,7 @@ class SystemClock:
     """The real ``Clock``."""
 
     def now(self) -> datetime:
-        return datetime.now(timezone.utc)
+        return utc_now()
 
     def monotonic(self) -> float:
         return time.monotonic()
