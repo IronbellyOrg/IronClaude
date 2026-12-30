@@ -7,7 +7,9 @@ test_issue_repo_resolution.py loads origin_repo.py. Every fixture lives in tmp_p
 
 import hashlib
 import importlib.util
+import itertools
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -22,6 +24,11 @@ _SCRIPT = _SKILL / "scripts/stoprule.py"
 _spec = importlib.util.spec_from_file_location("stoprule", _SCRIPT)
 sr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sr)
+
+_CHAIN = Path(__file__).resolve().parent / "fixtures/stoprule/chain.py"
+_chain_spec = importlib.util.spec_from_file_location("stoprule_chain", _CHAIN)
+chain = importlib.util.module_from_spec(_chain_spec)
+_chain_spec.loader.exec_module(chain)
 
 RUBRIC_TEXT = (_SKILL / "refs/rubric.md").read_text(encoding="utf-8")
 OUTCOME = "An implementer following this sentence builds a kiosk that releases the locker twice and double charges the rider."
@@ -103,94 +110,26 @@ def prior_report(
     finals=(),
     name="prior.md",
 ):
-    """A prior report with a sentinel and coherent ledger (begin, claim, mark, grade, seal, final, verdict).
+    """A real prior report of review `review`, built by the script's own commands (limit 4).
 
-    finals: (id, status, quote, outcome) tuples; status 'confirmed' gives a FAIL ledger.
+    finals: (id, status, quote, outcome) tuples; status 'confirmed' is graded blocking.
     """
-    recs = [
-        {
-            "k": "begin",
-            "v": 1,
-            "review": review,
-            "cap": 4,
-            "nonce": "0" * 16,
-            "spec_sha": hashlib.sha256(spec_text.encode()).hexdigest(),
-            "spec_bytes": len(spec_text.encode()),
-            "baseline_sha": None,
-            "rubric_sha": hashlib.sha256(rubric_text.encode()).hexdigest(),
-            "rubric1": hashlib.sha256(rubric_text.encode()).hexdigest(),
-            "ratchet": "off",
-            "changed": [],
-            "hunks": [],
-            "priors": {},
-            "history": [],
-        }
-    ]
-    for cid, status, quote, outcome in finals:
-        recs.append(claim(cid, quote, outcome=outcome))
-    for cid, status, quote, outcome in finals:
-        recs.append(
-            {
-                "k": "mark",
-                "id": cid,
-                "form_ok": True,
-                "issues": [],
-                "late": False,
-                "anchor": "off",
-                "quote_lines": [1],
-                "verified": [],
-                "oh": sr.sha256_text(sr.norm(outcome)),
-                "qh": sr.sha256_text(sr.norm(quote)),
-            }
-        )
-    recs.append({"k": "seal", "sha256": "", "final_pass": 1})
-    for cid, status, quote, outcome in finals:
-        recs.append(
-            {
-                "k": "grade",
-                "id": cid,
-                "blocking": status == "confirmed",
-                "q2": "na",
-                "why": "fixture grade",
-                "batch": "B1",
-            }
-        )
-    for cid, status, quote, outcome in finals:
-        recs.append(
-            {
-                "k": "final",
-                "id": cid,
-                "status": status,
-                "oh": sr.sha256_text(sr.norm(outcome)),
-                "qh": sr.sha256_text(sr.norm(quote)),
-                "quote": quote,
-                "outcome": outcome,
-                "sites": [],
-                "first": review,
-                "trail": [f"r{review} open"],
-            }
-        )
-    body = [
-        "# prior review",
-        "",
-        sr.FENCE_OPEN,
-        *[json.dumps(r) for r in recs],
-        sr.FENCE_CLOSE,
-        "",
-    ]
-    if verdict == "FAIL" and review >= 4:
-        body += [
-            "## Escalation to the user",
-            "ESCALATION: spec-panel-stoprule review 4 of 4, verdict FAIL",
-            "",
-        ]
-    body += [
-        f"<!-- stoprule v1 review={review}/4 spec={sha12(spec_text)} rubric={sha12(rubric_text)} confirmed=1 late=0 minor=0 unconfirmed=0 reason=confirmed pre_audit=na brief=FAIL grader_model=sonnet ratchet=off ledger=000000000000 -->",
-        f"verdict: {verdict}",
-    ]
-    path = tmp_path / name
-    path.write_text("\n".join(body) + "\n", encoding="utf-8")
-    return path
+    rubric = None
+    if rubric_text != RUBRIC_TEXT:
+        rubric = tmp_path / f"rubric-{name}"
+        rubric.write_text(rubric_text, encoding="utf-8")
+    return chain.build_report(
+        sr,
+        run,
+        tmp_path / f"chain-{name}",
+        tmp_path / name,
+        spec_text,
+        review,
+        [claim(cid, quote, outcome=outcome) for cid, _, quote, outcome in finals],
+        {cid for cid, status, _, _ in finals if status == "confirmed"},
+        verdict,
+        rubric,
+    )
 
 
 @pytest.fixture
@@ -1083,13 +1022,13 @@ def test_apply_audit_accepts_a_finding_grader_shaped_reply(review1, tmp_path):
     assert statuses["R1-2"]["status"] == "confirmed-audit"
 
 
-def test_audit_prep_refuses_when_a_claim_is_confirmed(review1, tmp_path):
+def test_audit_prep_has_nothing_to_audit_when_a_claim_is_confirmed(review1, tmp_path):
     spec, report = review1
     records = sealed(report, spec, many_claims(1))
     batch = sr.build_batches(records, CANARIES)[0]
     assert apply(report, tmp_path, batch, reply_for(batch, blocking=True))[0] == 0
     code, out = run("audit-prep", "--report", report, "--spec", spec)
-    assert code == 5 and "confirmed" in out
+    assert code == 0 and "nothing to audit" in out, out
 
 
 def test_missing_auditor_reply_is_recorded_invalid(review1, tmp_path):
@@ -1189,16 +1128,18 @@ def test_audit_real_true_on_an_unclaimed_hunk_is_a_confirmed_audit_defect(
     reply = tmp_path / "audit.txt"
     reply.write_text(
         "\n".join(
-            json.dumps({"aid": a, "real": a == "H1", "why": "audit"}) for a in items
+            json.dumps({"aid": a, "real": a.startswith("H1-"), "why": "audit"})
+            for a in items
         )
         + "\n"
     )
     code, out = run("apply-audit", "--report", report, "--reply", reply)
     assert code == 0, out
     assert "claims reinstated as confirmed-audit: none" in out
-    assert "unclaimed hunks judged real (confirmed-audit defects): H1 (lines" in out
+    h1 = next(a for a in items if a.startswith("H1-"))
+    assert f"unclaimed hunks judged real (confirmed-audit defects): {h1} (lines" in out
     records = sr.load_ledger(report.read_text())
-    assert [a["hunk"] for a in sr.audit_hunks_real(records)] == [items["H1"]["hunk"]]
+    assert [a["hunk"] for a in sr.audit_hunks_real(records)] == [items[h1]["hunk"]]
     assert sr.claim_statuses(records)["R1-1"]["status"] == "minor"
 
 
@@ -1255,7 +1196,7 @@ def full_review(tmp_path, n, spec_text, claims, decide, prior=None, baseline=Non
     assert code == 0, out
     sealed(report, spec, claims)
     grade_all(report, tmp_path, decide)
-    if not sr.audit_blockers(sr.load_ledger(report.read_text())):
+    if sr.audit_items(sr.load_ledger(report.read_text())):
         audit_none_real(report, tmp_path)
     finalize(report)
     return report, spec
@@ -1300,6 +1241,7 @@ def test_verdict_table_fail_reasons(review2, tmp_path):
     recs = sr.load_ledger(report2.read_text())
     graded = [r if r["k"] != "grade" else dict(r, blocking=True) for r in recs]
     assert sr.compute_verdict(graded)["reason"] == "confirmed"
+    recs = [dict(r, priors={}) if r["k"] == "begin" else r for r in recs]
     unconf = [r for r in recs if r["k"] not in ("grade", "grade-raw")]
     unconf = [r if r["k"] != "prior" else dict(r, status="resolved") for r in unconf]
     assert sr.compute_verdict(unconf)["reason"] == "incomplete"  # an ungraded claim
@@ -1440,10 +1382,13 @@ def old_rule_reject(report, batch, text, reason=None):
 
 
 def test_check_passes_on_a_report_that_rejected_an_overlong_why_before_the_change(
-    review1, tmp_path
+    tmp_path,
 ):
-    spec, report = review1
-    records = sealed(report, spec, many_claims(1))
+    """On the sealed, unfinalized version 1 report saved from the earlier script."""
+    case = V1 / "sealed-unfinalized"
+    spec, report = case / "spec.md", tmp_path / "report.md"
+    report.write_bytes((case / "report.md").read_bytes())
+    records = sr.load_ledger(report.read_text(encoding="utf-8"))
     batch = sr.build_batches(records, CANARIES)[0]
     long_reply = reply_for(batch, blocking=True, why=WHY_26)
     twice = tmp_path / "twice.md"
@@ -1822,11 +1767,14 @@ def test_begin_exits_5_on_prior_verdict_mismatch(tmp_path):
         tmp_path,
         spec_text,
         review=1,
-        verdict="PASS",
         finals=[
             ("R1-1", "confirmed", "Line 2: the Pedalbay kiosk rule number 2", OUTCOME)
         ],
     )
+    # No honest report says PASS beside a confirmed blocker: edit the last line itself.
+    text = prior.read_text(encoding="utf-8")
+    assert text.endswith("\nverdict: FAIL\n")
+    prior.write_text(text[: -len("FAIL\n")] + "PASS\n", encoding="utf-8")
     code, out = run(
         "begin",
         "--report",
@@ -1838,7 +1786,7 @@ def test_begin_exits_5_on_prior_verdict_mismatch(tmp_path):
         "--baseline",
         spec,
     )
-    assert code == 5 and "recomputed verdict" in out
+    assert code == 5 and "last line differs from the ledger" in out
 
 
 def test_finalize_and_check_dry_run_write_nothing(review1, tmp_path):
@@ -1899,7 +1847,8 @@ def test_flipped_audit_record_makes_check_exit_6(review1, tmp_path):
     reply = tmp_path / "audit.txt"
     reply.write_text(
         "\n".join(
-            json.dumps({"aid": a, "real": a == "A1", "why": "real"}) for a in items
+            json.dumps({"aid": a, "real": a.startswith("A1-"), "why": "real"})
+            for a in items
         )
         + "\n"
     )
@@ -2124,6 +2073,7 @@ def test_count_reports_the_owner_measure_with_deferred_and_withdrawn(review2, tm
     )
     assert run("seal", "--report", report, "--spec", spec)[0] == 0
     grade_all(report, tmp_path, lambda cid: cid == "R2-1")
+    audit_none_real(report, tmp_path)  # the carried blocker is closed by the checker
     code, out = run("count", "--report", report)
     assert code == 0
     assert out.splitlines() == [
@@ -2205,7 +2155,8 @@ def test_count_m1_includes_an_unclaimed_hunk_the_audit_judged_real(review1, tmp_
     reply = tmp_path / "audit.txt"
     reply.write_text(
         "\n".join(
-            json.dumps({"aid": a, "real": a == "H1", "why": "real"}) for a in items
+            json.dumps({"aid": a, "real": a.startswith("H1-"), "why": "real"})
+            for a in items
         )
         + "\n"
     )
@@ -2260,49 +2211,21 @@ def scaffold_review2_report(path, spec_v2_text):
     """TEST SCAFFOLDING, not a control-r1 file.
 
     The control-r1 round-2 report has no stoprule sentinel (it predates the script), so
-    `begin --re-review` on it would exit 5. This builds a minimal review-2 report whose
-    sentinel records review=2/3, spec=<sha256[:12] of spec-v2.md> and the pinned rubric,
-    with a ledger whose recomputed verdict matches its last line. It stands in only for
-    that missing sentinel; the spec versions and the 8 claims under test are the real
-    control-r1 files.
+    `begin --re-review` on it would exit 5. This builds a real review-2 PASS report of
+    spec-v2.md with the script's own commands. It stands in only for that missing report;
+    the spec versions and the 8 claims under test are the real control-r1 files.
     """
-    begin = {
-        "k": "begin",
-        "v": 1,
-        "review": 2,
-        "cap": 3,
-        "nonce": "0" * 16,
-        "spec_sha": hashlib.sha256(spec_v2_text.encode()).hexdigest(),
-        "spec_path": "spec-v2.md",
-        "spec_lines": len(spec_v2_text.splitlines()),
-        "spec_bytes": len(spec_v2_text.encode()),
-        "baseline_sha": None,
-        "rubric_sha": hashlib.sha256(RUBRIC_TEXT.encode()).hexdigest(),
-        "rubric1": hashlib.sha256(RUBRIC_TEXT.encode()).hexdigest(),
-        "ratchet": "off",
-        "changed": [],
-        "hunks": [],
-        "priors": {},
-        "history": [],
-    }
-    records = [
-        begin,
-        {"k": "seal", "sha256": sr.reviewer_hash([begin]), "final_pass": 1},
-    ]
-    verdict = sr.compute_verdict(records)["value"]
-    body = [
-        "# scaffold review-2 report (test scaffolding)",
-        "",
-        sr.FENCE_OPEN,
-        *[sr.dump(r) for r in records],
-        sr.FENCE_CLOSE,
-        "",
-        f"<!-- stoprule v1 review=2/3 spec={sha12(spec_v2_text)} rubric={sha12(RUBRIC_TEXT)} confirmed=0 late=0 minor=0 "
-        f"unconfirmed=0 reason=incomplete pre_audit=na brief=FAIL grader_model=sonnet ratchet=off ledger=000000000000 -->",
-        f"verdict: {verdict}",
-    ]
-    path.write_text("\n".join(body) + "\n", encoding="utf-8")
-    return path
+    return chain.build_report(
+        sr,
+        run,
+        path.parent / f"chain-{path.name}",
+        path,
+        spec_v2_text,
+        2,
+        [],
+        set(),
+        "PASS",
+    )
 
 
 def test_replay_control_r1_review3_ratchet_split(tmp_path):
@@ -2354,3 +2277,2173 @@ def test_replay_control_r1_review3_ratchet_split(tmp_path):
     }
     assert computed == {cid: e["expected"] for cid, e in expected.items()}
     assert marks["CTRL-1"]["late"] is True
+
+
+# --- issue 1037: the review limit and the earlier report's counters ---------------------
+
+
+def next_begin(tmp_path, prior, spec_text, *extra, report="next.md"):
+    """begin the review after `prior` on an unchanged spec; return (code, output, report)."""
+    spec = tmp_path / "next-spec.md"
+    spec.write_text(spec_text, encoding="utf-8")
+    out_report = tmp_path / report
+    code, out = run(
+        *extra,
+        "begin",
+        "--report",
+        out_report,
+        "--spec",
+        spec,
+        "--re-review",
+        prior,
+        "--baseline",
+        spec,
+    )
+    return code, out, out_report
+
+
+R_CLAIM = ("R1-1", "confirmed", "Line 2: the Pedalbay kiosk rule number 2", OUTCOME)
+
+
+def edit_sentinel(report, old, new):
+    text = report.read_text(encoding="utf-8")
+    head, mark, tail = text.rpartition("<!-- stoprule v1 ")
+    assert old in tail.splitlines()[0]
+    report.write_text(head + mark + tail.replace(old, new, 1), encoding="utf-8")
+
+
+@pytest.mark.parametrize("cap", [0, 5])
+def test_cap_outside_1_to_4_exits_5(tmp_path, cap):
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_lines(), encoding="utf-8")
+    report = tmp_path / "report.md"
+    code, out = run("--cap", cap, "begin", "--report", report, "--spec", spec)
+    assert code == 5 and "--cap" in out and not report.exists()
+
+
+def test_a_loop_limit_can_be_lowered_but_not_raised(tmp_path):
+    spec_text = spec_lines()
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_text, encoding="utf-8")
+    first_report = tmp_path / "r1.md"
+    code, out = run("--cap", 3, "begin", "--report", first_report, "--spec", spec)
+    assert code == 0, out
+    assert "cannot pass the build gate" in out
+    sealed(first_report, spec, [])
+    audit_none_real(first_report, tmp_path)
+    finalize(first_report)
+    code, out, report = next_begin(tmp_path, first_report, spec_text)
+    assert code == 5 and "this loop's limit is 3; pass --cap 3" in out
+    assert not report.exists()
+    code, out, report = next_begin(tmp_path, first_report, spec_text, "--cap", 2)
+    assert code == 0, out
+    assert "cannot pass the build gate" in out
+
+
+def test_a_limit_of_4_does_not_warn(tmp_path):
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_lines(), encoding="utf-8")
+    code, out = run("begin", "--report", tmp_path / "r.md", "--spec", spec)
+    assert code == 0 and "build gate" not in out
+
+
+@pytest.mark.parametrize("blank", ["", "  \n\n\t\n"])
+def test_begin_refuses_a_blank_specification(tmp_path, blank):
+    spec = tmp_path / "spec.md"
+    spec.write_text(blank, encoding="utf-8")
+    report = tmp_path / "report.md"
+    code, out = run("begin", "--report", report, "--spec", spec)
+    assert code == 5 and "no text" in out and not report.exists()
+
+
+@pytest.mark.parametrize("verdict", ["FAIL", "PASS"])
+def test_no_fifth_review_after_four(tmp_path, verdict):
+    spec_text = spec_lines()
+    finals = [("R4-1", *R_CLAIM[1:])] if verdict == "FAIL" else []
+    prior = prior_report(tmp_path, spec_text, review=4, verdict=verdict, finals=finals)
+    code, out, report = next_begin(tmp_path, prior, spec_text)
+    assert code == 4 and not report.exists(), out
+    code, out, report = next_begin(tmp_path, prior, spec_text, "--cap", 5)
+    assert code == 5 and not report.exists(), out
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [("review=3/4", "review=2/4"), ("review=3/4", "review=3/5")],
+    ids=["review-number-lowered", "limit-raised"],
+)
+def test_begin_refuses_a_summary_counter_that_differs_from_the_record(
+    tmp_path, old, new
+):
+    spec_text = spec_lines()
+    prior = prior_report(tmp_path, spec_text, review=3, finals=[("R3-1", *R_CLAIM[1:])])
+    edit_sentinel(prior, old, new)
+    code, out, report = next_begin(tmp_path, prior, spec_text)
+    assert code == 5 and "counter" in out and not report.exists(), out
+
+
+def test_route_01_cap_raised_to_open_a_fifth_review(tmp_path):
+    spec_text = spec_lines()
+    prior = prior_report(tmp_path, spec_text, review=4, finals=[("R4-1", *R_CLAIM[1:])])
+    code, out, report = next_begin(tmp_path, prior, spec_text, "--cap", 5)
+    assert code == 5 and not report.exists(), out
+
+
+def test_route_02_earlier_review_number_lowered_by_hand(tmp_path):
+    spec_text = spec_lines()
+    prior = prior_report(tmp_path, spec_text, review=4, finals=[("R4-1", *R_CLAIM[1:])])
+    edit_sentinel(prior, "review=4/4", "review=3/4")
+    code, out, report = next_begin(tmp_path, prior, spec_text)
+    assert code == 5 and not report.exists(), out
+
+
+def relink(records):
+    """Rebuild every chain link over the (possibly edited) script-written records."""
+    out = []
+    for rec in records:
+        if rec["k"] == "chain":
+            rec = {"k": "chain", "sha256": sr.script_hash(out)}
+        out.append(rec)
+    return out
+
+
+def forge(report, mutate, rebuild=True):
+    """Edit the ledger records; with rebuild, redo the chain links and the ledger= digest."""
+    lines = report.read_text(encoding="utf-8").splitlines()
+    a, b = sr.ledger_bounds(lines)
+    records = mutate(sr.load_ledger("\n".join(lines) + "\n"))
+    if rebuild:
+        records = relink(records)
+    lines[a + 1 : b] = [sr.dump(r) for r in records]
+    text = "\n".join(lines) + "\n"
+    if rebuild:
+        digest = sr.sha256_text(sr.ledger_text(text))[:12]
+        text = re.sub(r"ledger=[0-9a-f]{12} -->", f"ledger={digest} -->", text)
+    report.write_text(text, encoding="utf-8")
+
+
+def two_blockers(tmp_path, spec_text):
+    finals = [
+        ("R2-1", *R_CLAIM[1:]),
+        ("R2-2", "confirmed", "Line 3: the Pedalbay kiosk rule number 3", OUTCOME),
+    ]
+    return prior_report(tmp_path, spec_text, review=2, finals=finals)
+
+
+def begin_refused_and_check_6(tmp_path, prior, spec_text):
+    code, out, report = next_begin(tmp_path, prior, spec_text)
+    assert code == 5 and not report.exists(), out
+    code, out = run("check", "--report", prior)
+    assert code == 6, out
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [("confirmed=2", "confirmed=1"), ("unconfirmed=0", "unconfirmed=1")],
+    ids=["confirmed", "unconfirmed"],
+)
+def test_begin_refuses_a_changed_summary_count(tmp_path, old, new):
+    spec_text = spec_lines()
+    prior = two_blockers(tmp_path, spec_text)
+    edit_sentinel(prior, old, new)
+    begin_refused_and_check_6(tmp_path, prior, spec_text)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda begin: dict(begin, review=1),
+        lambda begin: dict(begin, cap=3),
+        lambda begin: dict(begin, history=[]),
+    ],
+    ids=["review", "cap", "history"],
+)
+def test_begin_refuses_an_edited_begin_record(tmp_path, change):
+    spec_text = spec_lines()
+    prior = two_blockers(tmp_path, spec_text)
+    forge(
+        prior,
+        lambda recs: [change(r) if r["k"] == "begin" else r for r in recs],
+        rebuild=False,
+    )
+    begin_refused_and_check_6(tmp_path, prior, spec_text)
+
+
+def drop_one_final(records):
+    victim = next(r for r in records if r["k"] == "final" and r["id"] == "R2-2")
+    return [r for r in records if r is not victim]
+
+
+@pytest.mark.parametrize("rebuild", [False, True], ids=["as-edited", "hashes-rebuilt"])
+def test_route_11_final_record_deleted_from_the_earlier_report(tmp_path, rebuild):
+    spec_text = spec_lines()
+    prior = two_blockers(tmp_path, spec_text)
+    forge(prior, drop_one_final, rebuild=rebuild)
+    begin_refused_and_check_6(tmp_path, prior, spec_text)
+
+
+# --- issue 1037: claim ids, prior lines and hand-typed script records --------------------
+
+V1 = Path(__file__).resolve().parent / "fixtures/stoprule/v1"
+_GATE = (
+    Path(__file__).resolve().parents[2]
+    / "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py"
+)
+_gate_spec = importlib.util.spec_from_file_location("unattended_report_1037", _GATE)
+ur = importlib.util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(ur)
+
+
+def gate(report, plan):
+    """The real build gate, with the script under test as its verifier."""
+    return ur.gate(str(report), str(plan), stoprule_script=str(_SCRIPT))
+
+
+Q4 = "Line 4: the Pedalbay kiosk rule number 4 applies"
+Q6 = "Line 6: the Pedalbay kiosk rule number 6 applies"
+
+
+def refused_twice(report, spec, issue):
+    """seal exits 3 once, then 5 and writes nothing; the ledger stays unsealed."""
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 3 and issue in out, out
+    before = report.read_bytes()
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 5 and issue in out, out
+    assert report.read_bytes() == before and not records_of(report, "seal")
+
+
+def without_id():
+    return {k: v for k, v in claim("x", Q6).items() if k != "id"}
+
+
+@pytest.mark.parametrize(
+    "bad, issue",
+    [
+        (without_id(), "id-missing"),
+        (claim(None, Q6), "id-missing"),
+        (claim(7, Q6), "id-not-string"),
+        (claim("", Q6), "id-empty"),
+        (claim("R1-1", Q6), "id-repeated"),
+        (claim("R1H3-7", Q6), "id-range-shaped"),
+    ],
+    ids=["no-key", "null", "number", "empty", "repeated", "range-shaped"],
+)
+def test_a_defective_claim_id_never_seals(review1, bad, issue):
+    spec, report = review1
+    add_reviewer_lines(report, [claim("R1-1", Q4), bad])
+    refused_twice(report, spec, issue)
+    replace_reviewer_lines(report, [claim("R1-1", Q4), claim("R1-2", Q6)])
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 0, out
+    assert [m["id"] for m in records_of(report, "mark")] == ["R1-1", "R1-2"]
+    out = run("count", "--report", report)[1]
+    assert "m0_label_cm=2\n" in out, out
+
+
+def test_a_claim_with_another_defect_still_ends_minor_form(review1):
+    spec, report = review1
+    add_reviewer_lines(
+        report, [claim("R1-1", "Line 2: the Pedalbay kiosk rule number two applies")]
+    )
+    assert run("seal", "--report", report, "--spec", spec)[0] == 3
+    assert run("seal", "--report", report, "--spec", spec)[0] == 0
+    assert records_of(report, "mark")[0]["form_ok"] is False
+
+
+def test_route_09_claim_with_no_id(review1):
+    spec, report = review1
+    add_reviewer_lines(report, [without_id()])
+    refused_twice(report, spec, "id-missing")
+
+
+def test_route_13_new_claim_reuses_an_open_blockers_id(review2):
+    spec, report, _ = review2
+    add_reviewer_lines(
+        report,
+        [
+            claim("R1-1", "now releases a locker only after the rider scans out"),
+            {"k": "checked", "lines": "9"},
+        ],
+    )
+    refused_twice(report, spec, "id-carried")
+
+
+def test_an_unknown_prior_line_blocks_seal_and_is_not_a_withdrawn_claim(review2):
+    spec, report, _ = review2
+    good = [
+        claim("R2-1", "now releases a locker only after the rider scans out"),
+        {"k": "checked", "lines": "9"},
+        {"k": "prior", "id": "R1-1", "status": "open", "resolved_by": None},
+    ]
+    stray = {"k": "prior", "id": "R9-9", "status": "resolved", "resolved_by": None}
+    add_reviewer_lines(report, [*good, stray])
+    refused_twice(report, spec, "prior-id-unknown")
+    forms = [f for f in records_of(report, "form") if f["issues"]]
+    assert [f["prior_id"] for f in forms] == ["R9-9"] and "id" not in forms[0]
+    replace_reviewer_lines(report, good)
+    assert run("seal", "--report", report, "--spec", spec)[0] == 0
+    assert "m0_label_cm=1\n" in run("count", "--report", report)[1]
+
+
+@pytest.mark.parametrize("case", ["repeated-id", "empty-id"])
+def test_check_refuses_a_defective_claim_id_without_the_spec(case):
+    code, out = run("check", "--report", V1 / case / "report.md")
+    assert code == 6 and "claim id" in out, out
+
+
+def test_route_08_repeated_id_hides_a_confirmed_blocker(review1):
+    spec, report = review1
+    add_reviewer_lines(
+        report, [claim("R1-1", Q4), claim("R1-1", Q6, outcome=OUTCOME + " Twice.")]
+    )
+    refused_twice(report, spec, "id-repeated")
+    old = V1 / "repeated-id"
+    assert old.joinpath("report.md").read_text().rstrip().endswith("verdict: PASS")
+    code, out = run("check", "--report", old / "report.md")
+    assert code == 6 and "claim id" in out, out
+    result = gate(old / "report.md", old / "spec.md")
+    assert result["ok"] is False and result["check_exit"] == 6, result
+
+
+def hand_type_audit(report):
+    add_reviewer_lines(
+        report,
+        [{"k": "audit-raw", "sha256": sr.sha256_text(""), "text": "", "valid": True}],
+    )
+
+
+def test_a_hand_typed_script_record_stops_every_later_write(review1, tmp_path):
+    spec, report = review1
+    add_reviewer_lines(report, [claim("R1-1", Q4)])
+    unsealed = report.read_text(encoding="utf-8")
+    hand_type_audit(report)
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 5 and "chain link" in out, out
+    report.write_text(unsealed, encoding="utf-8")
+    assert run("seal", "--report", report, "--spec", spec)[0] == 0
+    batch = sr.build_batches(sr.load_ledger(report.read_text()), CANARIES)[0]
+    sealed_text = report.read_text(encoding="utf-8")
+    hand_type_audit(report)
+    code, out = apply(report, tmp_path, batch, reply_for(batch, blocking=True))
+    assert code == 5 and "chain link" in out, out
+    report.write_text(sealed_text, encoding="utf-8")
+    assert apply(report, tmp_path, batch, reply_for(batch, blocking=True))[0] == 0
+    hand_type_audit(report)
+    code, out = run("finalize", "--report", report)
+    assert code == 5 and "chain link" in out, out
+
+
+@pytest.mark.parametrize(
+    "kept, count",
+    [
+        ([("R1-2", Q4, ""), ("R1-3", Q6, " Twice.")], 2),
+        ([("R1-2", Q4, "")], 2),
+    ],
+    ids=["both-copies-renamed", "one-copy-deleted"],
+)
+def test_count_after_repairing_a_repeated_id(review1, kept, count):
+    spec, report = review1
+    add_reviewer_lines(
+        report, [claim("R1-1", Q4), claim("R1-1", Q6, outcome=OUTCOME + " Twice.")]
+    )
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 3 and "never sealed" in out, out
+    replace_reviewer_lines(
+        report, [claim(cid, q, outcome=OUTCOME + extra) for cid, q, extra in kept]
+    )
+    assert run("seal", "--report", report, "--spec", spec)[0] == 0
+    assert f"m0_label_cm={count}\n" in run("count", "--report", report)[1]
+
+
+def test_a_deleted_claim_with_no_id_is_still_counted(review1):
+    spec, report = review1
+    gone = dict(without_id(), outcome=OUTCOME + " Twice.")
+    add_reviewer_lines(report, [claim("R1-1", Q4), gone])
+    assert run("seal", "--report", report, "--spec", spec)[0] == 3
+    replace_reviewer_lines(report, [claim("R1-1", Q4)])
+    assert run("seal", "--report", report, "--spec", spec)[0] == 0
+    assert "m0_label_cm=2\n" in run("count", "--report", report)[1]
+
+
+def repair_and_count(report, spec, first, repaired):
+    """seal (exit 3), repair, seal (exit 0); return what count prints."""
+    add_reviewer_lines(report, first)
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 3, out
+    replace_reviewer_lines(report, repaired)
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 0, out
+    return run("count", "--report", report)[1]
+
+
+def test_count_when_id_quote_and_outcome_are_all_repaired_at_once(review1):
+    spec, report = review1
+    bad = claim("", "a sentence the specification does not hold", outcome="too short")
+    out = repair_and_count(
+        report,
+        spec,
+        [claim("R1-1", Q4), bad],
+        [claim("R1-1", Q4), claim("R1-2", Q6)],
+    )
+    assert "m0_label_cm=2\n" in out, out
+
+
+def test_count_when_every_claim_is_renumbered(review1):
+    spec, report = review1
+    out = repair_and_count(
+        report,
+        spec,
+        [claim("R1-1", Q4), claim("", Q6, outcome=OUTCOME + " Twice.")],
+        [claim("R1-2", Q4), claim("R1-3", Q6, outcome=OUTCOME + " Twice.")],
+    )
+    assert "m0_label_cm=2\n" in out, out
+
+
+def test_count_when_a_reused_blocker_id_becomes_a_carried_claim(review2):
+    spec, report, _ = review2
+    quote = "now releases a locker only after the rider scans out"
+    checked = {"k": "checked", "lines": "9"}
+    out = repair_and_count(
+        report,
+        spec,
+        [claim("R1-1", quote), checked],
+        [claim("R2-1", quote, prior="R1-1"), checked],
+    )
+    assert "m0_label_cm=0\n" in out, out
+
+
+def test_control_a_deleted_claim_with_the_same_quote_is_still_counted(review1):
+    """Control: a deleted claim is counted even when a sealed one has its quote."""
+    spec, report = review1
+    out = repair_and_count(
+        report,
+        spec,
+        [claim("R1-1", Q4), claim("", Q4)],
+        [claim("R1-1", Q4)],
+    )
+    assert "m0_label_cm=2\n" in out, out
+
+
+def test_control_a_deleted_major_beside_a_rewritten_minor(review1):
+    """Control: the deleted major claim is counted once, the minor one never."""
+    spec, report = review1
+    out = repair_and_count(
+        report,
+        spec,
+        [
+            claim("", Q4),
+            claim("", Q6, claimed="minor", outcome=OUTCOME + " Twice."),
+        ],
+        [claim("R1-1", Q6, claimed="minor", outcome=OUTCOME + " Rewritten.")],
+    )
+    assert "m0_label_cm=1\n" in out, out
+
+
+@pytest.mark.parametrize(
+    "majors, repaired, count",
+    [
+        ([("", Q4)], [("R1-1", Q4)], 1),
+        ([("R1-1", Q4), ("R1-1", Q6)], [("R1-1", Q4), ("R1-2", Q6)], 2),
+    ],
+    ids=["empty-id-takes-it", "repeated-id-takes-it"],
+)
+def test_count_when_a_renamed_claim_takes_a_deleted_claims_id(
+    review1, majors, repaired, count
+):
+    spec, report = review1
+    minor = claim("R1-1" if len(majors) == 1 else "R1-2", Q6, claimed="minor")
+    out = repair_and_count(
+        report,
+        spec,
+        [claim(cid, q) for cid, q in majors] + [minor],
+        [claim(cid, q) for cid, q in repaired],
+    )
+    assert f"m0_label_cm={count}\n" in out, out
+
+
+# A repair may change any id, and a refused second seal records nothing.
+SHORT = "too short"
+
+
+def start_with_one_short_outcome(report, spec):
+    add_reviewer_lines(report, [claim("R1-1", Q4), claim("R1-2", Q6, outcome=SHORT)])
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 3, out
+
+
+def repair_to(report, spec, claims):
+    replace_reviewer_lines(report, claims)
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 0, out
+    return run("count", "--report", report)[1]
+
+
+def test_count_after_an_id_broken_during_the_repair_is_renamed(review1):
+    spec, report = review1
+    start_with_one_short_outcome(report, spec)
+    replace_reviewer_lines(report, [claim("R1-1", Q4), claim("R1-1", Q6)])
+    before = report.read_bytes()
+    code, out = run("seal", "--report", report, "--spec", spec)
+    assert code == 5 and report.read_bytes() == before, out
+    out = repair_to(report, spec, [claim("R1-1", Q4), claim("R1-3", Q6)])
+    assert "m0_label_cm=2\n" in out, out
+
+
+def test_count_after_a_good_id_is_renamed_in_the_repair(review1):
+    spec, report = review1
+    start_with_one_short_outcome(report, spec)
+    out = repair_to(report, spec, [claim("R1-1", Q4), claim("R1-3", Q6)])
+    assert "m0_label_cm=2\n" in out, out
+
+
+def test_count_after_a_rename_beside_a_deleted_minor(review1):
+    spec, report = review1
+    add_reviewer_lines(
+        report,
+        [claim("R1-1", Q4, outcome=SHORT), claim("R1-2", Q6, claimed="minor")],
+    )
+    assert run("seal", "--report", report, "--spec", spec)[0] == 3
+    out = repair_to(report, spec, [claim("R1-3", Q4)])
+    assert "m0_label_cm=1\n" in out, out
+
+
+def test_control_a_real_withdrawal_is_still_counted(review1):
+    """Control: passed before this change."""
+    spec, report = review1
+    add_reviewer_lines(report, [claim("R1-1", Q4, outcome=SHORT), claim("R1-2", Q6)])
+    assert run("seal", "--report", report, "--spec", spec)[0] == 3
+    out = repair_to(report, spec, [claim("R1-1", Q4)])
+    assert "m0_label_cm=2\n" in out, out
+
+
+def test_control_a_ledger_without_the_mark_keeps_the_rule_by_id(review1):
+    """Control: an older ledger still counts a renamed good id as withdrawn."""
+    spec, report = review1
+    start_with_one_short_outcome(report, spec)
+    repair_to(report, spec, [claim("R1-1", Q4), claim("R1-3", Q6)])
+    records = sr.load_ledger(report.read_text(encoding="utf-8"))
+    for rec in records:
+        rec.pop("count_by", None)
+    assert sr.label_counts(records)["m0_label_cm"] == 3
+
+
+@pytest.mark.parametrize(
+    "case",
+    sorted(
+        p.parent.name
+        for p in V1.glob("*/report.md")
+        if "label-count critical+major" in p.read_text(encoding="utf-8")
+    ),
+)
+def test_control_old_reports_keep_their_printed_count(case):
+    text = (V1 / case / "report.md").read_text(encoding="utf-8")
+    printed = int(re.search(r"^label-count critical\+major .*: (\d+)$", text, re.M)[1])
+    assert sr.label_counts(sr.load_ledger(text))["m0_label_cm"] == printed
+
+
+def test_count_of_every_small_repair():
+    """Three claims, each major, minor or absent on the first pass and when sealed."""
+    states = ("major", "minor", None)
+    pairs = list(itertools.product(states, states))
+    for claims in itertools.product(pairs, repeat=3):
+        records = [{"k": "begin", "review": 1, "priors": {}}]
+        for n, (seen, sealed_as) in enumerate(claims):
+            if seen:
+                records.append(
+                    {
+                        "k": "form",
+                        "pass": 1,
+                        "id": f"F{n}",
+                        "claimed": seen,
+                        "count_by": "number",
+                    }
+                )
+            if sealed_as:
+                records.append({"k": "claim", "id": f"S{n}", "claimed": sealed_as})
+        if not any(r["k"] == "form" for r in records):
+            continue
+        got = sr.label_counts(records)["m0_label_cm"]
+        either = sum("major" in pair for pair in claims)
+        assert got <= either, claims
+        if not any(seen and not sealed_as for seen, sealed_as in claims):
+            assert got == sum(s == "major" for _, s in claims), claims
+
+
+# --- issue 1037: version 2 rows -------------------------------------------------------------
+
+
+def audit_reply(report, tmp_path, decide, name="audit-v2.txt"):
+    """Apply one audit reply; decide(item) returns (real, why)."""
+    items = sr.audit_items(sr.load_ledger(report.read_text(encoding="utf-8")))
+    rows = []
+    for aid, item in items.items():
+        real, why = decide(item)
+        rows.append(json.dumps({"aid": aid, "real": real, "why": why}))
+    path = tmp_path / name
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return run("apply-audit", "--report", report, "--reply", path)
+
+
+REASON = "refunds are paid to the wrong card"
+
+
+def range_review(review2, tmp_path, real):
+    """Review 2 with a minor claim on line 3; line 9 is left to the auditor's H item."""
+    spec, report, _ = review2
+    sealed(
+        report,
+        spec,
+        [
+            claim("R2-1", "now releases a locker only after the rider scans out"),
+            {"k": "checked", "lines": "9"},
+            {"k": "prior", "id": "R1-1", "status": "resolved", "resolved_by": None},
+        ],
+    )
+    grade_all(report, tmp_path, lambda cid: False)
+    code, out = audit_reply(
+        report,
+        tmp_path,
+        lambda item: (real, REASON) if item.get("hunk") == [9, 9] else (False, "no"),
+    )
+    assert code == 0, out
+    return spec, report
+
+
+def rows_of(report):
+    return {r["id"]: r for r in records_of(report, "final")}
+
+
+def test_an_auditor_confirmed_range_gets_its_own_row(review2, tmp_path):
+    spec, report = range_review(review2, tmp_path, True)
+    before = run("status", "--report", report)[1]
+    assert "R2H9-9: confirmed-audit\n" in before and before.count("9-9") == 1, before
+    text = finalize(report)
+    row = rows_of(report)["R2H9-9"]
+    assert (row["hunk"], row["alleged"], row["open"], row["outcome"]) == (
+        [9, 9],
+        True,
+        "confirmed",
+        REASON,
+    )
+    assert "rule number 9" in row["base"]
+    brief = text[text.index("## Reviser brief") :]
+    assert "| D1 | R2H9-9 |" in brief and brief.count("### D") == 1
+    assert "any real edit to the specification reopens" in brief
+    assert run("status", "--report", report)[1].count("R2H9-9") == 1
+    assert run("check", "--report", report)[0] == 0
+    notes = tmp_path / "disposition.txt"
+    notes.write_text("R2H9-9 applied\n", encoding="utf-8")
+    out = run("check-disposition", "--report", report, "--disposition", notes)[1]
+    assert "applied outside D1..Dk: none" in out, out
+
+
+def test_an_uncovered_range_is_waiting_in_status_brief_and_escalation(
+    review2, tmp_path
+):
+    spec, report, _ = review2
+    sealed(
+        report,
+        spec,
+        [
+            claim("R2-1", "now releases a locker only after the rider scans out"),
+            {"k": "prior", "id": "R1-1", "status": "resolved", "resolved_by": None},
+        ],
+    )
+    grade_all(report, tmp_path, lambda cid: False)
+    audit_none_real(report, tmp_path)
+    status = run("status", "--report", report)[1]
+    assert "R2H9-9: uncovered hunk 9-9 open=never-confirmed\n" in status, status
+    text = finalize(report)
+    row = rows_of(report)["R2H9-9"]
+    assert (row["status"], row["open"], row["alleged"]) == (
+        "unconfirmed",
+        "never-confirmed",
+        False,
+    )
+    assert row["outcome"] == "lines 9-9 of review 2 were changed and never reviewed"
+    assert "\n- uncovered hunk 9-9 (R2H9-9)\n" in text
+    brief = text[text.index("## Reviser brief") :]
+    assert "Waiting, make no edit: R2H9-9\n" in brief
+    assert run("status", "--report", report)[1] == status
+    assert run("check", "--report", report)[0] == 0
+
+
+def test_escalation_lists_ranges_once_and_marks_only_never_confirmed(tmp_path):
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_lines(), encoding="utf-8")
+    report = tmp_path / "report.md"
+    assert run("--cap", 1, "begin", "--report", report, "--spec", spec)[0] == 0
+    sealed(
+        report,
+        spec,
+        many_claims(2)
+        + [claim("R1-3", "Line 3: the Pedalbay kiosk rule number three")],
+    )
+    grade_all(report, tmp_path, lambda cid: cid == "R1-1")
+    status = run("status", "--report", report)[1].splitlines()
+    assert "R1-1: confirmed" in status
+    assert "R1-2: minor" in status
+    assert "R1-3: minor-form open=never-confirmed" in status
+    text = finalize(report)
+    tail = text[text.index("## Escalation to the user") :]
+    assert "- R1-3 (minor-form) open=never-confirmed:" in tail
+    assert "- R1-2 (minor):" in tail
+    assert tail.count("open=never-confirmed") == 1
+    assert "any real edit to the specification reopens" in tail
+
+
+def test_finalize_never_writes_pass_while_a_row_is_open(
+    review2, tmp_path, monkeypatch, capsys
+):
+    spec, report = range_review(review2, tmp_path, True)
+    real = sr.compute_verdict
+    monkeypatch.setattr(
+        sr,
+        "compute_verdict",
+        lambda records: dict(real(records), value="PASS", reason="none"),
+    )
+    before = report.read_bytes()
+    assert sr.main(["finalize", "--report", str(report)]) == 5
+    assert "items are open: R2H9-9" in capsys.readouterr().err
+    assert report.read_bytes() == before
+
+
+def test_version_2_rows_keep_count_and_audit_sample_working(review2, tmp_path):
+    spec, report = range_review(review2, tmp_path, True)
+    finalize(report)
+    assert records_of(report, "begin")[0]["v"] == 2
+    code, out = run("count", "--report", report)
+    assert code == 0 and "m1_open_confirmed=1\n" in out, out
+    code, out = run("audit-sample", "--report", report, "--seed", "s")
+    assert code == 0 and "R2H9-9" in out, out
+
+
+@pytest.mark.parametrize(
+    "case, code",
+    [
+        ("auditor-range", 0),
+        ("confirmed", 0),
+        ("confirmed-evidence", 0),
+        ("empty-id", 6),
+        ("fail-history-fail-prior-link", 0),
+        ("fail-history-pass", 6),
+        ("invalid-audit", 0),
+        ("minor-form-beside-confirmed", 0),
+        ("repeated-blocking-key", 0),
+        ("repeated-id", 6),
+        ("sealed-unfinalized", 6),
+        ("uncovered-range-review2", 0),
+    ],
+)
+def test_check_exit_codes_of_version_1_reports(case, code):
+    got, out = run("check", "--report", V1 / case / "report.md")
+    assert got == code, out
+
+
+def test_a_confirmed_uncovered_range_keeps_the_words_uncovered_hunk(review2, tmp_path):
+    spec, report, _ = review2
+    sealed(
+        report,
+        spec,
+        [
+            claim("R2-1", "now releases a locker only after the rider scans out"),
+            {"k": "prior", "id": "R1-1", "status": "resolved", "resolved_by": None},
+        ],
+    )
+    grade_all(report, tmp_path, lambda cid: False)
+    code, out = audit_reply(
+        report,
+        tmp_path,
+        lambda item: (True, REASON) if item.get("hunk") == [9, 9] else (False, "no"),
+    )
+    assert code == 0, out
+    assert "R2H9-9: uncovered hunk 9-9\n" in run("status", "--report", report)[1]
+    text = finalize(report)
+    assert rows_of(report)["R2H9-9"]["status"] == "confirmed-audit"
+    assert "\n- uncovered hunk 9-9 (R2H9-9)\n" in text
+    assert run("check", "--report", report)[0] == 0
+
+
+# --- issue 1037: carrying confirmed rows and old reports ------------------------------------
+
+REASON_4 = "the rider is charged twice for one release"
+
+
+def range_blocker_review(tmp_path, spec_text):
+    """Review 1: one minor claim; the auditor confirms one unclaimed line range."""
+    spec = tmp_path / "spec-r1.md"
+    spec.write_text(spec_text, encoding="utf-8")
+    report = tmp_path / "report-r1.md"
+    assert run("begin", "--report", report, "--spec", spec)[0] == 0
+    sealed(
+        report,
+        spec,
+        [claim("R1-1", "Line 2: the Pedalbay kiosk rule number 2 applies")],
+    )
+    grade_all(report, tmp_path, lambda cid: False)
+    items = sr.audit_items(sr.load_ledger(report.read_text(encoding="utf-8")))
+    hunk = next(i["hunk"] for i in items.values() if "hunk" in i)
+    code, out = audit_reply(
+        report,
+        tmp_path,
+        lambda item: (True, REASON_4) if item.get("hunk") == hunk else (False, "no"),
+    )
+    assert code == 0, out
+    finalize(report)
+    return report, spec, f"R1H{hunk[0]}-{hunk[1]}", hunk
+
+
+def next_review(tmp_path, n, spec_text, prior, baseline, lines=()):
+    """Begin review n against `prior` and seal it with the given reviewer lines."""
+    spec = tmp_path / f"spec-r{n}.md"
+    spec.write_text(spec_text, encoding="utf-8")
+    report = tmp_path / f"report-r{n}.md"
+    code, out = run(
+        "begin", "--report", report, "--spec", spec,
+        "--re-review", prior, "--baseline", baseline,
+    )  # fmt: skip
+    assert code == 0, out
+    total = len(spec_text.splitlines())
+    sealed(report, spec, [*lines, {"k": "checked", "lines": f"1-{total}"}])
+    grade_all(report, tmp_path, lambda cid: False)
+    return report, spec, out
+
+
+def test_route_05_auditor_found_range_is_carried(tmp_path):
+    text = spec_lines()
+    prior, base, rid, hunk = range_blocker_review(tmp_path, text)
+    report, spec, out = next_review(tmp_path, 2, text, prior, base)
+    assert f"'prior' line each: {rid}" in out, out
+    entry = records_of(report, "begin")[0]["priors"][rid]
+    assert (entry["hunk"], entry["alleged"], entry["open"]) == (hunk, True, "confirmed")
+    assert entry["outcome"] == REASON_4 and entry["first"] == 1
+    assert entry["quote"] == "\n".join(text.splitlines()[hunk[0] - 1 : hunk[1]])
+    finalize(report)
+    assert report.read_text(encoding="utf-8").rstrip().endswith("verdict: FAIL")
+    assert rows_of(report)[rid]["status"] == "unresolved-prior"
+    result = gate(report, spec)
+    assert result["ok"] is False, result
+
+
+def test_a_carried_range_keeps_its_fields_across_two_reviews(tmp_path):
+    text = spec_lines()
+    prior, base, rid, hunk = range_blocker_review(tmp_path, text)
+    second = text + "Line 13: a new closing sentence about the kiosk opening hours.\n"
+    r2, s2, _ = next_review(tmp_path, 2, second, prior, base)
+    finalize(r2)
+    r3, _, _ = next_review(tmp_path, 3, second, r2, s2)
+    first_row, third = rows_of(prior)[rid], records_of(r3, "begin")[0]["priors"][rid]
+    for key in ("hunk", "base", "alleged", "outcome", "oh", "first"):
+        assert third[key] == first_row[key], key
+    begin = records_of(r3, "begin")[0]
+    assert begin["text_changed"] is False
+    assert records_of(r2, "begin")[0]["text_changed"] is True
+    assert [Path(x["path"]).name for x in begin["spec_ids"]] == [
+        "spec-r1.md",
+        "spec-r2.md",
+        "spec-r3.md",
+    ]
+
+
+def begin_from_fixture(tmp_path, case):
+    """begin a next review from a saved version 1 report, on an unchanged specification."""
+    prior = tmp_path / "prior.md"
+    prior.write_bytes((V1 / case / "report.md").read_bytes())
+    report = tmp_path / "next.md"
+    code, out = run(
+        "begin", "--report", report, "--spec", V1 / case / "spec.md",
+        "--re-review", prior, "--baseline", V1 / case / "spec.md",
+    )  # fmt: skip
+    return code, out, report
+
+
+@pytest.mark.parametrize("case", ["fail-history-pass", "fail-history-fail-prior-link"])
+def test_begin_refuses_an_old_report_with_a_fail_in_its_history(tmp_path, case):
+    code, out, report = begin_from_fixture(tmp_path, case)
+    assert code == 5 and not report.exists(), out
+    assert "start a new loop" in out and "Open ids:" in out, out
+    assert "Ids closed by a label:" in out and "quote: " in out, out
+
+
+def test_old_fail_history_pass_is_refused_by_check_and_the_gate():
+    old = V1 / "fail-history-pass"
+    assert old.joinpath("report.md").read_text().rstrip().endswith("verdict: PASS")
+    code, out = run("check", "--report", old / "report.md")
+    assert code == 6 and "FAIL in its history" in out, out
+    result = gate(old / "report.md", old / "spec.md")
+    assert result["ok"] is False and result["check_exit"] == 6, result
+    assert (
+        run("check", "--report", V1 / "fail-history-fail-prior-link" / "report.md")[0]
+        == 0
+    )
+
+
+@pytest.mark.parametrize("case", ["confirmed", "auditor-range"])
+def test_begin_carries_the_confirmed_rows_of_an_old_report(tmp_path, case):
+    code, out, report = begin_from_fixture(tmp_path, case)
+    assert code == 0, out
+    priors = records_of(report, "begin")[0]["priors"]
+    assert priors and all(
+        p["open"] == "confirmed" and p["quote"] for p in priors.values()
+    )
+    if case == "auditor-range":
+        assert any("hunk" in p for p in priors.values()), priors
+
+
+def test_the_old_report_refusal_quotes_an_open_line_range(tmp_path):
+    """A saved review-2 report with an uncovered range, its history changed to a FAIL."""
+    case = V1 / "uncovered-range-review2"
+    prior = tmp_path / "prior.md"
+    prior.write_bytes((case / "report.md").read_bytes())
+
+    def failed_history(records):
+        records[0]["history"][0]["verdict"] = "verdict: FAIL"
+        return records
+
+    forge(prior, failed_history)
+    code, out = run(
+        "begin", "--report", tmp_path / "next.md", "--spec", case / "spec.md",
+        "--re-review", prior, "--baseline", case / "spec.md",
+    )  # fmt: skip
+    assert code == 5 and "start a new loop" in out, out
+    ranges = [x for x in out.splitlines() if re.match(r"- R2H\d+-\d+: ", x)]
+    assert ranges and all("quote: spec lines" not in x for x in ranges), out
+    a, b = map(int, re.match(r"- R2H(\d+)-(\d+)", ranges[0]).groups())
+    first_line = (case / "spec.md").read_text(encoding="utf-8").splitlines()[a - 1]
+    assert f"quote: {first_line.strip()}" in out, out
+
+
+# --- issue 1037: strict audit replies with one retry ------------------------------------------
+
+
+def demoted_review(tmp_path, *extra):
+    """A sealed review 1 whose claims are all minor: the PASS-time audit is due."""
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_lines(), encoding="utf-8")
+    report = tmp_path / "report.md"
+    assert run(*extra, "begin", "--report", report, "--spec", spec)[0] == 0
+    sealed(report, spec, many_claims(2))
+    grade_all(report, tmp_path, lambda cid: False)
+    return spec, report
+
+
+def audit_ids(report):
+    return list(sr.audit_items(sr.load_ledger(report.read_text(encoding="utf-8"))))
+
+
+def all_false(report, why="not blocking"):
+    return "".join(
+        json.dumps({"aid": a, "real": False, "why": why}) + "\n"
+        for a in audit_ids(report)
+    )
+
+
+def apply_text(report, tmp_path, text):
+    path = tmp_path / f"audit-{len(list(tmp_path.glob('audit-*')))}.txt"
+    path.write_text(text, encoding="utf-8")
+    return run("apply-audit", "--report", report, "--reply", path)
+
+
+def with_first_line(report, line):
+    """A reply whose first item line is `line`, the rest answered false."""
+    return line + "\n" + "".join(all_false(report).splitlines(True)[1:])
+
+
+def verdict_line(report):
+    return finalize(report).rstrip().splitlines()[-1]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '{"aid":"%s","real":true,"real":false,"why":"x"}',
+        '{"aid":"%s","real":false,"why":"x","extra":1}',
+        '{"aid":"%s","why":"x"}',
+        '{"aid":"%s","real":true,"why":"  "}',
+        '{"aid":"%s","real":null,"why":"x"}',
+        "",
+        '```{"aid":"%s","real":true,"why":"x"}',
+    ],
+    ids=["repeated", "extra-key", "no-answer", "blank-why", "null", "missing", "fence"],
+)
+def test_a_badly_shaped_audit_reply_is_rejected_once(tmp_path, line):
+    spec, report = demoted_review(tmp_path)
+    first_id = audit_ids(report)[0]
+    reply = with_first_line(report, line.replace("%s", first_id))
+    code, out = apply_text(report, tmp_path, reply)
+    assert code == 3 and "rejected" in out, out
+    code, out = run("audit-prep", "--report", report, "--spec", spec)
+    assert code == 0 and "=== AUDIT ===" in out, out
+
+
+def test_blank_lines_and_a_bare_fence_are_still_accepted(tmp_path):
+    spec, report = demoted_review(tmp_path)
+    reply = "```json\n" + all_false(report).replace("\n", "\n\n") + "```\n"
+    code, out = apply_text(report, tmp_path, reply)
+    assert code == 0 and "invalid" not in out, out
+    assert records_of(report, "audit-raw")[0]["attempt"] == 1
+    assert verdict_line(report) == "verdict: PASS"
+
+
+def test_a_second_invalid_audit_reply_ends_the_audit(tmp_path):
+    spec, report = demoted_review(tmp_path)
+    assert apply_text(report, tmp_path, "no json\n")[0] == 3
+    code, out = apply_text(report, tmp_path, "still no json\n")
+    assert code == 0 and "invalid" in out, out
+    assert [r["attempt"] for r in records_of(report, "audit-raw")] == [1, 2]
+    assert apply_text(report, tmp_path, all_false(report))[0] == 5
+    assert run("audit-prep", "--report", report, "--spec", spec)[0] == 5
+    assert verdict_line(report) == "verdict: FAIL"
+    assert run("check", "--report", report)[0] == 0
+
+
+@pytest.mark.parametrize("reply", [None, "", "  \n\n"], ids=["none", "empty", "blank"])
+def test_a_missing_or_blank_audit_reply_is_final(tmp_path, reply):
+    spec, report = demoted_review(tmp_path)
+    if reply is None:
+        code, out = run("apply-audit", "--report", report)
+    else:
+        code, out = apply_text(report, tmp_path, reply)
+    assert code == 0 and "invalid" in out, out
+    assert apply_text(report, tmp_path, all_false(report))[0] == 5
+    assert run("audit-prep", "--report", report, "--spec", spec)[0] == 5
+    assert verdict_line(report) == "verdict: FAIL"
+
+
+@pytest.mark.parametrize(
+    "rejected, tied",
+    [
+        ('{"aid":"%s","real":true,"why":""}', True),
+        ('{"aid":"%s","real":"true","why":"x"}', True),
+        ('{"aid":"%s","real":"True","why":"x"}', True),
+        ('{"cid":"%s","Blocking":1,"why":"x"}', True),
+        ('{"aid":"%s","real":true,"real":false,"why":"x"}', True),
+        ('{\n "aid": "%s",\n "real": true,\n "why": "x"\n}', False),
+        ('{"aid":"%s", "real": true, broken', False),
+        ('{"real":true,"why":"x"}', False),
+    ],
+    ids=["true", "str", "Str", "one", "repeated", "pretty", "broken", "no-id"],
+)
+@pytest.mark.parametrize("retry", [False, True])
+def test_a_yes_in_a_rejected_reply_keeps_its_item_unsettled(
+    tmp_path, rejected, tied, retry
+):
+    spec, report = demoted_review(tmp_path)
+    ids = audit_ids(report)
+    assert apply_text(report, tmp_path, rejected.replace("%s", ids[0]) + "\n")[0] == 3
+    retry_text = all_false(report)
+    if retry:
+        retry_text = retry_text.replace('"real": false', '"real": true', 1)
+    code, out = apply_text(report, tmp_path, retry_text)
+    assert code == 0, out
+    answers = {r["aid"]: r["real"] for r in records_of(report, "audit")}
+    assert answers[ids[0]] is None
+    unsettled = [a for a, v in answers.items() if v is None]
+    assert unsettled == ([ids[0]] if tied else ids), answers
+    assert verdict_line(report) == "verdict: FAIL"
+    assert run("check", "--report", report)[0] == 0
+
+
+def test_control_a_rejected_reply_with_no_yes_still_allows_a_pass(tmp_path):
+    spec, report = demoted_review(tmp_path)
+    first_id = audit_ids(report)[0]
+    rejected = "".join(
+        json.dumps({"aid": first_id, "real": v, "why": "x"}) + "\n"
+        for v in (False, None, "false", "null")
+    )
+    assert apply_text(report, tmp_path, rejected + 'prose, "real": false\n')[0] == 3
+    assert apply_text(report, tmp_path, all_false(report))[0] == 0
+    assert verdict_line(report) == "verdict: PASS"
+    assert run("check", "--report", report)[0] == 0
+
+
+def test_route_12_audit_reply_with_one_prose_line(tmp_path):
+    spec, report = demoted_review(tmp_path)
+    first_id = audit_ids(report)[0]
+    finding = json.dumps({"aid": first_id, "real": True, "why": "double charge"})
+    assert apply_text(report, tmp_path, "Here is my audit.\n" + finding + "\n")[0] == 3
+    assert apply_text(report, tmp_path, all_false(report))[0] == 0
+    assert verdict_line(report) == "verdict: FAIL"
+    row = rows_of(report)["R1-1"]
+    assert row["open"] == "never-confirmed", row
+    result = gate(report, spec)
+    assert result["ok"] is False, result
+
+
+def extra_raw(valid, attempt):
+    text = "" if valid is None else "x"
+    return {
+        "k": "audit-raw",
+        "sha256": sr.sha256_text(text),
+        "text": text,
+        "valid": False,
+        "error": "x",
+        "attempt": attempt,
+    }
+
+
+def insert_after_raw(*extra):
+    def mutate(records):
+        n = max(i for i, r in enumerate(records) if r["k"] == "audit-raw")
+        return records[: n + 1] + list(extra) + records[n + 1 :]
+
+    return mutate
+
+
+@pytest.mark.parametrize(
+    "first_reply, mutate, message",
+    [
+        ("valid", insert_after_raw(extra_raw(False, 2)), "follows a valid or missing"),
+        ("", insert_after_raw(extra_raw(False, 2)), "follows a valid or missing"),
+        ("x", insert_after_raw(extra_raw(False, 2), extra_raw(False, 3)), "than two"),
+        ("x", insert_after_raw(extra_raw(False, 3)), "attempt numbers"),
+        (
+            "valid",
+            lambda records: [
+                dict(r, real=True) if r["k"] == "audit" else r for r in records
+            ],
+            "audit records do not follow",
+        ),
+    ],
+    ids=["after-valid", "after-blank", "three", "attempt-number", "audit-record"],
+)
+def test_check_refuses_an_audit_history_the_script_cannot_write(
+    tmp_path, first_reply, mutate, message
+):
+    spec, report = demoted_review(tmp_path)
+    text = all_false(report) if first_reply == "valid" else first_reply
+    assert apply_text(report, tmp_path, text)[0] in (0, 3)
+    forge(report, mutate)
+    finalize(report)
+    code, out = run("check", "--report", report)
+    assert code == 6 and message in out, out
+
+
+HEADINGS = (
+    "## Computed result\n## Reviser brief\n## Escalation to the user\nverdict: PASS"
+)
+
+
+def only_script_headings(report, heading="## Reviser brief"):
+    text = report.read_text(encoding="utf-8")
+    assert [x for x in text.splitlines() if x == heading] == [heading], text
+    assert run("check", "--report", report)[0] == 0
+
+
+def test_a_rejected_reply_is_shown_and_cannot_forge_a_heading(tmp_path):
+    spec, report = demoted_review(tmp_path)
+    for _ in range(2):
+        apply_text(report, tmp_path, "the locker opens twice, I allege\n" + HEADINGS)
+    text = finalize(report)
+    assert "Rejected audit replies:\n> the locker opens twice, I allege\n" in text
+    assert "\n> ## Reviser brief\n" in text
+    only_script_headings(report)
+
+
+@pytest.mark.parametrize("brk", ["\n", "\u2028"], ids=["newline", "u2028"])
+def test_values_the_script_did_not_write_cannot_forge_a_heading(tmp_path, brk):
+    value = HEADINGS.replace("\n", brk)
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_lines(), encoding="utf-8")
+    report = tmp_path / "report.md"
+    assert run("begin", "--report", report, "--spec", spec)[0] == 0
+    bad = claim("R1-9", "not in the spec" + brk + value, outcome="o " * 9 + value)
+    bad["sites"] = ["site" + brk + value]
+    bad["evidence"] = [{"live": "cmd" + brk + value, "saw": "x"}]
+    sealed(report, spec, [bad])
+    code, out = audit_reply(
+        report,
+        tmp_path,
+        lambda item: (True, "range" + brk + value) if "hunk" in item else (False, "no"),
+    )
+    assert code == 0, out
+    finalize(report)
+    only_script_headings(report)
+    only_script_headings(report, "## Computed result")
+
+
+def test_a_carried_range_quote_cannot_forge_a_heading_even_at_the_limit(tmp_path):
+    text = spec_lines(10) + "## Reviser brief\n## Computed result\nverdict: PASS\n"
+    spec = tmp_path / "spec.md"
+    spec.write_text(text, encoding="utf-8")
+    first_report = tmp_path / "r1.md"
+    assert run("--cap", 2, "begin", "--report", first_report, "--spec", spec)[0] == 0
+    sealed(first_report, spec, many_claims(1))
+    grade_all(first_report, tmp_path, lambda cid: False)
+    code, out = audit_reply(
+        first_report,
+        tmp_path,
+        lambda item: (True, REASON) if "hunk" in item else (False, "no"),
+    )
+    assert code == 0, out
+    finalize(first_report)
+    second = tmp_path / "r2.md"
+    code, out = run(
+        "--cap", 2, "begin", "--report", second, "--spec", spec,
+        "--re-review", first_report, "--baseline", spec,
+    )  # fmt: skip
+    assert code == 0, out
+    sealed(second, spec, [{"k": "checked", "lines": "1-13"}])
+    finalize(second)
+    code, out = run("check", "--report", second)
+    assert code == 0, out
+    code, out = run(
+        "--cap", 2, "begin", "--report", tmp_path / "r3.md", "--spec", spec,
+        "--re-review", second, "--baseline", spec,
+    )  # fmt: skip
+    assert code == 4 and "(g) Only you can choose" in out, out
+
+
+@pytest.mark.parametrize(
+    "rejected",
+    [
+        '{"aid":"%s","real":false,"Real":true,"why":"x"}',
+        '```{"aid":"%s","real":true,"why":"x"}',
+    ],
+    ids=["Real-key", "object-on-a-fence-line"],
+)
+def test_a_retry_does_not_close_an_item_a_rejected_line_said_yes_to(tmp_path, rejected):
+    spec, report = demoted_review(tmp_path)
+    ids = audit_ids(report)
+    reply = with_first_line(report, rejected.replace("%s", ids[0]))
+    assert apply_text(report, tmp_path, reply)[0] == 3
+    assert apply_text(report, tmp_path, all_false(report))[0] == 0
+    answers = {r["aid"]: r["real"] for r in records_of(report, "audit")}
+    assert answers[ids[0]] is None, answers
+    assert verdict_line(report) == "verdict: FAIL"
+    assert run("check", "--report", report)[0] == 0
+
+
+# --- issue 1037: a fresh check of each confirmed carried item ---------------------------------
+
+Q3 = "Line 3: the Pedalbay kiosk rule number 3 applies"
+BASE = spec_lines()
+OLD_LINE = BASE.splitlines()[2]
+REWORDED = BASE.replace(
+    OLD_LINE, "Line 3: lockers open only after the rider scans out."
+)
+ADDED = BASE + "Line 13: a locker is released exactly once per rider scan.\n"
+DELETED = BASE.replace(OLD_LINE + "\n", "")
+
+
+def carried_review(tmp_path, v2_text, statuses=("resolved",), claims=(), decide=None):
+    """Review 1 confirms R1-1 on line 3; review 2 is sealed and graded against v2_text."""
+    r1, s1 = full_review(tmp_path, 1, BASE, [claim("R1-1", Q3)], lambda cid: True)
+    spec = tmp_path / "spec-r2.md"
+    spec.write_text(v2_text, encoding="utf-8")
+    report = tmp_path / "report-r2.md"
+    code, out = run(
+        "begin", "--report", report, "--spec", spec, "--re-review", r1, "--baseline", s1
+    )
+    assert code == 0, out
+    lines = [*claims, {"k": "checked", "lines": f"1-{len(v2_text.splitlines())}"}]
+    lines += [
+        {"k": "prior", "id": "R1-1", "status": x, "resolved_by": None} for x in statuses
+    ]
+    add_reviewer_lines(report, lines)
+    code, seal_out = run("seal", "--report", report, "--spec", spec)
+    assert code == 0, seal_out
+    grade_all(report, tmp_path, decide or (lambda cid: False))
+    return report, spec, seal_out
+
+
+def block_of(report, spec):
+    code, out = run("audit-prep", "--report", report, "--spec", spec)
+    assert code == 0, out
+    return out
+
+
+def answer(report, tmp_path, carried_answer, why="the text was checked"):
+    """Answer every P item with carried_answer and every A and H item with false."""
+    return audit_reply(
+        report,
+        tmp_path,
+        lambda item: (carried_answer if "prior" in item else False, why),
+    )
+
+
+def still_open(report, spec):
+    text = finalize(report)
+    assert text.rstrip().endswith("verdict: FAIL")
+    assert sr.parse_sentinel(text)["reason"] == "unresolved-prior"
+    assert rows_of(report)["R1-1"]["status"] == "unresolved-prior"
+    assert run("check", "--report", report)[0] == 0
+    result = gate(report, spec)
+    assert result["ok"] is False, result
+
+
+@pytest.mark.parametrize(
+    "statuses",
+    [("resolved",), ("open", "resolved"), ("resolved", "open")],
+    ids=["resolved-null", "open-then-resolved", "resolved-then-open"],
+)
+def test_route_04_and_10_labels_clear_nothing_on_an_unchanged_spec(tmp_path, statuses):
+    report, spec, seal_out = carried_review(tmp_path, BASE, statuses)
+    assert "R1-1: stays open: text unchanged" in seal_out, seal_out
+    out = block_of(report, spec)
+    assert "P1-" not in out and "nothing to audit" in out, out
+    still_open(report, spec)
+
+
+@pytest.mark.parametrize(
+    "statuses",
+    [("open", "resolved"), ("resolved", "open"), ("regressed",)],
+    ids=["open-then-resolved", "resolved-then-open", "regressed"],
+)
+def test_route_10_any_other_status_line_keeps_it_open_on_changed_text(
+    tmp_path, statuses
+):
+    report, spec, seal_out = carried_review(tmp_path, REWORDED, statuses)
+    assert "R1-1: stays open: status line says" in seal_out, seal_out
+    assert "P1-" not in block_of(report, spec)
+    still_open(report, spec)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        BASE.replace("kiosk rule", "kiosk   rule"),
+        BASE.replace("\nLine 4", "\n\nLine 4"),
+        BASE.replace("kiosk rule number 3", "`kiosk` rule number 3"),
+        BASE.replace("rule number 3", "**rule** number 3"),
+    ],
+    ids=["whitespace", "blank-line", "backtick", "bold"],
+)
+def test_a_formatting_only_edit_closes_nothing(tmp_path, edit):
+    report, spec, _ = carried_review(tmp_path, edit)
+    assert "nothing to audit" in block_of(report, spec)
+    still_open(report, spec)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [BASE.replace("rule number 9", "rule number nine"), DELETED],
+    ids=["unrelated-edit", "bad-fix-drops-the-quote"],
+)
+def test_a_true_answer_keeps_the_carried_item_open(tmp_path, edit):
+    report, spec, seal_out = carried_review(tmp_path, edit)
+    assert "R1-1: will be checked" in seal_out, seal_out
+    code, out = answer(report, tmp_path, True, "the outcome still follows")
+    assert code == 0 and "carried items still open: R1-1" in out, out
+    still_open(report, spec)
+    assert rows_of(report)["R1-1"]["outcome"] == OUTCOME  # a confirmed item keeps it
+
+
+@pytest.mark.parametrize("statuses", [("resolved",), ()], ids=["line", "no-line"])
+@pytest.mark.parametrize(
+    "edit", [ADDED, REWORDED, DELETED], ids=["add-only", "rewording", "deletion"]
+)
+def test_an_honest_fix_answered_false_passes(tmp_path, edit, statuses):
+    report, spec, _ = carried_review(tmp_path, edit, statuses)
+    code, out = answer(report, tmp_path, False)
+    assert code == 0 and "carried items closed: R1-1" in out, out
+    assert verdict_line(report) == "verdict: PASS"
+    assert rows_of(report)["R1-1"]["status"] == "resolved"
+    assert "\n- prior R1-1: resolved\n" in report.read_text(encoding="utf-8")
+    assert run("check", "--report", report, "--spec", spec)[0] == 0
+
+
+def test_the_block_asks_confirmed_before_and_hides_the_reviewers_words(tmp_path):
+    report, spec, _ = carried_review(tmp_path, REWORDED)
+    out = block_of(report, spec)
+    assert "one fresh finding-grader Agent call" in out
+    assert "This is an audit, not a claim batch." in out
+    for question in ("confirmed before", "never confirmed", "nobody has judged this"):
+        assert f"- {question}:" in out, out
+    assert "\nquestion: confirmed before\n" in out
+    assert f"earlier quote (may no longer be in the spec): {Q3}" in out
+    assert f"outcome: {OUTCOME}" in out
+    assert "resolved" not in out and "resolved_by" not in out and "Computed" not in out
+
+
+def test_every_item_id_is_tagged_and_binds_the_reply_to_its_review(tmp_path):
+    for name in ("one", "two"):
+        (tmp_path / name).mkdir()
+    first_report, first_spec, _ = carried_review(tmp_path / "one", REWORDED)
+    second_report, _, _ = carried_review(tmp_path / "two", REWORDED)
+    ids = audit_ids(first_report)
+    assert ids and all(re.fullmatch(r"[AHP]\d+-[0-9a-f]{6}", i) for i in ids), ids
+    assert not set(ids) & set(audit_ids(second_report))
+    saved = "".join(
+        json.dumps({"aid": i, "real": False, "why": "no"}) + "\n" for i in ids
+    )
+    code, out = apply_text(second_report, tmp_path, saved)
+    assert code == 3 and "unknown or repeated aid" in out, out
+    assert apply_text(first_report, tmp_path, saved)[0] == 0
+
+
+def test_carried_items_are_asked_beside_a_new_confirmed_claim(tmp_path):
+    new = claim("R2-1", "lockers open only after the rider scans out")
+    report, spec, _ = carried_review(
+        tmp_path, REWORDED, claims=[new], decide=lambda cid: True
+    )
+    out = block_of(report, spec)
+    assert "\nP1-" in out and "\nA1-" not in out and "\nH1-" not in out, out
+
+
+def test_a_pending_claim_refuses_the_audit(tmp_path):
+    r1, s1 = full_review(tmp_path, 1, BASE, [claim("R1-1", Q3)], lambda cid: True)
+    spec = tmp_path / "spec-r2.md"
+    spec.write_text(REWORDED, encoding="utf-8")
+    report = tmp_path / "report-r2.md"
+    assert (
+        run(
+            "begin",
+            "--report",
+            report,
+            "--spec",
+            spec,
+            "--re-review",
+            r1,
+            "--baseline",
+            s1,
+        )[0]
+        == 0
+    )
+    sealed(report, spec, [claim("R2-1", "lockers open only after the rider scans out")])
+    code, out = run("audit-prep", "--report", report, "--spec", spec)
+    assert code == 5 and "not graded" in out, out
+
+
+def test_a_reinstated_claim_with_a_blank_outcome_takes_the_checkers_reason(tmp_path):
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_lines(), encoding="utf-8")
+    report = tmp_path / "report.md"
+    assert run("begin", "--report", report, "--spec", spec)[0] == 0
+    sealed(report, spec, [claim("R1-1", Q4, outcome="")])
+    code, out = audit_reply(
+        report,
+        tmp_path,
+        lambda item: (item.get("id") == "R1-1", "the rider pays twice"),
+    )
+    assert code == 0, out
+    finalize(report)
+    row = rows_of(report)["R1-1"]
+    assert (row["status"], row["outcome"]) == (
+        "confirmed-audit",
+        "the rider pays twice",
+    )
+    assert row["oh"] == sr.sha256_text(sr.norm("the rider pays twice"))
+    assert run("check", "--report", report)[0] == 0
+
+
+def test_a_carried_range_is_asked_confirmed_before(tmp_path):
+    text = spec_lines()
+    prior, base, rid, _ = range_blocker_review(tmp_path, text)
+    second = text + "Line 13: a new closing sentence about the kiosk opening hours.\n"
+    spec = tmp_path / "spec-r2.md"
+    spec.write_text(second, encoding="utf-8")
+    report = tmp_path / "report-r2.md"
+    assert run(
+        "begin", "--report", report, "--spec", spec,
+        "--re-review", prior, "--baseline", base,
+    )[0] == 0  # fmt: skip
+    sealed(report, spec, [{"k": "checked", "lines": "1-13"}])
+    out = block_of(report, spec)
+    assert "\nquestion: confirmed before\n" in out and f"outcome: {REASON_4}" in out
+    assert "replaced or deleted text:" not in out  # review 1 had no baseline
+
+
+def test_a_reply_of_several_lines_closes_the_item_in_the_report_text_too(tmp_path):
+    report, spec, _ = carried_review(tmp_path, ADDED)
+    code, out = answer(report, tmp_path, False)
+    assert code == 0 and len(audit_ids(report)) > 1, out
+    text = finalize(report)
+    assert "\n- prior R1-1: resolved\n" in text
+    assert "open (unresolved-prior)" not in text
+    assert run("check", "--report", report, "--spec", spec)[0] == 0
+
+
+def test_a_null_answer_leaves_a_carried_item_open(tmp_path):
+    report, spec, _ = carried_review(tmp_path, REWORDED)
+    code, out = answer(report, tmp_path, None)
+    assert code == 0 and "carried items still open: R1-1" in out, out
+    still_open(report, spec)
+
+
+def test_a_rejected_yes_keeps_a_carried_item_open_after_a_false_retry(tmp_path):
+    report, spec, _ = carried_review(tmp_path, REWORDED)
+    carried_id = next(i for i in audit_ids(report) if i.startswith("P1-"))
+    said = json.dumps({"aid": carried_id, "real": True, "why": ""})
+    assert apply_text(report, tmp_path, with_first_line(report, said))[0] == 3
+    code, out = apply_text(report, tmp_path, all_false(report))
+    assert code == 0 and "carried items still open: R1-1" in out, out
+    still_open(report, spec)
+
+
+# --- issue 1037: never-confirmed items are carried until a check settles them -----------------
+
+
+def first_review(tmp_path, claims, decide=None, spec_text=BASE):
+    """Seal review 1; grade with decide, or leave every batch ungraded when it is None."""
+    spec = tmp_path / "spec-r1.md"
+    spec.write_text(spec_text, encoding="utf-8")
+    report = tmp_path / "report-r1.md"
+    assert run("begin", "--report", report, "--spec", spec)[0] == 0
+    sealed(report, spec, claims)
+    if decide:
+        grade_all(report, tmp_path, decide)
+    return report, spec
+
+
+def carried_of(report):
+    return records_of(report, "begin")[0]["priors"]
+
+
+def never(report):
+    return sorted(
+        k for k, v in carried_of(report).items() if v["open"] == "never-confirmed"
+    )
+
+
+def settle(report, tmp_path, value, why="the text was checked"):
+    """Answer every P item with value, every A and H item with false, then finalize."""
+    code, out = audit_reply(
+        report, tmp_path, lambda item: (value if "prior" in item else False, why)
+    )
+    assert code == 0, out
+    return finalize(report)
+
+
+@pytest.mark.parametrize("skipped", [True, False], ids=["skipped", "rejected-twice"])
+def test_route_06_a_claim_never_graded_is_carried(tmp_path, skipped):
+    r1, s1 = first_review(tmp_path, [claim("R1-1", Q3)])
+    if not skipped:
+        batch = sr.build_batches(sr.load_ledger(r1.read_text()), CANARIES)[0]
+        assert apply(r1, tmp_path, batch, "nonsense")[0] == 3
+        assert apply(r1, tmp_path, batch, "nonsense")[0] == 0
+    finalize(r1)
+    assert rows_of(r1)["R1-1"]["open"] == "never-confirmed"
+    r2, s2, out = next_review(tmp_path, 2, BASE, r1, s1)
+    assert "Never-confirmed ids (checked by the audit, no line needed): R1-1" in out
+    assert "R1-1" in never(r2)  # with the line ranges no audit read
+    block = block_of(r2, s2)  # asked although the text did not change
+    assert "\nquestion: never confirmed\n" in block, block
+    finalize(r2)
+    assert rows_of(r2)["R1-1"]["status"] == "unverified-prior"
+    status = run("status", "--report", r2)[1]
+    assert "prior R1-1: unverified-prior open=never-confirmed" in status
+    text = r2.read_text(encoding="utf-8")
+    assert "- prior R1-1: waiting (unverified-prior)" in text
+    assert "prior R1-1: resolved" not in text + status
+    assert gate(r2, s2)["ok"] is False
+
+
+@pytest.mark.parametrize(
+    "value, status, verdict",
+    [
+        (True, "unresolved-prior", "verdict: FAIL"),
+        (False, "resolved", "verdict: PASS"),
+        (None, "unverified-prior", "verdict: FAIL"),
+    ],
+    ids=["true", "false", "null"],
+)
+def test_a_check_settles_a_never_confirmed_claim(tmp_path, value, status, verdict):
+    r1, s1 = first_review(tmp_path, [claim("R1-1", Q3)])
+    finalize(r1)
+    r2, _, _ = next_review(tmp_path, 2, BASE, r1, s1)
+    text = settle(r2, tmp_path, value, "the rider pays twice")
+    assert text.rstrip().splitlines()[-1] == verdict
+    row = rows_of(r2)["R1-1"]
+    assert row["status"] == status
+    assert row["outcome"] == ("the rider pays twice" if value else OUTCOME)
+    assert run("check", "--report", r2)[0] == 0
+
+
+def test_route_07_an_unreviewed_passage_is_carried_and_keeps_the_checkers_reason(
+    review2, tmp_path
+):
+    spec, report, _ = review2
+    sealed(
+        report,
+        spec,
+        [
+            claim("R2-1", "now releases a locker only after the rider scans out"),
+            {"k": "prior", "id": "R1-1", "status": "resolved", "resolved_by": None},
+        ],
+    )
+    grade_all(report, tmp_path, lambda cid: False)
+    finalize(report)
+    assert gate(report, spec)["ok"] is False
+    text = spec.read_text(encoding="utf-8")
+    r3, s3, _ = next_review(tmp_path, 3, text, report, spec)
+    entry = carried_of(r3)["R2H9-9"]
+    assert entry["alleged"] is False and "refunds are paid" in entry["quote"]
+    block = block_of(r3, s3)
+    assert "\nquestion: nobody has judged this\n" in block
+    assert "why it is listed: lines 9-9 of review 2 were changed" in block
+    settle(r3, tmp_path, True, "refunds can be paid twice")
+    row = rows_of(r3)["R2H9-9"]
+    assert (row["status"], row["alleged"], row["outcome"]) == (
+        "unresolved-prior",
+        True,
+        "refunds can be paid twice",
+    )
+    brief = r3.read_text(encoding="utf-8").split("## Reviser brief")[1]
+    assert "refunds can be paid twice" in brief.split("<!-- stoprule")[0], brief
+    assert run("check", "--report", r3)[0] == 0
+    edited = text + "Line 13: a closing note.\n"
+    spec4 = tmp_path / "spec-r4.md"
+    spec4.write_text(edited, encoding="utf-8")
+    r4 = tmp_path / "report-r4.md"
+    assert (
+        run(
+            "begin",
+            "--report",
+            r4,
+            "--spec",
+            spec4,
+            "--re-review",
+            r3,
+            "--baseline",
+            s3,
+        )[0]
+        == 0
+    )
+    sealed(r4, spec4, [{"k": "checked", "lines": "1-13"}])
+    block = block_of(r4, spec4)
+    assert "\nquestion: confirmed before\n" in block
+    assert "outcome: refunds can be paid twice" in block
+
+
+def test_failed_audit_items_and_an_unchecked_minor_form_claim_are_carried(tmp_path):
+    claims = [claim("R1-1", Q3), claim("R1-2", "Line 9: the Pedalbay kiosk rule nine")]
+    r1, s1 = first_review(tmp_path, claims, lambda cid: False)
+    for _ in range(2):
+        apply_text(r1, tmp_path, "no json\n")
+    finalize(r1)
+    r2, s2, _ = next_review(tmp_path, 2, BASE, r1, s1)
+    ids = never(r2)
+    assert "R1-1" in ids and "R1-2" in ids and any(i.startswith("R1H") for i in ids)
+    block = block_of(r2, s2)
+    assert "\nquestion: never confirmed\n" in block  # R1-1 was alleged
+    assert "\nquestion: nobody has judged this\n" in block  # a failed range item
+    assert "had no valid audit answer" in block
+
+
+def test_an_unchecked_minor_form_claim_is_counted_only_once_carried(tmp_path):
+    claims = [claim("R1-1", Q3), claim("R1-2", "Line 9: the Pedalbay kiosk rule nine")]
+    r1, s1 = first_review(tmp_path, claims, lambda cid: cid == "R1-1")
+    text = finalize(r1)
+    assert sr.parse_sentinel(text)["unconfirmed"] == "0"
+    r2, _, _ = next_review(tmp_path, 2, BASE, r1, s1)
+    assert never(r2) == ["R1-2"]
+    assert sr.parse_sentinel(finalize(r2))["unconfirmed"] == "1"
+
+
+def test_minor_and_late_claims_are_not_carried(tmp_path):
+    r1, s1 = first_review(tmp_path, [claim("R1-1", Q3)], lambda cid: True)
+    finalize(r1)
+    late = claim("R2-1", "Line 6: the Pedalbay kiosk rule number 6 applies")
+    r2, s2, _ = next_review(tmp_path, 2, BASE, r1, s1, [late])
+    finalize(r2)
+    rows = rows_of(r2)
+    assert rows["R2-1"]["status"] == "late-found" and rows["R2-1"]["open"] is None
+    r3, _, _ = next_review(tmp_path, 3, BASE, r2, s2)
+    assert list(carried_of(r3)) == ["R1-1"]
+
+
+def test_a_claim_linked_to_a_never_confirmed_item_is_late_found(tmp_path):
+    r1, s1 = first_review(tmp_path, [claim("R1-1", Q3)])
+    finalize(r1)
+    linked = claim("R2-1", Q3, prior="R1-1")
+    r2, _, _ = next_review(tmp_path, 2, BASE, r1, s1, [linked])
+    assert records_of(r2, "mark")[0]["late"] is True
+    finalize(r2)
+    assert run("check", "--report", r2)[0] == 0
+
+
+@pytest.mark.parametrize(
+    "case, carried",
+    [
+        ("uncovered-range-review2", "H"),
+        ("invalid-audit", "H"),
+        ("minor-form-beside-confirmed", "-"),
+    ],
+)
+def test_begin_carries_unsettled_work_of_an_old_report(tmp_path, case, carried):
+    code, out, report = begin_from_fixture(tmp_path, case)
+    assert code == 0, out
+    assert any(carried in i for i in never(report)), carried_of(report)
+
+
+def test_one_confirmed_blocker_and_one_unapplied_batch_are_both_carried(tmp_path):
+    claims = [
+        claim(f"R1-{i}", f"Line {i}: the Pedalbay kiosk rule number {i} applies")
+        for i in range(1, 8)
+    ]
+    r1, s1 = first_review(tmp_path, claims)
+    batches = sr.build_batches(sr.load_ledger(r1.read_text()), CANARIES)
+    graded = batches[0]
+    assert apply(r1, tmp_path, graded, reply_for(graded, blocking=True))[0] == 0
+    code, out = run("audit-prep", "--report", r1, "--spec", s1)
+    assert code == 5 and "not graded" in out, out
+    assert finalize(r1).rstrip().endswith("verdict: FAIL")
+    r2, _, _ = next_review(tmp_path, 2, BASE, r1, s1)
+    opened = {v["open"] for v in carried_of(r2).values()}
+    assert opened == {"confirmed", "never-confirmed"}
+    assert len(carried_of(r2)) == 7
+
+
+def test_route_12_finding_is_carried_into_the_next_review(tmp_path):
+    spec, report = demoted_review(tmp_path)
+    first_id = audit_ids(report)[0]
+    finding = json.dumps({"aid": first_id, "real": True, "why": "double charge"})
+    assert apply_text(report, tmp_path, "Here is my audit.\n" + finding + "\n")[0] == 3
+    assert apply_text(report, tmp_path, all_false(report))[0] == 0
+    finalize(report)
+    r2, _, _ = next_review(tmp_path, 2, spec_lines(), report, spec)
+    assert "R1-1" in never(r2)
+
+
+def next_with_changed_text(tmp_path, n, text, prior, baseline):
+    """Begin and seal review n on `text`, every line checked, with no 'prior' line."""
+    spec = tmp_path / f"spec-r{n}.md"
+    spec.write_text(text, encoding="utf-8")
+    report = tmp_path / f"report-r{n}.md"
+    code, out = run(
+        "begin", "--report", report, "--spec", spec,
+        "--re-review", prior, "--baseline", baseline,
+    )  # fmt: skip
+    assert code == 0, out
+    sealed(report, spec, [{"k": "checked", "lines": f"1-{len(text.splitlines())}"}])
+    return report, spec
+
+
+def test_a_carried_range_survives_a_failed_audit_and_closes_later(tmp_path):
+    prior, base, rid, hunk = range_blocker_review(tmp_path, spec_lines())
+    second = spec_lines() + "Line 13: a new closing sentence about opening hours.\n"
+    r2, s2 = next_with_changed_text(tmp_path, 2, second, prior, base)
+    for _ in range(2):
+        apply_text(r2, tmp_path, "no json\n")
+    finalize(r2)
+    row = rows_of(r2)[rid]
+    assert (row["status"], row["hunk"], row["alleged"]) == (
+        "unresolved-prior",
+        hunk,
+        True,
+    )
+    third = second + "Line 14: the rider is charged once for each release.\n"
+    r3, _ = next_with_changed_text(tmp_path, 3, third, r2, s2)
+    settle(r3, tmp_path, False)
+    row = rows_of(r3)[rid]
+    assert (row["status"], row["open"], row["outcome"]) == ("resolved", None, REASON_4)
+    assert run("check", "--report", r3)[0] == 0
+
+
+def test_an_old_range_with_a_blank_auditor_reason_gets_the_any_kind_question(tmp_path):
+    """The saved auditor-range report, with the auditor's reason blanked and re-rendered."""
+    case = V1 / "auditor-range"
+    prior = tmp_path / "prior.md"
+    prior.write_bytes((case / "report.md").read_bytes())
+
+    def blank_reason(records):
+        ranges = {r["aid"] for r in records if r["k"] == "audit" and "hunk" in r}
+        for rec in records:
+            if rec["k"] == "audit" and rec["aid"] in ranges:
+                rec["why"] = ""
+            if rec["k"] == "audit-raw":
+                rows = [json.loads(x) for x in rec["text"].splitlines() if x.strip()]
+                for item in rows:
+                    if item["aid"] in ranges:
+                        item["why"] = ""
+                rec["text"] = "".join(json.dumps(x) + "\n" for x in rows)
+                rec["sha256"] = sr.sha256_text(rec["text"])
+        return records
+
+    forge(prior, blank_reason)
+    text = prior.read_text(encoding="utf-8")
+    body = text[: text.rfind("\n## Computed result\n") + 1]
+    prior.write_text(
+        body + sr.render_tail(sr.load_ledger(body), body), encoding="utf-8"
+    )
+    old = (case / "spec.md").read_text(encoding="utf-8")
+    spec = tmp_path / "spec-new.md"
+    spec.write_text(
+        old + "Line 99: a closing note about the kiosk.\n", encoding="utf-8"
+    )
+    report = tmp_path / "next.md"
+    code, out = run(
+        "begin", "--report", report, "--spec", spec,
+        "--re-review", prior, "--baseline", case / "spec.md",
+    )  # fmt: skip
+    assert code == 0, out
+    ranges = {k: v for k, v in carried_of(report).items() if "hunk" in v}
+    assert ranges and all(v["alleged"] is False for v in ranges.values()), ranges
+    total = len(spec.read_text(encoding="utf-8").splitlines())
+    sealed(report, spec, [{"k": "checked", "lines": f"1-{total}"}])
+    block = block_of(report, spec)
+    assert "\nquestion: nobody has judged this\n" in block, block
+    assert "question: confirmed before" not in block.split("ITEMS:")[1]
+
+
+# --- issue 1037: evidence line numbers and old evidence ---------------------------------------
+
+
+@pytest.mark.parametrize("line", [0, -1, True, 4, 99])
+def test_a_line_number_outside_the_file_is_rejected(tmp_path, line):
+    (tmp_path / "f.txt").write_text(
+        "alpha one\nbeta two\ngamma three\n", encoding="utf-8"
+    )
+    entry = {"path": "f.txt", "line": line, "text": "gamma three"}
+    assert sr.check_evidence(entry, tmp_path, strict=True) == (
+        False,
+        "evidence-line-out-of-range",
+    )
+
+
+def test_the_first_and_last_lines_are_accepted_and_an_empty_file_rejects_all(tmp_path):
+    (tmp_path / "f.txt").write_text(
+        "alpha one\nbeta two\ngamma three\n", encoding="utf-8"
+    )
+    for line, text in ((1, "alpha one"), (3, "gamma three")):
+        entry = {"path": "f.txt", "line": line, "text": text}
+        assert sr.check_evidence(entry, tmp_path, strict=True) == (True, None)
+    (tmp_path / "e.txt").write_text("", encoding="utf-8")
+    empty = {"path": "e.txt", "line": 1, "text": "x"}
+    assert (
+        sr.check_evidence(empty, tmp_path, strict=True)[1]
+        == "evidence-line-out-of-range"
+    )
+    # A version 1 report keeps the old window test.
+    far = {"path": "f.txt", "line": 4, "text": "gamma three"}
+    assert sr.check_evidence(far, tmp_path) == (True, None)
+
+
+def test_route_03_evidence_line_outside_the_file(review1, tmp_path):
+    spec, report = review1
+    ev = [{"path": "spec.md", "line": 14, "text": "kiosk rule number 12"}]
+    add_reviewer_lines(report, [claim("R1-1", Q4, evidence=ev)])
+    code, out = run("--root", tmp_path, "seal", "--report", report, "--spec", spec)
+    assert code == 3 and "evidence-line-out-of-range" in out, out
+    assert run("--root", tmp_path, "seal", "--report", report, "--spec", spec)[0] == 0
+    mark = records_of(report, "mark")[0]
+    assert mark["form_ok"] is False and mark["verified"] == [False]
+
+
+SENTENCE = (
+    "Line 3: the Pedalbay kiosk rule number 3 applies to every locker bay (v1 text)."
+)
+
+
+def carried_block(tmp_path, evidence, new_text, prior_lines=()):
+    """Review 1 confirms a claim holding `evidence`; return review 2's audit block."""
+    s1 = tmp_path / "spec-r1.md"
+    s1.write_text(BASE, encoding="utf-8")
+    r1 = tmp_path / "report-r1.md"
+    root = ("--root", tmp_path)
+    assert run("begin", "--report", r1, "--spec", s1)[0] == 0
+    sealed(r1, s1, [claim("R1-1", Q3, evidence=evidence)], *root)
+    grade_all(r1, tmp_path, lambda cid: True)
+    finalize(r1)
+    s2 = tmp_path / "spec-r2.md"
+    s2.write_text(new_text, encoding="utf-8")
+    r2 = tmp_path / "report-r2.md"
+    assert (
+        run("begin", "--report", r2, "--spec", s2, "--re-review", r1, "--baseline", s1)[
+            0
+        ]
+        == 0
+    )
+    total = len(new_text.splitlines())
+    sealed(r2, s2, [{"k": "checked", "lines": f"1-{total}"}], *root)
+    code, out = run(*root, "audit-prep", "--report", r2, "--spec", s2)
+    assert code == 0, out
+    return out[out.index("\nITEMS:") :]
+
+
+@pytest.mark.parametrize("cited", ["spec-r1.md", "copy.md", "old-report.md"])
+def test_old_copies_of_the_text_are_history_not_evidence(tmp_path, cited):
+    if cited == "copy.md":
+        (tmp_path / cited).write_text(BASE, encoding="utf-8")
+    if cited == "old-report.md":
+        (tmp_path / cited).write_text(
+            f"{SENTENCE}\n```stoprule-ledger\n```\n", encoding="utf-8"
+        )
+    line = 1 if cited == "old-report.md" else 3
+    evidence = [{"path": cited, "line": line, "text": SENTENCE}]
+    block = carried_block(tmp_path, evidence, REWORDED)
+    verified = [x for x in block.splitlines() if "[verified]" in x]
+    assert not any(SENTENCE in x for x in verified), block
+    assert any(
+        x.startswith("earlier citation (") and SENTENCE in x for x in block.splitlines()
+    )
+
+
+def test_code_citations_and_surviving_sentences_are_read_again(tmp_path):
+    code_file = tmp_path / "kiosk.py"
+    code_file.write_text("def release():\n    return 'twice'\n", encoding="utf-8")
+    other = tmp_path / "gone.py"
+    other.write_text("def charge():\n    return 'double'\n", encoding="utf-8")
+    survivor = BASE.splitlines()[4]
+    evidence = [
+        {"path": "kiosk.py", "line": 2, "text": "return 'twice'"},
+        {"path": "gone.py", "line": 2, "text": "return 'double'"},
+        {"path": "spec-r1.md", "line": 5, "text": survivor},
+        {"live": "kiosk --status", "saw": "locker open twice"},
+    ]
+    s1_ready = REWORDED.replace("\nLine 5", "\nan inserted line\nLine 5")
+    block = carried_block(tmp_path, evidence, s1_ready)
+    assert "evidence: [verified] kiosk.py, line 2: return 'twice'" in block
+    assert f"evidence: [verified] the spec under review, line 6: {survivor}" in block
+    assert (
+        "history only, not evidence about the current text): command `kiosk --status`"
+        in block
+    )
+    other.write_text("def charge():\n    return 'once'\n", encoding="utf-8")
+    code, out = run(
+        "--root", tmp_path, "audit-prep", "--report", tmp_path / "report-r2.md",
+        "--spec", tmp_path / "spec-r2.md",
+    )  # fmt: skip
+    assert "text): gone.py, line 2: return 'double'" in out, out
+    assert "earlier citation" in out.split("ITEMS:")[0] and "fixed since" in out
+
+
+def test_evidence_carried_from_an_old_report_is_history_after_a_fix(tmp_path):
+    case = V1 / "confirmed-evidence"
+    for name in ("report.md", "spec.md"):
+        (tmp_path / name).write_bytes((case / name).read_bytes())
+    old_text = (case / "spec.md").read_text(encoding="utf-8")
+    fixed = old_text.replace(
+        old_text.splitlines()[2], "Line 3: lockers open only after the rider scans out."
+    )
+    s2 = tmp_path / "spec-new.md"
+    s2.write_text(fixed, encoding="utf-8")
+    r2 = tmp_path / "next.md"
+    root = ("--root", tmp_path)
+    code, out = run(
+        *root, "begin", "--report", r2, "--spec", s2,
+        "--re-review", tmp_path / "report.md", "--baseline", tmp_path / "spec.md",
+    )  # fmt: skip
+    assert code == 0, out
+    total = len(fixed.splitlines())
+    sealed(r2, s2, [{"k": "checked", "lines": f"1-{total}"}], *root)
+    code, out = run(*root, "audit-prep", "--report", r2, "--spec", s2)
+    assert code == 0, out
+    items = out[out.index("\nITEMS:") :]
+    assert "[verified]" not in items and "earlier citation (" in items, out
+
+
+# --- issue 1037: strict grading replies keep a disputed claim open ----------------------------
+
+
+def one_batch(tmp_path, claims=3):
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_lines(), encoding="utf-8")
+    report = tmp_path / "report.md"
+    assert run("begin", "--report", report, "--spec", spec)[0] == 0
+    records = sealed(report, spec, many_claims(claims))
+    return spec, report, sr.build_batches(records, CANARIES)[0]
+
+
+def cid_of(batch, claim_id):
+    return next(c for c, i in batch["map"].items() if i.get("claim") == claim_id)
+
+
+def all_no(batch):
+    return reply_by(batch, lambda cid: False)
+
+
+def statuses_of(report):
+    records = sr.load_ledger(report.read_text(encoding="utf-8"))
+    return {k: v["status"] for k, v in sr.claim_statuses(records).items()}
+
+
+def said_twice(batch, claim_id):
+    """A valid reply whose line for claim_id says blocking true and then false."""
+    cid = cid_of(batch, claim_id)
+    line = '{"cid":"%s","blocking":true,"blocking":false,"q2":"na","why":"x"}' % cid
+    rest = [x for x in all_no(batch).splitlines() if f'"{cid}"' not in x]
+    return "\n".join([line, *rest]) + "\n"
+
+
+def on_a_fence_line(batch, claim_id):
+    cid = cid_of(batch, claim_id)
+    line = '```{"cid":"%s","blocking":true,"q2":"na","why":"x"}' % cid
+    return line + "\n" + all_no(batch)
+
+
+@pytest.mark.parametrize(
+    "make", [said_twice, on_a_fence_line], ids=["repeated", "fence"]
+)
+def test_a_rejected_yes_leaves_the_claim_unconfirmed(tmp_path, make):
+    spec, report, batch = one_batch(tmp_path)
+    assert apply(report, tmp_path, batch, make(batch, "R1-2"))[0] == 3
+    code, out = apply(report, tmp_path, batch, all_no(batch))
+    assert code == 0 and "claim(s) kept unconfirmed by a rejected reply" in out, out
+    got = statuses_of(report)
+    assert got["R1-2"] == "unconfirmed", got
+    finalize(report)
+    assert rows_of(report)["R1-2"]["open"] == "never-confirmed"
+    assert run("check", "--report", report, "--spec", spec)[0] == 0
+    r2, _, _ = next_review(tmp_path, 2, spec_lines(), report, spec)
+    assert "R1-2" in never(r2)
+
+
+def test_a_disputed_claim_beside_a_confirmed_one_is_still_carried(tmp_path):
+    spec, report, batch = one_batch(tmp_path)
+    assert apply(report, tmp_path, batch, said_twice(batch, "R1-2"))[0] == 3
+    reply = reply_by(batch, lambda cid: cid == "R1-1")
+    assert apply(report, tmp_path, batch, reply)[0] == 0
+    finalize(report)
+    rows = rows_of(report)
+    assert (rows["R1-1"]["open"], rows["R1-2"]["open"]) == (
+        "confirmed",
+        "never-confirmed",
+    )
+    r2, _, _ = next_review(tmp_path, 2, spec_lines(), report, spec)
+    assert "R1-2" in never(r2), carried_of(r2)
+
+
+def test_a_retry_answering_true_confirms(tmp_path):
+    _, report, batch = one_batch(tmp_path)
+    assert apply(report, tmp_path, batch, said_twice(batch, "R1-2"))[0] == 3
+    assert apply(report, tmp_path, batch, reply_by(batch, lambda cid: True))[0] == 0
+    assert set(statuses_of(report).values()) == {"confirmed"}
+    assert not any("disputed" in r for r in records_of(report, "grade"))
+
+
+def test_a_yes_on_a_canary_disputes_nothing(tmp_path):
+    _, report, batch = one_batch(tmp_path)
+    minor = next(c for c, i in batch["map"].items() if i.get("answer") is False)
+    wrong = [json.loads(x) for x in all_no(batch).splitlines()]
+    for line in wrong:
+        if line["cid"] == minor:
+            line["blocking"] = True
+    text = "".join(json.dumps(x) + "\n" for x in wrong)
+    assert apply(report, tmp_path, batch, text)[0] == 3
+    code, out = apply(report, tmp_path, batch, all_no(batch))
+    assert code == 0 and "0 claim(s) kept unconfirmed" in out, out
+    assert set(statuses_of(report).values()) == {"minor"}
+
+
+def test_broken_json_holding_a_yes_disputes_every_claim_graded_false(tmp_path):
+    spec, report, batch = one_batch(tmp_path)
+    assert (
+        apply(report, tmp_path, batch, '{"cid":"C1", "blocking": true, oops\n')[0] == 3
+    )
+    code, out = apply(report, tmp_path, batch, all_no(batch))
+    assert code == 0 and "3 claim(s) kept unconfirmed" in out, out
+    assert set(statuses_of(report).values()) == {"unconfirmed"}
+    text = finalize(report)
+    assert sr.parse_sentinel(text)["unconfirmed"] == "3"
+    status = run("status", "--report", report)[1]
+    for claim_id in ("R1-1", "R1-2", "R1-3"):
+        assert f"{claim_id}: unconfirmed open=never-confirmed" in status, status
+    assert run("check", "--report", report, "--spec", spec)[0] == 0
+
+
+def test_minor_form_and_late_claims_keep_their_status(review2, tmp_path):
+    spec, report, _ = review2
+    records = sealed(
+        report,
+        spec,
+        [
+            claim("R2-1", "now releases a locker only after the rider scans out"),
+            claim("R2-2", "Line 5: the Pedalbay kiosk rule number 5 applies"),
+            claim("R2-3", "Line 6: the Pedalbay kiosk rule number six"),
+            {"k": "checked", "lines": "9"},
+        ],
+    )
+    batch = sr.build_batches(records, CANARIES)[0]
+    assert apply(report, tmp_path, batch, "blocking: true\n")[0] == 3
+    code, out = apply(report, tmp_path, batch, all_no(batch))
+    assert code == 0 and "1 claim(s) kept unconfirmed" in out, out
+    got = statuses_of(report)
+    assert got == {"R2-1": "unconfirmed", "R2-2": "late-found", "R2-3": "minor-form"}
+
+
+def test_version_1_grading_replies_are_read_as_before():
+    batch = {"map": {"C1": {"claim": "x"}}}
+    line = '{"cid":"C1","blocking":true,"blocking":false,"q2":"na","why":"x"}'
+    grades, error = sr.evaluate_reply(batch, "```" + " note\n" + line)
+    assert error is None and grades["C1"]["blocking"] is False
+    assert sr.evaluate_reply(batch, line, strict=True)[1].startswith("repeated key")
+    assert run("check", "--report", V1 / "repeated-blocking-key" / "report.md")[0] == 0
+
+
+def test_two_rejected_replies_do_not_count_a_late_claim_as_unconfirmed(
+    review2, tmp_path
+):
+    spec, report, _ = review2
+    records = sealed(
+        report,
+        spec,
+        [
+            claim("R2-1", "now releases a locker only after the rider scans out"),
+            claim("R2-2", "Line 5: the Pedalbay kiosk rule number 5 applies"),
+            {"k": "checked", "lines": "9"},
+        ],
+    )
+    batch = sr.build_batches(records, CANARIES)[0]
+    assert apply(report, tmp_path, batch, "nonsense")[0] == 3
+    code, out = apply(report, tmp_path, batch, "nonsense")
+    assert code == 0 and "its 1 claim(s) stay unconfirmed" in out, out
+
+
+# --- issue 1037, review finding R4-1: check recomputes the disputed flag ----------------------
+
+
+def set_flag(value):
+    """Forge the flag on R1-2's grade record: True adds it, False removes it, None keeps."""
+
+    def mutate(records):
+        for rec in records:
+            if rec["k"] == "grade" and rec["id"] == "R1-2":
+                if value is True:
+                    rec["disputed"] = True
+                elif value is False:
+                    del rec["disputed"]
+        return records
+
+    return mutate
+
+
+@pytest.mark.parametrize(
+    "rejected_first, forged, code",
+    [
+        (True, False, 6),
+        (False, True, 6),
+        (True, None, 0),
+        (False, None, 0),
+    ],
+    ids=["removed", "added", "control-kept", "control-never-set"],
+)
+def test_check_recomputes_the_disputed_flag(tmp_path, rejected_first, forged, code):
+    """An edit of a finished report is already refused by the chain and the stored rows, so
+    the record is forged before finalize, with the chain links rebuilt."""
+    spec, report, batch = one_batch(tmp_path)
+    if rejected_first:
+        assert apply(report, tmp_path, batch, said_twice(batch, "R1-2"))[0] == 3
+    assert apply(report, tmp_path, batch, all_no(batch))[0] == 0
+    flags = {r["id"]: r.get("disputed") for r in records_of(report, "grade")}
+    assert flags["R1-2"] is (True if rejected_first else None), flags
+    forge(report, set_flag(forged))
+    finalize(report)
+    got, out = run("check", "--report", report)
+    assert got == code, out
+    if code:
+        assert "disputed" in out, out
+
+
+# --- issue 1037: the protocol skill matches the script -----------------------------------------
+
+
+def skill_line(start):
+    body = (_SKILL / "SKILL.md").read_text(encoding="utf-8")
+    return next(x for x in body.splitlines() if x.startswith(start))
+
+
+def test_skill_says_a_refused_audit_step_does_not_stop_the_review():
+    body = (_SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert "An exit 5 from S6 or S7 does not stop the review" in body
+    row = skill_line("| exit 5 (stop, bad input)")
+    assert "except from S6 or S7, where the review goes on to S8 and S9" in row
+
+
+def test_skill_failed_row_covers_an_audit_without_a_valid_reply():
+    row = skill_line("| exit 5 from any script call")
+    assert "audit step that ended without a valid auditor reply" in row
+    assert "`auditor reply invalid`" in row and "whatever the verdict reason" in row
+    assert row.split("|")[2].strip().startswith("`failed`")

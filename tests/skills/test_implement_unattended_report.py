@@ -3138,3 +3138,17 @@ def test_write_applies_the_report_directory_rules(capsys, wenv, where):
     assert ur.main(argv) == 2
     assert "not usable" in capsys.readouterr().err
     assert not bad.exists()
+
+
+def test_gate_refuses_an_old_pass_report_with_a_fail_in_its_history():
+    """Issue 1037: a version 1 PASS that followed a FAIL closed its blocker on a label."""
+    repo = Path(__file__).resolve().parents[2]
+    old = repo / "tests/skills/fixtures/stoprule/v1/fail-history-pass"
+    script = (
+        repo
+        / "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py"
+    )
+    result = ur.gate(
+        str(old / "report.md"), str(old / "spec.md"), stoprule_script=str(script)
+    )
+    assert result["ok"] is False and result["check_exit"] == 6, result
