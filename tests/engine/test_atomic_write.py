@@ -16,17 +16,26 @@ def mode_of(path: Path) -> int:
 
 
 @pytest.fixture
-def events(monkeypatch):
-    """The fsync and rename calls, in order, whichever module makes them."""
+def events(monkeypatch, tmp_path):
+    """The fsync and rename calls under ``tmp_path``, in order, whichever module makes them.
+
+    Other paths are ignored: in a CI worker, code left running by an earlier test also renames.
+    """
     seen: list[str] = []
     real_fsync, real_replace = os.fsync, os.replace
+    root = os.path.realpath(tmp_path) + os.sep
+
+    def inside(path) -> bool:
+        return (os.path.realpath(path) + os.sep).startswith(root)
 
     def fsync(fd):
-        seen.append("dir" if stat.S_ISDIR(os.fstat(fd).st_mode) else "fsync")
+        if inside(f"/proc/self/fd/{fd}"):
+            seen.append("dir" if stat.S_ISDIR(os.fstat(fd).st_mode) else "fsync")
         real_fsync(fd)
 
     def replace(src, dst):
-        seen.append("replace")
+        if inside(dst):
+            seen.append("replace")
         real_replace(src, dst)
 
     monkeypatch.setattr(os, "fsync", fsync)
