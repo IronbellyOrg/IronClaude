@@ -1,0 +1,36 @@
+# caller_eval: measure `/sc:spec-panel` and `/sc:reflect`
+
+Fixed documents with known defects are reviewed by each command, one headless run at a time, and a blind judge
+compares each report with the answer key. It gives quality, cost, speed and reliability per case and command.
+`superclaude review replay` (`replay.py`) is separate: it recounts recorded runs and calls no model.
+
+## Folders (under `.dev/eval-workspaces/review-callers/`)
+
+| Folder or file | Holds |
+|---|---|
+| `authored/<id>/` | hand-made cases: `input/`, `case.json`, `key.json` |
+| `cases/<id>/` | built case: `input/` and `case.json` (arguments, base commit, masked paths, answer sources) |
+| `keys/<id>.json` | answer keys; no run may read them |
+| `cases.json`, `freeze.json` | sha256 of everything built; what a scored study is fixed to |
+| `runs/` | copied run records and saved judge replies, the data a figure is rebuilt from |
+
+## Commands, in order
+
+```
+superclaude review caller-eval cases  --dev .dev --out <dir>
+superclaude review caller-eval freeze --dir <dir>            # --check writes nothing
+superclaude review caller-eval run    --dir <dir> --caller <c> --case <id> --rep <n> --out <dir>/runs
+superclaude review caller-eval score  --dir <dir> --runs <dir>/runs --judge-model <id> --second-judge-model <id> --out <dir>/runs
+```
+
+`run` and `score` call models. The case `CL-2` needs a live check before the freeze: two graders find no
+blocking defect in it.
+
+## Rebuild a reported figure
+
+```
+superclaude review caller-eval score --dir <dir> --runs <dir>/runs --judge-model <id> --second-judge-model <id> \
+  --out <new dir> --replies <dir>/runs/judge-replies
+```
+
+It reads the copied runs and the saved replies and calls no model.

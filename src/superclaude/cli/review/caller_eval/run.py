@@ -1,0 +1,787 @@
+"""One headless run of `/sc:spec-panel` or `/sc:reflect` on a case, and its validity.
+
+The child gets a private home installed from the running package, a scratch folder that holds only the case input
+(and, for a case with a base commit, that commit without its answers), and its own logging proxy. It may write only
+under ``<scratch>/report``. After it exits, ``run.json`` and the reports (never transcripts) are copied under
+``--out``, with credential values removed.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import shlex
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from collections import Counter
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+import click
+import yaml
+
+from superclaude.cli.install_agents import install_agents
+from superclaude.cli.install_commands import install_commands
+from superclaude.cli.install_core import install_core_files
+from superclaude.cli.install_skills import install_all_skills
+from superclaude.cli.install_templates import install_templates
+from superclaude.cli.install_user_setup import install_rules
+from superclaude.cli.pipeline.process import ClaudeProcess
+from superclaude.cli.review import panel
+from superclaude.cli.review.caller_eval import cases, replay
+from superclaude.cli.review.decide.eval import evidence, proxy, runner_env
+from superclaude.cli.review.decide.eval.decide_arm import _persisting
+
+PACKAGE = Path(__file__).resolve().parents[3]
+TIMEOUT_S = 3600
+MAX_TURNS = 300
+BRIEF_SENTENCE = "Report concrete wrong outcomes, not a minimum number of findings."
+CLAUDE_FAMILIES = ("sonnet", "opus", "haiku")
+ALIAS_ENV = {
+    "opus": "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "sonnet": "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "haiku": "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+}
+AGENT_LINE = re.compile(r"^\S+ AGENT asked=(\S+) agent=(\S+) served=(\S+)", re.M)
+COPIED = (".md", ".json", ".yaml", ".yml", ".txt")
+
+
+@dataclass
+class Deps:
+    """What a test replaces: the proxy, the process, the environment and the scratch folder."""
+
+    open_proxy: Callable = proxy.open_proxy
+    process_cls: type = ClaudeProcess
+    environ: Mapping[str, str] = field(default_factory=lambda: dict(os.environ))
+    mkdtemp: Callable[[], str] = lambda: tempfile.mkdtemp(prefix="caller-eval-")
+
+
+def _inside(path: Path, roots: list[Path]) -> bool:
+    return any(path == r or path.is_relative_to(r) for r in roots)
+
+
+def _json_file(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _yaml_file(path: Path) -> dict:
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+# ---------------------------------------------------------------- the folders
+
+
+def main_repo(path: Path) -> Path:
+    """The repository holding the code: `.dev` is its own submodule, whose top is not it."""
+    done = subprocess.run(
+        ["git", "-C", str(path), "rev-parse", "--show-superproject-working-tree"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    top = (
+        done.stdout.strip() or cases._git(path, "rev-parse", "--show-toplevel").strip()
+    )
+    return Path(top).resolve()
+
+
+def unpack(repo: Path, base: str, dest: Path, masked: list[str]) -> None:
+    """The base commit's plain files under dest, without `.dev`, ground truth and masked paths."""
+    done = subprocess.run(
+        ["git", "-C", str(repo), "archive", "--format=tar", base],
+        capture_output=True,
+        check=False,
+    )
+    if done.returncode:
+        raise click.ClickException(
+            f"git archive {base} failed: {done.stderr.decode(errors='replace').strip()}"
+        )
+    with tarfile.open(fileobj=io.BytesIO(done.stdout)) as tar:
+        for member in tar:
+            path = PurePosixPath(member.name)
+            if (
+                not member.isfile()
+                or path.is_absolute()
+                or ".." in path.parts
+                or removed(member.name, masked)
+            ):
+                continue
+            target = dest / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(tar.extractfile(member).read())
+
+
+def removed(name: str, masked: list[str]) -> bool:
+    """Whether a repository path is one that no run and no judge may see."""
+    path = PurePosixPath(name)
+    return (
+        path.parts[:1] == (".dev",)
+        or any(part.startswith("ground-truth") for part in path.parts)
+        or any(name == m or name.startswith(f"{m.rstrip('/')}/") for m in masked)
+    )
+
+
+def install_home(home: Path) -> None:
+    """Commands, agents, skills, core files, templates and rules of this package, under home."""
+    claude = home / ".claude"
+    for ok, message in (
+        install_commands(claude / "commands" / "sc", force=True),
+        install_agents(claude / "agents", force=True),
+        install_all_skills(claude / "skills", force=True),
+        install_core_files(claude, force=True),
+        install_templates(claude / "templates", force=True),
+        install_rules(home, force=True),
+    ):
+        if not ok:
+            raise click.ClickException(f"cannot install the private home: {message}")
+    for folder in ("commands", "skills"):
+        # a grant in the file would add to the settings' allow list, `Write` anywhere among them
+        for path in (claude / folder).rglob("*.md"):
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                re.sub(r"(?m)^allowed-tools:.*\n", "", text), encoding="utf-8"
+            )
+
+
+def _set_writable(root: Path, writable: bool) -> None:
+    for path in [root, *root.rglob("*")]:
+        if path.is_symlink():
+            continue
+        mode = path.stat().st_mode
+        bits = mode | stat.S_IWUSR if writable else mode & ~0o222
+        path.chmod(bits)
+
+
+def permissions(scratch: Path, closed: list[Path]) -> dict:
+    report = str(scratch / "report")
+    script = (
+        scratch
+        / "home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
+    )
+    move = f"mv {report}/REPORT.md.draft {report}/REPORT.md"
+    return {
+        "allow": [
+            "Agent",
+            "Skill",
+            "Read",
+            "Grep",
+            "Glob",
+            f"Edit(/{report}/**)",
+            f"Write(/{report}/**)",
+            "Bash(superclaude review *)",
+            "Bash(test *)",
+            "Bash(sha256sum *)",
+            f"Bash({move})",
+            f'Bash(uv run --no-project --no-sync python -I "{script}" *)',
+        ],
+        "deny": [f"Read(/{p}/**)" for p in closed],
+    }
+
+
+# ---------------------------------------------------------------- the launch
+
+
+def build_env(
+    scratch: Path, url: str, env_name: str, deps: Deps, log: Path
+) -> tuple[dict[str, str], list[str]]:
+    """The call environment and the alias targets it sets."""
+    environ = deps.environ
+    gateway = runner_env.gateway_credentials(environ, runner_env.settings_file(environ))
+    env = runner_env.build_call_env(scratch, url, cases.RUN_MODEL, gateway)
+    for name in runner_env.MODEL_ENV:
+        env.pop(name, None)
+    launch = (
+        panel.load_tiers()["environments"].get("anthropic-only", {}).get("launch", {})
+    )
+    targets = []
+    for alias, name in ALIAS_ENV.items():
+        if env_name == "anthropic-only":
+            target = next((m for m, a in launch.items() if a == alias), None)
+        else:
+            target = environ.get(name)
+        # empty, not removed: the process class copies the parent environment
+        env[name] = target or ""
+        if target:
+            targets.append(target)
+    env.update(
+        ANTHROPIC_MODEL=cases.RUN_MODEL,
+        CLAUDE_CODE_SUBAGENT_MODEL="",
+        CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="0",
+        SUPERCLAUDE_REVIEW_ENV=env_name,
+        GW_PROXY_LOGFILE=str(log),
+        PATH=os.pathsep.join(
+            [
+                str(scratch / "bin"),
+                str(Path(sys.executable).parent),
+                environ.get("PATH", ""),
+            ]
+        ),
+    )
+    return env, targets
+
+
+def prompt(caller: str, args: dict, report: Path) -> str:
+    if caller == "spec-panel":
+        rules = (PACKAGE / "rules/prompts/document_review_loop_prompts.md").read_text(
+            encoding="utf-8"
+        )
+        brief = re.search(r'^- First-review brief: "(.*)"$', rules, re.M)
+        if not brief or BRIEF_SENTENCE not in brief.group(1):
+            raise click.ClickException("the FIRST-REVIEW brief changed its form")
+        return (
+            f"/sc:spec-panel @{args['spec']} --mode critique --unattended --report-dir {report}\n\n"
+            f"{brief.group(1).replace('{{CANDIDATE}}', args['spec'])}\n"
+            "Run it with the Review panel paragraph of the prompt file. "
+            f"Keep every reviewer report under {report}, and use these file names there: "
+            "`resolution.json`, `ledger.json`, `merged-report.md`."
+        )
+    flags = [f"--mode {args['mode']}"]
+    flags += [
+        f"--{name} {shlex.quote(args[name])}"
+        for name in ("spec", "diff", "tasklist")
+        if name in args
+    ]
+    return f"/sc:reflect {' '.join(flags)} --tier 2 --unattended --output {report} --no-promote"
+
+
+def _launch(
+    scratch: Path,
+    runner: Path,
+    env: dict,
+    text: str,
+    upstream: str,
+    deps: Deps,
+    model: str = cases.RUN_MODEL,
+    max_turns: int = MAX_TURNS,
+    timeout: int = TIMEOUT_S,
+    extra: tuple[str, ...] = (),
+) -> tuple[int | None, float]:
+    log = runner / "proxy.log"
+    handle = None
+    for slot in range(1, proxy.MAX_SLOTS + 1):
+        try:
+            handle = deps.open_proxy(slot, upstream=upstream, logfile=log)
+            break
+        except proxy.ProxyError:
+            if slot == proxy.MAX_SLOTS:
+                raise
+    env["ANTHROPIC_BASE_URL"] = handle.url
+    runner_env.write_json_atomic(
+        scratch / "home/.claude/settings.json",
+        {
+            **(_json_file(scratch / "home/.claude/settings.json") or {}),
+            "env": {"ANTHROPIC_BASE_URL": handle.url},
+        },
+    )
+    child = None
+    code = None
+    begun = time.monotonic()
+    try:
+        process = _persisting(
+            deps.process_cls
+        )(
+            prompt=text,
+            output_file=runner / "stream.jsonl",
+            error_file=runner / "stderr.log",
+            max_turns=max_turns,
+            model=model,
+            timeout_seconds=timeout,
+            output_format="stream-json",
+            extra_args=[*runner_env.ISOLATION_ARGS, *extra],
+            env_vars=env,
+            reviewer_profile=True,  # no permission bypass: the allow and deny rules apply
+            cwd=scratch,
+        )
+        try:
+            child = process.start()
+            code = process.wait()
+        finally:
+            if code is None:
+                process.terminate()
+    finally:
+        handle.stop(child=child)
+    return code, time.monotonic() - begun
+
+
+# ---------------------------------------------------------------- what the run left
+
+
+def usage(stream: Path) -> tuple[dict[str, dict], list, bool]:
+    """(tokens and money per requested model, denied calls, whether a result arrived)."""
+    result = None
+    try:
+        lines = stream.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "result":
+            result = event
+    if not result:
+        return {}, [], False
+    models = {
+        name: {
+            "input": u.get("inputTokens"),
+            "cache_read": u.get("cacheReadInputTokens"),
+            "cache_write": u.get("cacheCreationInputTokens"),
+            "output": u.get("outputTokens"),
+            "usd": u.get("costUSD"),
+        }
+        for name, u in (result.get("modelUsage") or {}).items()
+    }
+    denied = [
+        d.get("tool_name")
+        for d in result.get("permission_denials") or []
+        if isinstance(d, dict)
+    ]
+    return models, denied, not result.get("is_error")
+
+
+def transcripts(home: Path) -> tuple[list[Any], dict[str, dict]]:
+    """(every tool input, {agent id: {type, prompt}}) of the session transcripts."""
+    inputs: list[Any] = []
+    agents: dict[str, dict] = {}
+    for path in sorted((home / ".claude/projects").rglob("*.jsonl")):
+        first = None
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            message = event.get("message") if isinstance(event, dict) else None
+            if not isinstance(message, dict):
+                continue
+            content = message.get("content")
+            blocks = content if isinstance(content, list) else []
+            inputs += [
+                b.get("input")
+                for b in blocks
+                if isinstance(b, dict) and b.get("type") == "tool_use"
+            ]
+            if first is None and event.get("type") == "user":
+                first = content if isinstance(content, str) else json.dumps(content)
+        if path.stem.startswith("agent-"):
+            meta = _json_file(path.with_suffix(".meta.json")) or {}
+            agents[path.stem.removeprefix("agent-")] = {
+                "type": meta.get("agentType"),
+                "prompt": first or "",
+            }
+    return inputs, agents
+
+
+def _strings(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        value = list(value.values())
+    return [t for v in value for t in _strings(v)] if isinstance(value, list) else []
+
+
+def leaks(inputs: list[Any], named: list[str], real_home: Path) -> list[str]:
+    memory = re.compile(rf"{re.escape(str(real_home))}/\.claude/projects/[^/]+/memory")
+    hits: set[str] = set()
+    for value in _strings(inputs):
+        hits.update(n for n in named if n in value)
+        if memory.search(value):
+            hits.add("memory folder")
+    return sorted(hits)
+
+
+def family(model: str, classes: dict[str, str]) -> str | None:
+    name = evidence.normalize(model) or ""
+    if name in classes:
+        return classes[name]
+    return name if name in set(classes.values()) else None
+
+
+def _seats_by_model(reviewers: list[str], seats: list[str]) -> list[str]:
+    """At least as many reviewer agents per model as seats, and none outside the seats."""
+    problems = []
+    wanted = Counter(evidence.normalize(s) for s in seats)
+    for model, count in wanted.items():
+        got = sum(evidence.same_model(model, r) for r in reviewers)
+        if got < count:
+            problems.append(
+                f"seat mismatch: {got} reviewer(s) on {model}, {count} seat(s)"
+            )
+    for served in reviewers:
+        if not any(evidence.same_model(m, served) for m in wanted):
+            problems.append(
+                f"seat mismatch: a reviewer ran on {served}, outside the seats"
+            )
+    return problems
+
+
+def _seats_by_family(
+    reviewers: list[str], entries: list[str], classes: dict[str, str]
+) -> tuple[list[str], list[str]]:
+    """(problems, notes) of a finished-work run, whose seat names may be short or free text."""
+    mapped = [family(e, classes) for e in entries]
+    known = Counter(f for f in mapped if f)
+    allowed = set(known)
+    notes = []
+    if None in mapped:
+        allowed |= set(CLAUDE_FAMILIES)
+        notes.append("seat check unknown: a reviewer_models entry maps to no family")
+    got = Counter(family(r, classes) for r in reviewers)
+    # a name of no family hides which seat it was, so no count can be asked for then
+    problems = [
+        f"seat mismatch: {got[f]} reviewer(s) of family {f}, {n} seat(s)"
+        for f, n in known.items()
+        if got[f] < n and None not in mapped
+    ]
+    problems += [
+        f"seat mismatch: a reviewer of family {f} is outside the panel's families"
+        for f in got
+        if f not in allowed
+    ]
+    return problems, notes
+
+
+def log_calls(log_text: str) -> tuple[list[dict], list[str]]:
+    calls = [
+        {"asked": a, "agent": i, "served": s}
+        for a, i, s in AGENT_LINE.findall(log_text)
+    ]
+    return calls, evidence.SERVED_RE.findall(log_text)
+
+
+def judge_run(
+    caller: str,
+    mode: str | None,
+    report: Path,
+    log_text: str,
+    models: dict,
+    agents: dict[str, dict],
+    targets: list[str],
+    tiers: dict,
+) -> dict:
+    """The validity rules over one run's files: problems, notes, verdict, blocking count, calls."""
+    problems: list[str] = []
+    notes: list[str] = []
+    classes = tiers.get("classes", {})
+    calls, served_lines = log_calls(log_text)
+
+    for call in calls:
+        if call["agent"] not in agents:
+            problems.append(f"agent {call['agent']} has no transcript")
+    if not models:
+        problems.append("no modelUsage in the result record")
+    for asked in {cases.RUN_MODEL, *(c["asked"] for c in calls if c["asked"] != "-")}:
+        if models and not any(evidence.same_model(asked, name) for name in models):
+            problems.append(f"requested model {asked} is missing from modelUsage")
+
+    wanted_sentence = BRIEF_SENTENCE
+    reviewer_ids = {
+        i
+        for i, a in agents.items()
+        if (
+            a["type"] == "reflect-reviewer"
+            if caller == "reflect"
+            else wanted_sentence in a["prompt"]
+        )
+    }
+    reviewers = [c["served"] for c in calls if c["agent"] in reviewer_ids]
+    # one entry per agent: the last answer of each
+    per_agent = {c["agent"]: c["served"] for c in calls if c["agent"] in reviewer_ids}
+
+    allowed = [cases.RUN_MODEL, *targets, *reviewers]
+    for call in calls:
+        # a tier request may be answered by a model of that tier's list, and by no other
+        tier = re.match(r"claude-gw-(tier\w+?)(\[1m\])?$", call["asked"])
+        if not tier:
+            continue
+        name = tier.group(1)
+        listed = list(tiers["aliases"].get(name, {}).get("models", []))
+        for env in tiers["environments"].values():
+            listed += env.get("stand_ins", {}).get(name, [])
+        if any(evidence.same_model(call["served"], m) for m in listed):
+            allowed.append(call["served"])
+    if not served_lines:
+        problems.append("no served model in the proxy log")
+    for served in sorted({*served_lines, *(c["served"] for c in calls)}):
+        if not any(evidence.same_model(served, a) for a in allowed):
+            problems.append(f"substituted or unknown served model: {served!r}")
+
+    verdict, blocking = None, None
+    if caller == "spec-panel":
+        resolution = _json_file(report / "resolution.json") or {}
+        ledger = _json_file(report / "ledger.json") or {}
+        seats = [r.get("model", "") for r in resolution.get("reviewers", [])]
+        rounds = ledger.get("rounds") or [{}]
+        entries = rounds[0].get("reviewers", [])
+        ids = [r.get("reviewer_id") for r in resolution.get("reviewers", [])]
+        if not seats or sorted(map(str, ids)) != sorted(
+            str(e.get("reviewer_id")) for e in entries
+        ):
+            problems.append(
+                "ledger.json has not one round 1 entry per resolved reviewer"
+            )
+        if not all(e.get("block_ok") for e in entries):
+            problems.append("a reviewer's findings block is invalid")
+        try:
+            last = (
+                (report / "merged-report.md").read_text("utf-8").strip().split("\n")[-1]
+            )
+        except OSError:
+            last = ""
+        if last in ("verdict: PASS", "verdict: FAIL"):
+            verdict = last.split()[1].lower()
+        else:
+            problems.append("merged-report.md does not end with a verdict line")
+        blocking = sum(bool(r.get("blocking")) for r in ledger.get("rows", []))
+        problems += _seats_by_model(list(per_agent.values()), seats)
+    else:
+        contract = _yaml_file(report / "return-contract.yaml")
+        if contract.get("merge_method") != "adversarial" or contract.get(
+            "adversarial_unavailable"
+        ):
+            problems.append("the merge was not adversarial")
+        if mode == "pre":
+            engine = (contract.get("telemetry") or {}).get("t2_engine_effective")
+            if engine != "panel":
+                problems.append(
+                    f"the panel fell back: t2_engine_effective is {engine!r}"
+                )
+            manifest = _json_file(report / "panel/manifest.json") or {}
+            done = manifest.get("reviewers_complete")
+            if done != manifest.get("reviewers_resolved") or not (done or 0) >= 2:
+                problems.append("fewer reviewers completed than the panel resolved")
+            cards = sorted((report / "panel/cards").glob("reviewer-*.md"))
+            if len(cards) < (done or 2) or any(
+                replay._card(c.read_bytes())["invalid"] for c in cards
+            ):
+                problems.append(
+                    "a reviewer card is missing or has an invalid findings block"
+                )
+            resolution = _json_file(report / "panel/resolution.json") or {}
+            seats = [r.get("model", "") for r in resolution.get("reviewers", [])]
+            if not seats:
+                problems.append("panel/resolution.json names no seats")
+            problems += _seats_by_model(list(per_agent.values()), seats)
+        else:
+            entries = [str(m) for m in contract.get("reviewer_models") or []]
+            written = contract.get("reviewer_cards") or []
+            if contract.get("tier_reached") != 2:
+                problems.append("the review did not reach tier 2")
+            if len(written) < 2 or len(written) != len(entries):
+                problems.append(
+                    "reviewer_cards and reviewer_models do not name two or more reviewers"
+                )
+            found, noted = _seats_by_family(list(per_agent.values()), entries, classes)
+            problems += found
+            notes += noted
+        blocking = (contract.get("finding_counts") or {}).get("blocking")
+        if not isinstance(blocking, int):
+            problems.append("the contract has no finding_counts.blocking")
+    return {
+        "problems": problems,
+        "notes": notes,
+        "verdict": verdict,
+        "blocking": blocking,
+        "calls": calls,
+        "served": served_lines,
+        "seats": seats if caller == "spec-panel" or mode == "pre" else entries,
+    }
+
+
+def secrets_of(*envs: Mapping[str, str]) -> list[str]:
+    """Every credential value, custom header values included (their variable name says nothing)."""
+    found = set(runner_env.secret_values(*envs))
+    for env in envs:
+        for name in runner_env.GATEWAY_ENV_NAMES:
+            for line in str(env.get(name) or "").splitlines():
+                found.update(v.strip() for v in (line, line.partition(":")[2]))
+    return sorted((v for v in found if len(v) >= 8), key=len, reverse=True)
+
+
+def _copy_reports(report: Path, out: Path, secrets: list[str]) -> None:
+    for path in sorted(report.rglob("*")):
+        if path.is_file() and not path.is_symlink() and path.suffix in COPIED:
+            target = out / "report" / path.relative_to(report)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            text = path.read_text(encoding="utf-8", errors="replace")
+            target.write_text(runner_env.redact(text, secrets), encoding="utf-8")
+
+
+def run(
+    root: Path,
+    caller: str,
+    cid: str,
+    rep: int,
+    out: Path,
+    env_name: str | None = None,
+    deps: Deps | None = None,
+) -> Path:
+    """One run; returns the folder that holds its run.json."""
+    deps = deps or Deps()
+    root = root.resolve()
+    if (root / "freeze.json").exists():
+        problems = cases.check_frozen(root)
+        if problems:
+            raise click.ClickException(
+                "the frozen folder differs:\n" + "\n".join(problems)
+            )
+    case = _json_file(root / "cases" / cid / "case.json")
+    if not case or caller not in case.get("args", {}):
+        raise click.ClickException(f"no case {cid} for {caller} under {root}")
+    args = case["args"][caller]
+    env_name = env_name or "anthropic-only"
+    if caller == "reflect" and env_name != "anthropic-only":
+        raise click.ClickException("reflect's panel is fixed to anthropic-only")
+    repo = main_repo(root)
+    real_home = Path(deps.environ.get("HOME") or Path.home()).resolve()
+    upstream = runner_env.resolve_upstream(
+        None, deps.environ, runner_env.settings_file(deps.environ)
+    )
+    if not upstream:
+        raise click.ClickException("no gateway upstream is configured")
+    runs_root = out.resolve()
+    out = runs_root / caller / cid / f"rep{rep}"
+    if (out / "run.json").exists():
+        raise click.ClickException(f"{out} already holds a run")
+
+    scratch = Path(deps.mkdtemp()).resolve()
+    closed = [root, real_home, repo.resolve(), runs_root]
+    if _inside(scratch, closed):
+        shutil.rmtree(scratch, ignore_errors=True)
+        raise click.ClickException(
+            f"the scratch folder {scratch} is inside the repository, the home, the case root or --out"
+        )
+    runner = Path(tempfile.mkdtemp(prefix="caller-eval-log-"))
+    try:
+        if case.get("base"):
+            unpack(repo, case["base"], scratch, case.get("masked_paths", []))
+        for name in ("home", "report", "bin"):
+            if (scratch / name).exists():
+                raise click.ClickException(
+                    f"the base commit has its own {name}/ folder"
+                )
+        shutil.copytree(root / "cases" / cid / "input", scratch, dirs_exist_ok=True)
+        (scratch / "report").mkdir()
+        env, targets = build_env(
+            scratch, upstream, env_name, deps, runner / "proxy.log"
+        )
+        install_home(scratch / "home")
+        claude = scratch / "home/.claude"
+        runner_env.write_json_atomic(
+            claude / "settings.json",
+            {
+                **(_json_file(claude / "settings.json") or {}),
+                "permissions": permissions(scratch, closed),
+            },
+        )
+        launcher = scratch / "bin/superclaude"
+        launcher.parent.mkdir()
+        launcher.write_text(
+            f"#!{sys.executable} -B\nfrom superclaude.cli.main import main\nmain()\n",
+            encoding="utf-8",
+        )
+        launcher.chmod(0o755)
+        # an allowed `superclaude` command can write a file too
+        for folder in (scratch / "bin", claude / "skills"):
+            _set_writable(folder, False)
+
+        text = prompt(caller, args, scratch / "report")
+        code, seconds = _launch(scratch, runner, env, text, upstream, deps)
+
+        report = scratch / "report"
+        report_file = report / (
+            "merged-report.md" if caller == "spec-panel" else "REPORT.md"
+        )
+        models, denied, complete = usage(runner / "stream.jsonl")
+        inputs, agents = transcripts(scratch / "home")
+        try:
+            log_text = (runner / "proxy.log").read_text("utf-8", errors="replace")
+        except OSError:
+            log_text = ""
+        try:
+            found = judge_run(
+                caller,
+                args.get("mode"),
+                report,
+                log_text,
+                models,
+                agents,
+                targets,
+                panel.load_tiers(),
+            )
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            # the run is paid for: record it as invalid, never lose it
+            found = {
+                "problems": [f"a report file has an unexpected shape: {exc!r}"],
+                "notes": [],
+                "verdict": None,
+                "blocking": None,
+                "calls": log_calls(log_text)[0],
+                "served": log_calls(log_text)[1],
+                "seats": [],
+            }
+        problems = found.pop("problems")
+        if seconds >= TIMEOUT_S:
+            problems.insert(0, "timeout")
+        elif code != 0 or not complete:
+            problems.insert(0, f"crash: exit code {code}")
+        if not report_file.is_file():
+            problems.insert(0, f"no report: {report_file.name}")
+        named = [str(root), *case.get("answer_sources", [])]
+        hits = leaks(inputs, named, real_home)
+        if hits:
+            problems.append("leak: a tool input names " + ", ".join(hits))
+        notes = found.pop("notes")
+        verdict = found.pop("verdict")
+        if caller == "reflect":
+            verdict = "pass" if not problems and found["blocking"] == 0 else "fail"
+        record = {
+            "schema": "review-callers-run/1",
+            "caller": caller,
+            "case": cid,
+            "rep": rep,
+            "commit": case.get("base"),
+            "environment": env_name,
+            "session_model": cases.RUN_MODEL,
+            "exit_code": code,
+            "seconds": round(seconds, 1),
+            "report_path": f"report/{report_file.name}",
+            "verdict": verdict,
+            "models": models,
+            "usd": sum(m["usd"] or 0 for m in models.values()),
+            "denied_calls": denied,
+            "valid": not problems,
+            "reasons": problems + notes,
+            **found,
+        }
+        secrets = secrets_of(deps.environ, env)
+        out.mkdir(parents=True, exist_ok=True)
+        _copy_reports(report, out, secrets)
+        (out / "run.json").write_text(
+            runner_env.redact(json.dumps(record, indent=1, sort_keys=True), secrets)
+            + "\n",
+            encoding="utf-8",
+        )
+    finally:
+        for folder in (scratch / "bin", scratch / "home/.claude/skills"):
+            if folder.exists():
+                _set_writable(folder, True)
+        shutil.rmtree(scratch, ignore_errors=True)
+        shutil.rmtree(runner, ignore_errors=True)
+    return out

@@ -1,0 +1,448 @@
+"""Build the evaluation cases and answer keys, and freeze them.
+
+``cases`` reads recorded sources (never changed) plus the hand-made cases under ``<out>/authored`` and writes
+``cases/<id>/{case.json,input/}``, ``keys/<id>.json`` and ``cases.json`` with a sha256 per file.
+``freeze`` records the hashes of those files and of the scorer, the run model, the seeded run order and the repeats.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import re
+import shutil
+import subprocess
+import tarfile
+from pathlib import Path, PurePosixPath
+
+import click
+
+from superclaude.cli.review import panel
+
+CALLERS = ("spec-panel", "reflect")
+RUN_MODEL = "claude-sonnet-5-6"
+SEED = 1115
+EXPERIMENT = "origin/346Claude-ab-experiment-artifacts:.dev/research/346-review-loop-experiments/p17"
+SPEC_RECORDED_BEFORE = "2026-11-10T15:05:56Z"
+PANEL = "eval-workspaces/tasklist-review-panel"
+ARCHIVE = f"{PANEL}/tasklist-review-panel-rest.tgz"
+PACKAGES = f"{PANEL}/20261114-recipe-ledger/config/packages.json"
+REGRADE = "research/review-panel-unify/rp-10-gq1-results/ledger-regrade.json"
+HELD_OUT = {  # case: (folder of plan and key, folder of the spec), both inside the archive
+    "HO-2": (
+        "20261116-holdout/author-out-batch1",
+        "20261116-holdout/author-out-batch1",
+    ),
+    "HO-3": (
+        "20261116-holdout/author-out-batch1",
+        "20261116-holdout/author-out-batch1",
+    ),
+    "NP-1": ("20261117-confirm/confirm-gt", "20261117-confirm/author-out"),
+    "NP-2": ("20261117-confirm/confirm-gt", "20261117-confirm/author-out"),
+}
+AUTHORED = (
+    "SD-1",
+    "SD-2",
+    "SD-3",
+    "CL-1",
+    "CL-2",
+    "post-small-diff-clean",
+    "post-large-diff-mixed",
+)
+# (items, blocking) a key must hold; a source that gives another count stops the build.
+COUNTS = {
+    "SPEC-44": (44, 18),
+    "HO-2": (10, 4),
+    "HO-3": (12, 6),
+    "NP-1": (8, 1),
+    "NP-2": (9, 0),
+    "CL-1": (0, 0),
+    "CL-2": (0, 0),
+    "post-small-diff-clean": (0, 0),
+    "post-large-diff-mixed": (5, 3),
+}
+REPEATS = {
+    "spec-panel": {"SD-1": 5, "SD-2": 5, "SD-3": 5, "SPEC-44": 6, "CL-1": 2},
+    "reflect": {
+        "SPEC-44": 6,
+        **{c: 2 for c in ("HO-2", "HO-3", "NP-1", "NP-2", "CL-2")},
+        "post-small-diff-clean": 2,
+        "post-large-diff-mixed": 2,
+    },
+}
+ANSWERS = ".dev/eval-workspaces/review-callers"
+LABEL = re.compile(r"\b(regression|drift|necessary|authorized)\s*:", re.IGNORECASE)
+# The named files the freeze hashes beside the cases and keys, relative to this package. The modules
+# these import are not followed.
+SCORER = (
+    "score.py",
+    "cases.py",
+    "run.py",
+    "judge-prompt.md",
+    "pass-rules.md",
+    "../decide/eval/stats.py",
+    "../decide/eval/evidence.py",
+    "../data/review-tiers.default.json",
+)
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _read(path: Path) -> bytes:
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        raise click.ClickException(f"cannot read {path}: {exc}") from exc
+
+
+def _load(data: bytes | str, name: object):
+    try:
+        return json.loads(data)
+    except ValueError as exc:
+        raise click.ClickException(f"{name} is not valid JSON: {exc}") from exc
+
+
+def _git(repo: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=False
+    )
+    if done.returncode or not done.stdout:
+        raise click.ClickException(
+            f"git {' '.join(args)} failed: {done.stderr.strip()}"
+        )
+    return done.stdout
+
+
+def _members(archive: Path, folder: str) -> dict[str, bytes]:
+    """The plain files directly under one case folder of the archive, by file name."""
+    prefix = f".dev/{PANEL}/{folder}/"
+    found: dict[str, bytes] = {}
+    try:
+        with tarfile.open(archive) as tar:
+            for member in tar:
+                if not member.name.startswith(prefix):
+                    continue
+                rest = PurePosixPath(member.name[len(prefix) :])
+                if ".." in rest.parts or rest.is_absolute() or not member.isfile():
+                    if member.isdir():
+                        continue
+                    raise click.ClickException(
+                        f"{archive}: member {member.name!r} would leave its folder or is no plain file"
+                    )
+                if len(rest.parts) == 1:
+                    found[rest.parts[0]] = tar.extractfile(member).read()
+    except (OSError, tarfile.TarError) as exc:
+        raise click.ClickException(f"cannot read {archive}: {exc}") from exc
+    if not found:
+        raise click.ClickException(f"{archive} has no {folder}")
+    return found
+
+
+def _item(
+    ident: str, blocking: object, text: object, quote: object, where: object
+) -> dict:
+    if not (
+        isinstance(blocking, bool) and isinstance(text, str) and isinstance(quote, str)
+    ):
+        raise click.ClickException(f"{where}: item {ident!r} has another shape")
+    return {"id": ident, "blocking": blocking, "text": text, "quote": quote}
+
+
+def _spec_44(dev: Path) -> dict:
+    repo = dev.parent
+    ledger = _load(
+        _git(repo, "show", f"{EXPERIMENT}/ledger.json"), f"{EXPERIMENT}/ledger.json"
+    )
+    grades = _load(_read(dev / REGRADE), dev / REGRADE)
+    try:
+        blocking = set(grades["set_B"])
+        items = [
+            _item(
+                d["id"],
+                d["id"] in blocking,
+                f"{d['title']}. {d['what_goes_wrong']}",
+                d["quote"],
+                f"{EXPERIMENT}/ledger.json",
+            )
+            for d in ledger["defects"]
+        ]
+    except (KeyError, TypeError) as exc:
+        raise click.ClickException(
+            f"{EXPERIMENT}/ledger.json or {dev / REGRADE} has another shape: {exc!r}"
+        ) from exc
+    base = _git(
+        repo, "rev-list", "-1", f"--before={SPEC_RECORDED_BEFORE}", "origin/integration"
+    ).strip()
+    return {
+        "callers": list(CALLERS),
+        "input": {
+            "spec.md": _git(repo, "show", f"{EXPERIMENT}/spec-original.md").encode()
+        },
+        "args": {
+            "spec-panel": {"spec": "spec.md"},
+            "reflect": {"mode": "pre", "spec": "spec.md"},
+        },
+        "base": base,
+        "masked_paths": [],
+        "answer_sources": [
+            ".dev/research/346-review-loop-experiments",
+            ".dev/research/review-panel-unify",
+            ANSWERS,
+        ],
+        "items": items,
+    }
+
+
+def _held_out(dev: Path, cid: str) -> dict:
+    plan_dir, spec_dir = HELD_OUT[cid]
+    plan_files = _members(dev / ARCHIVE, f"{plan_dir}/{cid}")
+    spec_files = (
+        plan_files
+        if spec_dir == plan_dir
+        else _members(dev / ARCHIVE, f"{spec_dir}/{cid}")
+    )
+    try:
+        truth = _load(
+            plan_files["ground-truth.json"],
+            f"{dev / ARCHIVE} ({plan_dir}/{cid}/ground-truth.json)",
+        )
+        package = _load(_read(dev / PACKAGES), dev / PACKAGES)["packages"][cid]
+        items = [
+            _item(
+                i["id"],
+                i["blocking_in_implement"],
+                i["description"],
+                i["plan_quote"],
+                f"{dev / ARCHIVE} ({plan_dir}/{cid}/ground-truth.json)",
+            )
+            for i in truth["items"]
+        ]
+        return {
+            "callers": ["reflect"],
+            "input": {
+                "plan.md": plan_files["candidate.md"],
+                "source.md": spec_files["source.md"],
+            },
+            "args": {
+                "reflect": {"mode": "pre", "spec": "source.md", "tasklist": "plan.md"}
+            },
+            "base": package["base"],
+            "masked_paths": package["masked_paths"],
+            "answer_sources": [
+                f".dev/{PANEL}",
+                str(PurePosixPath(package["candidate"]).parent),
+                ANSWERS,
+            ],
+            "items": items,
+        }
+    except (KeyError, TypeError) as exc:
+        raise click.ClickException(
+            f"{dev / ARCHIVE} ({plan_dir}/{cid}) or {dev / PACKAGES} has another shape: {exc!r}"
+        ) from exc
+
+
+def _authored(out: Path, cid: str) -> dict:
+    folder = out / "authored" / cid
+    spec = _load(_read(folder / "case.json"), folder / "case.json")
+    key = _load(_read(folder / "key.json"), folder / "key.json")
+    files = {
+        p.name: _read(p) for p in sorted((folder / "input").glob("*")) if p.is_file()
+    }
+    if not files:
+        raise click.ClickException(f"{folder / 'input'} has no files")
+    try:
+        return {
+            "callers": key["callers"],
+            "input": files,
+            "args": spec["args"],
+            "base": None,
+            "masked_paths": [],
+            "answer_sources": [ANSWERS, ".dev/eval-workspaces/sc-reflect/cases"],
+            "items": [
+                _item(
+                    i["id"], i["blocking"], i["text"], i["quote"], folder / "key.json"
+                )
+                for i in key["items"]
+            ],
+        }
+    except (KeyError, TypeError) as exc:
+        raise click.ClickException(f"{folder} has another shape: {exc!r}") from exc
+
+
+def _check(cid: str, case: dict) -> None:
+    total, blocking = len(case["items"]), sum(i["blocking"] for i in case["items"])
+    if cid.startswith("SD-"):
+        code = [n for n in case["input"] if n.endswith(".py")]
+        in_code = sum(
+            any(n in i["text"] + i["quote"] for n in code) for i in case["items"]
+        )
+        if total != 6 or blocking < 3 or in_code < 2:
+            raise click.ClickException(
+                f"{cid}: needs six items, at least three blocking and two naming the code"
+            )
+    elif (total, blocking) != COUNTS[cid]:
+        raise click.ClickException(
+            f"{cid}: {total} items ({blocking} blocking), expected {COUNTS[cid]}"
+        )
+    for name, data in case["input"].items():
+        text = data.decode("utf-8", errors="replace")
+        if LABEL.search(text):
+            raise click.ClickException(f"{cid}/{name} names an answer class")
+        if any(i["text"] in text for i in case["items"]):
+            raise click.ClickException(f"{cid}/{name} holds the text of a key item")
+
+
+def _json_bytes(data: object) -> bytes:
+    return (
+        json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+    ).encode()
+
+
+def build(dev: Path, out: Path) -> dict:
+    """Write every case and key under out; nothing is written unless all of them build."""
+    dev = dev.resolve()
+    built = {"SPEC-44": _spec_44(dev)}
+    built.update({cid: _held_out(dev, cid) for cid in HELD_OUT})
+    built.update({cid: _authored(out, cid) for cid in AUTHORED})
+    for cid, case in built.items():
+        _check(cid, case)
+
+    files: dict[str, bytes] = {}
+    for cid, case in built.items():
+        for name, data in case["input"].items():
+            files[f"cases/{cid}/input/{name}"] = data
+        files[f"cases/{cid}/case.json"] = _json_bytes(
+            {
+                "case": cid,
+                **{
+                    k: case[k]
+                    for k in (
+                        "callers",
+                        "args",
+                        "base",
+                        "masked_paths",
+                        "answer_sources",
+                    )
+                },
+            }
+        )
+        files[f"keys/{cid}.json"] = _json_bytes(
+            {"case": cid, "callers": case["callers"], "items": case["items"]}
+        )
+    for folder in ("cases", "keys"):
+        shutil.rmtree(out / folder, ignore_errors=True)
+    for rel, data in files.items():
+        path = out / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    listing = {
+        "schema": "review-callers-cases/1",
+        "files": {rel: sha(data) for rel, data in sorted(files.items())},
+    }
+    (out / "cases.json").write_bytes(_json_bytes(listing))
+    return listing
+
+
+def _listed(root: Path) -> tuple[dict, str | None]:
+    """(the file list of cases.json, what is wrong with it or None)."""
+    try:
+        files = json.loads((root / "cases.json").read_bytes())["files"]
+        if not isinstance(files, dict):
+            raise TypeError("files is not an object")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return {}, f"cases.json cannot be read: {exc!r}"
+    wanted = {"SPEC-44", *HELD_OUT, *AUTHORED}
+    for folder, suffix in (("cases/", "/case.json"), ("keys/", ".json")):
+        got = {
+            name[len(folder) : -len(suffix)]
+            for name in files
+            if name.startswith(folder) and name.endswith(suffix)
+        }
+        if got != wanted:
+            return files, (
+                f"cases.json does not list the {len(wanted)} cases under {folder}: "
+                f"missing {sorted(wanted - got)}, other {sorted(got - wanted)}"
+            )
+    return files, None
+
+
+def _hashes(root: Path, package: Path) -> tuple[dict[str, str], list[str]]:
+    """(sha256 by name, names that could not be read) of everything a freeze covers."""
+    names = {"cases.json": root / "cases.json"}
+    for folder in ("cases", "keys"):
+        for path in sorted((root / folder).rglob("*")):
+            if path.is_file():
+                names[path.relative_to(root).as_posix()] = path
+    names.update({rel: root / rel for rel in _listed(root)[0]})
+    names.update({f"code:{name}": package / name for name in SCORER})
+    # an override tier file replaces the packaged one, so it is fixed too
+    override = panel.find_path("tiers")
+    if override:
+        names["code:tier-override"] = override
+    found, missing = {}, []
+    for name, path in names.items():
+        try:
+            found[name] = sha(path.read_bytes())
+        except OSError:
+            missing.append(name)
+    return found, missing
+
+
+def run_order() -> list[dict]:
+    order = [
+        {"caller": caller, "case": cid, "rep": rep}
+        for caller, cases in REPEATS.items()
+        for cid, count in cases.items()
+        for rep in range(1, count + 1)
+    ]
+    random.Random(SEED).shuffle(order)
+    return order
+
+
+def check_frozen(root: Path, package: Path | None = None) -> list[str]:
+    """What differs from freeze.json, or cannot be hashed when nothing is frozen yet."""
+    found, missing = _hashes(root, package or Path(__file__).parent)
+    problems = [f"missing: {name}" for name in missing]
+    bad = _listed(root)[1]
+    if bad:
+        problems.append(bad)
+    freeze = root / "freeze.json"
+    if not freeze.exists():
+        return problems
+    try:
+        frozen = json.loads(freeze.read_bytes())["files"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return [*problems, "unreadable: freeze.json"]
+    for name in sorted(set(frozen) | set(found)):
+        if name not in found:
+            if f"missing: {name}" not in problems:
+                problems.append(f"missing: {name}")
+        elif found[name] != frozen.get(name):
+            problems.append(f"changed: {name}")
+    return problems
+
+
+def freeze(root: Path, package: Path | None = None) -> Path:
+    bad = _listed(root)[1]
+    if bad:
+        raise click.ClickException(f"cannot freeze: {bad}")
+    found, missing = _hashes(root, package or Path(__file__).parent)
+    if missing:
+        raise click.ClickException(f"cannot freeze, missing: {', '.join(missing)}")
+    path = root / "freeze.json"
+    path.write_bytes(
+        _json_bytes(
+            {
+                "schema": "review-callers-freeze/1",
+                "files": found,
+                "run_model": RUN_MODEL,
+                "seed": SEED,
+                "repeats": REPEATS,
+                "order": run_order(),
+            }
+        )
+    )
+    return path
