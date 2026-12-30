@@ -116,7 +116,7 @@ CODEGRAPH.md HOW-WE-WORK.md PRINCIPLES.md RESEARCH_CONFIG.md RULES.md __init__.p
     ),
     "examples": _names(
         """
-__init__.py deep_research_workflows.md release-spec-template.md tdd_template.md
+__init__.py deep_research_workflows.md release-spec-template.md
 """
     ),
     "hooks": _names(
@@ -328,7 +328,7 @@ workflow/02_mdtm_template_complex_task.md
 workflow/03_component_authoring_template.md workflow/03_project_plan_template.md
 workflow/04_feature_brief_template.md workflow/05_prd_template.md
 workflow/06_architecture_proposal_template.md
-workflow/99_mdtm_template_generic_task_old.md workflow/changelog_template.md
+workflow/changelog_template.md
 """
     ),
 }
@@ -937,9 +937,30 @@ def _install_skills(target):
     return result, target, expected
 
 
+# Shipped in the package, not installed (issue 1785).
+_TEMPLATES_NOT_INSTALLED = tuple(
+    n
+    for n in _PACKAGE_RESOURCES["templates"]
+    if n.startswith("modularization-template-review/")
+    or n.startswith(("workflow/03_", "workflow/04_", "workflow/05_", "workflow/06_"))
+)
+
+
 def _install_templates(target):
     result = templates_mod.install_templates(target_path=target, force=True)
-    return result, target, list(_PACKAGE_RESOURCES["templates"])
+    expected = [
+        n for n in _PACKAGE_RESOURCES["templates"] if n not in _TEMPLATES_NOT_INSTALLED
+    ]
+    return result, target, expected
+
+
+def test_review_and_planning_templates_are_not_installed(tmp_path):
+    ok, message = templates_mod.install_templates(target_path=tmp_path, force=True)
+    assert ok, message
+    assert len(_TEMPLATES_NOT_INSTALLED) == 33
+    assert not [n for n in _TEMPLATES_NOT_INSTALLED if (tmp_path / n).exists()]
+    listed = set(templates_mod.list_available_templates())
+    assert not listed.intersection(_TEMPLATES_NOT_INSTALLED)
 
 
 def _install_hooks(target):

@@ -14,6 +14,18 @@ autogen_method: ""
 coordinator: "[tech-lead]"
 parent_doc: "[link to Product PRD that this TDD implements]"
 parent_task: ""
+feature_id: "[FEATURE-ID]"
+spec_type: "new_feature"  # new_feature | refactoring | portification | migration | infrastructure | security | performance | docs
+complexity_score: ""      # 0.0-1.0 -- /sc:spec-panel copies this value if you fill it in; it does not calculate it for a design document
+complexity_class: ""      # LOW | MEDIUM | HIGH -- /sc:spec-panel copies this value if you fill it in; it does not calculate it for a design document
+target_release: "[version]"
+authors: ["[author1]", "[author2]"]
+quality_scores:
+  clarity: ""
+  completeness: ""
+  testability: ""
+  consistency: ""
+  overall: ""
 depends_on:
 - "[list dependent documents/components]"
 related_docs:
@@ -46,6 +58,20 @@ task_type: static
 > **WHAT:** Technical Design Document specifying the architecture, data models, API specifications, and implementation details for [component name].
 > **WHY:** Translates product requirements (from the PRD) into an engineering specification that the team builds against. Where the PRD defines *what* to build, this TDD defines *how* to build it.
 > **HOW TO USE:** Engineers, architects, and technical stakeholders use this document to align on technical approach before implementation begins.
+
+Sentinel self-check (run before submitting TDD for pipeline consumption):
+
+- feature_id must not be "[FEATURE-ID]"
+- spec_type must be one of the valid enum values
+- target_release must not be "[version]"
+- complexity_score and complexity_class: fill in an estimate if you know it. `/sc:spec-panel` copies this value if you fill it in; it does not calculate it for a design document.
+
+Pipeline field consumption:
+
+- `feature_id`, `spec_type`, `target_release`, `complexity_score`, `complexity_class`: read by `/sc:spec-panel` with `--downstream roadmap` (Step 6b) when it generates scoped release specs. It copies the values you fill in; a complexity field left empty stays a placeholder.
+- `quality_scores`: fill these in yourself from the `quality_assessment` scores in the `/sc:spec-panel` review output; the command does not write this field.
+
+Quality gate: /sc:spec-panel @<this-tdd-file> --focus correctness,architecture --mode critique
 
 ### Document Lifecycle Position
 

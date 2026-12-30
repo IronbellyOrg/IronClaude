@@ -58,7 +58,7 @@ description: "[agent-description]"
 memory: project
 permissionMode: bypassPermissions
 <!-- SPECIALIZATION: HAS_SKILLS_FIELD — If this agent needs a `skills:` field (e.g., an agent that
-     runs a skill, with `skills: - rf:task`), add it here. Most Worker agents do NOT have skills. Delete this
+     runs a skill, with `skills: - sc-implement-protocol`), add it here. Most Worker agents do NOT have skills. Delete this
      comment if not needed. -->
 tools:
   - Read

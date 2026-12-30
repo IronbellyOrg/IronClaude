@@ -277,7 +277,7 @@ A report that does not derive from a registered template FAILS its gate like a m
 
 When instructed to create an MDTM task file by hand anyway:
 
-1. Use the template at `~/.claude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md`
+1. Use the template at `~/.claude/templates/workflow/01_mdtm_template_generic_task.md` (`02_mdtm_template_complex_task.md` for complex tasks)
 2. Follow all template guidelines for granular breakdown
 3. Save to `.dev/tasks/`
 
@@ -487,7 +487,7 @@ These prefixes enable automated parsing and routing by the orchestrator.
 - The interactive `/taskbuilder` was removed in 6.1.0
 
 **Option 2: Manual Creation**
-1. Use the template at `~/.claude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md`
+1. Use the template at `~/.claude/templates/workflow/01_mdtm_template_generic_task.md` (`02_mdtm_template_complex_task.md` for complex tasks)
 2. Follow all template guidelines for granular breakdown
 3. Save to `.dev/tasks/`
 4. Run it with `/sc:implement <task file path>`

@@ -3,9 +3,9 @@ id: ""
 title: ""
 description: "Phased roadmap for building something from user input"
 version: ""
-status: "ud83dudfe1 Draft"
-type: "ud83duddfa Roadmap"
-priority: "ud83dudd3c High"
+status: "🟡 Draft"
+type: "🗺 Roadmap"
+priority: "🔼 High"
 created_date: "YYYY-MM-DD"
 updated_date: "YYYY-MM-DD"
 assigned_to: ""
@@ -39,7 +39,7 @@ template_version: "1.0.0"
 sections: 12
 placeholder_prefix: "RF_PLACEHOLDER"
 ---
-<!-- NOTE (6.1.0): the skills /task, /task-builder and /roadmap that this template names were removed in 6.1.0. Plan with /sc:workflow and run the plan with /sc:implement instead. The steps below still describe the removed task-file flow and are kept as written until the templates are reworked. -->
+<!-- NOTE: Turn each phase into a plan with /sc:workflow and run the plan with /sc:implement. -->
 
 # Roadmap: {{RF_PLACEHOLDER:project_name}}
 
@@ -159,8 +159,8 @@ placeholder_prefix: "RF_PLACEHOLDER"
      - [deliverable 1 — specific file/component/feature]
      - [deliverable 2]
 
-     Phase details must be specific enough that /task-builder can create a complete
-     MDTM (Markdown Task Management) task file from each phase's build specification. Vague phases like "implement
+     Phase details must be specific enough that /sc:workflow can write a complete
+     plan from each phase's build specification. Vague phases like "implement
      the backend" are not acceptable — specify WHAT in the backend, WHICH files,
      WHAT patterns. -->
 
@@ -191,8 +191,8 @@ placeholder_prefix: "RF_PLACEHOLDER"
 
 {{RF_PLACEHOLDER:task_file_tracker}}
 
-<!-- GUIDANCE: This section is populated by the /roadmap skill AFTER task files are
-     created via /task-builder. It tracks all generated task files, their status,
+<!-- GUIDANCE: Fill this section in AFTER plans are written with /sc:workflow and
+     run with /sc:implement. It tracks all generated task files (the plan files), their status,
      and their dependencies.
 
      | Phase | Task File | BUILD_REQUEST | Status | Depends On | Blocks | Created |
@@ -271,7 +271,7 @@ placeholder_prefix: "RF_PLACEHOLDER"
      |---|----------|--------|-------------------|---------------------|
 
      Open questions that block a phase MUST be resolved before that phase's task
-     file can be executed. The /roadmap skill should flag blocking OQs to the user
+     file can be executed. Flag blocking OQs to the user
      before generating build specifications for blocked phases. -->
 
 ---
@@ -295,9 +295,9 @@ placeholder_prefix: "RF_PLACEHOLDER"
      - Every requirement and specification from S2 must appear in S7 (Coverage Traceability Matrix)
      - Every task ID in S4 must use T<phase>.<seq> format (e.g., T01.03)
      - Dependency graph in S5 must be acyclic
-     - S6 (Task File Tracker) is initially generated with placeholder rows matching S3 phases (1:1), then populated with actual paths/status post-creation (via /task-builder)
+     - S6 (Task File Tracker) is initially generated with placeholder rows matching S3 phases (1:1), then populated with actual paths/status after /sc:workflow writes each plan
      - 100% forward coverage in S7 is mandatory — no uncovered requirements or specifications
-     - Phase details in S4 must be specific enough for /task-builder consumption
+     - Phase details in S4 must be specific enough for /sc:workflow to plan from
      - Every phase row in S3 must have a corresponding subsection in S4 and a row in S6 (1:1 match)
      - S8 Risk Register: Critical-severity risks without mitigation must appear in S10 as blocking open questions
      - S10 blocking phase references must match phases defined in S3

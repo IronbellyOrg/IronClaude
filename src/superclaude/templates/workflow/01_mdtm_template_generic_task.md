@@ -20,8 +20,8 @@ parent_task: "[PARENT-TASK-ID]"
 depends_on:
 - "[DEPENDENCY-TASK-ID-1]"
 - "[DEPENDENCY-TASK-ID-2]"
-spec_path: ""   # driving spec/PRD/TDD path; populated by task-builder (A.2), empty if none
-reflect_pre:    # PRE reflect-gate sign-off; populated by task-builder at A.10.7
+spec_path: ""   # driving spec/PRD/TDD path, empty if none
+reflect_pre:    # PRE reflect-gate sign-off
   verdict: ""   # pass | fail | skipped
   coverage_pct: null
   depth: ""     # quick | standard | deep
@@ -78,13 +78,15 @@ task_type: static
 ################################################################################
 ################################################################################
 
+WHICH TEMPLATE TO USE: 01_mdtm_template_generic_task.md is the default, 02_mdtm_template_complex_task.md is for complex tasks, and 01_mdtm_template_generic_task__gfdoc.md is kept but no rule points to it. Wording below about removed skills and the older QA flow is historical. Comment markers in these instructions are written as `-- >` so that this instruction comment stays open; write them without the space in a task file.
+
 ==============================================
 SECTION A: CORE PRINCIPLES
 ==============================================
 
 A1. WORKFLOW DOCUMENT AVAILABILITY CHECK
    Before using this template, the orchestrator MUST:
-   1. Check if governing workflow documents exist in the project (typically in `.gfdoc/workflows/`, `.roo/workflows/`, or similar directories)
+   1. Check if governing workflow documents exist in the project (typically the project's own workflow documents, if any)
    2. If workflow documents EXIST:
       - Follow all workflow-related sections in this template
       - Reference specific workflow documents throughout the task
@@ -219,7 +221,7 @@ in the task file.
 C1. OUTPUTS & DELIVERABLES (embed in checklist items)
    - Each output MUST be specified in the checklist item that creates it
    - Include: exact file path, file name, content requirements, template to follow
-   - Example embedding: "...then create the file `api-docs.md` at `docs/api/api-docs.md` containing all public method signatures with parameter types and return values following the format in `.claude/templates/workflow/api-template.md`..."
+   - Example embedding: "...then create the file `api-docs.md` at `docs/api/api-docs.md` containing all public method signatures with parameter types and return values following the format in `docs/templates/api-template.md`..."
    - The OUTPUT FILE ITSELF is evidence of successful completion - no separate logging needed
    - Do NOT create an "Outputs & Deliverables" section in the task file
 
@@ -265,7 +267,7 @@ D2. CROSS-STAGE INTEGRATION REQUIREMENTS [WORKFLOW-DEPENDENT]
 
    This section describes cross-stage integration requirements for this task.
    The orchestrator must specify which previous stage outputs are required.
-   The actual checklist items for reading and verifying these outputs appear in Phase 1, Step 1.4.
+   The actual checklist items for reading and verifying these outputs appear in Phase 1.
 
    **Previous Stage Inputs Required:**
    [Orchestrator must specify exact inputs from previous stages]
@@ -282,7 +284,7 @@ D2. CROSS-STAGE INTEGRATION REQUIREMENTS [WORKFLOW-DEPENDENT]
 D3. CRITICAL RULE
    NO CHECKLIST ITEMS may appear before Phase 1 begins. The template structure ensures:
    - Frontmatter → Workflow Compliance (informational) → Prerequisites (informational) → Phase 1 (executable)
-   - All checklist items for context review and previous stage inputs appear IN Phase 1, Steps 1.2-1.4
+   - All checklist items for context review and previous stage inputs appear IN Phase 1
 
 ==============================================
 SECTION E: CHECKLIST STRUCTURE RULES
@@ -312,12 +314,10 @@ E2. CRITICAL CHECKLIST STRUCTURE RULES
 
    **CORRECT PATTERN - Components First, Summary Last:**
    ```markdown
-   ### Step 2.1: Create Directory Structure
-   - [ ] Create `outputs/` directory
-   - [ ] Create `outputs/analysis/` subdirectory
-   - [ ] Create `outputs/reports/` subdirectory
-   - [ ] Create `outputs/logs/` subdirectory
-   - [ ] Verify all 4 directories were created successfully
+   ### Step 2.1: Write the Reports
+   - [ ] Write the analysis results to `outputs/analysis/results.md`, creating the folder if needed
+   - [ ] Write the run log to `outputs/logs/run.log`, creating the folder if needed
+   - [ ] Write a list of both files, with one line on each, to `outputs/reports/setup-summary.md`
    ```
 
    **CORRECT PATTERN - Using Headers for Grouping:**
@@ -325,16 +325,13 @@ E2. CRITICAL CHECKLIST STRUCTURE RULES
    ### Step 2.2: Validate Configuration Files
 
    Check git configuration:
-   - [ ] Verify `~/.gitconfig` exists
-   - [ ] Extract user.name from gitconfig
-   - [ ] Document git version
+   - [ ] Read `~/.gitconfig` and record user.name, or that the file is missing, in `outputs/analysis/git.md`
+   - [ ] Run `git --version` and add the version to `outputs/analysis/git.md`
 
    Check SSH configuration:
-   - [ ] Verify `~/.ssh/config` exists
-   - [ ] Count number of host entries
-   - [ ] Document file permissions
+   - [ ] Read `~/.ssh/config` and record the number of host entries, or that the file is missing, in `outputs/analysis/ssh.md`
 
-   - [ ] All configuration validations completed
+   - [ ] Write the validation results from both files to `outputs/reports/config-validation.md`
    ```
 
    **INCORRECT PATTERN - Parent Before Children (FORBIDDEN):**
@@ -358,7 +355,7 @@ E2. CRITICAL CHECKLIST STRUCTURE RULES
    2. Components are completed BEFORE summaries
    3. Parent items come at the END, never the beginning
    4. Use descriptive headers instead of parent checkboxes
-   5. Summary checkboxes should verify/confirm completed work
+   5. A summary item must produce something (a report or a list), not only confirm earlier items
 
 E3. SEQUENTIAL ORDER
    - Checkboxes MUST appear in exact order they will be completed
@@ -455,12 +452,12 @@ F4. TASK FILE MODIFICATION RESTRICTIONS
    1. Check off completed items ([ ] to [x])
    2. Update frontmatter fields per protocol
    3. Add entries to Task Log / Notes section
-   4. FOR DYNAMIC TASKS: Add items within `<!-- DYNAMIC:START:[name] -->` / `<!-- DYNAMIC:END:[name] -->` marker regions only (see I6 for syntax and rules)
+   4. FOR DYNAMIC TASKS: Add items within `<!-- DYNAMIC:START:[name] -- >` / `<!-- DYNAMIC:END:[name] -- >` marker regions only (see I6 for syntax and rules)
 
 F5. FRONTMATTER UPDATE PROTOCOL
    - Upon Task Start: Update status to "🟠 Doing" and start_date
    - Upon Completion: Update status to "🟢 Done" and completion_date
-   - If Blocked: Update status to "⚪ Blocked" and blocker_reason
+   - If Blocked: Update status to "🔴 Blocked" and blocker_reason
    - After Each Work Session: Update updated_date
 
 ==============================================
@@ -551,17 +548,17 @@ I6. DYNAMIC CONTENT HANDLING
 
    Dynamic content markers use HTML comment syntax to delimit regions where worker agents may add new checklist items during execution. These markers are the ONLY mechanism by which workers identify permissible insertion points in dynamic tasks.
 
-   - **Opening marker:** `<!-- DYNAMIC:START:[section-name] -->`
-   - **Closing marker:** `<!-- DYNAMIC:END:[section-name] -->`
+   - **Opening marker:** `<!-- DYNAMIC:START:[section-name] -- >`
+   - **Closing marker:** `<!-- DYNAMIC:END:[section-name] -- >`
 
    Where `[section-name]` is a descriptive identifier for the dynamic region (e.g., `discovered-files`, `test-results`, `additional-handlers`).
 
    **Usage example** (a dynamic region within a phase):
    ```
    **Step 2.3:** Process discovered items
-   <!-- DYNAMIC:START:discovered-items -->
+   <!-- DYNAMIC:START:discovered-items -- >
    - [ ] [Initial item placeholder — builder places seed items here]
-   <!-- DYNAMIC:END:discovered-items -->
+   <!-- DYNAMIC:END:discovered-items -- >
    ```
 
    **Rules:**
@@ -619,7 +616,7 @@ I13. POST-COMPLETION ACTIONS (final task items only)
    - Orchestrator info about handoff lives in ib_agent_core.md, not in individual task files
 
 I14. ANTI-HALLUCINATION CONTROLS INTEGRATION
-   - Every task MUST reference the anti-hallucination requirements from `anti-hallucination_task_completion_rules.md`
+   - Every task MUST reference the anti-hallucination requirements from `anti_hallucination_task_completion_rules.md`
    - Include evidence table requirements for any task involving technical claims
    - Add explicit warnings against fabricating information at all content creation points
    - Require agents to document negative evidence when verification fails
@@ -807,7 +804,7 @@ I22. QA INTENSITY LEVELS
    - Fix cycles: 1 max. After 1 fix cycle, HALT and escalate to the user with the open blocking findings; minor findings stay as notes.
    - Verification: 1 agent (rf-qa, combined structural + content check).
    - Partitioning: NEVER triggers (lite tasks don't produce enough files).
-   - Double QA: DISABLED. If the task file contains skill-specific QA items AND /task would add phase-gate QA, only the skill-specific QA runs.
+   - Double QA: DISABLED. If the task file contains skill-specific QA items AND `/sc:implement` would add phase-gate QA, only the skill-specific QA runs.
 
    **Standard intensity rules:**
    - Intermediate gates: 2 rf-qa (completeness + evidence-quality) + 1 rf-qa-qualitative (depth). Total: 3 agents.
@@ -848,7 +845,7 @@ J2. KEY PRINCIPLES:
    - Blockers are reviewed in follow-up tasks
 
 J3. DO NOT block the entire task for individual item failures. Only mark the task
-   as "⚪ Blocked" if ALL remaining items are blocked by the same issue.
+   as "🔴 Blocked" if ALL remaining items are blocked by the same issue.
 
 ==============================================
 SECTION K: EXAMPLE PATTERNS (FOR ORCHESTRATOR REFERENCE)
@@ -870,8 +867,9 @@ K2. MULTI-ITEM PROCESSING PATTERN
    For tasks with multiple similar items:
 
    **CRITICAL:** The orchestrator agent creating this task file MUST identify and enumerate
-   ALL items that need processing during task setup. The worker agent MUST NEVER dynamically
-   add checklist items - all items must be listed by the orchestrator before the worker begins.
+   ALL items that need processing during task setup. In a static task the worker agent MUST NEVER
+   add checklist items; in a dynamic task it may add them only inside DYNAMIC markers (I6).
+   All items known at setup are listed by the orchestrator before the worker begins.
 
    **Instructions for Orchestrator (creating task):**
    1. **Identify Items:** Use appropriate tools to identify all individual items that need processing in this phase.
@@ -1009,6 +1007,8 @@ M4. SOURCE-DOCUMENT FIDELITY GATE
 
 # [Task Title]
 
+> Section codes in this file refer to PART 1 of the template `~/.claude/templates/workflow/01_mdtm_template_generic_task.md`.
+
 ## Task Overview
 
 [Comprehensive description of what this task accomplishes and why it's necessary]
@@ -1034,14 +1034,14 @@ The following objectives MUST be achieved by this task:
 
 **INFORMATIONAL ONLY - NO CHECKLIST ITEMS HERE**
 
-**MANDATORY:** The orchestrator creating this task MUST explicitly list all relevant outputs from previous stages that serve as inputs for this task. The actual checklist items for reading these outputs appear in Phase 1, Step 1.4.
+**MANDATORY:** The orchestrator creating this task MUST explicitly list all relevant outputs from previous stages that serve as inputs for this task. The actual checklist items for reading these outputs appear in Phase 1.
 
 **Required Previous Stage Outputs:**
 - **[Output Type 1]:** `[path/to/output1.md]` - [Purpose: what will be extracted/used from this file]
 - **[Output Type 2]:** `[path/to/output2.md]` - [Purpose: what will be extracted/used from this file]
 - **[Output Type 3]:** `[path/to/output3.md]` - [Purpose: what will be extracted/used from this file]
 
-<!-- ORCHESTRATOR: Add all previous stage outputs that this task depends on. These will be read in Phase 1, Step 1.4. -->
+<!-- ORCHESTRATOR: Add all previous stage outputs that this task depends on. These will be read in Phase 1. -->
 
 ## Execution Context
 
@@ -1064,7 +1064,7 @@ The following objectives MUST be achieved by this task:
 YOU MUST update the frontmatter at these MANDATORY checkpoints:
 - **Upon Task Start:** Update `status` to "🟠 Doing" and `start_date` to current date
 - **Upon Completion:** Update `status` to "🟢 Done" and `completion_date` to current date
-- **If Blocked:** Update `status` to "⚪ Blocked" and populate `blocker_reason`
+- **If Blocked:** Update `status` to "🔴 Blocked" and populate `blocker_reason`
 - **After Each Work Session:** Update `updated_date` to current date
 
 DO NOT modify any other frontmatter fields unless explicitly directed by the user.

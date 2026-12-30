@@ -1,7 +1,7 @@
 # Architecture Proposal: Worktree Write Boundary
 
 > Design for review, not an implementation or an implementation task file.
-> Structure: `~/.claude/templates/workflow/06_architecture_proposal_template.md`.
+> Structure: `src/superclaude/templates/workflow/06_architecture_proposal_template.md`.
 
 **Version:** 1.1
 **Status:** Proposed; refreshed on 2026-12-26 against the current repository; not implemented and not approved for a build

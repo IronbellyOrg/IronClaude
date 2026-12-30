@@ -1,5 +1,7 @@
 # Report Template Library Index
 
+> **Not installed** (issue 1785): kept in the repository as review material. The consumers and storage paths listed below are retired.
+
 Catalog of the report-template artifacts authored under `.claude/templates/reports/` (`TASK-RF-templated-reports-20260701-171419`, Phase 2) and set aside here for review, plus the 2 acceptance-proof templates authored directly into this directory by `TASK-RF-acceptance-proof-20260805-154602` Phase 6. Each row is one authored artifact: 26 `_template.md` files following the standard report-template convention (MDTM frontmatter, PART 1 fill instructions, PART 2 scaffold with `RF_PLACEHOLDER` slots) plus 1 `.contract` file (a byte-exact no-paraphrase reproduction, not a fill-in-the-blank template).
 
 > `ab-report_template.md` was originally authored alongside these but has since GRADUATED to the eval skill: it is now an eval-skill output template at `.claude/skills/skill-eval/templates/ab-report_template.md`, registered in `.claude/skills/skill-eval/templates/INDEX.md`. It is intentionally NOT listed below (removed 2026-07-04 by `TASK-RF-eval-output-templates-20260703-082721`). The `.claude/templates/reports/` directory was removed at the same time.

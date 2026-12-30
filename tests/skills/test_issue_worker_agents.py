@@ -952,7 +952,7 @@ def test_scanner_covers_source_and_mirror_surfaces():
     for expected in (
         "src/superclaude/agents/pm-agent.md",
         "src/superclaude/core/RULES.md",
-        "src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md",
+        "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
         "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
     ):
         assert expected in labels, expected
