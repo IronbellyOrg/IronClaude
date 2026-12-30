@@ -571,3 +571,24 @@ def test_a_body_cannot_write_a_fence_line_of_the_judge_file(tmp_path):
         "======== end of issue #1 ========",
     ]
     assert "\\======== end of issue #1 ========" in lines
+
+
+@pytest.mark.parametrize(
+    ("state", "label"), [("MERGED", "(PR merged)"), ("CLOSED", "(PR closed)")]
+)
+def test_a_pull_request_keeps_its_label_from_index_line_to_joined_file(
+    tmp_path, state, label
+):
+    record = {**_record(7), "type": "pr", "state": state}
+    (tmp_path / "candidates.json").write_text(json.dumps([record]), encoding="utf-8")
+    fetch.write_parts([record], tmp_path)
+    assert (tmp_path / "index-1.txt").read_text().startswith(f"#7 [PR {state}] ")
+    _reply(tmp_path, 1, "#7\n")
+    assert build.main(["--out", str(tmp_path)]) == 0
+    assert _shortlist(tmp_path)[0]["type"] == "pr"
+    part = tmp_path / "part.md"
+    part.write_text(_part(_row(7, "Overlap")), encoding="utf-8")
+    joined = tmp_path / "related.md"
+    argv = ["--shortlist", str(tmp_path / "shortlist.json"), "--out", str(joined)]
+    assert merge.main([*argv, str(part)]) == 0
+    assert f'| #7 | Overlap | {label} | "a" | - |' in joined.read_text()

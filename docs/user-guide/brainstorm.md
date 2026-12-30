@@ -72,9 +72,9 @@ A topic string. File references via `@<path>` are supported. Empty topic STOPs t
 
 1. **Wave 0 — Prerequisites**: validate flags, model env vars, sc-adversarial-protocol skill version, handoff prereqs, create output dir.
 2. **Wave 1 — Socratic Dialogue**: depth-tiered question batches → `seed-brief.md` with `topic`/`domain`/`strategy`/`depth` frontmatter.
-3. **Wave 2A — Enrichment (partial-OK)**: parallel `/sc:analyze` (codebase), `/sc:research` (light), or `/sc:research --depth deep`. Failures degrade quality but do not abort: if Auggie is down, codebase enrichment falls back to codegraph, then native Glob/Grep, and records `quality_tier: fallback_1` (research falls back to WebSearch).
+3. **Wave 2A — Enrichment (partial-OK)**: first the reuse scan, in every domain, for existing systems, issues and pull requests (`--depth quick` and `--dry-run` skip the issue search; `--no-codebase` skips the code search); then parallel `/sc:analyze` (codebase), `/sc:research` (light), or `/sc:research --depth deep`. Failures degrade quality but do not abort: if Auggie is down, codebase enrichment falls back to codegraph, then native Glob/Grep, and records `quality_tier: fallback_1` (research falls back to WebSearch).
 4. **Wave 2B — Agent-Spec Composition**: select personas per domain, round-robin assign models, validate via adversarial parser, run token-budget pre-flight.
-5. **Wave 3 — Adversarial Delegation**: invoke `Skill sc-adversarial-protocol` with `--generate spec`. Route by convergence score: ≥0.65 PASS, ≥0.50 PARTIAL, <0.50 FAIL.
+5. **Wave 3 — Adversarial Delegation**: invoke `Skill sc-adversarial-protocol` with `--generate spec`. Route by convergence score: ≥0.65 PASS, ≥0.50 PARTIAL, <0.50 FAIL. On PASS and PARTIAL the merged `## Reuse decisions` table is then checked (`reuse-check.yaml`); the check reports and never changes the status.
 6. **Wave 4 — Handoff (flag-gated)**: print a text recommendation for `/sc:design`.
 
 ## Output Artifacts
@@ -84,7 +84,9 @@ Per invocation, written to `<output>/`:
 ```text
 seed-brief.md                   # Socratic dialogue synthesis with frontmatter
 merged-requirements.md          # Adversarial-merged unified spec
+reuse-check.yaml                # Check of the reuse decisions table
 enrichment/
+  neighbourhood.md              # Reuse scan: queries, hits, what was not searched
   codebase-context.md           # If domain ∈ {code, architecture, incident}
   research-light.md             # If --research light
   research-deep.md              # If --research deep

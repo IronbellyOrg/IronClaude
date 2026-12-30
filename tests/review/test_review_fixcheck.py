@@ -192,3 +192,15 @@ def test_count_check_ignores_a_row_count_inside_a_table_cell(tmp_path):
     doc = tmp_path / "doc.md"
     doc.write_text("| a | b |\n|---|---|\n| 12 rows | x |\n| y | z |\n")
     assert [r.check for r in fc.run_checks(doc, [3])] == ["pipe"]
+
+
+def test_an_unrecognised_cite_gives_no_quote_pass(tmp_path):
+    source = write(tmp_path, "the exact words here\n", "Makefile")
+    doc = write(tmp_path, f'| R-REUSE-1 | "the exact words" ({source}:1) |\n')
+    assert [r for r in fc.run_checks(doc, [1]) if r.check == "quote" and r.ok] == []
+
+
+def test_a_table_row_with_no_quote_gives_no_quote_pass(tmp_path):
+    source = write(tmp_path, "the exact words here\n", "src.md")
+    doc = write(tmp_path, f"| R-REUSE-1 | reuse | ({source}:1) |\n")
+    assert [r for r in fc.run_checks(doc, [1]) if r.check == "quote" and r.ok] == []

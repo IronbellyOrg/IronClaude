@@ -244,7 +244,6 @@ def test_the_script_source_has_no_write_call_and_no_search():
         "--method",
         "-X ",
         "--input",
-        "--search",
         "issue edit",
         "issue comment",
         "shell=True",
@@ -257,7 +256,7 @@ def test_a_script_that_prints_a_body_would_fail_the_counts_only_check(
 ):
     """The no-body check can fail: a mutated copy that prints a body leaks the mark."""
     source = SCRIPT.read_text(encoding="utf-8")
-    anchor = '    print(f"issues read: {len(records)}")\n'
+    anchor = '    print(f"issues read: {len(records) - pulls}")\n'
     leaky = source.replace(anchor, anchor + "    print(records[0]['body'])\n")
     assert leaky != source
     mutated = tmp_path / "fetch_mutated.py"
@@ -273,3 +272,132 @@ def test_no_dash_and_no_secret_like_text_in_the_script():
     assert not any(ch in text for ch in (chr(0x2014), chr(0x2013)))
     for marker in ("ghp_", "github_pat_", "BEGIN PRIVATE KEY", "AKIA"):
         assert marker not in text
+
+
+def _hit(n, state="open", kind="issues", repo="o/r"):
+    return {
+        "number": n,
+        "title": f"{TITLE_MARK} {n}",
+        "state": state,
+        "url": f"https://github.com/{repo}/{kind}/{n}",
+        "body": f"{BODY_MARK} {n}",
+        "labels": [{"name": "enhancement"}],
+    }
+
+
+class FakeSearch:
+    """``fetch.run_gh`` for ``--search``: one reply text per call, in order."""
+
+    def __init__(self, *replies, codes=(0, 0, 0)):
+        self.calls: list[list[str]] = []
+        self.replies = list(replies) or ["[]", "[]", "[]"]
+        self.codes = codes
+
+    def __call__(self, args):
+        self.calls.append(list(args))
+        at = len(self.calls) - 1
+        return self.codes[at], self.replies[at]
+
+
+def _hits(*rows):
+    return json.dumps(list(rows))
+
+
+def _search(tmp_path, monkeypatch, gh, words=("alpha", "beta"), repo="o/r"):
+    monkeypatch.setattr(fetch, "run_gh", gh)
+    return fetch.main(["--repo", repo, "--out", str(tmp_path), "--search", *words])
+
+
+def test_search_makes_three_read_only_calls_and_labels_pull_requests(
+    tmp_path, capsys, monkeypatch
+):
+    gh = FakeSearch(
+        _hits(_hit(1)),
+        _hits(_hit(2, "closed")),
+        _hits(_hit(3, "merged", "pull")),
+    )
+    assert _search(tmp_path, monkeypatch, gh) == 0
+    assert [c[:2] for c in gh.calls] == [
+        ["search", "issues"],
+        ["search", "issues"],
+        ["search", "prs"],
+    ]
+    for call, limit in zip(gh.calls, ("40", "40", "20")):
+        assert call[2:5] == ["alpha", "OR", "beta"]
+        assert call[call.index("--limit") + 1] == limit
+        assert call[call.index("--repo") + 1] == "o/r"
+    assert [c[c.index("--state") + 1] for c in gh.calls[:2]] == ["open", "closed"]
+    lines = (tmp_path / "index-1.txt").read_text().splitlines()
+    assert [line.split("]")[0] for line in lines] == [
+        "#1 [OPEN",
+        "#2 [CLOSED",
+        "#3 [PR MERGED",
+    ]
+    records = json.loads((tmp_path / "candidates.json").read_text())
+    assert [(r["type"], r["id"], r["labels"]) for r in records] == [
+        ("issue", 0, ["enhancement"]),
+        ("issue", 0, ["enhancement"]),
+        ("pr", 0, ["enhancement"]),
+    ]
+    out = capsys.readouterr().out
+    assert out == "issues read: 2\npull requests read: 1\nindex parts: 1\n"
+    assert TITLE_MARK not in out and BODY_MARK not in out
+
+
+def test_search_with_no_hits_succeeds_and_clears_old_parts(
+    tmp_path, capsys, monkeypatch
+):
+    (tmp_path / "index-1.txt").write_text("old\n")
+    assert _search(tmp_path, monkeypatch, FakeSearch()) == 0
+    assert not (tmp_path / "index-1.txt").exists()
+    assert "index parts: 0" in capsys.readouterr().out
+
+
+def test_search_accepts_the_repository_in_another_letter_case(tmp_path, monkeypatch):
+    gh = FakeSearch(_hits(_hit(1, repo="Owner/Repo")), "[]", "[]")
+    assert _search(tmp_path, monkeypatch, gh, repo="owner/repo") == 0
+
+
+@pytest.mark.parametrize(
+    "replies,codes",
+    [
+        (("[]", "[]", ""), (0, 0, 1)),
+        (("[]", "not json", "[]"), (0, 0, 0)),
+        (("{}", "[]", "[]"), (0, 0, 0)),
+        ((_hits({"number": "1"}), "[]", "[]"), (0, 0, 0)),
+        ((_hits(_hit(1, repo="other/name")), "[]", "[]"), (0, 0, 0)),
+    ],
+    ids=["failed-call", "not-json", "wrong-shape", "bad-record", "foreign-url"],
+)
+def test_a_failed_search_writes_and_deletes_nothing(
+    tmp_path, capsys, monkeypatch, replies, codes
+):
+    (tmp_path / "index-1.txt").write_text("old\n")
+    (tmp_path / "candidates.json").write_text("old")
+    assert _search(tmp_path, monkeypatch, FakeSearch(*replies, codes=codes)) == 1
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "candidates.json",
+        "index-1.txt",
+    ]
+    assert (tmp_path / "index-1.txt").read_text() == "old\n"
+    assert (tmp_path / "candidates.json").read_text() == "old"
+    assert (
+        capsys.readouterr().out == "check did not run: the issues could not be read\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "words",
+    [["-x1"], ["repo:other/name"], ["is:pr"], ["a"], ["one two"], ["w1"] * 6],
+)
+def test_bad_search_words_are_refused_before_any_call(tmp_path, monkeypatch, words):
+    gh = FakeSearch()
+    with pytest.raises(SystemExit) as exc:
+        _search(tmp_path, monkeypatch, gh, words=words)
+    assert exc.value.code == 2 and gh.calls == []
+
+
+def test_search_with_a_bad_repository_is_refused(tmp_path, monkeypatch):
+    with pytest.raises(SystemExit) as exc:
+        _search(tmp_path, monkeypatch, FakeSearch(), repo="not a repo")
+    assert exc.value.code == 2

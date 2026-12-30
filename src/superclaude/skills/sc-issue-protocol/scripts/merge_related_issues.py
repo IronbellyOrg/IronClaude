@@ -23,7 +23,9 @@ kind: the judge, which holds no shell, is the only reader of that text, so no te
 existing issue reaches a worker that holds a shell through a ruling (issue 1080). A None
 or Related ruling is never posted, so it keeps no quote at all (both cells become
 ``-``). The judge's free text is dropped: the Why cell becomes ``(closed)`` for a closed
-issue (the state comes from ``shortlist.json``) or ``-``, a recommendation keeps only
+issue or ``-`` and, for a record of type ``pr`` (a search hit), ``(PR merged)``,
+``(PR closed)`` or ``(PR open)`` (state and type come from ``shortlist.json``), a
+recommendation keeps only
 the phrase ``post with the overlap stated`` or ``comment on #<M> instead`` (``<M>`` a
 ruled Overlap), and a dependency keeps only ``Blocked by #<M>`` or ``Blocks #<M>`` of a
 ruling of the same kind. A comment phrase named by more than one reply also keeps that
@@ -101,14 +103,17 @@ def _cells(row: str) -> list[str]:
     return [c.strip() for c in re.split(r"(?<!\\)\|", row.strip())[1:-1]]
 
 
-def _rebuilt_row(row: str, state: str | None) -> str | None:
+def _rebuilt_row(row: str, state: str | None, kind: str | None = None) -> str | None:
     """The row as issue and kind, plus the quote of the new description for a kind that
     reaches the issue (a None or Related row keeps no quote); the existing-issue cell is
     always ``-``; None when it is not well formed."""
     cells = _cells(row)
     if len(cells) != 5 or cells[1] not in KINDS:
         return None
-    why = "(closed)" if str(state).upper() == "CLOSED" else "-"
+    if kind == "pr" and str(state).upper() in ("MERGED", "CLOSED", "OPEN"):
+        why = f"(PR {str(state).lower()})"
+    else:
+        why = "(closed)" if str(state).upper() == "CLOSED" else "-"
     new = cells[3] if cells[1] in QUOTED else "-"
     return f"| {cells[0]} | {cells[1]} | {why} | {new} | - |"
 
@@ -118,7 +123,10 @@ def _line_text(line: str) -> str:
 
 
 def merge(
-    shortlist: list[int], parts: list[str], states: dict[int, str] | None = None
+    shortlist: list[int],
+    parts: list[str],
+    states: dict[int, str] | None = None,
+    types: dict[int, str] | None = None,
 ) -> tuple[list[str], str]:
     """Problems, and the joined text (empty when there are problems)."""
     rows: dict[int, str] = {}
@@ -145,7 +153,7 @@ def merge(
         )
     rebuilt: dict[int, str] = {}
     for number, row in rows.items():
-        fresh = _rebuilt_row(row, (states or {}).get(number))
+        fresh = _rebuilt_row(row, (states or {}).get(number), (types or {}).get(number))
         if fresh is None:
             problems.append(f"merge: the ruling of issue #{number} is not well formed")
         else:
@@ -199,11 +207,12 @@ def main(argv: list[str] | None = None) -> int:
         records = json.loads(Path(args.shortlist).read_text(encoding="utf-8"))
         shortlist = [int(r["number"]) for r in records]
         states = {int(r["number"]): str(r.get("state", "")) for r in records}
+        types = {int(r["number"]): r["type"] for r in records if "type" in r}
         parts = [Path(p).read_text(encoding="utf-8") for p in args.parts]
     except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError):
         print("merge: could not read a file")
         return 2
-    problems, text = merge(shortlist, parts, states)
+    problems, text = merge(shortlist, parts, states, types)
     if problems:
         for line in problems:
             print(line)

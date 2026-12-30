@@ -131,12 +131,12 @@ Executes dialogue + enrichment + agent-spec composition; prints the composed --a
 
 1. Wave 0: prerequisites + skill compatibility check
 2. Wave 1: Socratic dialogue → seed-brief
-3. Wave 2A: parallel enrichment via `/sc:analyze` + `/sc:research`
+3. Wave 2A: reuse scan first (every domain, existing systems, issues and pull requests), then parallel enrichment via `/sc:analyze` + `/sc:research`
 4. Wave 2B: agent-spec composition + token-budget pre-flight
-5. Wave 3: delegate to `Skill sc-adversarial-protocol` with `--generate spec`
+5. Wave 3: delegate to `Skill sc-adversarial-protocol` with `--generate spec`, then check the merged reuse decisions (`reuse-check.yaml`; never changes the status)
 6. Wave 4: flag-gated handoff to `/sc:design`
 
-Produces a versioned return contract with stable + telemetry blocks.
+Produces a versioned return contract with stable + telemetry blocks; the stable block also holds `reuse_check_status`, `reuse_check_path`, `candidates_unanswered` and `issue_coverage`.
 
 ## Activation
 
@@ -205,7 +205,8 @@ This command produces a REQUIREMENTS SPECIFICATION (spec-style format) plus opti
 - `merged-requirements.md` — unified specification with frontmatter + structured sections
 - `seed-brief.md` — Socratic dialogue output
 - `adversarial/` — 6 standard adversarial artifacts (debate-transcript, diff-analysis, etc.)
-- `enrichment/` — codebase + research artifacts (if any)
+- `enrichment/` — reuse scan (`neighbourhood.md`), codebase + research artifacts
+- `reuse-check.yaml` — check of the `## Reuse decisions` table
 - Return contract (stable + telemetry) for downstream composition
 
 **Next Step**: After brainstorm completes, the merged requirements feed into:

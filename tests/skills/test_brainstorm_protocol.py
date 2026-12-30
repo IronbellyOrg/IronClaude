@@ -193,3 +193,112 @@ def test_every_default_persona_is_known_to_the_availability_rule():
     )
     assert "§Instruction-Templates table names it" in rule
     assert defaults and defaults <= named, defaults - named
+
+
+_SKILL_DIR = _BRAINSTORM.parent
+_SCAN = _SKILL_DIR / "refs" / "reuse-scan.md"
+_ROUTING = _SKILL_DIR / "refs" / "handoff-routing.md"
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def test_reuse_scan_row_runs_for_every_domain_in_the_main_session():
+    rows = [ln for ln in _wave2a_section().splitlines() if "Reuse scan per" in ln]
+    assert len(rows) == 1
+    assert "Every domain" in rows[0] and "main session" in rows[0]
+    assert "refs/reuse-scan.md" in rows[0] and _SCAN.is_file()
+
+
+def test_reuse_seed_sections_criteria_and_resume():
+    wave1 = _wave_section("1")
+    assert "## Existing Systems and Issues" in wave1
+    assert "## Inherited Rejections" in wave1
+    assert "two reuse criteria" in wave1
+    assert "adds any missing seed section and success criterion" in wave1
+    assert "replaces an existing candidate block" in wave1
+    scan = _read(_SCAN)
+    assert "Add two success criteria to the seed brief" in scan
+    assert "**replaces** an existing candidate block" in scan
+
+
+def test_reuse_check_follows_the_copy_and_never_changes_status():
+    wave3 = _wave_section("3")
+    check = wave3.index("**Reuse check**")
+    assert wave3.index("3-status routing") < check < wave3.index("Fallback protocol")
+    assert "never changes `status`" in wave3[check:]
+
+
+def test_reuse_contract_fields():
+    text = _read(_BRAINSTORM)
+    for field in (
+        "reuse_check_status: pass | findings | skipped",
+        "reuse_check_path:",
+        "candidates_unanswered:",
+        "issue_coverage:",
+        "research-deep | reuse-scan",
+    ):
+        assert field in text
+
+
+def test_reuse_scan_keeps_first_place_under_the_token_cap():
+    order = "reuse-scan > codebase > research-light > research-deep"
+    for path in (_BRAINSTORM, _ROUTING):
+        text = _read(path)
+        assert order in text and "600 s" in text
+        assert "120 s" in text or "120s" in text
+    assert "600 s limit, the one exception to the 120 s limit" in _read(_BRAINSTORM)
+    assert "the one exception is the reuse scan, 600 s" in _read(_ROUTING)
+
+
+def test_reuse_quote_rows_need_a_pass_and_an_equal_count():
+    scan = _read(_SCAN)
+    assert "at least one `quote ... PASS` and no `quote ... FAIL`" in scan
+    assert "differs from its number of PASS lines fails" in scan
+
+
+def test_reuse_switch_depth_quick():
+    row = _section(_read(_SCAN), "| `--depth quick` |", r"$")
+    assert "Skips the issue and pull request search" in row
+    assert "At most 2 code queries before the merge" in row
+    assert "at most 2 after the merge" in row
+
+
+def test_reuse_switch_no_codebase():
+    row = _section(_read(_SCAN), "| `--no-codebase` |", r"$")
+    assert "Skips the code search" in row and "the query after the merge" in row
+
+
+def test_reuse_switch_dry_run():
+    row = _section(_read(_SCAN), "| `--dry-run` |", r"$")
+    assert "Skips step 4" in row and "planned, not run" in row
+
+
+def test_reuse_fewer_proposals_keep_every_candidate():
+    assert "seven proposals reduced to three keep every candidate" in _read(_SCAN)
+
+
+def test_reuse_routing_queries_describe_behaviour_on_the_development_branch():
+    text = _read(_ROUTING)
+    assert "{topic} - find relevant code" not in text
+    assert "related to {topic_domain_area}" not in text
+    assert ".github/branch-roles.conf" in text
+    assert "else the repository's default branch" in text
+
+
+def test_reuse_is_described_in_the_command_and_the_guide():
+    for path in (
+        _REPO / "src" / "superclaude" / "commands" / "brainstorm.md",
+        _REPO / "docs" / "user-guide" / "brainstorm.md",
+    ):
+        text = _read(path)
+        assert "reuse scan" in text and "reuse-check.yaml" in text
+    command = _read(_REPO / "src" / "superclaude" / "commands" / "brainstorm.md")
+    for field in (
+        "reuse_check_status",
+        "reuse_check_path",
+        "candidates_unanswered",
+        "issue_coverage",
+    ):
+        assert field in command

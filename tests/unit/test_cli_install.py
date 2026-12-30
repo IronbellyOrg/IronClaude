@@ -179,6 +179,7 @@ sc-bare-review/refs/templates/bare-review-output.md
 sc-brainstorm-protocol/SKILL.md
 sc-brainstorm-protocol/refs/agent-spec-builder.md
 sc-brainstorm-protocol/refs/handoff-routing.md
+sc-brainstorm-protocol/refs/reuse-scan.md
 sc-brainstorm-protocol/refs/socratic-templates.md
 sc-cleanup-audit-protocol/SKILL.md
 sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
