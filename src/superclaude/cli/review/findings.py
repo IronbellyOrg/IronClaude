@@ -48,7 +48,7 @@ stricter rule stays confined to reflect's extension.
 PRIOR_STATUSES = ("resolved", "open", "regressed")
 ACTIONS = ("applied", "rejected")
 
-_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$")
+ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,15}\Z")
 _FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})\s*([^`\s]*)\s*$")
 _HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
 _REF_TOKEN = re.compile(r"\b(?:[A-Z]{1,4}-[0-9]+(?:\.[0-9]+)*|P[0-9])\b")
@@ -70,7 +70,7 @@ def _blocks_after(
     m = heading.search(text)
     if not m:
         return False, []
-    start_line = text.count("\n", 0, m.start())
+    start_line = len(text[: m.start()].splitlines())
     lines = text.splitlines()
     out: list[tuple[int, list[tuple[int, str]], bool]] = []
     i = start_line + 1
@@ -276,7 +276,7 @@ def check_finding_citations(
 
 def _check_finding(obj: dict, seen: set[str]) -> str | None:
     fid = obj.get("id")
-    if not isinstance(fid, str) or not _ID.match(fid):
+    if not isinstance(fid, str) or not ID.match(fid):
         return "id must match ^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$"
     if fid in seen:
         return f"duplicate id '{fid}'"
@@ -467,20 +467,18 @@ def locate(text: str, quote: str) -> list[tuple[int, int]]:
         return []
     chars: list[str] = []
     line_of: list[int] = []
-    line = 0
     prev_space = True
-    for ch in text:
-        if ch.isspace():
-            if not prev_space:
-                chars.append(" ")
+    for line, row in enumerate(text.splitlines(keepends=True)):
+        for ch in row:
+            if ch.isspace():
+                if not prev_space:
+                    chars.append(" ")
+                    line_of.append(line)
+                    prev_space = True
+            else:
+                chars.append(ch)
                 line_of.append(line)
-                prev_space = True
-        else:
-            chars.append(ch)
-            line_of.append(line)
-            prev_space = False
-        if ch == "\n":
-            line += 1
+                prev_space = False
     norm = "".join(chars)
     out: list[tuple[int, int]] = []
     pos = norm.find(q)

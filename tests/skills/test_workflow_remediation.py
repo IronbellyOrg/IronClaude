@@ -3743,7 +3743,7 @@ def _refused_card(review, prefix, code="E-REMEDIATE-REPEAT", **kw):
 def test_repeat_id_pattern_matches_findings_py():
     from superclaude.cli.review import findings
 
-    core = findings._ID.pattern.removeprefix("^").removesuffix("$")
+    core = findings.ID.pattern.removeprefix("^").removesuffix(r"\Z")
     assert rm._LINK_RE.pattern == r"^([1-9][0-9]{0,2}):(" + core + r")\Z"
     assert rm._LINK_RE.match("2:F1") and not rm._LINK_RE.match("2:F1\n")
 

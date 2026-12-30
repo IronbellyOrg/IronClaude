@@ -858,3 +858,47 @@ def test_load_command_prints_the_old_keys_and_the_reconciliation_counts(tmp_path
         "stratum_conflicts": 0,
         "reconciliation": {"match": 1, "mismatch": 0, "unknown": 0},
     }
+
+
+SENTENCE = "the worker deletes all of its delivery-log rows"
+
+
+@pytest.mark.parametrize(
+    "rec",
+    [
+        reviewer_record(step=SENTENCE),
+        reviewer_record(reviewer_id=SENTENCE),
+        reviewer_record(supersedes=SENTENCE),
+        reviewer_record(record_id=SENTENCE),
+        reviewer_record(task={**reviewer_record()["task"], "specialization": SENTENCE}),
+        reviewer_record(output={**reviewer_record()["output"], "verdict": SENTENCE}),
+        reviewer_record(
+            output={
+                **reviewer_record()["output"],
+                "by_severity": {"CRITICAL": 1, "MAJOR": 0, "MINOR": 1, SENTENCE: 1},
+            }
+        ),
+        outcome_record(confirmed_tp=SENTENCE),
+        reviewer_record(run_id="b1-r1\n"),
+        reviewer_record(ts_utc="2026-11-10T12:00:00Z\n"),
+    ],
+)
+def test_text_and_trailing_newlines_are_refused(rec):
+    assert tel.validate_record(rec)
+
+
+def test_load_upgrades_an_outcomes_table_without_stratum(tmp_path):
+    tel.append_record(tmp_path, outcome_record())
+    db = tmp_path / "old.db"
+    con = sqlite3.connect(db)
+    old = [c for c in tel.OUTCOME_COLUMNS if c != "stratum"]
+    con.execute(
+        "CREATE TABLE outcomes ("
+        + ", ".join(
+            f'"{c}"' + (" PRIMARY KEY" if c == "record_id" else "") for c in old
+        )
+        + ")"
+    )
+    con.commit()
+    con.close()
+    assert tel.load(tmp_path, db)["outcomes"] == 1

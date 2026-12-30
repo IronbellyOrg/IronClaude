@@ -61,7 +61,7 @@ FROZEN_FIELDS = (
     "brief_template_sha256",
     "schema_ids",
 )
-_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 
 
 class ManifestError(Exception):
@@ -198,6 +198,9 @@ def validate(m: Any) -> list[str]:
         errors.append(f"schema must be {SCHEMA!r}")
     if not isinstance(m.get("run_id"), str) or not m.get("run_id"):
         errors.append("run_id must be a non-empty string")
+    invocation = m.get("invocation")
+    if type(invocation) is not int or invocation < 1:
+        errors.append("invocation must be a positive integer")
     for key in ("t2_engine_requested", "t2_engine_effective"):
         if m.get(key) not in ENGINES:
             errors.append(f"{key} is missing or not one of {', '.join(ENGINES)}")

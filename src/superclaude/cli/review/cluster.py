@@ -18,7 +18,7 @@ A malformed record, finding, confidence or snapshot entry is skipped or downgrad
 citation is counted under citations.malformed. No input shape makes cluster_v2 or clusters_kept raise.
 
 Rules
-- Citation tuple (role, path, line_start, line_end): a citation that findings_v2._check_citation rejects is malformed;
+- Citation tuple (role, path, line_start, line_end): a citation that findings.check_citation_shape rejects is malformed;
   a well-formed citation whose path is not in the snapshot list is unresolved; otherwise it is resolved. Only resolved
   citations take part in span matching.
 - Primary citation: the first citation whose role is the reviewed artifact of the finding's lens (plan for
@@ -61,8 +61,7 @@ import hashlib
 import math
 from typing import Any, Iterable
 
-from superclaude.cli.review.findings import refs_norm
-from superclaude.cli.review.findings_v2 import _check_citation
+from superclaude.cli.review.findings import check_citation_shape, refs_norm
 
 PRIMARY_ROLES = {
     "reflect-pre": ("plan",),
@@ -109,7 +108,7 @@ def _citation(c: Any, index: int, snapshot: set[str]) -> dict:
         "line_start": c.get("line_start") if isinstance(c, dict) else None,
         "line_end": c.get("line_end") if isinstance(c, dict) else None,
     }
-    if _check_citation(c) is not None:
+    if check_citation_shape(c) is not None:
         view.update(line_start=None, line_end=None, status="malformed")
     else:
         view["status"] = "resolved" if c["path"] in snapshot else "unresolved"

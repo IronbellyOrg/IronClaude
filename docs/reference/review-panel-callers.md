@@ -2,7 +2,7 @@
 
 Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba42d351b00` on 2026-12-03 (after pull requests 1064, 1067, 1068, 1070, 1072, 1073 and 1110 landed). Every file and line cited below was reread at this commit. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree. The cited files were checked again at the `v6.4.0` tag (re-read on 2026-12-15). Since the previous check (the untagged commit 51f0c9a1) only the `ledger.py` line numbers (cited in the shared-layer table) moved, by 5 lines, because of the new review-cap check in `merge_round`.
 
-This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
+This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository and the retired command surfaces. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
 
 Which models a test or eval may seat twice is set by one rule: [Seating models in tests and evals](review-panel-live7.md#seating-models-in-tests-and-evals). The grader commands are described on the same page, under [Graders](review-panel-live7.md#graders).
 
@@ -105,6 +105,6 @@ The on-disk evidence is `src/superclaude/cli/install_retired_data.py` (generated
 
 Ordinary tasklist documents that `/sc:workflow` produces are not retired and stay valid; only the old command and skill surfaces are.
 
-## Optional review commands that are absent
+## How review commands are loaded
 
-`src/superclaude/cli/review/__init__.py` names `lint_cmd` and `estimate_cmd` in its module tuple (lines 24-25). No `lint_cmd.py` or `estimate_cmd.py` exists in `src/superclaude/cli/review/` at the checked commit, so neither command is registered. The loader (line 33 onward) skips a module that is absent (`ModuleNotFoundError` for that exact module name, lines 34-37) and re-raises a missing dependency inside a module that does exist. Who owns these placeholders is Not known yet. This page documents them; it neither implements nor removes them.
+`src/superclaude/cli/review/__init__.py` imports each subcommand module in its module tuple. The loader skips a module that is absent (`ModuleNotFoundError` for that exact module name) and re-raises a missing dependency inside a module that does exist.

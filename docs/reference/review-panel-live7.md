@@ -21,7 +21,7 @@ GLM is never chosen as a review seat; a seat launched as haiku can still be answ
 `review panel resolve` applies these rules to every panel, packaged or your own:
 
 - A model whose id holds `glm` is left out of every seat and backup list. The tier lists still name it, and a call by name still reaches it.
-- No large model is seated twice in one panel, and a seated large model is not listed as another seat's backup. Flash models, Muse Ember, GPT Luna and Claude Haiku may hold more than one seat. In normal work this refusal is an engineering choice.
+- No large model is seated twice in one panel, and a seated large model is not listed as another seat's backup. Flash models, Muse Ember, GPT Luna and Claude Haiku may hold more than one seat. The program gives such a model more than two seats only when no other usable model is left. In normal work this refusal is an engineering choice.
 - Tier 3 lists GLM 5.4 and Qwen 4 Max, so a panel that needs two Tier 3 seats fills the second from the `gateway` environment's Tier 3 stand-ins, which are Tier 2 models: `gpt-6.1-sol`, `grok-4.7`, `muse-wonder-1.0`. The result marks such a seat `stand_in: true`. When an earlier seat already holds Qwen 4 Max, both Tier 3 seats are stand-ins.
 - When no different model is left for a seat, the command stops with a message that names the tier, for example `no model available for tier3: no different model is left for this seat (add one to environments.gateway.stand_ins.tier3 in the tier file)`. With `--strict-distinct` or `--hard-exclude-class` the seat is skipped and recorded in `skipped_slots` instead; the fixed anchor still stops.
 - A custom tier file written before this change may need `environments.gateway.stand_ins.tier3` for `@classic` and `@live7`.

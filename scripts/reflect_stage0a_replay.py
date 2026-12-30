@@ -290,7 +290,7 @@ def _snapshot(run: Path) -> tuple[list[str], str]:
     paths = sorted(
         {
             e["path"]
-            for e in cc._snapshot_entries(doc)
+            for e in cc.snapshot_entries(doc)
             if isinstance(e, dict) and isinstance(e.get("path"), str)
         }
     )

@@ -745,3 +745,39 @@ def test_a_late_nonblocking_cluster_cannot_mask_a_blocking_one():
     row = next(r for r in led["rows"] if r["lid"] == "L1")
     assert row["blocking"] is True and res["brief_ids"] == ["L1"]
     assert res["verdict"] == "FAIL"
+
+
+def test_a_blocking_finding_with_an_unlocated_quote_is_warned_until_deferred():
+    led = ldg.new_ledger("spec.md")
+    bad = fl("F1", "a sentence that is nowhere in the document", ["FR-9"])
+    res = ldg.merge_round(led, SEEDED, 1, [rev("t1b-1", bad)])
+    assert [w for w in res["warnings"] if w.startswith("L1:") and "ledger defer" in w]
+    report = ldg.render_merged_report(led, res, "spec.md", SEEDED, 1)
+    assert f"### L1\n\nwarning: {ldg.UNLOCATED}\n" in report
+    edited = SEEDED + "\nOne more line.\n"
+    out = ldg.apply_revision(
+        led, SEEDED, edited, [{"id": "L1", "action": "applied", "reason": ""}]
+    )
+    assert out["named_not_touched"] == ["L1"] and status(led)["L1"] == "open"
+    res = ldg.merge_round(led, edited, 2, [rev("t1b-1")])
+    assert any(w.startswith("L1:") for w in res["warnings"])
+    ldg.defer(led, "L1", "checked by a person")
+    assert ldg.verdict(led)["verdict"] == "PASS"
+
+
+def test_no_unlocated_quote_warning_for_other_rows():
+    led = ldg.new_ledger("spec.md")
+    res = ldg.merge_round(
+        led,
+        SEEDED,
+        1,
+        [
+            rev(
+                "t1b-1",
+                fl("F1", A_S1, ["FR-1"]),
+                cit_only("F2", ("FR-7",)),
+                fl("F3", "nowhere at all in here", ["FR-8"], blocking=False),
+            )
+        ],
+    )
+    assert not [w for w in res["warnings"] if "quote was not found" in w]

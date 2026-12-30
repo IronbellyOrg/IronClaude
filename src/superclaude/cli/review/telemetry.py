@@ -19,8 +19,8 @@ SCHEMA_VERSION = "review-telemetry/1"
 TRUTH_BASES = ("catalog-v1", "theme-v1", "adjudicated-v1")
 KINDS = ("first", "re-review", "audit")
 
-_RUN_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-_TS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+_RUN_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}\Z")
+_TS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z")
 _ID_TOKEN = r"(?:[A-Z]{1,4}-[0-9]+(?:\.[0-9]+)*|P[0-9])\b"
 _ID_RE = re.compile(r"\b" + _ID_TOKEN)
 _SECTION_RE = re.compile(r"\bsection\s+\d+(?:\.\d+)*", re.I)
@@ -245,6 +245,17 @@ def _is_format_label(v: Any) -> bool:
     return v is None or (isinstance(v, str) and _FORMAT_LABEL.fullmatch(v) is not None)
 
 
+# No document text rides in a record value: a string is short and holds no space or line break.
+_MAX_VALUE = 200
+_VALUE_RULE = "must be null, a boolean, a number or a short string with no spaces"
+
+
+def _is_value(v: Any) -> bool:
+    if isinstance(v, str):
+        return len(v) <= _MAX_VALUE and not any(c.isspace() for c in v)
+    return v is None or isinstance(v, (bool, int, float))
+
+
 def reconcile(rec: Any) -> dict:
     """Compare a record's token lane with its cost counters, one counter at a time.
 
@@ -369,6 +380,11 @@ def validate_record(rec: Any) -> list[str]:
             for key in sub:
                 if key not in keys:
                     errors.append(f"unknown key '{group}.{key}'")
+                elif key != "by_severity" and not _is_value(sub[key]):
+                    errors.append(f"{group}.{key} {_VALUE_RULE}")
+        for key in ("step", "reviewer_id", "record_id", "supersedes"):
+            if key in rec and not _is_value(rec[key]):
+                errors.append(f"{key} {_VALUE_RULE}")
         by = (
             (rec.get("output") or {}).get("by_severity")
             if isinstance(rec.get("output"), dict)
@@ -381,6 +397,11 @@ def validate_record(rec: Any) -> list[str]:
         ):
             if not isinstance(by, dict) or any(k not in by for k in SEVERITIES):
                 errors.append("output.by_severity must hold CRITICAL, MAJOR and MINOR")
+            elif set(by) - set(SEVERITIES) or not all(map(_is_value, by.values())):
+                errors.append(
+                    "output.by_severity holds only CRITICAL, MAJOR and MINOR, and each "
+                    + _VALUE_RULE
+                )
         if "context" in rec and not isinstance(rec["context"], dict):
             errors.append("context must be an object")
         elif isinstance(rec.get("context"), dict):
@@ -406,6 +427,8 @@ def validate_record(rec: Any) -> list[str]:
         for key in rec:
             if key not in OUTCOME_KEYS and key != "stratum":
                 errors.append(f"unknown key '{key}'")
+            elif not _is_value(rec[key]):
+                errors.append(f"{key} {_VALUE_RULE}")
         if "truth_basis" in rec and rec["truth_basis"] not in TRUTH_BASES:
             errors.append("truth_basis must be catalog-v1, theme-v1 or adjudicated-v1")
     else:
@@ -561,10 +584,14 @@ def load(directory: str | Path, db_path: str | Path) -> dict:
         )
         # A database made before the optional groups existed lacks their columns: add them
         # (empty), so old rows keep NULL and no data is migrated.
-        have = {row[1] for row in con.execute("PRAGMA table_info(reviewer_runs)")}
-        for col in rcols:
-            if col not in have:
-                con.execute(f'ALTER TABLE reviewer_runs ADD COLUMN "{col}"')
+        for table, columns in (
+            ("reviewer_runs", rcols),
+            ("outcomes", OUTCOME_COLUMNS),
+        ):
+            have = {row[1] for row in con.execute(f"PRAGMA table_info({table})")}
+            for col in columns:
+                if col not in have:
+                    con.execute(f'ALTER TABLE {table} ADD COLUMN "{col}"')
         counts = {"reviewer_runs": 0, "outcomes": 0, "invalid": []}
         for path, no, line in _iter_lines(directory):
             where = f"{path}:{no}"

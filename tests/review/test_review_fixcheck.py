@@ -169,3 +169,26 @@ def test_help_exits_zero_and_review_help_lists_every_subcommand():
         "manifest",
     ):
         assert name in listing
+
+
+def test_quote_check_reads_nothing_outside_the_working_and_document_folders(
+    tmp_path, monkeypatch
+):
+    work, outside = tmp_path / "work", tmp_path / "outside"
+    work.mkdir()
+    outside.mkdir()
+    (outside / "secret.txt").write_text("the secret words\n")
+    (work / "link.txt").symlink_to(outside / "secret.txt")
+    doc = work / "doc.md"
+    cites = ["../outside/secret.txt", str(outside / "secret.txt"), "link.txt"]
+    doc.write_text("".join(f'"the secret words" ({c}:1)\n' for c in cites))
+    monkeypatch.chdir(work)
+    got = fc.run_checks(doc, [1, 2, 3])
+    assert [r.ok for r in got] == [False, False, False]
+    assert all(r.detail.endswith("not found") for r in got)
+
+
+def test_count_check_ignores_a_row_count_inside_a_table_cell(tmp_path):
+    doc = tmp_path / "doc.md"
+    doc.write_text("| a | b |\n|---|---|\n| 12 rows | x |\n| y | z |\n")
+    assert [r.check for r in fc.run_checks(doc, [3])] == ["pipe"]
