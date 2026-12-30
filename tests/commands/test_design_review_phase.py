@@ -85,7 +85,7 @@ Each agent's prompt is the filled FIRST-REVIEW prompt (round 1) or the filled RE
 /sc:spec-panel @<review folder>/candidate-<round>.md --mode critique --target-release <release> --unattended --report-dir <nested folder>
 ```
 
-A re-review adds `--re-review <review folder>/merged-<previous>.md --baseline <review folder>/candidate-<previous>.md`. The report is `<nested folder>/spec-panel-report.md`. `<release>` is the design's own `target_release` when it is not blank and not `[version]`, else `unspecified`; it is never written into the design, and the end message names it.
+A re-review adds `--re-review <review folder>/merged-<previous>.md --baseline <review folder>/candidate-<previous>.md`. The report is `<nested folder>/spec-panel-report.md`. `<release>` is the design's own `target_release` only when the whole value consists of ASCII letters, ASCII digits, `.`, `_` and `-` and starts with an ASCII letter or digit, else `unspecified` (never a trimmed or shortened form of the value); it is never written into the design, and the end message names it.
 
 ### Brief additions
 
