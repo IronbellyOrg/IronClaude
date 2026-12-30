@@ -15,22 +15,24 @@ The loop-guard fence-post is the spec's named **P0 defect surface**: an off-by-o
 > **nowhere else** (not on inbound-review detection, diagnosis start, push emission, or validation
 > retry); monotonic — a counted re-review that later vanishes does NOT decrement; gate
 > `round_counter >= max_rounds ⇒ HALT_MAX_ROUNDS` evaluated before opening each fix cycle;
-> user-facing label = `round_counter + 1`; `max_rounds=N` → exactly N pushes. Default 4, hard cap 6.
+> user-facing label = `round_counter + 1`; `max_rounds=N` → at most N reviewed pushes. Default 4, hard cap 6.
 
 Load-bearing consequences:
 
 - **The single increment site** is the `S5_AWAITING_REREVIEW → S2_CLASSIFY` edge, gated on
   `review_observed AND sha_attributed_to_our_push`. No other transition touches the counter.
 - **The gate uses `>=`** (INV-5), NOT `>`. With an explicit `max_rounds=2` (an example, not the default)
-  the counter reaches exactly 2 and exactly 2 pushes occur (T-626 — the canonical off-by-one test).
+  the counter reaches exactly 2 and at most 2 reviewed pushes occur (T-626 — the canonical off-by-one test).
 - **Monotonic / irrevocable** (INV-4): a counted re-review that later vanishes does NOT decrement
   (T-VANISHED-MONO).
 - **User-facing label** = `round_counter + 1` (so the first cycle reads as "round 1").
+- **One final Medium fix** (`SKILL.md` Wave 7) may add one push outside the counter, at most once per
+  run and never together with the fallback's push.
 
 ## INV-R1 / INV-R2 / INV-R3 — V1.1 re-trigger + fallback (verbatim normative)
 
 V1.1 layers two re-review/fallback behaviors on top of INV-001 WITHOUT changing it. INV-001's edge,
-its `>=` gate, monotonicity, and `max_rounds=N ⇒ N pushes` are PRESERVED verbatim; V1.1 only RELOCATES
+its `>=` gate, monotonicity, and `max_rounds=N ⇒ at most N reviewed pushes` are PRESERVED; V1.1 only RELOCATES
 the increment site (from an optimistic post-resolve tick to the real attributed re-review observed
 AFTER the S5a re-trigger). The two counters below are INDEPENDENT and neither can re-open the other's loop.
 
@@ -45,7 +47,8 @@ AFTER the S5a re-trigger). The two counters below are INDEPENDENT and neither ca
 > **INV-R2 (auggie strict-once + total-push bound).** `/sc:auggie-review` is invoked **at
 > most once per PR**, guarded by the durable `auggie_review_invoked` idempotency set
 > (comment-independent, survives resume). The fallback contributes **at most one** push.
-> Consequently `push_count <= max_rounds + 1` for the whole run.
+> Consequently `push_count <= max_rounds + 1` for the whole run: the final Medium fix is refused
+> once the fallback is engaged.
 >
 > **INV-R3 (clamp monotonicity / deterministic termination).** On fallback engage
 > `effective_max_rounds := min(effective_max_rounds, 1)` — a one-way, monotone
@@ -55,7 +58,7 @@ AFTER the S5a re-trigger). The two counters below are INDEPENDENT and neither ca
 > verbatim; the two counters are **independent** and neither can re-open the other's loop.
 
 One remediation cycle covers the findings of both reviewers from one merged round outcome: one fix
-commit, one push and at most one `round_counter` tick, so `max_rounds=N` still means at most N pushes.
+commit, one push and at most one `round_counter` tick, so `max_rounds=N` still means at most N reviewed pushes (plus at most the one final Medium fix).
 
 - **`fallback_round_counter` is a SEPARATE counter** from `round_counter`, with its own increment site
   (the single fallback remediation cycle) and the strict-once cap-1 clamp (`should_halt(fallback_round_counter, 1)`

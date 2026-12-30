@@ -772,6 +772,8 @@ PM Agent:
 /sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--frozen-head] [--worktree <path>] [--output-dir <dir>] [--resume <run-log.jsonl>]
 ```
 
+**Round cap:** at `--monitor 3`, when the review rounds are used up and only verified Medium findings are left, the run fixes them in one more validated commit and push without asking and without requesting a re-review, then waits for CI and reports that push. It happens at most once per run, never after the oversized-PR fallback, and not with `--max-rounds 0`; a High or Critical finding left stops the run as before.
+
 **Merge conflicts:** `--monitor` defaults to `3`, but `--conflict-max-tier` defaults to `0` (detect and report only). These are independent ceilings: raising the conflict cap does not grant more monitor authority. Monitor 0 skips conflict handling; monitor 1 and above detect conflicts before the first review and report a per-file plan before editing. A branch that is merely behind the base is reported, not automatically rebased.
 
 | Conflict cap | What it permits |

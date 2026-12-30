@@ -344,7 +344,8 @@ SKILL_EDITS = {
     "E3": (
         "| `push_count` | int | Landed fix, CI and Tier 2 merge pushes (`kind` on every "
         "push record; Tier 1 sync pushes are counted in `sync_push_count`); `<= "
-        "max_rounds + 1` with the fallback's single push; 0 below L3. |",
+        "max_rounds + 1` with the one extra push being the fallback's or the final Medium "
+        "fix, never both; 0 below L3. |",
         "| `sync_tier` | int or null | Highest merge-conflict tier seen this run (0 to 3; "
         "null when it could not be classified). |",
         "| `sync_outcome` | enum | `none` / `report_only` / `left_in_progress` / "
