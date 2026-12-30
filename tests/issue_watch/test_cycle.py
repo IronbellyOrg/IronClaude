@@ -21,7 +21,15 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import audit, cycle, github, launch, predicates, record
+from superclaude.cli.issue_watch import (
+    audit,
+    cycle,
+    github,
+    launch,
+    notice,
+    predicates,
+    record,
+)
 from superclaude.cli.issue_watch.launch import LaunchOutcome, RetryOutcome
 from superclaude.cli.issue_watch.predicates import (
     ORCA_ID_PATTERN,
@@ -30,6 +38,7 @@ from superclaude.cli.issue_watch.predicates import (
     verdict,
 )
 
+from . import test_dispatch as dispatch_tests
 from .conftest import (
     APPROVER_ID,
     CYCLE_NOW,
@@ -1916,7 +1925,9 @@ _OTHER_OWNER = [
 
 
 def _discover_argv(world, login=OWN_LOGIN):
-    return tuple(github.argv_discover(world.config.trigger_label, login))
+    return tuple(
+        github.argv_discover(world.config.trigger_label, login, repo=github.REPO)
+    )
 
 
 def _audit_lines(tmp_state) -> list[dict]:
@@ -2809,7 +2820,7 @@ def test_a_gh_call_still_starts_with_exactly_5_s_left_and_gets_a_5_s_timeout__fr
     world.on("discover", lambda: world.clock.advance(235))
     _run(tmp_path, tmp_state, world)
     argv, _ = world.runner.calls[3]  # after gh user, git origin, gh discovery
-    assert argv == tuple(github.argv_comments(9, 1))
+    assert argv == tuple(github.argv_comments(9, 1, repo=github.REPO))
     assert world.runner.timeouts[3] == 5.0
 
 
@@ -3072,7 +3083,7 @@ def test_check_line_kinds_accepts_a_clean_cycle_and_an_exit_7_entry_reason__df41
 _SEED_CWD = "/seed/worktree"
 _OLD_LOGIN = "old-login"
 _FULL_READS = ["comments", "events", "edits", "items"]  # r = 4, one page each
-_LAUNCH_READS = [*_FULL_READS, "reread", "events", "items"]  # the 3 reserved calls
+_LAUNCH_READS = [*_FULL_READS, "reread", "events", "items"]  # the 4 reserved calls
 _LAUNCH_TRACE = [
     "user",
     "origin",
@@ -3101,20 +3112,25 @@ def _trace(world) -> list[str]:
     }
     for n in world.issues:
         for page in range(1, github.PAGE_CAP + 1):
-            names[tuple(github.argv_events(n, page))] = f"events:{n}"
-            names[tuple(github.argv_comments(n, page))] = f"comments:{n}"
+            names[tuple(github.argv_events(n, page, repo=github.REPO))] = f"events:{n}"
+            names[tuple(github.argv_comments(n, page, repo=github.REPO))] = (
+                f"comments:{n}"
+            )
             names[
                 tuple(
                     github.argv_comments(
-                        n, page, github.REPO, cycle.predicates.ADVANCE_MARKER_PREFIX
+                        n,
+                        page,
+                        repo=github.REPO,
+                        marker=cycle.predicates.ADVANCE_MARKER_PREFIX,
                     )
                 )
             ] = f"advance:{n}"
-        names[tuple(github.argv_approval_events(n))] = f"approval:{n}"
-        names[tuple(github.argv_status_events(n))] = f"status:{n}"
-        names[tuple(github.argv_edits(n))] = f"edits:{n}"
-        names[tuple(github.argv_project_items(n))] = f"items:{n}"
-        names[tuple(github.argv_reread(n))] = f"reread:{n}"
+        names[tuple(github.argv_approval_events(n, repo=github.REPO))] = f"approval:{n}"
+        names[tuple(github.argv_status_events(n, repo=github.REPO))] = f"status:{n}"
+        names[tuple(github.argv_edits(n, repo=github.REPO))] = f"edits:{n}"
+        names[tuple(github.argv_project_items(n, repo=github.REPO))] = f"items:{n}"
+        names[tuple(github.argv_reread(n, repo=github.REPO))] = f"reread:{n}"
     for permission in github.ROLE_PERMISSIONS:
         for page in range(1, github.PAGE_CAP + 1):
             argv = github.argv_role_holders(world.config.repo, permission, page)
@@ -6452,7 +6468,9 @@ def test_gh_world_serves_the_default_authorized_status_move_a_spec_list_and_a_fa
     world = _world(gh_world)
 
     def read():
-        return github.status_events(world.runner, github.CallBudget(), 9, lambda: 10.0)
+        return github.status_events(
+            world.runner, github.CallBudget(), 9, lambda: 10.0, repo=github.REPO
+        )
 
     (move,) = read().value
     assert (move.status, move.previous_status, move.automated) == (
@@ -6835,7 +6853,7 @@ def test_a_rate_limit_after_the_rearm_restores_eligibility_and_keeps_next_permit
     after = _untouched(tmp_state, seeded, before)
     assert after.next_permitted_at == CYCLE_NOW + cycle._RATE_CLAMP  # kept (M-06)
     res, deps = _run(tmp_path, tmp_state, world)  # still inside the wait
-    assert res.reason == "rate_limited"
+    assert res.reason == "rate_limit_clamped"  # the guess stays this repository's
     assert deps.launcher.calls == []
     world.clock.advance(cycle._RATE_CLAMP.total_seconds() + 1)
     res, deps = _run(tmp_path, tmp_state, world)
@@ -7049,7 +7067,7 @@ def test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move(
     assert tmp_state.load().seen_status[9][0] == "In review"  # restored
     assert unknown.pending_at is not None
     status_event = github.status_events(
-        world.runner, github.CallBudget(), 9, lambda: 10.0
+        world.runner, github.CallBudget(), 9, lambda: 10.0, repo=github.REPO
     ).value[0]
     assert status_event.created_at < unknown.pending_at  # the move came first
 
@@ -11603,3 +11621,71 @@ def test_run_cycle_without_a_deadline_behaves_as_with_a_fresh_one__i775(
     late = cycle.run_cycle(deps, False, old)
     assert late.reason == "gh_timeout" and late.cancelled_approvals == ()
     assert len(world.runner.calls) == 2 * calls
+
+
+def _clamp_by_call(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+    world.fail("events", "rate", n=9)
+    return world, lambda: _run(tmp_path, tmp_state, world)[0]
+
+
+def _clamp_by_login(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+    world.fail(
+        "user",
+        command_result(
+            stdout="HTTP/2.0 429 Too Many Requests\n\n{}",
+            stderr="gh: API rate limit exceeded (HTTP 429)",
+            returncode=1,
+        ),
+    )
+    return world, lambda: _run(tmp_path, tmp_state, world)[0]
+
+
+def _clamp_by_role_read(tmp_path, tmp_state, gh_world):
+    world, roles = _roles_only_world(gh_world, tmp_path)
+    roles.fail = role_reply(
+        {"message": "API rate limit exceeded"},
+        ["Retry-After: 99999"],
+        status="HTTP/2.0 403 Forbidden",
+        returncode=1,
+        stderr=_ROLE_RATE_STDERR,
+    )
+    return world, lambda: _run(tmp_path, tmp_state, world)[0]
+
+
+def _clamp_by_notice(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+
+    def first():
+        notice._store_wait(tmp_state, world.clock.now())
+
+    return world, first
+
+
+@pytest.mark.parametrize(
+    "writer", [_clamp_by_call, _clamp_by_login, _clamp_by_role_read, _clamp_by_notice]
+)
+def test_a_guessed_wait_never_becomes_the_account_wait(
+    tmp_path, tmp_state, gh_world, writer
+):
+    """C-0444: two sweeps after each writer of a guessed wait."""
+    world, first = writer(tmp_path, tmp_state, gh_world)
+    clamped = first()
+    assert clamped is None or clamped.reason == "rate_limit_clamped"
+    fleet = dispatch_tests.World(
+        tmp_path / "fleet", dispatch_tests.NAMES[:3], FakeClock(CYCLE_NOW)
+    )
+    dispatch_tests.prepare(fleet)
+    for _ in range(2):
+        world.clock.advance(60)
+        res = _run(tmp_path, tmp_state, world)[0]  # still inside the wait
+        assert res.reason == "rate_limit_clamped"
+        fleet.child("Alpha", stdout=f"cycle: {res.reason}\nexit: 5\n", code=5)
+        out = dispatch_tests.sweep(fleet)
+        assert out.waiting_until is None
+        assert sorted(c.name for c in out.children) == ["Alpha", "Beta", "Gamma"]
+    assert not dispatch_tests._wait_file(fleet).exists()

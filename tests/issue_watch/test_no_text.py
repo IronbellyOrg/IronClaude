@@ -809,7 +809,11 @@ def test_a_crash_inside_a_gh_call_prints_no_exception_text(
     tmp_path, tmp_state, monkeypatch
 ):
     run = Run(tmp_path, tmp_state, monkeypatch)
-    discover = tuple(github.argv_discover(run.world.config.trigger_label, OWN_LOGIN))
+    discover = tuple(
+        github.argv_discover(
+            run.world.config.trigger_label, OWN_LOGIN, repo=github.REPO
+        )
+    )
 
     def explode(argv, cwd):
         raise ValueError(f"explode {SENT}")
@@ -959,14 +963,14 @@ def test_once_over_real_processes_keeps_500_bytes_and_prints_no_stderr_text(
 
 def _every_builder_argv() -> list[list[str]]:
     cfg = cycle.DEFAULT_TRIGGER_LABEL
-    argvs = [github.argv_user(), github.argv_discover(cfg, OWN_LOGIN)]
+    argvs = [github.argv_user(), github.argv_discover(cfg, OWN_LOGIN, repo=github.REPO)]
     for page in range(1, github.PAGE_CAP + 1):
-        argvs.append(github.argv_events(7, page))
-        argvs.append(github.argv_comments(7, page))
+        argvs.append(github.argv_events(7, page, repo=github.REPO))
+        argvs.append(github.argv_comments(7, page, repo=github.REPO))
     for after in (None, "Y3Vyc29yOjE="):
-        argvs.append(github.argv_edits(7, after))
-        argvs.append(github.argv_project_items(7, after))
-    argvs.append(github.argv_reread(7))
+        argvs.append(github.argv_edits(7, after, repo=github.REPO))
+        argvs.append(github.argv_project_items(7, after, repo=github.REPO))
+    argvs.append(github.argv_reread(7, repo=github.REPO))
     for permission in github.ROLE_PERMISSIONS:
         argvs.append(github.argv_role_holders(github.REPO, permission, 1))
     return argvs
@@ -979,7 +983,7 @@ def test_no_argv_builder_asks_gh_for_text():
         assert text_requests(argv) == [], argv
     # The one allowed use of ``.body`` is the boolean marker test of G4.
     assert "contains" in github.MARKER_JQ and ".body" in github.MARKER_JQ
-    assert text_requests(github.argv_comments(7, 1)) == []
+    assert text_requests(github.argv_comments(7, 1, repo=github.REPO)) == []
 
 
 @pytest.mark.parametrize(

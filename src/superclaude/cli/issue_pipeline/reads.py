@@ -3,7 +3,7 @@
 The reads reuse ``argv_events``, ``argv_edits`` (a fixed GraphQL query that ``gh api
 graphql`` sends as a POST) and the call budget and page cap of
 ``superclaude.cli.issue_watch.github``. The comments argv is built with
-``_argv_rest_page(n, "comments", page, COMMENTS_JQ)`` as ``argv_comments`` does, with one
+``argv_rest_page(n, "comments", page, COMMENTS_JQ, repo=repo)`` as ``argv_comments`` does, with one
 new jq projection in the manner of ``MARKER_JQ``: the body never leaves jq. Per comment it
 returns the id, author login, author id, author type, created time and values computed
 inside jq (whether the whole body matches an approval form, the record id and hash of a long
@@ -28,12 +28,12 @@ from superclaude.cli.issue_watch import github as gh
 from superclaude.cli.issue_watch.github import (
     CallBudget,
     Read,
-    _argv_rest_page,
-    _check,
-    _pos_int,
-    _rest_read,
-    _text,
-    _time,
+    argv_rest_page,
+    check_value,
+    positive_int,
+    rest_read,
+    text_value,
+    time_value,
 )
 from superclaude.cli.issue_watch.predicates import (
     EditEvidence,
@@ -83,37 +83,37 @@ def argv_comments_projected(n: int, page: int, repo: str) -> list[str]:
     ``repo`` has no default here: a coordinator for another repository must name it, so a
     forgotten value cannot read IronClaude's issue of the same number.
     """
-    return _argv_rest_page(n, "comments", page, COMMENTS_JQ, repo)
+    return argv_rest_page(n, "comments", page, COMMENTS_JQ, repo=repo)
 
 
 def _pattern_or_none(value: object, pattern: re.Pattern[str]) -> str | None:
     if value is None:
         return None
-    text = _text(value)
-    _check(pattern.fullmatch(text) is not None)
+    text = text_value(value)
+    check_value(pattern.fullmatch(text) is not None)
     return text
 
 
 def _comment_fact(item: dict) -> CommentFact:
     """One projected comment, every captured value re-validated (a bad shape is malformed)."""
     form = item.get("approval_form")
-    _check(form in (None, "short", "long"))
-    _check(type(item.get("matches_approval_line")) is bool)
-    _check(item["matches_approval_line"] == (form is not None))
+    check_value(form in (None, "short", "long"))
+    check_value(type(item.get("matches_approval_line")) is bool)
+    check_value(item["matches_approval_line"] == (form is not None))
     record_id = _pattern_or_none(item.get("approval_record_id"), _RECORD_ID_RE)
     digest = _pattern_or_none(item.get("approval_hash"), _HASH_RE)
-    _check((form == "long") == (record_id is not None and digest is not None))
+    check_value((form == "long") == (record_id is not None and digest is not None))
     marker_id = _pattern_or_none(item.get("plan_marker_record_id"), _RECORD_ID_RE)
     marker_hash = _pattern_or_none(item.get("plan_marker_hash"), _HASH_RE)
-    _check((marker_id is None) == (marker_hash is None))
+    check_value((marker_id is None) == (marker_hash is None))
     user_id = item.get("user_id")
-    _check(user_id is None or (type(user_id) is int and user_id > 0))
+    check_value(user_id is None or (type(user_id) is int and user_id > 0))
     return CommentFact(
-        id=_pos_int(item.get("id")),
+        id=positive_int(item.get("id")),
         author_login=_pattern_or_none(item.get("login"), _LOGIN_RE),
         author_id=user_id,
         author_type=_pattern_or_none(item.get("user_type"), _TYPE_RE),
-        created_at=_time(item.get("created_at")),
+        created_at=time_value(item.get("created_at")),
         approval_form=form,
         approval_record_id=record_id,
         approval_hash=digest,
@@ -132,7 +132,7 @@ def comments(
     repo: str,
 ) -> Read:
     """A tuple of ``CommentFact`` for the issue's comments; every failure is ``comments_unreadable``."""
-    return _rest_read(
+    return rest_read(
         runner,
         budget,
         timeout_for,
@@ -165,7 +165,7 @@ def read_stage_evidence(
     reason): a partial read never yields an approval. ``repo`` is required and is passed to
     every read; a value that is not ``owner/name`` raises ``ValueError`` before any call.
     """
-    gh._repo_arg(repo)
+    gh.repo_argument(repo)
     budget = budget or CallBudget()
     events = gh.events(runner, budget, n, timeout_for, repo=repo)
     if events.value is None:

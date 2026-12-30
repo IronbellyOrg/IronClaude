@@ -32,7 +32,9 @@ DAY = timedelta(days=1)
 
 
 def _read_argv(page: int = 1, event_id: int = EVENT) -> tuple[str, ...]:
-    return tuple(github.argv_comments(9, page, REPO, notice.marker(event_id)))
+    return tuple(
+        github.argv_comments(9, page, repo=REPO, marker=notice.marker(event_id))
+    )
 
 
 def _asked(runner: FakeRunner, items: list[dict], login: str = OWN_LOGIN):
@@ -86,7 +88,7 @@ def test_a_failed_read_is_returned_as_failed_and_no_time_makes_no_call(fake_runn
 
 
 def test_the_post_is_exactly_one_post_of_the_constant_plus_the_marker():
-    argv = notice.argv_post(9, EVENT, REPO)
+    argv = notice.argv_post(9, EVENT, repo=REPO)
     assert argv == [
         "gh",
         "api",
@@ -103,7 +105,7 @@ def test_the_post_is_exactly_one_post_of_the_constant_plus_the_marker():
 
 
 def test_post_returns_sent_failed_or_rate_limited_and_never_raises(fake_runner):
-    key = tuple(notice.argv_post(9, EVENT, REPO))
+    key = tuple(notice.argv_post(9, EVENT, repo=REPO))
     runner = fake_runner({key: result("123")})
     assert notice.post(runner, 9, EVENT, 7.0, repo=REPO) == notice.SENT
     assert runner.timeouts == [7.0]
@@ -362,7 +364,7 @@ def test_the_first_run_posts_one_notice_and_a_second_run_posts_none(
 ):
     world = _world(gh_world)
     _send(world, tmp_state, timeout_for=lambda: 7.0)
-    assert _posts(world) == [tuple(notice.argv_post(9, EV, world.config.repo))]
+    assert _posts(world) == [tuple(notice.argv_post(9, EV, repo=world.config.repo))]
     assert world.runner.timeouts == [7.0, 7.0, 7.0]  # marker read, field events, post
     first = _rows(tmp_state)
     assert list(first) == ["9"] and first["9"]["approval_event_id"] == EV
@@ -391,8 +393,8 @@ def test_a_fresh_approval_cancelled_again_gets_a_new_notice_and_replaces_the_row
     world.clock.advance(900)
     _send(world, tmp_state, cancelled=((9, newer),))
     assert _posts(world) == [
-        tuple(notice.argv_post(9, EV, world.config.repo)),
-        tuple(notice.argv_post(9, newer, world.config.repo)),
+        tuple(notice.argv_post(9, EV, repo=world.config.repo)),
+        tuple(notice.argv_post(9, newer, repo=world.config.repo)),
     ]
     assert _rows(tmp_state)["9"]["approval_event_id"] == newer
     assert _lines(tmp_state) == [("notice_sent", 9), ("notice_sent", 9)]
@@ -443,7 +445,7 @@ def test_a_failed_read_posts_none_and_writes_the_failed_line(tmp_state, gh_world
     world = _world(gh_world, 9, 10)
     world.fail(call, "failed", n=9)
     _send(world, tmp_state, cancelled=((9, EV), (10, EV)))
-    assert _posts(world) == [tuple(notice.argv_post(10, EV, world.config.repo))]
+    assert _posts(world) == [tuple(notice.argv_post(10, EV, repo=world.config.repo))]
     assert _lines(tmp_state) == [("notice_failed", 9), ("notice_sent", 10)]
     assert tmp_state.load().next_permitted_at is None
     _send(world, tmp_state)  # a later run tries again
@@ -455,6 +457,7 @@ class _SpyStore:
 
     def __init__(self, real, fail_load: int = 0):
         self.real, self.seen, self.fail_load = real, [], fail_load
+        self.state_dir = real.state_dir
 
     def disabled(self):
         return self.real.disabled()
@@ -543,7 +546,7 @@ def test_when_note_and_audit_writes_both_fail_every_comment_still_goes_out(
     with pytest.raises(OSError, match="read-only state directory"):
         _send(world, tmp_state, cancelled=((9, EV), (10, EV)), log=NoLog())
     assert _posts(world) == [
-        tuple(notice.argv_post(n, EV, world.config.repo)) for n in (9, 10)
+        tuple(notice.argv_post(n, EV, repo=world.config.repo)) for n in (9, 10)
     ]
 
 
@@ -569,7 +572,7 @@ def test_an_exception_for_the_first_approval_leaves_the_second_its_two_notices(
     world = _world(gh_world, 9, 10)
     store = _SpyStore(tmp_state, fail_load=1)
     _send(world, tmp_state, cancelled=((9, EV), (10, EV)), store=store)
-    assert _posts(world) == [tuple(notice.argv_post(10, EV, world.config.repo))]
+    assert _posts(world) == [tuple(notice.argv_post(10, EV, repo=world.config.repo))]
     assert sorted(_rows(tmp_state)) == ["10", "9"]
     assert _lines(tmp_state) == [("notice_failed", 9), ("notice_sent", 10)]
 

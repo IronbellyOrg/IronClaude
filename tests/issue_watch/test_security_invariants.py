@@ -822,13 +822,13 @@ def test_every_argv_builder_of_the_package_gives_an_allowed_form(tmp_path):
     trigger = cycle.DEFAULT_TRIGGER_LABEL
     expected: list[tuple[list[str], str]] = [
         (github.argv_user(), "user"),
-        (github.argv_discover(trigger, OWN_LOGIN), "discover"),
+        (github.argv_discover(trigger, OWN_LOGIN, repo=github.REPO), "discover"),
     ]
     for n in (1, 9, 100, MAX_N):
         for page in range(1, github.PAGE_CAP + 1):
-            expected.append((github.argv_events(n, page), "rest"))
-            expected.append((github.argv_comments(n, page), "rest"))
-        expected.append((github.argv_reread(n), "rest"))
+            expected.append((github.argv_events(n, page, repo=github.REPO), "rest"))
+            expected.append((github.argv_comments(n, page, repo=github.REPO), "rest"))
+        expected.append((github.argv_reread(n, repo=github.REPO), "rest"))
         if n == 1:
             for permission in github.ROLE_PERMISSIONS:
                 for page in range(1, github.PAGE_CAP + 1):
@@ -836,10 +836,16 @@ def test_every_argv_builder_of_the_package_gives_an_allowed_form(tmp_path):
                         (github.argv_role_holders(FORK, permission, page), "rest")
                     )
         for cursor in (None, "Y3Vyc29yOnYyOpHOAAAB", "a.b:c-d_e=="):
-            expected.append((github.argv_edits(n, cursor), "graphql"))
-            expected.append((github.argv_project_items(n, cursor), "graphql"))
-            expected.append((github.argv_approval_events(n, cursor), "graphql"))
-            expected.append((github.argv_status_events(n, cursor), "graphql"))
+            expected.append((github.argv_edits(n, cursor, repo=github.REPO), "graphql"))
+            expected.append(
+                (github.argv_project_items(n, cursor, repo=github.REPO), "graphql")
+            )
+            expected.append(
+                (github.argv_approval_events(n, cursor, repo=github.REPO), "graphql")
+            )
+            expected.append(
+                (github.argv_status_events(n, cursor, repo=github.REPO), "graphql")
+            )
         expected.append(
             (
                 launch_argv(ORCA_PATH, worktree, build_claim_prompt(n, "Plan", "Full")),
@@ -1230,7 +1236,6 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
 
     argvs = [
         generate.argv_account(),
-        generate.argv_user_id("ironbelly"),
         generate.argv_projects("IronbellyOrg/IronClaude"),
     ]
     for argv in argvs:
@@ -1247,9 +1252,6 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
     for bad in ("a/b/c", "", "a b/c", "-a/b"):
         with pytest.raises(ValueError):
             generate.argv_projects(bad)
-    for bad in ("-x", "a b", "", "a/b", "x" * 40):
-        with pytest.raises(ValueError):
-            generate.argv_user_id(bad)
 
 
 # ==============================================================================

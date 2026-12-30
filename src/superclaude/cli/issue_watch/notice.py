@@ -69,7 +69,7 @@ def already_posted(
     own_login: str,
     timeout_for: Callable[[], float | None],
     *,
-    repo: str = github.REPO,
+    repo: str,
 ) -> github.Read:
     """Has ``own_login`` already posted the marker of this approval on issue ``n``?
 
@@ -92,7 +92,7 @@ def already_posted(
     )
 
 
-def argv_post(n: int, event_id: int, repo: str = github.REPO) -> list[str]:
+def argv_post(n: int, event_id: int, *, repo: str) -> list[str]:
     """The one write: post the notice with the marker; ``--jq .id`` keeps text out."""
     if not github.valid_repo(repo):
         raise ValueError("invalid repository")
@@ -111,12 +111,10 @@ def argv_post(n: int, event_id: int, repo: str = github.REPO) -> list[str]:
     ]
 
 
-def post(
-    runner: Runner, n: int, event_id: int, timeout: float, *, repo: str = github.REPO
-) -> str:
+def post(runner: Runner, n: int, event_id: int, timeout: float, *, repo: str) -> str:
     """Post the notice once: ``SENT``, ``FAILED`` or ``RATE_LIMITED``. Never raises."""
     try:
-        result = runner.run(argv_post(n, event_id, repo), timeout)
+        result = runner.run(argv_post(n, event_id, repo=repo), timeout)
         if not result.timed_out and result.returncode == 0:
             return SENT
         if github.classify(result).kind == "rate_limited":
@@ -318,6 +316,7 @@ def _store_wait(store: record.Store, now: datetime) -> None:
     try:
         with store.lock():
             store.save(record.set_next_permitted(store.load(), now + _RATE_WAIT))
+            record.mark_guessed_wait(store.state_dir, now + _RATE_WAIT)
     except Exception:  # noqa: BLE001 - lock held or save failed: the line is still written
         pass
 

@@ -3,9 +3,9 @@
 ``predicates.CLAIM_MARKER`` is the one marker constant; ``github.MARKER_JQ`` is
 built from it. The skill files that tell the claiming agent to end its comment
 with the marker must carry the same literal. The two tracked ``src/`` copies are
-required; the project ``.claude/`` copy and the installed ``~/.claude`` copy are
-read only when present (an absent folder passes). Nothing is written and
-``.dev/`` is never read.
+required; the project ``.claude/`` copy is read only when present (an absent
+folder passes). Nothing is written, and neither ``.dev/`` nor the real home
+folder is read.
 """
 
 from __future__ import annotations
@@ -19,10 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_REL = Path("skills") / "sc-issue-protocol"
 FILES = (Path("refs") / "claim.md", Path("templates") / "claim-comment.md")
 SRC_ROOT = REPO_ROOT / "src" / "superclaude"
-OPTIONAL_ROOTS = {
-    "project .claude": REPO_ROOT / ".claude",
-    "installed ~/.claude": Path.home() / ".claude",
-}
+OPTIONAL_ROOTS = {"project .claude": REPO_ROOT / ".claude"}
 
 
 def test_marker_in_every_existing_copy__fr009() -> None:

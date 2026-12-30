@@ -168,13 +168,8 @@ def _enable(config_path: Path, raw: dict) -> bool:
     """Rewrite the config with ``enabled: true``; an atomic replace that keeps mode 600."""
     staged = config_path.with_name(f".{config_path.name}.enable")
     try:
-        fd = os.open(
-            staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600
-        )
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(
-                json.dumps({**raw, "enabled": True}, indent=2, sort_keys=True) + "\n"
-            )
+        text = json.dumps({**raw, "enabled": True}, indent=2, sort_keys=True) + "\n"
+        record.write_state_file(staged, text.encode())
         cycle.load_config(staged)  # the rewritten file must still load
         os.replace(staged, config_path)
         return True
