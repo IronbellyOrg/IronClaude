@@ -29,9 +29,12 @@ from typing import BinaryIO
 
 import yaml
 
-# Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
 from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, check_gh, check_inbox_peek
 from superclaude.cli.engine.clock import parse_time
+
+# Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.clock import utc_now as _utcnow
+from superclaude.cli.engine.digest import project_folder_key as _project_key
 from superclaude.contracts import progress as progress_contract
 
 from . import cache as cache_mod
@@ -2698,17 +2701,8 @@ def _failed_worktree(
 # --- collect ----------------------------------------------------------------------------
 
 
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 def _age(now: datetime, mtime: datetime) -> int:
     return max(0, int((now - mtime).total_seconds()))
-
-
-def _project_key(path: Path) -> str:
-    """Claude Code's project folder name: every non-alphanumeric character becomes ``-``."""
-    return re.sub(r"[^A-Za-z0-9]", "-", str(path))
 
 
 def _task_body(task: dict) -> str | None:

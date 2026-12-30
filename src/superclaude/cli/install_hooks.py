@@ -25,11 +25,11 @@ import os
 import re
 import shutil
 import stat
-import tempfile
 from pathlib import Path
 from typing import Tuple
 
-from .install_keep import _backup_target, backup_if_differs
+from .engine.atomic import write_bytes
+from .install_keep import backup_if_differs, backup_target
 
 # This list holds every shipped hook script under src/superclaude/hooks/scripts/
 # that the installer copies to ~/.claude/hooks/. Its name is historical: the list
@@ -119,14 +119,14 @@ _CCSESSION_SCRIPT = re.compile(
 )
 
 
-def _ccsession_script(command: object) -> str | None:
+def ccsession_script(command: object) -> str | None:
     """The ccsession hook script a command runs, in either form; else None."""
     match = _CCSESSION_SCRIPT.fullmatch(command) if isinstance(command, str) else None
     return (match.group(1) or match.group(3)) if match else None
 
 
-def _is_ccsession_hook(command: object) -> bool:
-    return _ccsession_script(command) == "session-start.sh"
+def is_ccsession_hook(command: object) -> bool:
+    return ccsession_script(command) == "session-start.sh"
 
 
 def _owns_command(command: object, managed: set, event: str) -> bool:
@@ -134,8 +134,8 @@ def _owns_command(command: object, managed: set, event: str) -> bool:
         return False
     if command in managed:
         return True
-    script = _ccsession_script(command)
-    return script is not None and any(_ccsession_script(m) == script for m in managed)
+    script = ccsession_script(command)
+    return script is not None and any(ccsession_script(m) == script for m in managed)
 
 
 def _owns_registration(reg: object, managed: set, event: str) -> bool:
@@ -346,9 +346,9 @@ def _merge_settings(
 
     if target_path.exists():
         # Backup BEFORE any write — preserves user's pre-install state.
-        backup_path = _backup_target(target_path)
+        backup_path = backup_target(target_path)
         try:
-            _private_copy(target_path, backup_path)
+            private_copy(target_path, backup_path)
         except OSError as exc:
             return (
                 False,
@@ -488,7 +488,7 @@ def _merge_settings(
 
     # Atomic write: tempfile in same dir + os.replace.
     try:
-        _atomic_write_json(target_path, existing)
+        write_user_json(target_path, existing)
     except OSError as exc:
         return (
             False,
@@ -518,7 +518,7 @@ def _registration_signature(reg: dict) -> tuple:
     return (matcher, commands)
 
 
-def _atomic_write_json(target: Path, payload: dict) -> None:
+def write_user_json(target: Path, payload: dict) -> None:
     """Write `payload` to `target` atomically via a private tempfile + os.replace.
 
     A link stays a link: the file it points to is written, and that file's
@@ -529,28 +529,12 @@ def _atomic_write_json(target: Path, payload: dict) -> None:
     resolved = Path(os.path.realpath(target))
     resolved.parent.mkdir(parents=True, exist_ok=True)
     mode = stat.S_IMODE(resolved.stat().st_mode) if resolved.exists() else 0o600
-    # mkstemp makes a private (mode 600) file in the same directory, so the
-    # content is unreadable by others until it is complete and os.replace is a
-    # same-filesystem operation (atomic on POSIX).
-    fd, tmp = tempfile.mkstemp(
-        dir=str(resolved.parent), prefix=f".{resolved.name}.tmp."
-    )
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps(payload, indent=2) + "\n")
-        os.chmod(tmp, mode)
-        os.replace(tmp, resolved)
-    finally:
-        # If os.replace succeeded, tmp no longer exists (rename). If anything
-        # failed, clean up; the original is unchanged.
-        if os.path.exists(tmp):
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
+    # With exact_mode the temporary file stays private until it is complete.
+    data = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
+    write_bytes(resolved, data, exact_mode=mode)
 
 
-def _private_copy(source: Path, backup: Path) -> None:
+def private_copy(source: Path, backup: Path) -> None:
     """Copy a settings file to ``backup``, private from the moment it exists.
 
     ``copy2`` writes the content first and sets the mode last, so the backup is

@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from superclaude.cli.dev_submodule import FETCH_HINT, dev_unfetched
+from superclaude.cli.engine.atomic import fsync_dir as _fsync_dir
 from superclaude.cli.evidence.secrets import Sanitized, redact, sanitize
 
 SPOOL = ".dev/evidence"
@@ -97,14 +98,6 @@ def _create(path: Path):
     """A new private file; an existing one is never opened."""
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
     return os.fdopen(os.open(path, flags, 0o600), "wb")
-
-
-def _fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def _file_sha256(path: Path) -> str:

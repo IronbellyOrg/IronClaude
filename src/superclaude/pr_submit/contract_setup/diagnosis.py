@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from superclaude.cli.engine.digest import sha256_file as _sha256_file
 from superclaude.pr_submit.detection import (
     _CONTRACT_PATH,
     _LOCAL_OVERRIDE_REL,
@@ -343,14 +343,6 @@ def _evidence_sha256(path: Path) -> str:
         # A raw byte hash is only meaningful for a FILE; a directory has no single
         # byte stream, so return an empty hash (treated as unresolved downstream).
         return _sha256_file(path) if path.is_file() else ""
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _read_yaml_file(path: Path) -> dict[str, Any]:

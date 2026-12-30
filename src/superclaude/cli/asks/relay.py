@@ -24,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from superclaude.cli.engine.digest import project_folder_key as _project_key
 from superclaude.cli.engine.orca import RunListError, orca_runner, read_run_list
 from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
@@ -169,10 +170,6 @@ def expired_rows(payload: dict) -> frozenset[str]:
         if len(parts) == 3 and parts[0] == "ask1":
             rows.add(f"transcript:{parts[1]}")
     return frozenset(rows)
-
-
-def _project_key(path: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]", "-", path)
 
 
 def own_project_keys(payload: dict) -> frozenset[str]:
