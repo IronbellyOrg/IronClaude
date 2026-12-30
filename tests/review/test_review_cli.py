@@ -594,3 +594,70 @@ def test_merge_report_keeps_normal_permissions(tmp_path):
     assert _merge_once(tmp_path, out).exit_code == 0
     assert out.stat().st_mode == plain.stat().st_mode
     assert not list(tmp_path.glob("merged.md.*"))
+
+
+def test_bad_fix_map_is_recoverable_and_the_fixed_blockers_pass_rereview(tmp_path):
+    """The script behaviours the `/sc:design` review step relies on (issue 603).
+
+    It does not show that a model follows `design.md`; it pins what the commands do.
+    """
+    doc, new = tmp_path / "spec.md", tmp_path / "spec-new.md"
+    doc.write_text(SEEDED)
+    new.write_text(
+        SEEDED.replace("up to 8 times", "at most 5 times").replace(
+            A_S3, "logs a request id at INFO level"
+        )
+    )
+    whole, partly = tmp_path / "r1.md", tmp_path / "r2.md"
+    whole.write_text(report(finding("F1", A_S1, ["FR-3"])))
+    partly.write_text(
+        report(finding("G1", A_S3, ["FR-4"])).replace(
+            "```findings-v1\n", "```findings-v1\n{not json\n"
+        )
+    )
+    ledger, fixmap = tmp_path / "ledger.json", tmp_path / "fixmap.md"
+
+    def merge(target, round_no, *reports):
+        args = ["review", "merge", "--ledger", str(ledger), "--doc", str(target)]
+        args += ["--round", str(round_no), "--out", str(tmp_path / f"m{round_no}.md")]
+        for reviewer, path in reports:
+            args += ["--report", f"{reviewer}={path}"]
+        res = run(*args)
+        assert res.exit_code == 0, res.output
+        return json.loads(res.output)
+
+    def revise(text):
+        fixmap.write_text(text)
+        res = run(
+            "review", "ledger", "revise", "--ledger", str(ledger),
+            "--old", str(doc), "--new", str(new), "--fixmap", str(fixmap),
+        )  # fmt: skip
+        assert res.exit_code == 0, res.output
+        return json.loads(res.output)
+
+    first = merge(doc, 1, ("t1b-1", whole), ("t2-1", partly))
+    assert first["decision"] == "REVISE"
+    assert first["block_ok"] == {"t1b-1": True, "t2-1": False}
+    assert first["brief_ids"] == ["L1", "L2"]  # the readable blocker is kept
+
+    saved = ledger.read_bytes()
+    rows = (
+        '{"id": "L1", "action": "applied", "reason": "r"}\n'
+        '{"id": "L2", "action": "applied", "reason": "r"}\n'
+    )
+    head, tail = "## Fix map\n\n```fixmap-v1\n", "```\n"
+    bad = revise(
+        head + rows + '{"id": "L99", "action": "applied", "reason": "r"}\n{x\n' + tail
+    )
+    assert bad["fixmap_ok"] is False and bad["unknown"] == ["L99"]
+    assert ledger.read_bytes() != saved  # saved although the fix map was bad
+
+    ledger.write_bytes(saved)
+    good = revise(head + rows + tail)
+    assert good["fixmap_ok"] is True and good["unknown"] == []
+    assert good["resolved_check"] == ["L1", "L2"]
+
+    clean = tmp_path / "r3.md"
+    clean.write_text(report().replace("verdict: FAIL", "verdict: PASS"))
+    second = merge(new, 2, ("t1b-1", clean))
+    assert second["decision"] == "PASS" and second["cleared"] == ["L1", "L2"]
