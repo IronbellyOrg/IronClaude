@@ -4447,3 +4447,17 @@ def test_skill_failed_row_covers_an_audit_without_a_valid_reply():
     assert "audit step that ended without a valid auditor reply" in row
     assert "`auditor reply invalid`" in row and "whatever the verdict reason" in row
     assert row.split("|")[2].strip().startswith("`failed`")
+
+
+def test_the_audit_reply_example_names_an_item_of_a_batch_of_only_h_items(review1):
+    """A review with no claim audits line ranges only; the example must not say A1."""
+    spec, report = review1
+    sealed(report, spec, [])
+    ids = audit_ids(report)
+    assert ids and all(i.startswith("H") for i in ids), ids
+    example = next(
+        x
+        for x in block_of(report, spec).splitlines()
+        if x.startswith("Reply with exactly one JSON line")
+    )
+    assert f'"aid":"{ids[0]}"' in example and '"A1' not in example, example
