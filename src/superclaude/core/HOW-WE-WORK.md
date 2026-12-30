@@ -61,9 +61,9 @@ Use this when people need to agree on *what* is being built and *how* before any
    To brief a document-review reviewer or reviser, follow the "Review-loop prompts (hard gate)" section of `/sc:spec-panel` (`~/.claude/commands/sc/spec-panel.md`); do not write the brief yourself.
 
 4. **Write the technical design from the requirements.** The design defines *how* it will be built: architecture, data, interfaces, testing, and migration.
-   `/sc:design billing-service --type architecture --format spec` drafts one design in a single pass; save the result as `docs/billing/TDD_BILLING.md`, or ask Claude to write the full document from your own template.
+   `/sc:design billing-service --type architecture --format spec` drafts one design, has separate reviewers check it and fixes what would block; save the result as `docs/billing/TDD_BILLING.md`, or ask Claude to write the full document from your own template.
 
-5. **Get an expert critique of the design.**
+5. **Get an expert critique of the design when the saved document differs from the reviewed design** (for example, you edited it or wrote it from your own template).
    `/sc:spec-panel @docs/billing/TDD_BILLING.md --mode critique --focus architecture,testing`
    Apply accepted findings the same way as step 3.
 

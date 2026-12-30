@@ -1278,7 +1278,7 @@ Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spe
 
 ### `/sc:design` - System and Component Design
 
-**When to use:** Need to draft one design (an API, a component, a schema) in a single pass, without implementing it. When other people will build against the design, save it as a document and have it critiqued with `/sc:spec-panel` (see [How We Work](how-we-work.md), section 3.1).
+**When to use:** Need to draft one design (an API, a component, a schema) and have it reviewed, without implementing it. When other people will build against the design, save it as a document. If the saved document differs from the reviewed design (you edited it, or wrote it from your own template), have it critiqued with `/sc:spec-panel` (see [How We Work](how-we-work.md), section 3.1).
 
 **What it does:**
 
@@ -1286,6 +1286,10 @@ Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spe
 - API specifications
 - Database schemas
 - Component interfaces
+
+**Review:** After the draft, separate reviewers check it. The command fixes the findings that would block and has the design reviewed again. The review ends as **passed**, **escalated** (blocking findings are still open at the review limit: they are listed and you decide) or **not run** (the review could not be completed: the design has not passed review, and the run says why). If a reviewer itself stops with a question, the run shows you that question. After any ending other than passed, do not start the next step. Because of the review, each run costs more time and model use than a draft alone.
+
+**Where the design is kept:** with `--output <file>`, in that file. Without it, an attended run keeps the design in a new temporary folder and prints its path, and an `--unattended` run writes `design-report.md` in its report directory.
 
 **Syntax:**
 
