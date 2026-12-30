@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Breaking: `superclaude sweep run` prints a short object by default (issue 939)
+
+- Standard output is now a compact JSON object with `schema_version` (2), `report_path` and `summary`. The new option `--json-version 1` prints the full object. A script that reads any other key from standard output must pass it. Saved files, `latest.json` included, keep the full version 1 object.
+- `superclaude asks relay` asks for version 1 itself and treats any other version as a failed scan.
+- The next release's test guide must pass `--json-version 1` where it reads the full object.
+
 ### Removed: the reflection and self-correction modules (issue 1776)
 
 - This removes public code and belongs in version 7.0.0.

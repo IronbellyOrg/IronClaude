@@ -34,7 +34,7 @@ The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `spr
 
 ## `superclaude sweep`
 
-`sweep` has two subcommands: `run` and `ledger` (`ledger` is new since 6.1.0). `superclaude sweep run` collects, classifies and publishes one read-only report and prints one JSON object. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`, with a JSON pair; in the default folder the same JSON is also written into `latest.json` in place (the old content is first copied to `latest.json.bak`) and the sweep's own reports older than one hour are deleted. The same collect, classify and publish steps also run inside `superclaude engine tick` (the `sweep` module, every 300 seconds); see [`superclaude engine`](#superclaude-engine) and [Sweep Engine](../developer-guide/sweep-engine.md).
+`sweep` has two subcommands: `run` and `ledger` (`ledger` is new since 6.1.0). `superclaude sweep run` collects, classifies and publishes one read-only report and prints one compact JSON object (`schema_version` 2, `report_path` and `summary`); `--json-version 1` prints the full one. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`, with a JSON pair; in the default folder the full JSON object is also written into `latest.json` in place (the old content is first copied to `latest.json.bak`) and the sweep's own reports older than one hour are deleted. The same collect, classify and publish steps also run inside `superclaude engine tick` (the `sweep` module, every 300 seconds); see [`superclaude engine`](#superclaude-engine) and [Sweep Engine](../developer-guide/sweep-engine.md).
 
 | Option | Meaning |
 |--------|---------|
@@ -42,6 +42,7 @@ The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `spr
 | `--window TEXT` | Activity window, `<N>h` or `<N>d`, at most `720h` or `30d`. Default `6h`. |
 | `--root TEXT` | Checkout root. Default: found from the current folder. |
 | `--output TEXT` | Report folder, `<root>/.dev/sweeps/` or below. Default `<root>/.dev/sweeps/`. |
+| `--json-version [1\|2]` | Object printed on standard output: `2` (default) is compact, `1` is full. Standard output only; saved files stay version 1. |
 
 `/sc:sweep` runs it once, reads the report and prints the session counts and the report path.
 

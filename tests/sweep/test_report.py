@@ -996,7 +996,7 @@ def test_header_has_the_seven_exact_lines_of_design_7_5(ctx):
         "Scope: Runs R1 . worktrees 0 . sessions 0/0 "
         "(lower bound: remote hosts not scanned) . window 6h",
         "Orca binary: orca-ide",
-        "Sources: orca worker-list R1 read (age 5s) . remote hosts unknown",
+        "Sources: 2 source rows (0 unscanned), listed under Source coverage",
         "Messages coverage: partial",
         "Orca lock risk: UNVERIFIED (checked for Orca 1.4.245; observed unknown)",
         "Untracked paths: listed per file (--untracked-files=all); not observed in a "
@@ -1031,6 +1031,35 @@ def test_header_sources_line_says_none_when_there_are_no_sources(ctx):
 
     assert "Sources: none" in lines
     assert "Orca binary: orca-ide" in lines
+
+
+def test_source_coverage_is_the_only_source_list_and_prints_names_whole(ctx):
+    name = "contract " + "n" * 250
+    reason = "unreadable " + "r" * 250
+    sources = (*base_sources(), SourceCoverage(name, "unscanned", None, reason))
+
+    text = report.render(result_of(ctx, sources=sources), ctx)
+
+    rows = tables(block(text, "## Source coverage"))[0][1]
+    assert [r["Source"] for r in rows] == ["orca worker-list R1", "remote hosts", name]
+    assert rows[2]["Unscanned"] == f"unscanned: {reason}"
+    assert (text.count(name), text.count(reason)) == (1, 1)
+    assert (
+        "Sources: 3 source rows (1 unscanned), listed under Source coverage"
+        in header_block(text).splitlines()
+    )
+    assert (
+        "- 1 source rows were not scanned: see the rows marked unscanned in Source "
+        "coverage"
+    ) in block(text, "## What I could not determine").splitlines()
+    assert text.splitlines()[-2:] == ["Inspection only.", "Report complete"]
+
+
+def test_no_unread_source_leaves_the_unscanned_count_line_out(ctx):
+    text = report.render(result_of(ctx, sources=base_sources()), ctx)
+
+    assert "source rows were not scanned" not in text
+    assert "(0 unscanned)" in header_block(text)
 
 
 @pytest.mark.parametrize(
@@ -1376,7 +1405,7 @@ def test_300_character_cell_prints_200_characters_while_the_json_value_is_whole(
     long = "y" * 300
     result = result_of(
         ctx,
-        [crow("orca:U1", UNKNOWN, "fallback", evidence=long)],
+        [crow("orca:U1", WORKING, "working", evidence=long)],  # stays in Sessions
         sources=base_sources(),
     )
     text = report.render(result, ctx)
@@ -1437,17 +1466,20 @@ def test_source_loss_gives_could_not_determine_with_the_unscanned_reason(ctx):
     assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
     assert UNSCANNED_CONTRACT in cls.notes
 
-    cant = {r["ID"]: r for r in tables(block(text, "## Could not determine"))[0][1]}
-    assert UNSCANNED_CONTRACT in cant["orca:D1"]["Notes"]
-    session = {r["ID"]: r for r in sessions_table(text)}["orca:D1"]
-    assert session["Class"] == UNKNOWN
-    assert session["Next inspection"] == report.NEXT_INSPECTION["fallback"]
+    section = block(text, "## Could not determine")
+    assert f"- Note: {UNSCANNED_CONTRACT}" in section.splitlines()
+    assert "- Source reason (contract): contract unreadable" in section.splitlines()
+    assert [r["ID"] for _, rows in tables(section) for r in rows] == ["orca:D1"]
+    assert [r["ID"] for r in sessions_table(text)] == ["orca:D2"]
     d1_lines = [ln.lower() for ln in text.splitlines() if ln.startswith("| orca:D1 ")]
-    assert len(d1_lines) == 2  # its Could not determine row and its Sessions row
-    for low in d1_lines:
-        assert "| finished |" not in low  # the Class cell is never finished
-        assert "failed" not in low
-    assert "- contract D1: unscanned: contract unreadable" in text.splitlines()
+    assert len(d1_lines) == 1  # its Could not determine row only
+    assert "| finished |" not in d1_lines[0]
+    assert "failed" not in d1_lines[0]
+    detail = report.to_json(result, ctx, "/r.md")["rows"][0]["detail"]
+    assert detail["recommendation"] == report.NEXT_INSPECTION["fallback"]
+    coverage = tables(block(text, "## Source coverage"))[0][1]
+    contract_row = {r["Source"]: r for r in coverage}["contract D1"]
+    assert contract_row["Unscanned"] == "unscanned: contract unreadable"
     assert report.to_json(result, ctx, "/r.md")["rows"][0]["class"] == UNKNOWN
     assert "not frozen" not in text.lower()
 
@@ -1635,12 +1667,15 @@ def test_every_sessions_row_has_a_next_inspection_cell_from_the_map(ctx):
         crow(f"orca:{name}", cls, name, kind=kind)
         for name, (cls, kind) in RULE_CLASS.items()
     ]
-    rows.append(crow("orca:ZZ", UNKNOWN, "no_such_rule"))  # a rule with no map entry
+    rows.append(crow("orca:ZZ", WORKING, "no_such_rule"))  # a rule with no map entry
     text = report.render(result_of(ctx, rows), ctx)
     cells = {r["ID"]: r["Next inspection"] for r in sessions_table(text)}
-    assert set(cells) == {r.row.row_id for r in rows if r.classification.rule != "idle"}
-    for name in RULE_CLASS:
-        if name != "idle":  # idle rows are Historical sessions, not Sessions rows
+    # idle rows are under Historical sessions and undetermined ones under their reason
+    assert set(cells) == {
+        r.row.row_id for r in rows if r.classification.class_name not in (IDLE, UNKNOWN)
+    }
+    for name, (cls, _kind) in RULE_CLASS.items():
+        if cls not in (IDLE, UNKNOWN):
             assert cells[f"orca:{name}"] == report.NEXT_INSPECTION[name]
     assert cells["orca:ZZ"].strip()
     assert all(v.strip() and BANNED_WORD.search(v) is None for v in cells.values())
@@ -1651,7 +1686,7 @@ def test_json_recommendation_is_the_next_inspection_text_of_the_rule(ctx):
         crow(f"orca:{name}", cls, name, kind=kind)
         for name, (cls, kind) in RULE_CLASS.items()
     ]
-    rows.append(crow("orca:ZZ", UNKNOWN, "no_such_rule"))  # a rule with no map entry
+    rows.append(crow("orca:ZZ", WORKING, "no_such_rule"))  # a rule with no map entry
     result = result_of(ctx, rows)
     cells = {
         r["ID"]: r["Next inspection"]
@@ -1660,9 +1695,9 @@ def test_json_recommendation_is_the_next_inspection_text_of_the_rule(ctx):
     detail = {
         r["row_id"]: r["detail"] for r in report.to_json(result, ctx, "/r.md")["rows"]
     }
-    for name in RULE_CLASS:
+    for name, (cls, _kind) in RULE_CLASS.items():
         assert detail[f"orca:{name}"]["recommendation"] == report.NEXT_INSPECTION[name]
-        if name != "idle":  # idle rows print no Sessions row; checked against the table
+        if cls not in (IDLE, UNKNOWN):  # the classes with a Sessions row
             assert detail[f"orca:{name}"]["recommendation"] == cells[f"orca:{name}"]
     # an unknown rule gets the default, and the table prints the same text
     assert detail["orca:ZZ"]["recommendation"] == report._NEXT_DEFAULT
@@ -1703,7 +1738,7 @@ def test_sessions_safe_to_close_cell_carries_its_reason(ctx):
     text = report.render(result_of(ctx, [hand, released]), ctx)
 
     column = "Safe to close (terminal / worktree)"
-    cells = {r["ID"]: r[column] for r in sessions_table(text)}
+    cells = {row_id: row[column] for row_id, row in listed_rows(text).items()}
     assert cells["orca:S1"] == (
         "could not determine / could not determine "
         "(terminal: not observed; worktree: not observed)"
@@ -1733,10 +1768,170 @@ def test_orca_dropping_mid_run_is_not_reported_as_nothing_read(ctx):
 def test_sp16_literal_is_printed_under_could_not_determine(ctx):
     with_note = result_of(ctx, [crow("orca:U1", UNKNOWN, "fallback", notes=(SP16,))])
     section = block(report.render(with_note, ctx), "## Could not determine")
-    assert SP16 in section.splitlines()  # the standalone line
-    assert SP16 in tables(section)[0][1][0]["Notes"]  # and the row's note
+    assert f"- Note: {SP16}" in section.splitlines()  # in its group, once
+    assert section.count(SP16) == 1
     without = result_of(ctx, [crow("orca:U1", UNKNOWN, "fallback")])
     assert SP16 not in report.render(without, ctx)
+
+
+def groups_of(section: str) -> list[str]:
+    """The text of each reason group of a Could not determine section."""
+    return re.split(r"^(?=Reason R\d+ )", section, flags=re.MULTILINE)[1:]
+
+
+@pytest.mark.parametrize(
+    ("reasons", "expected"),
+    [
+        pytest.param(
+            (
+                "unscanned: show cap reached",
+                "unscanned: time budget reached (90 s)",
+                "unscanned: orca call failed (exit 1)",
+                "orca unavailable",
+            ),
+            4,
+            id="four-different-reasons",
+        ),
+        pytest.param(("orca unavailable",) * 4, 1, id="one-reason"),
+    ],
+)
+def test_undetermined_rows_are_grouped_by_their_unread_reason(ctx, reasons, expected):
+    rows = [obs(f"D{n}", outcome="succeeded", status="completed") for n in range(1, 5)]
+    sources = tuple(
+        SourceCoverage(f"orca worker-show D{n}", "unscanned", None, reason)
+        for n, reason in enumerate(reasons, 1)
+    )
+    result = classify_all(sweep_input(ctx.now, orca_rows=rows, sources=sources), ctx)
+    assert {r.classification.class_name for r in result.rows} == {UNKNOWN}
+
+    section = block(report.render(result, ctx), "## Could not determine")
+
+    assert len(groups_of(section)) == expected
+    ids = [r["ID"] for _, table in tables(section) for r in table]
+    assert sorted(ids) == [f"orca:D{n}" for n in range(1, 5)]
+    assert section.splitlines().count(report.UNDETERMINED_NEXT_LINE) == 1
+    for reason in set(reasons):
+        assert section.count(f"- Source reason (worker-show): {reason}") == 1
+
+
+def test_notes_that_differ_only_past_the_cell_cut_give_two_groups(ctx):
+    long = "n" * 210
+    rows = [
+        crow("orca:U1", UNKNOWN, "fallback", notes=(long + "a",)),
+        crow("orca:U2", UNKNOWN, "fallback", notes=(long + "b",)),
+    ]
+
+    section = block(report.render(result_of(ctx, rows), ctx), "## Could not determine")
+
+    assert len(groups_of(section)) == 2
+    assert {f"- Note: {long}a", f"- Note: {long}b"} <= set(section.splitlines())
+
+
+def test_a_reason_group_prints_shared_text_once_and_keeps_every_value(ctx):
+    rows = [
+        crow(
+            f"orca:U{n}",
+            UNKNOWN,
+            "fallback",
+            evidence=evidence,
+            notes=("same note",),
+            lifecycle=lifecycle,
+        )
+        for n, evidence, lifecycle in (
+            (1, "ev-a", "running"),
+            (2, "ev-a", "stopped"),
+            (3, "ev-b", "running"),
+        )
+    ]
+
+    section = block(report.render(result_of(ctx, rows), ctx), "## Could not determine")
+
+    lines = section.splitlines()
+    assert lines[2] == (
+        "3 sessions, 1 reasons. Each is in one reason group below and not in the "
+        "Sessions table."
+    )
+    assert lines.count("- Note: same note") == 1
+    assert "- Evidence E1 (2 sessions): ev-a" in lines
+    table = {r["ID"]: r for r in tables(section)[0][1]}
+    assert [table[f"orca:U{n}"]["Evidence"] for n in (1, 2, 3)] == ["E1", "E1", "ev-b"]
+    assert [table[f"orca:U{n}"]["Lifecycle"] for n in (1, 2, 3)] == [
+        "running",
+        "stopped",
+        "running",
+    ]
+    shared = next(ln for ln in lines if ln.startswith("- Same for all: "))
+    assert report.SAFE_COLUMN in shared
+    assert "Lifecycle" not in shared
+
+
+def rebuilt_rows(section: str) -> dict[str, dict[str, str]]:
+    """Every row of the reason groups with all its values: the table cells, plus what the
+    group prints once (``Same for all``, ``Evidence``), with the evidence codes expanded."""
+    columns = (*report._SESSION_DIMENSIONS, report.SAFE_COLUMN)
+    found: dict[str, dict[str, str]] = {}
+    for group in groups_of(section):
+        codes: dict[str, str] = {}
+        once: dict[str, str] = {}
+        for line in group.splitlines():
+            if code := re.match(r"- Evidence (E\d+) \(\d+ sessions\): (.*)", line):
+                codes[code[1]] = code[2]
+            elif line.startswith("- Evidence: "):
+                once["Evidence"] = line.removeprefix("- Evidence: ")
+            elif line.startswith("- Same for all: "):
+                for part in line.removeprefix("- Same for all: ").split(" . "):
+                    name = next(c for c in columns if part.startswith(f"{c} "))
+                    once[name] = part.removeprefix(f"{name} ")
+        for _, table in tables(group):
+            for row in table:
+                values = {**once, **row}
+                values["Evidence"] = codes.get(values["Evidence"], values["Evidence"])
+                found[values.pop("ID")] = values
+    return found
+
+
+def test_every_value_of_every_undetermined_row_can_be_rebuilt(ctx):
+    released = SafeToClose("no", "could not determine", "not releasable")
+    rows = [
+        crow(
+            f"orca:U{n}",
+            UNKNOWN,
+            "fallback",
+            evidence=evidence,
+            notes=(note,),
+            lifecycle=lifecycle,
+        )
+        for n, evidence, note, lifecycle in (
+            (1, "ev-a", "note one", "running"),
+            (2, "ev-a", "note one", "stopped"),
+            (3, "ev-b", "note one", "running"),
+            (4, "ev-c", "note two", "running"),
+            (5, "ev-c", "note two", "running"),
+        )
+    ]
+    rows[2] = replace(rows[2], safe=released)  # differs inside its group
+
+    section = block(report.render(result_of(ctx, rows), ctx), "## Could not determine")
+
+    expected = {
+        r.row.row_id: {
+            **{
+                name: value or "none"
+                for name, value in zip(
+                    report._SESSION_DIMENSIONS, report._dimension_cells(r)
+                )
+            },
+            report.SAFE_COLUMN: report._safe_cell(r),
+            "Evidence": r.classification.evidence,
+        }
+        for r in rows
+    }
+    assert len(groups_of(section)) == 2
+    assert rebuilt_rows(section) == expected
+    assert (
+        expected["orca:U3"][report.SAFE_COLUMN]
+        != (expected["orca:U1"][report.SAFE_COLUMN])
+    )
 
 
 NO_CONTRACT_HEADING = "### Settled workers with no contract read"
@@ -2242,12 +2437,67 @@ def test_a_row_without_a_worktree_has_null_path_branch_origin_and_issue(ctx):
     assert dimension_guard_violations(payload) == []
 
 
+def listed_rows(text: str) -> dict[str, dict[str, str]]:
+    """Every row that is not historical, as printed: in the Sessions table, or in its
+    reason group when it could not be determined."""
+    sessions = block(text, "## Sessions").split("\n### ")[0]
+    found = {r["ID"]: r for _, table in tables(sessions) for r in table}
+    found.update(rebuilt_rows(block(text, "## Could not determine")))
+    return found
+
+
 def dimension_cells(text: str) -> dict[str, tuple[str, str, str, str]]:
-    """``ID -> (Lifecycle, Health, Result, Freshness)`` as printed in the Sessions table."""
+    """``ID -> (Lifecycle, Health, Result, Freshness)`` as printed for each listed row."""
     return {
-        r["ID"]: (r["Lifecycle"], r["Health"], r["Result"], r["Freshness"])
-        for r in sessions_table(text)
+        row_id: (r["Lifecycle"], r["Health"], r["Result"], r["Freshness"])
+        for row_id, r in listed_rows(text).items()
     }
+
+
+def test_undetermined_rows_are_left_out_of_the_sessions_table(ctx):
+    rows = [
+        crow("orca:U1", UNKNOWN, "fallback"),
+        crow("orca:W1", WORKING, "working"),
+        crow("orca:I1", IDLE, "idle"),
+    ]
+
+    text = report.render(result_of(ctx, rows), ctx)
+
+    section = block(text, "## Sessions").splitlines()
+    assert section[0] == "## Sessions (1/3)"
+    assert section[2] == (
+        "1 here + 1 under Could not determine = 2 visible; + 1 under Historical "
+        "sessions = 3 total"
+    )
+    assert [r["ID"] for r in sessions_table(text)] == ["orca:W1"]
+
+
+def test_a_sessions_section_with_no_table_rows_keeps_its_sum_and_fixed_lines(ctx):
+    text = report.render(result_of(ctx, [crow("orca:U1", UNKNOWN, "fallback")]), ctx)
+
+    assert [ln for ln in block(text, "## Sessions").splitlines() if ln] == [
+        "## Sessions (0/1)",
+        "0 here + 1 under Could not determine = 1 visible; + 0 under Historical "
+        "sessions = 1 total",
+        report.SP24_LINE,
+        report.SAFE_TO_CLOSE_LINE,
+        NO_RECORDS,
+    ]
+
+
+def test_an_undetermined_row_with_an_invalid_contract_points_to_its_group(ctx):
+    reasons = f"{NOTE_INVALID_CONTRACT} missing keys reason"
+    rows = [
+        crow("orca:U1", UNKNOWN, "fallback", notes=(reasons,)),
+        crow("orca:D1", FINISHED, "finished", notes=(reasons,)),
+    ]
+
+    text = report.render(result_of(ctx, rows), ctx)
+
+    retained = block(text, "## Retained problems").splitlines()
+    assert f"- orca:U1 ({UNKNOWN}): invalid contract, see reason R1" in retained
+    assert f"- orca:D1 ({FINISHED}): {reasons}" in retained
+    assert f"- Note: {reasons}" in block(text, "## Could not determine").splitlines()
 
 
 def ttail(sid: str, last: datetime, *, readable: bool = True) -> TranscriptTail:
@@ -2808,3 +3058,232 @@ def test_published_step_names_are_sanitized(ctx):
     (_, name, _) = report._progress_facts(result)[0].packages[0].task_steps[0]
     assert "\x1b" not in name and "a|b" not in name
     assert len(name) == progress.TASK_STEP_NAME_MAX
+
+
+# ===========================================================================================
+# Packages stored once (issue 939, REQ-939003)
+# ===========================================================================================
+
+NOT_READ = "(worktree not fully read, see Source coverage)"
+
+
+def package(pid: str, state: str) -> PackageRecord:
+    return PackageRecord(pid, "to-do", None, False, None, state)
+
+
+def rebuilt_packages(text: str) -> dict[str, dict[str, tuple[str, bool]]]:
+    """``{worktree: {id: (state, shared)}}`` as the Worktrees section alone gives it."""
+    section = block(text, "## Worktrees")
+    ids: dict[str, list[str]] = {}
+    titles: dict[str, tuple[str, bool]] = {}
+    for line in section.splitlines():
+        if title := re.match(
+            r"(S\d+) \(state (differs by worktree|[a-z-]+)"
+            r"(, active in several worktrees)?, \d+ packages, \d+ worktrees\)$",
+            line,
+        ):
+            titles[title[1]] = (title[2], bool(title[3]))
+        elif listed := re.match(r"(S\d+): (.*)$", line):
+            ids.setdefault(listed[1], []).extend(listed[2].split(", "))
+    found: dict[str, dict[str, tuple[str, bool]]] = {}
+    for row in tables(section)[0][1]:
+        held = found.setdefault(row["Path"], {})
+        for item in row["Packages"].split(f" {NOT_READ}")[0].split(", "):
+            if item in ("none", "none seen"):
+                continue
+            cell = re.match(r"(S\d+)(?:=([a-z-]+)( \(shared\))?)?$", item)
+            assert cell, item
+            value = (cell[2], bool(cell[3])) if cell[2] else titles[cell[1]]
+            for pid in ids[cell[1]]:
+                held[pid.replace("&#44;", ",")] = value
+    return found
+
+
+def test_the_worktree_package_map_can_be_rebuilt_from_the_report(ctx):
+    long = "TASK-" + "x" * 245
+    odd = "TASK,with ## marks"
+    trees = [
+        wtree(
+            "/w1",
+            packages=(
+                package("a", "archived"),
+                package(long, "unfinished"),
+                package(odd, "archived"),
+                package("m", "archived"),
+            ),
+        ),
+        wtree(
+            "/w2",
+            packages=(package("a", "archived"), package("m", "conflict")),
+            shared_package_ids=("a",),
+        ),
+        wtree("/w3"),
+    ]
+    trees.append(wtree("/" + "p" * 250, packages=(package("a", "archived"),)))
+
+    text = report.render(result_of(ctx, worktrees=trees), ctx)
+
+    assert rebuilt_packages(text) == {
+        w.path: {
+            report.sanitize(p.id): (p.state, p.id in w.shared_package_ids)
+            for p in w.packages
+        }
+        for w in trees
+    }
+    section = block(text, "## Worktrees")
+    catalog = [ln for ln in section.splitlines() if re.match(r"S\d+: ", ln)]
+    listed = [pid for ln in catalog for pid in ln.split(": ", 1)[1].split(", ")]
+    assert sorted(listed) == sorted(["a", long, odd.replace(",", "&#44;"), "m"])
+    assert all(len(ln) <= report.PACKAGE_LINE_MAX or ", " not in ln for ln in catalog)
+    assert text.count(long) == 1
+    assert (
+        section.splitlines().count(
+            f"Packages of {ctx.root}: 4 packages in 4 sets, each package listed once"
+        )
+        == 1
+    )
+
+
+def test_a_long_set_wraps_between_ids_with_its_label_on_every_line(ctx):
+    ids = [f"TASK-{n:04d}-" + "y" * 40 for n in range(30)]
+    trees = [wtree("/w1", packages=tuple(package(i, "archived") for i in ids))]
+
+    text = report.render(result_of(ctx, worktrees=trees), ctx)
+
+    lines = [ln for ln in text.splitlines() if ln.startswith("S1: ")]
+    assert len(lines) > 1
+    assert all(len(ln) <= report.PACKAGE_LINE_MAX for ln in lines)
+    assert [i for ln in lines for i in ln[4:].split(", ")] == ids
+
+
+def test_a_mark_only_set_keeps_its_state_and_one_conflict_still_prints(ctx):
+    trees = [
+        wtree(
+            "/w1",
+            packages=(package("a", "archived"), package("b", "conflict")),
+            shared_package_ids=("a",),
+        ),
+        wtree("/w2", packages=(package("a", "archived"), package("b", "archived"))),
+    ]
+
+    text = report.render(result_of(ctx, worktrees=trees), ctx)
+
+    lines = block(text, "## Worktrees").splitlines()
+    assert "S1 (state differs by worktree, 1 packages, 2 worktrees)" in lines
+    assert (
+        "S2 (state archived, active in several worktrees, 1 packages, 2 worktrees)"
+        in lines
+    )
+    retained = block(text, "## Retained problems").splitlines()
+    assert [ln for ln in retained if ln.startswith("- ")] == [
+        "- S1: 1 packages in both to-do/ and done/ (conflict), see Worktrees",
+        "- S2: 1 packages active in several worktrees, see Worktrees",
+    ]
+
+
+def test_an_interrupted_archive_prints_one_line_for_its_set(ctx):
+    trees = [
+        wtree(
+            "/w1",
+            packages=(
+                package("a", "interrupted-archive"),
+                package("b", "interrupted-archive"),
+            ),
+        )
+    ]
+
+    text = report.render(result_of(ctx, worktrees=trees), ctx)
+
+    assert (
+        "- S1: 2 packages with an interrupted archive (.archiving marker present), "
+        "see Worktrees"
+    ) in block(text, "## Retained problems").splitlines()
+
+
+@pytest.mark.parametrize(
+    ("name", "reason", "held", "cell"),
+    [
+        pytest.param(
+            "package folder /w1/.dev/tasks/done",
+            "package folder not readable",
+            True,
+            f"S1 {NOT_READ}",
+            id="folder-unread",
+        ),
+        pytest.param(
+            "package ledger /w1/.dev/tasks/to-do/a/progress.md",
+            "ledger not readable",
+            False,
+            f"none seen {NOT_READ}",
+            id="ledger-unread",
+        ),
+        pytest.param(
+            "package /w1/.dev/tasks/to-do/a",
+            "outside root",
+            False,
+            f"none seen {NOT_READ}",
+            id="package-unread",
+        ),
+        pytest.param(
+            "git status /w1",
+            "worktree not readable",
+            False,
+            f"none seen {NOT_READ}",
+            id="worktree-unreadable",
+        ),
+        pytest.param(
+            "git status /w1",
+            "time budget reached (90 s)",
+            False,
+            "none",
+            id="status-unread-for-time",
+        ),
+        pytest.param(
+            "package folder /w10/.dev/tasks/done",
+            "package folder not readable",
+            False,
+            "none",
+            id="another-worktree",
+        ),
+    ],
+)
+def test_an_unread_worktree_never_reads_as_one_with_no_package(
+    ctx, name, reason, held, cell
+):
+    packages = (package("a", "archived"),) if held else ()
+    result = result_of(
+        ctx,
+        worktrees=[wtree("/w1", packages=packages)],
+        sources=(SourceCoverage(name, "unscanned", None, reason),),
+    )
+
+    section = block(report.render(result, ctx), "## Worktrees")
+
+    assert tables(section)[0][1][0]["Packages"] == cell
+
+
+@pytest.mark.parametrize(
+    ("origins", "scope_row", "printed"),
+    [
+        pytest.param(("o/a", "o/b"), False, True, id="two-repositories"),
+        pytest.param(("o/a", "o/a"), True, True, id="repo-check-not-run"),
+        pytest.param(("o/a", None), False, False, id="one-repository-read"),
+    ],
+)
+def test_the_repository_line_prints_only_when_one_repository_is_not_proven(
+    ctx, origins, scope_row, printed
+):
+    trees = [
+        wtree(f"/w{n}", packages=(package("a", "archived"),), origin_repo=origin)
+        for n, origin in enumerate(origins, 1)
+    ]
+    sources = (
+        (SourceCoverage("project scope", "repo check not run", None, "no row"),)
+        if scope_row
+        else ()
+    )
+
+    text = report.render(result_of(ctx, worktrees=trees, sources=sources), ctx)
+
+    lines = block(text, "## Worktrees").splitlines()
+    assert lines.count(report.REPO_NOT_CONFIRMED) == int(printed)

@@ -21,7 +21,7 @@ Each row names the test case of the matrix that covers it.
 | Row | Input | Expected result | Test case |
 |---|---|---|---|
 | control (the only case that passes `--run`) | an explicit Run is given and one open ask exists | the ask is sent to that Run, with no `run-current` and no `run-list` call | `test_explicit_run_delivers` |
-| fresh session | no Run bound, one project Run in the Run list, one open ask | the ask is sent once to that Run; no `--run` is given to `asks relay`, which finds the project Run itself and passes it to the sweep it starts (`sweep run --run <Run>`) | `test_fresh_session` |
+| fresh session | no Run bound, one project Run in the Run list, one open ask | the ask is sent once to that Run; no `--run` is given to `asks relay`, which finds the project Run itself and passes it to the sweep it starts (`sweep run --json-version 1 --run <Run>`) | `test_fresh_session` |
 | restart | the same state, a new process pair after a delivery | nothing is sent again | `test_restart_does_not_resend` |
 | unbound | no Run bound, no project Run in the list | a diagnostic that names `--run`, no scan, no send | `test_unbound_without_project_run` |
 | one Run | the project Run found by the lookup, or the Run bound to the terminal | a recorded send to that Run | `test_one_run_delivers` |

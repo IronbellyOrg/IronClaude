@@ -1844,6 +1844,8 @@ def test_the_sweep_captures_run_both_commands_under_dev_sweeps(tmp_path):
         "superclaude",
         "sweep",
         "run",
+        "--json-version",
+        "1",
         "--root",
         repo,
     ]

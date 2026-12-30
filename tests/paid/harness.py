@@ -799,7 +799,7 @@ class Suite:
         output = self.repo / ".dev" / "sweeps" / f"paid-run-{kind}"
         command = [
             "uv", "run", "--project", str(self.repo), "superclaude", "sweep", "run",
-            "--root", str(self.repo), "--output", str(output),
+            "--json-version", "1", "--root", str(self.repo), "--output", str(output),
         ]  # fmt: skip
         if kind == "run":
             command += ["--run", self.run_id]
