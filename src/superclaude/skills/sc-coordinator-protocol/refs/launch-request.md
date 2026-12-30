@@ -56,5 +56,5 @@ If `<run>` already exists, start nothing: the person decides. First write `reser
 
 ## Person route and restarts
 
-Reflect runs, handoff evaluations, a plan's own script and `kind=none`: show the exact command; after the person's yes use the same lock, limit, exit file and reply. A reflect run gets `--output` inside the run folder, is judged by verdict and reason (exit 2 is also a configuration error), and is never given the plan of an unfinished or archived implement run.
+Reflect runs, handoff evaluations, a plan's own script and `kind=none`: show the exact command; after the person's yes use the same lock, `start-id` file (written before the command starts), limit, exit file and reply. A reflect run gets `--output` inside the run folder, is judged by verdict and reason (exit 2 is also a configuration error), and is never given the plan of an unfinished or archived implement run.
 One automatic run per plan task. After a restart, a `reserved` line with no handle is answered with the folder's paths if it exists; if not, tell the person and start nothing. A person-ordered run after an uncertain start reuses `r1`; `r2` is only for a run known to have ended. `orca terminal list` is a side view only.

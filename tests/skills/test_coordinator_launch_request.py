@@ -321,7 +321,7 @@ def test_an_unset_or_empty_address_variable_prints_nothing() -> None:
 # --- The `result` path and its age (open item I3) ------------------------------------------
 
 CONTRACT = ROOT / "src" / "superclaude" / "core" / "WORKER-CONTRACT.md"
-STARTED = "2026-01-31T09:00:00Z"
+RUN = ".dev/eval-runs/launch/p/T1-r1"
 _STARTED_EPOCH = int(datetime.fromisoformat("2026-01-31T09:00:00+00:00").timestamp())
 
 
@@ -351,6 +351,7 @@ def _worktree(tmp_path: Path) -> Path:
     (tree / "file-link").symlink_to(outside / "private")
     (tree / "folder-link").symlink_to(outside)
     (tree / "dangling-link").symlink_to(outside / "not-there")
+    _write(tree / RUN / "start-id", 0)
     return tree
 
 
@@ -384,7 +385,7 @@ def test_a_result_inside_the_worktree_passes_before_it_exists(
 
 def _read_check(tree: Path, result: str) -> str:
     command = _path_command(CONTRACT)
-    command = command.replace("<result>", result).replace("<started>", STARTED)
+    command = command.replace("<result>", result).replace("<run>", str(tree / RUN))
     return _says(command, tree)
 
 
@@ -404,7 +405,7 @@ def test_the_worker_never_reads_a_result_outside_the_worktree(
 
 @pytest.mark.parametrize(
     "result",
-    ("result.json", "study/result.json", ".dev/eval-runs/launch/p/T1-r1/out.log"),
+    ("result.json", "study/result.json", f"{RUN}/out.log"),
 )
 def test_an_old_result_left_by_an_earlier_run_does_not_count(
     tmp_path: Path, result: str
@@ -413,10 +414,18 @@ def test_an_old_result_left_by_an_earlier_run_does_not_count(
     assert _read_check(tree, result) == "not-this-run", "a missing file"
     _write(tree / result, -60)
     assert _read_check(tree, result) == "not-this-run"
+    _write(tree / result, 0)
+    assert _read_check(tree, result) == "not-this-run", "a tie with start-id"
     # The same file written again by this run counts.
-    for seconds in (0, 60):
-        _write(tree / result, seconds)
-        assert _read_check(tree, result) == "ok"
+    _write(tree / result, 60)
+    assert _read_check(tree, result) == "ok"
+
+
+def test_without_the_start_id_file_no_result_counts(tmp_path: Path) -> None:
+    tree = _worktree(tmp_path)
+    (tree / RUN / "start-id").unlink()
+    _write(tree / "result.json", 60)
+    assert _read_check(tree, "result.json") == "not-this-run"
 
 
 def test_the_age_of_a_link_is_the_age_of_the_file_it_leads_to(tmp_path: Path) -> None:
