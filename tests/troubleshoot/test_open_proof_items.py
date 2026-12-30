@@ -7,6 +7,7 @@ not show how an agent behaves when it follows the rules.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -689,3 +690,94 @@ def test_every_other_place_that_runs_an_item_command_names_the_same_rule() -> No
         assert f"`~/.claude/{path}` (project copy `.claude/{path}`)" in line
         assert "the report" in line and "not run" in line
         assert "unverified" in line
+
+
+# ---------------------------------------------------------------------------
+# Values taken from a report or plan
+# ---------------------------------------------------------------------------
+
+VALUES_HEADING = "### Values taken from a report or plan"
+
+
+def values() -> str:
+    return section(SECTION, VALUES_HEADING)
+
+
+def test_values_from_a_report_are_stated_once_and_fail_closed() -> None:
+    assert OC.count(f"\n{VALUES_HEADING}\n") == 1
+    assert "A value that fails is not cleaned up or used" in values()
+    assert (
+        "counts as not obtained, and a run that needs it stops unresolved" in values()
+    )
+    assert "a command holds it in double quotes" in values()
+
+
+def test_item_id_form_rejects_anything_after_the_id() -> None:
+    bullet = line_with(values(), "**Item `id`.**")
+    form = re.compile(bullet.split("matches `", 1)[1].split("`", 1)[0])
+    example = row(SECTION, "`id`").split("for example `", 1)[1].split("`", 1)[0]
+    assert form.fullmatch(example)
+    for bad in (
+        "HC1-x; touch pwned; #",
+        f"{example}; touch pwned; #",
+        f"{example}\n",
+        f"{example} ",
+        "HC2-1-20261230T050000Z",
+        "HC1-0-20261230T050000Z",
+        "../HC1-1-20261230T050000Z",
+    ):
+        assert not form.fullmatch(bad), bad
+    assert "prefix equals the item's `gate`" in bullet
+
+
+def test_review_record_and_paths_have_one_allowed_form() -> None:
+    record = line_with(values(), "**Review record.**")
+    assert "never taken from a report, a plan or a message" in record
+    assert "`<id>-review-<n>.md`" in record
+    assert "a regular file, not a link, and not tracked by git" in record
+    assert '-- cat -- "<record>"' in record
+    saved = line_with(values(), "**Saved output path.**")
+    for needle in (
+        "no `..`",
+        "`/proof/<id>-without.md` or `/artifacts/<id>-without.md`",
+        "resolves inside the project or this run's report folder",
+        "a regular file that is not a link",
+        "Cut the recorded code version off",
+    ):
+        assert needle in saved, needle
+    report = line_with(values(), "**Diagnosis report path.**")
+    assert "a path the person's own request names" in report
+    assert "a regular file named `REPORT.md`, not a link" in report
+
+
+def test_no_capture_takes_a_file_away_or_uses_an_unquoted_value() -> None:
+    for text in (STEP6, HANDOFF):
+        assert "--from <" not in text
+        assert "--owner <id>" not in text
+        assert "-- cat <" not in text
+        assert '--owner "<id>"' in text
+        assert 'cat -- "<' in text
+
+
+def test_a_command_is_one_program() -> None:
+    guard = line_with(STEP6, "**Never run a command on the report alone**")
+    assert "approval included, it is also one program with its arguments" in guard
+    assert "so no part runs outside the capture" in guard
+
+
+def test_every_user_of_a_report_value_names_the_list() -> None:
+    name = "`### Values taken from a report or plan`"
+    for line in (
+        line_with(STEP6, "**Check every value first**"),
+        line_with(ITEMS, "- For item <id>, both of those bullets"),
+        line_with(HANDOFF, "**Value check.**"),
+        line_with(HANDOFF, "When the review is `OK`"),
+        line_with(SKILL, "- Pipeline Hardening Closure: first render"),
+    ):
+        assert name in line
+    for text, needle in (
+        (STEP6, "The failure is **resolved** only if"),
+        (OC, "Whoever verifies an item writes"),
+        (OC, "They are listed even when the run stops"),
+    ):
+        assert "**Diagnosis report path**" in line_with(text, needle), needle
