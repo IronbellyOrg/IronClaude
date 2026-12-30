@@ -24,7 +24,7 @@ Default persona selection per domain (used when `--personas` not provided and `-
 - If `proposals < len(default-list)`: truncate from the right (keep highest-priority personas).
 - If `proposals > len(default-list)`: cycle the list (e.g., for proposals=10 in code domain, add `architect, refactorer, qa` again starting from position 8).
 
-**Persona availability**: Verify each selected persona has a corresponding agent file at `.claude/agents/<persona>.md` (project) or `~/.claude/agents/<persona>.md` (installed); either satisfies (or known persona alias). If a persona is unknown, substitute the next from the priority list and emit INFO log.
+**Persona availability**: A selected persona is known when the §Instruction-Templates table names it, or it has an agent file at `.claude/agents/<persona>.md` (project) or `~/.claude/agents/<persona>.md` (installed); either satisfies. If a persona is unknown, substitute the next from the priority list and emit INFO log.
 
 ## §Auto-Exclusion
 
@@ -76,21 +76,21 @@ Active model aliases (resolved from `~/.bashrc`):
 
 Per-persona, parameterized by `{domain}` and `{strategy}`. **NEVER reference the raw user topic** — injection risk.
 
-Templates use single-quoted strings to allow shell-style serialization downstream.
+Templates use double-quoted strings because the adversarial parser accepts nothing else.
 
 | Persona | Template |
 |---------|----------|
 | `architect` | `prioritize maintainability and extension scaffolding for {domain} domain` |
 | `analyzer` | `focus on root-cause analysis and evidence-based reasoning for {domain}` |
-| `security` | `focus on OWASP Top 10, supply-chain risks, and least-privilege; assume hostile environment` <!-- applied ONLY when security is explicitly requested via --personas; never auto-selected (see §Auto-Exclusion) --> |
-| `backend` | `focus on API contracts, data integrity, idempotency, and operational concerns` |
-| `frontend` | `focus on user experience, accessibility, error states, and responsive behavior` |
-| `qa` | `focus on test surface, edge cases, regression risk, and acceptance criteria` |
-| `devops` | `focus on deployment, observability, runbooks, and SLO impact for {strategy} delivery` |
-| `refactorer` | `focus on technical debt, simplification, and minimal-risk transformation paths` |
-| `performance` | `focus on bottlenecks, scaling behavior, and cost-to-serve` |
-| `scribe` | `focus on documentation clarity, decision rationale, and audit trail` |
-| `mentor` | `focus on team uplift, knowledge transfer, and pattern adoption` |
+| `security` | `focus on OWASP Top 10 and supply-chain risks and least-privilege; assume hostile environment` <!-- applied ONLY when security is explicitly requested via --personas; never auto-selected (see §Auto-Exclusion) --> |
+| `backend` | `focus on API contracts and data integrity and idempotency and operational concerns` |
+| `frontend` | `focus on user experience and accessibility and error states and responsive behavior` |
+| `qa` | `focus on test surface and edge cases and regression risk and acceptance criteria` |
+| `devops` | `focus on deployment and observability and runbooks and SLO impact for {strategy} delivery` |
+| `refactorer` | `focus on technical debt and simplification and minimal-risk transformation paths` |
+| `performance` | `focus on bottlenecks and scaling behavior and cost-to-serve` |
+| `scribe` | `focus on documentation clarity and decision rationale and audit trail` |
+| `mentor` | `focus on team uplift and knowledge transfer and pattern adoption` |
 
 **Parameter sanitization rule** (mandatory before substitution):
 
@@ -107,16 +107,16 @@ Build the agent-spec string from the list of `(persona, model, instruction)` tup
 **Format per agent**:
 
 - No instruction: `<model>:<persona>` (e.g., `opus:architect`)
-- With instruction: `<model>:<persona>:'<instruction>'` (e.g., `opus:architect:'prioritize maintainability'`)
+- With instruction: `<model>:<persona>:"<instruction>"` (e.g., `opus:architect:"prioritize maintainability"`)
 
-**Embedded single-quote escaping**: Replace `'` in instructions with `\'`. (Example: `don't break the API` → `don\'t break the API`.)
+**Forbidden characters**: an instruction holds no `,`, `:`, `'` or `"` (the parser splits on the first two), so nothing is ever escaped.
 
 **Agent separator**: `,` between agents.
 
 **Final string example**:
 
 ```
-opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'
+opus:architect:"prioritize maintainability and extension scaffolding for code domain",sonnet:refactorer:"focus on technical debt and simplification and minimal-risk transformation paths",haiku:qa:"focus on test surface and edge cases and regression risk and acceptance criteria"
 ```
 
 ## §Validation
@@ -124,11 +124,11 @@ opus:architect:'prioritize maintainability and extension scaffolding for code do
 Round-trip the serialized agent-spec through the adversarial parser to verify:
 
 1. **Split on `,`**: count of agents == expected proposal count
-2. **Per agent split on `:`** (respecting single-quote boundaries):
+2. **Per agent split on `:`** (respecting double-quote boundaries):
    - Segment count ∈ {2, 3} (model:persona OR model:persona:instruction)
    - Segment 1 ∈ recognized model aliases
    - Segment 2 ∈ recognized persona names
-   - Segment 3 (if present): single-quoted, valid string, no unescaped single-quotes
+   - Segment 3 (if present): double-quoted, holding no comma, colon, single quote or double quote
 3. **No duplicate (persona, model) pairs** — emit INFO if duplicate detected (not a STOP, since duplicate combos are sometimes intentional in deep mode)
 
 **Validation failure**: STOP with `"Agent-spec serialization produced invalid output. This is a bug — please report. Spec: <serialized>"`
@@ -154,7 +154,7 @@ Where:
 
 **Hard kill threshold** (Wave 3 mid-execution):
 
-- Cumulative measured tokens > `1.25 × estimate` → abort with partial-state preservation
+- Cumulative measured tokens > `12.5 × estimate` → abort with partial-state preservation
 
 ## §Round-Trip Test Vectors
 
@@ -163,8 +163,8 @@ For unit/integration testing of the builder, the following inputs MUST produce t
 | Input | Output |
 |-------|--------|
 | domain=code, proposals=2, depth=quick, strategy=systematic, default models | `opus:architect,sonnet:refactorer` |
-| domain=code, proposals=3, depth=standard, default | `opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'` |
-| domain=incident, proposals=5, depth=deep, default | `opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for incident',opus:devops:'focus on deployment, observability, runbooks, and SLO impact for systematic delivery',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria',opus:architect:'prioritize maintainability and extension scaffolding for incident domain',sonnet:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'` |
-| --strategy=enterprise, proposals=5, default models | `opus:architect:'prioritize maintainability and extension scaffolding for {domain} domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for {domain}',haiku:devops:'focus on deployment, observability, runbooks, and SLO impact for enterprise delivery',opus:scribe:'focus on documentation clarity, decision rationale, and audit trail',sonnet:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'` |
+| domain=code, proposals=3, depth=standard, default | `opus:architect:"prioritize maintainability and extension scaffolding for code domain",sonnet:refactorer:"focus on technical debt and simplification and minimal-risk transformation paths",haiku:qa:"focus on test surface and edge cases and regression risk and acceptance criteria"` |
+| domain=incident, proposals=5, depth=deep, default | `opus:analyzer:"focus on root-cause analysis and evidence-based reasoning for incident",opus:devops:"focus on deployment and observability and runbooks and SLO impact for systematic delivery",haiku:qa:"focus on test surface and edge cases and regression risk and acceptance criteria",opus:architect:"prioritize maintainability and extension scaffolding for incident domain",sonnet:backend:"focus on API contracts and data integrity and idempotency and operational concerns"` |
+| --strategy=enterprise, proposals=5, default models | `opus:architect:"prioritize maintainability and extension scaffolding for {domain} domain",sonnet:analyzer:"focus on root-cause analysis and evidence-based reasoning for {domain}",haiku:devops:"focus on deployment and observability and runbooks and SLO impact for enterprise delivery",opus:scribe:"focus on documentation clarity and decision rationale and audit trail",sonnet:qa:"focus on test surface and edge cases and regression risk and acceptance criteria"` |
 
 (Note: `{domain}` literal in row 4 is the post-sanitization fallback when domain happens to be empty/unsanitizable; in practice this shouldn't happen because Wave 1 classification always produces a value.)

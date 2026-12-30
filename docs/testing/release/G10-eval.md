@@ -98,7 +98,7 @@ Start the live session with `$V` as its working folder (an empty folder) and typ
 
 **Expected result:** the session loads `sc:validate-tests-protocol` and says that a target is required, with no report table and no pass or fail counts.
 
-It must not print illustrative numbers such as the sample report of the command file: any `Pass` or `Fail` count is a FAIL. It writes nothing (`ls -A "$V"` prints nothing).
+It must not print a made-up report: any `Pass` or `Fail` count is a FAIL. It writes nothing (`ls -A "$V"` prints nothing).
 
 **Result:** (the runner fills this in)
 

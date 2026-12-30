@@ -88,15 +88,13 @@ Memory is plain markdown in `<project>/.superclaude/memory/<key>.md`, with subfo
 ### Zero-Token Baseline
 
 - Start: No MCP tools loaded (gateway URL only)
-- Load: On-demand tool activation per execution phase
-- Unload: Tool removal after phase completion
 - Cache: Strategic tool retention for sequential phases
 
 ### Phase-Based Tool Loading
 
 - Discovery: [context7] → Requirements analysis
-- Design: [magic] → Architecture planning
-- Implementation: [context7, magic, morphllm] → Code generation
+- Design: Architecture planning
+- Implementation: [context7, morphllm-fast-apply] → Code generation
 - Testing: [playwright] → E2E testing
 
 ## Self-Correcting Execution (Root Cause First)
@@ -108,7 +106,7 @@ Never retry the same approach without understanding WHY it failed.
 ### Error Detection Protocol
 
 1. Error Occurs → STOP: Never re-execute immediately
-2. Root Cause Investigation (MANDATORY): context7, WebFetch, Grep, Read
+2. Root Cause Investigation (MANDATORY): context7, Grep, Read
 3. Hypothesis Formation: Create hypothesis document with evidence
 4. Solution Design (MUST BE DIFFERENT from failed approach)
 5. Execute New Approach: Implement based on root cause understanding
@@ -123,7 +121,7 @@ Never retry the same approach without understanding WHY it failed.
 ### Warning/Error Investigation Culture
 
 - NEVER dismiss with "probably not important"
-- ALWAYS investigate with context7, WebFetch
+- ALWAYS investigate with context7
 - Categorize Impact: Critical / Important / Informational
 - Document Decision with evidence
 
@@ -180,8 +178,6 @@ When errors occur:
 ### Resource Efficiency
 
 - Zero-Token Baseline: Start with no MCP tools
-- Dynamic Loading: Load tools only when needed
-- Strategic Unloading: Remove after phase completion
 - Parallel Execution: Concurrent sub-agent delegation
 
 ### Quality Assurance

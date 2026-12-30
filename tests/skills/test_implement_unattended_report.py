@@ -3098,3 +3098,43 @@ def test_script_docstring_lists_subcommands_and_the_run_form():
     for name in ("parse", "check-dir", "gate", "write"):
         assert f"  {name} " in doc or f"  {name}\n" in doc
     assert "exit" in doc.lower()
+
+
+def test_a_waiver_after_the_source_path_survives_the_archive_move(
+    tmp_path, monkeypatch
+):
+    """Issue 1781: write runs after the package moved from to-do/ to done/."""
+    monkeypatch.chdir(tmp_path)
+    old = ".dev/tasks/to-do/TASK-X/TASK-X.md"
+    moved = tmp_path / ".dev/tasks/done/TASK-X/TASK-X.md"
+    moved.parent.mkdir(parents=True)
+    moved.write_text("x", encoding="utf-8")
+    start = "/sc:implement --unattended --report-dir .dev/r"
+    assert ur.command_waives(f"{start} {old} --waive-plan-review") is True
+    assert ur.command_waives(f"{start} {old} stray --waive-plan-review") is False
+    missing = ".dev/tasks/to-do/TASK-Y/TASK-Y.md"
+    assert ur.command_waives(f"{start} {missing} --waive-plan-review") is False
+    other = tmp_path / "docs/subtasks/done/p.md"
+    other.parent.mkdir(parents=True)
+    other.write_text("x", encoding="utf-8")
+    assert (
+        ur.command_waives(f"{start} docs/subtasks/to-do/p.md --waive-plan-review")
+        is False
+    )
+    # parse itself is unchanged: a path that no longer exists is text
+    assert (
+        ur.parse_line(f"--unattended {old} --waive-plan-review")[0]["waive_plan_review"]
+        is False
+    )
+
+
+@pytest.mark.parametrize("where", ["outside", ".dev/tasks/x"])
+def test_write_applies_the_report_directory_rules(capsys, wenv, where):
+    """Issue 1781: write must not create a directory check-dir refuses."""
+    wenv.ledger()
+    bad = wenv.repo / where
+    argv = wenv.argv()
+    argv[argv.index("--report-dir") + 1] = str(bad)
+    assert ur.main(argv) == 2
+    assert "not usable" in capsys.readouterr().err
+    assert not bad.exists()

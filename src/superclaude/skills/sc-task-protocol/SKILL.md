@@ -317,7 +317,7 @@ After completion, collect implicit feedback:
 
 **Execution Phase**:
 
-1. Edit/MultiEdit/Write: Make changes
+1. Edit/Write: Make changes
 2. Grep/Glob: Find references
 3. `codegraph_callers` / `codegraph_impact` (only with `index_state: fresh` and `access: mcp`, one readiness check per run), OR Grep (word-boundary pattern for the symbol) then Read the call sites: Trace dependencies
 

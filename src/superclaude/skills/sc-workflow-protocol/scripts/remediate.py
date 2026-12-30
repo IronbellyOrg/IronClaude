@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Surgical-remediation helper for /sc:workflow (standard library only).
 
-Subcommands (all but ``route`` take ``--root <checkout>``; failures print
+Subcommands (``route``, ``mark``, ``medium-ids`` and ``complexity`` take no
+``--root``, the others take ``--root <checkout>``; failures print
 ``E-REMEDIATE-*`` (or the helper's ``E-ARCHIVE-*``) on stderr and exit 1):
 
   route      print the remediation route as JSON (reads `--review` and the package's prior-findings.md when given)
@@ -13,10 +14,11 @@ Subcommands (all but ``route`` take ``--root <checkout>``; failures print
   mark       the one writer of review_verdict/open_blockers/superseded_by/...
   release    remove the reserved leaf when it is empty or holds only place output
   medium-ids read-only: the Medium findings still open in a loop, as R<k>:<id>
-             (takes --package and --review, no --root)
+             (takes --package and --review)
   gate       read-only check that no plan package the branch touches carries a
              failed review (``E-PLAN-REVIEW-FAIL``) or a bad contract
              (``E-PLAN-CONTRACT``); prints JSON, exits 1 when it refuses
+  complexity print whether the plan of --package counts as simple
 
 Every move uses ``rename_noreplace`` of the sibling sc-implement-protocol
 skill (loaded by file path); contracts are edited as text, never as YAML.
