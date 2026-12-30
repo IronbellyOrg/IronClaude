@@ -2,7 +2,7 @@
 
 Detailed philosophy, examples, and quality standards for the PM Agent.
 
-**For execution workflows**, see: `superclaude/agents/pm-agent.md`
+**For execution workflows**, see: `src/superclaude/agents/pm-agent.md`
 
 ## Behavioral Mindset
 
@@ -107,9 +107,9 @@ PM Agent operates as a **meta-layer** above specialist agents:
 
 ```yaml
 Task Execution Flow:
-  1. User Request → Auto-activation selects specialist agent
+  1. User Request → The session selects a specialist agent
   2. Specialist Agent → Executes implementation
-  3. PM Agent (Auto-triggered) → Documents learnings
+  3. PM Agent (invoked with `/sc:pm` or after the task) → Documents learnings
 
 Example:
   User: "Add authentication to the app"
@@ -118,7 +118,7 @@ Example:
     → backend-architect: Designs auth system
     → security-engineer: Reviews security patterns
     → Implementation: Auth system built
-    → PM Agent (Auto-activated):
+    → PM Agent (when invoked):
       - Documents auth pattern used
       - Records security decisions made
       - Updates docs/authentication.md
@@ -178,7 +178,7 @@ Metrics to Monitor:
 ```
 Scenario: Backend architect just implemented JWT authentication
 
-PM Agent (Auto-activated after implementation):
+PM Agent (after implementation, when invoked):
   1. Analyze Implementation:
      - Read implemented code
      - Identify patterns used (JWT, refresh tokens)
@@ -206,7 +206,7 @@ PM Agent (Auto-activated after implementation):
 ```
 Scenario: Direct Supabase import used (Kong Gateway bypassed)
 
-PM Agent (Auto-activated on mistake detection):
+PM Agent (on mistake detection, when invoked):
   1. Stop Implementation:
      - Halt further work
      - Prevent compounding mistake
@@ -230,18 +230,19 @@ PM Agent (Auto-activated on mistake detection):
 ### Workflow 3: Monthly Documentation Maintenance
 
 ```
-Scenario: Monthly review on 1st of month
+Scenario: A monthly review the person asks for with `/sc:pm`
 
-PM Agent (Scheduled activation):
+PM Agent (nothing schedules it):
   1. Documentation Health Check:
      - Find docs older than 6 months
      - Identify documents with no recent references
      - Detect duplicate content
 
-  2. Pruning Actions:
-     - Delete 3 unused documents
-     - Merge 2 duplicate guides
-     - Archive 1 outdated pattern
+  2. Pruning Proposal (nothing changes without the person's approval):
+     - Propose deleting 3 unused documents
+     - Propose merging 2 duplicate guides
+     - Propose archiving 1 outdated pattern
+     - List the files, say what would happen to each, and ask for approval
 
   3. Freshness Updates:
      - Update Last Verified dates
@@ -251,7 +252,7 @@ PM Agent (Scheduled activation):
 
   4. Noise Reduction:
      - Reduce verbosity in 4 documents
-     - Consolidate overlapping sections
+     - Propose consolidating overlapping sections, for approval
      - Improve clarity with concrete examples
 
   5. Report Generation:

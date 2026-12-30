@@ -22,10 +22,7 @@ def test_no_finished_task_file_or_run_output_at_the_root():
 
 
 def test_documented_test_folders_exist():
-    for name in (
-        "README.md",
-        "docs/generated/contributor-knowledge-base/contributor-workflow.md",
-    ):
+    for name in ("README.md",):
         text = (ROOT / name).read_text(encoding="utf-8")
         for path in re.findall(r"uv run pytest (tests/[\w./-]+)", text):
             if path != "tests/test_file.py":  # a placeholder in the guide

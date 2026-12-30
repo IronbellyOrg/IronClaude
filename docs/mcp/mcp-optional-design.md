@@ -1,8 +1,8 @@
 # MCP Optional Design
 
-## 基本原則: 実行時のMCP利用はオプション
+## Core principle: using MCP at runtime is optional
 
-**重要**: 実行時は **MCPなしでも基本機能を利用** できます。これはインストールの成功条件とは別です。
+**Important**: at runtime the **basic functions work without any MCP**. This is separate from what the install needs to succeed.
 
 ### Installation vs Optional Runtime Use
 
@@ -12,9 +12,9 @@ The examples below describe **runtime fallback behavior**, not permission to sup
 
 ```yaml
 Core Principle:
-  MCPs: Optional enhancements (性能向上のオプション)
-  Native Tools: Always available (常に利用可能)
-  Fallback: Automatic (自動フォールバック)
+  MCPs: Optional enhancements (better performance)
+  Native Tools: Always available
+  Fallback: Automatic
 
 Design Philosophy:
   "MCP usage enhances runtime; default provisioning is a separate install requirement"
@@ -29,94 +29,34 @@ Design Philosophy:
 ```yaml
 Code Understanding:
   With MCP:
-    - codegraph (構造: シンボル、呼び出し元、影響範囲; installed by default)
-    - Auggie (セマンティック検索)
-  Without MCP: Grep + Glob + Read (常に利用可能な下限)
-  Degradation: 機能維持、速度低下のみ
+    - codegraph (structure: symbols, callers, impact; installed by default)
+    - Auggie (semantic search)
+  Without MCP: Grep + Glob + Read (the floor, always available)
+  Degradation: same function, only slower
 
 Complex Analysis:
-  Without MCP: Native reasoning (同等品質、トークン増)
-  Degradation: トークン使用量増加のみ
+  Without MCP: Native reasoning (same quality, more tokens)
+  Degradation: only more tokens used
 
 Documentation:
-  With MCP: Context7 (公式ドキュメント、キュレーション済み)
-  Without MCP: WebFetch + WebSearch (生データ、手動フィルタ)
-  Degradation: 情報の質が若干低下
+  With MCP: Context7 (official documentation, curated)
+  Without MCP: WebFetch + WebSearch (raw data, filtered by hand)
+  Degradation: slightly lower quality of information
 
 Research:
-  With MCP: Tavily (最適化検索、構造化結果)
-  Without MCP: WebSearch (標準検索)
-  Degradation: 検索効率が若干低下
+  With MCP: Tavily (optimised search, structured results)
+  Without MCP: WebSearch (standard search)
+  Degradation: slightly less efficient search
 
 Memory:
   Store: plain markdown files under <project>/.superclaude/memory/ (no MCP needed)
-  Cross-session: PM Agent reads them at session start and writes them during work
-  Degradation: なし (MCPに依存しない)
+  Cross-session: PM Agent reads them when it is invoked and writes them during work
+  Degradation: none (does not depend on MCP)
 ```
 
 ## PM Agent Without MCPs
 
-### Fully Functional Without Any MCP
-
-```yaml
-Session Start:
-  With MCPs:
-    - Git status ✅
-    - Read CLAUDE.md ✅
-    - Read docs/patterns/ ✅
-    - Read .superclaude/memory/ ✅
-
-  Without MCPs:
-    - Git status ✅
-    - Read CLAUDE.md ✅
-    - Read docs/patterns/ ✅
-    - Read .superclaude/memory/ ✅
-
-Result: 完全動作（記憶はファイルなのでMCP不要）
-
-Pre-Implementation:
-  With MCPs:
-    - Read docs/patterns/ ✅
-    - Read docs/mistakes/ ✅
-    - Context7 official docs ⚡ (optional)
-    - Confidence check ✅
-
-  Without MCPs:
-    - Read docs/patterns/ ✅
-    - Read docs/mistakes/ ✅
-    - WebSearch official docs ✅
-    - Confidence check ✅
-
-Result: 完全動作（ドキュメント取得が若干遅い）
-
-During Implementation:
-  With MCPs:
-    - TodoWrite ✅
-    - codegraph structure lookups ⚡ (installed by default)
-    - Auggie code understanding ⚡ (optional)
-
-  Without MCPs:
-    - TodoWrite ✅
-    - Grep + Read code search ✅
-    - Native reasoning ✅
-
-Result: 完全動作（大規模コードベースで遅い）
-
-Post-Implementation:
-  With MCPs:
-    - Self-evaluation ✅
-    - docs/patterns/ update ✅
-    - docs/mistakes/ update ✅
-    - Write .superclaude/memory/ ✅
-
-  Without MCPs:
-    - Self-evaluation ✅
-    - docs/patterns/ update ✅
-    - docs/mistakes/ update ✅
-    - Write .superclaude/memory/ ✅
-
-Result: 完全動作（クロスセッション学習もファイルで継続）
-```
+PM Agent needs no MCP server. Its memory is plain markdown files under `<project>/.superclaude/memory/`, which it reads when it is invoked (for example by `/sc:pm`) and writes during work. Nothing loads that memory when a session starts.
 
 ## Detection & Auto-Fallback
 
@@ -194,7 +134,7 @@ Cross-Session Memory:
 
   Store:
     - Plain markdown files under <project>/.superclaude/memory/
-    - Read at session start, written during work (PM Agent)
+    - Read when PM Agent is invoked, written during work
 ```
 
 ## Configuration
@@ -269,7 +209,6 @@ Scenario 1: No MCPs Installed
   Test Cases:
     - [ ] Session start works
     - [ ] CLAUDE.md loaded
-    - [ ] docs/patterns/ readable
     - [ ] Code search via Grep
     - [ ] TodoWrite functional
     - [ ] Documentation updates work

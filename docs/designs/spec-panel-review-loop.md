@@ -1,6 +1,6 @@
 # Design: Review Loop contract for `/sc:spec-panel` (issue 346)
 
-**Status:** Design only (nothing implemented). Next: `/sc:workflow` on this file, then `/sc:implement` on the plan it prints.
+**Status:** Historical, shipped; see `src/superclaude/commands/spec-panel.md`.
 **Issue:** IronbellyOrg/IronClaude #346 ("Document review loops do not converge: revisers add mechanisms, re-reviews re-attack the whole spec, no growth or scope limits").
 **Branch:** `ironbelly/issue-346-review-loop-convergence`
 **Source of truth:** `src/superclaude/` -> `make sync-dev` -> `.claude/` (never stage `.claude/`). The `plugins/superclaude/` mirror files named below are edited by hand (tests pin them).

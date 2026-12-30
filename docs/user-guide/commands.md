@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-18, release `v6.5.0` (checked against the release-prep commit `52558486a`, before the tag exists). The per-command sections below were last checked against tag `v6.4.0` (commit `f06c16c61`) except where a line says 6.4.1 or 6.5.0; between `v6.4.0` and `v6.4.1` the changed command files are `handoff` (new), `pr-submit`, `release`, `release-prep`, `release-testing` and `workflow`; between `v6.4.1` and `v6.5.0` the new command files are `iteration-plan` and `iteration-clickup`, and the changed ones are `issue`, `post-release`, `release`, `release-prep` and `release-testing`.
 
-**Command count**: `v6.5.0` ships 44 commands: the 42 of `v6.4.1` plus `/sc:iteration-plan` and `/sc:iteration-clickup` (counted from the command files in the source at the release-prep commit, 45 files less the `README.md`; no install run was made before the tag, so the install count is UNVERIFIED until release testing's install rows run). `v6.4.1` shipped 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` and `/sc:iteration-clickup` are new in 6.5.0, so a machine installed from the `v6.4.1` tag does not have them.
+**Command count**: `v6.5.0` ships 44 commands: the 42 of `v6.4.1` plus `/sc:iteration-plan` and `/sc:iteration-clickup` (counted from the command files in the source at the release-prep commit, 45 files less the `README.md`; no install run was made before the tag, so the install count is UNVERIFIED until release testing's install rows run). `v6.4.1` shipped 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` and `/sc:iteration-clickup` are new in 6.5.0, so a machine installed from the `v6.4.1` tag does not have them. The table rows newer than tag `v6.5.0` are `/sc:decide` and `/sc:release-pipeline`; they are not in the 44.
 
 ---
 
@@ -114,6 +114,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:release`](#screlease---release-a-tested-candidate) | Release a tested candidate: open the release pull request, wait in the background for its approval or merge, then tag, publish the GitHub release, settle the merge-back and close the issues; it asks nothing | `release.md` | Yes (merges and tags; posts to GitHub; opens pull requests through /sc:pr-submit) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
 | [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
+| [`/sc:decide`](#scdecide---recommendation-for-open-decisions) | Recommend a pick for each open decision; never an owner decision (added after tag `v6.5.0`) | `decide.md` | Report only (writes the run files) |
 | `/sc:recommend` | Paste-ready prompt for the right command | `recommend.md` | Report only (inside an IronClaude checkout it writes its cache and telemetry under `.claude/cache/`) |
 | `/sc:init-lite` | Safe audit of project-local context surfaces | `init-lite.md` | Report only |
 | `/sc:pr-submit` | Open fork PR and monitor review fixes | `pr-submit.md` | Yes |
@@ -218,6 +219,24 @@ Full option list: `~/.claude/commands/sc/adversarial.md`.
 ```
 
 **MCP servers:** context7
+
+---
+
+### `/sc:decide` - Recommendation for Open Decisions
+
+**Status:** added after tag `v6.5.0`, so a machine installed from that tag or an older one does not have it.
+
+**When to use:** Get a recommended pick for each open decision of a `decide-request/1` file, or for one question with its options. The answer is a recommendation, never an owner decision, and the command reads and writes no GitHub state.
+
+**Syntax:**
+
+```
+/sc:decide <absolute path of a decide-request/1 file>
+/sc:decide "<question>" --option "<text>" [--option "<text>" ...]
+/sc:decide --request <absolute path of a decide-request/1 file>
+```
+
+Only the single-model `v0` prompt runs for now: `--depth` without `--config v0`, and every other `--config`, end with exit 2 before any model call.
 
 ---
 

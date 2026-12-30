@@ -199,7 +199,7 @@ Check the directory order above: the `memory_dir` argument, then `REFLEXION_OUTP
 - **Pytest plugin**: `src/superclaude/pytest_plugin.py`
 - **Tests**: `tests/unit/test_reflexion.py`, `tests/unit/test_reflexion_pollution_guard.py`
 - **Sample rows**: `docs/memory/reflexion.jsonl.example`
-- **Architecture notes**: `docs/reference/pm-agent-autonomous-reflection.md`
+- **Architecture notes**: `docs/reference/pm-agent-autonomous-reflection.md` (historical design, 2025-10-17)
 
 ---
 

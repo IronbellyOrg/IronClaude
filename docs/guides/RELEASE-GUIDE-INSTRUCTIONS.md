@@ -23,7 +23,7 @@ Do NOT create a release guide for:
 ## File Naming Convention
 
 ```
-docs/guides/[component-name]-release-guide.md
+docs/guides/[component-name]-guide.md
 ```
 
 Examples:

@@ -1,6 +1,6 @@
 # Design: `superclaude prd run --spec FILE` (deterministic spec ingestion)
 
-**Status:** Phase 1 implementation (paths-only binding)
+**Status:** Historical; the `superclaude prd` command described here is not in the tree.
 **Branch:** `feature/prd-spec-flag`
 **Source of truth:** `src/superclaude/cli/prd/` → `make sync-dev` → `.claude/`
 **Origin:** 3-agent adversarial brainstorm (convergence ≈ 0.85), verified 1:1 against current source on 2026-06-04.
