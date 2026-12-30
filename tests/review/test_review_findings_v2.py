@@ -293,6 +293,26 @@ def test_citation_quote_optional_and_12_to_200(quote, ok):
         assert "citation quote" in res
 
 
+@pytest.mark.parametrize(
+    ("key", "value", "ok"),
+    [
+        ("id", "a" * 16, True),
+        ("id", "a" * 17, False),
+        ("anchor", "x" * 200, True),
+        ("anchor", "x" * 201, False),
+        ("anchor2", "x" * 11, False),
+        ("anchor2", "x" * 200, True),
+        ("anchor2", "x" * 201, False),
+    ],
+)
+def test_length_limits_in_both_formats(key, value, ok):
+    obj = base(**{key: value})
+    for check in (fnd.CORE_FORMAT.check, v2.check_finding):
+        res = check(obj, set())
+        assert (res is None) is ok
+        assert ok or res.startswith(f"{key} must")
+
+
 # --- (e) one passing and one failing case per table row ---------------------
 
 ROWS = [
