@@ -379,23 +379,7 @@ ROWS = [
         {"coverage_rows": "R1"},
         {"assigned_rows": ["R1"]},
     ),
-    ("self_confidence", {"self_confidence": 1}, {"self_confidence": 1.5}, {}),
-    ("self_confidence low", {"self_confidence": 0.0}, {"self_confidence": -0.1}, {}),
-    (
-        "self_confidence nan",
-        {"self_confidence": 0.5},
-        {"self_confidence": float("nan")},
-        {},
-    ),
-    (
-        "self_confidence inf",
-        {"self_confidence": 0.5},
-        {"self_confidence": float("inf")},
-        {},
-    ),
-    ("self_confidence bool", {"self_confidence": 0.5}, {"self_confidence": True}, {}),
     ("lens", {"lens": "spec"}, {"lens": "post"}, {}),
-    ("channel", {"channel": "advisory"}, {"channel": "noise"}, {}),
 ]
 
 
@@ -469,9 +453,7 @@ def test_citation_path_relative_passes(path):
         "citations",
         "deviation_class",
         "coverage_rows",
-        "self_confidence",
         "lens",
-        "channel",
         "anchor2",
     ],
 )
@@ -508,22 +490,20 @@ def test_check_finding_never_raises():
     for obj in _variants():
         for kw in CONTEXTS:
             snapshot = copy.deepcopy(obj)
+            fnd.CORE_FORMAT.check(obj, ids := set())
+            assert not ids
             res = v2.check_finding(obj, set(), **kw)
             assert res is None or isinstance(res, str)
             assert json.dumps(obj) == json.dumps(snapshot)
 
 
-# --- (g) channel_of and the completion states -------------------------------
+# --- (g) unchecked keys and the completion states ---------------------------
 
 
-def test_channel_of_defaults_to_defect():
-    assert v2.channel_of({}) == "defect"
-    assert v2.channel_of({"channel": None}) == "defect"
-    assert v2.channel_of({"channel": "noise"}) == "defect"
-    assert v2.channel_of({"channel": []}) == "defect"
-    assert v2.channel_of({"channel": "advisory"}) == "advisory"
-    r = v2.parse_block(v2report(line()))
-    assert "channel" not in r["findings"][0]
+def test_retired_keys_are_kept_unchecked():
+    res = v2.parse_block(v2report(line(channel="noise", self_confidence=5)))
+    got = res["findings"][0]
+    assert res["ok"] and (got["channel"], got["self_confidence"]) == ("noise", 5)
 
 
 def test_parse_block_returns_only_three_states():

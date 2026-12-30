@@ -8,6 +8,7 @@ import json
 import pytest
 
 from superclaude.cli.review import findings as fnd
+from superclaude.cli.review import findings_v2 as fv2
 
 DOC = """# Title
 
@@ -384,3 +385,50 @@ def test_unusual_line_breaks_cannot_turn_a_missing_block_into_a_clean_one():
     tail = "```findings-v1\n```\n\n## Findings block\n"
     assert fnd.parse_block("intro\n" + tail)["ok"] is False
     assert fnd.parse_block("intro" + "\u2028" * 4 + "\n" + tail)["ok"] is False
+
+
+# --- reflect's extension (issue 1043) ---------------------------------------
+
+REFLECT_ONLY = [  # (the name refused, the line's keys, more keys findings-v2 needs)
+    ("deviation_class", {"deviation_class": "drift"}, {}),
+    ("reflect_category", {"reflect_category": "contradiction"}, {}),
+    ("lens 'reflect-pre'", {"lens": "reflect-pre"}, {}),
+    ("lens 'reflect-post'", {"lens": "reflect-post"}, {"deviation_class": "none"}),
+]
+
+
+@pytest.mark.parametrize(("name", "keys", "more"), REFLECT_ONLY)
+def test_a_v1_block_carrying_a_reflect_only_field_is_rejected(name, keys, more):
+    res = fnd.parse_block(report(line(**keys)))
+    assert res["findings"] == []
+    assert res["errors"][0]["msg"] == f"{name} is only allowed in a findings-v2 block"
+    assert fv2.parse_block(report(line(**keys, **more), info="findings-v2"))["ok"]
+
+
+def test_the_refusal_samples_cover_the_extension_table():
+    (ext,) = fnd.EXTENSIONS.values()
+    names = {*ext.fields, *(f"lens '{lens}'" for lens in ext.lenses)}
+    assert {name for name, *_ in REFLECT_ONLY} == names
+
+
+LENS = "lens must be spec or decide"
+ROWS = "coverage_rows must be a list of strings"
+CLASS = "deviation_class is only allowed in a findings-v2 block"
+
+
+@pytest.mark.parametrize(("keys", "message"), [
+    ({"lens": "post"}, LENS), ({"lens": []}, LENS),
+    ({"coverage_rows": "R1"}, ROWS), ({"coverage_rows": [1]}, ROWS),
+    ({"refs": None}, "refs must be a list of at most 8 strings"),
+    ({"claim": 5, "lens": "post"}, "claim must be a string"),
+    ({"deviation_class": "x", "lens": "post"}, CLASS),
+])  # fmt: skip
+def test_new_core_checks_run_last_and_free_the_id(keys, message):
+    res = fnd.parse_block(report(line(**keys), line()))
+    assert [e["msg"] for e in res["errors"]] == [message]
+    assert [f["id"] for f in res["findings"]] == ["F1"]
+
+
+def test_null_reflect_fields_are_absent_in_the_core():
+    keys = ("deviation_class", "reflect_category", "lens", "coverage_rows")
+    assert fnd.parse_block(report(line(**dict.fromkeys(keys))))["ok"]
