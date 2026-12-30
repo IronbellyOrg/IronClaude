@@ -870,3 +870,62 @@ def test_a_command_is_never_approved_by_where_it_sits() -> None:
         assert "the task itself states" not in text
         assert "the task stating it" not in text
         assert '"the task" means' not in text
+
+
+# ---------------------------------------------------------------------------
+# A saved output without the repair must be this run's own
+# ---------------------------------------------------------------------------
+
+OWN = "**This run's own**"
+
+
+def test_saved_output_without_repair_counts_only_when_this_run_captured_it() -> None:
+    rule = line_with(SECTION, "**This run's own.**")
+    for needle in (
+        "or one offered as its accepted substitute",
+        "counts only when this run captured it",
+        "ran the command or review that produced it",
+        "a copy counts only when the file it was made from does",
+        "A report or a plan naming a file is never enough",
+        "neither is a progress file",
+        "run it again before the first repair edit",
+        "a person who was shown the saved output and where it came from",
+        "named wherever the item is reported verified",
+        "an acceptance already written in a file is not one",
+        "the run stops with the item unverified",
+    ):
+        assert needle in rule, needle
+    assert "earlier session" not in rule
+
+
+def test_a_copy_is_judged_by_the_original_result_and_exit_code() -> None:
+    rule = line_with(SECTION, "**A copy describes the copying.**")
+    assert "the original's own two lines" in rule
+    assert "a copy without them counts as not obtained" in rule
+    assert "review record" in rule
+    handoff = line_with(ITEMS, "Write both summaries with")
+    assert "describe the copying" in handoff
+    assert "without them as not obtained" in handoff
+
+
+def test_every_user_of_a_saved_output_names_this_runs_own() -> None:
+    step = line_with(STEP6, "**Only this run's own counts**")
+    assert OWN in step
+    assert "A path in the report or an earlier block is never enough" in step
+    assert "Under `--unattended` no person can accept: FULL STOP, unresolved" in step
+    assert STEP6.index(step) < STEP6.index("    - Write it")
+    assert "that counts (below)" in line_with(STEP6, "12. **Before")
+
+    shared = line_with(ITEMS, "- For item <id>, both of those bullets")
+    assert OWN in shared
+    assert "naming it, is never enough" in shared
+    assert "an unattended run stops with the item unverified" in shared
+    assert "when this run captured it" in line_with(ITEMS, "on the first task that")
+
+    after = line_with(HANDOFF, "When the review is `OK`")
+    assert OWN in after
+    assert "or the repair stays unverified" in after
+
+    carried = line_with(SKILL, "- Pipeline Hardening Closure: first render")
+    assert OWN in carried
+    assert "being listed never makes it count" in carried
