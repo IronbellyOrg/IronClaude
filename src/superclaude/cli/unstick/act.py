@@ -48,7 +48,9 @@ RETRY_WAIT_MAX_S = 60
 COUNTDOWN_LINES = 15
 _RETRYING = re.compile(r"retrying in\s*", re.IGNORECASE)
 _DURATION = re.compile(
-    r"(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(?:(\d+)\s*s)?(?!\w)", re.IGNORECASE
+    # only "·" or the end may follow, so a number read in part counts as unreadable
+    r"(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(?:(\d+)\s*s)?(?=\s*(?:·|$))",
+    re.IGNORECASE,
 )
 _SPINNER = re.compile(r"[·✢✳✶✻✽*] ")
 

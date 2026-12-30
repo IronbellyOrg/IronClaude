@@ -58,6 +58,9 @@ def _tail(name: str) -> list[str]:
         ([live("10s"), live("soon")], 0, True),
         ([live("1m 1s")], 0, True),  # minutes and seconds are added
         ([live("1m 0s")], 0, False),
+        ([plain("1m 1.5s")], 0, True),  # read in part is unreadable
+        ([plain("1m 30")], 0, True),
+        ([plain("60s")], 0, False),
         (["no countdown"], 9999, False),
     ],
 )
