@@ -50,10 +50,20 @@ def test_flushes_before_the_rename(tmp_path, events):
     assert events == ["fsync", "replace"]
 
 
-@pytest.mark.parametrize("name", ["n" * 250, "é" * 120])
-def test_a_long_target_name_still_writes(tmp_path, name):
+@pytest.mark.parametrize("name", ["n" * 250, "é" * 120, "漢" * 42])
+def test_a_long_target_name_still_writes(tmp_path, monkeypatch, name):
+    temporary = []
+    real = os.replace
+
+    def replace(src, dst):
+        temporary.append(os.fsencode(Path(src).name))
+        real(src, dst)
+
+    monkeypatch.setattr(os, "replace", replace)
     atomic.write_bytes(tmp_path / name, b"x")
     assert (tmp_path / name).read_bytes() == b"x"
+    # 54 bytes: fits filesystems whose name limit is far below the usual 255.
+    assert len(temporary[-1]) <= 54
 
 
 def test_sync_dir_flushes_the_folder_after_the_rename(tmp_path, events):
