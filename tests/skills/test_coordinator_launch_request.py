@@ -54,6 +54,8 @@ PINS = {
     "lock": "`mkdir` without `-p` is the lock",
     "reserve-first": "First write `reserved` (plan id, task, hash, run folder) in the run notes; if that fails, start nothing.",
     "folder-check": "Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend.",
+    "no-old-folder": "If `<run>` already exists, start nothing: the person decides.",
+    "own-folder": "It counts as absent unless `<run>/start-id` holds this start's `<start id>`",
     "r2": "`r2` is only for a run known to have ended.",
     "no-unfinished-plan": "is never given the plan of an unfinished or archived implement run",
     "pin-suffix": "Write each pin without its `[...]` suffix.",
@@ -182,8 +184,11 @@ def test_the_ref_states_no_wait_time_for_the_reply() -> None:
         assert _timing_claims(f"{_text()}\n{added}"), added
 
 
-def _fill(line: str, root: Path, run: str, command: str, maximum: str) -> str:
+def _fill(
+    line: str, root: Path, run: str, command: str, maximum: str, start: str = "1"
+) -> str:
     for placeholder, value in (
+        ("<start id>", start),
         ("<worktree>", str(root)),
         ("<parent>", str(root / "launch")),
         ("<run>", str(root / "launch" / run)),
@@ -218,6 +223,18 @@ def test_the_start_line_writes_the_exit_file_last_and_locks_the_run(
     # A second start of the same attempt runs nothing and leaves the record alone.
     _run_line(_fill(line, tmp_path, "T1-r1", "echo again", "1m"))
     assert (run / "out.log").read_text() == "ran\n"
+
+
+def test_a_start_into_an_existing_run_folder_leaves_the_first_start_id(
+    tmp_path: Path,
+) -> None:
+    run = tmp_path / "launch" / "T1-r1"
+    _run_line(_fill(_start_line(), tmp_path, "T1-r1", "echo first", "1m", "111"))
+    assert (run / "start-id").read_text() == "111\n"
+    # A later start finds the folder: its own id never appears, so it is not `started`.
+    _run_line(_fill(_start_line(), tmp_path, "T1-r1", "echo second", "1m", "222"))
+    assert (run / "start-id").read_text() == "111\n"
+    assert (run / "out.log").read_text() == "first\n"
 
 
 def test_a_run_over_its_limit_leaves_exit_code_124(tmp_path: Path) -> None:

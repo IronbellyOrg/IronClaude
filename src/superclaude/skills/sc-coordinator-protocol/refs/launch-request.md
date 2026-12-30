@@ -42,11 +42,11 @@ Accept any https address, and plain http only to `localhost` or an IPv4 address 
 
 ## Start
 ```bash
-cd <worktree> && mkdir -p <parent> && mkdir <run> && { { printenv LITELLM_API_KEY > /dev/null && <assignments> timeout -k 30 <max>m <command> < <input> > <run>/out.log 2> <run>/err.log; }; echo $? > <run>/exit.tmp; mv <run>/exit.tmp <run>/exit; }; exit
+cd <worktree> && mkdir -p <parent> && mkdir <run> && echo <start id> > <run>/start-id && { { printenv LITELLM_API_KEY > /dev/null && <assignments> timeout -k 30 <max>m <command> < <input> > <run>/out.log 2> <run>/err.log; }; echo $? > <run>/exit.tmp; mv <run>/exit.tmp <run>/exit; }; exit
 ```
 
 The run folder `<run>` is `<worktree>/.dev/eval-runs/launch/<plan id>/T<n>-r1/` (person-approved unplanned runs: `.dev/eval-runs/launch/unplanned/<dispatch id>-<n>-r1/`); `mkdir` without `-p` is the lock. The line holds no single quote, and a path with a space or quote is refused.
-First write `reserved` (plan id, task, hash, run folder) in the run notes; if that fails, start nothing. Then `orca terminal create --worktree path:<worktree> --command '<line>' --json`. Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend. Otherwise note the handle and reply `started`.
+If `<run>` already exists, start nothing: the person decides. First write `reserved` (plan id, task, hash, run folder) in the run notes; if that fails, start nothing. Then `orca terminal create --worktree path:<worktree> --command '<line>' --json`. Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend. It counts as absent unless `<run>/start-id` holds this start's `<start id>` (a new `date -u +%s%N` for every start). Otherwise note the handle and reply `started`.
 
 ## Reply (`orca orchestration reply --id <message id>`, exactly one)
 

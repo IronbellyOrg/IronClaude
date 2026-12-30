@@ -531,6 +531,7 @@ def _launch_start_line(worktree: Path) -> str:
         ("<worktree>", str(worktree)),
         ("<parent>", f"{worktree}/.dev/eval-runs/launch/plan"),
         ("<run>", run),
+        ("<start id>", "1"),
         ("<assignments> ", ""),
         ("<max>", "5"),
         ("<command>", "uv run superclaude review decide eval run --study study"),
