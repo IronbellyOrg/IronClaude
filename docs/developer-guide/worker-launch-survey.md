@@ -1,7 +1,7 @@
 # Which parts of SuperClaude start a Claude process (issue 1082)
 
 A worker session must not start a separate Claude process. It asks its coordinator instead (rules
-WC-23 and WC-24 in `src/superclaude/core/WORKER-CONTRACT.md`). This page records where that change
+WC-24 and WC-25 in `src/superclaude/core/WORKER-CONTRACT.md`). This page records where that change
 was made and what was surveyed. Line numbers are those of 2026-12-30.
 
 `tests/skills/test_launch_survey.py` fails when a file under `src/superclaude/` that matches a
@@ -11,7 +11,7 @@ launcher pattern is not named here.
 
 | Candidate | Decision | Evidence |
 |---|---|---|
-| Worker contract | **Changed.** Every worker follows it, so the worker rule and the coordinator rule live there. | `src/superclaude/core/WORKER-CONTRACT.md:82` (WC-23), `src/superclaude/core/WORKER-CONTRACT.md:431` (WC-24) |
+| Worker contract | **Changed.** Every worker follows it, so the worker rule and the coordinator rule live there. | `src/superclaude/core/WORKER-CONTRACT.md:82` (WC-24), `src/superclaude/core/WORKER-CONTRACT.md:431` (WC-25) |
 | Coordinator skill | **Changed.** The coordinator is the session that may open a terminal, so the checks and the start line are there. | `src/superclaude/skills/sc-coordinator-protocol/SKILL.md:99`, `src/superclaude/skills/sc-coordinator-protocol/refs/launch-request.md:45` |
 | Plan template, implement skill, launch prompt | **Wording only**, so that plans and workers use the route. | `src/superclaude/templates/workflow/00_mdtm_template_simple_task.md:19`, `src/superclaude/skills/sc-implement-protocol/SKILL.md:128`, `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:30` |
 | Launch guard hook | **Not changed.** The issue requires the guard to stay as it is, and a bound worker can already send the ask and read the reply. | `src/superclaude/hooks/scripts/launch-level-guard.sh:721` |
@@ -30,17 +30,17 @@ Helpers inside one session (the Agent or Task tool) do not count.
 | Surface | Starts Claude | Evidence | Route or change |
 |---|---|---|---|
 | `/sc:coordinator` | Yes, the coordinator only | `src/superclaude/skills/sc-coordinator-protocol/refs/launch-request.md:49`, `src/superclaude/skills/sc-coordinator-protocol/SKILL.md:99` | This is the route itself. The command is never a worker. |
-| `/sc:issue` | Yes: the coordinator starts the worker; a person may launch by hand or run the model test | `src/superclaude/skills/sc-issue-protocol/refs/claim.md:162`, `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2313`, `src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:713` | None. A claim session starts no agent itself; a worker is covered by WC-23 and the launch prompt. |
+| `/sc:issue` | Yes: the coordinator starts the worker; a person may launch by hand or run the model test | `src/superclaude/skills/sc-issue-protocol/refs/claim.md:162`, `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2313`, `src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:713` | None. A claim session starts no agent itself; a worker is covered by WC-24 and the launch prompt. |
 | `/sc:release-testing` | Yes, live test and fix sessions | `src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:217`, `src/superclaude/skills/sc-release-testing-protocol/refs/fix.md:7` | Never a worker. **Follow-up:** the script itself holds no worker check, so only written rules stop a worker that runs it. |
 | `/sc:release-pipeline` | Yes, through `/sc:release-testing` | `src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md:16` | None. It refuses workers before any action. |
-| `ccsession-tag` skill (`src/superclaude/skills/ccsession-tag/ccsession`) | Yes, the `ccsession` script starts Claude | `src/superclaude/skills/ccsession-tag/ccsession:166`, `src/superclaude/skills/ccsession-tag/ccsession:2566` | A person runs it, or Orca for a session it starts. **Follow-up:** the script does not refuse a worker; WC-23 and, for guarded workers, the launch guard cover it. |
+| `ccsession-tag` skill (`src/superclaude/skills/ccsession-tag/ccsession`) | Yes, the `ccsession` script starts Claude | `src/superclaude/skills/ccsession-tag/ccsession:166`, `src/superclaude/skills/ccsession-tag/ccsession:2566` | A person runs it, or Orca for a session it starts. **Follow-up:** the script does not refuse a worker; WC-24 and, for guarded workers, the launch guard cover it. |
 | `/sc:recommend` | Only a settings lookup (`claude mcp get`), no agent or model session | `src/superclaude/skills/sc-recommend/SKILL.md:310`, `src/superclaude/cli/install_mcp.py:334` | None. |
 
 ### Named candidates that start nothing themselves
 
 | Surface | Starts Claude | Evidence | Route or change |
 |---|---|---|---|
-| `/sc:implement` | No | `src/superclaude/skills/sc-implement-protocol/SKILL.md:128` | A task with a `Launch request:` line is settled under WC-23 before it starts. |
+| `/sc:implement` | No | `src/superclaude/skills/sc-implement-protocol/SKILL.md:128` | A task with a `Launch request:` line is settled under WC-24 before it starts. |
 | `/sc:reflect` | No, its reviewers run inside the session | `src/superclaude/skills/sc-reflect-protocol/SKILL.md:158` | None. The command-line runner is a separate row below. |
 | `/sc:cli-eval` | No today: `eval run` has no executor connected | `src/superclaude/cli/eval/commands.py:1462` | None now. **Follow-up:** classify it when an executor is connected. |
 
@@ -111,7 +111,7 @@ command's own row.
 | `tests/paid` suite | Yes, live, behind two switches | `tests/paid/harness.py:1` | Person route. |
 
 The launch guard does not refuse the `superclaude` wrapper commands above, so for them only the
-written rule WC-23 stops a worker. **Follow-up:** decide whether the guard should refuse them.
+written rule WC-24 stops a worker. **Follow-up:** decide whether the guard should refuse them.
 
 ## Files that match a launcher pattern but start nothing
 

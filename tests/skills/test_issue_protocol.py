@@ -2841,7 +2841,7 @@ STAGE_TEXT_PINS = {
             # text (the stage.md clause) is unchanged. The previous digest was ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705.
             # Issue 1082 added the Separate Claude process: paragraph to the common block; the card-moving
             # text (the stage.md clause) is unchanged. The previous digest was ead57039e5f8158887149c6d11b4a791fc1758121bd02ea3c1084b4774e91f91.
-            "e37ced114440ab091e1f36702ea39aa8ff9d25155c4d82e81db14b482390ed50",
+            "ecf3ad492b76c77fbd2da54f3c694fa0b3b550a88ced1079bfc63440bb36416e",
         ),
     ],
 }

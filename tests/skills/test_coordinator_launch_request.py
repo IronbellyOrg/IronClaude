@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -40,7 +41,10 @@ PINS = {
     "check-8-busy": "8. This worker has no other launched run going, else `busy`.",
     "character-rule": "before a line is built, every plan value, the plan id (the plan folder's name), the plan path, the worktree path and the run folder hold only letters, digits and `_ . / -`, plus the comma between the three pins and `:` in the gateway address; anything else is `bad-value` and nothing is started",
     "outside-paths": "A plan value that is an absolute path or holds `..`, and any path from the worker or the plan that resolves outside the worktree once links are followed, is `bad-value` before anything is copied or read",
-    "result-exempt": "That refusal does not cover the `result` value, which you only report and never open or copy",
+    "result-covered": "`result` follows the same rule, because the worker reads it: a refused one starts nothing.",
+    "path-command": "`study`, `prompt` and `result` must each print `ok` here, else `bad-value`",
+    "approval-one-place": "Who may approve a launch is said in this check and nowhere else.",
+    "started-before": "`started` is the UTC time read just before the start, and every reply for that run repeats it",
     "plan-path-first": "The plan path is copied only when it resolves to a plan file `.dev/tasks/to-do/<id>/<id>.md` inside the worktree and passes the character rule; otherwise it is `bad-value` and nothing is copied",
     "never-passed": "Never pass `--upstream`, `--private`, `--probes-dir`, `--public-dir` or `--repo`.",
     "real-program": "`<claude>` is the real program, resolved at start time and confirmed not to be the `ccsession` wrapper",
@@ -52,7 +56,7 @@ PINS = {
     "address-accepted": "Accept any https address, and plain http only to `localhost` or an IPv4 address in 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or 100.64.0.0/10, never another host name.",
     "address-refused": "A refused address, a user name or password in it, or no confirmed address: the person route.",
     "lock": "`mkdir` without `-p` is the lock",
-    "reserve-first": "First write `reserved` (plan id, task, hash, run folder) in the run notes; if that fails, start nothing.",
+    "reserve-first": "First write `reserved` (plan id, task, hash, run folder, `started`) in the run notes; if that fails, start nothing.",
     "folder-check": "Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend.",
     "no-old-folder": "If `<run>` already exists, start nothing: the person decides.",
     "own-folder": "It counts as absent unless `<run>/start-id` holds this start's `<start id>`",
@@ -312,3 +316,111 @@ def test_the_variable_command_never_prints_an_address_with_a_password(
 def test_an_unset_or_empty_address_variable_prints_nothing() -> None:
     assert _variable_result(None) == ""
     assert _variable_result("") == ""
+
+
+# --- The `result` path and its age (open item I3) ------------------------------------------
+
+CONTRACT = ROOT / "src" / "superclaude" / "core" / "WORKER-CONTRACT.md"
+STARTED = "2026-01-31T09:00:00Z"
+_STARTED_EPOCH = int(datetime.fromisoformat("2026-01-31T09:00:00+00:00").timestamp())
+
+
+def _path_command(source: Path) -> str:
+    text = source.read_text(encoding="utf-8")
+    found = re.findall(r"`(cd '<worktree>' && r=[^`]+)`", text)
+    assert len(found) == 1, f"one path command in {source.name}"
+    return found[0]
+
+
+def _says(command: str, worktree: Path) -> str:
+    done = subprocess.run(
+        ["bash", "-c", command.replace("<worktree>", str(worktree))],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    return done.stdout.strip()
+
+
+def _worktree(tmp_path: Path) -> Path:
+    """A worktree with links that lead outside it."""
+    tree, outside = tmp_path / "tree", tmp_path / "outside"
+    tree.mkdir()
+    outside.mkdir()
+    (outside / "private").write_text("private\n")
+    (tree / "file-link").symlink_to(outside / "private")
+    (tree / "folder-link").symlink_to(outside)
+    (tree / "dangling-link").symlink_to(outside / "not-there")
+    return tree
+
+
+LEAVES_THE_WORKTREE = (
+    "../outside/private",
+    "a/../../outside/private",
+    "/etc/hostname",
+    "file-link",
+    "folder-link/private",
+    "folder-link/new-file",
+    "dangling-link",
+    "",
+)
+
+
+@pytest.mark.parametrize("value", LEAVES_THE_WORKTREE)
+def test_a_result_that_leaves_the_worktree_starts_nothing(
+    tmp_path: Path, value: str
+) -> None:
+    command = _path_command(REF).replace("<value>", value)
+    assert _says(command, _worktree(tmp_path)) == "bad-value"
+
+
+@pytest.mark.parametrize("value", ("result.json", "study/new/result.json", "-x"))
+def test_a_result_inside_the_worktree_passes_before_it_exists(
+    tmp_path: Path, value: str
+) -> None:
+    command = _path_command(REF).replace("<value>", value)
+    assert _says(command, _worktree(tmp_path)) == "ok"
+
+
+def _read_check(tree: Path, result: str) -> str:
+    command = _path_command(CONTRACT)
+    command = command.replace("<result>", result).replace("<started>", STARTED)
+    return _says(command, tree)
+
+
+def _write(target: Path, seconds_after_start: int) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("result\n")
+    when = _STARTED_EPOCH + seconds_after_start
+    os.utime(target, (when, when))
+
+
+@pytest.mark.parametrize("value", LEAVES_THE_WORKTREE)
+def test_the_worker_never_reads_a_result_outside_the_worktree(
+    tmp_path: Path, value: str
+) -> None:
+    assert _read_check(_worktree(tmp_path), value) == "bad-value"
+
+
+@pytest.mark.parametrize(
+    "result",
+    ("result.json", "study/result.json", ".dev/eval-runs/launch/p/T1-r1/out.log"),
+)
+def test_an_old_result_left_by_an_earlier_run_does_not_count(
+    tmp_path: Path, result: str
+) -> None:
+    tree = _worktree(tmp_path)
+    assert _read_check(tree, result) == "not-this-run", "a missing file"
+    _write(tree / result, -60)
+    assert _read_check(tree, result) == "not-this-run"
+    # The same file written again by this run counts.
+    for seconds in (0, 60):
+        _write(tree / result, seconds)
+        assert _read_check(tree, result) == "ok"
+
+
+def test_the_age_of_a_link_is_the_age_of_the_file_it_leads_to(tmp_path: Path) -> None:
+    tree = _worktree(tmp_path)
+    _write(tree / "old.json", -60)
+    (tree / "new-link").symlink_to(tree / "old.json")
+    assert _read_check(tree, "new-link") == "not-this-run"

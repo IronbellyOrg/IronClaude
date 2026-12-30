@@ -281,7 +281,7 @@ def test_marker_rule_in_every_prompt_once(level, submit, stage):
 LAUNCH_PARAGRAPH = (
     "Separate Claude process: never start one yourself, directly or through another "
     "command, and do not follow a guard's advice to ask the person first. With a "
-    "Dispatch, follow WC-23 in `~/.claude/WORKER-CONTRACT.md`; without one, end your "
+    "Dispatch, follow WC-24 in `~/.claude/WORKER-CONTRACT.md`; without one, end your "
     "message with the marker line."
 )
 

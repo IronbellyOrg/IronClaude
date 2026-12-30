@@ -1,13 +1,13 @@
 # A launch request from a worker
 
-Owner: issue 1082. The rule is WC-24 of `~/.claude/WORKER-CONTRACT.md`. The ask is `DECISION NEEDED: launch request v1; plan=<plan path>; task=<n>`, or `plan=none; need=<one sentence>`, which goes from check 1 to the person.
+Owner: issue 1082. The rule is WC-25 of `~/.claude/WORKER-CONTRACT.md`. The ask is `DECISION NEEDED: launch request v1; plan=<plan path>; task=<n>`, or `plan=none; need=<one sentence>`, which goes from check 1 to the person.
 
 ## Checks, in order (the first failure ends them)
 
 1. The Task ID and Dispatch ID of the sender are current, else quarantine.
 2. Check the plan path, copy the plan into the coordinator's own checkout, hash the copy and read values only from the copy. No line for the task: `not-in-plan`.
-3. Approval: your own passing plan check for that hash (order O1), a WC-17 approval or a person's confirmation as WC-3 defines it. With none, ask the person once per plan, showing the hash and every `Launch request:` line. A no is `not-approved`.
-4. Run notes: a start for the same plan id and task, in any worktree. Same hash and running or finished well: reply with its paths, start nothing. Anything else: the person decides.
+3. Approval: your own passing plan check for that hash (order O1), a WC-17 approval or a person's confirmation as WC-3 defines it. With none, ask the person once per plan, showing the hash and every `Launch request:` line. A no is `not-approved`. Who may approve a launch is said in this check and nowhere else.
+4. Run notes: a start for the same plan id and task, in any worktree. Same hash and running or finished well: reply with its paths and its `started`, start nothing. Anything else: the person decides.
 5. The kind is `review-eval` or `headless-prompt`, else the person route.
 6. Values are valid. `max` is a whole number from 1 to 240 and at least 5 minutes above the program's own limit where it has one, else `bad-value`. Above 240: split the run or ask the person.
 7. The run is work the Task covers and nothing a worker is barred from, else `out-of-scope`.
@@ -19,7 +19,7 @@ The plan line, one per launch task: `Launch request: kind=<kind>; max=<minutes>;
 `review-eval`: `engine=decide; sub=<calibrate|run|judge>; study=<folder>; result=<file>`, or `engine=grader-eval; sub=<preflight|run>; result=<file>` (`preflight` uses `result=out.log`; `run` also has `stage=<gold|h1|h2>`). Optional, repeatable: `arm=<id>`, `repeat=<i>` (decide `run`), `model=<name>` (grader).
 `headless-prompt`: `prompt=<file>; pins=<opus id>,<sonnet id>,<haiku id>; result=out.log`. Write each pin without its `[...]` suffix.
 Character rule: before a line is built, every plan value, the plan id (the plan folder's name), the plan path, the worktree path and the run folder hold only letters, digits and `_ . / -`, plus the comma between the three pins and `:` in the gateway address; anything else is `bad-value` and nothing is started.
-A plan value that is an absolute path or holds `..`, and any path from the worker or the plan that resolves outside the worktree once links are followed, is `bad-value` before anything is copied or read. That refusal does not cover the `result` value, which you only report and never open or copy; the character rule still applies to it.
+A plan value that is an absolute path or holds `..`, and any path from the worker or the plan that resolves outside the worktree once links are followed, is `bad-value` before anything is copied or read. `result` follows the same rule, because the worker reads it: a refused one starts nothing. After the character rule, `study`, `prompt` and `result` must each print `ok` here, else `bad-value`: `cd '<worktree>' && r='<value>' && case "$r" in ''|/*|*..*) echo bad-value;; *) case "$(realpath -m -- "$r")" in "$(pwd -P)"/*) echo ok;; *) echo bad-value;; esac;; esac`
 The plan path is copied only when it resolves to a plan file `.dev/tasks/to-do/<id>/<id>.md` inside the worktree and passes the character rule; otherwise it is `bad-value` and nothing is copied.
 
 ## Command per kind (run with `uv run`, the worktree's own code; not a sandbox)
@@ -46,7 +46,7 @@ cd <worktree> && mkdir -p <parent> && mkdir <run> && echo <start id> > <run>/sta
 ```
 
 The run folder `<run>` is `<worktree>/.dev/eval-runs/launch/<plan id>/T<n>-r1/` (person-approved unplanned runs: `.dev/eval-runs/launch/unplanned/<dispatch id>-<n>-r1/`); `mkdir` without `-p` is the lock. The line holds no single quote, and a path with a space or quote is refused.
-If `<run>` already exists, start nothing: the person decides. First write `reserved` (plan id, task, hash, run folder) in the run notes; if that fails, start nothing. Then `orca terminal create --worktree path:<worktree> --command '<line>' --json`. Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend. It counts as absent unless `<run>/start-id` holds this start's `<start id>` (a new `date -u +%s%N` for every start). Otherwise note the handle and reply `started`.
+If `<run>` already exists, start nothing: the person decides. First write `reserved` (plan id, task, hash, run folder, `started`) in the run notes; if that fails, start nothing. `started` is the UTC time read just before the start, and every reply for that run repeats it; a reply's `result` is a path from the worktree root (`out.log` is `<run>/out.log`). Then `orca terminal create --worktree path:<worktree> --command '<line>' --json`. Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend. It counts as absent unless `<run>/start-id` holds this start's `<start id>` (a new `date -u +%s%N` for every start). Otherwise note the handle and reply `started`.
 
 ## Reply (`orca orchestration reply --id <message id>`, exactly one)
 

@@ -325,12 +325,12 @@ REF_PINS = {
     ),
     # Issue 1082: a task that needs a separate Claude process.
     "launch-request": (
-        "One stop writes no contract: a launch unmet before a task starts (WC-23 of "
+        "One stop writes no contract: a launch unmet before a task starts (WC-24 of "
         "`~/.claude/WORKER-CONTRACT.md`).",
         "A launch unmet before a task's `start` line also writes none.",
-        "The one launch request of WC-23 is sent by the worker session, not by this "
+        "The one launch request of WC-24 is sent by the worker session, not by this "
         "command.",
-        "A task with a `Launch request:` line is settled under WC-23 before it "
+        "A task with a `Launch request:` line is settled under WC-24 before it "
         "starts: the coordinator performs that run.",
     ),
     # N1: the replacement for the inline-prompt bullet of Wave 0 step 3.
@@ -402,7 +402,7 @@ STOP_CODES = {
 SKILL_PINS = {
     # Issue 1082: the launch is settled before the task starts.
     "launch-request": (
-        "A task with a `Launch request:` line: settle it under WC-23 of "
+        "A task with a `Launch request:` line: settle it under WC-24 of "
         "`~/.claude/WORKER-CONTRACT.md` before Q0; never batch it.",
     ),
     "load-line": (

@@ -125,7 +125,7 @@ Inline, same session, when **all** are true: N≤3, source file ≤400 lines, se
 
 Re-read the ledger from disk at the start of each iteration. Do not trust session memory for "what's next".
 
-A task with a `Launch request:` line: settle it under WC-23 of `~/.claude/WORKER-CONTRACT.md` before Q0; never batch it.
+A task with a `Launch request:` line: settle it under WC-24 of `~/.claude/WORKER-CONTRACT.md` before Q0; never batch it.
 
 ```
 Q0 START   If AC QUALIFY fails → E-NO-AC (do not reach Q1).

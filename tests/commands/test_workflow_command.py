@@ -194,12 +194,12 @@ def test_both_template_copies_hold_the_launch_task_rule():
     comment = re.search(r"<!--(.*?)-->", text, re.S).group(1)
     for token in (
         '"Do not start this process yourself. If you have a coordinator, send it the launch '
-        "request of WC-23 in `~/.claude/WORKER-CONTRACT.md`, wait for its start confirmation, "
+        "request of WC-24 in `~/.claude/WORKER-CONTRACT.md`, wait for its start confirmation, "
         "watch the run to its end and react to the result. If you have none, end your message "
         'with a `DECISION NEEDED:` line that names this request."',
         "never write its start command as a step",
         "its own task, never `independent`, with one `Launch request:` line",
-        "kinds: WC-24 of `~/.claude/WORKER-CONTRACT.md`",
+        "kinds: WC-25 of `~/.claude/WORKER-CONTRACT.md`",
         "`~/.claude/skills/sc-coordinator-protocol/refs/launch-request.md`",
         "the project copy `.claude/skills/sc-coordinator-protocol/refs/launch-request.md`",
         "`kind=none; needs: <what>`",

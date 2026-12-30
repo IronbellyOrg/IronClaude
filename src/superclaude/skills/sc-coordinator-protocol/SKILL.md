@@ -95,7 +95,7 @@ Every Orca command named anywhere in this skill folder (this file, `refs/`, `tem
 | `orca orchestration run-list` | coordinator | Run rule step | only after Wave 0 succeeded |
 | `orca orchestration run-use` | coordinator | Run rule step | only to bind the project's one existing Run |
 | `orca orchestration worker-start` | coordinator | Wave 2 and `refs/start-worker.md` | only after Wave 0 succeeded |
-| `orca orchestration reply` | coordinator | Wave 5, `refs/watch.md` and `refs/launch-request.md` | only after `asks decide route --live` printed `answer` with `delivery` `reply`, or for a fact or owner reply built by `asks decide reply-text`, or for the WC-24 launch reply |
+| `orca orchestration reply` | coordinator | Wave 5, `refs/watch.md` and `refs/launch-request.md` | only after `asks decide route --live` printed `answer` with `delivery` `reply`, or for a fact or owner reply built by `asks decide reply-text`, or for the WC-25 launch reply |
 | `orca terminal create` | coordinator | `refs/launch-request.md` | only after the launch checks passed |
 
 ## Stub-first output files
