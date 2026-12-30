@@ -80,11 +80,16 @@ def compute_surface_hash(
     """
     matches: list[str] = []
     for pattern in _SURFACE_GLOBS:
-        matches.extend(p.as_posix() for p in base.glob(pattern))
+        matches.extend(p.relative_to(base).as_posix() for p in base.glob(pattern))
     roots = _default_installed_roots() if installed_roots is None else installed_roots
-    for root in roots:
+    # names are relative to each root, so the hash is the same under any home folder or
+    # checkout; the root's position keeps the installed and project copies apart
+    for index, root in enumerate(roots):
         for pattern in _INSTALLED_GLOBS:
-            matches.extend(f"installed:{p.as_posix()}" for p in root.glob(pattern))
+            matches.extend(
+                f"installed{index}:{p.relative_to(root).as_posix()}"
+                for p in root.glob(pattern)
+            )
     guide = guide_path if guide_path is not None else base / _GUIDE_RELPATH
     try:
         guide_digest = hashlib.sha256(guide.read_bytes()).hexdigest()
@@ -125,6 +130,8 @@ class LookupCache:
         if path.exists():
             try:
                 data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                if not isinstance(data, dict):
+                    raise yaml.YAMLError("the top level is not a mapping")
                 if data.get("surface_hash") == surface_hash:
                     return cls(
                         path=path,

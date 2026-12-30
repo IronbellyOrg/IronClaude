@@ -407,9 +407,8 @@ def test_a_missing_confidence_or_result_escalates(world, tmp_path):
     _, two = build(world, tmp_path, 2)  # no result.json written at all
     out = run_json("route", ask_id(2), "--run-dir", two["run_dir"], "--live")[1]
     assert (out["route"], out["reason"]) == ("escalate", "no_result")
-    assert {d["status"] for d in decided_of(world) if d["ask_id"] == ask_id(2)} == {
-        "failed"
-    }
+    assert out["status"] == "not_ready"
+    assert [d for d in decided_of(world) if d["ask_id"] == ask_id(2)] == []
 
 
 def test_build_of_an_ask_with_no_classified_line_exits_2_with_no_category(
@@ -1806,3 +1805,18 @@ def test_reply_text_decide_refuses_a_screen_row_and_reproves_a_dispatch_row(
     assert run_json(*args)[1]["reason"] == "person_typed"
     proof.update(person_typed=False, dispatch=None)
     assert run_json(*args)[1]["reason"] == "not_dispatch"
+
+
+@pytest.mark.usefixtures("every_depth")
+def test_a_reply_that_cannot_be_built_records_nothing(world, tmp_path, monkeypatch):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build(world, tmp_path, 1)
+    write_result(built["run_dir"], result_json())
+
+    def refuse(*args, **kwargs):
+        raise ValueError("no reply")
+
+    monkeypatch.setattr(dcm.dd, "reply_text", refuse)
+    code, _ = run("route", ask_id(1), "--run-dir", built["run_dir"], "--live")[:2]
+    assert code != 0
+    assert decided_of(world) == []

@@ -892,3 +892,29 @@ def test_a_fixture_collector_reads_its_own_sweep_folder_and_never_searches(
     assert all(
         d == FixtureSource("base").sweep_dir and auto is False for d, auto in seen
     )
+
+
+def test_a_failing_cycle_is_published_and_polling_goes_on(fake_clock, argv_log):
+    collector, _, _ = live([reply()], fake_clock, argv_log, interval=0.001)
+    collector._max_backoff = 0.005
+    real, calls = collector.run_once, []
+
+    def once():
+        calls.append(1)
+        if len(calls) == 1:
+            raise KeyError("x")
+        return real()
+
+    seen = []
+    publish = collector._publish
+    collector._publish = lambda result: seen.append(result) or publish(result)
+    collector.run_once = once
+    collector.start()
+    wait_until(lambda: len(seen) >= 2)
+    collector.stop()
+    assert (seen[0].state, seen[0].code, seen[0].diagnostic) == (
+        "FAILED",
+        "error:KeyError",
+        "KeyError",
+    )
+    assert seen[1].state == "OK"

@@ -3160,3 +3160,19 @@ def test_a_coordinator_line_stored_as_a_paste_or_merged_is_not_a_persons_reply()
         _pasted("[coordinator] go on") + "and my own words",
     ):
         assert asks_module._is_human_reply(_text("user", text)), text
+
+
+def test_the_tail_scans_run_once_per_transcript(monkeypatch):
+    seen = []
+    real = asks_module._is_human_reply
+
+    def counted(record):
+        seen.append(1)
+        return real(record)
+
+    records = [_text("assistant", f"step {n}") for n in range(200)]
+    monkeypatch.setattr(asks_module, "_is_human_reply", counted)
+
+    asks_module.detect_asks(records, SID, lambda _: None)
+
+    assert len(seen) <= 5 * len(records)  # a scan per record would be over 20000

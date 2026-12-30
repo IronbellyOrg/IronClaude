@@ -442,7 +442,7 @@ class LastShown:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return None
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             data = None
         if self._usable(data):
             return Shown(data["fingerprint"], data["shown_at"])

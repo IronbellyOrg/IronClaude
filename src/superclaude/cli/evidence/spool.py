@@ -119,7 +119,11 @@ class Capture:
         stem: str,
         out: Path | str,
         ext: str = "log",
+        throwaway: bool = False,
     ):
+        """``throwaway``: the attempt id was made up for this run, so nobody can ask for the
+        identity again; its record and lock are not kept once they can serve no recovery."""
+        self.throwaway = throwaway
         self.root = Path(root).resolve()
         self.identity, self.stem, self.ext = identity, stem, ext
         self.out = Path(os.path.abspath(out))
@@ -180,7 +184,17 @@ class Capture:
                 elif self._raw:
                     self._raw.unlink(missing_ok=True)
         finally:
-            os.close(self._lock)
+            try:
+                if self.throwaway and not self._records():
+                    (self.dir / f".{self.identity.key()}.lock").unlink(missing_ok=True)
+            finally:
+                os.close(self._lock)
+
+    def forget(self, record: Record) -> None:
+        """Drop the record of a throwaway run; call it only after the summary is written."""
+        if self.throwaway:
+            name = f".{self.identity.key()}.{Path(record.path).name}.json"
+            (self.dir / name).unlink(missing_ok=True)
 
     def open_staging(self):
         """The private file that takes the raw output of a run."""

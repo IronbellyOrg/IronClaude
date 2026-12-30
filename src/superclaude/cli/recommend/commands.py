@@ -102,7 +102,11 @@ def cache_put(cache_path: Path, row_json: str) -> None:
 
     from .cache import LookupCache, compute_source_hash, compute_surface_hash
 
-    row = json.loads(row_json)
+    try:
+        row = json.loads(row_json)
+    except (ValueError, RecursionError):
+        click.echo("[recommend cache put] --row-json is not valid JSON", err=True)
+        sys.exit(1)
     if not isinstance(row, dict) or "key" not in row:
         click.echo(
             "[recommend cache put] --row-json must be a JSON object with a 'key' field",
@@ -264,7 +268,9 @@ def eval_run(
         click.echo("[recommend eval run] --key is required when mode != none", err=True)
         sys.exit(1)
 
-    from .eval_pipeline import collect_run_records, finalize_eval
+    from datetime import datetime, timezone
+
+    from .eval_pipeline import EvalError, collect_run_records, finalize_eval
 
     runs_dir = eval_runs_dir or (
         Path(".claude/cache/eval-runs") / f"iteration-{iteration}"
@@ -278,22 +284,32 @@ def eval_run(
         eval_name = spec.get("eval_name", key)
         assertions = spec.get("assertions", [])
 
-    runs = collect_run_records(
-        eval_runs_dir=runs_dir,
-        key=key,
-        mode=mode,
-        eval_name=eval_name,
-        assertions=assertions,
-    )
-    results = finalize_eval(
-        key=key,
-        iteration=iteration,
-        mode=mode,
-        runs=runs,
-        eval_runs_dir=runs_dir,
-        cache_path=cache_path.resolve(),
-        tier=tier,
-    )
+    try:
+        runs = collect_run_records(
+            eval_runs_dir=runs_dir,
+            key=key,
+            mode=mode,
+            eval_name=eval_name,
+            assertions=assertions,
+        )
+        results = finalize_eval(
+            key=key,
+            iteration=iteration,
+            mode=mode,
+            runs=runs,
+            eval_runs_dir=runs_dir,
+            cache_path=cache_path.resolve(),
+            tier=tier,
+            date=datetime.now(timezone.utc).date().isoformat(),
+        )
+    except EvalError as exc:
+        click.echo(f"[recommend eval run] {exc}", err=True)
+        sys.exit(1)
+    if not results["cache_patched"]:
+        click.echo(
+            f"[recommend eval run] no cache row for key={key}: the lookup cache was not patched",
+            err=True,
+        )
     best = results["best_model"]
     verdict = (
         "model-agnostic (hint suppressed)" if best.get("suppressed") else best["model"]

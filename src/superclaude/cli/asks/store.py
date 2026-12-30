@@ -49,7 +49,7 @@ def read_store(path: Path) -> dict:
     """The ledger, or an empty one when the file is missing, not JSON or not version 1."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {"version": LEDGER_VERSION, "asks": {}}
     if (
         not isinstance(data, dict)
@@ -74,7 +74,7 @@ def _set_aside_damaged(path: Path, now: datetime) -> bool:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return False
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         data = None
     if (
         isinstance(data, dict)

@@ -723,16 +723,14 @@ def test_status_workspace_never_runs_a_planted_orca(
         "elsewhere": clone(tmp_path, "elsewhere"),
     }[planted_in]
     marker = tmp_path / "ran-the-planted-orca"
-    planted = folder / "orca"
+    planted = folder / "orca-ide"
     planted.write_text(
         f"#!/bin/sh\n/bin/touch {marker}\necho '{{}}'\n", encoding="utf-8"
     )
     planted.chmod(0o755)
     trusted = tmp_path / "trusted-bin"
     trusted.mkdir()
-    monkeypatch.delenv(
-        "ORCA_CLI_COMMAND"
-    )  # the default lookup: orca-ide, then orca, on PATH
+    monkeypatch.delenv("ORCA_CLI_COMMAND")  # the default lookup: orca-ide, on PATH
     monkeypatch.setenv("PATH", os.pathsep.join([".", str(folder), str(trusted)]))
     monkeypatch.chdir(folder)
 

@@ -457,11 +457,30 @@ class Collector:
 
     def _loop(self) -> None:
         while not self._stop.is_set():
-            result = self.run_once()
+            try:
+                result = self.run_once()
+            except Exception as exc:  # the polling thread must outlive one bad cycle
+                result = self._publish_error(exc)
             if result.state == "NOT_AVAILABLE":
                 return  # no Orca CLI validated: no cycle ever starts
             if self._stop.wait(self.next_interval):
                 return
+
+    def _publish_error(self, exc: Exception) -> CycleResult:
+        """A FAILED result naming the exception type; the last good rows stay."""
+        with self._cycle_lock:
+            previous = self.latest()
+            self._wait = min(self._wait * 2, self._max_backoff)
+            name = type(exc).__name__
+            return self._publish(
+                replace(
+                    previous,
+                    cycle=previous.cycle + 1,
+                    state="FAILED",
+                    code=f"error:{name}",
+                    diagnostic=name,
+                )
+            )
 
     def stop(self) -> None:
         self._stop.set()
