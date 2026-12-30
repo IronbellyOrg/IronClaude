@@ -37,6 +37,8 @@ from superclaude.contracts import progress as progress_contract
 from . import cache as cache_mod
 from .asks import detect_asks, has_human_reply
 from .models import (
+    BRIEF_CAP_REASON,
+    BRIEF_SOURCE,
     CONTRACT_FILE,
     END_OF_PATH,
     HELPER_LIST_MAX,
@@ -1498,6 +1500,131 @@ def _read_backward(
         if has_human_reply(records):
             break
     return b"".join(reversed(wholes)), False
+
+
+# The search for a worker brief in an older session's log (issue 1264): its own time for all
+# open Dispatches together, and how far back one log is read.
+BRIEF_SEARCH_S = 10.0
+BRIEF_SEARCH_CAP = 128 * 1024 * 1024
+
+
+def _search_brief(
+    path: Path, dispatch: str, started: datetime, out_of_time: Callable[[], bool]
+) -> str:
+    """Whether the brief of ``dispatch`` was put to this session at or after ``started``.
+
+    ``found``, ``absent``, ``cap`` or ``time``; the log is read backward in chunks and the read
+    stops at the first record older than ``started``. Raises ``OSError``.
+    """
+    needle = f"--dispatch-id {dispatch}"
+    raw = needle.encode()
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with open(path, "rb", opener=lambda p, _: os.open(p, flags)) as handle:
+        info = os.fstat(handle.fileno())
+        if not stat_codes.S_ISREG(info.st_mode):
+            raise OSError("not a regular file")
+        pos, used, carry = info.st_size, 0, b""
+        while pos > 0:
+            if used >= BRIEF_SEARCH_CAP:
+                return "cap"
+            if out_of_time():
+                return "time"
+            n = min(TRANSCRIPT_CHUNK, pos, BRIEF_SEARCH_CAP - used)
+            pos -= n
+            used += n
+            handle.seek(pos)
+            lines = (handle.read(n) + carry).split(b"\n")
+            carry = lines.pop(0) if pos else b""  # half a line unless byte 0 is here
+            for line in lines:
+                if raw in line and _is_brief(line, needle, started):
+                    return "found"
+            # the oldest record with a time ends the search when it is older
+            for line in lines:
+                record = _json_or_none(line.decode("utf-8", "replace"))
+                if isinstance(record, dict):
+                    at = parse_time(record.get("timestamp"))
+                    if at is not None:
+                        if at < started:
+                            return "absent"
+                        break
+    return "absent"
+
+
+def _is_brief(line: bytes, needle: str, started: datetime) -> bool:
+    """A prompt put to the session itself: not a helper's, a meta or a compaction record."""
+    record = _json_or_none(line.decode("utf-8", "replace"))
+    if not isinstance(record, dict) or record.get("type") != "user":
+        return False
+    if any(record.get(k) for k in ("isMeta", "isCompactSummary", "isSidechain")):
+        return False
+    content = _get(record, "message", "content")
+    at = parse_time(record.get("timestamp"))
+    return (
+        isinstance(content, str)
+        and needle in content
+        and at is not None
+        and at >= started
+    )
+
+
+def _brief_proofs(
+    orca_rows: list[OrcaObservation],
+    transcripts: tuple[TranscriptTail, ...],
+    tab_map: tuple[TabMapEntry, ...],
+    sources: list[SourceCoverage],
+    budget: Budget,
+    scope: ProjectScope,
+) -> tuple[tuple[str, str], ...]:
+    """The (Dispatch id, session id) pairs shown by the brief in the log (issue 1264).
+
+    Searched only for an open Dispatch whose pane names a session that started before it, the
+    one case the join by pane refuses for that reason. Read on every scan, never from the cache.
+    """
+    deadline = time.monotonic() + min(BRIEF_SEARCH_S, budget.left())
+
+    def out_of_time() -> bool:
+        return time.monotonic() >= deadline or budget.spent()
+
+    proofs: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for o in orca_rows:
+        started = o.dispatch_started
+        if (
+            o.dispatch in seen
+            or started is None
+            or o.dispatch_ended is not None
+            or o.dispatch_status not in ("pending", "dispatched")
+            or not o.pane_key
+        ):
+            continue
+        seen.add(o.dispatch)
+        name = o.pane_key.replace(":", "+")
+        for sid in sorted({e.session_id for e in tab_map if e.file_name == name}):
+            for tail in (t for t in transcripts if t.session_id == sid):
+                first = tail.first_record_ts if tail.tail_complete else tail.start_ts
+                folder = tail.launch_folder
+                if first is None or first.replace(microsecond=0) >= started:
+                    continue
+                if folder is not None and not scope.contains(folder):
+                    continue
+                try:
+                    found = _search_brief(tail.path, o.dispatch, started, out_of_time)
+                except OSError:
+                    found = "read"
+                if found == "found":
+                    proofs.append((o.dispatch, sid))
+                elif found != "absent":
+                    reason = {
+                        "cap": BRIEF_CAP_REASON,
+                        "time": TIME_BUDGET_REASON,
+                        "read": "log not readable",
+                    }[found]
+                    sources.append(
+                        SourceCoverage(
+                            BRIEF_SOURCE + o.dispatch, "unscanned", None, reason
+                        )
+                    )
+    return tuple(dict.fromkeys(proofs))
 
 
 def _entry_cap() -> Callable[[Iterable[os.DirEntry]], Iterator[os.DirEntry]]:
@@ -3454,6 +3581,15 @@ def collect(
     )
     if cache is not None and not budget.spent():
         cache.prune()
+    # The tab map and the brief search come before the worktree reads, so those cannot use up
+    # the time first (issue 1264).
+    state_dir = Path(
+        os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
+    )
+    tab_map, problem = _tab_map(state_dir, scope)
+    brief_proofs = _brief_proofs(
+        orca_rows, transcripts, tab_map, sources, budget, scope
+    )
     # Logs are read before these: the questions are in the logs, and git status on every
     # worktree can take most of the time budget. What is cut is reported unread.
     worktrees = []
@@ -3461,10 +3597,6 @@ def collect(
         worktree, rows = _read_worktree(path, budget)
         worktrees.append(worktree)
         sources.extend(rows)
-    state_dir = Path(
-        os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
-    )
-    tab_map, problem = _tab_map(state_dir, scope)
     sources.append(
         SourceCoverage(
             "ccsession orca-tabs",
@@ -3510,6 +3642,7 @@ def collect(
         collected_start=started,
         collected_end=_utcnow(),
         trusted_runs=tuple(state.trusted_runs),
+        brief_proofs=brief_proofs,
     )
 
 

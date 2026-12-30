@@ -8,8 +8,11 @@ after the first, so the proof rule never offers it twice.
 
 from __future__ import annotations
 
+import bisect
+import itertools
 import json
 import os
+import re
 import stat
 import subprocess
 from collections.abc import Callable
@@ -38,6 +41,18 @@ STATUS_MARK = "(shift+tab to cycle)"  # in the client's status line
 CLIENT_IDENTITY = "claude"
 # the one record the sender's own Escape writes (observation O8)
 INTERRUPT_NOTICE = "[Request interrupted by user]"
+# A retry wait longer than this is the client waiting on purpose; an assumed limit (the longest
+# wait seen: 55 s; an ordered wait of 90 s ends the turn instead).
+RETRY_WAIT_MAX_S = 60
+# non-empty lines from the bottom in which a countdown is looked for
+COUNTDOWN_LINES = 15
+_RETRYING = re.compile(r"retrying in\s*", re.IGNORECASE)
+_DURATION = re.compile(
+    # only "·" or the end may follow, so a number read in part counts as unreadable
+    r"(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(?:(\d+)\s*s)?(?=\s*(?:·|$))",
+    re.IGNORECASE,
+)
+_SPINNER = re.compile(r"[·✢✳✶✻✽*] ")
 
 # final outcomes, then the two that close nothing
 RESUMED = "resumed"
@@ -68,6 +83,38 @@ def screen_busy(tail: object) -> bool | None:
     if status_busy(lines[-1]) is None:
         return None
     return "esc to interrupt" in lines[-1]  # anywhere on the line, however long
+
+
+def client_waits(tail: object, request_age_s: float) -> bool:
+    """Whether the screen shows the client waiting out a long retry time on purpose.
+
+    In the normal screen mode the line starts with a spinner sign and its number counts down,
+    so the whole wait is the number plus the age of the newest request. Without the sign (the
+    screen-reader mode) the number stands still and is the whole wait. A finished countdown
+    reads ``retrying…`` with no number and is not matched. A number that cannot be read counts
+    as a long wait.
+    """
+    lines = tail.splitlines() if isinstance(tail, str) else list(tail or [])
+    lines = [" ".join(str(x).split()) for x in lines if str(x).strip()]
+    lines = lines[-COUNTDOWN_LINES:]
+    starts = list(itertools.accumulate((len(x) + 1 for x in lines), initial=0))
+    joined = " ".join(lines)  # a countdown may be wrapped over two lines
+    for found in _RETRYING.finditer(joined):
+        duration = _DURATION.match(joined, found.end())
+        if duration is None or not any(duration.groups()):
+            return True
+        hours, minutes, seconds = (int(n or 0) for n in duration.groups())
+        wait = hours * 3600 + minutes * 60 + seconds
+        if wait == 0:
+            continue
+        at = bisect.bisect_right(starts, found.start()) - 1
+        # the line above counts only when the message was wrapped right before "retrying"
+        wrapped = at > 0 and lines[at - 1].endswith("·")
+        if any(_SPINNER.match(x) for x in lines[at - wrapped : at + 1]):
+            wait += request_age_s
+        if wait > RETRY_WAIT_MAX_S:
+            return True
+    return False
 
 
 def same_text(a: str, b: str) -> bool:
@@ -313,9 +360,16 @@ def _check_a(target: Target, deps: Deps) -> None:
     shown = _terminal(policy.show_runner, "show", target.terminal)
     if shown is None or shown.get("agentIdentity") != CLIENT_IDENTITY:
         raise _Stop("program_not_the_client")
-    _, screen = _log_then_screen(target, escaped=None)
+    records, screen = _log_then_screen(target, escaped=None)
     if screen_busy(screen["tail"]) is not True:
         raise _Stop("screen_not_busy")
+    newest = max(  # the run is in the log (P4), so there is at least one request record
+        at
+        for r in records
+        if r.get("type") == "api-request" and (at := parse_time(r.get("timestamp")))
+    )
+    if client_waits(screen["tail"], (deps.now() - newest).total_seconds()):
+        raise _Stop("client_waits")
     if screen.get("draft"):  # O1: while busy, empty or absent is an empty box
         raise _Stop("box_not_empty")
 

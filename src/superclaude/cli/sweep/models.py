@@ -299,6 +299,9 @@ REQUEST_RUN_AGE_S = 900
 # failed listing: about 8 times the largest real session folder measured (2014 entries,
 # 2026-12-25).
 HELPER_LIST_MAX = 16384
+BRIEF_SOURCE = "brief search "  # source row name, then the Dispatch id (issue 1264)
+# does not pass with time, unlike the other reasons
+BRIEF_CAP_REASON = "byte cap reached"
 RETRY_NONE = "none"
 RETRY_HUNG = "hung"  # the session's own log is in a request loop
 RETRY_HELPER_HUNG = (
@@ -563,6 +566,9 @@ class SweepInput:
     pull_requests: tuple[PullRequest, ...] = ()
     # The unread messages of the coordinator inbox source (the engine tick's sweep module sets them).
     inbox: tuple[InboxMessage, ...] = ()
+    # (Dispatch id, session id) pairs where the session's log holds that Dispatch's brief
+    # (issue 1264): proof for the join of a session that is older than its Dispatch.
+    brief_proofs: tuple[tuple[str, str], ...] = ()
 
 
 # OQ-14: builder decision, the row plus Classification, policy and SafeToClose (DESIGN line 468).

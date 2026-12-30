@@ -77,7 +77,7 @@ def test_the_section_claims_no_more_than_the_code_does():
         "can then be left interrupted and not resumed",
         "a row built from a session log alone has no attempt to check",
         "(`expect_silence_min`) is not read and is covered only by the age in P2",
-        "a retry-after time is not read and does not stop the job",
+        "a retry wait shown on the screen whose whole length is over 60 seconds stops the job",
         "45 minutes is the longest silence a worker may declare",
         "a message with no single coordinator Run to go to is dropped",
     ):
