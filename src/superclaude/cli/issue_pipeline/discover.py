@@ -280,7 +280,7 @@ def _classify(
 
 def claim_origin(entry: record.Entry | None, claim_started_at: datetime) -> str:
     """'watcher' only with positive proof that the watcher launched this claim."""
-    if entry is None:
+    if entry is None or entry.last_reason == "spawn_error":
         return "manual"
     if entry.state in ("pending", "launched", "unknown"):
         return "watcher"

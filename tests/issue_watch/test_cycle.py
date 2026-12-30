@@ -4041,7 +4041,10 @@ def test_a_marker_after_pending_at_claims_a_dispatched_entry__ac5_fr009(
     (decision,) = _of_kind(lines, "decision")
     assert (decision["reason"], decision["state"]) == ("claimed", "claimed")
     assert entry == replace(
-        seeded, state="claimed", updated_at=CYCLE_NOW, last_reason="claimed"
+        seeded,
+        state="claimed",
+        updated_at=CYCLE_NOW,
+        last_reason="spawn_error" if kind == "spawn_error" else "claimed",
     )
     assert (entry.launches, entry.consumed_at) == (1, _PENDING_AT)  # kept
 

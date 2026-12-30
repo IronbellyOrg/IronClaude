@@ -1002,11 +1002,11 @@ def mark_claimed(
             "approved_at": approval.approved_at,
         }
     entry = doc.entries.get(n) or _new_entry(n, "claimed", now)
+    # A launch that never started stays marked: the claim came from somewhere else.
+    reason = "spawn_error" if entry.last_reason == "spawn_error" else "claimed"
     return _with_entry(
         doc,
-        replace(
-            entry, state="claimed", updated_at=now, last_reason="claimed", **fields
-        ),
+        replace(entry, state="claimed", updated_at=now, last_reason=reason, **fields),
     )
 
 

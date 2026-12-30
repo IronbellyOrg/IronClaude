@@ -36,6 +36,8 @@ UNKNOWN_WARNING = "watcher-store-unreadable"
         (watcher_entry(1, state="unknown"), "watcher"),
         (watcher_entry(1, state="abandoned"), "watcher"),
         (watcher_entry(1, state="abandoned", launches=0, pending_at=None), "manual"),
+        # The launch never started, so nothing was sent.
+        (watcher_entry(1, state="abandoned", last_reason="spawn_error"), "manual"),
         (watcher_entry(1), "watcher"),
         (watcher_entry(1, updated_at=STARTED), "watcher"),
         (watcher_entry(1, updated_at=STARTED - timedelta(seconds=1)), "manual"),
@@ -47,6 +49,13 @@ def test_claim_origin_one_case_per_branch(
     entry: record.Entry | None, origin: str
 ) -> None:
     assert discover.claim_origin(entry, STARTED) == origin
+
+
+def test_a_failed_start_stays_manual_after_the_claim_marker_relabels_it() -> None:
+    failed = watcher_entry(1, state="abandoned", last_reason="spawn_error")
+    entry = record.mark_claimed(doc_of(failed), 1, LATER).entries[1]
+    assert (entry.state, entry.launches) == ("claimed", 1)
+    assert discover.claim_origin(entry, STARTED) == "manual"
 
 
 @pytest.fixture
