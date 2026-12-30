@@ -249,6 +249,12 @@ def _held_out(dev: Path, cid: str) -> dict:
 
 def _authored(out: Path, cid: str) -> dict:
     folder = out / "authored" / cid
+    # a link would copy a file of this machine into the case, where the reviewer reads it
+    for path in (out / "authored", folder, *sorted(folder.rglob("*"))):
+        if path.is_symlink():
+            raise click.ClickException(
+                f"{path} is a symlink; a case holds plain files only"
+            )
     spec = _load(_read(folder / "case.json"), folder / "case.json")
     key = _load(_read(folder / "key.json"), folder / "key.json")
     files = {

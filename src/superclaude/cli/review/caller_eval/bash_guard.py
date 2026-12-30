@@ -31,7 +31,8 @@ LISTS = (
 )  # the paths inside such a list are not checked
 WRITES = ("--out", "--ledger", "--kept", "--report-draft")
 REFUSED = (
-    "Refused. Run one command at a time, with no `;`, `|`, redirect or substitution: `superclaude review "
+    "Refused. Send one command at a time, each in its own call, with no `;`, `|`, redirect or substitution: "
+    "`superclaude review "
     "cluster|ledger|manifest|merge|panel|verify-citations` writing under the report folder, `test`, "
     "`sha256sum <file>`, the REPORT.md rename, or the scoring script."
 )

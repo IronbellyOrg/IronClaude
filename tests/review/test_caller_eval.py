@@ -1691,3 +1691,46 @@ def test_the_launcher_names_no_git_folder(tmp_path):
     text = runs.launcher_text(tmp_path)
     assert 'os.environ["GIT_DIR"] = os.devnull' in text
     assert text.index("GIT_DIR") < text.index("from superclaude.cli.main import main")
+
+
+@pytest.mark.parametrize("link", ["input/creds.txt", "input/sub", "key.json", "."])
+def test_a_link_in_an_authored_case_stops_the_build(sources, tmp_path, link):
+    dev, out = sources
+    folder = out / "authored/CL-2"
+    target = tmp_path / "elsewhere"
+    if link == ".":
+        folder.rename(target)
+        path = folder
+    else:
+        path = folder / link
+        if path.exists():
+            path.rename(target)
+        else:
+            write(target, "x")
+    path.symlink_to(target)
+    result = cli("cases", "--dev", dev, "--out", out)
+    assert result.exit_code != 0 and f"{path} is a symlink" in result.output
+    assert not (out / "cases.json").exists()
+
+
+@pytest.mark.parametrize("joined", ["; test -f report/a.md", "; sha256sum report/a.md"])
+def test_a_joined_call_is_refused_with_how_to_retry(run_folder, joined):
+    event = {
+        "tool_input": {
+            "command": "superclaude review panel resolve --run-id t" + joined
+        },
+        "cwd": str(run_folder),
+    }
+    done = subprocess.run(
+        [sys.executable, "-I", str(run_folder / "bin/guard.py")],
+        input=json.dumps(event),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    answer = json.loads(done.stdout)["hookSpecificOutput"]
+    assert answer["permissionDecision"] == "deny"
+    assert (
+        "one command at a time, each in its own call"
+        in answer["permissionDecisionReason"]
+    )
