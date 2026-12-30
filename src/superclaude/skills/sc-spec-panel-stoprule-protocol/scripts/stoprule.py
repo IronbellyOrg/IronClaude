@@ -1478,11 +1478,9 @@ def carried_evidence(entry, begin, root, spec_norm, spec_lines):
     report counts only when its text is in the current specification; a command is never
     run again."""
     if not isinstance(entry, dict):
-        return f"{HISTORY}: {continued(str(entry))}"
+        return f"{HISTORY}: {entry}"
     if "live" in entry:
-        said = continued(
-            f"command `{entry.get('live')}` printed: {entry.get('saw', '')}"
-        )
+        said = f"command `{entry.get('live')}` printed: {entry.get('saw', '')}"
         return f"{HISTORY}: {said}"
     path, line, text = entry.get("path"), entry.get("line"), entry.get("text")
     if entry.get("of_spec") or cites_record(entry, begin, root):
@@ -1490,10 +1488,10 @@ def carried_evidence(entry, begin, root, spec_norm, spec_lines):
         at = spec_norm.find(wanted) if wanted else -1
         if at >= 0:
             where = f"the spec under review, line {spec_lines[at]}"
-            return f"evidence: [verified] {where}: {continued(text)}"
+            return f"evidence: [verified] {where}: {text}"
     elif check_evidence(entry, root, strict=True)[0]:
-        return f"evidence: [verified] {path}, line {line}: {continued(text)}"
-    return f"{HISTORY}: {continued(f'{path}, line {line}: {text}')}"
+        return f"evidence: [verified] {path}, line {line}: {text}"
+    return f"{HISTORY}: {path}, line {line}: {text}"
 
 
 def cmd_audit_prep(args):
@@ -1552,6 +1550,7 @@ def cmd_audit_prep(args):
                 "",
                 "ITEMS:",
             ]
+    body = len(out)
     for aid, item in items.items():
         if "prior" in item:
             info = begin["priors"][item["prior"]]
@@ -1580,6 +1579,8 @@ def cmd_audit_prep(args):
                 f"spec lines {a}-{b} (unclaimed): is there a blocking defect here?",
             ]
         out.append("")
+    # Stored text is untrusted: no later line of a value may start a line of this block.
+    out[body:] = [continued(line) for line in out[body:]]
     out.append("=== END AUDIT ===")
     print("\n".join(out))
     return EXIT_OK
@@ -2404,17 +2405,23 @@ def render_tail(records, report_text):
     rest = [
         (cid, s) for cid, s in sorted(statuses.items()) if s["status"] not in CONFIRMED
     ]
-    out += [
-        f"- {cid}: {s['status']}"
-        + (
-            f" (late_grade={'blocking' if s['late_grade'] else 'minor'})"
-            if "late_grade" in s
-            else ""
-        )
-        + f": {claims[cid].get('quote')}"
-        for cid, s in rest
-    ] or ["- none"]
-    out += unsettled_range_lines(records, finals)
+    # Version 1 rows carry no open state, so this set is empty there.
+    held = {f["id"] for f in open_rows(finals) if f["open"] == NEVER_CONFIRMED}
+
+    def listed(cid, s):
+        late = ""
+        if "late_grade" in s:
+            late = f" (late_grade={'blocking' if s['late_grade'] else 'minor'})"
+        return f"- {cid}: {s['status']}{late}: {claims[cid].get('quote')}"
+
+    out += [listed(cid, s) for cid, s in rest if cid not in held] or ["- none"]
+    ranges = unsettled_range_lines(records, finals)
+    if version(begin) < 2:
+        out += ranges
+    else:
+        waiting = [listed(cid, s) for cid, s in rest if cid in held] + ranges
+        if waiting:
+            out += ["", "Open or never reviewed (blocks PASS):", *waiting]
     if rejected:
         out += ["", "Rejected audit replies:", *rejected]
     out += [
