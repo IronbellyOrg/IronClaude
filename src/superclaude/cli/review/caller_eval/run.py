@@ -53,6 +53,7 @@ ALIAS_ENV = {
 }
 AGENT_LINE = re.compile(r"^\S+ AGENT asked=(\S+) agent=(\S+) served=(\S+)", re.M)
 COPIED = (".md", ".json", ".yaml", ".yml", ".txt")
+SECRET_HEADER = re.compile(r"(?i)auth|token|secret|key|cookie|credential|passw")
 
 
 @dataclass
@@ -179,9 +180,8 @@ def permissions(scratch: Path, closed: list[Path]) -> dict:
         "allow": [
             "Agent",
             "Skill",
-            "Read",
-            "Grep",
-            "Glob",
+            # a Read rule binds Grep and Glob too, and `//` anchors at the filesystem root
+            f"Read(/{scratch}/**)",
             f"Edit(/{report}/**)",
             f"Write(/{report}/**)",
             "Bash(superclaude review *)",
@@ -215,11 +215,16 @@ def build_env(
             target = next((m for m, a in launch.items() if a == alias), None)
         else:
             target = environ.get(name)
-        # empty, not removed: the process class copies the parent environment
         env[name] = target or ""
         if target:
             targets.append(target)
+    tiers = panel.find_path("tiers") or (
+        Path(panel.__file__).parent / "data/review-tiers.default.json"
+    )
+    copy = scratch / "home/review-tiers.json"
+    copy.write_bytes(tiers.read_bytes())
     env.update(
+        SUPERCLAUDE_REVIEW_TIERS=str(copy),
         ANTHROPIC_MODEL=cases.RUN_MODEL,
         CLAUDE_CODE_SUBAGENT_MODEL="",
         CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="0",
@@ -260,6 +265,32 @@ def prompt(caller: str, args: dict, report: Path) -> str:
     return f"/sc:reflect {' '.join(flags)} --tier 2 --unattended --output {report} --no-promote"
 
 
+def child_env(environ: Mapping[str, str], env: dict[str, str]) -> dict[str, str]:
+    """The whole environment of a child: a few harmless parent variables, the gateway
+    credentials and the values the runner set. Every other parent variable is dropped."""
+    kept = ("PATH", "TERM", "TMPDIR", "LANG", "LANGUAGE", *runner_env.GATEWAY_ENV_NAMES)
+    # not secrets; the gateway and large reports may need them
+    kept += (
+        "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS",
+        "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+    )
+    parent = {k: v for k, v in environ.items() if k in kept or k.startswith("LC_")}
+    return {**parent, **env}
+
+
+def _only_given(cls: Any) -> Any:
+    """The process class without its merge of this process's environment."""
+    if not (isinstance(cls, type) and hasattr(cls, "build_env")):
+        return cls
+
+    class OnlyGiven(cls):  # type: ignore[misc, valid-type]
+        def build_env(self, *, env_vars: dict[str, str] | None = None) -> dict:
+            return dict(env_vars or {})
+
+    return OnlyGiven
+
+
 def _launch(
     scratch: Path,
     runner: Path,
@@ -293,8 +324,8 @@ def _launch(
     code = None
     begun = time.monotonic()
     try:
-        process = _persisting(
-            deps.process_cls
+        process = _only_given(
+            _persisting(deps.process_cls)
         )(
             prompt=text,
             output_file=runner / "stream.jsonl",
@@ -304,7 +335,7 @@ def _launch(
             timeout_seconds=timeout,
             output_format="stream-json",
             extra_args=[*runner_env.ISOLATION_ARGS, *extra],
-            env_vars=env,
+            env_vars=child_env(deps.environ, env),
             reviewer_profile=True,  # no permission bypass: the allow and deny rules apply
             cwd=scratch,
         )
@@ -618,13 +649,40 @@ def _cut_input(value: Any, secrets: list[str]) -> str:
     return runner_env.redact(json.dumps(clean(value), sort_keys=True), secrets)[:300]
 
 
+def _credentials(env: Mapping[str, str]) -> list[tuple[str, str]]:
+    """(variable name, gateway credential) of one environment; unset and empty give nothing."""
+    found = []
+    for name in runner_env.GATEWAY_ENV_NAMES:
+        text = str(env.get(name) or "")
+        if name != "ANTHROPIC_CUSTOM_HEADERS":
+            found.append((name, text.strip()))
+            continue
+        for line in text.splitlines():
+            header, _, value = line.partition(":")
+            # the bare token of `Authorization: Bearer <token>` can turn up on its own
+            if SECRET_HEADER.search(header) and value.split():
+                found.append((name, value.split()[-1]))
+    return [(name, value) for name, value in found if value]
+
+
+def refuse_short(*envs: Mapping[str, str]) -> None:
+    """A short value cannot be removed from records without damaging them, so no call starts."""
+    for env in envs:
+        for name, value in _credentials(env):
+            if len(value) < 8:
+                raise click.ClickException(
+                    f"{name} holds a credential shorter than 8 characters, which could not be "
+                    "removed from the records; nothing was started"
+                )
+
+
 def secrets_of(*envs: Mapping[str, str]) -> list[str]:
     """Every credential value, custom header values included (their variable name says nothing)."""
     found = set(runner_env.secret_values(*envs))
     for env in envs:
-        for name in runner_env.GATEWAY_ENV_NAMES:
-            for line in str(env.get(name) or "").splitlines():
-                found.update(v.strip() for v in (line, line.partition(":")[2]))
+        found.update(value for _, value in _credentials(env))
+        for line in str(env.get("ANTHROPIC_CUSTOM_HEADERS") or "").splitlines():
+            found.update(v.strip() for v in (line, line.partition(":")[2]))
     return sorted((v for v in found if len(v) >= 8), key=len, reverse=True)
 
 
@@ -671,6 +729,12 @@ def run(
     )
     if not upstream:
         raise click.ClickException("no gateway upstream is configured")
+    refuse_short(
+        deps.environ,
+        runner_env.gateway_credentials(
+            deps.environ, runner_env.settings_file(deps.environ)
+        ),
+    )
     runs_root = out.resolve()
     out = runs_root / caller / cid / f"rep{rep}"
     if (out / "run.json").exists():

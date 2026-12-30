@@ -519,9 +519,7 @@ def test_the_launch_is_closed(study):
     assert permissions["allow"] == [
         "Agent",
         "Skill",
-        "Read",
-        "Grep",
-        "Glob",
+        f"Read(/{scratch}/**)",
         f"Edit(/{report}/**)",
         f"Write(/{report}/**)",
         "Bash(superclaude review *)",
@@ -1126,3 +1124,102 @@ def test_a_quoted_credential_in_a_denied_input_is_removed():
     value = "made-up-" + "0123456789"
     body = {"command": "curl -d '" + json.dumps({"token": value}) + "'"}
     assert value not in runs._cut_input(body, [])
+
+
+def test_the_child_gets_no_other_parent_variable(study, monkeypatch):
+    _, _, go = study
+    value = "made-up-parent-value-123"
+    go.environ["SOME_SERVICE_TOKEN"] = value
+    go.environ["LC_ALL"] = "C.UTF-8"
+    fake = Fake()
+    go(fake)
+    env = fake.seen["env"]
+    assert "SOME_SERVICE_TOKEN" not in env and value not in env.values()
+    assert env["LC_ALL"] == "C.UTF-8" and env["SUPERCLAUDE_REVIEW_TIERS"].endswith(
+        "review-tiers.json"
+    )
+    monkeypatch.setenv("SOME_SERVICE_TOKEN", value)
+    process = object.__new__(runs._only_given(runs.ClaudeProcess))
+    assert process.build_env(env_vars={"A": "1"}) == {"A": "1"}
+
+
+def test_reading_is_allowed_under_the_scratch_folder_only(tmp_path):
+    rules = runs.permissions(tmp_path, [Path("/closed")])
+    assert f"Read(//{str(tmp_path).lstrip('/')}/**)" in rules["allow"]
+    assert not {"Read", "Grep", "Glob"} & set(rules["allow"])
+    assert rules["deny"] == ["Read(//closed/**)"]
+
+
+def test_the_child_resolves_seats_from_the_launchers_tier_file(
+    study, monkeypatch, tmp_path
+):
+    _, _, go = study
+    packaged = Path(panel.__file__).parent / "data/review-tiers.default.json"
+    override = tmp_path / "tiers.json"
+    override.write_text(packaged.read_text() + "\n\n", encoding="utf-8")
+    monkeypatch.setenv("SUPERCLAUDE_REVIEW_TIERS", str(override))
+    seen = {}
+    fake = Fake()
+    ran = fake.ran
+
+    def watch(kwargs):
+        seen["tiers"] = Path(kwargs["env_vars"]["SUPERCLAUDE_REVIEW_TIERS"]).read_text()
+        ran(kwargs)
+
+    fake.ran = watch
+    go(fake)
+    assert seen["tiers"] == override.read_text()
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ANTHROPIC_API_KEY", "k9q"),
+        ("ANTHROPIC_AUTH_TOKEN", "k9q"),
+        ("ANTHROPIC_CUSTOM_HEADERS", "x-a: 1\nAuthorization: Bearer k9q"),
+    ],
+)
+def test_a_short_credential_starts_nothing_and_is_not_named(study, name, value):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    _, _, go = study
+    go.environ[name] = value
+    fake = Fake()
+    with pytest.raises(Exception, match=f"{name} holds a credential") as stopped:
+        go(fake)
+    assert "k9q" not in str(stopped.value) and fake.order == []
+    deps = runs.Deps(open_proxy=fake.open_proxy, environ=go.environ)
+    with pytest.raises(Exception, match=name):
+        scoring.call_judge(JUDGE, "text", deps)
+    assert fake.order == []
+
+
+def test_unset_empty_and_harmless_short_values_do_not_refuse():
+    runs.refuse_short(
+        {
+            "ANTHROPIC_API_KEY": "",
+            "ANTHROPIC_CUSTOM_HEADERS": "x-priority: 1\nx-api-key: ",
+        }
+    )
+    token = "made-up-bearer-value"
+    found = runs.secrets_of(
+        {"ANTHROPIC_CUSTOM_HEADERS": f"Authorization: Bearer {token}"}
+    )
+    assert token in found and "1" not in found
+
+
+def test_a_saved_reply_to_another_prompt_is_refused(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    def call(*args):
+        return '{"findings": []}', [JUDGE]
+
+    out = tmp_path / "out"
+    out.mkdir()
+    scoring.Judge(JUDGE, tmp_path, None, call, None).ask(
+        "n", "old text", lambda f: None
+    )
+    again = scoring.Judge(JUDGE, out, tmp_path, None, None)
+    assert again.ask("n", "old text", lambda f: None) == []
+    with pytest.raises(Exception, match="answered another prompt"):
+        again.ask("n", "new text", lambda f: None)

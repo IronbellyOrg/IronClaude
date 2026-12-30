@@ -52,6 +52,7 @@ def call_judge(model: str, text: str, deps: runs.Deps) -> tuple[str, list[str]]:
     upstream = runner_env.resolve_upstream(None, environ, settings)
     if not upstream:
         raise click.ClickException("no gateway upstream is configured")
+    runs.refuse_short(environ, runner_env.gateway_credentials(environ, settings))
     scratch = Path(deps.mkdtemp()).resolve()
     logs = Path(tempfile.mkdtemp(prefix="caller-eval-judge-"))
     try:
@@ -121,20 +122,29 @@ class Judge:
 
     def ask(self, name: str, text: str, check: Callable[[list[dict]], None]):
         file = f"{name}.json"
+        digest = cases.sha(text.encode("utf-8"))
         if self.replies:
             try:
                 saved = json.loads((self.replies / file).read_text("utf-8"))
                 reply, served = saved["text"], saved["served"]
                 model = saved["model"]
+                asked = saved["prompt_sha256"]
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise _fail(name, f"no usable saved reply: {exc}") from exc
             if model != self.model:
                 raise _fail(name, f"the saved reply is from {model}, not {self.model}")
+            if asked != digest:
+                raise _fail(name, "the saved reply answered another prompt")
         else:
             reply, served = self.call(self.model, text, self.deps)
         (self.out / file).write_text(
             json.dumps(
-                {"model": self.model, "served": served, "text": reply},
+                {
+                    "model": self.model,
+                    "prompt_sha256": digest,
+                    "served": served,
+                    "text": reply,
+                },
                 indent=1,
                 sort_keys=True,
             )
