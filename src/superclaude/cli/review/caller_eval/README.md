@@ -38,3 +38,11 @@ It reads the copied runs and the saved replies and calls no model.
 The model reflect uses for its debate varies between runs (Opus in the first trial, Sonnet in the second, which
 moved one run's cost from 12.70 to 5.57 USD), so cost needs the repeats. The second run was invalid: its merge was
 not adversarial.
+
+## Known limits
+
+- At most three runs at once: each needs its own proxy slot. A fourth waits a minute and then stops.
+- A run that skips a required step is invalid, and that is a result of the command, not a harness fault. In the
+  fifth trial `reflect` on `post-large-diff-mixed` skipped its required debate "because of token cost".
+- `spec-panel` on `SD-1` reached the highest score in both repeats, so this case cannot show an improvement.
+  SPEC-44 has to show it.

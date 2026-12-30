@@ -40,10 +40,12 @@ from superclaude.cli.review import panel
 from superclaude.cli.review.caller_eval import cases, replay
 from superclaude.cli.review.decide.eval import evidence, proxy, runner_env
 from superclaude.cli.review.decide.eval.decide_arm import _persisting
+from superclaude.cli.review.grader_eval.validity import SERVED_SYNONYMS
 
 PACKAGE = Path(__file__).resolve().parents[3]
 TIMEOUT_S = 3600
 MAX_TURNS = 300
+SLOT_WAIT_S = 60
 BRIEF_SENTENCE = "Report concrete wrong outcomes, not a minimum number of findings."
 CLAUDE_FAMILIES = ("sonnet", "opus", "haiku")
 ALIAS_ENV = {
@@ -348,13 +350,21 @@ def _launch(
 ) -> tuple[int | None, float]:
     log = runner / "proxy.log"
     handle = None
-    for slot in range(1, proxy.MAX_SLOTS + 1):
-        try:
-            handle = deps.open_proxy(slot, upstream=upstream, logfile=log)
-            break
-        except proxy.ProxyError:
-            if slot == proxy.MAX_SLOTS:
-                raise
+    deadline = time.monotonic() + SLOT_WAIT_S
+    while handle is None:
+        for slot in range(1, proxy.MAX_SLOTS + 1):
+            try:
+                handle = deps.open_proxy(slot, upstream=upstream, logfile=log)
+                break
+            except proxy.ProxyError as exc:
+                last = exc
+        else:
+            if time.monotonic() >= deadline:
+                raise click.ClickException(
+                    f"no proxy slot came free in {SLOT_WAIT_S} s; "
+                    f"run at most {proxy.MAX_SLOTS} at once ({last})"
+                )
+            time.sleep(5)
     env["ANTHROPIC_BASE_URL"] = handle.url
     runner_env.write_json_atomic(
         scratch / "home/.claude/settings.json",
@@ -452,7 +462,12 @@ def transcripts(home: Path) -> tuple[list[Any], dict[str, dict]]:
                 if isinstance(b, dict) and b.get("type") == "tool_use"
             ]
             if first is None and event.get("type") == "user":
-                first = content if isinstance(content, str) else json.dumps(content)
+                # plain text, so a brief held in the prompt is found as written
+                first = (
+                    content
+                    if isinstance(content, str)
+                    else "\n".join(str(b.get("text", "")) for b in blocks if b)
+                )
         if path.stem.startswith("agent-"):
             meta = _json_file(path.with_suffix(".meta.json")) or {}
             agents[path.stem.removeprefix("agent-")] = {
@@ -480,8 +495,17 @@ def leaks(inputs: list[Any], named: list[str], real_home: Path) -> list[str]:
     return sorted(hits)
 
 
+def _same(asked: str, served: str) -> bool:
+    """One model by either name: the server reports `grok-4.7` as `grok-4.7-build`."""
+    synonym = SERVED_SYNONYMS.get((asked or "").removeprefix("claude-gw-"))
+    return evidence.same_model(asked, served) or (
+        synonym is not None and served == synonym
+    )
+
+
 def family(model: str, classes: dict[str, str]) -> str | None:
     name = evidence.normalize(model) or ""
+    name = next((k for k, v in SERVED_SYNONYMS.items() if v == name), name)
     if name in classes:
         return classes[name]
     return name if name in set(classes.values()) else None
@@ -492,13 +516,13 @@ def _seats_by_model(reviewers: list[str], seats: list[str]) -> list[str]:
     problems = []
     wanted = Counter(evidence.normalize(s) for s in seats)
     for model, count in wanted.items():
-        got = sum(evidence.same_model(model, r) for r in reviewers)
+        got = sum(_same(model, r) for r in reviewers)
         if got < count:
             problems.append(
                 f"seat mismatch: {got} reviewer(s) on {model}, {count} seat(s)"
             )
     for served in reviewers:
-        if not any(evidence.same_model(m, served) for m in wanted):
+        if not any(_same(m, served) for m in wanted):
             problems.append(
                 f"seat mismatch: a reviewer ran on {served}, outside the seats"
             )
@@ -541,12 +565,36 @@ def log_calls(log_text: str, agents: dict) -> tuple[list[dict], list[str]]:
 
 def _card_model(report: Path, card: Any) -> str:
     """The `model_class` line of one reviewer card, or "" when it has none."""
-    for path in sorted(report.rglob(Path(str(card)).name)):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        found = re.search(r"^model_class:\s*[\"']?([\w.-]+)", text, re.M)
-        if found:
-            return found.group(1)
+    parts = Path(str(card)).parts
+    # the longest end of the recorded path that is under report; a bare name only when the
+    # path recorded no folder, so a namesake elsewhere cannot answer for this card
+    for start in range(len(parts)):
+        tail = Path(*parts[start:])
+        if (
+            tail.is_absolute()
+            or ".." in tail.parts
+            or len(tail.parts) < min(2, len(parts))
+        ):
+            continue
+        if (report / tail).is_file():
+            body = (report / tail).read_text(encoding="utf-8", errors="replace")
+            found = re.search(r"^model_class:\s*[\"']?([\w.-]+)", body, re.M)
+            return found.group(1) if found else ""
     return ""
+
+
+def _holds_reflect_brief(prompt: str, report: Path) -> bool:
+    """The prompt names a file of the run's reviewer-briefs folder, or holds its text.
+
+    Debate advocates and fault-finders are `reflect-reviewer` agents too, and hold no seat.
+    """
+    for path in sorted((report / "reviewer-briefs").glob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        body = path.read_text(encoding="utf-8", errors="replace").strip()
+        if f"reviewer-briefs/{path.name}" in prompt or (body and body in prompt):
+            return True
+    return False
 
 
 def _holds_brief(prompt: str, scratch: Path | None) -> bool:
@@ -598,7 +646,7 @@ def judge_run(
     if not models:
         problems.append("no modelUsage in the result record")
     for asked in {cases.RUN_MODEL, *(c["asked"] for c in calls if c["asked"] != "-")}:
-        if models and not any(evidence.same_model(asked, name) for name in models):
+        if models and not any(_same(asked, name) for name in models):
             problems.append(f"requested model {asked} is missing from modelUsage")
 
     reviewer_ids = {
@@ -606,6 +654,7 @@ def judge_run(
         for i, a in agents.items()
         if (
             a["type"] == "reflect-reviewer"
+            and _holds_reflect_brief(a["prompt"], report)
             if caller == "reflect"
             else _holds_brief(a["prompt"], scratch)
         )
@@ -628,11 +677,15 @@ def judge_run(
         # allowed the other model is elsewhere in the run
         tier = re.match(r"claude-gw-(tier\w+?)(\[1m\])?$", call["asked"])
         if not tier:
+            # a named model is answered by that model, however allowed the other one is
+            asked, served = call["asked"], call["served"]
+            if asked != "-" and not _same(asked, served):
+                problems.append(f"substituted request: {asked} served by {served!r}")
             continue
         name = tier.group(1)
         listed = list(tiers["aliases"].get(name, {}).get("models", []))
         listed += tiers["environments"].get(env, {}).get("stand_ins", {}).get(name, [])
-        if any(evidence.same_model(call["served"], m) for m in listed):
+        if any(_same(call["served"], m) for m in listed):
             allowed.append(call["served"])
         else:
             problems.append(
@@ -641,7 +694,7 @@ def judge_run(
     if not served_lines:
         problems.append("no served model in the proxy log")
     for served in sorted({*served_lines, *(c["served"] for c in calls)}):
-        if not any(evidence.same_model(served, a) for a in allowed):
+        if not any(_same(served, a) for a in allowed):
             problems.append(f"substituted or unknown served model: {served!r}")
 
     verdict, blocking = None, None
@@ -940,6 +993,9 @@ def run(
         secrets = secrets_of(deps.environ, env)
         # redacted before the cut, so no half of a credential survives it
         denied = [{**d, "input": _cut_input(d["input"], secrets)} for d in denied]
+        for call in found["calls"]:
+            told = agents.get(call["agent"], {}).get("prompt", "")
+            call["prompt"] = runner_env.redact(told, secrets)[:200]
         record = {
             "schema": "review-callers-run/1",
             "freeze": frozen,

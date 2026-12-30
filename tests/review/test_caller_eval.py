@@ -13,6 +13,7 @@ import sys
 import tarfile
 from pathlib import Path
 
+import click
 import pytest
 from click.testing import CliRunner
 
@@ -405,6 +406,10 @@ class Fake:
             seated = agent.startswith("a")
             told = self.brief and self.brief.format(report=scratch / "report")
             text = (told or runs.BRIEF_SENTENCE) if seated else "check"
+            if seated and not told:
+                brief = scratch / f"report/reviewer-briefs/{agent}.md"
+                write(brief, f"brief of {agent}\n")
+                text += f" Read {brief}."
             write(
                 session / f"subagents/agent-{agent}.jsonl",
                 json.dumps({"type": "user", "message": {"content": text}}) + "\n",
@@ -965,6 +970,7 @@ def test_the_judge_call_has_no_tools(study):
 
 # ---------------------------------------------------------------- what the two trials showed
 
+FIXTURES = Path(__file__).parent / "fixtures"
 TRIAL = Path(__file__).parent / "fixtures/caller_eval_trial_sd1"
 
 
@@ -1734,3 +1740,66 @@ def test_a_joined_call_is_refused_with_how_to_retry(run_folder, joined):
         "one command at a time, each in its own call"
         in answer["permissionDecisionReason"]
     )
+
+
+def test_only_the_briefed_agents_of_a_reflect_run_are_reviewers(tmp_path):
+    lines = (FIXTURES / "caller_eval_np2_agents.jsonl").read_text().splitlines()
+    agents = [json.loads(line) for line in lines]
+    report = tmp_path / "report"
+    for n in (1, 2):
+        write(report / f"reviewer-briefs/reviewer-{n}.md", f"the brief {n}\n")
+    found = [
+        a["agent"]
+        for a in agents
+        if a["type"] == "reflect-reviewer"
+        and runs._holds_reflect_brief(a["first_prompt_start"], report)
+    ]
+    assert len(agents) == 12 and found == [
+        "agent-a9408a6aa3a28d41e",
+        "agent-a53bdbeb35d93ac7b",
+    ]
+    assert runs._holds_reflect_brief("Review this: the brief 2", report)
+
+
+def test_a_named_model_request_served_by_another_model_is_invalid(study):
+    _, _, go = study
+    fake = Fake()
+    fake.agents[-1] = ("v1", "claude-haiku-5-5", "claude-opus-5-6")
+    record, _ = go(fake)
+    assert not record["valid"]
+    assert any("substituted request" in r for r in record["reasons"])
+    assert record["calls"][-1]["prompt"] == "check"
+
+
+@pytest.mark.parametrize(
+    ("card", "expected"),
+    [
+        ("/gone/reviewer-cards/c.yaml", "right"),
+        ("report/reviewer-cards/c.yaml", "right"),
+        ("/gone/missing/c.yaml", ""),
+    ],
+)
+def test_a_card_is_read_at_its_recorded_path_not_by_name(tmp_path, card, expected):
+    write(tmp_path / "report/a/c.yaml", "model_class: wrong\n")
+    write(tmp_path / "report/c.yaml", "model_class: wrong\n")
+    write(tmp_path / "report/reviewer-cards/c.yaml", "model_class: right\n")
+    assert runs._card_model(tmp_path / "report", card) == expected
+
+
+def test_taken_proxy_slots_stop_with_one_line(study, monkeypatch):
+    _, _, go = study
+    fake = Fake()
+
+    def taken(slot, **_):
+        raise runs.proxy.ProxyError(f"port of slot {slot} is taken")
+
+    fake.open_proxy = taken
+    monkeypatch.setattr(runs, "SLOT_WAIT_S", 0)
+    with pytest.raises(click.ClickException, match="run at most 3 at once"):
+        go(fake)
+
+
+def test_a_model_served_under_its_second_name_holds_its_seat():
+    assert runs._seats_by_model(["grok-4.7-build"], ["grok-4.7"]) == []
+    assert runs.family("grok-4.7-build", {"grok-4.7": "grok"}) == "grok"
+    assert not runs._same("grok-4.7", "gpt-6.1-sol")
