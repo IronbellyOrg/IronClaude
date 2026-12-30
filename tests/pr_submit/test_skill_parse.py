@@ -8,6 +8,8 @@ captured (full JSONL state rebuild is exercised by test_crash_recovery).
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from superclaude.pr_submit.fsm import (
@@ -173,3 +175,27 @@ def test_frozen_head_takes_no_value():
     for bad in (["--frozen-head", "x"], ["--frozen-head=1"], ["--frozen-head=true"]):
         with pytest.raises(SystemExit):
             parse_args(bad)
+
+
+def test_wave_7_states_the_final_medium_fix():
+    """Issue 2103: the Wave 7 final-fix bullet names its helpers and restart rules."""
+    skill = (
+        Path(__file__).resolve().parents[2]
+        / "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
+    ).read_text(encoding="utf-8")
+    bullet = next(
+        line
+        for line in skill.splitlines()
+        if line.startswith("- **Wave 7 final Medium fix")
+    )
+    for phrase in (
+        "final_fix_findings",
+        "final_fix_report",
+        "Never post a re-trigger",
+        "Replies and resolves wait for `final_fix_landed`",
+        "First collect every unresolved finding of the run (this round's, earlier ones "
+        "and any a cut deferred), then run Waves 2 and 3",
+        "when one round is left",
+        "no question to the user",
+    ):
+        assert phrase in bullet, phrase

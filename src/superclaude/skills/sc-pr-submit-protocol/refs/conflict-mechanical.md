@@ -300,6 +300,8 @@ A dangling conflict push settled through row 4b goes through `resolve_crash_wind
 | `ci` | as `sync` | re-drive under the full guard (with `push_parent_ok`), then the Wave 8 wait | as `fix` |
 | unknown | `halt`, `resume_unrepresentable` | same | same |
 
+A `fix` record with `final_fix` (the one final Medium fix) lands at `S6_REPLYING`, and its ambiguous tip resumes as not landed (`SKILL.md` Wave 7).
+
 - A `sync` or `ci` push never resumes into `S4_PUSHING`, S5a or S5. A missing `review_terminal`, or for `sync` a missing `base_sha`, halts `resume_unrepresentable`.
 - Each conflict branch closes the cycle exactly once: Branch A appends `sync_concluded{pushed, recovered: true}`; Branch C appends `sync_concluded{halted, reason: ambiguous_remote_tip, recovered: true}` after its `terminal_halted`; a halt directive appends `sync_concluded{halted, reason: resume_unrepresentable, recovered: true}`; Branch B closes after the re-driven push (exit 0: `pushed`; a guard failure or rejection: `halted`). A re-drive that ends `push_failed`, or a crash during it, appends nothing now; the next `--resume` reaches row 4b'. `--resume` never retries a `sync` or `merge` re-drive; a failed `fix` or `ci` re-drive is found dangling again and gets the same three-way remote check.
 

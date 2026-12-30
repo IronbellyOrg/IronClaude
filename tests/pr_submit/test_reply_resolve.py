@@ -15,7 +15,9 @@ from superclaude.pr_submit.fsm import RunConfig, build_reply, run_skill
 from superclaude.pr_submit.models import Finding, MonitorState
 
 
-def _verified(path="src/a.py", line=1, body="bug", comment_id=1001) -> Finding:
+def _verified(
+    path="src/a.py", line=1, body="bug", comment_id=1001, severity=None
+) -> Finding:
     return Finding(
         path=path,
         line=line,
@@ -23,6 +25,7 @@ def _verified(path="src/a.py", line=1, body="bug", comment_id=1001) -> Finding:
         in_diff=True,
         verification_status="verified",
         comment_id=comment_id,
+        severity_hint=severity,
     )
 
 
@@ -98,7 +101,7 @@ def test_t611_findings_over_budget_terminate_with_summary():
             monitor_ordinal=3,
             max_rounds=1,
             findings=[_verified(line=1)],
-            rereview_findings=[[_verified(line=2, comment_id=2002)]],
+            rereview_findings=[[_verified(line=2, comment_id=2002, severity="high")]],
         )
     )
     assert result.state == MonitorState.HALT_MAX_ROUNDS
@@ -107,7 +110,7 @@ def test_t611_findings_over_budget_terminate_with_summary():
 
 def test_t630_residual_summary_lists_findings():
     """T-630: residual after max rounds → summary lists the exact residual findings."""
-    residual = _verified(line=99, comment_id=9009)
+    residual = _verified(line=99, comment_id=9009, severity="high")
     result = run_skill(
         RunConfig(
             monitor_ordinal=3,

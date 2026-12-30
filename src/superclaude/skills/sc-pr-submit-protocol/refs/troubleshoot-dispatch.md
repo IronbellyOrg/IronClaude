@@ -46,6 +46,9 @@ shared `file:line`. The group gets one diagnosis and one set of edits (no double
   dispatch (T-330: 3 findings, same file → one batch).
 - **Never exceed the round budget.** If the verified findings exceed the remaining round budget,
   **truncate and HALT with a summary** (T-331) rather than opening more cycles than `max_rounds`.
+  Two exceptions when everything left is Medium: with more than one round left nothing is cut (one
+  reviewed round takes every file); with one round left the final Medium fix (`SKILL.md` Wave 7),
+  when allowed, replaces the cut round and is never truncated. A High or Critical keeps the cut.
 - **Append the `route_decision` run-log event BEFORE invoking** troubleshoot (the write-ahead
   audit ordering, §11.3).
 
