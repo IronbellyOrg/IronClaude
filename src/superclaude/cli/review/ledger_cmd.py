@@ -9,6 +9,7 @@ import click
 
 from superclaude.cli.review import findings as fnd
 from superclaude.cli.review import ledger as led
+from superclaude.cli.review import ledger_files
 
 EXIT_BY_DECISION = {"PASS": 0, "REVISE": 10, "ESCALATE": 11}
 
@@ -42,15 +43,23 @@ def command() -> None:
 )
 @click.option(
     "--old",
-    required=True,
     type=click.Path(exists=True, dir_okay=False),
-    help="The candidate before the revision.",
+    help="The candidate before the revision (one file).",
 )
 @click.option(
     "--new",
-    required=True,
     type=click.Path(exists=True, dir_okay=False),
-    help="The candidate after the revision.",
+    help="The candidate after the revision (one file).",
+)
+@click.option(
+    "--old-files",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Every known file before the revision, one 'repo path<TAB>content path' line each.",
+)
+@click.option(
+    "--new-files",
+    type=click.Path(exists=True, dir_okay=False),
+    help="The same list after the revision; '-' as content path means deleted.",
 )
 @click.option(
     "--fixmap",
@@ -58,12 +67,23 @@ def command() -> None:
     type=click.Path(exists=True, dir_okay=False),
     help="The reviser's output (fixmap-v1 block, or a table with applied rows).",
 )
-def revise_cmd(ledger_path, old, new, fixmap) -> None:
+def revise_cmd(ledger_path, old, new, old_files, new_files, fixmap) -> None:
     """Apply a revision: rows the fix map names as applied and a hunk touches become resolved_check."""
+    given = tuple(bool(v) for v in (old, new, old_files, new_files))
+    if given not in ((True, True, False, False), (False, False, True, True)):
+        raise click.UsageError("give --old and --new, or --old-files and --new-files")
     ledger = _load(ledger_path)
     fm = fnd.parse_fixmap(_read(fixmap))
     try:
-        res = led.apply_revision(ledger, _read(old), _read(new), fm["items"])
+        if old_files:
+            res = ledger_files.revise(
+                ledger,
+                ledger_files.read_file_list(old_files, deletions=False),
+                ledger_files.read_file_list(new_files, deletions=True),
+                fm["items"],
+            )
+        else:
+            res = led.apply_revision(ledger, _read(old), _read(new), fm["items"])
     except led.LedgerError as exc:
         raise click.ClickException(str(exc)) from exc
     led.save(ledger, ledger_path)

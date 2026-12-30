@@ -594,3 +594,165 @@ def test_merge_report_keeps_normal_permissions(tmp_path):
     assert _merge_once(tmp_path, out).exit_code == 0
     assert out.stat().st_mode == plain.stat().st_mode
     assert not list(tmp_path.glob("merged.md.*"))
+
+
+def _merge_files(tmp_path, listing, *extra, round_n=1, rid="t1b-1"):
+    (tmp_path / "files.txt").write_text(listing)
+    return run(
+        "review",
+        "merge",
+        "--ledger",
+        str(tmp_path / "ledger.json"),
+        "--files",
+        str(tmp_path / "files.txt"),
+        "--round",
+        str(round_n),
+        "--report",
+        f"{rid}={tmp_path / 'r.md'}",
+        "--out",
+        str(tmp_path / "merged.md"),
+        *extra,
+    )
+
+
+def _two_files(tmp_path):
+    (tmp_path / "a.txt").write_text("alpha retries eight times\n")
+    (tmp_path / "b.txt").write_text("beta logs the secret\n")
+    (tmp_path / "r.md").write_text(report(finding("F1", "beta logs the secret", [])))
+    return "pkg/a.py\ta.txt\npkg/b.py\tb.txt\n"
+
+
+def test_merge_a_two_file_round(tmp_path):
+    res = _merge_files(tmp_path, _two_files(tmp_path))
+    assert res.exit_code == 0, res.output
+    book = json.loads((tmp_path / "ledger.json").read_text())
+    assert book["schema"] == "review-ledger/2"
+    assert sorted(book["rounds"][0]["files"]) == ["pkg/a.py", "pkg/b.py"]
+    assert [r["path"] for r in book["rows"]] == ["pkg/b.py"]
+    assert "pkg/b.py:1-1" in (tmp_path / "merged.md").read_text()
+
+
+def test_refusals_leave_the_ledger_unchanged(tmp_path):
+    listing = _two_files(tmp_path)
+    ledger = tmp_path / "ledger.json"
+    assert _merge_files(tmp_path, listing).exit_code == 0
+    before = ledger.read_bytes()
+    (tmp_path / "bin.txt").write_bytes(b"\xff\xfe")
+    (tmp_path / "changed.txt").write_text("changed\n")
+    panel = tmp_path / "panel.json"
+    panel.write_text(
+        json.dumps(
+            {
+                "reviewers": [
+                    {"reviewer_id": "t1b-1", "model": "m"},
+                    {"reviewer_id": "t1b-2", "model": "n"},
+                ]
+            }
+        )
+    )
+    cases = [
+        ("pkg/a.py a.txt\n", "exactly one tab"),
+        ("/abs.py\ta.txt\n", "repo-relative"),
+        ("../up.py\ta.txt\n", "repo-relative"),
+        (listing + "pkg/a.py\ta.txt\n", "listed twice"),
+        ("", "missing from the list"),
+        ("pkg/a.py\tnothere.txt\n", "cannot read"),
+        ("pkg/a.py\tbin.txt\n", "cannot read"),
+        ("pkg/a.py\t-\n", "only allowed in a new list"),
+        ("pkg/a.py\ta.txt\n", "missing from the list"),
+        ("pkg/a.py\tchanged.txt\npkg/b.py\tb.txt\n", "ledger revise"),
+    ]
+    for text, message in cases:
+        res = _merge_files(tmp_path, text, round_n=2)
+        assert res.exit_code == 1 and message in res.output, (text, res.output)
+        assert ledger.read_bytes() == before, text
+    res = _merge_files(tmp_path, listing, "--resolution", str(panel), round_n=2)
+    assert res.exit_code == 1 and "no report: t1b-2" in res.output, res.output
+    res = run(
+        "review",
+        "merge",
+        "--ledger",
+        str(ledger),
+        "--doc",
+        str(tmp_path / "a.txt"),
+        "--round",
+        "2",
+        "--report",
+        f"t1b-1={tmp_path / 'r.md'}",
+        "--out",
+        str(tmp_path / "merged.md"),
+    )
+    assert res.exit_code == 1 and "review-ledger/2" in res.output, res.output
+    res = _merge_files(tmp_path, listing, "--doc", str(tmp_path / "a.txt"), round_n=2)
+    assert res.exit_code == 2 and "exactly one of" in res.output
+    (tmp_path / "r.md").write_text("no block")
+    res = _merge_files(tmp_path, listing, round_n=2)
+    assert res.exit_code == 1 and "findings block" in res.output, res.output
+    assert ledger.read_bytes() == before
+    one = tmp_path / "one"
+    one.mkdir()
+    assert _merge_once(one, one / "merged.md").exit_code == 0
+    before = (one / "ledger.json").read_bytes()
+    (one / "r.md").write_text(report())
+    (one / "a.txt").write_text("x\n")
+    res = _merge_files(one, "a.py\ta.txt\n", round_n=2)
+    assert res.exit_code == 1 and "review-ledger/1" in res.output, res.output
+    assert (one / "ledger.json").read_bytes() == before
+
+
+def test_revise_several_files(tmp_path):
+    listing = _two_files(tmp_path)
+    assert _merge_files(tmp_path, listing).exit_code == 0
+    ledger = tmp_path / "ledger.json"
+    (tmp_path / "fix.md").write_text(
+        '## Fix map\n\n```fixmap-v1\n{"id": "L1", "action": "applied"}\n```\n'
+    )
+    (tmp_path / "b2.txt").write_text("beta hides the secret\n")
+    (tmp_path / "old.txt").write_text(listing)
+    (tmp_path / "new.txt").write_text("pkg/a.py\ta.txt\npkg/b.py\tb2.txt\n")
+    (tmp_path / "short.txt").write_text("pkg/a.py\ta.txt\n")
+    (tmp_path / "dash.txt").write_text("pkg/a.py\ta.txt\npkg/b.py\t-\n")
+
+    def revise(*extra):
+        return run(
+            "review",
+            "ledger",
+            "revise",
+            "--ledger",
+            str(ledger),
+            "--fixmap",
+            str(tmp_path / "fix.md"),
+            *extra,
+        )
+
+    def pair(old, new):
+        return revise(
+            "--old-files", str(tmp_path / old), "--new-files", str(tmp_path / new)
+        )
+
+    before = ledger.read_bytes()
+    for res, message in [
+        (pair("short.txt", "new.txt"), "old list"),
+        (pair("old.txt", "short.txt"), "missing from the new list"),
+        (pair("dash.txt", "new.txt"), "only allowed in a new list"),
+        (
+            revise("--old", str(tmp_path / "a.txt"), "--new", str(tmp_path / "a.txt")),
+            "--old-files",
+        ),
+    ]:
+        assert res.exit_code == 1 and message in res.output, res.output
+        assert ledger.read_bytes() == before
+    for res in (revise(), revise("--old-files", str(tmp_path / "old.txt"))):
+        assert res.exit_code == 2, res.output
+    res = pair("old.txt", "new.txt")
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.output)["resolved_check"] == ["L1"]
+    (tmp_path / "gone.txt").write_text("pkg/a.py\t-\npkg/b.py\t-\n")
+    (tmp_path / "empty.txt").write_text("")
+    res = pair("new.txt", "gone.txt")
+    assert res.exit_code == 0, res.output
+    (tmp_path / "r.md").write_text(report())
+    res = _merge_files(tmp_path, "", round_n=2)
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.output)["verdict"] == "PASS"
+    assert pair("empty.txt", "empty.txt").exit_code == 0
