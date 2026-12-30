@@ -45,7 +45,9 @@ def test_release_spec_types_are_complete(path):
 
 
 def test_release_spec_copies_agree_on_types():
-    installed, example = (_spec_types(p.read_text(encoding="utf-8")) for p in RELEASE_SPECS)
+    installed, example = (
+        _spec_types(p.read_text(encoding="utf-8")) for p in RELEASE_SPECS
+    )
     assert installed == example
 
 
@@ -59,7 +61,9 @@ def test_design_template_holds_the_pipeline_fields():
 
 
 def test_qa_agent_template_fails_only_on_blocking_findings():
-    text = (TEMPLATES / "documents" / "agent_template_qa.md").read_text(encoding="utf-8")
+    text = (TEMPLATES / "documents" / "agent_template_qa.md").read_text(
+        encoding="utf-8"
+    )
     assert "- **PASS** — No blocking finding" in text
     assert "- **FAIL** — Any blocking finding" in text
     assert "CRITICAL or IMPORTANT issue" not in text
@@ -79,7 +83,14 @@ def test_roadmap_template_names_no_removed_skill():
 CHECKLIST = TEMPLATES / "documents" / "supplemental-doc-creation-checklist.md"
 COMPANION = TEMPLATES / "documents" / "supplemental_doc_template.md"
 # rules/core/file_conventions.md, "status" options.
-STATUS_MARKERS = {"🔵 Backlog", "🟡 To Do", "🟠 Doing", "🔴 Blocked", "🟢 Done", "⚪ Cancelled"}
+STATUS_MARKERS = {
+    "🔵 Backlog",
+    "🟡 To Do",
+    "🟠 Doing",
+    "🔴 Blocked",
+    "🟢 Done",
+    "⚪ Cancelled",
+}
 
 
 def test_supplemental_templates_name_no_product():
@@ -100,8 +111,10 @@ def test_checklist_quotes_real_sections():
 
 def test_checklist_status_markers_are_the_standard_ones():
     markers = set(
-        re.findall(r"[🔵🟡🟠🔴🟢⚪] (?:Backlog|To Do|Doing|Blocked|Done|Cancelled)",
-                   CHECKLIST.read_text(encoding="utf-8"))
+        re.findall(
+            r"[🔵🟡🟠🔴🟢⚪] (?:Backlog|To Do|Doing|Blocked|Done|Cancelled)",
+            CHECKLIST.read_text(encoding="utf-8"),
+        )
     )
     assert markers == STATUS_MARKERS
 
@@ -148,7 +161,11 @@ def test_task_template_repairs(name):
     assert "anti_hallucination_task_completion_rules.md" in text
     if name != TASK_TEMPLATES[2]:
         assert "DYNAMIC:START:" in text and "DYNAMIC:END:" in text
-    correct = text[text.index("CORRECT PATTERN - Components First") : text.index("INCORRECT PATTERN - Parent")]
+    correct = text[
+        text.index("CORRECT PATTERN - Components First") : text.index(
+            "INCORRECT PATTERN - Parent"
+        )
+    ]
     assert not re.search(r"- \[ \] (Verify|Create)\b", correct)
     part2 = text[text.index("-->", start) :]
     assert f"~/.claude/templates/workflow/{name}" in part2

@@ -141,7 +141,7 @@ quality_scores:
 
 > New or modified data structures. Include field definitions.
 
-```python
+```text
 {{SC_PLACEHOLDER:data_model_code}}
 ```
 
