@@ -2421,6 +2421,44 @@ def test_c0_proof_reads_a_message_after_the_row_is_already_clean(tmp_path, monke
     assert sleeps == []
 
 
+def test_c0_proof_fails_when_the_row_turns_clean_only_after_the_wait_timed_out(
+    tmp_path, monkeypatch
+):
+    suite = PassSuite(
+        tmp_path, one_message(60), {ASK: dict(GOOD_ROW, delivery="open")}, False
+    )
+
+    def timed_out(probe, timeout_s, every=10.0):
+        suite.set_row(ASK, delivery="delivered")
+        return None
+
+    monkeypatch.setattr(harness.Suite, "wait_for", staticmethod(timed_out))
+    with pytest.raises(AssertionError, match="does not show a clean delivery"):
+        prove_c0(tmp_path, [], {}, suite=suite)
+
+
+def test_c0_proof_fails_when_a_late_poll_is_the_first_to_see_a_clean_row(
+    tmp_path, monkeypatch
+):
+    from tests.paid import test_terminal_asks_real as real
+
+    suite = PassSuite(
+        tmp_path, one_message(60), {ASK: dict(GOOD_ROW, delivery="open")}, False
+    )
+    real_sleep = harness.time.sleep
+
+    def oversleep(seconds):
+        real_sleep(0.5)
+        suite.set_row(ASK, delivery="delivered")
+
+    # the row deadline is 0.2 s ahead, and the one poll sleep ends after it
+    left = (datetime.now(timezone.utc) - when(0)).total_seconds() + 0.2
+    monkeypatch.setattr(real, "GRACE_S", left - real.DELIVERY_LIMIT_S)
+    monkeypatch.setattr(harness.time, "sleep", oversleep)
+    with pytest.raises(AssertionError, match="does not show a clean delivery"):
+        prove_c0(tmp_path, [], {}, suite=suite)
+
+
 def test_c0_keeps_the_relay_off_and_its_notes_name_no_other_case(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from types import SimpleNamespace

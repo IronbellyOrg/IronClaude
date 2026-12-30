@@ -180,13 +180,27 @@ def two_witnesses(
     # the relay marks the row delivered only after its send returns, so the message can be
     # seen first: read the row again until the deadline the message had
     deadline = ask_time + timedelta(seconds=DELIVERY_LIMIT_S + GRACE_S)
-    Suite.wait_for(
-        lambda: clean_delivery(current_row()),
+
+    seen_unclean = False
+
+    def clean_row() -> dict | None:
+        # once a poll saw no clean row, a poll after the deadline cannot pass: the row
+        # turned clean late. A first poll after the deadline cannot tell when it did.
+        nonlocal seen_unclean
+        late = datetime.now(timezone.utc) > deadline
+        row = current_row()
+        if clean_delivery(row) and not (seen_unclean and late):
+            return row
+        seen_unclean = True
+        return None
+
+    # only a row the wait itself saw counts: a later read would accept a late one
+    row = Suite.wait_for(
+        clean_row,
         (deadline - datetime.now(timezone.utc)).total_seconds(),
         ROW_POLL_S,
     )
-    row = current_row()
-    assert clean_delivery(row), f"the ledger row does not show a clean delivery: {row}"
+    assert row, f"the ledger row does not show a clean delivery: {current_row()}"
     return message, row
 
 
