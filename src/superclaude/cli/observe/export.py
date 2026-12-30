@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 from pathlib import Path
 from typing import Any, Mapping
 
+from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.observe.sanitize import sanitize
 from superclaude.cli.observe.view import ORDER_UNKNOWN_FLAG, UNKNOWN, RowView, View
 
@@ -283,20 +283,8 @@ def snapshot_path(directory: Path) -> Path:
 
 
 def write_atomic(path: Path, text: str) -> Path:
-    """Write ``text`` to ``path`` mode 0600 via a temporary file in the same directory and ``os.replace``."""
+    """Write ``text`` to ``path`` mode 0600 through the shared atomic writer."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".observe-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp, path)
-    except BaseException:
-        try:
-            os.unlink(temp)
-        except FileNotFoundError:
-            pass
-        raise
+    write_bytes(path, text.encode("utf-8"), mode=0o600)
     return path

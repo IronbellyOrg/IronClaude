@@ -10,7 +10,7 @@ import shutil
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from .install_hooks import _ccsession_script, _is_ccsession_hook
+from .install_hooks import ccsession_script, is_ccsession_hook
 from .install_skills import skill_activation_targets
 
 
@@ -93,7 +93,7 @@ def _check_ccsession(home: Path | None = None) -> Dict[str, Any]:
         isinstance(reg, dict)
         and isinstance(reg.get("hooks"), list)
         and any(
-            isinstance(hook, dict) and _is_ccsession_hook(hook.get("command"))
+            isinstance(hook, dict) and is_ccsession_hook(hook.get("command"))
             for hook in reg["hooks"]
         )
         for reg in registrations
@@ -110,7 +110,7 @@ def _check_ccsession(home: Path | None = None) -> Dict[str, Any]:
                 and isinstance(reg.get("hooks"), list)
                 and any(
                     isinstance(hook, dict)
-                    and _ccsession_script(hook.get("command")) == "session-name.sh"
+                    and ccsession_script(hook.get("command")) == "session-name.sh"
                     for hook in reg["hooks"]
                 )
                 for reg in regs
