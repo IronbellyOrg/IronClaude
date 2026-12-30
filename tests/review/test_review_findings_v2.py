@@ -89,6 +89,11 @@ def test_v2_uses_its_own_info_string():
     assert missing["state"] == "invalid" and "heading" in missing["errors"][0]["msg"]
 
 
+@pytest.mark.parametrize("text", ["no heading\n", "## Findings block\n"])
+def test_assigned_rows_are_not_read_without_a_block(text):
+    assert v2.parse_block(text, assigned_rows=5)["state"] == "invalid"
+
+
 # --- (b) the stated limit ---------------------------------------------------
 
 

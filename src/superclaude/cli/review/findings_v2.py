@@ -15,8 +15,10 @@ from typing import Any, Collection, Iterable
 
 from superclaude.cli.review.findings import (
     EXTENSIONS,
+    FINDINGS_HEADING,
     ROLES,  # noqa: F401  (re-export: fv2.ROLES stays importable)
     BlockFormat,
+    blocks_after,
     check_claim,
     check_coverage_rows,
     check_evidence,
@@ -155,6 +157,8 @@ def parse_block(
     The state is truncated when the block is not closed, invalid on any other error, else complete.
     A closed, error-free empty block is complete only when assigned_rows is non-empty and every assigned row is in observed_rows.
     """
+    if not blocks_after(text, FINDINGS_HEADING, INFO)[1]:
+        assigned_rows = None  # without a block the rows are never read
     rows = None if assigned_rows is None else set(map(str, assigned_rows))
     check = partial(check_finding, lens=lens, assigned_rows=rows)
     got = parse_findings(text, replace(REFLECT_FORMAT, check=check))
