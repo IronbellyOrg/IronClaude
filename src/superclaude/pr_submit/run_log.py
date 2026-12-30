@@ -244,6 +244,10 @@ class RunLog:
           ``frozen_head: true``; it never goes back to ``False`` (one-way, like the
           max-rounds clamp). A resumed run reads it so a frozen run stays frozen.
 
+        Issue 2103 adds two keys: ``final_fix_findings``, the ``final_fix`` list of a
+        ``push_initiated`` (non-empty means the one final fix is used), and
+        ``final_fix_landed``, ``True`` only once a ``push_completed`` carries it.
+
         A log without ``kind`` fields, conflict-cycle events, guard events or a
         frozen ``run_started`` rebuilds every pre-existing key exactly as before, with
         the four #305 keys at their defaults (``0``, ``[]``, ``None``, ``False``),
@@ -272,6 +276,9 @@ class RunLog:
             "draft_guard": None,
             # Issue 1388: the freeze recorded on `run_started` (one-way, False until set).
             "frozen_head": False,
+            # Issue 2103: the one final Medium fix (used vs. published).
+            "final_fix_findings": [],
+            "final_fix_landed": False,
         }
         sets = {s: set() for s in IDEMPOTENCY_SETS}
         retriggered_cycles: set = set()
@@ -349,6 +356,8 @@ class RunLog:
                 if cycle_id is not None:
                     open_cycles.pop(cycle_id, None)
             elif et == EventType.PUSH_INITIATED.value:
+                if ev.get("final_fix"):
+                    state["final_fix_findings"] = ev["final_fix"]
                 cycle_id = _cycle_key(ev)
                 for open_id, entry in open_cycles.items():
                     if open_id == cycle_id:
@@ -368,6 +377,8 @@ class RunLog:
                     state["sync_push_count"] += 1
                 else:
                     state["push_count"] += 1
+                if ev.get("final_fix"):
+                    state["final_fix_landed"] = True
                 if ev.get("target_sha"):
                     sets["pushed_commit_shas"].add(ev["target_sha"])
                 cycle_id = _cycle_key(ev)

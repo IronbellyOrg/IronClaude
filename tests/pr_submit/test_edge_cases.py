@@ -80,11 +80,15 @@ def test_ec3_max_findings_stress_truncates(load_fixture):
         _finding_from_fixture({**fd, "verification_status": "verified"})
         for fd in fixture["findings"]
     ]
+    # One High keeps the cut: a Medium-only set with a later round left is not cut.
+    fixture_findings.append(_vf(path="src/high.py", severity_hint="high"))
     fixture_plan = plan_dispatch(fixture_findings, max_rounds=2, current_round=0)
     assert fixture_plan.truncated is True
     assert len(fixture_plan.batches) <= 2  # the fixture set also truncates to budget
 
-    findings = [_vf(line=i, path=f"src/f{i}.py") for i in range(50)]
+    findings = [
+        _vf(line=i, path=f"src/f{i}.py", severity_hint="high") for i in range(50)
+    ]
     plan = plan_dispatch(findings, max_rounds=2, current_round=0)
     assert plan.truncated is True
     assert len(plan.batches) <= 2  # never exceeds the round budget
@@ -235,7 +239,7 @@ def test_ec13_monitor3_maxrounds6_upper_bound():
         )
     )
     assert result.round_counter == 6
-    assert result.push_count == 6
+    assert result.push_count == 7  # six rounds plus the one final Medium push
     assert result.summary_posted is True
 
 
