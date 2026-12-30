@@ -181,18 +181,17 @@ def two_witnesses(
     # seen first: read the row again until the deadline the message had
     deadline = ask_time + timedelta(seconds=DELIVERY_LIMIT_S + GRACE_S)
 
-    seen_unclean = False
+    first_poll = True
 
     def clean_row() -> dict | None:
-        # once a poll saw no clean row, a poll after the deadline cannot pass: the row
-        # turned clean late. A first poll after the deadline cannot tell when it did.
-        nonlocal seen_unclean
-        late = datetime.now(timezone.utc) > deadline
+        # a clean row counts when its read ended before the deadline. The one exception
+        # is a first poll that already began after it: it cannot tell when the row did.
+        nonlocal first_poll
+        excused = first_poll and datetime.now(timezone.utc) > deadline
+        first_poll = False
         row = current_row()
-        if clean_delivery(row) and not (seen_unclean and late):
-            return row
-        seen_unclean = True
-        return None
+        in_time = excused or datetime.now(timezone.utc) <= deadline
+        return row if in_time and clean_delivery(row) else None
 
     # only a row the wait itself saw counts: a later read would accept a late one
     row = Suite.wait_for(

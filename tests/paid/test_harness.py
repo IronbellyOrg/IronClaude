@@ -2459,6 +2459,33 @@ def test_c0_proof_fails_when_a_late_poll_is_the_first_to_see_a_clean_row(
         prove_c0(tmp_path, [], {}, suite=suite)
 
 
+def test_c0_proof_fails_when_the_first_ledger_read_ends_after_the_deadline(
+    tmp_path, monkeypatch
+):
+    from tests.paid import test_terminal_asks_real as real
+
+    suite = PassSuite(tmp_path, one_message(60), {ASK: GOOD_ROW}, False)
+    real_wait, real_ledger = harness.Suite.wait_for, real.ledger
+    waiting: list[bool] = []
+
+    def slow_ledger(s):
+        if waiting:
+            harness.time.sleep(1.5)
+        return real_ledger(s)
+
+    def wait_for(probe, timeout_s, every=10.0):
+        waiting.append(True)
+        return real_wait(probe, timeout_s, every)
+
+    # the row deadline is 1 s ahead: the first poll starts before it and reads past it
+    left = (datetime.now(timezone.utc) - when(0)).total_seconds() + 1.0
+    monkeypatch.setattr(real, "GRACE_S", left - real.DELIVERY_LIMIT_S)
+    monkeypatch.setattr(real, "ledger", slow_ledger)
+    monkeypatch.setattr(harness.Suite, "wait_for", staticmethod(wait_for))
+    with pytest.raises(AssertionError, match="does not show a clean delivery"):
+        prove_c0(tmp_path, [], {}, suite=suite)
+
+
 def test_c0_keeps_the_relay_off_and_its_notes_name_no_other_case(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from types import SimpleNamespace
