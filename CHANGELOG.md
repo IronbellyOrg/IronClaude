@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Removed: the reflection and self-correction modules (issue 1776)
+
+- This removes public code and belongs in version 7.0.0.
+- `superclaude.execution` no longer has the `reflection` and `self_correction` modules, their exports, or the three helpers `intelligent_execute`, `quick_execute` and `safe_execute`.
+- The task runner stays: `ExecutionPlan`, `ParallelExecutor`, `Task`, `TaskStatus` and `should_parallelize`.
+
 ### Changed: `superclaude reflect run` says which flags have no effect (issue 1764)
 
 - `--depth`, `--promote` / `--no-promote`, `--reachability` / `--no-reachability` and `--max-fix-iterations` change nothing on the current review route, and it never promotes the task. A run now prints a note when you type one. The same holds for `--tmux` when no window can open and for `--tier2-fallback` with the stub transport. Behaviour and exit codes are unchanged.

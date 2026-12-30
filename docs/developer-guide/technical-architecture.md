@@ -361,6 +361,8 @@ These parts were moved out of the repo-root `CLAUDE.md` by issue 769 (start-up t
 
 Because the parts are pinned, they are a snapshot and are not corrected here. Checked against tag `v6.4.0` (commit `f06c16c61`), these lines inside the fences are out of date: "Package Information" lists three dependencies, while `pyproject.toml` lists eight (it adds `pyyaml`, `jsonschema`, `jinja2`, `pexpect` and `httpx`); "Plugin System (Not Yet Available)" points to `docs/plugin-reorg.md`, which does not exist; and "Required Commands" and "Development Workflow" name `tests/pm_agent/`, which does not exist (use a real directory such as `tests/unit/`); and the fences still say `v6.1.0` and `Version: 6.1.0` (the headings "Slash Commands (v6.1.0)", "Current Installation Method (v6.1.0)" and "Claude Code Configuration (v6.1.0)", the "not part of 6.1.0" and "6.1.0 does not include it" plugin notes, the `**Version**` line and "Current v6.1.0 Architecture") while `pyproject.toml` says 6.4.0. Fixing any of them needs the issue 769 owner's yes, because the pin test must be refreshed in the same change.
 
+Also out of date since issue 1776: `execution/` now holds only `parallel.py`.
+
 ### 📦 Core Architecture
 
 ````markdown

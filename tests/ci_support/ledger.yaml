@@ -2285,3 +2285,29 @@
     measured_worker_seconds: 0.023
     run_links:
     - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- files:
+  - tests/unit/test_execution_engines.py
+  action: drop
+  protection_lost: it checked the reflection and self-correction engines, their memory files and the helper built on them
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with the file'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from ebc4fc884c (git show ebc4fc884c:tests/unit/test_execution_engines.py), with the code it tests'
+  approver: 'owner: ironbelly, 2026-12-30'
+  owner_words: '"1776 - delete them, remove them entirely" (the owner, in chat on 2026-12-30, to the coordinator; the option answered was: both modules, their tests and the helpers removed, documents updated, version 7.0.0, test-removal records approved)'
+  time_saved:
+    measured_worker_seconds: 0.37
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/52618576721
+- files:
+  - tests/unit/test_reflection_context.py
+  action: drop
+  protection_lost: it checked how the reflection engine scores the context it is given
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with the file'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from ebc4fc884c (git show ebc4fc884c:tests/unit/test_reflection_context.py), with the code it tests'
+  approver: 'owner: ironbelly, 2026-12-30'
+  owner_words: '"1776 - delete them, remove them entirely" (the owner, in chat on 2026-12-30, to the coordinator; the option answered was: both modules, their tests and the helpers removed, documents updated, version 7.0.0, test-removal records approved)'
+  time_saved:
+    measured_worker_seconds: 0.01
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/52618576721
