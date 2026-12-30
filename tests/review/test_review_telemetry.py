@@ -887,6 +887,26 @@ def test_text_and_trailing_newlines_are_refused(rec):
     assert tel.validate_record(rec)
 
 
+@pytest.mark.parametrize("bad", [2**64, -(2**64), float("nan"), float("inf")])
+def test_numbers_sqlite_cannot_hold_are_refused(bad):
+    for rec in (
+        reviewer_record(step=bad),
+        reviewer_record(round=bad),
+        reviewer_record(context={"arm": bad}),
+        outcome_record(confirmed_tp=bad),
+    ):
+        assert tel.validate_record(rec)
+
+
+def test_load_reports_a_number_too_long_to_read(tmp_path):
+    tel.append_record(tmp_path, outcome_record())
+    (log,) = tmp_path.rglob("*.jsonl")
+    with log.open("a") as fh:
+        fh.write('{"n": ' + "9" * 5000 + "}\n")
+    counts = tel.load(tmp_path, tmp_path / "t.db")
+    assert counts["outcomes"] == 1 and len(counts["invalid"]) == 1
+
+
 def test_load_upgrades_an_outcomes_table_without_stratum(tmp_path):
     tel.append_record(tmp_path, outcome_record())
     db = tmp_path / "old.db"

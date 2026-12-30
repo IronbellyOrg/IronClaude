@@ -544,6 +544,10 @@ def from_stoprule(report_text: str) -> dict:
                 f"bad-begin: the begin record has no integer '{key}'"
             )
     n = begin["review"]
+    if not 1 <= n <= begin["cap"]:
+        raise StopruleMapError(
+            f"bad-begin: review {n} of cap {begin['cap']} is not between 1 and the cap"
+        )
     rows: list[dict] = []
     for f in (r for r in records if r["k"] == "final"):
         mapped = STOPRULE_STATUS_MAP.get(f.get("status"))

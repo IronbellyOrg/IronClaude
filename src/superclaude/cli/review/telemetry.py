@@ -253,7 +253,9 @@ _VALUE_RULE = "must be null, a boolean, a number or a short string with no space
 def _is_value(v: Any) -> bool:
     if isinstance(v, str):
         return len(v) <= _MAX_VALUE and not any(c.isspace() for c in v)
-    return v is None or isinstance(v, (bool, int, float))
+    if isinstance(v, int):
+        return -_MAX_INT <= v <= _MAX_INT
+    return v is None or (isinstance(v, float) and math.isfinite(v))
 
 
 def reconcile(rec: Any) -> dict:
@@ -409,16 +411,12 @@ def validate_record(rec: Any) -> list[str]:
             # document text, quote or claim can ride along into the store.
             for key, value in rec["context"].items():
                 if not _RUN_ID.match(str(key)) or not (
-                    value is None
-                    or isinstance(value, (bool, int, float))
-                    or (isinstance(value, str) and _RUN_ID.match(value))
+                    _RUN_ID.match(value) if isinstance(value, str) else _is_value(value)
                 ):
                     errors.append(
                         f"context.{key} must be a short label or number, not text"
                     )
-        if "round" in rec and (
-            not isinstance(rec["round"], int) or isinstance(rec["round"], bool)
-        ):
+        if "round" in rec and not _is_count(rec["round"]):
             errors.append("round must be an integer")
     elif kind == "outcome":
         for key in OUTCOME_KEYS:
@@ -597,8 +595,9 @@ def load(directory: str | Path, db_path: str | Path) -> dict:
             where = f"{path}:{no}"
             try:
                 rec = json.loads(line)
-            except json.JSONDecodeError as exc:
-                counts["invalid"].append(f"{where}: not valid JSON: {exc.msg}")
+            except ValueError as exc:  # also a number too long to convert
+                why = getattr(exc, "msg", exc)
+                counts["invalid"].append(f"{where}: not valid JSON: {why}")
                 continue
             errors = validate_record(rec)
             if errors:
