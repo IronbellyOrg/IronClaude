@@ -109,7 +109,7 @@ echo "home entries: $(ls -A "$T/home" | wc -l)"
 - Second: `Skill 'confidence-check' already installed (use --force to reinstall)` and `exit=1`.
 - Third (`--force`): the success line again and `exit=0`.
 - Unknown skill: `Skill 'no-such-skill' not found` and `exit=1`; nothing is created, so the last `ls` says `No such file or directory`.
-- `ls` shows `confidence-check` and, inside it, `SKILL.md`, `__init__.py` and `confidence.ts`.
+- `ls` shows `confidence-check` and, inside it, `SKILL.md` and `confidence.ts`.
 
 The help example now names `confidence-check` (a skill that exists); the 5.0.0 help named `pm-agent`, which did not.
 

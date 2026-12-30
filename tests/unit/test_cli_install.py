@@ -164,7 +164,7 @@ ccsession-tag/ccsession-models.json ccsession-tag/ccsession.env.example
 ccsession-tag/hooks/session-start.sh ccsession-tag/install.sh
 ccsession-tag/local-gateway-alias-proxy.py ccsession-tag/models.py
 ccsession-tag/unseed-env.py confidence-check/SKILL.md
-confidence-check/__init__.py confidence-check/confidence.ts
+confidence-check/confidence.ts
 sc-adversarial-protocol/SKILL.md
 sc-adversarial-protocol/__init__.py sc-adversarial-protocol/refs/agent-specs.md
 sc-adversarial-protocol/refs/artifact-templates.md
@@ -190,7 +190,7 @@ sc-graph-protocol/SKILL.md sc-cleanup-audit-protocol/scripts/repo-inventory.sh
 sc-cleanup-audit-protocol/templates/batch-report.md
 sc-cleanup-audit-protocol/templates/final-report.md
 sc-cleanup-audit-protocol/templates/pass-summary.md
-sc-cli-eval-protocol/SKILL.md sc-cli-eval-protocol/__init__.py
+sc-cli-eval-protocol/SKILL.md
 sc-cli-eval-protocol/refs/create-pipeline.md
 sc-cli-eval-protocol/refs/eval-contracts.md
 sc-cli-eval-protocol/refs/integration-map.md
@@ -255,7 +255,7 @@ sc-swarm-wizard-protocol/SKILL.md sc-swarm-wizard-protocol/refs/cli-contract.md
 sc-swarm-wizard-protocol/refs/interview.md
 sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
 sc-swarm-wizard-protocol/templates/summary.md sc-task-protocol/SKILL.md
-sc-task-protocol/__init__.py sc-troubleshoot-protocol/SKILL.md
+sc-troubleshoot-protocol/SKILL.md
 sc-troubleshoot-protocol/refs/agent-assertions.md
 sc-troubleshoot-protocol/refs/calibrator-eval-cases.md
 sc-troubleshoot-protocol/refs/contract-enumeration.md
@@ -274,7 +274,7 @@ sc-troubleshoot-protocol/refs/report-template.md
 sc-troubleshoot-protocol/refs/runtime-entrypoint-verification.md
 sc-troubleshoot-protocol/refs/triage-checklist.md
 sc-troubleshoot-protocol/refs/unmask-and-sweep.md
-sc-validate-tests-protocol/SKILL.md sc-validate-tests-protocol/__init__.py
+sc-validate-tests-protocol/SKILL.md
 sc-validate-tests-protocol/classification-algorithm.yaml
 sc-workflow-protocol/SKILL.md
 sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
@@ -803,9 +803,17 @@ def test_retired_skill_template_not_packaged():
     assert not violations, violations
 
 
-# Unused package markers removed by issue 1782: a hyphenated folder cannot be imported.
+# Unused package markers removed by issues 1782 and 1781: nothing imports these folders.
 @pytest.mark.parametrize(
-    "skill", ["sc-cleanup-audit-protocol", "sc-release-split-protocol"]
+    "skill",
+    [
+        "sc-cleanup-audit-protocol",
+        "sc-release-split-protocol",
+        "confidence-check",
+        "sc-cli-eval-protocol",
+        "sc-task-protocol",
+        "sc-validate-tests-protocol",
+    ],
 )
 def test_removed_skill_package_marker_not_packaged(skill):
     assert not (PKG / "skills" / skill / "__init__.py").exists()

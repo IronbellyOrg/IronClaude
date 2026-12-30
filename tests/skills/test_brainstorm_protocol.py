@@ -102,3 +102,94 @@ def test_brainstorm_no_tavily_param_duplication():
         assert tok not in section, (
             f"Wave-2A matrix must not contain Tavily token '{tok}' (enrichment routes only)"
         )
+
+
+def _builder() -> str:
+    return (_BRAINSTORM.parent / "refs" / "agent-spec-builder.md").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_instruction_templates_hold_no_parser_delimiters():
+    """The debate parser splits on , and : and takes double quotes only (issue 1781)."""
+    table = (
+        _builder()
+        .split("## §Instruction-Templates", 1)[1]
+        .split("**Parameter sanitization", 1)[0]
+    )
+    rows = re.findall(r"^\| `(\w+)` \| `([^`]*)`", table, flags=re.M)
+    assert len(rows) == 11, rows
+    for persona, template in rows:
+        assert not set(",:'\"") & set(template), (persona, template)
+
+
+def test_example_agent_specs_parse_as_the_debate_parser_reads_them():
+    text, skill = _builder(), _BRAINSTORM.read_text(encoding="utf-8")
+    specs = [
+        s
+        for s in re.findall(r"`(opus:[^`]+)`", text)
+        + re.findall(r"^\s*(opus:\w+:.+)$", text + "\n" + skill, flags=re.M)
+        if "sonnet:" in s or "opus:devops" in s
+    ]
+    assert len(specs) >= 6, specs
+    for spec in specs:
+        for agent in spec.split(","):
+            parts = agent.split(":")
+            assert len(parts) in (2, 3), (agent, spec)
+            if len(parts) == 3:
+                assert parts[2].startswith('"') and parts[2].endswith('"'), agent
+    for stale in ("single-quoted", "\\'"):
+        assert stale not in text and stale not in skill, stale
+    assert "this SKILL.md and its refs win" in skill
+
+
+def _numbers(text: str) -> tuple[list[str], list[str]]:
+    per_depth = re.findall(r"quick=(\w+), standard=(\w+), deep=(\w+)", text)
+    limits = re.findall(r"`?estimate > (\d+)`?", text)
+    return list(per_depth[0]), limits
+
+
+def test_token_budget_numbers_agree_between_skill_and_ref():
+    """Issue 1781: the skill's tenfold numbers stopped every deep run."""
+    skill, ref = _BRAINSTORM.read_text(encoding="utf-8"), _builder()
+    assert (
+        _numbers(skill)
+        == _numbers(ref)
+        == (["8000", "15000", "35000"], ["250000", "350000"])
+    )
+    abort = re.findall(r"tokens?(?: usage)? > `?([\d.]+) × estimate", skill + ref)
+    assert abort == ["12.5"] * 3, abort
+
+
+def test_one_enrichment_cap():
+    routing = (_BRAINSTORM.parent / "refs" / "handoff-routing.md").read_text(
+        encoding="utf-8"
+    )
+    skill = _BRAINSTORM.read_text(encoding="utf-8")
+    for text in (skill, routing):
+        assert "~30000 tokens total cap on enrichment material" in text
+    assert "3000 tokens of summary" not in routing
+
+
+def test_every_default_persona_is_known_to_the_availability_rule():
+    ref = _builder()
+    matrix = ref.split("## §Persona-Matrix", 1)[1].split("**Truncation", 1)[0]
+    defaults = set(
+        re.findall(
+            r"`([a-z]+)`",
+            "\n".join(
+                line
+                for line in matrix.splitlines()
+                if line.startswith("| `") or line.startswith("`architect`")
+            ),
+        )
+    ) - {"code", "architecture", "incident", "product", "process", "research"}
+    table = ref.split("## §Instruction-Templates", 1)[1].split(
+        "**Parameter sanitization", 1
+    )[0]
+    named = set(re.findall(r"^\| `(\w+)` \|", table, flags=re.M))
+    rule = next(
+        line for line in ref.splitlines() if line.startswith("**Persona availability**")
+    )
+    assert "§Instruction-Templates table names it" in rule
+    assert defaults and defaults <= named, defaults - named

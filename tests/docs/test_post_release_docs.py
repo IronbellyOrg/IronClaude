@@ -690,7 +690,7 @@ EXAMPLE_KINDS = ("command", "skill", "agent", "ref", "plain")
 INSTALLED_KINDS = ("command", "skill", "agent", "ref")
 SKILL_NAME_EXCEPTIONS = (
     "ccsession-tag",
-    "Confidence Check",
+    "confidence-check",
     "sc-bare-review",
     "sc-crash-recovery",
     "sc-recommend",

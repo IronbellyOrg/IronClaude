@@ -630,7 +630,7 @@ Five skills do not follow it. They are listed here so you do not copy them by ac
 | Folder | Frontmatter `name` | What differs |
 |--------|--------------------|--------------|
 | `ccsession-tag` | `ccsession-tag` | Retired. Its frontmatter sets `user-invocable: false` and `disable-model-invocation: true`, so nobody can start it. |
-| `confidence-check` | `Confidence Check` | A stand-alone check that Claude picks from its description. The name has capital letters and a space. |
+| `confidence-check` | `confidence-check` | A stand-alone check that Claude picks from its description. The name has no `sc:` prefix. |
 | `sc-bare-review` | `sc-bare-review` | Delegate-only, with no slash command. The name has no colon and no `-protocol` ending. |
 | `sc-crash-recovery` | `sc-crash-recovery` | A stand-alone skill that Claude picks from its description. No colon, no `-protocol` ending. |
 | `sc-recommend` | `sc-recommend` | No colon and no `-protocol` ending. Its command `recommend` activates it with `> Skill sc-recommend`, which matches the `name`. |

@@ -295,7 +295,8 @@ def validate(
         raise ArchiveError(
             "E-ARCHIVE-MARKER",
             f"{pkg / MARKER} exists; never reclaimed automatically. Confirm the owner stopped, then "
-            f"run with --clear-marker <token from {pkg / MARKER / 'owner'}>",
+            f"run with --clear-marker <token from {pkg / MARKER / 'owner'}>; "
+            f"with no owner file, remove the empty folder: rmdir {pkg / MARKER}",
         )
     for name in (f"{loc.id}.md", "source.md", "return-contract.yaml", "progress.md"):
         f = pkg / name
@@ -459,6 +460,15 @@ def _remove_marker(pkg: Path, token: str) -> None:
             )
         os.unlink("owner", dir_fd=marker_fd)
         os.rmdir(m)
+    except FileNotFoundError as exc:
+        hint = (
+            f"; no owner file: after confirming the run stopped, rmdir {m}"
+            if marker_fd is not None
+            else ""
+        )
+        raise ArchiveError(
+            "E-ARCHIVE-MARKER", f"cannot safely clear marker at {m}: {exc}{hint}"
+        )
     except OSError as exc:
         raise ArchiveError(
             "E-ARCHIVE-MARKER", f"cannot safely clear marker at {m}: {exc}"

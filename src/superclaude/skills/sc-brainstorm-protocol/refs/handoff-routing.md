@@ -74,7 +74,7 @@ Loaded in Wave 2A. Defines the matrix of enrichment options and quality-tier fal
 
 All applicable enrichment sources are invoked in parallel via `Task` agents in the same turn. Per-source timeout: 120s (configurable per source). On timeout: WARN + record quality_tier: `skipped`.
 
-**Token cap (combined)**: 3000 tokens of summary in seed-brief.md. Truncate by priority: codebase > research-light > research-deep.
+**Token cap (combined)**: ~30000 tokens total cap on enrichment material; the seed-brief summary size is set in SKILL.md Wave 2A step 4. Truncate by priority: codebase > research-light > research-deep.
 
 ## §Adversarial-Invocation
 
