@@ -171,10 +171,14 @@ def _set_writable(root: Path, writable: bool) -> None:
 
 def permissions(scratch: Path, closed: list[Path]) -> dict:
     report = str(scratch / "report")
-    script = (
-        scratch
-        / "home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
-    )
+    skill = ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
+    # A rule is matched against the command text: quotes and `~` or `$HOME` are literal there,
+    # so each way of typing the one script path needs its own rule.
+    scoring = [
+        f"Bash(uv run --no-project --no-sync python -I {quote}{root}/{skill}{quote} *)"
+        for root in (scratch / "home", "~", "$HOME")
+        for quote in ('"', "")
+    ]
     move = f"mv {report}/REPORT.md.draft {report}/REPORT.md"
     return {
         "allow": [
@@ -188,7 +192,7 @@ def permissions(scratch: Path, closed: list[Path]) -> dict:
             "Bash(test *)",
             "Bash(sha256sum *)",
             f"Bash({move})",
-            f'Bash(uv run --no-project --no-sync python -I "{script}" *)',
+            *scoring,
         ],
         "deny": [f"Read(/{p}/**)" for p in closed],
     }
@@ -532,8 +536,16 @@ def judge_run(
         )
     }
     reviewers = [c["served"] for c in calls if c["agent"] in reviewer_ids]
-    # one entry per agent: the last answer of each
+    # one entry per agent; an agent answered by two models was substituted part of the way
     per_agent = {c["agent"]: c["served"] for c in calls if c["agent"] in reviewer_ids}
+    for agent in per_agent:
+        models_of = {
+            evidence.normalize(c["served"]) for c in calls if c["agent"] == agent
+        }
+        if len(models_of) > 1:
+            problems.append(
+                f"seat mismatch: reviewer agent {agent} was answered by {sorted(map(str, models_of))}"
+            )
 
     allowed = [cases.RUN_MODEL, *targets, *reviewers]
     for call in calls:
@@ -660,8 +672,14 @@ def _credentials(env: Mapping[str, str]) -> list[tuple[str, str]]:
         for line in text.splitlines():
             header, _, value = line.partition(":")
             # the bare token of `Authorization: Bearer <token>` can turn up on its own
-            if SECRET_HEADER.search(header) and value.split():
-                found.append((name, value.split()[-1]))
+            if SECRET_HEADER.search(header):
+                words = value.split()
+                schemed = len(words) > 1 and words[0].lower() in (
+                    "bearer",
+                    "basic",
+                    "token",
+                )
+                found.append((name, words[-1] if schemed else value.strip()))
     return [(name, value) for name, value in found if value]
 
 
@@ -682,7 +700,13 @@ def secrets_of(*envs: Mapping[str, str]) -> list[str]:
     for env in envs:
         found.update(value for _, value in _credentials(env))
         for line in str(env.get("ANTHROPIC_CUSTOM_HEADERS") or "").splitlines():
-            found.update(v.strip() for v in (line, line.partition(":")[2]))
+            header, _, value = line.partition(":")
+            found.update((line.strip(), value.strip()))
+            # the key after any scheme word (`ApiKey <key>`) can turn up on its own
+            if SECRET_HEADER.search(header) and value.split():
+                found.add(value.split()[-1])
+            if "cookie" in header.lower():
+                found.update(p.partition("=")[2].strip() for p in value.split(";"))
     return sorted((v for v in found if len(v) >= 8), key=len, reverse=True)
 
 

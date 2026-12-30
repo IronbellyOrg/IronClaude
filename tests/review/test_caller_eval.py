@@ -8,7 +8,6 @@ import os
 import shutil
 import subprocess
 import tarfile
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -526,8 +525,12 @@ def test_the_launch_is_closed(study):
         "Bash(test *)",
         "Bash(sha256sum *)",
         f"Bash(mv {report}/REPORT.md.draft {report}/REPORT.md)",
-        'Bash(uv run --no-project --no-sync python -I "'
-        f'{scratch}/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py" *)',
+        *[
+            f"Bash(uv run --no-project --no-sync python -I {q}{home}/.claude/skills/"
+            f"sc-adversarial-protocol/scripts/validate_scoring.py{q} *)"
+            for home in (f"{scratch}/home", "~", "$HOME")
+            for q in ('"', "")
+        ],
     ]
     assert {f"Read(/{p}/**)" for p in (root, repo, go.runs)} <= set(permissions["deny"])
     env = seen["env"]
@@ -858,12 +861,12 @@ def test_cited_full_paths_are_read_only_from_the_base_commit(scored, monkeypatch
         return real(where, *args)
 
     monkeypatch.setattr(cases, "_git", spy)
-    run = Path(tempfile.gettempdir()).resolve() / "caller-eval-ab"
+    run = Path("/another/temporary/folder") / "caller-eval-ab12cd_9"
     outside = [
         f"{repo}/src/a.py",
         f"{root}/keys/C1.json",
         "/home/x/code/src/a.py",
-        f"{run}/../caller-eval-ab/src/a.py",
+        f"{run}/../caller-eval-ab12cd_9/src/a.py",
         "src/../src/a.py",
     ]
     hidden = [f"{run}/.dev/n.md", f"{run}/src/masked.py"]
@@ -1001,13 +1004,27 @@ def test_precision_counts_one_wrong_finding_once_and_setup_apart():
     assert only["precision"] is None and only["false_pass"] == 1
 
 
-def test_judges_are_compared_finding_by_finding():
+def test_the_second_trial_judges_agree_on_every_figure():
     from superclaude.cli.review.caller_eval import score as scoring
 
-    one = [finding("a", ["D01"]), finding("b")]
-    other = [finding("a"), finding("b", ["D01"])]
-    assert scoring.matched(one) == scoring.matched(other)
-    assert scoring.assignments(one) != scoring.assignments(other)
+    first, second = (
+        scoring.parse_reply(json.loads((TRIAL / f"judge-{n}.json").read_text())["text"])
+        for n in ("first", "second")
+    )
+    assert scoring.finding_notes("r", first, second)
+    assert scoring.figure_sets(first) == scoring.figure_sets(second)
+    loose = [dict(f) for f in second]
+    next(f for f in loose if f["id"] == "t5a-1:F6")["matches"] = []
+    assert scoring.figure_sets(first) != scoring.figure_sets(loose)
+
+
+def test_a_match_on_another_finding_is_listed_and_does_not_stop():
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    one = [finding("a", ["D01"]), finding("b", ["D02"])]
+    other = [finding("a", ["D02"]), finding("b", ["D01"])]
+    assert scoring.figure_sets(one) == scoring.figure_sets(other)
+    assert scoring.finding_notes("r", one, other)
 
 
 def blind_item(removed, row):
@@ -1223,3 +1240,42 @@ def test_a_saved_reply_to_another_prompt_is_refused(tmp_path):
     assert again.ask("n", "old text", lambda f: None) == []
     with pytest.raises(Exception, match="answered another prompt"):
         again.ask("n", "new text", lambda f: None)
+
+
+def test_each_way_of_typing_the_scoring_check_is_allowed(tmp_path):
+    allow = runs.permissions(tmp_path, [])["allow"]
+    script = ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
+    head = "Bash(uv run --no-project --no-sync python -I "
+    for root in (f"{tmp_path}/home", "~", "$HOME"):
+        assert f'{head}"{root}/{script}" *)' in allow
+        assert f"{head}{root}/{script} *)" in allow
+    assert len([rule for rule in allow if "python" in rule]) == 6
+    assert all(script in rule for rule in allow if "python" in rule)
+
+
+def test_a_reviewer_answered_by_two_models_is_invalid(study):
+    _, _, go = study
+    fake = Fake()
+    agent, asked, served = fake.agents[0]
+    fake.agents.insert(0, (agent, asked, SEATS[1]))
+    record, _ = go(fake)
+    assert not record["valid"]
+    assert any(
+        f"reviewer agent {agent} was answered by" in r for r in record["reasons"]
+    )
+
+
+def test_a_long_cookie_with_a_short_last_word_does_not_refuse():
+    env = {"ANTHROPIC_CUSTOM_HEADERS": "Cookie: session=abcdefghij; v=1"}
+    runs.refuse_short(env)
+    assert "abcdefghij" in runs.secrets_of(env) and "1" not in runs.secrets_of(env)
+
+
+def test_a_key_behind_another_scheme_word_is_removed_and_a_flag_difference_is_listed():
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    env = {"ANTHROPIC_CUSTOM_HEADERS": "Authorization: ApiKey made-up-key-value"}
+    assert "made-up-key-value" in runs.secrets_of(env)
+    one = [finding("a", ["D01"])]
+    other = [{**finding("a", ["D01"]), "blocking": False}]
+    assert scoring.finding_notes("r", one, other)

@@ -34,3 +34,7 @@ superclaude review caller-eval score --dir <dir> --runs <dir>/runs --judge-model
 ```
 
 It reads the copied runs and the saved replies and calls no model.
+
+The model reflect uses for its debate varies between runs (Opus in the first trial, Sonnet in the second, which
+moved one run's cost from 12.70 to 5.57 USD), so cost needs the repeats. The second run was invalid: its merge was
+not adversarial.

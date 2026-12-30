@@ -16,9 +16,11 @@ Frozen with the scorer before the first scored run. A later change means a rerun
      wrong outcome count once. Precision is 1 minus the "not real" groups over all counted groups.
    - "setup" is a finding whose only basis is a path the test removed. Setup findings are listed and counted
      apart and lower no measure. A run whose only blocking findings are setup counts as passed for false pass.
-5. A second judge scores a seeded 25% of reports. If more than 1 in 10 of them differ in any match, scoring
-   stops, and the rule is fixed before any rescoring. Findings are compared one by one. A reflect report
-   has no fixed finding ids, so the second judge is given the first judge's ids and summaries, not its matches.
+5. A second judge scores a seeded 25% of reports. It differs on a report when one of three sets differs: the
+   known defects found, the known defects found by a blocking finding, and the blocking findings with no match.
+   If it differs on more than 1 in 10 of them, scoring stops, and the rule is fixed before any rescoring. Other
+   per-finding differences are listed in `score.md` and do not stop. A reflect report has no fixed finding ids,
+   so the second judge is given the first judge's ids and summaries, not its matches.
 
 ## Adoption
 

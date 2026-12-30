@@ -35,6 +35,7 @@ CODE_PATH = re.compile(
 # shortcut: one cited file is cut at this size; raise it if a judge answers unsure for that reason
 FILE_CAP = 60_000
 JUDGE_TURNS = 3
+RUN_FOLDER = re.compile(r"caller-eval-[a-z0-9_]{8}")
 JUDGE_TIMEOUT_S = 900
 
 
@@ -175,12 +176,12 @@ def _repo_path(path: str) -> str | None:
         return None
     if not cited.is_absolute():
         return cited.as_posix()
-    temp = Path(tempfile.gettempdir()).resolve()
-    if not cited.is_relative_to(temp):
-        return None
-    folder, *rest = cited.relative_to(temp).parts or ("",)
-    # the base commit is unpacked at the root of the run's `caller-eval-*` folder (run.Deps)
-    return "/".join(rest) if folder.startswith("caller-eval-") and rest else None
+    # the base commit is unpacked at the root of the run's folder (run.Deps). It is known by its
+    # own name, so a rebuild under another temporary folder builds the same prompt
+    for i, part in enumerate(cited.parts):
+        if RUN_FOLDER.fullmatch(part):
+            return "/".join(cited.parts[i + 1 :]) or None
+    return None
 
 
 def cited_files(texts: list[str], inputs: set[str], repo: Path, case: dict) -> str:
@@ -348,11 +349,25 @@ def matched(found: list[dict]) -> tuple[list[str], list[str]]:
 # ---------------------------------------------------------------- the figures
 
 
-def assignments(found: list[dict]) -> list:
-    """Which finding matched what."""
-    return sorted(
-        (f["id"], f["blocking"], sorted(f["matches"])) for f in found if f["matches"]
-    )
+def figure_sets(found: list[dict]) -> tuple[list[str], list[str], list[str]]:
+    """What enters a figure: defects found, defects found by a blocking finding, and the blocking
+    findings with no match."""
+    loose = sorted(f["id"] for f in found if f["blocking"] and not f["matches"])
+    return (*matched(found), loose)
+
+
+def finding_notes(name: str, mine: list[dict], theirs: list[dict]) -> list[str]:
+    """Findings the two judges matched or marked differently."""
+
+    def read(f: dict) -> tuple:
+        return f["blocking"], sorted(f["matches"])
+
+    other = {f["id"]: read(f) for f in theirs}
+    return [
+        f"{name} {f['id']}: (blocking, matches) {read(f)} against {other.get(f['id'])}"
+        for f in mine
+        if read(f) != other.get(f["id"])
+    ]
 
 
 def precision_groups(flagged: list[dict]) -> dict[tuple, str | None]:
@@ -465,6 +480,13 @@ def markdown(result: dict) -> str:
         lines.append(
             f"**Incomplete**: {len(result['missing'])} planned run(s) missing."
         )
+    if result.get("finding_differences"):
+        lines += [
+            "",
+            "Findings the judges matched or marked differently (scoring did not stop on these; figures use the first judge's matches, and how findings are grouped can change precision):",
+            "",
+        ]
+        lines += [f"- {note}" for note in result["finding_differences"]]
     for caller, data in result["callers"].items():
         setup = [
             f"{cid} rep{r['rep']} {f}"
@@ -608,18 +630,20 @@ def score(
     second_dir = saved / "second"
     second_dir.mkdir(exist_ok=True)
     second = Judge(second_model, second_dir, replies and replies / "second", call, deps)
-    differences = []
+    differences, notes = [], []
     for item in sorted(sample, key=lambda i: i["name"]):
         other = item
         if isinstance(item["findings"], str):
             keys = ("id", "blocking", "summary")
             listed = [{k: f.get(k) for k in keys} for f in graded[item["name"]]]
             other = {**item, "listed": listed}
-        mine = assignments(graded[item["name"]])
-        theirs = assignments(grade_run(other, second, template, None))
-        if mine != theirs:
+        mine = graded[item["name"]]
+        theirs = grade_run(other, second, template, None)
+        notes += finding_notes(item["name"], mine, theirs)
+        if figure_sets(mine) != figure_sets(theirs):
             differences.append(
-                f"{item['name']}: {judge_model} matched {mine}, {second_model} matched {theirs}"
+                f"{item['name']}: {judge_model} gave {figure_sets(mine)}, "
+                f"{second_model} gave {figure_sets(theirs)}"
             )
     if len(differences) * 10 > len(sample):
         raise click.ClickException(
@@ -638,6 +662,7 @@ def score(
         "second_judge_model": second_model,
         "second_judged": len(sample),
         "differences": differences,
+        "finding_differences": notes,
         "incomplete": bool(missing),
         "missing": sorted(missing),
         "callers": summarise(rows),
