@@ -1,4 +1,5 @@
 import json
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -330,3 +331,29 @@ def test_load_intervals_groups_the_file_by_issue(tmp_path):
     )
     grouped = at.load_intervals(path)
     assert sorted(grouped) == [KEY, "x/y#2"] and len(grouped[KEY]) == 1
+
+
+def test_two_events_of_one_second_keep_their_real_order():
+    """C-0417: a tool result and the closing reply of one second, then a long wait."""
+    intervals = [
+        iv("10:00:00.200", "10:00:00.800", prev="user", nxt="assistant"),
+        iv("10:00:00.800", "10:10:00", prev="assistant", nxt="user"),
+    ]
+    b = buckets(run(rec(end="10:10:00"), intervals))
+    assert b["human_wait"][300] == 300 and b["other_idle"][300] == 0
+
+
+def test_identical_times_order_the_same_way_with_a_missing_field():
+    rows = [iv("10:00:00", "10:00:00", None, None, "user"), iv("10:00:00", "10:00:00")]
+    assert at.event_stream(rows, 0, 2**40) == at.event_stream(rows[::-1], 0, 2**40)
+
+
+def test_a_timestamp_without_a_zone_is_utc_on_every_machine(monkeypatch):
+    seen = set()
+    for zone in ("UTC", "Asia/Tokyo"):
+        monkeypatch.setenv("TZ", zone)
+        time.tzset()
+        seen.add(adapters.seconds("2026-01-01T10:00:00"))
+    monkeypatch.undo()
+    time.tzset()
+    assert seen == {adapters.seconds("2026-01-01T10:00:00Z")}

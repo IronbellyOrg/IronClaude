@@ -913,3 +913,19 @@ def test_the_promoted_table_rebuilds_the_stored_snapshot_files_byte_for_byte(tmp
         assert (folder / name).read_bytes() == (STORED_SNAPSHOT / name).read_bytes(), (
             name
         )
+
+
+@pytest.mark.parametrize("stored", [None, "not-complex"])
+def test_a_cut_file_list_is_class_no_paths_in_the_table(stored):
+    """C-0504: a new cut record and one stored before the change both group there."""
+    record = {
+        "record_key": "k",
+        "issue_type": "bug",
+        "subsystems": {
+            "basis": "files-truncated",
+            "entry_count": 1,
+            "flag_labels": [],
+            "structural": stored,
+        },
+    }
+    assert tb.structural_class(record) == ("bug", tb.NO_PATHS)

@@ -25,7 +25,7 @@ from superclaude.cli.engine import orca
 from superclaude.cli.engine.allowlist import ArgvRejected
 from superclaude.cli.engine.contract import ModuleContext, call_timeout
 
-from .pending import ACCEPTED, REFUSED, SKIPPED, UNCERTAIN, Sender
+from .pending import ACCEPTED, REFUSED, SKIPPED, UNCERTAIN
 from .policy import send_runner
 
 
@@ -75,12 +75,3 @@ def send_wake(
     return (
         ACCEPTED if code == 0 else UNCERTAIN
     )  # ok true with a failing exit is not trusted
-
-
-def sender(ctx: ModuleContext, run_id: str) -> Sender:
-    """The ``Sender`` of ``pending.tick`` for one module run and one target Run."""
-
-    def send(subject: str, body: str, payload: dict[str, Any]) -> str:
-        return send_wake(ctx, run_id, subject, body, payload)
-
-    return send

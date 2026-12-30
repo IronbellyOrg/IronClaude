@@ -628,3 +628,12 @@ def test_the_module_names_no_write_form() -> None:
         r'"POST"|"PUT"|"PATCH"|"DELETE"|\bmutation\b|\bopen\(|write_|\.mkdir|subprocess',
         source,
     )
+
+
+def test_the_signed_in_account_makes_the_launch_account_known(
+    home, monkeypatch
+) -> None:
+    """C-0536: the line reads the policy the approval was judged with."""
+    world = make_world(home, approvers_file=None, approvers_source=SOURCE).issue(N)
+    result = run_source_verb(world, monkeypatch, home)
+    assert fields(result.output)["launch_account"] == "known"

@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 import shlex
 
+from superclaude.cli.issue_pipeline import route_floor
+
 STAGES = ("research", "spec", "plan", "implement", "debug")
 LEVELS = ("none", "worktree", "full", "full-submit")
 
@@ -56,15 +58,7 @@ STAGE_CHAINS: dict[tuple[str, str], tuple[tuple[str, ...], ...]] = {
 _IMPLEMENT_COMMANDS = ("/sc:implement", "/task")
 _APPEND = "append"  # internal marker for the one allowed non-slash step
 # The criteria ``append`` step in the exact closed form of the launch prompt.
-_APPEND_FORM = re.compile(
-    r"uv run --no-project python "
-    r"(?:~/\.claude/skills|\.claude/skills)/sc-issue-protocol/scripts/issue_criteria\.py "
-    r"append --criteria \.dev/issues/[0-9]+/criteria\.md --to "
-    r"'?(?:\.dev/issues/[0-9]+/design-spec\.md"
-    r"|\.dev/brainstorms/(?!\.{1,2}/)[A-Za-z0-9._-]+/design-spec\.md)'?"
-)
-_STEP = re.compile(r"^([0-9]+)\. (.*)$", re.MULTILINE)
-_BACKTICKED = re.compile(r"`([^`]+)`")
+_APPEND_FORM = route_floor.APPEND_STRICT
 _STAGE_LINE = re.compile(r"^Stage:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _LEVEL_LINE = re.compile(r"^Level:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _BOUNDARY_LINE = re.compile(r"^Plan boundary:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
@@ -87,6 +81,7 @@ def declared(text: str) -> tuple[str | None, str | None]:
     the value is the trimmed text after the colon, so it may be blank or outside
     ``STAGES`` and ``LEVELS``. The level goes through ``normalize_level``. It never raises.
     """
+    text = text.replace("\r\n", "\n")
     stages = _STAGE_LINE.findall(text)
     levels = _LEVEL_LINE.findall(text)
     return (
@@ -96,31 +91,37 @@ def declared(text: str) -> tuple[str | None, str | None]:
 
 
 def _steps(text: str) -> list[tuple[int, str, list[str]]] | None:
-    """(number, command, tokens) of every numbered step; ``None`` for a step that is no command."""
+    """(number, command, tokens) of every numbered step; ``None`` when any step is not one.
+
+    The lines are read by ``route_floor.parse_steps``, so both checks accept the same
+    step lines; any problem it reports refuses the file.
+    """
+    parsed = route_floor.parse_steps(text)
+    if parsed.problems:
+        return None
     steps: list[tuple[int, str, list[str]]] = []
-    for match in _STEP.finditer(text):
-        ticked = _BACKTICKED.search(match.group(2))
-        if ticked is None:
-            return None
-        body = ticked.group(1).strip()
-        if _APPEND_FORM.fullmatch(body):
-            steps.append((int(match.group(1)), _APPEND, []))
+    for step in parsed.steps:
+        if step.command == route_floor.APPEND:
+            if not _APPEND_FORM.fullmatch(step.span):
+                return None
+            steps.append((step.number, _APPEND, []))
             continue
         try:
             tokens = shlex.split(
-                body
+                step.span
             )  # a quoted symptom stays one token, so a quoted --fix is no flag
         except ValueError:  # an unbalanced quote: the step is no command
             return None
         if not tokens or not tokens[0].startswith("/"):
             return None
-        steps.append((int(match.group(1)), tokens[0], tokens[1:]))
+        steps.append((step.number, tokens[0], tokens[1:]))
     return steps
 
 
 def check_next_steps(text: str, stage: str, level: str) -> str | None:
     """Return ``None`` when ``text`` is a valid ``next-steps.md`` for STAGE and LEVEL, else one reason."""
     level = normalize_level(level)
+    text = text.replace("\r\n", "\n")  # Windows line ends read the same
     stages = _STAGE_LINE.findall(text)
     if len(stages) != 1 or stages[0] != stage or stage not in STAGES:
         return STAGE_MISMATCH

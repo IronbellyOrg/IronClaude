@@ -447,3 +447,78 @@ def test_closed_issues_are_paginated_in_full(tmp_path):
     world[IC]["closed"][721] = True
     doc, *_ = run_survey(world, tmp_path)
     assert entry(doc, IC)["closed_issues"] == 250
+
+
+@pytest.mark.parametrize(("remaining", "made"), [(5000, 3), (202, 2)])
+def test_the_field_reads_of_one_repository_are_bounded(monkeypatch, remaining, made):
+    """C-0509: a fixed limit, and the floor of remaining calls, both mark the count."""
+    monkeypatch.setattr(survey, "FIELD_CALL_LIMIT", 3)
+    monkeypatch.setattr(survey, "BUDGET_FLOOR", 2 if remaining == 5000 else 200)
+    if remaining == 202:
+        monkeypatch.setattr(survey, "FIELD_CALL_LIMIT", 1000)
+    harness = GhHarness().add(
+        "--include", payload=f"x-ratelimit-remaining: {remaining}\n\n{{}}"
+    )
+    gh = survey.Gh(harness, lambda s: None, 1)
+    wanted = 5 if remaining == 5000 else 300
+    assert survey.field_call_allowance(gh, "IronbellyOrg/x", wanted) == made
+
+
+def test_a_field_reply_that_is_not_a_list_is_that_repositorys_error():
+    harness = GhHarness().add("issue-field-values", payload={"message": "no"})
+    gh = survey.Gh(harness, lambda s: None, 1)
+    with pytest.raises(survey.SurveyError, match="not a list"):
+        survey.field_values(gh, "IronbellyOrg/x", 1)
+
+
+def test_a_capped_count_is_marked_in_the_entry(monkeypatch):
+    monkeypatch.setattr(
+        survey,
+        "search_claims",
+        lambda gh, repo: ([{"number": 1, "state": "closed"}], False),
+    )
+    monkeypatch.setattr(survey, "closed_issue_counts", lambda gh, repo: ([1, 2, 3], 0))
+    monkeypatch.setattr(survey, "FIELD_CALL_LIMIT", 2)
+    harness = GhHarness().add("issue-field-values", payload=[])
+    gh = survey.Gh(harness, lambda s: None, 1)
+    entry, _, _ = survey.survey_repository(
+        gh, "IronbellyOrg/x", "public", True, lambda: "now"
+    )
+    assert entry["complexity_field_capped"] is True
+    assert len(harness.calls) == 2
+
+
+def test_a_non_list_reply_is_recorded_on_the_entry_and_the_cap_reaches_the_total(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        survey,
+        "search_claims",
+        lambda gh, repo: ([{"number": 1, "state": "closed"}], False),
+    )
+    monkeypatch.setattr(survey, "closed_issue_counts", lambda gh, repo: ([1, 2, 3], 0))
+    bad = survey.Gh(
+        GhHarness().add("issue-field-values", payload={"m": 1}), lambda s: None, 1
+    )
+    entry, _, _ = survey.survey_repository(
+        bad, "IronbellyOrg/x", "public", True, lambda: "now"
+    )
+    assert "not a list" in entry["error"]
+    monkeypatch.setattr(survey, "FIELD_CALL_LIMIT", 2)
+    good = survey.Gh(
+        GhHarness().add("issue-field-values", payload=[]), lambda s: None, 1
+    )
+    entry, _, _ = survey.survey_repository(
+        good, "IronbellyOrg/x", "private", True, lambda: "now"
+    )
+    assert survey.non_public_totals([entry])["complexity_field_capped"] is True
+
+
+def test_reads_of_earlier_repositories_count_toward_the_budget_check(monkeypatch):
+    monkeypatch.setattr(survey, "BUDGET_FLOOR", 200)
+    harness = GhHarness().add("--include", payload="x-ratelimit-remaining: 250\n\n{}")
+    gh = survey.Gh(harness, lambda s: None, 1)
+    assert survey.field_call_allowance(gh, "IronbellyOrg/a", 150) == 150
+    assert harness.calls == []
+    gh.field_reads = 150
+    assert survey.field_call_allowance(gh, "IronbellyOrg/b", 150) == 50

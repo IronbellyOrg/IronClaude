@@ -31,9 +31,10 @@ from superclaude.cli.estimate import (
     records,
     survey,
     transcripts,
+    visibility,
 )
 
-METHOD = "m1"  # the version of the measuring rule; a changed rule gets a new name
+METHOD = "m2"  # the version of the measuring rule; a changed rule gets a new name
 SCHEMA_VERSION = 1
 FLOOR_S = (
     30 * 86400
@@ -362,12 +363,10 @@ def _refuse_checkout(folder):
         if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_CEILING_DIRECTORIES")
     }
     try:
-        proc = subprocess.run(
+        proc = visibility.run_program(
             ["git", "-C", parent, "rev-parse", "--is-inside-work-tree"],
-            capture_output=True,
-            text=True,
+            30,
             env={**env, "LC_ALL": "C"},
-            timeout=30,
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise RecordError("state_root_in_checkout", f"cannot check {parent}") from exc

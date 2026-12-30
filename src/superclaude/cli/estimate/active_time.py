@@ -67,12 +67,23 @@ def load_intervals(path):
 
 
 def event_stream(intervals, start, end):
-    """Sorted, de-duplicated events (second, session, type) of the intervals that fall in [start, end]."""
+    """Events (second, session, type) of the intervals that fall in [start, end], in real order.
+
+    De-duplicated and ordered by the full timestamp, so two events of one second
+    keep their order; the returned time is the whole second.
+    """
     events = set()
     for i in intervals:
-        events.add((whole(i["start"]), i["prev_session_id"], i["prev_type"]))
-        events.add((whole(i["end"]), i["next_session_id"], i["next_type"]))
-    return sorted(e for e in events if start <= e[0] <= end)
+        for edge, side in (("start", "prev"), ("end", "next")):
+            events.add(
+                (
+                    adapters.seconds(i[edge]),
+                    i[f"{side}_session_id"],
+                    i[f"{side}_type"],
+                )
+            )
+    ordered = sorted(events, key=lambda e: (e[0], str(e[1]), str(e[2])))
+    return [(int(t), s, k) for t, s, k in ordered if start <= int(t) <= end]
 
 
 def coverage_of(events, start, end, smallest):

@@ -43,7 +43,8 @@ FENCE = "```"
 # organization other than this project's own (a non-public one must never appear in a
 # committed file), local data.
 FORBIDDEN = re.compile(
-    r"#\d|record_key|IronbellyOrg(?:/|__)(?!IronClaude(?![A-Za-z0-9_.-]))|\.dev/estimation/local"
+    r"#\d|record_key|IronbellyOrg(?:/|__)(?!IronClaude(?![A-Za-z0-9_.-]))|\.dev/estimation/local",
+    re.IGNORECASE,
 )
 
 

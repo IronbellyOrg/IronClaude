@@ -1089,3 +1089,38 @@ def test_no_test_reaches_an_external_service(tmp_path):
     with pytest.raises(AssertionError, match="outside the harness"):
         record_time.record(5, repo=REPO)
     assert list((tmp_path / "tmp").iterdir()) == []
+
+
+def test_a_reply_then_a_wait_inside_one_second_is_a_reply_under_m2(
+    tmp_path, monkeypatch
+):
+    """C-0417: the order is part of the measuring rule, so its name changed."""
+    path = tmp_path / "projects" / "-w-widgets" / "s1.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [
+        (at(100)[:-1] + ".200Z", "user"),
+        (at(100)[:-1] + ".800Z", "assistant"),
+        (at(700), "user"),
+    ]
+    path.write_text(
+        "".join(
+            json.dumps(
+                {
+                    "timestamp": stamp,
+                    "sessionId": "s1",
+                    "cwd": "/w/widgets/issue-5",
+                    "type": kind,
+                }
+            )
+            + "\n"
+            for stamp, kind in rows
+        )
+    )
+    stored = built(tmp_path, one_window(1_000))
+    window = stored["windows"][0]
+    assert window["gaps"] == [[600, "reply"]] and window["method"] == "m2"
+    monkeypatch.setattr(record_time, "METHOD", "m1")
+    old_record = built(tmp_path, one_window(1_000))
+    monkeypatch.undo()
+    view = viewed(tmp_path, old_record, "old")
+    assert "method_changed" in view["reasons"]

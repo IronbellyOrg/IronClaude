@@ -425,7 +425,11 @@ def scan_files(
     files: list[dict[str, Any]] = []
     report: list[dict[str, Any]] = []
     unscanned: Counter[int] = Counter()
-    for name in sorted(os.listdir(root)):
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        raise Refused("worktrees-root-missing") from None
+    for name in names:
         child = root / name
         if not _real_dir(child):
             continue

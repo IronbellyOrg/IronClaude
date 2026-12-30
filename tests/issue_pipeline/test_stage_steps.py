@@ -379,3 +379,61 @@ def test_declared_agrees_with_check_next_steps_on_a_valid_file() -> None:
     text = "Stage: plan\nLevel: worktree\n1. `/sc:workflow x`\nPlan boundary: after step 1\n"
     assert check_next_steps(text, "plan", "worktree") is None
     assert declared(text) == ("plan", "worktree")
+
+
+_ONE = (
+    "Stage: plan\nLevel: worktree\n1. `/sc:workflow x`\nPlan boundary: after step 1\n"
+)
+
+
+@pytest.mark.parametrize(
+    "text, accepted",
+    [
+        (_ONE, True),
+        (_ONE.replace("\n", "\r\n"), True),
+        (_ONE.replace("1. `", "1. Run `"), False),
+        (_ONE.replace("1. `", "1a. `"), False),
+        (_ONE.replace("`/sc:workflow x`", "`/sc:workflow 'x`"), False),
+    ],
+)
+def test_both_readers_take_the_same_step_lines(text, accepted):
+    """C-0540: the stage check adds only its own stricter rules."""
+    from superclaude.cli.issue_pipeline import route_floor
+
+    assert (stage_steps.check_next_steps(text, "plan", "worktree") is None) is accepted
+    if accepted:
+        assert route_floor.parse_steps(text).problems == ()
+    elif "'x" not in text:
+        assert route_floor.parse_steps(text).problems != ()
+
+
+@pytest.mark.parametrize("number, accepted", [("949", True), ("<N>", False)])
+def test_an_unfilled_issue_number_is_read_by_the_floor_but_refused_by_the_stage(
+    number, accepted
+):
+    from superclaude.cli.issue_pipeline import route_floor
+
+    step = (
+        "uv run --no-project python .claude/skills/sc-issue-protocol/scripts/"
+        f"issue_criteria.py append --criteria .dev/issues/{number}/criteria.md "
+        f"--to '.dev/issues/{number}/design-spec.md'"
+    )
+    assert route_floor.parse_steps(f"2. `{step}`\n").problems == ()
+    assert bool(stage_steps._APPEND_FORM.fullmatch(step)) is accepted
+
+
+def test_the_stage_check_refuses_an_unfilled_append_placeholder():
+    """C-0540: the append step of a whole file, filled and unfilled."""
+    script = ".claude/skills/sc-issue-protocol/scripts/issue_criteria.py"
+    head = f"uv run --no-project python {script} append --criteria .dev/issues/"
+    for target, accepted in (
+        ("949/criteria.md --to .dev/issues/949/design-spec.md", True),
+        ("<N>/criteria.md --to .dev/issues/<N>/design-spec.md", False),
+        ("949/criteria.md --to <brainstorm dir>/design-spec.md", False),
+    ):
+        text = (
+            "Stage: spec\nLevel: worktree\n1. `/sc:design x`\n"
+            f"2. `{head}{target}`\nPlan boundary: after step 2\n"
+        )
+        reason = stage_steps.check_next_steps(text, "spec", "worktree")
+        assert (reason is None) is accepted, (target, reason)
