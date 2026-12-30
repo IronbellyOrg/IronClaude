@@ -1,5 +1,8 @@
 # Post-Release Metrics Review Framework
 
+> **Status:** framework only. No review window date or owner is recorded in this
+> document; the placeholders under "Review window" are not filled in.
+
 **Deliverable:** OPS-006 (R-155 / T09.07, D-0136) — MultiModelSwarm Phase 9
 Operational Handoff.
 
@@ -11,9 +14,9 @@ each metric is derived from, (3) the review window, and (4) the
 backlog-feedback loop that turns findings into work items.
 
 > **No metrics-export pipeline ships in v1.** Automated Prometheus /
-> OpenMetrics export is explicitly **DEFERRED** per the parent spec —
-> `merged-requirements.compressed.md:724`: *"Prometheus / OpenMetrics output
-> at event boundaries? **Defer.**"* There is no scrape endpoint, no exporter,
+> OpenMetrics export is explicitly **DEFERRED** by the parent spec, which answers
+> *"Prometheus / OpenMetrics output at event boundaries?"* with **Defer.**
+> There is no scrape endpoint, no exporter,
 > and no time-series backend. Every metric below is derived **manually or by an
 > ad-hoc script** from the artifacts the orchestrator already writes to each
 > job's `--output` directory. This doc does **not** claim a telemetry pipeline
@@ -122,8 +125,8 @@ metric can be re-derived without guesswork.
   only if the first review flags an open regression.
 - **Window date:** `<set on M9 exit: release_date + 14 days>` —
   **HUMAN-DECISION.** This date is bound at release time; it is **not**
-  auto-stamped by this doc. Record the concrete date and the named owner in the
-  Phase 9 exit checkpoint (`phase-9-cp2.md`) when the release lands.
+  auto-stamped by this doc. Record the concrete date and the named owner when the
+  release lands.
 - **Owner:** `<release owner — named at M9 exit>`. The owner runs the
   collection script over the window's `--output` directories, fills the M1–M7
   table, and chairs the review.
@@ -162,11 +165,7 @@ scope here.
 
 ## References
 
-- **OPS-006 / R-155 / T09.07 / D-0136** — this deliverable
-  (`.dev/releases/complete/MultiModelSwarm/tasklist/phase-9-tasklist.md:208`).
-- **Prometheus/OpenMetrics DEFERRED** — parent spec
-  `.dev/releases/complete/MultiModelSwarm/merged-requirements.compressed.md:724`
-  ("Prometheus / OpenMetrics output at event boundaries? **Defer.**").
+- **OPS-006 / R-155 / T09.07 / D-0136** — this deliverable.
 - **Emitted artifacts** — DM-012 `ResultContract` / DM-014 `SwarmState` /
   COMP-012 JSONL+Markdown logger
   (`src/superclaude/cli/swarm/{reduce,models,logging_}.py`).

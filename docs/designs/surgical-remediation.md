@@ -2,7 +2,7 @@
 
 Grounding: `index_state: fresh` (checked 2026-11-17T19:11:39Z); codegraph tools used: `codegraph_status` only, because every target of this design is a markdown primitive, which codegraph does not index; every claim below was checked with Grep and Read.
 
-Status: proposed design (planning only, no code). Owner order of 2026-11-17. This is a follow-up phase: it starts after the wonsol default-panel package `.dev/tasks/to-do/TASK-WF-wonsolDefaultV2-20261117-185458/` is implemented.
+Status: Historical, shipped; the current rule is in the sc-workflow-protocol skill's `refs/remediation.md`. Owner order of 2026-11-17.
 
 ## 1. Problem
 

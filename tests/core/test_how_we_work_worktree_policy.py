@@ -306,7 +306,6 @@ _POINTER_FILES = [
     "CLAUDE.md",
     "docs/developer-guide/contributing-code.md",
     "docs/developer-guide/documentation-index.md",
-    "docs/developer-guide/git-standards-protocols.md",
     "docs/developer-guide/release-procedure.md",
     "src/superclaude/core/RULES.md",
     "src/superclaude/core/WORKER-CONTRACT.md",

@@ -15,7 +15,7 @@ This folder holds reference material: troubleshooting guides, diagnostic procedu
 
 | Document | What it defines |
 |---|---|
-| [pm-agent-autonomous-reflection.md](./pm-agent-autonomous-reflection.md) | How the PM agent reflects on its own work and saves tokens |
+| [pm-agent-autonomous-reflection.md](./pm-agent-autonomous-reflection.md) | How the PM agent reflects on its own work and saves tokens (historical design, 2025-10-17) |
 | [claude-code-history-management.md](./claude-code-history-management.md) | How Claude Code stores conversation history and how to rotate it |
 | [model-aliases.md](./model-aliases.md) | How `opus`, `sonnet` and `haiku` map to ccsession tiers, and the allow-list of the model-alias policy test |
 | [complexity-framework.md](./complexity-framework.md) | How complexity is scored: seven factors from 0 to 3, the area rule, the bands, the labelled examples, the consumers and the tier rule for issue templates (the tier rule ships as the core file `ISSUE-TIERS.md`; no other consumer reads a score yet) |

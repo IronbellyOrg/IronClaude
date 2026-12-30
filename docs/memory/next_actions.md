@@ -1,5 +1,7 @@
 # Next Actions
 
+> **Status (read first):** historical, 2025-10-17; the paths and commands below are not current and must not be run.
+
 **Updated**: 2025-10-17
 **Priority**: Testing & Validation → Metrics Collection
 

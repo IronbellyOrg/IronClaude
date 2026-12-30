@@ -1,6 +1,6 @@
 # Design: `/sc:closeout` command and `sc-closeout-protocol` skill
 
-**Status:** Design only. Nothing is built: no skill, no command, no script and no test exists. The owner approves this spec before anything is built.
+**Status:** Historical, shipped; see `src/superclaude/commands/closeout.md`.
 **Issue:** IronbellyOrg/IronClaude #668 (body and its accuracy-check comment).
 **Branch and base:** `clayphi/issue-668`, from `origin/master` at 64dfc0e86.
 **Produced by:** `/sc:design closeout --type architecture --format spec`, 2026-11-19. Independent readers review it after its author; the author's own checks are not a gate. Revision 4 (2026-11-19) applies Clay's ruling 32, the done-check by judgment; the changed part needs its own independent review. A fix cycle after the fourth review (2026-11-19) changes four places and no other: the reopen guard reads every timeline page (D21), a marker counts only from an author who can already close the issue (D21; review 5 corrected the first wording of this rule), the shape check also checks the cited pull requests, numbers and, for a pull request whose file list is complete, file names against the evidence (D19), and the work files live in a private temporary directory outside the checkout (D20). Revision 5 (2026-11-19) applies Clay's ruling 36: a `not_done` verdict also hands back to the orchestrator through the result (D22).

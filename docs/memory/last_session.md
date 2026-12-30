@@ -1,5 +1,7 @@
 # Last Session Summary
 
+> **Status (read first):** historical, 2025-10-17; the paths and commands below are not current and must not be run.
+
 **Date**: 2025-10-17
 **Duration**: ~2.5 hours
 **Goal**: テストスイート実装 + メトリクス収集システム構築

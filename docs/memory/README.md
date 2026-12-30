@@ -89,11 +89,11 @@ A historical 2025-10-17 validation note. Its figures are unmeasured estimates, n
 
 #### last_session.md
 
-Session notes and context from previous work sessions.
+Historical, 2025-10-17: session notes and context from previous work sessions.
 
 #### next_actions.md
 
-Planned improvements and next steps for the memory system.
+Historical, 2025-10-17: planned improvements and next steps for the memory system.
 
 ## File Management
 
@@ -222,7 +222,7 @@ There is no deduplication command. After a backup, read the file and decide by h
 - **User Guide**: [docs/user-guide/memory-system.md](../user-guide/memory-system.md)
 - **Implementation**: `src/superclaude/pm_agent/reflexion.py`
 - **Pytest plugin**: `src/superclaude/pytest_plugin.py`
-- **Architecture notes**: [docs/reference/pm-agent-autonomous-reflection.md](../reference/pm-agent-autonomous-reflection.md)
+- **Architecture notes**: [docs/reference/pm-agent-autonomous-reflection.md](../reference/pm-agent-autonomous-reflection.md) (historical design, 2025-10-17)
 - **PM Agent definition**: [src/superclaude/agents/pm-agent.md](../../src/superclaude/agents/pm-agent.md)
 
 ## Quick Commands
