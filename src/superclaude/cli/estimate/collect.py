@@ -22,26 +22,26 @@ Everything else is read-only too: ``git rev-parse --show-toplevel``, ``git -C
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from superclaude.cli.engine.orca import orca_binary_path
 from superclaude.cli.estimate import acquire, records, survey, visibility
+
+# One reader of a GitHub origin address for the watcher and the estimate tools;
+# a test compares it with parse_origin_url of the skill script origin_repo.py.
+from superclaude.cli.issue_watch.launch import parse_origin as parse_origin_url
 
 MERGED_KEYS = ("merged_paths", "merged_prs", "merged_paths_read_at")
 PER_PAGE = acquire.PER_PAGE
 MAX_PAGES = acquire.MAX_PAGES
 ORCA_LIMIT = 1000  # rows asked of `orca worktree list`; a longer list would be cut
 
-_NAME = r"[A-Za-z0-9._-]+"
-# The same accepted forms as parse_origin_url in the skill script origin_repo.py
-# (a test compares the two).
-_ORIGIN_PATTERNS = (
-    re.compile(rf"^https://github\.com/(?P<owner>{_NAME})/(?P<repo>{_NAME})/?$"),
-    re.compile(rf"^git@github\.com:(?P<owner>{_NAME})/(?P<repo>{_NAME})/?$"),
-)
 _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
@@ -53,24 +53,10 @@ class OrcaUnavailable(Exception):
     """``orca worktree list`` cannot be read; its text is the reported reason."""
 
 
-def parse_origin_url(url):
-    """Return ``owner/repo`` for a GitHub origin URL, else ``None``."""
-    for pattern in _ORIGIN_PATTERNS:
-        match = pattern.match((url or "").strip())
-        if match:
-            owner, repo = match.group("owner"), match.group("repo")
-            if repo.endswith(".git"):
-                repo = repo[: -len(".git")]
-            if not repo or owner in (".", "..") or repo in (".", ".."):
-                return None
-            return f"{owner}/{repo}"
-    return None
-
-
 def _run_git(args):
     """Run a read-only git command; return (returncode, stdout)."""
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=60)
+        proc = visibility.run_program(args, 60)
     except (OSError, subprocess.SubprocessError):
         return 1, ""
     return proc.returncode, proc.stdout
@@ -103,9 +89,12 @@ def parse_orca_paths(text):
 
 
 def _orca_paths():
+    binary = orca_binary_path()  # ``orca-ide`` or ``orca``, or the configured one
+    if binary is None:
+        raise OrcaUnavailable("orca is not installed")
     try:
         proc = subprocess.run(
-            ["orca", "worktree", "list", "--json", "--limit", str(ORCA_LIMIT)],
+            [binary, "worktree", "list", "--json", "--limit", str(ORCA_LIMIT)],
             capture_output=True,
             text=True,
             timeout=60,
@@ -361,12 +350,30 @@ def _collect_one(source_file, dest, name, origin, number, gh, clock, closed_cach
                     f"{len(extra['merged_paths'])} paths"
                 )
     dest.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        with open(dest, "xb") as handle:
-            handle.write(data)
-    except FileExistsError:
+    if not _publish_new(dest, data):
         return _existing_line(dest, name, source)
     return f"copied {name} ({note})" if note else f"copied {name}"
+
+
+def _publish_new(dest, data):
+    """Write ``dest`` whole or not at all; False when it already exists.
+
+    A temporary file in the same folder is linked to the final name, so an
+    interrupted copy leaves no cut ``dest`` and nothing is ever overwritten.
+    """
+    tmp = dest.with_name(f".{dest.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        with open(tmp, "xb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.link(tmp, dest)
+        except FileExistsError:
+            return False
+        return True
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _existing_line(dest, name, source):

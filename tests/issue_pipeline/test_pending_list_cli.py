@@ -414,3 +414,32 @@ def test_a_cancelled_approval_note_prints_a_report_row_and_exits_zero__i775(worl
     assert "last_seen" not in result.output
     help_text = CliRunner().invoke(issue_pipeline_group, ["pending-list", "--help"])
     assert "approval-cancelled" in help_text.output
+
+
+def test_a_worktrees_root_that_cannot_be_listed_is_a_closed_refusal(world, monkeypatch):
+    """C-0539: no traceback from the folder scan."""
+    from superclaude.cli.issue_pipeline import discover
+
+    store(world, entry(1, launch_prompt=prompt(1, "none", "plan")))
+    real = discover.os.listdir
+
+    def refused(path):
+        if str(path) == str(world.root):
+            raise PermissionError("injected")
+        return real(path)
+
+    monkeypatch.setattr(discover.os, "listdir", refused)
+    result = CliRunner().invoke(
+        issue_pipeline_group,
+        [
+            "pending-list",
+            "--approvals-dir",
+            str(world.approvals),
+            "--worktrees-root",
+            str(world.root),
+            "--config",
+            str(write_config(world)),
+        ],
+    )
+    assert result.exit_code == 1
+    assert result.output == "refused:worktrees-root-missing\n"

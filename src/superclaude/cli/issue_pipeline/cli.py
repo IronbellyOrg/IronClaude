@@ -40,6 +40,7 @@ from . import (
 _EXIT_REFUSED = 1
 _EXIT_CONFIG = 2
 _GH_TIMEOUT_S = 60.0
+_UNSUCCESSFUL = ("blocked", "failed", "conflict")
 _EXIT_LOCK_HELD = 75  # the watcher's own code for a held lock
 # What a round above the limit needs; the option help, the round-limit text and the
 # approval refusals all use these words.
@@ -70,6 +71,9 @@ def _run_record(action: Callable[[], dict[str, Any]]) -> None:
             )
         raise SystemExit(_EXIT_REFUSED) from None
     click.echo(json.dumps(result, sort_keys=True))
+    # a blocked, failed or conflict result still prints its JSON and exits 1
+    if result.get("status") in _UNSUCCESSFUL:
+        raise SystemExit(_EXIT_REFUSED)
 
 
 _DIR = click.argument("approvals_dir", type=click.Path())
@@ -373,7 +377,20 @@ def handoff_create_command(
                     "session_id": claim_session,
                     "terminal": claim_terminal,
                     # a failed or blocked claim may have no start time: use now
-                    "started_at": claim_started_at or approval_record._now(),
+                    "started_at": claim_started_at
+                    or handoff.open_claim_start(
+                        issue_dir,
+                        {
+                            "repo": repo,
+                            "issue": issue,
+                            "stage": stage,
+                            "outcome": outcome,
+                            "worktree_key": match_key,
+                        },
+                        claim_session,
+                        claim_terminal,
+                    )
+                    or approval_record.utc_now(),
                 },
                 "inputs": entries,
                 "worktree": {

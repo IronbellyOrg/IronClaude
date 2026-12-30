@@ -241,13 +241,19 @@ FORBIDDEN = [
     "record_key",
     r"IronbellyOrg(?:/|__)(?!IronClaude(?![A-Za-z0-9_.-]))",  # any other repository
     r"\.dev/estimation/local",
-]
+]  # the shipped pattern is matched ignoring case
 
 
 @needs_snapshot
 @pytest.mark.parametrize("pattern", FORBIDDEN)
 def test_written_file_holds_no_record_or_private_name(built, pattern):
-    assert re.search(pattern, built.read_text(encoding="utf-8")) is None
+    assert re.search(pattern, built.read_text(encoding="utf-8"), re.I) is None
+
+
+def test_the_private_name_guard_ignores_case():
+    assert et.FORBIDDEN.search("ironbellyorg/other-repo")
+    assert et.FORBIDDEN.search("IRONBELLYORG__Secret")
+    assert not et.FORBIDDEN.search("ironbellyorg/ironclaude")
 
 
 @needs_snapshot

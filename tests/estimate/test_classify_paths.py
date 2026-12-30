@@ -641,3 +641,25 @@ def test_the_live_committed_per_claim_file_names_no_non_public_claim():
         "DIFFERS" in text or "n 0 of" in text
     )  # a difference is flagged, never hidden
     assert len(text.encode()) < 1000 * 1024
+
+
+def test_a_cut_file_list_never_reads_not_complex():
+    """C-0504: only part of the paths is known, so the count is a lower bound."""
+    one = {"number": 1, "paths": ["src/a.py"], "files_truncated": True}
+    out = cp.classify_change([one], REG)
+    assert out["basis"] == "files-truncated" and out["structural"] is None
+    assert cp.structural_of(out) is None
+    assert cp.classify_change([one], REG, ["security"])["structural"] == "complex"
+
+
+def test_a_path_lost_before_classification_fails_the_accounting_check():
+    """C-0503: GitHub's own count is the independent number."""
+    pr = {"number": 1, "paths": ["src/a.py"], "files_truncated": False}
+    assert (
+        cp.classify_change([{**pr, "changed_files": 1}], REG)["prs"][0]["check"]
+        == cp.PASS
+    )
+    assert (
+        cp.classify_change([{**pr, "changed_files": 2}], REG)["prs"][0]["check"]
+        == cp.FAIL
+    )

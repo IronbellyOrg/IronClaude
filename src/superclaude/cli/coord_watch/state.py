@@ -19,7 +19,7 @@ from typing import Any
 
 from superclaude.cli.engine.state import write_atomic
 
-from .changes import DetectorState
+from .changes import KIND_ORDER, DetectorState
 from .observation import SOURCE_WORKERS
 
 STATE_NAME = "watch.json"
@@ -119,6 +119,7 @@ _SLOT_TYPES: dict[str, type] = {
     "changes": list,
     "attempts": int,
     "duplicate_possible": bool,
+    "first_tried_at": str,
 }
 
 
@@ -126,7 +127,7 @@ def _changes_ok(items: object) -> bool:
     """A list of changes the detector and the slot read: each an object with a ``kind`` and ``row_id``."""
     return isinstance(items, list) and all(
         isinstance(c, dict)
-        and isinstance(c.get("kind"), str)
+        and c.get("kind") in KIND_ORDER
         and isinstance(c.get("row_id"), str)
         for c in items
     )
@@ -140,7 +141,6 @@ def _candidates_ok(candidates: dict[str, object]) -> bool:
         and isinstance(v, dict)
         and isinstance(v.get("kind"), str)
         and isinstance(v.get("first_obs_at"), str)
-        and isinstance(v.get("last_obs_id"), str)
         and "to" in v
         for k, v in candidates.items()
     )
@@ -153,6 +153,19 @@ def _slot_ok(slot: object) -> bool:
         and all(isinstance(slot.get(name), kind) for name, kind in _SLOT_TYPES.items())
         and _changes_ok(slot["changes"])
         and all(isinstance(v, dict) for v in slot["snapshot"].values())
+        and isinstance(slot.get("supersedes", False), str | None)
+        and _payload_ok(slot["payload"])
+    )
+
+
+def _payload_ok(payload: dict[str, Any]) -> bool:
+    """The payload keys the resend indexes; ``full_event`` stays optional."""
+    coverage = payload.get("coverage")
+    return (
+        isinstance(payload.get("run"), str)
+        and isinstance(payload.get("snapshot_observed_at"), str)
+        and isinstance(coverage, dict)
+        and isinstance(coverage.get("complete"), bool)
     )
 
 
