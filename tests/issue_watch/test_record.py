@@ -3776,3 +3776,119 @@ def test_completed_is_the_last_defaulted_field_of_the_store_doc__w13s2():
         rearmed={},
     )
     assert dict(doc.completed) == {}
+
+
+# -- the blocked mark (issue 999) ---------------------------------------------
+
+_DUE = NOW_B + timedelta(hours=1)  # T0 is 12:00, so 13:00 is exactly one lease later
+
+
+def _unknown_raw(n: int = 7, **over: object) -> dict:
+    return entry_raw(n, state="unknown", last_reason="launch_unknown", **over)
+
+
+def _marked(*raws: dict, now: datetime = NOW_B) -> StoreDoc:
+    return record.mark_blocked(doc_of(*(raws or (_unknown_raw(),))), 7, now)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        _unknown_raw(),
+        entry_raw(7, state="abandoned", last_reason="claim_not_observed"),
+        _unknown_raw(retry_at="2026-11-07T12:00:00Z"),
+    ],
+    ids=["unknown", "claim-not-observed", "retried-at-the-start"],
+)
+def test_a_started_claim_is_due_one_lease_after_its_start__i999(raw):
+    entry = doc_of(raw).entries[7]
+    assert record.blocked_mark_due(entry, NOW_B)  # exactly 60 minutes after T0
+    assert not record.blocked_mark_due(entry, NOW_B - timedelta(seconds=1))
+
+
+def test_the_retry_time_restarts_the_lease__i999():
+    entry = doc_of(_unknown_raw(retry_at="2026-11-07T12:30:00Z")).entries[7]
+    half_past = NOW_B + timedelta(minutes=30)
+    assert not record.blocked_mark_due(entry, half_past - timedelta(seconds=1))
+    assert record.blocked_mark_due(entry, half_past)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        STATE_RAWS["pending"](),
+        STATE_RAWS["launched"](),
+        STATE_RAWS["failed"](),
+        STATE_RAWS["claimed"](),
+        tombstone_raw(),
+        entry_raw(7, state="abandoned", last_reason="pending_orphan"),
+        entry_raw(7, state="abandoned", last_reason="blocked"),
+        _unknown_raw(launches=0, pending_at=None),
+    ],
+    ids=[
+        "pending",
+        "launched",
+        "failed",
+        "claimed",
+        "attempts-exhausted",
+        "pending-orphan",
+        "already-blocked",
+        "no-pending-time",
+    ],
+)
+def test_no_other_entry_is_marked__i999(raw):
+    doc = doc_of(raw)
+    assert not record.blocked_mark_due(doc.entries[7], _DUE)
+    with pytest.raises(TransitionError):
+        record.mark_blocked(doc, 7, _DUE)
+
+
+def test_marking_a_missing_or_early_entry_raises__i999():
+    with pytest.raises(TransitionError):
+        record.mark_blocked(doc_of(), 7, _DUE)
+    with pytest.raises(TransitionError):
+        record.mark_blocked(doc_of(_unknown_raw()), 7, NOW_B - timedelta(seconds=1))
+
+
+@pytest.mark.parametrize("state", ["unknown", "abandoned"])
+def test_a_marked_entry_is_abandoned_blocked_and_frees_its_slot__i999(state):
+    before = doc_in(state)
+    after = record.mark_blocked(before, 7, NOW_B)
+    assert ent(after) == dataclasses.replace(
+        before.entries[7], state="abandoned", last_reason="blocked", updated_at=NOW_B
+    )
+    assert record.is_blocked_entry(ent(after))
+    assert not record.is_blocked_entry(before.entries[7])
+    assert record.day_cap_count(before, NOW_B) == 1
+    assert record.day_cap_count(after, NOW_B) == 0
+
+
+def test_a_late_claim_makes_a_marked_start_count_again__i999():
+    claimed = record.mark_claimed(_marked(), 7, NOW_B)
+    assert ent(claimed).state == "claimed"
+    assert record.day_cap_count(claimed, NOW_B) == 1
+
+
+def test_reset_of_a_marked_entry_logs_nothing_and_works_once__i999():
+    removed = record.reset_entry(_marked(), 7, NOW_B)
+    assert 7 not in removed.entries and removed.consumed_log == ()
+    assert record.day_cap_count(removed, NOW_B) == 0
+    with pytest.raises(TransitionError):
+        record.reset_entry(removed, 7, NOW_B)
+
+
+def test_reset_of_a_plain_unknown_entry_still_logs_its_start__i999():
+    removed = record.reset_entry(doc_of(_unknown_raw()), 7, NOW_B)
+    assert removed.consumed_log == (FIXED_NOW,)
+    assert record.day_cap_count(removed, NOW_B) == 1
+
+
+def test_compaction_and_trimming_leave_a_marked_entry__i999():
+    marked = _marked()
+    later = NOW_B + timedelta(days=60)
+    compacted, done, _ = record.compact_store(marked, frozenset(), later, limit=1)
+    assert done == () and compacted.entries == marked.entries
+    assert record.compact_eligible(marked.entries[7], frozenset(), later) is None
+    assert not record.trim_eligible(marked.entries[7], frozenset(), later)
+    trimmed, gone, _ = record.trim_store(marked, frozenset(), later, limit=1)
+    assert gone == () and trimmed.entries == marked.entries

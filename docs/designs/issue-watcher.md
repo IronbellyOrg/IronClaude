@@ -122,7 +122,7 @@ The Click group is `issue_watch_group`, exposed as `superclaude issue-watch`. Ev
 | `slo` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes, no audit file is created | None | 0 the report was computed (it is a report, not an alert), 2 config invalid, 6 store unreadable or missing |
 | `check-config` | `--config <path>` | None | None | None | 0 valid, 2 invalid or platform unsupported or network-FS `state_dir` |
 | `init-state` | `--config <path>` | Creates it | Creates `state_dir` (0700), `dispatch.json` (0600), `lock` (0600) | None | 0 created, 2 config or platform, 6 a store already exists or the directory is unwritable |
-| `reset <N> --forfeit-guarantee` | `--config <path>` | Non-blocking `flock` | Removes entry N, or the compact tombstone row of N (section 7.4, T-13); appends its `consumed_at` to `consumed_log`; one audit line | None | 0 done, 2 usage (entry not `abandoned`/`unknown`, a compact claimed row, or flag missing), 6 store, 75 lock held |
+| `reset <N> --forfeit-guarantee` | `--config <path>` | Non-blocking `flock` | Removes entry N, or the compact tombstone row of N (section 7.4, T-13); appends its `consumed_at` to `consumed_log` (not for a blocked entry, whose start is given back, section 7.4, T-19); one audit line | None | 0 done, 2 usage (entry not `abandoned`/`unknown`, a compact claimed row, or flag missing), 6 store, 75 lock held |
 | `reset --rate-limit` | `--config <path>` | Non-blocking `flock` | Clears `next_permitted_at`; one audit line | None | 0, 6, 75 |
 
 `reset` with both `<N>` and `--rate-limit`, or with neither, is a usage error (exit 2). `reset <N>` without `--forfeit-guarantee` is a usage error. `reset <N> --forfeit-guarantee` prints, on success, that issue N may now be launched a second time. `status` exit 1 is this design's choice (the spec defines status content, not its code): it means the last completed cycle is too old, none completed, or three bad cycles ended in a row (section 10.2), so the FU-4 alert is a poller that runs `status` and alerts on a non-zero exit.
@@ -335,12 +335,14 @@ cron     cli        cycle          record/Store     github(gh)        launch(git
  |        |            |--discover()--------------------->| gh issue list (call 2)           |
  |        |            | order candidates (considered map), local checks      |              |
  |        |            |  per candidate (<= 10):          |                   |              |
- |        |            |--events/comments/edits/items---->| GET pages (cap 35 incl. 4 reserved)
+ |        |            |--events/comments/edits/items---->| GET pages (cap 35 incl. 5 reserved)
  |        |            |  first eligible candidate:       |                   |              |
- |        |            |--find_orca() (cached)------------------------------->| skills list  |
+ |        |            |--blocked-by list---------------->| GET pages         |              |
+|        |            |--find_orca() (cached)------------------------------->| skills list  |
  |        |            |--build_claim_prompt(n)           |                   |              |
- |        |            |--re-read issue/events/items----->| 4 reserved calls  |              |
- |        |            |--day_cap_count(now)------------->|                   |              |
+ |        |            |--re-read issue/events/items----->| 5 reserved calls  |              |
+ |        |            |--blocked-by list again---------->| reserved call     |              |
+|        |            |--day_cap_count(now)------------->|                   |              |
  |        |            |--disabled()---->|                |                   |              |
  |        |            |--check_origin() (not cached)------------------------>| git -C       |
  |        |            |--save(pending)->| launches=1, consumed_at, fsync     |              |
@@ -367,8 +369,8 @@ Each step lists the external calls it may make and its failure exit. "Stop" mean
 | 8 | `github.discover(login)` | 1 | 3; 4 `truncated`/`discovery_duplicate`; 5; warning at >= 80 | FR-003, FR-004 |
 | 9 | Order candidates: never-examined first (ascending number), then by `considered[n]` ascending; drop to `max_candidates` | 0 | none | FR-023 |
 | 10 | Per candidate, local checks: entry state (`already_dispatched`, `in_backoff`), day cap (`day_cap`) | 0 | skip | Section 3 Eligible, FR-024 |
-| 11 | Per candidate, GitHub checks in order: marker (for every entry state that can reach `claimed`), approval events, edit timestamps, `projectItems` | 1 to 3 per read type, paged | skip with reason; 3 `project_read_failed` on missing scope; 5 on rate limit; `budget_exhausted` when the next read would breach 32 (35 minus 3 reserved) | FR-005 to FR-009, FR-022, NFR-009 |
-| 12 | First fully eligible candidate: `find_orca` (cached), `build_claim_prompt`, re-read, day cap, DISABLED, origin re-check, `pending` write, spawn | probe 1 to 2; re-read 3; git 1; orca 1 | probe: 2 `orca_not_found`; prompt: `failed` `prompt_invalid`; re-read: `revalidation_failed` or `failed` `revalidation_transient`; DISABLED: 0 `disabled_mid_cycle`; origin: 2; launch outcome per section 8.4 | FR-010 to FR-014 |
+| 11 | Per candidate, GitHub checks in order: marker (for every entry state that can reach `claimed`), approval events, edit timestamps, `projectItems`, then, after the Project and stage gates and before the ship gate, the `dependencies/blocked_by` list (G10): an open blocker is skipped `blocked`; a list that cannot be read in full writes one `blockers_unreadable` warning and the start goes on. A started entry with no claim marker that is due for T-19 reads the same list | 1 to 3 per read type, paged | skip with reason; 3 `project_read_failed` on missing scope; 5 on rate limit; `budget_exhausted` when the next read would breach 30 (35 minus 5 reserved) | FR-005 to FR-009, FR-022, NFR-009 |
+| 12 | First fully eligible candidate: `find_orca` (cached), `build_claim_prompt`, re-read, then the blocker list again with a reserved call, day cap, DISABLED, origin re-check, `pending` write, spawn | probe 1 to 2; re-read 5 (issue, events, `Approved` field events, items, blocker list; one per page); git 1; orca 1 | probe: 2 `orca_not_found`; prompt: `failed` `prompt_invalid`; re-read: `blocked` (open blocker), `revalidation_failed` or `failed` `revalidation_transient`; DISABLED: 0 `disabled_mid_cycle`; origin: 2; launch outcome per section 8.4 | FR-010 to FR-014 |
 | 13 | Final `store.save`: outcome entry, `considered` stamps (every examined candidate except `budget_exhausted`), pruned to the discovery set | 0 | 6 `state_dir_unwritable` | FR-023 |
 | 14 | Health stamp: only an exit-0 cycle that is not DISABLED, `not_enabled`, `disabled_mid_cycle` or dry-run writes `last_completed_cycle_at` | 0 | none | FR-021 |
 | 15 | Audit: decision lines, then the cycle line; `rotate_if_needed` before the first append (lock held) | 0 | stderr fallback | FR-020 |
@@ -385,19 +387,19 @@ Dry-run differences: step 1 ignores `enabled`; steps 7, 12 and 13 compute but do
 | Owner pre-filter | n | n (discovery already filters by `--assignee`; `is_intended_owner` re-checks) | 0 calls |
 | Candidate ordering | n | min(n, 10) | `max_candidates` 10 |
 | Local checks | k | k' (minus `already_dispatched`, `in_backoff`, `day_cap`) | 0 calls |
-| GitHub checks | k' | eligible set E, examined until the first eligible | 31 calls (35 minus 4 reserved) |
+| GitHub checks | k' | eligible set E, examined until the first eligible | 30 calls (35 minus 5 reserved) |
 | Launch | first of E | 0 or 1 | `max_launches_per_cycle` 1; day cap 50 per rolling 24 h |
-| Re-read | 1 | 0 or 1 | 4 reserved calls |
+| Re-read | 1 | 0 or 1 | 5 reserved calls |
 
 Calls per cycle:
 
 | Case | Shared calls | Per-issue calls | Total | Per hour at 12 cycles | Share of 5,000/h |
 |---|---|---|---|---|---|
 | Idle (no trigger issues) | 2 (`api user`, discovery) | 0 | 2 | 24 | 0.48% |
-| Worst | 2 | 35 (32 for checks plus 3 re-read) | 37 | 444 | 8.88% |
+| Worst | 2 | 35 (30 for checks plus 5 re-read) | 37 | 444 | 8.88% |
 | W workspaces on one login | ×W | ×W | ×W | ×W | ×W |
 
-Orca probe calls (`skills list --json`) and `git` calls do not use the GitHub allowance and are not in the 35-call cap; they are bounded by the cycle deadline (section 8.4). Examined candidates in a cycle: k = min(10, floor((35 − 3) / r)) where r is the per-candidate read count (FR-016 GWT). With one page per read and r = 4 (marker, events, edit timestamps, items), k = min(10, 8) = 8.
+Orca probe calls (`skills list --json`) and `git` calls do not use the GitHub allowance and are not in the 35-call cap; they are bounded by the cycle deadline (section 8.4). Examined candidates in a cycle: k = min(10, floor((35 − 5) / r)) where r is the per-candidate read count (FR-016 GWT). With one page per read and r = 5 (marker, events, `Approved` field events, edit timestamps, items), k = min(10, 6) = 6. A candidate that reaches the blocker read spends one call more.
 
 "Examined" stops at the first eligible candidate: after the launch, and after any launch-step outcome, later candidates are neither read nor stamped (FR-016, PF-029). A candidate skipped locally (step 10) is stamped, because it was examined.
 
@@ -486,12 +488,13 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
             +--OSError before child--> abandoned(spawn_error)
             +--found at cycle start--> abandoned(pending_orphan)
 
-  abandoned or unknown --reset N --forfeit-guarantee--> (entry removed; consumed_at -> consumed_log)
+  unknown or abandoned(claim_not_observed) --no claim marker 60 min after the start, and a blocker open or closed since it (T-19)--> abandoned(blocked)
+  abandoned or unknown --reset N --forfeit-guarantee--> (entry removed; consumed_at -> consumed_log, except for abandoned(blocked))
   claimed or abandoned(attempts_exhausted) --compaction at the commit point (T-17)--> compact row in completed
   compact row --issue examined, or read by discover and status (T-18)--> its entry again
   compact tombstone row --reset N --forfeit-guarantee--> (row removed)
   claimed: ends the launch path (only a person's move to Implement re-arms it, as in issue 891); after 10 days and absence from a complete read, while the saved file is above 1 MiB, it is kept as a row, never dropped.
-  unknown: leaves only via claimed, reset, or the one gated replay to launched (T-15; never on the lease).
+  unknown: leaves only via claimed, reset, the blocked mark to abandoned(blocked) (T-19, which needs a blocker), or the one gated replay to launched (T-15; never on the lease alone).
 ```
 
 ### 7.4 Transitions (spec section 7, one function and one test each)
@@ -510,12 +513,13 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
 | T-10 | `launched`, `unknown`, `abandoned` | marker at or after `pending_at` − 300 s | `claimed` | `last_reason` `claimed` | `record.mark_claimed` |
 | T-11 | (none) | marker after current approval | `claimed` | `launches` 0, `consumed_at` null | `record.mark_claimed` |
 | T-12 | `failed` | marker after current approval | `claimed` | `launches` 0 | `record.mark_claimed` |
-| T-13 | `abandoned`, `unknown`, or a compact `exhausted` row | `reset N --forfeit-guarantee` | removed | `consumed_at` appended to `consumed_log` if non-null (a row has none); a compact `claimed` row is refused | `record.reset_entry` |
+| T-13 | `abandoned`, `unknown`, or a compact `exhausted` row | `reset N --forfeit-guarantee` | removed | `consumed_at` appended to `consumed_log` if non-null (a row has none), except a blocked entry's (T-19), so its start stays given back; a compact `claimed` row is refused | `record.reset_entry` |
 | T-14 | `unknown`, `retry_at` null | the recovery pass (gate on) replays the entry, or closes its allowance with no replay | `unknown` | `retry_at` = now; `last_reason` `retry_started` (a replay follows) or `retry_not_attempted` (closed with no replay); `updated_at` unchanged | `record.mark_retry_closed(doc, n, reason, now)` |
 | T-15 | `unknown`, `retry_at` set, `last_reason` `retry_started` | the result of the replay | `launched` on `retry_launched`, else `unknown` | `retry_launched`: `lease_expires_at` = now + 60 min, `updated_at` = now; `retry_unknown`, `retry_refused`, `retry_protocol_fault`, `retry_spawn_error`: only `last_reason` changes; `operation_id`, `retry_at` and `launches` are always kept | `record.mark_retry_outcome(doc, n, outcome_reason, now)` |
 | T-16 | `failed`, `launches` 0, the launch fields null | the cycle's final save, with the saved size above 1,048,576 bytes, the backoff elapsed and a complete discovery read that lacks the issue | removed | only `entries` changes; `consumed_log` is untouched; the attempt count is lost | `record.trim_store(doc, discovered, now, limit)` |
 | T-17 | `claimed`, or `abandoned` with `attempts_exhausted`, `launches` 0 and no `consumed_at`, `pending_at` or `operation_id` | the cycle's final save, with the saved size above 1,048,576 bytes and a complete discovery read that lacks the issue; for `claimed`, `updated_at` at least 10 days before now | compact row in `completed` | the entry leaves `entries`; the row keeps `kind`, `since` (= `updated_at`), the re-arm `floor` and `approval_event_id`; an in-window `consumed_at` moves to `consumed_log`, so the day-cap count is unchanged; the launch folder, prompt, operation id, launch times and approver fields are lost; rows are never dropped | `record.compact_store(doc, discovered, now, limit)` |
 | T-18 | compact row | the issue is examined by a cycle, or read by `discover` or `status` | its entry again (a `claimed` entry, or the `attempts_exhausted` tombstone) | for a `claimed` row, `pending_at` = the row's `floor`; an `exhausted` row becomes the `attempts_exhausted` tombstone with `pending_at` and `approval_event_id` null; a cycle that is not a dry run saves the entry back and drops the row, a dry run keeps the restored entry in memory, and `discover` and `status` only read the entry and save nothing | `record.rehydrate(doc, n)`, `record.expand_completed(doc)` |
+| T-19 | `unknown`, or `abandoned` with `claim_not_observed`, with `pending_at` set | the cycle examines the issue, finds no claim marker, at least 60 minutes have passed since the later of `pending_at` and `retry_at`, and a complete `dependencies/blocked_by` read shows a blocker that is open or closed after `pending_at` | `abandoned` | `last_reason` `blocked`, `updated_at` = now; every other field is kept; its `consumed_at` leaves the day-cap count until a claim marker makes it `claimed` (T-10); trimming (T-16) and compaction (T-17) leave it in place | `record.mark_blocked(doc, n, now)` |
 
 Every function takes the document and `now` and returns a new `StoreDoc` (no in-place mutation), so a crash between computing and saving leaves the old file intact. Any other (state, trigger) pair raises `TransitionError`; `test_record.py` has one case per row plus a table-driven test that every other pair raises. T-10 on an `abandoned` entry whose `pending_at` is null (an `attempts_exhausted` tombstone) uses the current approval as the window floor, as T-12.
 
@@ -525,7 +529,7 @@ Every function takes the document and `now` and returns a new `StoreDoc` (no in-
 |---|---|---|
 | Lease (reporting only) | 60 min after `launched` | expired iff now >= `lease_expires_at` |
 | `failed` backoff | 10 min after `updated_at` | elapsed iff now >= `updated_at` + 10 min |
-| Day cap | 50 in (now − 24 h, now] | count `t` with now − 24 h < t <= now over every entry's `consumed_at` and `consumed_log` |
+| Day cap | 50 in (now − 24 h, now] | count `t` with now − 24 h < t <= now over every entry's `consumed_at` (not a blocked entry's, T-19) and `consumed_log` |
 | `consumed_log` pruning | drop t <= now − 24 h | done in every saving cycle and in `reset` |
 | Marker window | at or after `pending_at` − 300 s; else after the current `approved_at` | `marker_time >= pending_at - 300s` |
 | Clock skew warning | \|local now − `Date` header\| > 60 s | one `clock_skew` warning line |
@@ -576,6 +580,7 @@ At no point can a rerun see `launches == 0` for an issue whose spawn may have st
 | G6 | Project items (FR-007) | `gh api graphql -f query=PROJECT_ITEMS_QUERY -F number=N [-f after=<cursor>]` | `projectItems(first:100, after:$after){nodes{isArchived project{id} fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}} pageInfo{...}}` | GraphQL cursor | per issue |
 | G7 | Re-read issue (FR-011) | `gh api --method GET repos/R/issues/N --jq REREAD_JQ` | `{number, state, labels: [.labels[].name], assignees: [.assignees[].login]}` | no | reserved |
 | G3', G6' | Re-read events and items (FR-011) | as G3 and G6 | as above | as above | reserved |
+| G10 | Blocker list (issue 999) | `gh api --method GET repos/R/issues/N/dependencies/blocked_by -F per_page=100 -F page=P --jq BLOCKERS_JQ` | `BLOCKERS_JQ` = `[.[] \| {id, state, closed_at}]` | REST pages | per issue; reserved for the second check before the claim is saved |
 
 Rules every GitHub argv follows:
 
@@ -709,6 +714,7 @@ The worst case is therefore 120 s of reads, then a 120 s launch, ending at 240 s
 | Actor login, id, type | events | `str`, `int`, `str` | no | `approver_id` (int) only |
 | Comment author login | G4, G5 | `str`, compared with the own login | no | no |
 | Comment or issue body | never fetched as text | `bool` (`marker`) | no | no |
+| Blocker list | G10 | `int` id, `state` compared with `open` and `closed`, `closed_at` as a `datetime` after strict ISO parse | no | no |
 | Timestamps | G3 to G5 | `datetime` after strict ISO parse | no | `approved_at` |
 | Project id, Status option | G6 | `str`, compared with config and the allowed Status names (`Research`, `Spec`, `Plan`, `Implement`, `Debug`) | no | no |
 | `gh` stderr | runner | `str`, at most 500 bytes | no | no (stderr fallback lines carry a reason only) |
@@ -736,6 +742,7 @@ One JSON object per line, written with one `os.write` on an `O_WRONLY | O_APPEND
 | `exit` | yes | no | no | int |
 | `reason` | yes | yes | yes | enum (`audit.REASON_TABLE`, 77 names) |
 | `gh_calls`, `duration_ms` | yes | no | no | int |
+| `blocker_reads` | yes (the requests made for blocker lists) | no | no | int, 0 or more |
 | `issue` | no | yes | optional | int |
 | `state` | no | yes, when an entry was written | no | enum |
 | `approver_id`, `approval_event_id`, `approved_at` | no | yes (null when not reached) | no | int, int, str |
@@ -764,6 +771,7 @@ Stderr fallback (`audit.stderr_fallback(reason, exit)`): one JSON line with `kin
 | `counts` | object state -> int | entries |
 | `day_cap_used` | int | `record.day_cap_count(doc, now)` |
 | `stale` | list of `{issue, state, last_reason, updated_at}` | `unknown` or `abandoned` `pending_orphan` older than 24 h |
+| `blocked` | list of `{issue, updated_at}` | entries `abandoned` with reason `blocked` (T-19); `counts` still shows them under `abandoned`. The text form prints `blocked: N` and, per issue, that the cause is not proven and that the person confirms no claim session runs before `reset <n> --forfeit-guarantee` |
 | `retry` | list of `{issue, operation_id, cwd, argv, retry_state, retry_at, retry_reason}` | `unknown` entries with an `operation_id` and a stored launch directory |
 | `cycle_streak` | object: `count` (0 to 3), `alert` (bool), `last_bad_reason` (an audit reason, `unknown_reason` or null), `window_complete` (bool), `skipped_lines` (int), `unknown_exits` (int), `evidence` (`complete`, `error`, `missing`, `limited` or `short`) and, only after a read error, `read_error` (`audit_unreadable`) | the audit tail, through `cycle.cycle_streak` |
 | `approver_roles_warning` | object (`role_read_kind`, `wait_s`) or null | the newest `approver_roles_unreadable` warning of the last cycle in the audit tail, through `cycle._roles_warning` |
@@ -862,8 +870,8 @@ The Python floor is 3.10 (`pyproject.toml:16`, CI `test.yml:22`): no `tomllib`, 
 |---|---|---|
 | `max_launches` per issue | 1 | one poller launch per approval (at level `none` the claim session it starts ends after its comments and a coordinator starts the worker; D2 superseded 2026-11-14 and 2026-11-17) |
 | `max_launches_per_cycle` | 1 | caps blast radius of a bad cycle |
-| `max_candidates` | 10 | OD-11 (alternatives 5, 8); at r = 4 the call cap already limits k to 8 (section 6.3), so 10 is a ceiling |
-| call cap | 35, 3 reserved | worst cycle 37 calls, 8.88% of 5,000 an hour |
+| `max_candidates` | 10 | OD-11 (alternatives 5, 8); at r = 5 the call cap already limits k to 6 (section 6.3), so 10 is a ceiling |
+| call cap | 35, 5 reserved | worst cycle 37 calls, 8.88% of 5,000 an hour |
 | page cap per read | 5 | 500 events or comments; beyond is `events_incomplete` |
 | day cap | 50 per rolling 24 h | bounds sessions the owner must review |
 | `max_attempts`, backoff | 3, 10 min | transient Orca faults clear within minutes |
@@ -1021,6 +1029,8 @@ The ship gate is the constant `GOVERNED_LEVELS_ALLOWED` in `launch.py`, one bool
 | Word | Meaning |
 |---|---|
 | `level_gated` | The issue's Pipeline asks for a level above None while the ship gate is closed (`GOVERNED_LEVELS_ALLOWED` set back to `False`; it is `True` as committed, so this word does not occur now); nothing launched. |
+| `blocked` | A skip word. Before a start: the issue has an open blocker (GitHub's "blocked by" link), read from `dependencies/blocked_by` before the launch and again before the claim is saved; nothing is saved and a later cycle checks again. The approval rules are unchanged while an issue waits: a comment by an account other than the watcher's own login, or a title or body edit, still cancels the approval, so the issue must be approved again. After a start: the entry is a started claim that the watcher marked as stopped by a blocker (T-19). Its daily start is given back, it stays skipped after the blocker closes, and it leaves only by `reset` or by a claim marker. |
+| `blockers_unreadable` (audit warning) | The blocker list of an issue could not be read in full. Before a start an open blocker seen in it still skips the issue; otherwise the start goes on. On a started entry nothing is marked. One line per issue per cycle. |
 | `warning: approver_is_launch_account (static_list)` | The approvers file lists the account the watcher launches with, so that account could approve its own issue; printed by `check-config` and in `first-run.txt`; a warning only. |
 | `warning: approver_is_launch_account (static_list_ignored)` | The same, with `approvers_source` (issue 900): the list is shared by every host, so the watcher drops the launch account from it and that account does not approve by the list; printed with the same lines; a warning only. Neither form is printed when the launch account is in `approval_excluded_ids`. |
 | `warning: approver_is_launch_account (role)` | A config with no list (issue 1715): the account named by `owner_account_id` can approve through its own role. |
@@ -1032,6 +1042,13 @@ The ship gate is the constant `GOVERNED_LEVELS_ALLOWED` in `launch.py`, one bool
 | `refused:bad_outcome`, `bad_issue`, `bad_project_id`, `bad_repo`, `bad_run`, `bad_summary` | `complete` was given an invalid argument and wrote nothing. |
 | `refused:project_missing`, `project_ambiguous`, `status_option_missing` | The Project, or its `In review` option, could not be found exactly once; nothing was changed. |
 | `failed:*` | A GitHub call of `complete` failed; run it again. |
+
+Notes on `blocked` (issue 999):
+
+- `blocked` here is not the `blocked` handoff outcome of issue 985.
+- A claim stopped by a blocker is an exception to gap row 3 of issue 761.
+- The seven-day review (issue 820) counts `blocked` apart from `launch_unknown`; a window that spans the merge of this change says so.
+- A marked entry writes one `blocked` decision line every time it is examined.
 
 Loop skip reasons (`SKIP_REASONS` in `dispatch.py`) include `foreign_owner`, `config_unreadable`, `config_invalid`, `not_enabled`, `worktree_invalid`, `origin_mismatch`, `label_missing`, `approved_field_missing` and the Project reasons; each repository that is skipped is printed with its word.
 

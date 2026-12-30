@@ -6583,6 +6583,21 @@ def test_the_adoption_bullet_names_the_kept_claim_line_before_next_steps():
     _check_adoption_level_source(_bullet("- **Adopt from sources"))
 
 
+def test_a_blocked_entry_is_reported_and_never_reset_by_the_coordinator():
+    """Issue 999: the words of the design, after the unknown-entry sentence."""
+    text = (
+        "An entry that `issue-watch status` lists under `blocked` is a started claim"
+        " the watcher marked as stopped by a blocker. It does not clear itself: the"
+        " refunding `reset` clears it. A blocked claim posts no claim comment, so do"
+        " not wait for one; a comment that does appear means the mark was wrong, and"
+        " the watcher records the entry as claimed. The coordinator reports the entry"
+        " to the owner and never resets or relaunches it."
+    )
+    bullet = _bullet("- **Adopt from sources")
+    after = "(the watcher's own gated replay is not the coordinator's to start). "
+    assert after + text in bullet
+
+
 def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed():
     b = _bullet("- **Adopt from sources").replace(
         "asks the owner and never guesses a level or a stage", "guesses"
