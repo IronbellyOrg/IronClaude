@@ -157,9 +157,10 @@ def save(path: Path, manifest: dict) -> None:
     """Write the manifest atomically (same-directory temporary, then rename)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    tmp.write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    with tmp.open("w", encoding="utf-8") as handle:
+        handle.write(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(tmp, path)
 
 
@@ -547,7 +548,10 @@ def publish_files(
     temporaries = {}
     for name, data in contents.items():
         tmp = out_dir / f".{name}.tmp-{os.getpid()}"
-        tmp.write_bytes(data)
+        with tmp.open("wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
         temporaries[name] = tmp
     for name, tmp in temporaries.items():
         os.replace(tmp, out_dir / name)

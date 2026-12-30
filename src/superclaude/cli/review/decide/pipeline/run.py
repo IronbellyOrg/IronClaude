@@ -16,14 +16,15 @@ Exit 3: the run is not finished. Exit 1: refused. Exit 2: bad input.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import superclaude
+from superclaude.cli.engine.clock import TIME_FORMAT, utc_stamp
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import (
     cards,
@@ -63,17 +64,14 @@ MAX_PARALLEL = 3
 LONG_STAGE_S = 120
 CAP = "cap reached"
 NO_LIMIT = "none set"  # no `stage_timeout_s` in the request: nothing is stopped
-_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+_TIME_FORMAT = TIME_FORMAT
+_now = utc_stamp
 
 
 class RunError(Exception):
     def __init__(self, code: int, message: str) -> None:
         super().__init__(message)
         self.code = code
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).strftime(_TIME_FORMAT)
 
 
 def default_call_cap(decisions: int) -> int:
@@ -98,7 +96,7 @@ def steering_files() -> dict[str, str]:
 
 def digests() -> dict[str, str]:
     return {
-        name: hashlib.sha256(text.encode("utf-8")).hexdigest()
+        name: sha256_hex(text.encode("utf-8"))
         for name, text in steering_files().items()
     }
 

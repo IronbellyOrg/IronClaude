@@ -25,14 +25,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
-import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.review.decide.eval import leak, score
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -469,14 +468,7 @@ def _write(path: Path, text: str) -> None:
     study folder is checkout content) is replaced, never followed to its target. The temporary
     file has its own random name (created exclusively), so two renders never share one."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(text.encode("utf-8"))
-        os.replace(name, path)
-    except BaseException:
-        Path(name).unlink(missing_ok=True)
-        raise
+    write_bytes(path, text.encode("utf-8"), mode=0o600)
 
 
 def render_study(study: Path, public_dir: Path | None = None) -> list[Path]:

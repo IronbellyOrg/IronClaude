@@ -57,10 +57,10 @@ records holding only the findings whose (reviewer_id, finding id) pair is in kep
 
 from __future__ import annotations
 
-import hashlib
 import math
 from typing import Any, Iterable
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.findings import refs_norm
 from superclaude.cli.review.findings_v2 import _check_citation
 
@@ -120,7 +120,7 @@ def _fingerprint(primary: dict, refs: list[str], dclass: str | None) -> str:
     text = "|".join(
         ("v2", primary["role"], primary["path"], "", ",".join(refs), dclass or "")
     )
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return sha256_hex(text.encode("utf-8"))
 
 
 def annotate(finding: dict, snapshot: set[str]) -> dict:

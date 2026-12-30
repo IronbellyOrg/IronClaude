@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import argparse
 import fcntl
-import hashlib
 import json
 import os
 import re
@@ -38,6 +37,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.clock import TIME_FORMAT, utc_stamp
+from superclaude.cli.engine.digest import sha256_hex as _sha256
 from superclaude.cli.review.telemetry import (
     EVIDENCE_PROOFS,
     EVIDENCE_STATUSES,
@@ -54,7 +55,8 @@ TIMED_OUT = "stage timed out"
 KINDS = ("call", "smoke")
 OUTCOMES = ("ok", "failed", "unknown")
 INVALID_STATUSES = ("substituted", "unserved", "unknown")
-_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+_TIME_FORMAT = TIME_FORMAT
+_now = utc_stamp
 _STAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\S*"
 _REQUEST = re.compile(rf"^{_STAMP} REQUEST alias=(\S+) -> real=(\S+)\s*$", re.M)
 _RESPONSE = re.compile(rf"^{_STAMP} RESPONSE backend served model=(.*?)[ \t\r]*$", re.M)
@@ -109,14 +111,6 @@ def past_limit(state: dict[str, Any]) -> list[str]:
 def _run_state(run: Path) -> dict[str, Any]:
     path = run / STATE_FILE
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).strftime(_TIME_FORMAT)
-
-
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 def _read_lines(path: Path) -> list[dict[str, Any]]:

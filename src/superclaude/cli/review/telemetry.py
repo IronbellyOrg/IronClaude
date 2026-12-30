@@ -5,15 +5,16 @@ No document text, quote, anchor or claim ever enters a record. Standard library 
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import re
 import sqlite3
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
+
+from superclaude.cli.engine.clock import utc_stamp
+from superclaude.cli.engine.digest import sha256_hex
 
 SCHEMA_VERSION = "review-telemetry/1"
 TRUTH_BASES = ("catalog-v1", "theme-v1", "adjudicated-v1")
@@ -139,7 +140,7 @@ def new_record_id() -> str:
 
 
 def now_utc() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return utc_stamp()
 
 
 # ---------------------------------------------------------------- task variables
@@ -192,7 +193,7 @@ def task_variables(
     words = re.findall(r"[a-z']+", text.lower())
     share = (sum(1 for w in words if w in _STOP) / len(words)) if words else 0.0
     return {
-        "doc_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "doc_sha256": sha256_hex(text.encode("utf-8")),
         "doc_bytes": len(text.encode("utf-8")),
         "doc_lines": len(lines),
         "language": "en" if share >= 0.02 else "unknown",

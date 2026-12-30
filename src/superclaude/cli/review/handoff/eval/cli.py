@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import dataclasses
 import functools
-import hashlib
 import json
 import statistics
 import tempfile
@@ -24,6 +23,7 @@ from typing import Any
 
 import click
 
+from superclaude.cli.engine.digest import sha256_file
 from superclaude.cli.review.decide.eval import calls, proxy, runner_env
 from superclaude.cli.review.handoff import accept
 from superclaude.cli.review.handoff.eval import (
@@ -356,7 +356,7 @@ def _trial_inputs(study: _Study) -> dict[str, str]:
     ):
         path = study.package / rel
         path = path if path.is_file() else freeze.PACKAGE_ROOT / rel
-        found[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+        found[rel] = sha256_file(path)
     return found
 
 
@@ -377,7 +377,7 @@ def _require_trial(study: _Study, kind: str) -> None:
     if kind == "final" and locked:
         records = json.loads(manifest.read_text("utf-8"))["records"]
         first = records.get("preliminary", {}).get("items", {}).get(freeze.TRIAL_FILE)
-        if first and first != hashlib.sha256(path.read_bytes()).hexdigest():
+        if first and first != sha256_file(path):
             raise runner.RunnerError("the page trial is not the one of the first lock")
     found = body["models"]
     if failed := [m for m in _screened(study) if not found.get(m, {}).get("passed")]:
