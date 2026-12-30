@@ -1831,3 +1831,14 @@ def test_a_recorded_path_that_leaves_the_report_reads_nothing(tmp_path):
     write(tmp_path / "report/r.md", "other")
     named = scoring._in_report("../elsewhere/r.md", tmp_path / "report")
     assert not named.exists()
+
+
+@pytest.mark.parametrize("folder", ["cases/C1", "cases/C1/input"])
+def test_a_case_folder_that_is_a_link_stops_the_run(study, tmp_path, folder):
+    _, root, go = study
+    (root / folder).rename(tmp_path / "moved")
+    (root / folder).symlink_to(tmp_path / "moved")
+    fake = Fake()
+    with pytest.raises(click.ClickException, match="a case input may not hold"):
+        go(fake)
+    assert not fake.order

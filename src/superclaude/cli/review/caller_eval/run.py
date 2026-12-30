@@ -857,11 +857,12 @@ def _refuse_reserved_inputs(inputs: Path) -> None:
     The input is copied over the run folder, so such a file would add an agent, a hook or a
     server to a session that holds the gateway credentials.
     """
-    for path in sorted(inputs.rglob("*")):
-        parts = path.relative_to(inputs).parts
+    # the case folder and its input too: the copy follows a link at either
+    for path in (inputs.parent, inputs, *sorted(inputs.rglob("*"))):
+        parts = () if path == inputs.parent else path.relative_to(inputs).parts
         if (
             path.is_symlink()
-            or parts[0] in ("home", "report", "bin")
+            or set(parts[:1]) & {"home", "report", "bin"}
             or {".claude", ".mcp.json"} & set(parts)
         ):
             raise click.ClickException(
