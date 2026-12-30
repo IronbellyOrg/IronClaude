@@ -446,6 +446,8 @@ def _reset_locked(
             _save(store, record.reset_rate_limit(doc))
             try:
                 wait_file.unlink(missing_ok=True)
+                # or a later read wait with the same second would count as a guess
+                (store.state_dir / record.GUESSED_WAIT_FILE).unlink(missing_ok=True)
             except OSError:
                 raise StoreError("state_dir_unwritable") from None
             return "operator_reset", 0

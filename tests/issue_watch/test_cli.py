@@ -3674,3 +3674,11 @@ def test_only_the_launcher_runner_gets_the_long_stderr_limit(config) -> None:
     deps = _REAL_BUILD_DEPS(config)
     assert deps.runner._stderr_cap == runner_mod.STDERR_CAP_BYTES
     assert deps.launcher._runner._stderr_cap == runner_mod.LAUNCH_STDERR_CAP_BYTES
+
+
+def test_reset_rate_limit_drops_the_guessed_wait_note(tmp_path) -> None:
+    store = record.init_state(tmp_path / "state", CYCLE_NOW)
+    record.mark_guessed_wait(store.state_dir, CYCLE_NOW)
+    with store.lock():
+        assert cli._reset_locked(store, None, CYCLE_NOW, tmp_path / "wait.json")[1] == 0
+    assert not (store.state_dir / record.GUESSED_WAIT_FILE).exists()
