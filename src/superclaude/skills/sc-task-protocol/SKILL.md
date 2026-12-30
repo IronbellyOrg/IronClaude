@@ -250,12 +250,19 @@ Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`), a nested tr
     - Insert remediation tasks BEFORE existing test/verification tasks (append-not-replace: existing test/verification tasks are preserved; the adjudicated plan is inserted ahead of them).
     - Preserve original tasklist structure — append, don't replace.
     - (Remediation ownership: troubleshoot diagnoses and emits the contract under --caller task-unified with NO --fix; task-protocol owns this insertion and the Step 6 resume — see the Diagnostic backend declaration.)
+    - **Open proof items.** Copy every item of the diagnosis report's `**Open repair proof**` section (`{output_dir}/REPORT.md`) into the inserted block under `Open proof items`. Keep every item of an earlier block, verified or not; a later diagnosis never removes one. What "verified" means is defined in the section `## Proof that waits for the repair` of `~/.claude/skills/sc-troubleshoot-protocol/refs/hardening-output-contract.md` (project copy `.claude/skills/sc-troubleshoot-protocol/refs/hardening-output-contract.md`).
+    - **FULL STOP, unresolved** (the failure can never be reported resolved) in each of these cases: the report cannot be read; it says the hardening gates apply and has no `**Open repair proof**` section; or it lists `none` while a gate that can owe proof is `PENDING`, or `FAIL` for a missing after-repair run or review.
 
 **Step 6: Resume**
-12. Resume execution with `--compliance strict` starting from the inserted remediation tasks.
-13. After remediation tasks complete, re-run the original test suite.
-14. If tests pass: TFEP resolved successfully. Produce incident report and continue.
-15. If tests fail again: Increment `escalation_count`, return to Step 2.
+12. **Before the first remediation edit**, run every item that has no saved output without the repair, on code that holds no repair edit, and save it to `{output_dir}/proof/<id>-without.md`. Record the full path in the item.
+    - Write it with `superclaude evidence capture --kind command --out {output_dir}/proof/<id>-without.md --owner <id> -- <command>` (for a review record, `--kind review --from <record>`), never as raw output. A non-zero exit of the run is expected. If the capture itself fails (an `E-EVIDENCE-CAPTURE` line, or no `superclaude` command), nothing is saved and the item counts as not obtained.
+    - A run that does not show the defect counts as not obtained. Use an accepted substitute and save its reason with the item; in a later round the substitute may be an earlier item's saved output without the repair for the same command.
+    - With neither the run nor a substitute, FULL STOP before editing, unresolved. This also holds for a new item found in a later round.
+    - Never revert or stash any change to get that output.
+13. Resume execution with `--compliance strict` starting from the inserted remediation tasks.
+14. **After the last remediation edit**, run the original test suite and every item again, and save each item to `{output_dir}/proof/<id>-with.md` in the same way. Outputs with the repair from an earlier round are void. A review item needs a passing verdict on the final code from a reviewer other than the implementer.
+15. The failure is **resolved** only if the tests pass and every item is verified with both outputs; passing tests alone do not resolve it while an item is open. Then write the two saved paths into the item in that diagnosis report, name any substitute used, produce the incident report and continue.
+16. If a test or an item fails: increment `escalation_count` and return to Step 2 with that output (for an item, its saved summary, never the raw output). An item that cannot be run is a FULL STOP, unresolved. The FULL STOP after the third trigger names the unverified items.
 
 #### TFEP Incident Reporting
 

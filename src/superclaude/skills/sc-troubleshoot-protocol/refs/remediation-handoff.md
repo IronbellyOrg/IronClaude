@@ -20,6 +20,14 @@ When the Pipeline Hardening Closure mode ran (`pipeline_hardening_applicable=tru
 - **`blocked`/`advisory` prevents a plain-`success` handoff.** Within the `success AND --fix` load path, a `pipeline_hardening_verdict` of `blocked` or `advisory` renders the downstream result as `success_with_hardening_blocker` or `success_with_hardening_advisory` respectively — never plain `success`.
 - **One-way latch carried downstream.** `waiver_status=latched` forces `pipeline_hardening_verdict ∈ {blocked, advisory}` and is carried into the `## Pipeline Hardening` block of the workflow source (Phase A). A downstream `sc:workflow` / `sc:implement` / `sc:reflect` / `sc:adversarial` / report-rendering stage may append findings but may **not** convert `blocked`/`advisory` into `pass`/`success` (spec §5.4 L411). The four-token verdict (`pass | blocked | advisory | not_applicable`) is preserved end-to-end; `advisory` is never dropped.
 
+## Open repair proof
+
+The report's `**Open repair proof**` section lists the proof still owed. What an open item is, and when it is verified, is defined once in the section `## Proof that waits for the repair` of `refs/hardening-output-contract.md`.
+
+- **Missing list.** A list reading `none` while a gate that can owe proof is `PENDING`, or `FAIL` for a missing after-repair run or review, is treated as missing. So is an absent section when the report says the gates apply or carries an item. With a missing list nothing is reported resolved or safe to commit.
+- **Every item reaches the plan.** Phase A writes each item into the plan source and checks the built plan (step 5).
+- **Safe to commit** requires the post-run review to pass and every item verified (Phase D). Otherwise the repair is reported as unverified with the item ids, so absent, failed or inapplicable proof cannot produce a repair-success claim.
+
 ## The user offer
 
 After Wave 5, before invoking the builder, the skill surfaces this prompt verbatim (substituting bracketed fields). The user answers yes/no.
@@ -33,7 +41,7 @@ The chain will:
   2. Show you the pre-review result (reflect_status + report path) and ask refactor vs proceed
   3. Stop and surface the literal `/sc:implement <pkg>/<id>.md` command for you to run
   4. After you run /sc:implement and report back, run `/sc:reflect --mode post`
-     as the final gate before you commit
+     as the final gate before you commit; committing also needs every open proof item verified
 
 Fix to be applied:
   <one-paragraph summary from REPORT.md "Proposed Fix" section>
@@ -82,6 +90,14 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
    - The change is limited to the files listed under Files
    - No new lint or type errors introduced
 
+   ## Open repair proof
+   <one group of the bullets below per open item in the report's "Open repair proof" section; omit this whole section when no item is open>
+   - Item <id> (gate <HC1|HC3|HC4|HC5>): command or review <...>; real boundary <...>; expected without the repair <...>; expected with the repair <...>; saved output without the repair <full path and code version | not taken | unobtainable>; substitute reason <... | none>
+   - For item <id>, on the first task that edits, plan a plain bullet done before its first edit: copy the saved output without the repair, or take it now on code that holds no repair edit, into `./artifacts/<id>-without.md`. A valid saved output is kept and never taken again. A without-repair summary that a retry moved is copied back unchanged, never taken again on edited code.
+   - For item <id>, on the last task that edits, plan a plain acceptance bullet: "With the repair, `<command>` at `<real boundary>` gives `<expected with the repair>` (saved to `./artifacts/<id>-with.md`), and `./artifacts/<id>-without.md` shows `<expected without the repair>` on code without the repair, or is an accepted substitute with its reason, which counts as showing it. Code that holds a failed repair attempt does not count. `result: fail` in the without-repair summary is its expected outcome, not a task failure. A missing summary, or one that does not show its result, contradicts this condition. A without-repair summary that a retry moved is copied back unchanged, never taken again on edited code."
+   - For a review item, replace only the opening "With the repair, `<command>` at `<real boundary>`" condition of the acceptance bullet: it asks for a passing verdict from a reviewer other than the implementer on the final code, saved to `./artifacts/<id>-with.md`, and for `./artifacts/<id>-without.md` to hold the saved current-code output showing the defect. The rest of that bullet stays as written (code without the repair, the accepted substitute, the expected `result: fail`, a missing summary and copying back a moved summary), and a substitute's reason is saved with the item.
+   - Write both summaries with `superclaude evidence capture` (`--kind command` for a run, `--kind review` for a review record), never as raw output under `./artifacts/`, which here means the plan package's folder and not the repository root. A saved output is copied with `superclaude evidence capture --kind command --out <pkg>/artifacts/<id>-without.md --owner <id> -- cat <saved output>`, which leaves the original in place.
+
    ## Review Feedback
    <contents of <output-dir>/remediation-review-notes.md, flattened; omit this whole section on the first pass>
 
@@ -101,6 +117,7 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
 2. Invoke `Skill sc:workflow-protocol` with `<output-dir>/remediation-source.md --depth standard --handoff none`. **Never** pass `--handoff implement` — that auto-invokes `sc:implement`, which edits product code, and the execution gate (Phase C) is always user-initiated. Never pass `--output` — it is retired (`E-LEGACY`); `sc:workflow` always writes a new managed package `.dev/tasks/to-do/<id>/` (`<id>.md` tasklist, `source.md` byte-exact snapshot of `remediation-source.md`, `return-contract.yaml`).
 3. Read `.dev/tasks/to-do/<id>/return-contract.yaml` (the `<id>` is printed by `sc:workflow`). `status: success` → resolve the absolute tasklist path (package dir + `plan_path`, which is package-relative, e.g. `./<id>.md`), record it in the audit log as `plan_path`, and keep `reflect_status` / `reflect_report_path` for Phase B. Any other status → surface it, record `plan_path=null`, do not retry automatically.
 4. The `## Pipeline Hardening` lines travel in `<pkg>/source.md` (byte-exact snapshot of the source). Also verify the tasklist `<id>.md` carries the `pipeline_hardening_verdict` / `waiver_status` lines; if either is missing, append the `## Pipeline Hardening` block to the tasklist verbatim, free of checkbox and numbered-list lines. (`sc:workflow` has no hardening field of its own, so troubleshoot owns this carry.)
+5. **Open repair proof check** (after every build). Check that every open item is on a task of `<id>.md`: an item found only under `## After merge` or `## Hardening` is on no task. Check that its without step is on the first task that edits and its with condition is on the last task that edits. If a check fails, rebuild once (re-run Phase A, which creates a new package). If it still fails, stop, report the item ids and record `plan_path=null`.
 
 ### Phase B — Pre-execution review (consume the workflow's built-in review)
 
@@ -122,7 +139,8 @@ Plan ready: <pkg>/<id>.md          (pkg = .dev/tasks/to-do/<id>)
 To execute, run:
   /sc:implement <pkg>/<id>.md
 
-The skill stops here. After /sc:implement completes, run the post-execution gate. /sc:implement archives
+The skill stops here. After /sc:implement completes, run the post-execution gate, and commit only when it
+passes and every open proof item is verified. /sc:implement archives
 the package to .dev/tasks/done/<id>/ after its final review, so use whichever of to-do/ or done/ exists:
   /sc:reflect --mode post --spec <REPORT.md> --tasklist <pkg-now>/<id>.md --task-log <pkg-now>/progress.md --diff <baseline_ref>
 ```
@@ -139,7 +157,9 @@ Only fires if the user comes back and explicitly invokes the validation step. Th
 
 `<pkg-now>` is `.dev/tasks/to-do/<id>` or, after `/sc:implement` archived it, `.dev/tasks/done/<id>` (resolve by id; if both exist, report the conflict instead of guessing).
 
-`OK` → emit "Validation passed — safe to commit." Issues → surface them; do not auto-fix. The user decides whether to revert, patch, or accept.
+When the review is `OK`, run every open item again on the final code before saying anything is safe to commit, so fix passes and later edits are covered (a review item gets a verdict on the final code from a reviewer other than the implementer). Then write the two saved-output paths into the item in the report that listed it. An item that cannot be run leaves the repair unverified.
+
+"Safe to commit" requires the post-run review to pass and every item verified (see **Open repair proof** above). Only then emit "Validation passed — safe to commit.", naming any substitute used. Otherwise emit "Repair unverified: <item ids>." Issues → surface them; do not auto-fix. The user decides whether to revert, patch, or accept.
 
 ---
 
