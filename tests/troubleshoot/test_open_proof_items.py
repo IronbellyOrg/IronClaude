@@ -338,7 +338,7 @@ def test_skill_report_step_lists_carried_items_after_an_early_stop() -> None:
         "Render `**Open repair proof**` when the gates apply or when any carried "
         "item exists." in step
     )
-    assert "this step itself reads that report's unverified open proof items" in step
+    assert "this step itself takes that report's items from `list`" in step
     assert (
         "a run that stopped before the gates (too little logging, refused "
         "permission, not applicable) still lists them" in step
@@ -507,7 +507,7 @@ def test_handoff_post_run_step_reruns_items_on_final_code() -> None:
         '"Safe to commit" requires the post-run review to pass and every item '
         "verified" in phase_d
     )
-    assert '"Repair unverified: <item ids>."' in phase_d
+    assert '"Repair unverified: <item ids or the script\'s refusal line>."' in phase_d
 
 
 def test_handoff_treats_a_contradicted_list_as_missing() -> None:
