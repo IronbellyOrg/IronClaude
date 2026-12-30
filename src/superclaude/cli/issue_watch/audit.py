@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any, NamedTuple
 
+from superclaude.cli.engine.atomic import fsync_dir as _fsync_dir
+
 # Closed reason table: name -> (kind, exit).
 REASON_TABLE: dict[str, tuple[str, int]] = {
     # Cycle reasons, exit 2.
@@ -154,14 +156,6 @@ STATUS_TAIL_BYTES = 256 * 1024
 # ``ROTATE_BYTES`` (rotation runs once per cycle, under the lock). About 26 MiB, read
 # once per report by an operator, never by the poller.
 HISTORY_TAIL_BYTES = (_ROTATIONS + 1) * ROTATE_BYTES + 1024 * 1024
-
-
-def _fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def _encode(line: dict) -> bytes:

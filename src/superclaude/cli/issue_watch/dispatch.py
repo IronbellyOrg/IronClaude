@@ -39,8 +39,11 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
+
+from superclaude.cli.engine.atomic import write_bytes
+from superclaude.cli.engine.clock import utc_now as _now
 
 from . import cycle, record, repo_init
 from .defaults import Defaults
@@ -138,10 +141,6 @@ class SweepResult:
     notes: list[str] = field(default_factory=list)
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 # --- the loop lock ---------------------------------------------------------------------------
 
 
@@ -191,11 +190,8 @@ def _write_rotation(base: Base, value: int) -> None:
     path = _rotation_path(base)
     try:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        staged = path.with_name(f".{path.name}.new")
-        fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps({"next": value}) + "\n")
-        os.replace(staged, path)
+        data = json.dumps({"next": value}) + "\n"
+        write_bytes(path, data.encode("utf-8"), mode=0o600)
     except OSError:
         pass  # the rotation is a fairness aid; losing it only restarts at the first repo
 
@@ -263,11 +259,8 @@ def _write_rate_wait(base: Base, when: datetime) -> None:
     path = _rate_wait_path(base)
     try:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        staged = path.with_name(f".{path.name}.new")
-        fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps({"next_permitted_at": format_utc(when)}) + "\n")
-        os.replace(staged, path)
+        data = json.dumps({"next_permitted_at": format_utc(when)}) + "\n"
+        write_bytes(path, data.encode("utf-8"), mode=0o600)
     except OSError:
         pass  # without the file the next sweep still stops: each child honours its own store
 

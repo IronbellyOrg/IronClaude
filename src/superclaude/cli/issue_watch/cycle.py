@@ -24,6 +24,9 @@ from pathlib import Path
 from typing import Any, Protocol
 from uuid import uuid4
 
+from superclaude.cli.engine.atomic import write_bytes
+from superclaude.cli.engine.clock import utc_now
+
 from . import audit, github, launch, predicates, record
 from .launch import Launcher
 from .predicates import ApprovalResult, DiscoveredIssue, format_utc, parse_utc
@@ -859,7 +862,7 @@ class SystemClock:
     """The real ``Clock``."""
 
     def now(self) -> datetime:
-        return datetime.now(timezone.utc)
+        return utc_now()
 
     def monotonic(self) -> float:
         return time.monotonic()
@@ -2438,11 +2441,8 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
     try:
         data = read_prompts(state_dir)
         data[str(n)] = prompt
-        tmp = state_dir / (PROMPTS_FILE + ".tmp")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, sort_keys=True)
-        os.replace(tmp, state_dir / PROMPTS_FILE)
+        text = json.dumps(data, sort_keys=True)
+        write_bytes(state_dir / PROMPTS_FILE, text.encode("utf-8"), mode=0o600)
     except OSError:
         pass
 
