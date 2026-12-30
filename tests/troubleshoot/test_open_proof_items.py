@@ -618,3 +618,74 @@ def test_task_runner_resolves_only_with_tests_and_verified_items() -> None:
     assert "its saved summary, never the raw output" in failed
     assert "An item that cannot be run is a FULL STOP, unresolved." in failed
     assert "names the unverified items" in failed
+
+
+# ---------------------------------------------------------------------------
+# Review findings on pull request 2102
+# ---------------------------------------------------------------------------
+
+
+def test_every_saved_output_path_is_recorded_with_its_code_version() -> None:
+    for needle in (
+        "**Before the first remediation edit**",
+        "**After the last remediation edit**",
+    ):
+        assert "Record beside the path the code version that run used" in line_with(
+            STEP6, needle
+        ), needle
+    for text, needle in (
+        (STEP6, "The failure is **resolved** only if"),
+        (OC, "Whoever verifies an item writes"),
+        (HANDOFF, "When the review is `OK`"),
+    ):
+        assert "Write each path with the code version its run used." in line_with(
+            text, needle
+        ), needle
+
+
+def test_task_runner_reuses_an_earlier_output_only_for_the_same_result() -> None:
+    substitute = line_with(STEP6, "A run that does not show the defect")
+    assert (
+        "Reuse it only when that output shows this item's "
+        "`expected without the repair`; the same command alone is not enough."
+        in substitute
+    )
+
+
+def test_unverified_carried_item_makes_the_checks_apply() -> None:
+    rule = (
+        "An unverified carried item also makes the checks apply, even with no "
+        "matching boundary"
+    )
+    assert rule in line_with(WAVE45, "**Trigger**")
+    for heading in ("## Trigger", "## HC0 — Applicability gate (FR-1)"):
+        assert rule in section(CLOSURE, heading), heading
+
+
+def test_task_runner_never_runs_a_command_on_the_report_alone() -> None:
+    guard = line_with(STEP6, "**Never run a command on the report alone**")
+    assert (
+        STEP6.index("12. **Before") < STEP6.index(guard) < STEP6.index("    - Write it")
+    )
+    assert "this also covers item 14" in guard
+    assert "outside every `## Failure Remediation Plan (Adjudicated)` block" in guard
+    assert "naming only tests that exist in the project" in guard
+    assert "with no added option or shell syntax" in guard
+    assert "a person who was shown that exact command approved it" in guard
+    assert "it counts as not obtained, and the run is a FULL STOP, unresolved" in guard
+    assert "under `--unattended` no person can approve" in guard
+
+
+def test_every_other_place_that_runs_an_item_command_names_the_same_rule() -> None:
+    name = "**Never run a command on the report alone**"
+    path = "skills/sc-task-protocol/SKILL.md"
+    assert name in line_with(STEP6, name)
+    for line in (
+        line_with(OC, "Whoever runs an item's command"),
+        line_with(ITEMS, "- For item <id>, both of those bullets"),
+        line_with(HANDOFF, "When the review is `OK`"),
+    ):
+        assert f"the rule {name} in item 12 of" in line
+        assert f"`~/.claude/{path}` (project copy `.claude/{path}`)" in line
+        assert "the report" in line and "not run" in line
+        assert "unverified" in line
