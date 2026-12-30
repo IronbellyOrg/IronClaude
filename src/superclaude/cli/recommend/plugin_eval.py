@@ -49,7 +49,7 @@ def check_precondition(precondition: dict) -> bool:
         "mcp_server_installed": "server",
         "binary_available": "binary",
         "file_present": "path",
-    }.get(kind)
+    }.get(kind if isinstance(kind, str) else None)  # a list or object cannot be hashed
     value = precondition.get(field) if field else None
     if (
         not value

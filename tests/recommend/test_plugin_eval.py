@@ -112,3 +112,8 @@ class TestPatchPluginRow:
 )
 def test_a_precondition_with_no_value_is_unmet(kind: str):
     assert check_precondition({"kind": kind}) is False
+
+
+@pytest.mark.parametrize("kind", [["file_present"], {"a": 1}])
+def test_a_kind_that_is_not_text_is_unsatisfied(kind):
+    assert check_precondition({"kind": kind, "path": "x"}) is False
