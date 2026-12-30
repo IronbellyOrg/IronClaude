@@ -216,6 +216,23 @@ def cited_files(texts: list[str], inputs: set[str], repo: Path, case: dict) -> s
     return "\n\n".join(parts.values())
 
 
+def _in_report(original: str, report: Path) -> Path:
+    """The copy of one reviewer report: its path below the run's report folder is kept."""
+    path = Path(original)
+    parts = path.parts
+    start = next((i + 1 for i, p in enumerate(parts) if RUN_FOLDER.fullmatch(p)), None)
+    if start is not None:
+        parts = parts[start:]
+    elif path.is_absolute():
+        parts = (path.name,)
+    if parts[:1] == ("report",):
+        parts = parts[1:]
+    found = report.joinpath(*parts).resolve()
+    # never a file outside the copied report
+    # a missing file fails the read: another report of the same name is never taken instead
+    return found if found.is_relative_to(report.resolve()) else report / path.name
+
+
 def report_findings(folder: Path, caller: str) -> tuple[list[dict] | str, list[str]]:
     """(spec-panel: every member finding of every ledger row; reflect: the report text), and the
     texts that may cite files."""
@@ -225,7 +242,7 @@ def report_findings(folder: Path, caller: str) -> tuple[list[dict] | str, list[s
         return text, [text]
     ledger = json.loads((report / "ledger.json").read_text("utf-8"))
     files = {
-        (rnd.get("n"), r.get("reviewer_id")): Path(str(r.get("report"))).name
+        (rnd.get("n"), r.get("reviewer_id")): _in_report(str(r.get("report")), report)
         for rnd in ledger.get("rounds", [])
         for r in rnd.get("reviewers", [])
     }
@@ -240,11 +257,11 @@ def report_findings(folder: Path, caller: str) -> tuple[list[dict] | str, list[s
             if name is None:
                 raise ValueError(f"ledger row {row.get('lid')}: unknown reviewer")
             if name not in blocks:
-                parsed = parse_block((report / name).read_text("utf-8"))
+                parsed = parse_block(name.read_text("utf-8"))
                 blocks[name] = {f["id"]: f for f in parsed["findings"]}
             own = blocks[name].get(member.get("fid"))
             if own is None:
-                raise ValueError(f"{name} has no finding {member.get('fid')}")
+                raise ValueError(f"{name.name} has no finding {member.get('fid')}")
             kept.append(
                 {
                     "id": f"{member['reviewer_id']}:{member['fid']}",

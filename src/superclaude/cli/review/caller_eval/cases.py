@@ -81,6 +81,7 @@ SCORER = (
     "score.py",
     "cases.py",
     "run.py",
+    "bash_guard.py",
     "judge-prompt.md",
     "pass-rules.md",
     "../decide/eval/stats.py",

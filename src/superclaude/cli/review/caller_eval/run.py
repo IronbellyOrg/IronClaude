@@ -169,24 +169,28 @@ def _set_writable(root: Path, writable: bool) -> None:
         path.chmod(bits)
 
 
-LAUNCHER = """#!{python} -B
+LAUNCHER = """#!{python} -IB
 import os
 import sys
 
 ROOT = {root!r}
+# `panel resolve` asks git for the project: a repository the review wrote would name any folder
+os.environ["GIT_DIR"] = os.devnull
 
 
 def texts(arg):
     # what an argument is, or holds: after each `=`, after a short option, between commas
     found = [arg, arg[2:] if arg.startswith("-") and not arg.startswith("--") else ""]
     found += [arg.split("=", i)[i] for i in range(1, arg.count("=") + 1)]
-    return [part for text in found for part in [text, *text.split(",")] if part]
+    parts = [part for text in found for part in [text, *text.split(",")] if part]
+    # a command may strip the spaces before it opens the path
+    return parts + [part.strip() for part in parts if part.strip()]
 
 
 for arg in sys.argv[1:]:
     # the paths inside such a list are read as written, and no review here needs one
-    if arg.split("=")[0] == "--file-list":
-        sys.exit("superclaude: refused, --file-list is not available in this review")
+    if arg.split("=")[0] in ("--files", "--old-files", "--new-files"):
+        sys.exit(f"superclaude: refused, {{arg.split('=')[0]}} is not available in this review")
     for text in texts(arg):
         try:
             real = os.path.realpath(os.path.expanduser(text))
@@ -203,22 +207,13 @@ main()
 
 def launcher_text(scratch: Path) -> str:
     """The child's `superclaude`: no argument of it points outside its own run. Paths written
-    inside a file that a command reads are not checked, except that `--file-list` is refused."""
+    inside a file that a command reads are not checked, so the file-list options are refused."""
     return LAUNCHER.format(python=sys.executable, root=os.path.realpath(scratch))
 
 
 def permissions(scratch: Path, closed: list[Path]) -> dict:
+    """No Bash rule: `bash_guard.py` alone lets a command through."""
     report = str(scratch / "report")
-    skill = ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
-    # A rule is matched against the command text: quotes and `~` or `$HOME` are literal there,
-    # so each way of typing the one script path needs its own rule.
-    scoring = [
-        f"Bash(uv run {flags} python -I {quote}{root}/{skill}{quote} *)"
-        for flags in ("--no-project --no-sync", "--no-project")
-        for root in (scratch / "home", "~", "$HOME")
-        for quote in ('"', "")
-    ]
-    move = f"mv {report}/REPORT.md.draft {report}/REPORT.md"
     return {
         "allow": [
             "Agent",
@@ -227,13 +222,18 @@ def permissions(scratch: Path, closed: list[Path]) -> dict:
             f"Read(/{scratch}/**)",
             f"Edit(/{report}/**)",
             f"Write(/{report}/**)",
-            "Bash(superclaude review *)",
-            "Bash(test *)",
-            "Bash(sha256sum *)",
-            f"Bash({move})",
-            *scoring,
         ],
-        "deny": [f"Read(/{p}/**)" for p in closed],
+        # `Monitor` runs shell commands and the Bash hook does not see it
+        "deny": ["Monitor", *(f"Read(/{p}/**)" for p in closed)],
+    }
+
+
+def bash_hook(scratch: Path) -> dict:
+    command = shlex.join([sys.executable, "-I", "-B", str(scratch / "bin/guard.py")])
+    return {
+        "PreToolUse": [
+            {"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}
+        ]
     }
 
 
@@ -549,6 +549,31 @@ def _card_model(report: Path, card: Any) -> str:
     return ""
 
 
+def _holds_brief(prompt: str, scratch: Path | None) -> bool:
+    """The brief sentence is in the prompt, or in a file of the run that the prompt names."""
+    if BRIEF_SENTENCE in prompt:
+        return True
+    if scratch is None:
+        return False
+    root = scratch.resolve()
+    # the report folder is the one place the session writes; installed rules hold the sentence too
+    for token in re.findall(r"[\w.~/-]+", prompt):
+        named = token.rstrip(".")
+        if "/" not in named and "." not in named:
+            continue
+        if named.startswith("~/"):
+            named = f"home/{named[2:]}"
+        try:
+            path = (root / named).resolve()
+            # read nothing outside the run's own folder
+            if path.is_relative_to(root / "report") and path.is_file():
+                if BRIEF_SENTENCE in path.read_text("utf-8", errors="replace"):
+                    return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
 def judge_run(
     caller: str,
     mode: str | None,
@@ -559,6 +584,7 @@ def judge_run(
     targets: list[str],
     tiers: dict,
     env: str = "anthropic-only",
+    scratch: Path | None = None,
 ) -> dict:
     """The validity rules over one run's files: problems, notes, verdict, blocking count, calls."""
     problems: list[str] = []
@@ -575,14 +601,13 @@ def judge_run(
         if models and not any(evidence.same_model(asked, name) for name in models):
             problems.append(f"requested model {asked} is missing from modelUsage")
 
-    wanted_sentence = BRIEF_SENTENCE
     reviewer_ids = {
         i
         for i, a in agents.items()
         if (
             a["type"] == "reflect-reviewer"
             if caller == "reflect"
-            else wanted_sentence in a["prompt"]
+            else _holds_brief(a["prompt"], scratch)
         )
     }
     reviewers = [c["served"] for c in calls if c["agent"] in reviewer_ids]
@@ -846,12 +871,16 @@ def run(
             {
                 **(_json_file(claude / "settings.json") or {}),
                 "permissions": permissions(scratch, closed),
+                "hooks": bash_hook(scratch),
             },
         )
         launcher = scratch / "bin/superclaude"
         launcher.parent.mkdir()
         launcher.write_text(launcher_text(scratch), encoding="utf-8")
         launcher.chmod(0o755)
+        shutil.copyfile(
+            Path(__file__).with_name("bash_guard.py"), scratch / "bin/guard.py"
+        )
         # an allowed `superclaude` command can write a file too
         for folder in (scratch / "bin", claude / "skills"):
             _set_writable(folder, False)
@@ -880,6 +909,7 @@ def run(
                 targets,
                 panel.load_tiers(),
                 env_name,
+                scratch,
             )
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
             # the run is paid for: record it as invalid, never lose it

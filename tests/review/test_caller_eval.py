@@ -5,6 +5,8 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -326,6 +328,7 @@ class Fake:
         self.used = {m for _, m, _ in self.agents} | {"claude-sonnet-5-6"}
         self.tools, self.code, self.order, self.seen = [], 0, [], {}
         self.denials = []
+        self.brief = None
 
     def open_proxy(self, slot, *, upstream, logfile):
         lines = [f"t RESPONSE backend served model={m}" for m in self.served]
@@ -400,7 +403,8 @@ class Fake:
         )
         for agent, _, _ in self.agents:
             seated = agent.startswith("a")
-            text = runs.BRIEF_SENTENCE if seated else "check"
+            told = self.brief and self.brief.format(report=scratch / "report")
+            text = (told or runs.BRIEF_SENTENCE) if seated else "check"
             write(
                 session / f"subagents/agent-{agent}.jsonl",
                 json.dumps({"type": "user", "message": {"content": text}}) + "\n",
@@ -522,18 +526,12 @@ def test_the_launch_is_closed(study):
         f"Read(/{scratch}/**)",
         f"Edit(/{report}/**)",
         f"Write(/{report}/**)",
-        "Bash(superclaude review *)",
-        "Bash(test *)",
-        "Bash(sha256sum *)",
-        f"Bash(mv {report}/REPORT.md.draft {report}/REPORT.md)",
-        *[
-            f"Bash(uv run {flags} python -I {q}{home}/.claude/skills/"
-            f"sc-adversarial-protocol/scripts/validate_scoring.py{q} *)"
-            for flags in ("--no-project --no-sync", "--no-project")
-            for home in (f"{scratch}/home", "~", "$HOME")
-            for q in ('"', "")
-        ],
     ]
+    (hook,) = seen["settings"]["hooks"]["PreToolUse"]
+    assert (
+        hook["matcher"] == "Bash"
+        and f"{scratch}/bin/guard.py" in hook["hooks"][0]["command"]
+    )
     assert {f"Read(/{p}/**)" for p in (root, repo, go.runs)} <= set(permissions["deny"])
     env = seen["env"]
     assert env["ANTHROPIC_MODEL"] == "claude-sonnet-5-6"
@@ -1166,7 +1164,7 @@ def test_reading_is_allowed_under_the_scratch_folder_only(tmp_path):
     rules = runs.permissions(tmp_path, [Path("/closed")])
     assert f"Read(//{str(tmp_path).lstrip('/')}/**)" in rules["allow"]
     assert not {"Read", "Grep", "Glob"} & set(rules["allow"])
-    assert rules["deny"] == ["Read(//closed/**)"]
+    assert rules["deny"] == ["Monitor", "Read(//closed/**)"]
 
 
 def test_the_child_resolves_seats_from_the_launchers_tier_file(
@@ -1242,18 +1240,6 @@ def test_a_saved_reply_to_another_prompt_is_refused(tmp_path):
     assert again.ask("n", "old text", lambda f: None) == []
     with pytest.raises(Exception, match="answered another prompt"):
         again.ask("n", "new text", lambda f: None)
-
-
-def test_each_way_of_typing_the_scoring_check_is_allowed(tmp_path):
-    allow = runs.permissions(tmp_path, [])["allow"]
-    script = ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
-    for flags in ("--no-project --no-sync", "--no-project"):
-        head = f"Bash(uv run {flags} python -I "
-        for root in (f"{tmp_path}/home", "~", "$HOME"):
-            assert f'{head}"{root}/{script}" *)' in allow
-            assert f"{head}{root}/{script} *)" in allow
-    assert len([rule for rule in allow if "python" in rule]) == 12
-    assert all(script in rule for rule in allow if "python" in rule)
 
 
 def test_a_reviewer_answered_by_two_models_is_invalid(study):
@@ -1378,6 +1364,7 @@ def test_the_launcher_passes_the_review_calls(tmp_path):
         "--doc=/etc/hosts",
         "--report=t=/etc/hosts",
         "-o/etc/hosts",
+        " /etc/hosts",
         "report/a.md,/etc/hosts",
         "way-out/hosts",
         "~/../../x",
@@ -1461,7 +1448,246 @@ def test_the_real_finished_work_cases_hold_real_patches(cid, tmp_path):
 
 
 def test_the_launcher_refuses_a_file_list(tmp_path):
-    for args in (["--file-list", "list.tsv"], ["--file-list=list.tsv"]):
-        assert "--file-list is not available" in guard(
-            tmp_path, "review", "merge", *args
+    for args in (["--files", "list.tsv"], ["--new-files=list.tsv"]):
+        assert "is not available" in guard(tmp_path, "review", "merge", *args)
+
+
+# ---------------------------------------------------------------- what the fourth trials showed
+
+
+def test_a_reviewer_told_the_brief_by_a_file_is_counted(study):
+    _, _, go = study
+    fake = Fake()
+    fake.files["brief.md"] = (TRIAL / "brief.md").read_text()
+    fake.brief = "Read {report}/brief.md and follow it."
+    record, _ = go(fake)
+    assert record["valid"], record["reasons"]
+
+
+def test_only_a_file_of_the_run_that_holds_the_sentence_counts(tmp_path):
+    scratch = tmp_path / "scratch"
+    write(scratch / "report/brief.md", runs.BRIEF_SENTENCE)
+    write(scratch / "report/other.md", "nothing")
+    write(tmp_path / "outside.md", runs.BRIEF_SENTENCE)
+    for prompt in (
+        f"Read {scratch}/report/brief.md.",
+        "Follow report/brief.md",
+        runs.BRIEF_SENTENCE,
+    ):
+        assert runs._holds_brief(prompt, scratch), prompt
+    for prompt in (
+        "Read report/other.md",
+        f"Read {tmp_path}/outside.md",
+        "../outside.md",
+        "judge the report",
+    ):
+        assert not runs._holds_brief(prompt, scratch), prompt
+
+
+def test_reports_in_a_subfolder_are_read_from_the_same_subfolder(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    report = tmp_path / "report"
+    ledger(report, {"L1": ("in the subfolder", "a")})
+    (report / "reviewers").mkdir()
+    (report / "r.md").rename(report / "reviewers/r.md")
+    write(report / "r.md", "another report of the same name")
+    path = report / "ledger.json"
+    data = json.loads(path.read_text())
+    data["rounds"][0]["reviewers"][0]["report"] = (
+        "/tmp/caller-eval-ab12cd_9/report/reviewers/r.md"
+    )
+    write(path, json.dumps(data))
+    found, _ = scoring.report_findings(tmp_path, "spec-panel")
+    assert found[0]["claim"] == "in the subfolder"
+
+
+# ---------------------------------------------------------------- the Bash hook
+
+SCRIPT = "home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
+
+
+@pytest.fixture
+def run_folder(tmp_path):
+    """A run's folder with the hook, the launcher and the scoring script in place."""
+    root = (tmp_path / "scratch").resolve()
+    for name in ("bin/superclaude", SCRIPT, "report/REPORT.md.draft", "report/a.md"):
+        write(root / name, "x")
+    (root / "bin/superclaude").chmod(0o755)
+    shutil.copyfile(
+        Path(runs.__file__).with_name("bash_guard.py"), root / "bin/guard.py"
+    )
+    write(tmp_path / "other/validate_scoring.py", "x")
+    (root / "report/out").symlink_to("/etc")
+    (root / "report/script.py").symlink_to(tmp_path / "other/validate_scoring.py")
+    return root
+
+
+def ask(root, command, cwd=None):
+    """What the hook answers: the command to run instead, or None."""
+    event = {
+        "tool_name": "Bash",
+        "tool_input": {"command": command},
+        "cwd": str(cwd or root),
+    }
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", str(root / "bin/guard.py")],
+        input=json.dumps(event),
+        capture_output=True,
+        text=True,
+        env={"PATH": f"{root}/bin:/usr/bin:/bin", "HOME": str(root / "home")},
+        check=True,
+    )
+    answer = json.loads(done.stdout)["hookSpecificOutput"]
+    assert answer["hookEventName"] == "PreToolUse"
+    if answer["permissionDecision"] == "deny":
+        assert "updatedInput" not in answer
+        return None
+    assert answer["permissionDecision"] == "allow"
+    return answer["updatedInput"]["command"]
+
+
+def needed(call):
+    """The refused calls that were one needed command by itself."""
+    command = call["command"]
+    one = not any(c in command for c in ";|&<>")
+    return one and (
+        (
+            command.startswith("/tmp/caller-eval-")
+            and "/bin/superclaude review " in command
         )
+        or (command.startswith("uv run ") and "validate_scoring.py" in command)
+    )
+
+
+def test_every_refused_call_of_the_trials(run_folder):
+    calls = json.loads((TRIAL / "denied-bash.json").read_text())
+    allowed = 0
+    for call in calls:
+        command = re.sub(
+            r"/tmp/caller-eval-[a-z0-9_]{8}", str(run_folder), call["command"]
+        )
+        if not call["whole"] and needed(call):
+            command = command.rsplit(" ", 1)[0]  # the record cut the last word in half
+        assert (ask(run_folder, command) is not None) is needed(call), call
+        allowed += needed(call)
+    assert allowed >= 4
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "superclaude review panel resolve --run-id t",
+        "{root}/bin/superclaude review merge report/a.md",
+        "test -f report/a.md",
+        "sha256sum report/a.md",
+        "mv report/REPORT.md.draft report/REPORT.md",
+        "cd {root}/report && sha256sum a.md",
+        "cd report && superclaude review merge a.md",
+        "python3 -I {root}/" + SCRIPT + " --help",
+        "python ~/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py x",
+        "uv run --no-project --no-sync python -I \"$HOME/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py\" x",
+        "uv run --offline -I python " + SCRIPT,
+    ],
+)  # fmt: skip
+def test_the_hook_allows_what_is_meant(run_folder, command):
+    assert ask(run_folder, command.format(root=run_folder))
+
+
+def test_the_hook_runs_the_scoring_check_with_its_own_interpreter(run_folder):
+    said = ask(run_folder, f"uv run python {SCRIPT} --help")
+    assert said == shlex.join(
+        [sys.executable, "-I", "-B", str(run_folder / SCRIPT), "--help"]
+    )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "superclaude review merge a; env",
+        "superclaude review merge a | cat",
+        "superclaude review merge a & env",
+        "superclaude review merge a && env",
+        "superclaude review merge a || env",
+        "superclaude review merge a > out",
+        "superclaude review merge a < in",
+        "superclaude review merge `env`",
+        "superclaude review merge $(env)",
+        "superclaude review merge a\nenv",
+        "superclaude review merge $ANTHROPIC_AUTH_TOKEN",
+        "superclaude review merge $HOMEX",
+        "superclaude review merge report/*",
+        "superclaude install",
+        "superclaude",
+        "cd /etc && superclaude review merge a",
+        "cd report/out && test -f a",
+        "cd report/.. && test -f a",
+        "cd report && cd report && test -f a",
+        "sha256sum /etc/hosts",
+        "sha256sum report/out/hosts",
+        "sha256sum --check report/a.md",
+        "mv report/a.md report/REPORT.md",
+        "mv -f report/REPORT.md.draft report/REPORT.md",
+        "python3 report/script.py",
+        "python3 ../other/validate_scoring.py",
+        "python3 -c 1",
+        "uv run --with pyyaml python " + SCRIPT,
+        "uv run " + SCRIPT,
+        "env python3 " + SCRIPT,
+        "X=1 python3 " + SCRIPT,
+        "cat report/a.md",
+        "",
+        "superclaude review 'unclosed",
+        # what the security review found
+        "superclaude review merge --files report/list.tsv",
+        "superclaude review ledger revise --old-files=report/a.md",
+        "superclaude review caller-eval cases --dev report/d --out report/o",
+        "superclaude review replay --root report --inputs home/x --write-inputs",
+        "superclaude review safety-scan report/a.md",
+        "superclaude review handoff eval",
+        "superclaude review merge --out home/.claude/settings.json",
+        "superclaude review merge --ledger=home/x.json",
+        "superclaude review merge --out report/../home/x",
+        "superclaude review merge -o report/x",
+        "test -e /etc/shadow",
+        "python3 " + SCRIPT + " /etc/hosts",
+        "echo $HOME",
+        "ls",
+        # what the second security review found
+        'superclaude review manifest init --out ""',
+        "superclaude review manifest init --out=",
+        "superclaude review cluster report --out",
+        "cd home && superclaude review manifest init --out .",
+        "superclaude review panel grader --candidates report/a.md",
+        "superclaude review panel -- grader --run-id r",
+        "superclaude review -- caller-eval",
+    ],
+)  # fmt: skip
+def test_the_hook_denies_the_rest(run_folder, command):
+    assert ask(run_folder, command) is None
+
+
+def test_the_hook_fails_closed_on_input_it_cannot_read(run_folder):
+    done = subprocess.run(
+        [sys.executable, "-I", str(run_folder / "bin/guard.py")],
+        input="not json",
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 2 and done.stdout == ""
+
+
+def test_a_missing_report_is_not_replaced_by_its_namesake(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    write(tmp_path / "report/r.md", "other")
+    named = scoring._in_report(
+        "/tmp/caller-eval-ab12cd_9/report/sub/r.md", tmp_path / "report"
+    )
+    assert named == (tmp_path / "report/sub/r.md").resolve() and not named.exists()
+
+
+def test_the_launcher_names_no_git_folder(tmp_path):
+    text = runs.launcher_text(tmp_path)
+    assert 'os.environ["GIT_DIR"] = os.devnull' in text
+    assert text.index("GIT_DIR") < text.index("from superclaude.cli.main import main")
