@@ -26,6 +26,8 @@ Other modules in the same package (`cluster_cmd.py`, `verify_cmd.py`, `manifest_
 
 In a `/2` round every report needs a valid findings block, every reviewer named by `--resolution` needs a report, and the list names every known file with its newest content. `review ledger revise --old-files LIST --new-files LIST --fixmap FILE` records a fix: the old list names every known file, the new list names each with its content or `-` for deleted, and may add files. A finding whose file or lines are unknown cannot be cleared by a revision. When only such blocking findings are left to revise, the merged report lists them under "Needs a person" (at the last allowed review it shows the Escalation section instead).
 
+Findings that quote the same text and whose lines are unknown share one row when they name the same file, or when the file is unknown for all of them. Such a row keeps one claim, although the findings in it may describe different defects. `review ledger defer` on it defers all of them, so read each member's finding in its reviewer report first.
+
 ## Caller table (panel-resolution routes)
 
 Every row is an instruction that an agent follows, not a Python import: the kernel is reached by an agent running `superclaude review ...` commands.
