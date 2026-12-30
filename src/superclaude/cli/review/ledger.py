@@ -16,11 +16,12 @@ import json
 import os
 import re
 import tempfile
-from typing import Any, Sequence
+from typing import Any, Callable, Collection, Mapping, Sequence
 
 from superclaude.cli.review import findings as fnd
 
 SCHEMA = "review-ledger/1"
+SCHEMA_FILES = "review-ledger/2"  # several files; see ledger_files
 CAPTURE_SCHEMA = "review-capture/1"
 STATUSES = ("open", "resolved_check", "resolved", "regressed", "deferred")
 _SEV_RANK = {"MINOR": 0, "MAJOR": 1, "CRITICAL": 2}
@@ -60,8 +61,10 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def new_ledger(doc: str, cap: int = 4) -> dict:
-    return {"schema": SCHEMA, "doc": doc, "cap_reviews": cap, "rounds": [], "rows": []}
+def new_ledger(doc: str | None, cap: int = 4) -> dict:
+    """A review-ledger/1 for one document, or a review-ledger/2 when doc is None."""
+    schema = SCHEMA_FILES if doc is None else SCHEMA
+    return {"schema": schema, "doc": doc, "cap_reviews": cap, "rounds": [], "rows": []}
 
 
 def load(path: str) -> dict:
@@ -70,7 +73,7 @@ def load(path: str) -> dict:
             obj = json.load(fh)
     except (OSError, json.JSONDecodeError) as exc:
         raise LedgerError(f"cannot read ledger {path}: {exc}") from exc
-    if not isinstance(obj, dict) or obj.get("schema") != SCHEMA:
+    if not isinstance(obj, dict) or obj.get("schema") not in (SCHEMA, SCHEMA_FILES):
         raise LedgerError(f"{path} is not a {SCHEMA} file")
     return obj
 
@@ -101,7 +104,9 @@ def _row(ledger: dict, lid: str) -> dict:
 
 
 def _view(row: dict) -> dict:
+    paths = {k: row[k] for k in ("path", "path2") if k in row}
     return {
+        **paths,
         "fp": row["fp"],
         "span": row.get("span"),
         "span2": row.get("span2"),
@@ -130,17 +135,34 @@ def _brief_ids(ledger: dict) -> list[str]:
     ]
 
 
-def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) -> dict:
+def merge_round(
+    ledger: dict,
+    doc_text: str | Mapping[str, str],
+    n: int,
+    reviewers: Sequence[dict],
+    expected_reviewers: Collection[str] | None = None,
+) -> dict:
     """Merge the reports of round n into the ledger and compute the verdict and decision.
 
+    doc_text: the document text (review-ledger/1), or {repo path: text} of every reviewed file (review-ledger/2).
     reviewers: dicts with reviewer_id, model, report_path and text, in resolution order.
+    expected_reviewers: review-ledger/2 only; every one of them needs a report.
     Raises LedgerError, changing nothing, when no reviewer produced a valid findings block.
-    A reviewer with an invalid block is skipped for clearing but its parsable findings are kept.
+    review-ledger/1: a reviewer with an invalid block is skipped for clearing but its parsable findings are kept.
+    review-ledger/2: the round is refused when any report is invalid or an expected one is missing.
     """
     if (ledger.get("digest") or {}).get("source") == "stoprule-ledger":
         raise LedgerError(
             "this ledger was imported from a stoprule report and does not take another round"
         )
+    several = not isinstance(doc_text, str)
+    if several != (ledger["schema"] == SCHEMA_FILES):
+        raise LedgerError(
+            f"a {ledger['schema']} ledger does not take this kind of round: "
+            "one document goes to review-ledger/1, a file list to review-ledger/2"
+        )
+    if several:
+        from superclaude.cli.review import ledger_files  # it imports this module
     expected = len(ledger["rounds"]) + 1
     if n != expected:
         raise LedgerError(
@@ -168,7 +190,7 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
                 f"{rv['reviewer_id']}: findings block problem ({len(parsed['errors'])} error(s)), first: {msg}"
             )
         for f in parsed["findings"]:
-            a = fnd.annotate(f, doc_text)
+            a = ledger_files.bind(f, doc_text) if several else fnd.annotate(f, doc_text)
             a["_reviewer"] = rv["reviewer_id"]
             all_findings.append(a)
         for p in parsed["priors"]:
@@ -190,6 +212,23 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
             f"round {n} cannot be merged: no reviewer produced a valid findings block "
             f"({'; '.join(w for w in warnings)}). Re-run the review; the ledger was not changed."
         )
+    if several:
+        bad = sorted(rid for rid, ok in block_ok.items() if not ok)
+        missing = sorted(set(expected_reviewers or ()) - set(ids))
+        if bad or missing:
+            raise LedgerError(
+                f"round {n} cannot be merged: every reviewer needs a valid findings block "
+                f"(invalid: {', '.join(bad) or 'none'}; no report: {', '.join(missing) or 'none'}); "
+                "the ledger was not changed"
+            )
+        ledger_files.check_round(ledger, doc_text)
+        if expected_reviewers is None:
+            warnings.append("reviewer coverage was not checked")
+        warnings += [
+            f"{f['_reviewer']} ({f['id']}): file or lines unknown, so a revision cannot clear it"
+            for f in all_findings
+            if not (f["path"] and f["span"])
+        ]
     existing = list(ledger["rows"])
     new_lids: list[str] = []
     refound: list[str] = []
@@ -197,7 +236,17 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
     cleared: list[str] = []
     cluster_info: list[dict] = []
     members_by_lid: dict[str, list[dict]] = {}
-    for group in fnd.cluster(all_findings):
+    reopened_by: dict[str, list[str]] = {}
+    if several:
+        placed = ledger_files.place(ledger, all_findings, doc_text, n)
+        new_lids, refound, regressed = (
+            placed["new"],
+            placed["refound"],
+            placed["regressed"],
+        )
+        cluster_info, members_by_lid = placed["clusters"], placed["_members"]
+        reopened_by = placed["_reopened_by"]
+    for group in [] if several else fnd.cluster(all_findings):
         match = None
         for row in existing:
             view = _view(row)
@@ -313,13 +362,27 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
     brief = _brief_ids(ledger)
     for lid in brief:
         if _unlocated(_row(ledger, lid)):
-            warnings.append(f"{lid}: {UNLOCATED}")
+            warnings.append(f"{lid}: {_unlocated_text(_row(ledger, lid))}")
     verdict = "FAIL" if brief else "PASS"
+    extra: dict = {}
+    if several:
+        unlocated = all(_unlocated(_row(ledger, lid)) for lid in brief)
+        extra = {
+            "needs_person": brief if brief and unlocated else [],
+            "_reopened_by": reopened_by,
+        }
     decision = _decision(ledger, verdict, n)
     ledger["rounds"].append(
         {
             "n": n,
-            "doc_sha256": sha256_text(doc_text),
+            **(
+                {
+                    "files": ledger_files.hashes(doc_text),
+                    "doc_sha256": ledger_files.digest(ledger_files.hashes(doc_text)),
+                }
+                if several
+                else {"doc_sha256": sha256_text(doc_text)}
+            ),
             "reviewers": entries,
             "verdict": verdict,
             "decision": decision,
@@ -338,24 +401,15 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
         "block_ok": block_ok,
         "warnings": warnings,
         "_members": members_by_lid,
+        **extra,
     }
 
 
-def apply_revision(
-    ledger: dict, old_text: str, new_text: str, fixmap: Sequence[dict]
+def mark_fixed(
+    ledger: dict, fixmap: Sequence[dict], touched: Callable[[dict], bool]
 ) -> dict:
-    """Apply a revision: move rows the fix map names as applied (and a hunk touches) to resolved_check; keep spans current."""
-    if not ledger["rounds"]:
-        raise LedgerError("no review round has been merged yet")
+    """Move the open rows the fix map names as applied, and the revision touched, to resolved_check."""
     n = ledger["rounds"][-1]["n"]
-    expected = ledger["rounds"][-1].get("doc_sha256")
-    if expected and sha256_text(old_text) != expected:
-        # Spans index the reviewed text; mapping them through a diff of any other text would
-        # mark unrelated rows touched and could clear them on the next round.
-        raise LedgerError(
-            f"--old is not the document round {n} reviewed (sha256 mismatch); the ledger was not changed"
-        )
-    ops = fnd.opcodes(old_text, new_text)
     out: dict[str, list[str]] = {
         "resolved_check": [],
         "named_not_touched": [],
@@ -371,9 +425,7 @@ def apply_revision(
         if row["status"] not in ("open", "regressed"):
             continue
         if item["action"] == "applied":
-            if fnd.hunks_touch(row.get("span"), ops) or fnd.hunks_touch(
-                row.get("span2"), ops
-            ):
+            if touched(row):
                 row["status"] = "resolved_check"
                 row["history"].append({"round": n, "event": "resolved_check"})
                 out["resolved_check"].append(row["lid"])
@@ -383,6 +435,36 @@ def apply_revision(
         else:
             row["history"].append({"round": n, "event": "rejected_by_reviser"})
             out["rejected"].append(row["lid"])
+    return out
+
+
+def apply_revision(
+    ledger: dict, old_text: str, new_text: str, fixmap: Sequence[dict]
+) -> dict:
+    """Apply a revision: move rows the fix map names as applied (and a hunk touches) to resolved_check; keep spans current."""
+    if ledger["schema"] == SCHEMA_FILES:
+        raise LedgerError(
+            "a review-ledger/2 is revised with --old-files and --new-files"
+        )
+    if not ledger["rounds"]:
+        raise LedgerError("no review round has been merged yet")
+    n = ledger["rounds"][-1]["n"]
+    expected = ledger["rounds"][-1].get("doc_sha256")
+    if expected and sha256_text(old_text) != expected:
+        # Spans index the reviewed text; mapping them through a diff of any other text would
+        # mark unrelated rows touched and could clear them on the next round.
+        raise LedgerError(
+            f"--old is not the document round {n} reviewed (sha256 mismatch); the ledger was not changed"
+        )
+    ops = fnd.opcodes(old_text, new_text)
+    out = mark_fixed(
+        ledger,
+        fixmap,
+        lambda row: (
+            fnd.hunks_touch(row.get("span"), ops)
+            or fnd.hunks_touch(row.get("span2"), ops)
+        ),
+    )
     for row in ledger["rows"]:
         for key in ("span", "span2"):
             mapped = fnd.map_span(row.get(key), ops)
@@ -655,12 +737,34 @@ UNLOCATED = (
 )
 
 
+def _unlocated_text(row: dict) -> str:
+    if "path" not in row:
+        return UNLOCATED
+    return (
+        "its file or lines are unknown, so a revision cannot clear it; "
+        "check the finding and run `ledger defer`"
+    )
+
+
 def _unlocated(row: dict) -> bool:
+    if "path" in row:  # review-ledger/2: located means file and lines are both known
+        return not (row["path"] and row.get("span"))
     return row.get("anchor") is not None and not (row.get("span") or row.get("span2"))
 
 
+def _file_line(path: str | None, span: Sequence[int] | None) -> str:
+    where = (
+        f"{path or 'unknown'}:{span[0] + 1}-{span[1]}" if span else path or "unknown"
+    )
+    return f"- file: {where}"
+
+
 def render_merged_report(
-    ledger: dict, result: dict, doc_path: str, doc_text: str, n: int
+    ledger: dict,
+    result: dict,
+    doc_path: str | None,
+    doc_text: str | Mapping[str, str],
+    n: int,
 ) -> str:
     """The merged report the reviser and the next reviewer read (written by the coordinator script)."""
     rnd = next(r for r in ledger["rounds"] if r["n"] == n)
@@ -669,7 +773,13 @@ def render_merged_report(
     out: list[str] = [
         f"review: {n} of {cap}",
         f"# Merged review {n} (coordinator script; panel of {len(rnd['reviewers'])} reviewers)",
-        f"candidate: {doc_path} sha256 {sha256_text(doc_text)}",
+        *(
+            [f"candidate: {doc_path} sha256 {sha256_text(doc_text)}"]
+            if isinstance(doc_text, str)
+            else [
+                f"candidate: {p} sha256 {sha256_text(t)}" for p, t in doc_text.items()
+            ]
+        ),
         "reviewers:",
     ]
     for e in rnd["reviewers"]:
@@ -697,8 +807,9 @@ def render_merged_report(
         row = _row(ledger, lid)
         out += [f"### {lid}", ""]
         if _unlocated(row):
-            out += [f"warning: {UNLOCATED}", ""]
+            out += [f"warning: {_unlocated_text(row)}", ""]
         cur = members.get(lid, [])
+        by = result.get("_reopened_by", {}).get(lid)
         if cur:
             for m in cur:
                 out += [
@@ -709,12 +820,18 @@ def render_merged_report(
                     if m.get("anchor") is not None
                     else f"- location: {_citation_text(m) or '-'}",
                 ]
+                if "path" in m:
+                    out.append(_file_line(m["path"], m["span"]))
                 if m.get("anchor2"):
                     out.append(f"- anchor2: {_quote(m['anchor2'])}")
                 out.append("")
+            if by:
+                out += [f"- also reopened by {'; '.join(by)}", ""]
         else:
             out += [
-                f"#### {lid} (open from an earlier review, not reported again in this one)",
+                f"#### {lid} (reopened by {'; '.join(by)})"
+                if by
+                else f"#### {lid} (open from an earlier review, not reported again in this one)",
                 "",
                 f"- claim: {row.get('claim', '')}",
                 f"- anchor: {_quote(row['anchor'])}"
@@ -723,6 +840,8 @@ def render_merged_report(
             ]
             if row.get("anchor2"):
                 out.append(f"- anchor2: {_quote(row['anchor2'])}")
+            if "path" in row:
+                out.append(_file_line(row["path"], row.get("span")))
             out.append("")
     out += ["## Other findings", ""]
     others = [r for r in ledger["rows"] if not r["blocking"]]
@@ -732,6 +851,11 @@ def render_merged_report(
         out.append(
             f"- {row['lid']} ({row['severity_max']}, {row['status']}, {row['confidence']}): {row.get('claim', '')}"
         )
+        if "path" in row:
+            out.append("  " + _file_line(row["path"], row.get("span")))
+        by = result.get("_reopened_by", {}).get(row["lid"])
+        if by:
+            out.append(f"  - reopened by {'; '.join(by)}")
     if result.get("decision") == "ESCALATE":
         # At the review cap the loop stops: no Reviser brief, so a reviser reading this report
         # is never told to start another fix cycle.
@@ -743,6 +867,16 @@ def render_merged_report(
             "Escalate to the user with these findings; do not start another fix cycle.",
         ]
         out += ["", f"verdict: {result['verdict']}"]
+        return "\n".join(out) + "\n"
+    if result.get("needs_person"):
+        out += [
+            "",
+            "## Needs a person",
+            "",
+            f"needs a person: defer or locate {', '.join(result['needs_person'])}",
+            "",
+            f"verdict: {result['verdict']}",
+        ]
         return "\n".join(out) + "\n"
     out += ["", "## Reviser brief", ""]
     out.append(
