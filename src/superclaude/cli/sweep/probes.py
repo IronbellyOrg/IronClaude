@@ -2063,7 +2063,9 @@ def _origin_repo(config: bytes) -> str | None:
     return f"{match[1]}/{match[2]}".lower() if match else None
 
 
-def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]:
+def _filter_blocks_status(
+    path: Path, fresh: Callable[[], float]
+) -> tuple[bool, str | None]:
     """(blocked, origin_repo): blocked is True when a git filter with a command is selected
     by a tracked path of ``path``; origin_repo comes from the same config bytes.
 
@@ -2072,7 +2074,8 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
     batched attribute read (at most ``ATTR_BATCH_PATHS`` paths and ``ATTR_BATCH_BYTES``
     bytes of paths per call, so each reply stays far below ``OUTPUT_LIMIT``); each runs
     with fsmonitor off (``_git``). The walk stops at the first batch that holds a selected
-    driver, and the whole attribute walk shares one ``timeout`` window. A driver defined
+    driver, each call asks ``fresh`` for its own timeout and the whole attribute walk
+    also shares one window. A driver defined
     only in a submodule's own config is not seen here; ``--ignore-submodules=all`` on the
     status call closes it. Raises ``GitCallFailed`` when any call fails, times out or its
     output cannot be parsed (an empty tracked path, or a reply without exactly one
@@ -2081,12 +2084,12 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
     # shortcut: a filter named only in a submodule's own config is not seen here; the status
     # call's --ignore-submodules=all closes it. ``_dev_unsaved`` reads .dev on its own, after
     # inspecting that config; upgrade if another submodule's state is ever reported.
-    config = _git(path, *CONFIG_LIST, timeout=timeout, binary=True)
+    config = _git(path, *CONFIG_LIST, timeout=fresh(), binary=True)
     drivers = _filter_drivers(config)
     origin = _origin_repo(config)
     if not drivers:
         return False, origin
-    tracked = _git(path, *LS_FILES, timeout=timeout, binary=True, limit=GIT_LARGE_LIMIT)
+    tracked = _git(path, *LS_FILES, timeout=fresh(), binary=True, limit=GIT_LARGE_LIMIT)
     if not tracked:
         return False, origin
     paths = tracked.split(b"\0")
@@ -2094,15 +2097,16 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
         paths.pop()
     if b"" in paths:
         raise GitCallFailed("unreadable tracked paths")
-    deadline = time.monotonic() + timeout
+    window = fresh()
+    deadline = time.monotonic() + window
     for batch in _attr_batches(paths):
         left = deadline - time.monotonic()
         if left <= 0:
-            raise GitCallFailed(f"timeout after {timeout:g} s")
+            raise GitCallFailed(f"timeout after {window:g} s")
         stdin = b"\0".join(batch) + b"\0"
-        attrs = _git(path, *CHECK_ATTR, timeout=left, stdin=stdin, binary=True).split(
-            b"\0"
-        )
+        attrs = _git(
+            path, *CHECK_ATTR, timeout=min(left, fresh()), stdin=stdin, binary=True
+        ).split(b"\0")
         if attrs and attrs[-1] == b"":
             attrs.pop()
         if len(attrs) != 3 * len(batch):  # path, attribute, value per path of the batch
@@ -2147,7 +2151,9 @@ def _dev_git_dir(dev: Path) -> Path | None:
     return git_dir
 
 
-def _dev_unsaved(path: Path, timeout: float) -> tuple[bool, tuple[str, ...]]:
+def _dev_unsaved(
+    path: Path, fresh: Callable[[], float]
+) -> tuple[bool, tuple[str, ...]]:
     """(blocked, unsaved ".dev/..." paths) of a ``.dev`` submodule, which the status call of
     ``path`` leaves out (--ignore-submodules=all).
 
@@ -2185,13 +2191,13 @@ def _dev_unsaved(path: Path, timeout: float) -> tuple[bool, tuple[str, ...]]:
         if args[2] == "config.worktree" and not os.path.lexists(git_dir / args[2]):
             continue
         if _dev_config_runs_programs(
-            _git(git_dir, *args, timeout=timeout, binary=True)
+            _git(git_dir, *args, timeout=fresh(), binary=True)
         ):
             return True, ()
     # a filter from the user's own settings that a .dev file selects
-    if _filter_blocks_status(dev, timeout)[0]:
+    if _filter_blocks_status(dev, fresh)[0]:
         return True, ()
-    raw = _git(dev, *ALLOWED_GIT[0], timeout=timeout, limit=GIT_LARGE_LIMIT)
+    raw = _git(dev, *ALLOWED_GIT[0], timeout=fresh(), limit=GIT_LARGE_LIMIT)
     return False, tuple(f".dev/{p}" for _, p in parse_status(raw).entries)
 
 
@@ -2647,23 +2653,28 @@ def _read_worktree(
     except OSError:
         state, row = _failed_worktree(path, packages, name, "worktree not readable")
         return state, (row, *package_rows)
-    timeout = budget.call_timeout()
-    if timeout is None:
-        reason = _unscanned(budget.budget_reason())
-        state, row = _failed_worktree(path, packages, name, reason)
-        return state, (row, *package_rows)
+    spent = False
+
+    def fresh() -> float:  # one timeout per git call
+        nonlocal spent
+        timeout = budget.call_timeout()
+        if timeout is None:
+            spent = True
+            raise GitCallFailed("timeout: time budget spent")
+        return timeout
+
     try:
-        blocked, origin_repo = _filter_blocks_status(path, timeout)
+        blocked, origin_repo = _filter_blocks_status(path, fresh)
         if blocked:
             state, row = _failed_worktree(path, packages, name, FILTER_REASON)
             return state, (row, *package_rows)
-        raw = _git(path, *ALLOWED_GIT[0], timeout=timeout, limit=GIT_LARGE_LIMIT)
-        blocked, dev_paths = _dev_unsaved(path, timeout)
+        raw = _git(path, *ALLOWED_GIT[0], timeout=fresh(), limit=GIT_LARGE_LIMIT)
+        blocked, dev_paths = _dev_unsaved(path, fresh)
         if blocked:
             state, row = _failed_worktree(path, packages, name, DEV_CONFIG_REASON)
             return state, (row, *package_rows)
     except GitCallFailed as exc:
-        cut = str(exc).startswith("timeout") and budget.cut()
+        cut = spent or (str(exc).startswith("timeout") and budget.cut())
         reason = _unscanned(budget.budget_reason()) if cut else "worktree not readable"
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
@@ -2990,7 +3001,8 @@ def _orca_reads(
             w for w in workers if (p := _list_row_path(w)) and scope.contains(p)
         ]
         pathless = [w for w in workers if _list_row_path(w) is None]
-        removed = [w for w in workers if not any(w is a for a in admitted)]
+        kept = {id(w) for w in admitted}
+        removed = [w for w in workers if id(w) not in kept]
         tied = bool(admitted)
         if ledger_run and not tied:
             if not listed:

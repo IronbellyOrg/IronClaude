@@ -9,11 +9,13 @@ import re
 
 import pytest
 
+from superclaude.cli.asks import decide_commands as dcm
 from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.asks.decision_fold import fold
 from superclaude.cli.asks.decision_record import build_event_id
 from superclaude.cli.asks.decision_store import append, read_source
 from superclaude.cli.sweep.asks import _is_human_reply
+from tests.asks import test_decision_consumers as consumers
 from tests.asks.test_decision_append import (
     ASK,
     AT,
@@ -22,6 +24,21 @@ from tests.asks.test_decision_append import (
     answered,
     asked,
 )
+from tests.asks.test_decision_decide_commands import (
+    build,
+    classified,
+    decided_of,
+    dispatch_ask,
+    pinned_clock,  # noqa: F401 - autouse
+    proof,  # noqa: F401 - autouse: every asker is a proven worker
+    result_json,
+    run,
+    seeded,
+    write_result,
+)
+from tests.asks.test_decision_matching import ask_id
+
+world = consumers.world
 
 ACK = "Acknowledge this answer as WC-12 says."
 
@@ -251,3 +268,18 @@ def test_the_typed_line_is_one_labelled_line_that_runs_nothing_and_is_no_persons
 def test_the_typed_line_refuses_a_pick_that_is_not_high():
     with pytest.raises(dd.ReplyRefused):
         dd.typed_line("q-1", "Q?", pick="a", confidence="moderate", rationale="r")
+
+
+@pytest.mark.usefixtures("every_depth")
+def test_a_reply_that_cannot_be_built_records_nothing(world, tmp_path, monkeypatch):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build(world, tmp_path, 1)
+    write_result(built["run_dir"], result_json())
+
+    def refuse(*args, **kwargs):
+        raise ValueError("no reply")
+
+    monkeypatch.setattr(dcm.dd, "reply_text", refuse)
+    code, _ = run("route", ask_id(1), "--run-dir", built["run_dir"], "--live")[:2]
+    assert code != 0
+    assert decided_of(world) == []

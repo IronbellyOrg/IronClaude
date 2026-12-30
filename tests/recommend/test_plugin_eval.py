@@ -14,6 +14,7 @@ import pytest
 from superclaude.cli.recommend.cache import LookupCache, compute_surface_hash
 from superclaude.cli.recommend.plugin_eval import (
     PluginPreconditionError,
+    check_precondition,
     evaluate_adoption,
     patch_plugin_row,
     run_preconditions,
@@ -104,3 +105,10 @@ class TestPatchPluginRow:
         # The write landed under tmp_path, never the real .claude/cache/.
         assert plugin_path.exists()
         assert tmp_path in plugin_path.parents
+
+
+@pytest.mark.parametrize(
+    "kind", ["file_present", "binary_available", "mcp_server_installed"]
+)
+def test_a_precondition_with_no_value_is_unmet(kind: str):
+    assert check_precondition({"kind": kind}) is False

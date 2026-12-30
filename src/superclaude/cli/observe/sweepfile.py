@@ -7,6 +7,7 @@ quotes the file; the ``asks`` list (question text) is dropped right after parsin
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -245,7 +246,7 @@ def _read_bytes(path: Path) -> tuple[bytes | None, str | None]:
         return None, "no-file"
     except OSError as exc:
         # A symlink fails with ELOOP (or EMLINK on some systems).
-        if exc.errno in (40, 31):
+        if exc.errno in (errno.ELOOP, errno.EMLINK):
             return None, "not-regular"
         return None, "unreadable"
     try:

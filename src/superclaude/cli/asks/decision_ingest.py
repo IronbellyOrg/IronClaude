@@ -8,11 +8,12 @@ answers in a ``SourceMap`` (``source_map`` builds one from a git runner).
 
 The join field between an ask and its worktree (requirements 6.1 called it UNVERIFIED) is the
 ask's ``project_key``. The sweep sets it to the name of the Claude project folder of the ask's
-transcript (``sweep/report.py:1058-1062``, from ``probes.py:963``), which is the session's working
+transcript (``report.to_json``, from the ``project_key`` that ``probes`` takes from
+the transcript's folder), which is the session's working
 folder written with every non-alphanumeric character as ``-`` (``relay._project_key``), and
-``relay.own_project_asks`` already selects by it (``relay.py:166-183``) and the relay contract pins it
-(``sweep/contract.py:30``). ``rows[].detail.worktree_path`` is not used: it comes only from the Orca
-join (``report.py:877``) and is null for every transcript-only row (``classify.py:1089``).
+``relay.own_project_asks`` already selects by it (``relay.py``) and the relay contract pins it
+(``contract.CONSUMED_FIELDS`` in ``sweep``). ``rows[].detail.worktree_path`` is not used: it comes only from the Orca
+join (``report._row_detail``) and is null for every transcript-only row (``classify.classify_all``).
 
 A repeated observation writes zero lines: the ask is found in the folded ledger first, and a known
 ask keeps the code it was first given. A changed payload under one ask id writes one
@@ -40,14 +41,14 @@ out, where every ask is still open.
 
 The two values the plan marked UNVERIFIED, as found:
 
-* The read cap is 4 MiB: ``TRANSCRIPT_TAIL = 4 * 1024 * 1024`` (``sweep/probes.py:121``) is the
-  size up to which the sweep reads a transcript whole (``probes.py:1042``); a larger file is read
-  backward in ``TRANSCRIPT_CHUNK`` pieces of 1 MiB (``probes.py:124``). The reader copies the 4 MiB
+* The read cap is 4 MiB: ``TRANSCRIPT_TAIL = 4 * 1024 * 1024`` (``TRANSCRIPT_TAIL`` in ``sweep/probes.py``) is the
+  size up to which the sweep reads a transcript whole (``probes.read_transcript_tail``); a larger file is read
+  backward in ``TRANSCRIPT_CHUNK`` pieces of 1 MiB (``TRANSCRIPT_CHUNK`` in ``probes``). The reader copies the 4 MiB
   value by importing it, so the two stay equal.
-* The asks module's folder under ``engine_dir(root_key(root))`` (``engine/state.py:139``, ``:124``)
+* The asks module's folder under ``engine_dir(root_key(root))`` (``engine_dir`` and ``root_key`` in ``engine/state.py``)
   is ``asks``: the engine keeps each module's ``state.json`` at ``engine_dir(key) / <module name>``
-  (``engine/state.py:144-147``, called with ``spec.name`` at ``engine/worker.py:138``) and the
-  asks module is registered as ``name="asks"`` (``asks/module.py:224``). Nothing in the engine
+  (``module_state_path``, called with ``spec.name`` by ``worker.run_attempt``) and the
+  asks module is registered as ``name="asks"`` (``SPEC`` in ``asks/module.py``). Nothing in the engine
   removes a file it does not know from that folder, so the cursor file sits beside ``state.json``.
 """
 
@@ -204,13 +205,18 @@ def _read_ledger(
     return fold(pairs), {e["event_id"] for _, r in pairs for e in r.events}
 
 
-def asked_code(ask: dict[str, Any], sources: SourceMap | None) -> str | None:
+def asked_code(
+    ask: dict[str, Any],
+    sources: SourceMap | None,
+    cache: dict[Path, list[dict[str, Any]]] | None = None,
+) -> str | None:
     """The code of the ``asked`` event of ``ask`` (a store row or a scan ask), or None.
 
     The relay body shows it (requirements 7.5). It reads the one file ``record_scan`` wrote the ask
     to: the source of the ask's worktree (found by its ``project_key``), else ``Coordinator.jsonl``,
     through ``read_source``. None when the lookup has no ``SourceMap``, when the file or the line is
-    missing or damaged, and on any error: it never raises into ``relay.send``.
+    missing or damaged, and on any error: it never raises into ``relay.send``. A relay pass hands
+    the same ``cache`` to each call, so one destination is read once in that pass.
     """
     try:
         if sources is None or isinstance(sources.registered, Failure):
@@ -218,7 +224,10 @@ def asked_code(ask: dict[str, Any], sources: SourceMap | None) -> str | None:
         dest = _destination(_worktree_of(ask, sources.registered), sources.coordinator)
         if isinstance(dest, Failure):
             return None
-        for event in read_source(dest).events:
+        cache = {} if cache is None else cache
+        if dest not in cache:
+            cache[dest] = read_source(dest).events
+        for event in cache[dest]:
             if event["event"] == "asked" and event["ask_id"] == ask.get("ask_id"):
                 code = event.get("code")
                 return code if isinstance(code, str) and code else None
@@ -724,9 +733,9 @@ def _settle(
 
 # ------------------------------------------------------ the forward reader and its cursor
 
-READ_CAP = TRANSCRIPT_TAIL  # 4 MiB, the sweep's whole-read size (probes.py:121; see the docstring)
+READ_CAP = TRANSCRIPT_TAIL  # 4 MiB, the sweep's whole-read size (see the docstring)
 CURSOR_VERSION = 1
-CURSOR_FOLDER = "asks"  # the asks module's folder under engine_dir (asks/module.py:224)
+CURSOR_FOLDER = "asks"  # the folder of asks.module.SPEC under engine_dir
 CURSOR_NAME = "decision-cursor.json"
 _PENDING_KINDS = ("marker", "selection", "dispatch")
 # An event the ledger can never take (the event itself is wrong, not the file or the lock): its
@@ -801,7 +810,7 @@ def _json_records(data: bytes) -> list[dict[str, Any]]:
     for raw in data.split(b"\n"):
         try:
             record = json.loads(raw) if raw.strip() else None
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if isinstance(record, dict):
             found.append(record)
@@ -865,7 +874,7 @@ def _build(ask: Any, records: list[dict[str, Any]], session: str) -> tuple[dict,
     """``(payload, view)`` of one ask.
 
     ``payload`` has the shape and the sanitized text of the sweep's ``asks`` rows
-    (``sweep/report.py:1037-1062``), so ``store.payload_hash`` gives the same hash as the one
+    (``report.sanitize``), so ``store.payload_hash`` gives the same hash as the one
     ``record_scan`` stored for the same ask and a later scan finds no ``payload_conflict``.
     ``view`` is the ask as the matching code reads it: the raw option labels and, for a selection
     ask, the raw question list, which the result is read against.
@@ -1067,7 +1076,7 @@ class ForwardReader:
     def _load(self) -> dict[str, dict[str, Any]]:
         try:
             data = json.loads(self.cursor_path.read_text("utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             return {}  # lost cursor state: every transcript starts at byte 0
         listed = data.get("transcripts") if isinstance(data, dict) else None
         if not isinstance(listed, dict) or data.get("version") != CURSOR_VERSION:
@@ -1117,12 +1126,18 @@ class ForwardReader:
             iso_utc(now or utc_now()),
             self.run_id,
         )
-        self.entries = self._load()
-        for path in paths:
-            if self.clock() - started >= budget_s:
-                out.behind = True
-                break
-            self._one(path, state, out)
+        stored = self._load()
+        self.entries = {k: v for k, v in stored.items() if os.path.exists(k)}
+        # saved once, here: a killed pass keeps the old cursor and rereads those bytes
+        try:
+            for path in paths:
+                if self.clock() - started >= budget_s:
+                    out.behind = True
+                    break
+                self._one(path, state, out)
+        finally:
+            if self.entries != stored:
+                self._save(out)
         return out
 
     def _one(self, path: Path, state: _Pass, out: ForwardResult) -> None:
@@ -1231,8 +1246,6 @@ class ForwardReader:
                 or (v["kind"] != "selection" and v["ask_id"] in waiting)
             ],
         }
-        if self.entries[key] != entry:
-            self._save(out)
 
     def _write(
         self,

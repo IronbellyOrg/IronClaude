@@ -407,9 +407,8 @@ def test_a_missing_confidence_or_result_escalates(world, tmp_path):
     _, two = build(world, tmp_path, 2)  # no result.json written at all
     out = run_json("route", ask_id(2), "--run-dir", two["run_dir"], "--live")[1]
     assert (out["route"], out["reason"]) == ("escalate", "no_result")
-    assert {d["status"] for d in decided_of(world) if d["ask_id"] == ask_id(2)} == {
-        "failed"
-    }
+    assert out["status"] == "not_ready"
+    assert [d for d in decided_of(world) if d["ask_id"] == ask_id(2)] == []
 
 
 def test_build_of_an_ask_with_no_classified_line_exits_2_with_no_category(

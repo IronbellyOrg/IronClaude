@@ -13,8 +13,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 
 from superclaude.cli.engine import workspace as wsmod
+from superclaude.cli.engine.cli import engine_group
 from superclaude.cli.engine.registry import TICK_BUDGET_S, TICK_OVERHEAD_S
 from superclaude.cli.engine.schedule import tick_lock
 from superclaude.cli.engine.state import (
@@ -303,15 +305,13 @@ def test_discovery_never_runs_an_orca_found_in_the_controllers_own_folder(
     # the controller's folder is a checkout of the workspace, or one outside it
     folder = home if inside_workspace else make_checkout(tmp_path, "elsewhere")
     marker = tmp_path / "ran-the-checkout-orca"
-    planted = folder / "orca"
+    planted = folder / "orca-ide"
     # an absolute ``touch``: the planted file runs with the test's one-folder PATH
     planted.write_text(
         f"#!/bin/sh\n/bin/touch {marker}\necho '{{}}'\n", encoding="utf-8"
     )
     planted.chmod(0o755)
-    monkeypatch.delenv(
-        "ORCA_CLI_COMMAND"
-    )  # the default lookup: orca-ide, then orca, on PATH
+    monkeypatch.delenv("ORCA_CLI_COMMAND")  # the default lookup: orca-ide, on PATH
     trusted = (
         tmp_path / "trusted-bin"
     )  # an empty folder: no Orca anywhere but the planted one
@@ -339,7 +339,7 @@ def test_discovery_keeps_an_orca_installed_under_a_controller_folder_that_is_no_
     shim = home / ".local" / "bin"
     shim.mkdir(parents=True)
     marker = tmp_path / "ran-the-home-orca"
-    installed = shim / "orca"
+    installed = shim / "orca-ide"
     installed.write_text(
         f'#!/bin/sh\n/bin/touch {marker}\necho \'{{"ok": true, "result": {{"repos": []}}}}\'\n',
         encoding="utf-8",
@@ -366,7 +366,7 @@ def test_discovery_also_distrusts_the_repository_around_a_nested_checkout(
     bin_dir = outer / "bin"
     bin_dir.mkdir()
     marker = tmp_path / "ran-the-enclosing-orca"
-    planted = bin_dir / "orca"
+    planted = bin_dir / "orca-ide"
     planted.write_text(
         f"#!/bin/sh\n/bin/touch {marker}\necho '{{}}'\n", encoding="utf-8"
     )
@@ -722,3 +722,20 @@ def test_the_default_log_goes_to_stderr(ws, capsys):
     run(ws, Runner())
     err = capsys.readouterr().err
     assert err.count("[engine workspace]") == 1
+
+
+def test_a_workspace_whose_only_project_failed_is_not_nothing_due(
+    tmp_path, monkeypatch
+):
+    from superclaude.cli.engine.workspace import ProjectResult, WorkspaceResult
+
+    result = WorkspaceResult(
+        "ran",
+        str(tmp_path),
+        candidates=1,
+        projects=(ProjectResult(str(tmp_path), "controller_failed"),),
+        failed=True,
+    )
+    monkeypatch.setattr(wsmod, "run_workspace", lambda *a, **k: result)
+    out = CliRunner().invoke(engine_group, ["tick", "--workspace", str(tmp_path)])
+    assert json.loads(out.stdout)["status"] == "failed"

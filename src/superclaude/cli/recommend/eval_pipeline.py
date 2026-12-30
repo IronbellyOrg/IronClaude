@@ -20,12 +20,23 @@ Run-dir layout (NEW convention):
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from .best_model import select_best_model
 from .cache import LookupCache, compute_surface_hash
 from .eval_aggregate import MODE_MATRIX, aggregate_by_model, make_run_record
 from .eval_grader import grade_text
+
+
+class EvalError(RuntimeError):
+    """An evaluation that must not produce a result; the message is one line."""
+
+
+def _check_key(key: str) -> None:
+    """``key`` names files and folders, so it holds no path separator or leading dot."""
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", key) is None:
+        raise EvalError(f"unusable row key: {key!r}")
 
 
 def collect_run_records(
@@ -41,27 +52,32 @@ def collect_run_records(
     Reads each run's `outputs/recommendation.md` + `timing.json`, grades the text
     against `assertions`, and returns per-run records grouped by model.
     """
+    _check_key(key)
     panel = MODE_MATRIX.get(mode, MODE_MATRIX["none"])
     records: list[dict] = []
     key_dir = eval_runs_dir / key
+    missing = [
+        path.relative_to(eval_runs_dir).as_posix()
+        for model in panel["models"]
+        for run_number in range(1, panel["runs_per_model"] + 1)
+        for name in ("outputs/recommendation.md", "timing.json")
+        if not (path := key_dir / model / f"run-{run_number}" / name).is_file()
+    ]
+    if missing:
+        raise EvalError(f"missing run files: {', '.join(missing)}")
     for model in panel["models"]:
         for run_number in range(1, panel["runs_per_model"] + 1):
             run_dir = key_dir / model / f"run-{run_number}"
             out = run_dir / "outputs" / "recommendation.md"
-            text = out.read_text(encoding="utf-8") if out.exists() else ""
-            timing_path = run_dir / "timing.json"
-            timing = (
-                json.loads(timing_path.read_text(encoding="utf-8"))
-                if timing_path.exists()
-                else {}
-            )
+            text = out.read_text(encoding="utf-8")
+            timing = json.loads((run_dir / "timing.json").read_text(encoding="utf-8"))
             grading = grade_text(
                 eval_id=key,
                 eval_name=eval_name,
                 configuration=model,
                 assertions=assertions,
                 text=text,
-                output_exists=out.exists(),
+                output_exists=True,
             )
             records.append(
                 make_run_record(
@@ -89,8 +105,10 @@ def finalize_eval(
 ) -> dict:
     """Aggregate runs, select best_model, write results JSON, patch the lookup row.
 
-    Returns the results dict that was written to `row-<key>-results.json`.
+    Returns the results dict that was written to `row-<key>-results.json`, plus
+    ``cache_patched``: False when the lookup cache holds no row for ``key``.
     """
+    _check_key(key)
     per_model = aggregate_by_model(runs)
     run_id = f"iteration-{iteration}"
     best = select_best_model(per_model, tier=tier, based_on=run_id)
@@ -141,4 +159,5 @@ def finalize_eval(
         cache.upsert_row(row)
         cache.save()
 
+    results["cache_patched"] = row is not None
     return results

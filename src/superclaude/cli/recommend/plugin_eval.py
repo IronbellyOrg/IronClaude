@@ -45,13 +45,21 @@ def check_precondition(precondition: dict) -> bool:
     ``Path.exists()`` for files. Unknown kinds are treated as unsatisfied.
     """
     kind = precondition.get("kind")
+    field = {
+        "mcp_server_installed": "server",
+        "binary_available": "binary",
+        "file_present": "path",
+    }.get(kind)
+    value = precondition.get(field) if field else None
+    if (
+        not value
+    ):  # a missing or empty field must not pass: Path("") is the current folder
+        return False
     if kind == "mcp_server_installed":
-        return check_mcp_server_installed(precondition.get("server", ""))
+        return check_mcp_server_installed(value)
     if kind == "binary_available":
-        return check_binary_available(precondition.get("binary", ""))
-    if kind == "file_present":
-        return Path(precondition.get("path", "")).exists()
-    return False
+        return check_binary_available(value)
+    return Path(value).exists()
 
 
 def run_preconditions(preconditions: list[dict]) -> list[dict]:

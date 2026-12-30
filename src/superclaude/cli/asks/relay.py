@@ -79,7 +79,7 @@ def run_sweep(
         return None, f"sweep exited {proc.returncode}: {proc.stderr.strip()[-200:]}"
     try:
         payload = json.loads(proc.stdout)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None, "sweep printed no JSON"
     if not isinstance(payload, dict) or not isinstance(payload.get("asks"), list):
         return None, "sweep JSON has no asks list"
@@ -475,7 +475,7 @@ def orca_send(run_id: str, subject: str, body: str) -> tuple[bool, str | None]:
     try:
         code, out = send_runner(args)
         data = json.loads(out)
-    except (OSError, subprocess.SubprocessError, ValueError):
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         return False, None
     if code != 0 or not isinstance(data, dict) or data.get("ok") is not True:
         return False, None
@@ -595,6 +595,7 @@ def send(
     summary["expired"] = listed + list(
         dict.fromkeys(a for a in held if a not in listed)
     )
+    codes: dict = {}  # each destination ledger is read once in this pass
     for row in live:
         ask_id = row["ask_id"]
         if run_id is None:
@@ -614,7 +615,7 @@ def send(
         ok, receipt = sender(
             run_id,
             SUBJECT,
-            format_body(stored, decision_ingest.asked_code(stored, sources)),
+            format_body(stored, decision_ingest.asked_code(stored, sources, codes)),
         )
         store.finish_relay(ledger_file, ask_id, now, ok, receipt)
         (summary["relayed"] if ok else summary["failed"]).append(

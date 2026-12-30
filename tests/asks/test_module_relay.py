@@ -620,3 +620,27 @@ def test_a_coordinator_run_on_the_second_page_gets_the_ask(env, monkeypatch):
 
     [send] = sends(env)
     assert send[send.index("--to") + 1] == f"run:{OTHER}"
+
+
+def test_two_relayed_asks_of_one_worktree_read_its_ledger_once(
+    env, tmp_path, monkeypatch
+):
+    other = "ask1:S1:rec:u-2#0"
+    scan = work_scan(env, tmp_path, [work_ask(env), work_ask(env, other)])
+    real_code = decision_ingest.asked_code
+    real_read = decision_ingest.read_source
+    reads: list = []
+
+    def counted(ask, sources, cache=None):
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                decision_ingest,
+                "read_source",
+                lambda path: reads.append(path) or real_read(path),
+            )
+            return real_code(ask, sources, cache)
+
+    monkeypatch.setattr(decision_ingest, "asked_code", counted)
+    run_module(ctx_of(env, scan))
+
+    assert len(sends(env)) == 2 and reads == [env.work_file]
