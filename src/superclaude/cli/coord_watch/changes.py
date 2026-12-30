@@ -318,7 +318,7 @@ def detect(
         first = epoch(cand["first_obs_at"])
         return (
             first is not None
-            and obs.observed_at != cand["last_obs_id"]
+            and obs.observed_at != cand["first_obs_at"]
             and at - first >= HYSTERESIS_S
         )
 
@@ -328,8 +328,6 @@ def detect(
             "from": frm,
             "to": to,
             "first_obs_at": obs.observed_at,
-            "agree_count": 1,
-            "last_obs_id": obs.observed_at,
         }
 
     def announce(row: Row) -> None:

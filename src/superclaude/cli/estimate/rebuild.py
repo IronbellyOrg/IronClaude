@@ -61,6 +61,12 @@ def truncated_pull_requests(folder):
     }
 
 
+def declared_file_counts(folder):
+    """``{pull request number: changed_files}`` of the stored index (None when not stored)."""
+    index = acquire.load_pages(folder, "index")[0]
+    return {int(n): v.get("changed_files") for n, v in index["pull_requests"].items()}
+
+
 def make_postprocess(registry, public_in, local_in):
     """The ``postprocess(record, repo, vis)`` hook that fills ``subsystems`` with the result of ``classify_paths``."""
     cache = {}
@@ -68,16 +74,21 @@ def make_postprocess(registry, public_in, local_in):
     def inputs(repo, vis):
         if repo not in cache:
             folder = raw_folder(repo, vis, public_in, local_in)
-            cache[repo] = (issue_labels(folder), truncated_pull_requests(folder))
+            cache[repo] = (
+                issue_labels(folder),
+                truncated_pull_requests(folder),
+                declared_file_counts(folder),
+            )
         return cache[repo]
 
     def fill(rec, repo, vis):
-        labels, truncated = inputs(repo, vis)
+        labels, truncated, declared = inputs(repo, vis)
         prs = [
             {
                 "number": p["number"],
                 "paths": p["changed_paths"],
                 "files_truncated": truncated.get(p["number"], False),
+                "changed_files": declared.get(p["number"]),
             }
             for p in rec["merged_prs"]
         ]
@@ -165,13 +176,13 @@ def rebuild(
             raise RebuildError(
                 "the inputs read for the rebuild differ from the hashes of the first snapshot"
             )
+        sid = build_dataset.finalize(root)
     except (
         BaseException
     ):  # nothing is published: remove the half-written pending folders this call made
         for side in (visibility.PUBLIC, visibility.NON_PUBLIC):
             shutil.rmtree(visibility.pending_root(side, root), ignore_errors=True)
         raise
-    sid = build_dataset.finalize(root)
     table.run(root / "dataset" / sid)
     return sid
 

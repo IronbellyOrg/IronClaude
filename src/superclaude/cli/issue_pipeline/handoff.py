@@ -24,15 +24,15 @@ from pathlib import Path
 from typing import Any
 
 from .approval_record import (
-    _HASH,
-    _ID,
-    _STAGE,
-    _TIME,
+    HASH_PATTERN,
+    ID_PATTERN,
+    STAGE_PATTERN,
+    TIME_PATTERN,
     ApprovalError,
-    _fsync_dir,
-    _Guard,
-    _now,
+    FileGuard,
+    fsync_dir,
     init_dir,
+    utc_now,
 )
 
 SCHEMA = "sc-handoff/v1"
@@ -96,7 +96,9 @@ PROGRESS_KEYS = (
 )
 RECORD_KEYS = frozenset((*SETUP_KEYS, *PROGRESS_KEYS, "handoff_sha256"))
 
-_REPO = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
+_REPO = re.compile(
+    r"(?!\.\.?/)[A-Za-z0-9_.-]{1,100}/(?!\.\.?(?![A-Za-z0-9_.-]))[A-Za-z0-9_.-]{1,100}"
+)
 _CODE = re.compile(r"[a-z][a-z0-9-]{0,63}")
 _WARNING = re.compile(r"W-[A-Z0-9][A-Z0-9-]{0,60}")
 _NONCE = re.compile(r"[0-9a-f]{32}")
@@ -160,7 +162,7 @@ def _validate_setup(doc: dict[str, Any]) -> None:
     repo, issue, stage = doc["repo"], doc["issue"], doc["stage"]
     _need(_ok(_REPO, repo), "bad-repo")
     _need(type(issue) is int and issue >= 1, "bad-issue")
-    _need(_ok(_STAGE, stage), "bad-stage")
+    _need(_ok(STAGE_PATTERN, stage), "bad-stage")
     _need(doc["level"] in LEVELS, "bad-level")
     _need(doc["outcome"] in OUTCOMES, "bad-outcome")
     ready = doc["outcome"] == "ready"
@@ -182,10 +184,10 @@ def _validate_setup(doc: dict[str, Any]) -> None:
     claim = doc["claim"]
     _need(isinstance(claim, dict) and set(claim) == _CLAIM_KEYS, "bad-claim")
     _need(
-        _opt(_ID, claim["operation_id"])
-        and _opt(_ID, claim["session_id"])
-        and _opt(_ID, claim["terminal"])
-        and _ok(_TIME, claim["started_at"]),
+        _opt(ID_PATTERN, claim["operation_id"])
+        and _opt(ID_PATTERN, claim["session_id"])
+        and _opt(ID_PATTERN, claim["terminal"])
+        and _ok(TIME_PATTERN, claim["started_at"]),
         "bad-claim",
     )
 
@@ -193,7 +195,10 @@ def _validate_setup(doc: dict[str, Any]) -> None:
     _need(isinstance(inputs, dict) and set(inputs) == set(INPUT_NAMES), "bad-inputs")
     for entry in inputs.values():
         _need(isinstance(entry, dict) and set(entry) == _INPUT_KEYS, "bad-inputs")
-        _need(_text(entry["path"], 1024) and _ok(_HASH, entry["sha256"]), "bad-inputs")
+        _need(
+            _text(entry["path"], 1024) and _ok(HASH_PATTERN, entry["sha256"]),
+            "bad-inputs",
+        )
 
     wt = doc["worktree"]
     _need(isinstance(wt, dict) and set(wt) == _WORKTREE_KEYS, "bad-worktree")
@@ -206,7 +211,7 @@ def _validate_setup(doc: dict[str, Any]) -> None:
         and all(_ok(_WARNING, w) for w in warnings),
         "bad-worktree",
     )
-    _need(_ok(_TIME, doc["created_at"]), "bad-time")
+    _need(_ok(TIME_PATTERN, doc["created_at"]), "bad-time")
     _need(
         doc["handoff_id"] == handoff_id(repo, issue, stage, key, claim["started_at"]),
         "bad-handoff-id",
@@ -217,7 +222,7 @@ def _validate_progress(doc: dict[str, Any]) -> None:
     _need(doc["state"] in STATES, "bad-state")
     rev = doc["revision"]
     _need(type(rev) is int and rev >= 1, "bad-revision")
-    _need(_opt(_ID, doc["approval_event_id"]), "bad-approval-event")
+    _need(_opt(ID_PATTERN, doc["approval_event_id"]), "bad-approval-event")
     cleanup = doc["cleanup"]
     _need(
         isinstance(cleanup, dict) and set(cleanup) - {"backup"} == _CLEANUP_KEYS,
@@ -226,8 +231,8 @@ def _validate_progress(doc: dict[str, Any]) -> None:
     _need(
         cleanup["claim"] in CLEANUP_CLAIMS
         and (cleanup["reason"] is None or cleanup["reason"] in CLEANUP_REASONS)
-        and _opt(_ID, cleanup["by"])
-        and _opt(_TIME, cleanup["at"])
+        and _opt(ID_PATTERN, cleanup["by"])
+        and _opt(TIME_PATTERN, cleanup["at"])
         and cleanup.get("backup", "pending") in CLEANUP_BACKUPS,
         "bad-cleanup",
     )
@@ -236,13 +241,13 @@ def _validate_progress(doc: dict[str, Any]) -> None:
     _need(
         _opt(_NONCE, ex["nonce"])
         and all(
-            _opt(_ID, ex[k])
+            _opt(ID_PATTERN, ex[k])
             for k in ("start_intent_id", "dispatch_id", "run_id", "terminal")
         ),
         "bad-execution",
     )
-    _need(_opt(_ID, doc["coordinator_id"]), "bad-coordinator")
-    _need(_ok(_TIME, doc["updated_at"]), "bad-time")
+    _need(_opt(ID_PATTERN, doc["coordinator_id"]), "bad-coordinator")
+    _need(_ok(TIME_PATTERN, doc["updated_at"]), "bad-time")
     _need(
         doc["error_code"] is None or doc["error_code"] in ERROR_CODES, "bad-error-code"
     )
@@ -252,7 +257,7 @@ def validate_record(doc: object) -> dict[str, Any]:
     """Return ``doc`` when it is exactly a valid record; else raise ``HandoffError``."""
     if not isinstance(doc, dict) or set(doc) != RECORD_KEYS:
         raise HandoffError("bad-record")
-    _need(_ok(_HASH, doc["handoff_sha256"]), "bad-record")
+    _need(_ok(HASH_PATTERN, doc["handoff_sha256"]), "bad-record")
     try:
         _validate_setup(doc)
         _validate_progress(doc)
@@ -370,7 +375,7 @@ def _new_record(fields: dict[str, Any]) -> dict[str, Any]:
             doc[k] = fields[k]
         doc["outcome"] = fields["outcome"]
         claim = fields["claim"]
-        now = _now()
+        now = utc_now()
         doc["schema"] = SCHEMA
         doc["created_at"] = fields.get("created_at") or now
         doc["handoff_id"] = handoff_id(
@@ -435,7 +440,7 @@ def create(issue_dir: str | Path, fields: dict[str, Any]) -> dict[str, Any]:
         raise HandoffError("symlink-parent")
     folder = base / HANDOFF_DIR
     init_dir(folder)
-    with _Guard(folder):
+    with FileGuard(folder):
         if os.path.lexists(folder / f"{hid}.json"):
             return _same_or_collision(read_one(folder / f"{hid}.json"), doc, hid)
         if any(r["state"] != "settled" for r in read_all(base)):
@@ -448,6 +453,30 @@ def create(issue_dir: str | Path, fields: dict[str, Any]) -> dict[str, Any]:
         if not written:
             return _same_or_collision(read_one(folder / f"{hid}.json"), doc, hid)
         return _result("written", doc, None, hid)
+
+
+def open_claim_start(
+    issue_dir: str | Path,
+    same: dict[str, Any],
+    session_id: str | None,
+    terminal: str | None,
+) -> str | None:
+    """The claim start of the open record a retry of this failed claim made, or None.
+
+    A claim that failed or was blocked may have no start time. A retry reuses the
+    one of the unsettled record with the same ``same`` fields and claimer, so it
+    keeps one id; after that record is settled a new failure gets its own.
+    """
+    for record in read_all(issue_dir):
+        claim = record["claim"]
+        if (
+            record["state"] != "settled"
+            and record["outcome"] != "ready"
+            and all(record[key] == value for key, value in same.items())
+            and (claim["session_id"], claim["terminal"]) == (session_id, terminal)
+        ):
+            return claim["started_at"]
+    return None
 
 
 # ---- mark: revision-checked progress writes (plan Task 3) ----
@@ -525,7 +554,7 @@ def _rewrite(folder: Path, name: str, doc: dict[str, Any]) -> None:
         if os.path.lexists(tmp):
             os.unlink(tmp)
         raise
-    _fsync_dir(folder)
+    fsync_dir(folder)
 
 
 # ---- start intent and by-dispatch pointer (plan Task 4) ----
@@ -542,7 +571,8 @@ DISPATCH_DIR = "by-dispatch"
 def create_start_intent(issue_dir: str | Path, hid: str) -> bool:
     """Exclusively create ``handoff/<hid>.start-intent``; False when it exists.
 
-    Nothing in this module unlinks an intent, on any path: it is the one start.
+    The intent is the one start. The only removal is ``mark`` undoing an intent
+    that its own failed reserve made while the record is still not reserved.
     ``mark`` calls it under the folder lock; the create itself is atomic.
     """
     _need(isinstance(hid, str) and _HID.fullmatch(hid) is not None, "bad-handoff-id")
@@ -560,7 +590,7 @@ def write_dispatch_pointer(issue_dir: str | Path, dispatch_id: str, hid: str) ->
     names a different handoff is refused with ``pointer-conflict``.
     """
     _need(
-        _ok(_ID, dispatch_id) and dispatch_id not in (".", ".."),
+        _ok(ID_PATTERN, dispatch_id) and dispatch_id not in (".", ".."),
         "bad-dispatch-id",
     )
     _need(isinstance(hid, str) and _HID.fullmatch(hid) is not None, "bad-handoff-id")
@@ -609,7 +639,7 @@ def mark(
         raise HandoffError("symlink-parent")
     folder = base / HANDOFF_DIR
     name = f"{hid}.json"
-    with _Guard(folder):
+    with FileGuard(folder):
         if not os.path.lexists(folder / name):
             raise HandoffError("not-found")
         doc = read_one(folder / name)
@@ -621,7 +651,7 @@ def mark(
         new = _apply_sets(doc, sets)
         new["state"] = target
         new["revision"] = doc["revision"] + 1
-        new["updated_at"] = _now()
+        new["updated_at"] = utc_now()
         if target == "start-reserved":
             _need(new["outcome"] == "ready", "outcome-not-ready")
             _need(
@@ -643,16 +673,33 @@ def mark(
         validate_record(new)
         _need(setup_hash(new) == new["handoff_sha256"], "partition-mismatch")
         # Every refusal above ran first, so a refused mark never burns the one start.
+        intent = folder / f"{hid}{INTENT_SUFFIX}"
+        own_intent = False  # true only for an intent this call is creating
         try:
             if target == "start-reserved" and doc["state"] != target:
+                own_intent = not os.path.lexists(intent)
                 if not create_start_intent(base, hid):
                     return _result("blocked", doc, "intent-exists", hid)
             elif target == "coordinator-agent-started" and doc["state"] != target:
                 write_dispatch_pointer(base, new["execution"]["dispatch_id"], hid)
-        except OSError:
-            return _result("failed", doc, "write-failed", hid)
-        try:
             _rewrite(folder, name, new)
         except OSError:
+            if own_intent:
+                _drop_unused_intent(folder, name, intent)
             return _result("failed", doc, "write-failed", hid)
         return _result("written", new, None, hid)
+
+
+def _drop_unused_intent(folder: Path, name: str, intent: Path) -> None:
+    """Remove the intent a failed reserve made, unless the record reached start-reserved.
+
+    Call only under the folder lock. Any doubt (unreadable record, failed
+    removal) keeps the intent: a stuck handoff is safer than a second start.
+    """
+    try:
+        if read_one(folder / name)["state"] == "start-reserved":
+            return
+        os.unlink(intent)
+        fsync_dir(folder)
+    except (OSError, HandoffError):
+        pass

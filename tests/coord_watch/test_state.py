@@ -23,7 +23,14 @@ SLOT = {
     "event_id": "abc",
     "subject": "Sweep change abc",
     "body": "[SWEEP-CHANGE] abc",
-    "payload": {"event_id": "abc"},
+    "payload": {
+        "event_id": "abc",
+        "run": "run_1",
+        "snapshot_observed_at": "2026-12-14T10:00:00Z",
+        "coverage": {"complete": True},
+    },
+    "supersedes": None,
+    "first_tried_at": "2026-12-14T10:00:00Z",
     "snapshot": {},
     "changes": [],
     "attempts": 0,
@@ -31,7 +38,7 @@ SLOT = {
 }
 
 
-CANDIDATE = {  # the shape ``changes.detect`` stores
+CANDIDATE = {  # the older stored shape: ``detect`` no longer writes the last two keys
     "kind": "class_changed",
     "from": {"class": "working"},
     "to": {"class": "idle"},
@@ -318,3 +325,32 @@ def test_save_replaces_the_file_whole_and_leaves_no_temp_file(tmp_path):
 
     assert sorted(p.name for p in tmp_path.iterdir()) == [STATE_NAME]
     assert load(tmp_path).state.run == "run_bbbbbbbbbbbb"
+
+
+@pytest.mark.parametrize(
+    "slot",
+    [
+        {k: v for k, v in SLOT.items() if k != "supersedes"},
+        {k: v for k, v in SLOT.items() if k != "first_tried_at"},
+        {**SLOT, "payload": {**SLOT["payload"], "coverage": {}}},
+        {**SLOT, "payload": {k: v for k, v in SLOT["payload"].items() if k != "run"}},
+        {**SLOT, "changes": [{"kind": "no_such_kind", "row_id": "orca:d1"}]},
+    ],
+)
+def test_a_slot_the_resend_could_not_read_is_invalid(tmp_path, slot) -> None:
+    save(tmp_path, full_state())
+    path = tmp_path / STATE_NAME
+    data = json.loads(path.read_text())
+    data["pending"] = slot
+    path.write_text(json.dumps(data))
+    assert load(tmp_path).status == "invalid"
+
+
+def test_a_candidate_with_the_two_old_keys_still_loads(tmp_path) -> None:
+    save(tmp_path, full_state())
+    path = tmp_path / STATE_NAME
+    data = json.loads(path.read_text())
+    data["candidates"] = {"diff:orca:d1": CANDIDATE}
+    data["pending"] = SLOT  # no full_event and no recovery
+    path.write_text(json.dumps(data))
+    assert load(tmp_path).status == "ok"

@@ -15,6 +15,7 @@ Task 4 scans the comments themselves for the marker; the search is the survey.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import time
@@ -27,6 +28,8 @@ OWNER = "IronbellyOrg"
 KNOWN_POSITIVE = ("IronbellyOrg/IronClaude", 721)
 MARKER = "sc:issue:claim"
 SEARCH_CAP = 1000
+FIELD_CALL_LIMIT = 1000  # most issue-field reads of one repository in one survey
+BUDGET_FLOOR = 200  # core calls left unused for others; acquisition waits below it
 REPO_LIST_LIMIT = (
     200  # repositories asked of `gh repo list`; a longer list would be cut
 )
@@ -47,7 +50,7 @@ class NoInScopeRepositories(SurveyError):
 
 def _run_gh(args):
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=120)
+        proc = visibility.run_program(args, 120)
     except (OSError, subprocess.SubprocessError) as exc:
         return 1, str(exc)
     return proc.returncode, proc.stdout if proc.returncode == 0 else (
@@ -69,6 +72,7 @@ class Gh:
 
     def __init__(self, runner, sleeper, bound):
         self.runner, self.sleeper, self.bound = runner, sleeper, max(1, bound)
+        self.field_reads = 0  # issue-field reads of this run, over all repositories
 
     def json(self, args, pause=0.0):
         last = ""
@@ -170,8 +174,27 @@ def closed_issue_counts(gh, repo):
         after = conn["pageInfo"]["endCursor"]
 
 
+def field_call_allowance(gh, repo, wanted):
+    """How many of ``wanted`` issue-field reads may be made now.
+
+    Never above ``FIELD_CALL_LIMIT``. Once the reads of this run pass
+    ``BUDGET_FLOOR``, the remaining core calls are read from one repository call
+    and ``BUDGET_FLOOR`` of them are left unused. When that call fails or names
+    no remaining count, only the reads left below ``BUDGET_FLOOR`` are made.
+    """
+    allowed = min(wanted, FIELD_CALL_LIMIT)
+    if gh.field_reads + allowed <= BUDGET_FLOOR:
+        return allowed
+    rc, out = gh.runner(["gh", "api", f"repos/{repo}", "--method", "GET", "--include"])
+    left = re.search(r"^x-ratelimit-remaining:\s*(\d+)", out or "", re.I | re.M)
+    if rc == 0 and left:
+        return min(allowed, max(int(left.group(1)) - BUDGET_FLOOR, 0))
+    # unknown quota: the reserve cannot be checked, so stay within the unprobed share
+    return min(allowed, max(BUDGET_FLOOR - gh.field_reads, 0))
+
+
 def field_values(gh, repo, number):
-    return gh.json(
+    values = gh.json(
         [
             "gh",
             "api",
@@ -180,6 +203,9 @@ def field_values(gh, repo, number):
             "GET",
         ]
     )
+    if not isinstance(values, list) or not all(isinstance(v, dict) for v in values):
+        raise SurveyError(f"{repo}#{number}: issue field values are not a list")
+    return values
 
 
 def has_complexity(values):
@@ -208,10 +234,15 @@ def survey_repository(gh, repo, visibility_value, endpoint_ok, now):
         items, cap = search_claims(gh, repo)
         numbers, typed = closed_issue_counts(gh, repo)
         closed_claims = sorted(i["number"] for i in items if i["state"] == "closed")
-        filled = None
+        filled, capped = None, False
         if items and endpoint_ok:
+            allowed = field_call_allowance(gh, repo, len(numbers))
+            capped = allowed < len(numbers)  # the count is then a lower bound
+            gh.field_reads += allowed
             filled = sum(
-                1 for n in numbers if has_complexity(field_values(gh, repo, n))
+                1
+                for n in numbers[:allowed]
+                if has_complexity(field_values(gh, repo, n))
             )
     except SurveyError as exc:
         entry["error"] = str(exc)
@@ -226,6 +257,8 @@ def survey_repository(gh, repo, visibility_value, endpoint_ok, now):
             "cap_reached": cap,
         }
     )
+    if capped:
+        entry["complexity_field_capped"] = True
     return entry, closed_claims, now()
 
 
@@ -335,6 +368,12 @@ def non_public_totals(entries):
         "complexity_field_filled": sum(filled) if filled else None,
         "cap_reached": any(e["cap_reached"] for e in ok),
         "unreadable": sum("error" in e for e in entries),
+        # present only when a summed count is a lower bound
+        **(
+            {"complexity_field_capped": True}
+            if any(e.get("complexity_field_capped") for e in ok)
+            else {}
+        ),
     }
 
 
