@@ -648,6 +648,9 @@ _RETRY_OUTCOME_REASONS = frozenset(
     }
 )
 
+RETRY_SENT_REASONS = frozenset({"retry_started", "retry_launched", "retry_unknown"})
+"""A replay was sent, or may have been: ``retry_at`` is then a launch time."""
+
 _FAIL_REASONS = frozenset({"prompt_invalid", "revalidation_transient"})
 _CLAIMABLE = frozenset({"launched", "unknown", "abandoned"})  # T-10
 _RESETTABLE = frozenset({"abandoned", "unknown"})  # T-13
@@ -1002,8 +1005,9 @@ def mark_claimed(
             "approved_at": approval.approved_at,
         }
     entry = doc.entries.get(n) or _new_entry(n, "claimed", now)
-    # A launch that never started stays marked: the claim came from somewhere else.
-    reason = "spawn_error" if entry.last_reason == "spawn_error" else "claimed"
+    # What says whether a launch was sent survives the claim: who claimed depends on it.
+    keep = RETRY_SENT_REASONS | {"spawn_error"}
+    reason = entry.last_reason if entry.last_reason in keep else "claimed"
     return _with_entry(
         doc,
         replace(entry, state="claimed", updated_at=now, last_reason=reason, **fields),

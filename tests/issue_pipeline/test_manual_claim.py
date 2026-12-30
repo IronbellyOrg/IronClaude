@@ -29,6 +29,13 @@ OLD = STARTED - timedelta(days=2)
 SLACK = record.RETRY_ID_FUTURE_SLACK
 
 
+def retried(state: str, reason: str) -> record.Entry:
+    """An old launch whose retry was recorded at the claim start time."""
+    return watcher_entry(
+        1, state=state, pending_at=OLD, retry_at=STARTED, last_reason=reason
+    )
+
+
 @pytest.mark.parametrize(
     ("entry", "origin"),
     [
@@ -73,6 +80,13 @@ SLACK = record.RETRY_ID_FUTURE_SLACK
             ),
             "manual",
         ),
+        # A retry that was sent explains a claim that started with it.
+        (retried("launched", "retry_launched"), "watcher"),
+        (retried("unknown", "retry_unknown"), "watcher"),
+        (retried("unknown", "retry_started"), "watcher"),
+        (retried("unknown", "retry_not_attempted"), "manual"),
+        (retried("unknown", "retry_refused"), "manual"),
+        (retried("unknown", "retry_spawn_error"), "manual"),
     ],
 )
 def test_claim_origin_one_case_per_branch(
@@ -86,6 +100,13 @@ def test_a_failed_start_stays_manual_after_the_claim_marker_relabels_it() -> Non
     entry = record.mark_claimed(doc_of(failed), 1, LATER).entries[1]
     assert (entry.state, entry.launches) == ("claimed", 1)
     assert discover.claim_origin(entry, STARTED) == "manual"
+
+
+def test_a_sent_retry_stays_the_watchers_after_the_claim_marker_relabels_it() -> None:
+    sent = retried("launched", "retry_launched")
+    entry = record.mark_claimed(doc_of(sent), 1, LATER).entries[1]
+    assert (entry.state, entry.launches) == ("claimed", 1)
+    assert discover.claim_origin(entry, STARTED) == "watcher"
 
 
 @pytest.fixture
