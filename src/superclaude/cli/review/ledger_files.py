@@ -44,8 +44,6 @@ def read_file_list(list_path: str, *, deletions: bool) -> dict[str, str | None]:
             out[path] = (Path(list_path).parent / content).read_bytes().decode("utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             raise LedgerError(f"{where}: cannot read {content}: {exc}") from exc
-    if not out:
-        raise LedgerError(f"{list_path} is empty")
     return out
 
 
@@ -152,6 +150,9 @@ def bind(finding: dict, texts: Mapping[str, str]) -> dict:
 def check_round(ledger: dict, texts: Mapping[str, str]) -> None:
     """Refuse a round that leaves out a known file or lists one that changed since it was last stored."""
     stored = newest(ledger)
+    # an empty list is right only once a revision has deleted every reviewed file
+    if not texts and not ledger["rounds"]:
+        raise LedgerError("the file list is empty; the ledger was not changed")
     for path, value in stored.items():
         if value is not None and path not in texts:
             raise LedgerError(
@@ -382,8 +383,6 @@ def revise(ledger: dict, old: Mapping, new: Mapping, fixmap: Sequence[dict]) -> 
         )
     if not ledger["rounds"]:
         raise LedgerError("no review round has been merged yet")
-    # shortcut: once every known file is deleted the old list would be empty, which is refused;
-    # allow an empty old list if a review ever removes all of its files.
     _check_revision(ledger, old, new)
     stored, known = newest(ledger), known_files(ledger)
     ops = {

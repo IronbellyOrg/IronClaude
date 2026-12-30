@@ -795,7 +795,6 @@ def test_no_unlocated_quote_warning_for_other_rows():
         ("/a.py\tc.txt\n", "repo-relative"),
         ("x/../a.py\tc.txt\n", "repo-relative"),
         ("a.py\tc.txt\n./a.py\tc.txt\n", "listed twice"),
-        ("", "is empty"),
         ("a.py\tmissing.txt\n", "cannot read"),
         ("a.py\tbinary.bin\n", "cannot read"),
         ("a.py\t-\n", "only allowed in a new list"),

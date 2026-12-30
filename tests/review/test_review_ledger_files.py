@@ -379,3 +379,24 @@ def test_revision_of_the_wrong_kind_is_refused():
         apply(ldg.new_ledger("d.md"), TEXTS, TEXTS)
     with pytest.raises(ldg.LedgerError, match="no review round"):
         apply(ldg.new_ledger(None), TEXTS, TEXTS)
+
+
+def test_every_reviewed_file_deleted_still_reaches_pass():
+    book = two_rows()
+    nothing = {"a.py": None, "b.py": None}
+    apply(book, TEXTS, nothing, "L1")
+    apply(book, {}, {}, "L2")  # a second revision takes an empty old list
+    res = merge(book, {})
+    assert res["verdict"] == "PASS"
+    assert [r["status"] for r in book["rows"]] == ["resolved", "resolved"]
+    assert ldg.render_merged_report(book, res, None, {}, 2)
+
+
+def test_empty_list_is_refused_while_files_are_known():
+    with pytest.raises(ldg.LedgerError, match="the file list is empty"):
+        merge(ldg.new_ledger(None), {})
+    book = two_rows()
+    with pytest.raises(ldg.LedgerError, match="missing from the list"):
+        merge(book, {})
+    with pytest.raises(ldg.LedgerError, match="already recorded"):
+        apply(book, {}, TEXTS)

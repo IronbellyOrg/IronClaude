@@ -655,7 +655,7 @@ def test_refusals_leave_the_ledger_unchanged(tmp_path):
         ("/abs.py\ta.txt\n", "repo-relative"),
         ("../up.py\ta.txt\n", "repo-relative"),
         (listing + "pkg/a.py\ta.txt\n", "listed twice"),
-        ("", "is empty"),
+        ("", "missing from the list"),
         ("pkg/a.py\tnothere.txt\n", "cannot read"),
         ("pkg/a.py\tbin.txt\n", "cannot read"),
         ("pkg/a.py\t-\n", "only allowed in a new list"),
@@ -747,3 +747,12 @@ def test_revise_several_files(tmp_path):
     res = pair("old.txt", "new.txt")
     assert res.exit_code == 0, res.output
     assert json.loads(res.output)["resolved_check"] == ["L1"]
+    (tmp_path / "gone.txt").write_text("pkg/a.py\t-\npkg/b.py\t-\n")
+    (tmp_path / "empty.txt").write_text("")
+    res = pair("new.txt", "gone.txt")
+    assert res.exit_code == 0, res.output
+    (tmp_path / "r.md").write_text(report())
+    res = _merge_files(tmp_path, "", round_n=2)
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.output)["verdict"] == "PASS"
+    assert pair("empty.txt", "empty.txt").exit_code == 0
