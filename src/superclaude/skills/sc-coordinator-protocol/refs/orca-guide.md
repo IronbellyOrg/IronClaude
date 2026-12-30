@@ -6,7 +6,7 @@ Template: none
 
 ## What the loader does
 
-`scripts/load-guide.sh` runs the Orca command that prints the orchestration guide of the installed Orca, under `timeout` (60 seconds, or `LOAD_GUIDE_TIMEOUT`). The guide goes to standard output only. The loader writes it to no file.
+`scripts/load-guide.sh` runs the Orca command that prints the orchestration guide of the installed Orca, under `timeout` (60 seconds, or `LOAD_GUIDE_TIMEOUT`). A command still running at the time limit is killed, so a timeout shows as exit 137 in the loader's message while the loader itself exits 3. The guide goes to standard output only. The loader writes it to no file.
 
 | Exit | Meaning | What the coordinator does |
 |---|---|---|

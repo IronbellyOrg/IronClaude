@@ -2,6 +2,7 @@
 # Load the running Orca's orchestration guide for the coordinator (Wave 0 of sc-coordinator-protocol).
 # The guide goes to standard output only; it is never written to a file here.
 # Exit 0: guide printed. Exit 3: the command failed, timed out or is missing. Exit 4: empty or whitespace-only text.
+# A command still running at the limit is killed (it cannot ignore that), so a timeout shows as exit 137 in the error message.
 # shortcut: output is held in a shell variable, so trailing newlines are normalised; fine for a text guide, revisit if the guide ever needs byte-exact handling.
 set -u -o pipefail
 
@@ -14,7 +15,7 @@ case "$limit" in
     ;;
 esac
 
-out=$(timeout "$limit" orca skills get orchestration 2>/dev/null)
+out=$(timeout -s KILL "$limit" orca skills get orchestration 2>/dev/null)
 rc=$?
 
 if [ "$rc" -ne 0 ]; then

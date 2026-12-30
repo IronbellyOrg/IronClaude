@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -114,7 +115,29 @@ def test_timeout_is_refused(tmp_path):
     result, work = _run(
         tmp_path, [bin_dir, *_system_path()], {"LOAD_GUIDE_TIMEOUT": "1"}
     )
-    _assert_refusal(result, 3, "command failed (exit 124)", work)
+    _assert_refusal(result, 3, "command failed (exit 137)", work)
+
+
+def _assert_killed_at_limit(tmp_path: Path, fake_body: str) -> None:
+    """The stand-in outlives the limit; the loader must not wait for its 20 s sleep."""
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, fake_body)
+    started = time.monotonic()
+    result, work = _run(
+        tmp_path, [bin_dir, *_system_path()], {"LOAD_GUIDE_TIMEOUT": "2"}
+    )
+    elapsed = time.monotonic() - started
+    _assert_refusal(result, 3, "command failed (exit 137)", work)
+    assert elapsed < 15
+
+
+def test_command_ignoring_term_is_killed_at_the_limit(tmp_path):
+    _assert_killed_at_limit(tmp_path, "trap '' TERM\nsleep 20\necho late\n")
+
+
+def test_child_ignoring_term_is_killed_at_the_limit(tmp_path):
+    # The stand-in itself obeys TERM; its child does not and holds the output open.
+    _assert_killed_at_limit(tmp_path, "(trap '' TERM; exec sleep 20) &\nwait\n")
 
 
 @pytest.mark.parametrize("limit", ["0", "00", "-1", "1.5", "abc"])
