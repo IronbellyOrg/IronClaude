@@ -175,6 +175,27 @@ def test_refuses_unreadable_or_wrong_shape_input(tmp_path, file, content):
     refused(root, inputs, tmp_path, file.rsplit("/", 1)[1])
 
 
+def test_an_empty_file_list_is_counted(tmp_path):
+    make_run(tmp_path / "root", "r", cited=["x.md"], snapshot=())
+    got = json.loads(replayed(tmp_path / "root", tmp_path)[1])
+    assert got["citations"]["flagged"] == 1
+    assert got["citations"]["other_spelling"] == 0
+
+
+def test_the_snapshot_is_parsed_from_the_hashed_bytes(tmp_path, monkeypatch):
+    make_run(tmp_path / "root", "r", cited=["x.md"], snapshot=("one/x.md",))
+    loaded = rp._load
+
+    def load_then_change(root, inputs):
+        runs = loaded(root, inputs)
+        (root / "r" / "artifacts" / "input-snapshot.yaml").write_text("file_list: []")
+        return runs
+
+    monkeypatch.setattr(rp, "_load", load_then_change)
+    got = json.loads(replayed(tmp_path / "root", tmp_path)[1])
+    assert got["citations"]["other_spelling"] == 1
+
+
 def test_out_is_required_and_help_lists_replay(tmp_path):
     result = run("--root", tmp_path, "--inputs", tmp_path / "i.json")
     assert result.exit_code == 2 and "--out" in result.output

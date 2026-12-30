@@ -13,8 +13,9 @@ from collections import Counter
 from pathlib import Path
 
 import click
+import yaml
 
-from superclaude.cli.review import cluster_cmd as cc
+from superclaude.cli.review import card_convert
 from superclaude.cli.review import findings as fnd
 from superclaude.cli.review import findings_v2 as fv2
 from superclaude.cli.review.handoff.engine import project_v1
@@ -124,21 +125,38 @@ def _spelling(path: str) -> str:
     return path
 
 
+def _snapshot_names(snapshot: tuple[Path, bytes]) -> set[str]:
+    """The file names of the snapshot bytes the hash was checked on."""
+    path, data = snapshot
+    try:
+        doc = yaml.safe_load(data)
+    except (yaml.YAMLError, ValueError, RecursionError) as exc:
+        raise click.ClickException(f"{path} is not valid YAML: {exc}") from exc
+    scopes = [doc, doc.get("input_snapshot")] if isinstance(doc, dict) else []
+    listed = any(
+        isinstance(s, dict) and isinstance(s.get(key), list)
+        for s in scopes
+        for key in ("file_list", "files")
+    )
+    names: set[str] = set()
+    entries = card_convert.snapshot_entries(doc)
+    for entry in entries:
+        name = entry.get("path") if isinstance(entry, dict) else entry
+        if isinstance(name, str):
+            names.add(_spelling(name))
+    # An empty list is a real snapshot of no files; no list, or one naming none, is not.
+    if not listed or (entries and not names):
+        raise click.ClickException(f"{path} has no file list")
+    return names
+
+
 def _citations(precheck: tuple[Path, bytes], snapshot: tuple[Path, bytes] | None):
     path, data = precheck
     doc = _json(data, path)
     rows = doc.get("citations") if isinstance(doc, dict) else None
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
         raise click.ClickException(f"{path} has no citations list")
-    known: set[str] = set()
-    if snapshot:
-        entries = cc.snapshot_files(snapshot[0])
-        for entry in entries:
-            name = entry.get("path") if isinstance(entry, dict) else entry
-            if isinstance(name, str):
-                known.add(_spelling(name))
-        if not known:
-            raise click.ClickException(f"{snapshot[0]} has no file list")
+    known = _snapshot_names(snapshot) if snapshot else set()
     count: Counter = Counter(checked=len(rows))
     for row in rows:
         if not row.get("flag"):
