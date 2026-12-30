@@ -476,7 +476,8 @@ def test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_messag
                 ("theme", lambda b: b"Select with numbers [1-7]" in b, b"1\r"),
                 ("key", lambda b: b"Do you want to use this API key?" in b, b"y\r"),
                 ("notes", lambda b: b"Security notes:" in b and b"Press Enter to continue" in b, b"\r"),
-                ("trust", lambda b: b"y. Yes, I trust this folder" in b and str(work).encode() in b, b"y\r"),
+                # A long path wraps onto a second "> " line, so join the wrapped lines first.
+                ("trust", lambda b: b"y. Yes, I trust this folder" in b and str(work).encode() in b.replace(b"\r\n> ", b""), b"y\r"),
             ]  # fmt: skip
             deadline = time.monotonic() + 90
             while time.monotonic() < deadline:

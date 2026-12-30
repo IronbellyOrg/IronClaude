@@ -70,6 +70,7 @@ and the resume reuses the `cycle_id` of the dangling push record (never a new on
 `S5a_RETRIGGER_REVIEW` or `S5_AWAITING_REREVIEW` of a re-triggered cycle first calls
 `pending_retriggers` and posts the reviewers still missing, so a crash between the Augment and the
 Codex post neither skips Codex nor re-posts Augment.
+The one final Medium fix (`SKILL.md` Wave 7) is the exception: no re-trigger, on first run or resume.
 
 Before supplying the pushed SHA as an explicit classifier override, require
 `payload.head_sha == pushed_sha`. The adapter detects pushes *during* collection, but a complete later

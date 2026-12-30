@@ -1,7 +1,7 @@
 """Loop-guard fence-post tests (spec FR-6.3 / INV-001, AC-6) — the P0 surface.
 
 T-620..T-629 the fence-post matrix; **T-626-OFF-BY-ONE** the canonical off-by-one
-(`round_counter == 2` not 3 at `max_rounds=2`, and exactly 2 pushes);
+(`round_counter == 2` not 3 at `max_rounds=2`, and 2 reviewed pushes plus the final Medium one);
 T-VANISHED-MONO monotonicity (a counted re-review that vanishes does NOT decrement).
 The gate uses `>=` semantics (INV-5). This is the single most important behavioral
 test — the spec's named P0 defect.
@@ -44,17 +44,18 @@ def _run(max_rounds: int, residual_cycles: int):
 @pytest.mark.loop_guard
 @pytest.mark.p0
 def test_t626_off_by_one_canonical(load_fixture):
-    """T-626-OFF-BY-ONE: at max_rounds=2 with ≥3 residual re-reviews → counter==2, exactly 2 pushes.
+    """T-626-OFF-BY-ONE: at max_rounds=2 with ≥3 residual re-reviews → counter==2, 2 reviewed pushes.
 
     Scenario mirrors round-sequence-residual-x3.json: three successive re-reviews
     each still carrying a residual finding. The `>=` gate fires at counter==2, so the
-    third fix cycle never opens — exactly 2 pushes, counter exactly 2 (never 3).
+    third fix cycle never opens: counter exactly 2 (never 3). The residual is Medium,
+    so the one final fix adds a third push outside the counter.
     """
     result = _run(
         max_rounds=2, residual_cycles=2
     )  # cycle0 + 2 residual re-reviews = 3 cycles
     assert result.round_counter == 2  # NOT 3 — the canonical off-by-one
-    assert result.push_count == 2  # max_rounds=N → exactly N pushes
+    assert result.push_count == 3  # N reviewed pushes plus the final Medium push
     assert result.state == MonitorState.HALT_MAX_ROUNDS
     assert result.summary_posted is True
 
@@ -62,7 +63,7 @@ def test_t626_off_by_one_canonical(load_fixture):
     # (guards drift between the inline scenario and round-sequence-residual-x3.json).
     fixture = load_fixture("round-sequence-residual-x3.json")
     assert fixture["expected"]["round_counter"] == result.round_counter == 2
-    assert fixture["expected"]["push_count"] == result.push_count == 2
+    assert fixture["expected"]["push_count"] == result.push_count == 3
 
 
 @pytest.mark.loop_guard
@@ -74,8 +75,8 @@ def test_t626_off_by_one_canonical(load_fixture):
             1,
             3,
             1,
-            1,
-        ),  # fence-post: max_rounds=1 with residuals → exactly 1 push, counter==1
+            2,
+        ),  # fence-post: max_rounds=1 with residuals → 1 push + final, counter==1
         (
             2,
             0,
@@ -92,30 +93,30 @@ def test_t626_off_by_one_canonical(load_fixture):
             2,
             5,
             2,
-            2,
-        ),  # fence-post: max_rounds=2 with excess residuals → capped at 2 pushes
+            3,
+        ),  # fence-post: max_rounds=2 with excess residuals → 2 pushes + final
         (
             3,
             5,
             3,
-            3,
-        ),  # fence-post: max_rounds=3 with excess residuals → exactly 3 pushes
+            4,
+        ),  # fence-post: max_rounds=3 with excess residuals → 3 pushes + final
         (
             5,
             9,
             5,
-            5,
-        ),  # fence-post: explicit max_rounds=5 → exactly 5 pushes, counter==5
+            6,
+        ),  # fence-post: explicit max_rounds=5 → 5 pushes + final, counter==5
         (
             6,
             9,
             6,
-            6,
-        ),  # fence-post: hard cap max_rounds=6 → exactly 6 pushes, counter==6
+            7,
+        ),  # fence-post: hard cap max_rounds=6 → 6 pushes + final, counter==6
     ],
 )
 def test_t620_629_fence_post_matrix(max_rounds, residual, exp_counter, exp_pushes):
-    """T-620..T-629: the fence-post matrix — max_rounds=N → exactly N pushes, counter==N."""
+    """T-620..T-629: the fence-post matrix — N reviewed pushes, counter==N, one final at most."""
     result = _run(max_rounds=max_rounds, residual_cycles=residual)
     assert result.round_counter == exp_counter
     assert result.push_count == exp_pushes
@@ -124,13 +125,13 @@ def test_t620_629_fence_post_matrix(max_rounds, residual, exp_counter, exp_pushe
 @pytest.mark.loop_guard
 @pytest.mark.p0
 def test_default_budget_is_four_rounds():
-    """Issue 1102: with no explicit budget, excess residuals stop at 4 rounds and 4 pushes."""
+    """Issue 1102: with no explicit budget, excess residuals stop at 4 rounds and 4 reviewed pushes."""
     rereview = [[_f(100 + i)] for i in range(9)]
     result = run_skill(
         RunConfig(monitor_ordinal=3, findings=[_f(1)], rereview_findings=rereview)
     )
     assert result.round_counter == 4
-    assert result.push_count == 4
+    assert result.push_count == 5  # four rounds plus the final Medium push
     assert result.state == MonitorState.HALT_MAX_ROUNDS
 
 
@@ -223,7 +224,8 @@ def test_inv_r1_rereview_request_count_monotone_and_bounded():
         )
     )
     assert result.rereview_request_count <= 2  # <= max_rounds
-    assert result.rereview_request_count == result.push_count  # one re-trigger per push
+    # One re-trigger per reviewed push; the final Medium push requests none.
+    assert result.rereview_request_count == result.push_count - 1
 
 
 @pytest.mark.inv
@@ -294,3 +296,128 @@ def test_should_retrigger_zero_edit_pair(max_rounds):
     assert result.applied_edits == 0
     assert result.push_count == 0
     assert result.rereview_request_count == 0
+
+
+# --- The one final Medium-only fix after the cap (issue 2103) ----------------
+
+
+def _m(line: int, path: str = "src/a.py", severity: str | None = None, **kw) -> Finding:
+    return Finding(
+        path=path,
+        line=line,
+        body=f"bug{line}{path}",
+        verification_status="verified",
+        comment_id=2000 + line,
+        severity_hint=severity,
+        **kw,
+    )
+
+
+def _capped(residual: list[Finding], **kw):
+    """One reviewed round, then ``residual`` arrives at the cap."""
+    pushes, retriggers, resolved = [], [], []
+    config = dict(
+        monitor_ordinal=3,
+        max_rounds=1,
+        findings=[_m(1)],
+        rereview_findings=[residual],
+        do_push=lambda **_: pushes.append(1),
+        do_retrigger=lambda **_: retriggers.append(1),
+        do_resolve=lambda **k: resolved.append(k["findings"]),
+    )
+    config.update(kw)
+    return run_skill(RunConfig(**config)), pushes, retriggers, resolved
+
+
+@pytest.mark.loop_guard
+def test_final_fix_is_one_push_with_no_rereview_and_no_tick():
+    result, pushes, retriggers, resolved = _capped(
+        [], rereview_findings=[[_m(2), _m(3, severity="low")], [_m(9)]]
+    )
+    assert result.state == MonitorState.HALT_MAX_ROUNDS
+    assert (len(pushes), len(retriggers), len(resolved)) == (2, 1, 2)
+    assert result.round_counter == 1
+    assert result.final_fix_findings == ["src/a.py:2"]  # the second set never runs
+
+
+@pytest.mark.loop_guard
+@pytest.mark.parametrize(
+    "residual",
+    [
+        [_m(2, severity="high")],
+        [_m(2, severity="critical")],
+        [_m(2), _m(3, severity="high")],
+        [_m(2, category="security")],
+    ],
+)
+def test_high_or_critical_left_halts_without_a_final_push(residual):
+    result, pushes, _, _ = _capped(residual)
+    assert result.state == MonitorState.HALT_MAX_ROUNDS
+    assert len(pushes) == 1
+    assert result.final_fix_findings == []
+
+
+@pytest.mark.loop_guard
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"final_fix_used": True},
+        {"max_rounds": 0, "findings": [_m(2)], "rereview_findings": []},
+        {"monitor_ordinal": 2},
+        {"verify": lambda f: f.line == 1},
+    ],
+)
+def test_final_fix_refusals_push_nothing_extra(kwargs):
+    result, _, _, _ = _capped([_m(2)], **kwargs)
+    assert result.final_fix_findings == []
+    assert result.push_count <= 1
+
+
+def test_final_fix_refused_after_the_fallback_and_below_level_3():
+    ask = dict(monitor_ordinal=3, max_rounds=1, used=False, verify=lambda f: True)
+    assert fsm.final_fix_findings([_m(2)], fallback_engaged=False, **ask)
+    assert not fsm.final_fix_findings([_m(2)], fallback_engaged=True, **ask)
+    ask["monitor_ordinal"] = 2
+    assert not fsm.final_fix_findings([_m(2)], fallback_engaged=False, **ask)
+
+
+def test_human_decision_at_the_cap_halts_for_a_human():
+    result, pushes, _, _ = _capped([_m(2, needs_human_decision=True)])
+    assert result.state == MonitorState.HALT_HUMAN
+    assert len(pushes) == 1
+
+
+def test_one_edit_closes_the_whole_duplicate_group_and_unedited_stays_open():
+    edited = []
+
+    def apply_edits(group):
+        edited.append(group)
+        return 1 if group[0].line in (1, 2) else 0
+
+    twin = _m(2)
+    twin.body, twin.reviewer = "same defect", "codex"
+    result, _, _, resolved = _capped([_m(2), twin, _m(5)], apply_edits=apply_edits)
+    assert result.final_fix_findings == ["src/a.py:2", "src/a.py:2"]
+    assert [f.line for f in resolved[-1]] == [2, 2]
+
+
+@pytest.mark.parametrize("severity,final", [(None, True), ("high", False)])
+def test_a_cut_short_last_round_becomes_the_final_fix(severity, final):
+    second = [_m(2, "src/b.py"), _m(3, "src/c.py", severity)]
+    result, pushes, retriggers, _ = _capped(second, max_rounds=2)
+    assert len(pushes) == 2
+    assert len(retriggers) == (1 if final else 2)
+    assert bool(result.final_fix_findings) is final
+    if final:
+        assert result.state == MonitorState.HALT_MAX_ROUNDS
+        assert result.round_counter == 1
+
+
+def test_final_fix_report_names_the_fixes_and_the_review_state():
+    report = fsm.final_fix_report(["src/a.py:2"], ["src/b.py:3"], "no")
+    assert "src/a.py:2" in report and "src/b.py:3" in report
+    assert "No re-review was requested" in report
+    assert "No reviewer read that push" in report
+    assert "did read" in fsm.final_fix_report(["src/a.py:2"], final_head_reviewed="yes")
+    assert "unknown" in fsm.final_fix_report(["src/a.py:2"])
+    assert fsm.final_fix_report([]) == ""
