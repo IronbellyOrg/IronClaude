@@ -98,7 +98,7 @@ def test_real_find_orca_probes_with_the_discovery_argv_only(
     monkeypatch.setattr(setup.shutil, "which", lambda name: f"/opt/fake/{name}")
     monkeypatch.setattr(setup.subprocess, "run", fake_run)
     runner = FakeRunner(argv_log, [reply(1)])
-    source = LiveSource(runner)  # the default Discover is _find_orca
+    source = LiveSource(runner)  # the default Discover is find_orca
     result = read(source, fake_clock)
     assert result.state == "OK"
     assert len(probes) <= 2 and all(

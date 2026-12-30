@@ -125,7 +125,7 @@ class TestLookupCacheAtomicWrite:
             rows=[{"key": "should-not-land", "candidate": "/sc:nope"}],
         )
         with patch(
-            "superclaude.cli.recommend.cache.os.replace",
+            "os.replace",
             side_effect=OSError("simulated crash"),
         ):
             with pytest.raises(OSError):

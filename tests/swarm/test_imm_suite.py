@@ -182,7 +182,7 @@ def test_imm5_status_matrix_canonical_rows() -> None:
 
 
 _OS_REPLACE_WRITERS: tuple[tuple[str, str], ...] = (
-    ("state.py", "write_state"),
+    ("../engine/atomic.py", "write_state"),
     ("preflight.py", "write_manifest / emit_env_missing_contract"),
 )
 

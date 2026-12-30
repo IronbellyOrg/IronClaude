@@ -33,6 +33,8 @@ import pytest
 PACKAGE = "superclaude.cli.issue_watch"
 PACKAGE_DIR = Path(__file__).resolve().parents[2] / "src/superclaude/cli/issue_watch"
 ATOMIC = "superclaude.cli.swarm.atomic"
+WRITER = "superclaude.cli.engine.atomic"
+CLOCK = "superclaude.cli.engine.clock"
 INSTALL_USER_SETUP = "superclaude.cli.install_user_setup"
 EXPECTED_PROTOCOLS = {"Runner", "Store", "Launcher", "Clock"}
 
@@ -52,7 +54,7 @@ RULES: dict[str, Rule] = {
     "__init__": Rule(),
     "runner": Rule(),
     "predicates": Rule(),
-    "audit": Rule(),
+    "audit": Rule(superclaude=frozenset({WRITER})),
     "github": Rule(siblings=frozenset({"runner", "predicates"})),
     "record": Rule(
         siblings=frozenset({"predicates"}),
@@ -65,13 +67,15 @@ RULES: dict[str, Rule] = {
         names_only={INSTALL_USER_SETUP: frozenset({"_ORCA_CLIS"})},
     ),
     "cycle": Rule(
+        superclaude=frozenset({WRITER, CLOCK}),
         siblings=frozenset(
             {"runner", "github", "predicates", "record", "launch", "audit"}
-        )
+        ),
     ),
     # issue 775: the notice after a cancelled approval; the one watcher module that posts a comment.
     "notice": Rule(
-        siblings=frozenset({"runner", "github", "predicates", "record", "audit"})
+        superclaude=frozenset({WRITER}),
+        siblings=frozenset({"runner", "github", "predicates", "record", "audit"}),
     ),
     # plan Task 17: the central defaults file; pure, it reads one file and runs no command.
     "defaults": Rule(siblings=frozenset({"cycle", "github", "predicates"})),
@@ -81,12 +85,14 @@ RULES: dict[str, Rule] = {
     "repo_init": Rule(siblings=frozenset({"defaults", "github", "runner"})),
     # plan Task 21: the first-run check; it sequences the other modules and runs nothing itself.
     "first_run": Rule(
+        superclaude=frozenset({CLOCK}),
         siblings=frozenset(
             {"cycle", "defaults", "launch", "record", "repo_init", "runner"}
-        )
+        ),
     ),
     # plan Task 23: the dispatcher core; commands only through the Runner, no subprocess import.
     "dispatch": Rule(
+        superclaude=frozenset({WRITER, CLOCK}),
         siblings=frozenset(
             {
                 "cycle",
@@ -100,7 +106,7 @@ RULES: dict[str, Rule] = {
                 "repos",
                 "runner",
             }
-        )
+        ),
     ),
     # plan Task 19: one repo's generated config; reads through the Runner, writes two files.
     "generate": Rule(

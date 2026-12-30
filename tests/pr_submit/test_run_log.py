@@ -881,7 +881,7 @@ def test_a_failed_snapshot_replace_keeps_the_old_one(tmp_path, monkeypatch):
     def fail(*_args):
         raise OSError("disk full")
 
-    monkeypatch.setattr("superclaude.pr_submit.run_log.os.replace", fail)
+    monkeypatch.setattr("os.replace", fail)
     with pytest.raises(OSError):
         log.materialize_snapshot()
     assert log.snapshot_path.read_text(encoding="utf-8") == old
