@@ -179,7 +179,8 @@ def field_call_allowance(gh, repo, wanted):
 
     Never above ``FIELD_CALL_LIMIT``. Once the reads of this run pass
     ``BUDGET_FLOOR``, the remaining core calls are read from one repository call
-    and ``BUDGET_FLOOR`` of them are left unused.
+    and ``BUDGET_FLOOR`` of them are left unused. When that call fails or names
+    no remaining count, only the reads left below ``BUDGET_FLOOR`` are made.
     """
     allowed = min(wanted, FIELD_CALL_LIMIT)
     if gh.field_reads + allowed <= BUDGET_FLOOR:
@@ -187,8 +188,9 @@ def field_call_allowance(gh, repo, wanted):
     rc, out = gh.runner(["gh", "api", f"repos/{repo}", "--method", "GET", "--include"])
     left = re.search(r"^x-ratelimit-remaining:\s*(\d+)", out or "", re.I | re.M)
     if rc == 0 and left:
-        allowed = min(allowed, max(int(left.group(1)) - BUDGET_FLOOR, 0))
-    return allowed
+        return min(allowed, max(int(left.group(1)) - BUDGET_FLOOR, 0))
+    # unknown quota: the reserve cannot be checked, so stay within the unprobed share
+    return min(allowed, max(BUDGET_FLOOR - gh.field_reads, 0))
 
 
 def field_values(gh, repo, number):

@@ -522,3 +522,13 @@ def test_reads_of_earlier_repositories_count_toward_the_budget_check(monkeypatch
     assert harness.calls == []
     gh.field_reads = 150
     assert survey.field_call_allowance(gh, "IronbellyOrg/b", 150) == 50
+
+
+@pytest.mark.parametrize("probe", [(1, ""), (0, "HTTP/2.0 200 OK\n")])
+def test_an_unknown_quota_keeps_reads_within_the_unprobed_share(probe) -> None:
+    gh = survey.Gh(lambda argv: probe, lambda s: None, 1)
+    assert survey.field_call_allowance(gh, "IronbellyOrg/x", 500) == 200
+    gh.field_reads = 150
+    assert survey.field_call_allowance(gh, "IronbellyOrg/x", 500) == 50
+    gh.field_reads = 900
+    assert survey.field_call_allowance(gh, "IronbellyOrg/x", 500) == 0
