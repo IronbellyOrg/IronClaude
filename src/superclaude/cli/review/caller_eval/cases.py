@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import re
 import shutil
 import subprocess
 import tarfile
+import tempfile
 from pathlib import Path, PurePosixPath
 
 import click
@@ -249,7 +251,9 @@ def _authored(out: Path, cid: str) -> dict:
     spec = _load(_read(folder / "case.json"), folder / "case.json")
     key = _load(_read(folder / "key.json"), folder / "key.json")
     files = {
-        p.name: _read(p) for p in sorted((folder / "input").glob("*")) if p.is_file()
+        p.relative_to(folder / "input").as_posix(): _read(p)
+        for p in sorted((folder / "input").rglob("*"))
+        if p.is_file()
     }
     if not files:
         raise click.ClickException(f"{folder / 'input'} has no files")
@@ -272,6 +276,32 @@ def _authored(out: Path, cid: str) -> dict:
         raise click.ClickException(f"{folder} has another shape: {exc!r}") from exc
 
 
+def _check_patches(cid: str, files: dict[str, bytes]) -> None:
+    """A shipped diff is the change that made the shipped files: git must be able to undo it."""
+    patches = [name for name in files if name.endswith((".patch", ".diff"))]
+    if not patches:
+        return
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp).resolve()
+        for name, data in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes(data)
+        for name in patches:
+            # inside a repository git would skip paths it does not track and report success
+            done = subprocess.run(
+                ["git", "apply", "--check", "-R", name],
+                cwd=root,
+                env={**os.environ, "GIT_CEILING_DIRECTORIES": str(root.parent)},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if done.returncode:
+                raise click.ClickException(
+                    f"{cid}/{name} does not undo against the input files: {done.stderr.strip()}"
+                )
+
+
 def _check(cid: str, case: dict) -> None:
     total, blocking = len(case["items"]), sum(i["blocking"] for i in case["items"])
     if cid.startswith("SD-"):
@@ -287,6 +317,7 @@ def _check(cid: str, case: dict) -> None:
         raise click.ClickException(
             f"{cid}: {total} items ({blocking} blocking), expected {COUNTS[cid]}"
         )
+    _check_patches(cid, case["input"])
     for name, data in case["input"].items():
         text = data.decode("utf-8", errors="replace")
         if LABEL.search(text):

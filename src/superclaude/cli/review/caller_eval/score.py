@@ -599,10 +599,16 @@ def score(
         except (OSError, ValueError, AttributeError, TypeError) as exc:
             raise _fail(name, f"a valid run's report cannot be read: {exc}") from exc
         files = "\n\n".join(
-            f"#### {p.name} (input of the case)\n\n{p.read_text('utf-8', errors='replace')}"
+            f"#### {p.relative_to(root / 'cases' / cid / 'input').as_posix()} (input of the case)\n\n"
+            f"{p.read_text('utf-8', errors='replace')}"
             for p in inputs
         )
-        files += "\n\n" + cited_files(texts, {p.name for p in inputs}, repo, case)
+        files += "\n\n" + cited_files(
+            texts,
+            {p.relative_to(root / "cases" / cid / "input").as_posix() for p in inputs},
+            repo,
+            case,
+        )
         removed = "nothing"
         if case.get("base"):
             gone = [".dev/", "every ground-truth* file", *case.get("masked_paths", [])]

@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -526,8 +527,9 @@ def test_the_launch_is_closed(study):
         "Bash(sha256sum *)",
         f"Bash(mv {report}/REPORT.md.draft {report}/REPORT.md)",
         *[
-            f"Bash(uv run --no-project --no-sync python -I {q}{home}/.claude/skills/"
+            f"Bash(uv run {flags} python -I {q}{home}/.claude/skills/"
             f"sc-adversarial-protocol/scripts/validate_scoring.py{q} *)"
+            for flags in ("--no-project --no-sync", "--no-project")
             for home in (f"{scratch}/home", "~", "$HOME")
             for q in ('"', "")
         ],
@@ -1245,11 +1247,12 @@ def test_a_saved_reply_to_another_prompt_is_refused(tmp_path):
 def test_each_way_of_typing_the_scoring_check_is_allowed(tmp_path):
     allow = runs.permissions(tmp_path, [])["allow"]
     script = ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
-    head = "Bash(uv run --no-project --no-sync python -I "
-    for root in (f"{tmp_path}/home", "~", "$HOME"):
-        assert f'{head}"{root}/{script}" *)' in allow
-        assert f"{head}{root}/{script} *)" in allow
-    assert len([rule for rule in allow if "python" in rule]) == 6
+    for flags in ("--no-project --no-sync", "--no-project"):
+        head = f"Bash(uv run {flags} python -I "
+        for root in (f"{tmp_path}/home", "~", "$HOME"):
+            assert f'{head}"{root}/{script}" *)' in allow
+            assert f"{head}{root}/{script} *)" in allow
+    assert len([rule for rule in allow if "python" in rule]) == 12
     assert all(script in rule for rule in allow if "python" in rule)
 
 
@@ -1279,3 +1282,186 @@ def test_a_key_behind_another_scheme_word_is_removed_and_a_flag_difference_is_li
     one = [finding("a", ["D01"])]
     other = [{**finding("a", ["D01"]), "blocking": False}]
     assert scoring.finding_notes("r", one, other)
+
+
+# ---------------------------------------------------------------- what the third trials showed
+
+
+def guard(tmp_path, *args):
+    """Run the written launcher from its scratch folder; "" means the guard let the call through."""
+    scratch = tmp_path / "scratch"
+    scratch.mkdir(exist_ok=True)
+    launcher = tmp_path / "superclaude"
+    launcher.write_text(
+        runs.launcher_text(scratch).split("from superclaude.cli.main")[0],
+        encoding="utf-8",
+    )
+    done = subprocess.run(
+        [sys.executable, str(launcher), *args],
+        cwd=scratch,
+        env={**os.environ, "HOME": str(scratch / "home")},
+        capture_output=True,
+        text=True,
+    )
+    assert (done.returncode == 0) == (done.stderr == "")
+    return done.stderr
+
+
+def test_the_launcher_passes_the_review_calls(tmp_path):
+    s = str(tmp_path / "scratch")
+    for call in (
+        [
+            "review",
+            "panel",
+            "resolve",
+            "--run-id",
+            "t-1",
+            "--env",
+            "gateway",
+            "--out",
+            f"{s}/report/r.json",
+        ],
+        ["review", "panel", "validate", "@anthropic"],
+        [
+            "review",
+            "ledger",
+            "--doc",
+            "spec.md",
+            "--report",
+            "t5a=report/r.md",
+            "--out",
+            "report/ledger.json",
+        ],
+        [
+            "review",
+            "merge",
+            f"{s}/report/a.md",
+            "report/b.md",
+            f"--out={s}/report/m.md",
+        ],
+        [
+            "review",
+            "manifest",
+            "advance",
+            "--report-draft",
+            f"{s}/report/REPORT.md.draft",
+        ],
+        ["review", "cluster", "--cards", "report/cards", "--note", "PASS/FAIL"],
+        ["review", "safety-scan", "~/.claude/notes.md"],
+        # as typed in the trial records
+        [
+            "review",
+            "panel",
+            "resolve",
+            "--template",
+            "@wonsol",
+            "--run-id",
+            "reflect-pre-ccsession-20261230",
+            "--kind",
+            "first",
+            "--env",
+            "anthropic-only",
+            "--strict-distinct",
+        ],
+        ["review", "manifest", "init", "--out", "report/panel/manifest.json"],
+        ["review", "merge", "--help"],
+    ):
+        assert guard(tmp_path, *call) == "", call
+
+
+@pytest.mark.parametrize(
+    "arg",
+    [
+        "/proc/self/environ",
+        "../outside.md",
+        "report/../../outside.md",
+        "--doc=/etc/hosts",
+        "--report=t=/etc/hosts",
+        "-o/etc/hosts",
+        "report/a.md,/etc/hosts",
+        "way-out/hosts",
+        "~/../../x",
+    ],
+)
+def test_the_launcher_refuses_a_path_outside_its_folder(tmp_path, arg):
+    (tmp_path / "scratch").mkdir()
+    (tmp_path / "scratch/way-out").symlink_to("/etc")
+    assert "points outside the review's folder" in guard(
+        tmp_path, "review", "safety-scan", arg
+    )
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["Authorization: ApiKey abc", "Authorization: Whatever abc", "x-api-key: abc"],
+)
+def test_a_short_credential_behind_any_word_is_refused(header):
+    with pytest.raises(Exception, match="shorter than 8"):
+        runs.refuse_short({"ANTHROPIC_CUSTOM_HEADERS": header})
+
+
+def test_a_tier_request_served_by_an_allowed_model_of_another_tier_is_invalid(study):
+    _, _, go = study
+    fake = Fake()
+    fake.agents[-1] = ("v1", "claude-gw-tier1b[1m]", "claude-haiku-5-5")
+    record, _ = go(fake)
+    assert not record["valid"]
+    assert any("substituted tier request" in r for r in record["reasons"])
+
+
+@pytest.mark.parametrize(
+    ("card", "valid", "noted"),
+    [("reviewer: 1\nmodel_class: {}\n", True, False), ("reviewer: 1\n", True, True)],
+)
+def test_seats_come_from_the_cards_when_the_contract_names_none(
+    study, card, valid, noted
+):
+    _, _, go = study
+    fake = Fake("reflect", "post")
+    contract = fake.files["return-contract.yaml"]
+    del contract["reviewer_models"]
+    contract["reviewer_cards"] = [
+        f"/gone/reviewer-cards/reviewer-{n}-card.yaml" for n in (1, 2)
+    ]
+    for n, model in ((1, "haiku"), (2, "opus")):
+        fake.files[f"reviewer-cards/reviewer-{n}-card.yaml"] = card.format(model)
+    record, _ = go(fake, "reflect", "C2")
+    assert record["valid"] is valid, record["reasons"]
+    assert "reviewer_models missing from the contract" in record["reasons"]
+    assert any("seat check unknown" in r for r in record["reasons"]) is noted
+
+
+def test_a_diff_that_does_not_undo_stops_the_build(tmp_path):
+    good = "--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+new\n"
+    cases._check_patches("C", {"a.txt": b"new\n", "diff.patch": good.encode()})
+    with pytest.raises(Exception, match="does not undo"):
+        cases._check_patches("C", {"a.txt": b"other\n", "diff.patch": good.encode()})
+    with pytest.raises(Exception, match="does not undo"):
+        cases._check_patches(
+            "C", {"a.txt": b"new\n", "diff.patch": b"@@ -1 +1 @@\n-old\n+new\n"}
+        )
+
+
+REAL = Path(__file__).parents[2] / ".dev/eval-workspaces/review-callers/authored"
+
+
+@pytest.mark.skipif(
+    not REAL.is_dir(), reason="the records repository is not checked out"
+)
+@pytest.mark.parametrize("cid", ["post-small-diff-clean", "post-large-diff-mixed"])
+def test_the_real_finished_work_cases_hold_real_patches(cid, tmp_path):
+    folder = REAL / cid / "input"
+    files = {
+        p.relative_to(folder).as_posix(): p.read_bytes()
+        for p in folder.rglob("*")
+        if p.is_file()
+    }
+    assert "diff.patch" in files
+    cases._check_patches(cid, files)
+
+
+def test_the_launcher_refuses_a_file_list(tmp_path):
+    for args in (["--file-list", "list.tsv"], ["--file-list=list.tsv"]):
+        assert "--file-list is not available" in guard(
+            tmp_path, "review", "merge", *args
+        )

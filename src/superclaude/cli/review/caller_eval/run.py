@@ -169,13 +169,52 @@ def _set_writable(root: Path, writable: bool) -> None:
         path.chmod(bits)
 
 
+LAUNCHER = """#!{python} -B
+import os
+import sys
+
+ROOT = {root!r}
+
+
+def texts(arg):
+    # what an argument is, or holds: after each `=`, after a short option, between commas
+    found = [arg, arg[2:] if arg.startswith("-") and not arg.startswith("--") else ""]
+    found += [arg.split("=", i)[i] for i in range(1, arg.count("=") + 1)]
+    return [part for text in found for part in [text, *text.split(",")] if part]
+
+
+for arg in sys.argv[1:]:
+    # the paths inside such a list are read as written, and no review here needs one
+    if arg.split("=")[0] == "--file-list":
+        sys.exit("superclaude: refused, --file-list is not available in this review")
+    for text in texts(arg):
+        try:
+            real = os.path.realpath(os.path.expanduser(text))
+        except (OSError, ValueError):
+            real = os.path.normpath(os.path.join(os.getcwd(), text))
+        if real != ROOT and not real.startswith(ROOT + os.sep):
+            sys.exit(f"superclaude: refused, {{arg!r}} points outside the review's folder")
+
+from superclaude.cli.main import main
+
+main()
+"""
+
+
+def launcher_text(scratch: Path) -> str:
+    """The child's `superclaude`: no argument of it points outside its own run. Paths written
+    inside a file that a command reads are not checked, except that `--file-list` is refused."""
+    return LAUNCHER.format(python=sys.executable, root=os.path.realpath(scratch))
+
+
 def permissions(scratch: Path, closed: list[Path]) -> dict:
     report = str(scratch / "report")
     skill = ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
     # A rule is matched against the command text: quotes and `~` or `$HOME` are literal there,
     # so each way of typing the one script path needs its own rule.
     scoring = [
-        f"Bash(uv run --no-project --no-sync python -I {quote}{root}/{skill}{quote} *)"
+        f"Bash(uv run {flags} python -I {quote}{root}/{skill}{quote} *)"
+        for flags in ("--no-project --no-sync", "--no-project")
         for root in (scratch / "home", "~", "$HOME")
         for quote in ('"', "")
     ]
@@ -500,6 +539,16 @@ def log_calls(log_text: str, agents: dict) -> tuple[list[dict], list[str]]:
     return calls, evidence.SERVED_RE.findall(log_text)
 
 
+def _card_model(report: Path, card: Any) -> str:
+    """The `model_class` line of one reviewer card, or "" when it has none."""
+    for path in sorted(report.rglob(Path(str(card)).name)):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        found = re.search(r"^model_class:\s*[\"']?([\w.-]+)", text, re.M)
+        if found:
+            return found.group(1)
+    return ""
+
+
 def judge_run(
     caller: str,
     mode: str | None,
@@ -509,6 +558,7 @@ def judge_run(
     agents: dict[str, dict],
     targets: list[str],
     tiers: dict,
+    env: str = "anthropic-only",
 ) -> dict:
     """The validity rules over one run's files: problems, notes, verdict, blocking count, calls."""
     problems: list[str] = []
@@ -549,16 +599,20 @@ def judge_run(
 
     allowed = [cases.RUN_MODEL, *targets, *reviewers]
     for call in calls:
-        # a tier request may be answered by a model of that tier's list, and by no other
+        # a tier request may be answered by a model of that tier's list, and by no other, however
+        # allowed the other model is elsewhere in the run
         tier = re.match(r"claude-gw-(tier\w+?)(\[1m\])?$", call["asked"])
         if not tier:
             continue
         name = tier.group(1)
         listed = list(tiers["aliases"].get(name, {}).get("models", []))
-        for env in tiers["environments"].values():
-            listed += env.get("stand_ins", {}).get(name, [])
+        listed += tiers["environments"].get(env, {}).get("stand_ins", {}).get(name, [])
         if any(evidence.same_model(call["served"], m) for m in listed):
             allowed.append(call["served"])
+        else:
+            problems.append(
+                f"substituted tier request: {call['asked']} served by {call['served']!r}"
+            )
     if not served_lines:
         problems.append("no served model in the proxy log")
     for served in sorted({*served_lines, *(c["served"] for c in calls)}):
@@ -624,6 +678,9 @@ def judge_run(
         else:
             entries = [str(m) for m in contract.get("reviewer_models") or []]
             written = contract.get("reviewer_cards") or []
+            if len(entries) < len(written):
+                entries = [_card_model(report, card) for card in written]
+                notes.append("reviewer_models missing from the contract")
             if contract.get("tier_reached") != 2:
                 problems.append("the review did not reach tier 2")
             if len(written) < 2 or len(written) != len(entries):
@@ -674,12 +731,9 @@ def _credentials(env: Mapping[str, str]) -> list[tuple[str, str]]:
             # the bare token of `Authorization: Bearer <token>` can turn up on its own
             if SECRET_HEADER.search(header):
                 words = value.split()
-                schemed = len(words) > 1 and words[0].lower() in (
-                    "bearer",
-                    "basic",
-                    "token",
-                )
-                found.append((name, words[-1] if schemed else value.strip()))
+                # `<scheme> <credential>`; a cookie's value is not of that form
+                schemed = len(words) == 2 and "cookie" not in header.lower()
+                found.append((name, words[1] if schemed else value.strip()))
     return [(name, value) for name, value in found if value]
 
 
@@ -796,10 +850,7 @@ def run(
         )
         launcher = scratch / "bin/superclaude"
         launcher.parent.mkdir()
-        launcher.write_text(
-            f"#!{sys.executable} -B\nfrom superclaude.cli.main import main\nmain()\n",
-            encoding="utf-8",
-        )
+        launcher.write_text(launcher_text(scratch), encoding="utf-8")
         launcher.chmod(0o755)
         # an allowed `superclaude` command can write a file too
         for folder in (scratch / "bin", claude / "skills"):
@@ -828,6 +879,7 @@ def run(
                 agents,
                 targets,
                 panel.load_tiers(),
+                env_name,
             )
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
             # the run is paid for: record it as invalid, never lose it
