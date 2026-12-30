@@ -133,8 +133,8 @@ def test_the_allowed_table_has_the_reply_row_with_its_condition():
     assert "refs/watch.md" in row["where"]
     assert "--live" in row["condition"] and "fact or owner reply" in row["condition"]
     assert (
-        len(rows) == 8
-    )  # skills get, terminal list, worktree list, three Run rows, worker-start, reply
+        len(rows) == 9
+    )  # skills get, terminal list, worktree list, three Run rows, worker-start, reply, create
 
 
 def test_the_skill_says_wave_5_is_built_not_only_waves_0_and_9():

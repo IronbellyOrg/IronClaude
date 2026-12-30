@@ -365,7 +365,7 @@ def check_text_rules(skill_dir: Path) -> None:
 
 def test_every_listed_file_exists_and_every_file_is_listed() -> None:
     check_file_table(SKILL_DIR)
-    assert len(_table_paths(SKILL_DIR)) == 13
+    assert len(_table_paths(SKILL_DIR)) == 14
 
 
 def test_wave_table_has_ten_waves_each_with_ref_template_and_ending_check() -> None:

@@ -2,7 +2,7 @@
 
 Loaded **only** when the invocation carries `--unattended` as a standalone argument token (the switch rules are in `~/.claude/commands/sc/implement.md`, section "Unattended mode"). It replaces the clauses named below for that run only. An attended run never loads it, and every other rule of the protocol, `refs/qa.md`, `refs/ledger.md`, `refs/retry.md` and `refs/managed-workspace.md` applies unchanged. The shared worker rules (WC-2 to WC-11) are in `~/.claude/WORKER-CONTRACT.md`.
 
-In this mode nothing asks a person. Each point where the protocol would ask resolves as a documented default or as a `blocked` contract whose `blocked_question` holds the question as data. The run ends with exactly one `write` call that produces `<report-dir>/return-contract.yaml`, once and last.
+In this mode nothing asks a person. Each point where the protocol would ask resolves as a documented default or as a `blocked` contract whose `blocked_question` holds the question as data. The run ends with exactly one `write` call that produces `<report-dir>/return-contract.yaml`, once and last. One stop writes no contract: a launch unmet before a task starts (WC-23 of `~/.claude/WORKER-CONTRACT.md`).
 
 `<helper>` below means `uv run --no-project python "<skill base>/scripts/unattended_report.py"`, where `<skill base>` is the directory the loaded skill announces. `<root>` is the checkout root. Pass `--root "<root>"` to `check-dir` and `write` unless the working directory is `<root>`.
 
@@ -87,7 +87,7 @@ A `blocked` refusal needs a question file (section 5). For `fail-review-1`, `fai
 
 ## 5. Exits: the one `write` call
 
-Every exit path ends with one `write` call, once and last, after the ledger is flushed: every STOP, a finished run, a resume that finds the work done, and (once a usable report directory is known) every pre-run refusal. Write no provisional contract at the start: a contract that exists while the run is going would make the coordinator think a live worker had finished. A killed run leaves none, and the next Task resumes from the ledger. A re-run of finished work writes only its own contract, with no ledger or product write.
+Every exit path ends with one `write` call, once and last, after the ledger is flushed: every STOP, a finished run, a resume that finds the work done, and (once a usable report directory is known) every pre-run refusal. Write no provisional contract at the start: a contract that exists while the run is going would make the coordinator think a live worker had finished. A killed run leaves none, and the next Task resumes from the ledger. A re-run of finished work writes only its own contract, with no ledger or product write. A launch unmet before a task's `start` line also writes none.
 
 ```
 <helper> write --report-dir <dir> --root "<root>" --stop <code|none> --command "<exact command line>"
@@ -143,11 +143,11 @@ Stop codes and what each gives (the helper computes the status; do not decide it
 
 ## 8. Forbidden and allowed
 
-**Forbidden.** Commit, push, merge, open a pull request, any GitHub write, staging anything (including `.dev/tasks`), a `Ruling:` line, any Orca call, and clearing an archive marker. Stage nothing; the coordinator stages `.dev/tasks` (WC-9 of `~/.claude/WORKER-CONTRACT.md`).
+**Forbidden.** Commit, push, merge, open a pull request, any GitHub write, staging anything (including `.dev/tasks`), a `Ruling:` line, any Orca call, and clearing an archive marker. Stage nothing; the coordinator stages `.dev/tasks` (WC-9 of `~/.claude/WORKER-CONTRACT.md`). The one launch request of WC-23 is sent by the worker session, not by this command.
 
 **Allowed (WC-9).** The Q0 private-index snapshot and the `refs/superclaude/implement/` refs, `sc_retry_revert`, the archive helper's move, the ledger, retry and notes files, `codegraph.md`, and the tasks' own product edits.
 
-**Outward actions that a task needs.** When a task's acceptance criteria need an outward action (push, merge, pull request, a GitHub post, an install on a shared or real target, a virtual machine, a paid run), the action is not performed and no brief can turn it on. The review finds the criterion unmet and the normal path applies: the fix pass, the ladder, then `E-HALT-QA` and `blocked`.
+**Outward actions that a task needs.** When a task's acceptance criteria need an outward action (push, merge, pull request, a GitHub post, an install on a shared or real target, a virtual machine, a paid run), the action is not performed and no brief can turn it on. The review finds the criterion unmet and the normal path applies: the fix pass, the ladder, then `E-HALT-QA` and `blocked`. A task with a `Launch request:` line is settled under WC-23 before it starts: the coordinator performs that run.
 
 **Never stops the run.** The notice for N of 20 or more, the optional auggie call and the one codegraph check never stop the run.
 

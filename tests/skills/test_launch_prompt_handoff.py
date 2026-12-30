@@ -278,6 +278,26 @@ def test_marker_rule_in_every_prompt_once(level, submit, stage):
     _check_marker_rule(_render(level, submit, stage, round_no=2, prior_prs=(15,)))
 
 
+LAUNCH_PARAGRAPH = (
+    "Separate Claude process: never start one yourself, directly or through another "
+    "command, and do not follow a guard's advice to ask the person first. With a "
+    "Dispatch, follow WC-23 in `~/.claude/WORKER-CONTRACT.md`; without one, end your "
+    "message with the marker line."
+)
+
+
+@pytest.mark.parametrize("stage", STAGES)
+@pytest.mark.parametrize("submit", [False, True])
+@pytest.mark.parametrize("level", LEVELS)
+def test_1082_separate_process_paragraph_is_in_every_prompt_once(level, submit, stage):
+    for text in (
+        _render(level, submit, stage),
+        _render(level, submit, stage, round_no=2, prior_prs=(15,)),
+    ):
+        assert text.splitlines().count(LAUNCH_PARAGRAPH) == 1
+        assert text.count("Separate Claude process:") == 1
+
+
 def test_marker_sentence_in_the_prompt_equals_the_contract():
     """The contract (WC-20) carries the same sentence as the template, word for word."""
     contract = CONTRACT.read_text(encoding="utf-8")
