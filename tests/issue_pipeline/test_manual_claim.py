@@ -49,9 +49,10 @@ SLACK = record.RETRY_ID_FUTURE_SLACK
         (watcher_entry(1, state="abandoned", pending_at=OLD), "manual"),
         (watcher_entry(1, state="unknown", pending_at=OLD), "manual"),
         (watcher_entry(1, pending_at=OLD), "manual"),
+        # retry_at is also written when no retry was sent, so it proves no launch.
         (
             watcher_entry(1, state="unknown", pending_at=OLD, retry_at=STARTED),
-            "watcher",
+            "manual",
         ),
         (
             watcher_entry(1, state="launched", pending_at=STARTED - record.LEASE),

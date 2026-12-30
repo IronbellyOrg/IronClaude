@@ -283,12 +283,10 @@ def claim_origin(entry: record.Entry | None, claim_started_at: datetime) -> str:
     if entry is None or entry.last_reason == "spawn_error":
         return "manual"
     # A claim session starts right after its launch, so an older attempt proves nothing.
-    if not any(
-        sent is not None
-        and sent - record.RETRY_ID_FUTURE_SLACK
-        <= claim_started_at
-        <= sent + record.LEASE
-        for sent in (entry.pending_at, entry.retry_at)
+    # retry_at is not used: it is also written when no retry was sent.
+    sent = entry.pending_at
+    if sent is None or not (
+        sent - record.RETRY_ID_FUTURE_SLACK <= claim_started_at <= sent + record.LEASE
     ):
         return "manual"
     if entry.state in ("pending", "launched", "unknown", "abandoned"):
