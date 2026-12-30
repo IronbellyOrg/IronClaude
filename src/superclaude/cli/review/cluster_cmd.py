@@ -47,24 +47,24 @@ def _embedded_calibration(text: str) -> dict:
     return {}
 
 
-def _read(path: Path, what: str) -> str:
+def read_input(path: Path, what: str) -> str:
     try:
         return path.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
         raise click.ClickException(f"cannot read {what} {path}: {exc}") from exc
 
 
-def _snapshot_files(path: Path) -> list:
+def snapshot_files(path: Path) -> list:
     try:
-        data = yaml.safe_load(_read(path, "snapshot"))
+        data = yaml.safe_load(read_input(path, "snapshot"))
     except yaml.YAMLError as exc:
         raise click.ClickException(f"{path} is not valid YAML: {exc}") from exc
-    return cc._snapshot_entries(data)
+    return cc.snapshot_entries(data)
 
 
-def _sidecar(path: Path) -> dict:
+def load_sidecar(path: Path) -> dict:
     try:
-        data = json.loads(_read(path, "calibration sidecar"))
+        data = json.loads(read_input(path, "calibration sidecar"))
     except json.JSONDecodeError as exc:
         raise click.ClickException(f"{path} is not valid JSON: {exc}") from exc
     if not isinstance(data, dict):
@@ -76,7 +76,7 @@ def _sidecar(path: Path) -> dict:
 
 def _kept_pairs(path: Path, blocks: dict[str, dict]) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
-    for raw in _read(path, "kept file").splitlines():
+    for raw in read_input(path, "kept file").splitlines():
         entry = raw.strip()
         if not entry or entry.startswith("#"):
             continue
@@ -138,11 +138,11 @@ def command(cards_dir, snapshot, calibration, coverage, kept, out) -> None:
     cards = sorted(Path(cards_dir).glob("*.md"))
     if not cards:
         raise click.ClickException(f"no *.md cards in {cards_dir}")
-    side = _sidecar(Path(calibration)) if calibration else {}
-    cover = _sidecar(Path(coverage)) if coverage else {}
+    side = load_sidecar(Path(calibration)) if calibration else {}
+    cover = load_sidecar(Path(coverage)) if coverage else {}
     records, blocks, listing = [], {}, []
     for ordinal, card in enumerate(cards, 1):
-        text = _read(card, "card")
+        text = read_input(card, "card")
         rid = card.stem
         try:
             assigned, observed = fv2.coverage_context(cover.get(rid))
@@ -161,7 +161,7 @@ def command(cards_dir, snapshot, calibration, coverage, kept, out) -> None:
                 "errors": block["errors"],
             }
         )
-    files = _snapshot_files(Path(snapshot))
+    files = snapshot_files(Path(snapshot))
     if kept:
         result = cl.clusters_kept(records, files, _kept_pairs(Path(kept), blocks))
         name = "clusters_kept.json"

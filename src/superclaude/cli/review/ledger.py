@@ -311,6 +311,9 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
             }
         )
     brief = _brief_ids(ledger)
+    for lid in brief:
+        if _unlocated(_row(ledger, lid)):
+            warnings.append(f"{lid}: {UNLOCATED}")
     verdict = "FAIL" if brief else "PASS"
     decision = _decision(ledger, verdict, n)
     ledger["rounds"].append(
@@ -479,7 +482,7 @@ def from_stoprule(report_text: str) -> dict:
     """Map a finalized spec-panel-stoprule report into a review-ledger/1 dict (one round, digest set).
 
     Raises StopruleMapError, with the case name first in the message, when the report cannot map:
-    no-fence, unclosed-fence, non-json-line, no-begin, no-sentinel, digest-mismatch, unsealed,
+    no-fence, unclosed-fence, non-json-line, no-begin, bad-begin, no-sentinel, digest-mismatch, unsealed,
     seal-mismatch, not-finalized, unmappable-status, audit-hunk, uncovered-hunk, incomplete-verdict,
     verdict-mismatch. The full tamper check (chain links, grade replay, recomputed final and verdict
     records) stays with `stoprule.py check`; this function mirrors only the exact, short checks.
@@ -535,7 +538,16 @@ def from_stoprule(report_text: str) -> dict:
             "incomplete-verdict: the stoprule verdict is FAIL incomplete; its cause has no final record"
         )
     claims = {r["id"]: r for r in records if r["k"] == "claim" and "id" in r}
-    n = int(begin["review"])
+    for key in ("review", "cap"):
+        if type(begin.get(key)) is not int:
+            raise StopruleMapError(
+                f"bad-begin: the begin record has no integer '{key}'"
+            )
+    n = begin["review"]
+    if not 1 <= n <= begin["cap"]:
+        raise StopruleMapError(
+            f"bad-begin: review {n} of cap {begin['cap']} is not between 1 and the cap"
+        )
     rows: list[dict] = []
     for f in (r for r in records if r["k"] == "final"):
         mapped = STOPRULE_STATUS_MAP.get(f.get("status"))
@@ -589,7 +601,7 @@ def from_stoprule(report_text: str) -> dict:
     ledger = {
         "schema": SCHEMA,
         "doc": begin.get("spec_path"),
-        "cap_reviews": int(begin["cap"]),
+        "cap_reviews": begin["cap"],
         "rounds": [],
         "rows": rows,
         "digest": {"source": "stoprule-ledger", "sha256": digest},
@@ -637,6 +649,16 @@ def _citation_text(finding: dict) -> str | None:
     return f"{c.get('path')}:{c.get('line_start')}-{c.get('line_end')}"
 
 
+UNLOCATED = (
+    "its quote was not found in the document, so a revision cannot clear it; "
+    "check the finding and run `ledger defer`"
+)
+
+
+def _unlocated(row: dict) -> bool:
+    return row.get("anchor") is not None and not (row.get("span") or row.get("span2"))
+
+
 def render_merged_report(
     ledger: dict, result: dict, doc_path: str, doc_text: str, n: int
 ) -> str:
@@ -674,6 +696,8 @@ def render_merged_report(
     for lid in brief:
         row = _row(ledger, lid)
         out += [f"### {lid}", ""]
+        if _unlocated(row):
+            out += [f"warning: {UNLOCATED}", ""]
         cur = members.get(lid, [])
         if cur:
             for m in cur:

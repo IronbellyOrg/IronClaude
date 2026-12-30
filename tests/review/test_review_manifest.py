@@ -1185,3 +1185,26 @@ def test_plain_advance_finishes_a_publish_whose_manifest_save_failed(cli_run):
     done = run("advance", *out, "--stage", "published")
     assert done.exit_code == 0, done.output
     assert _recorded_report_hash(tmp) == mf.sha256_file(tmp / "REPORT.md")
+
+
+@pytest.mark.parametrize("damage", ["not a manifest", "no invocation"])
+def test_write_commands_refuse_an_invalid_manifest_and_leave_it(cli_run, damage):
+    tmp, snap = cli_run
+    assert run("init", *init_args(tmp, snap)).exit_code == 0
+    path = tmp / "panel" / "manifest.json"
+    if damage == "no invocation":
+        data = json.loads(path.read_text())
+        del data["invocation"]
+        path.write_text(json.dumps(data))
+    else:
+        path.write_text('{"state": "frozen"}')
+    before = path.read_bytes()
+    calls = [
+        ["advance", "--out", str(tmp), "--stage", "failed"],
+        ["init", *init_args(tmp, snap)],
+    ]
+    for args in calls:
+        out = run(*args)
+        assert out.exit_code == 1 and "Invalid" in out.output, out.output
+        assert isinstance(out.exception, SystemExit)
+        assert path.read_bytes() == before

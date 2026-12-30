@@ -54,11 +54,10 @@ from typing import Any, Callable, Iterable
 
 import yaml
 
-from superclaude.cli.review.findings import _ID, flat
+from superclaude.cli.review.findings import ID, check_citation_shape, flat
 from superclaude.cli.review.findings_v2 import (
     DEVIATION_CLASSES,
     REFLECT_CATEGORIES,
-    _check_citation,
     check_finding,
 )
 
@@ -128,7 +127,7 @@ def _resolve(
     if path is None:
         return _unresolved(raw, f"no {role} path")
     cit = {"role": role, "path": path, "line_start": a, "line_end": b}
-    err = _check_citation(cit)
+    err = check_citation_shape(cit)
     return _unresolved(raw, err) if err else cit
 
 
@@ -168,7 +167,7 @@ def _citations(values: Iterable[Any], plan: str | None, spec: str | None) -> lis
 def _new_id(raw: Any, index: int, seen: set[str]) -> str:
     if isinstance(raw, (str, int)) and not isinstance(raw, bool):
         fid = str(raw).strip()
-        if _ID.match(fid) and fid not in seen:
+        if ID.match(fid) and fid not in seen:
             return fid
     fid, k = f"F{index}", 1
     while fid in seen:
@@ -431,7 +430,7 @@ def convert_card(
     )
 
 
-def _snapshot_entries(data: Any) -> list:
+def snapshot_entries(data: Any) -> list:
     if isinstance(data, dict):
         for scope in (data, data.get("input_snapshot")):
             if isinstance(scope, dict):
@@ -460,7 +459,7 @@ def snapshot_paths(snapshot: str | Path) -> tuple[str | None, str | None]:
         return None, None
     paths = {
         e["path"]
-        for e in _snapshot_entries(data)
+        for e in snapshot_entries(data)
         if isinstance(e, dict) and isinstance(e.get("path"), str)
     }
     plans = [p for p in paths if _is_plan(p)]

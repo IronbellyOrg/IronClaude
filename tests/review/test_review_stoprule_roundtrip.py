@@ -515,3 +515,27 @@ def test_an_imported_ledger_does_not_take_a_next_round(built):
         with pytest.raises(ldg.LedgerError, match="imported from a stoprule report"):
             ldg.merge_round(led, "doc", n, [reviewer])
     assert [r["n"] for r in led["rounds"]] == [3]
+
+
+@pytest.mark.parametrize("key", ["review", "cap"])
+@pytest.mark.parametrize("value", [None, "three"])
+def test_refuses_a_begin_record_without_integer_counts(built, key, value):
+    def edit(recs):
+        begin = next(r for r in recs if r["k"] == "begin")
+        if value is None:
+            del begin[key]
+        else:
+            begin[key] = value
+        return recs
+
+    refused(rewrap(built["empty"], edit), "bad-begin")
+
+
+@pytest.mark.parametrize("counts", [(0, 4), (1, 0), (5, 4)])
+def test_refuses_a_review_number_outside_the_cap(built, counts):
+    def edit(recs):
+        begin = next(r for r in recs if r["k"] == "begin")
+        begin["review"], begin["cap"] = counts
+        return recs
+
+    refused(rewrap(built["empty"], edit), "bad-begin")

@@ -14,15 +14,14 @@ from typing import Any, Collection, Iterable
 
 from superclaude.cli.review.findings import (
     _HEAD_FINDINGS,
-    _ID,
     CATEGORIES,
+    ID,
     ROLES,  # noqa: F401  (re-export: fv2.ROLES stays importable)
     SEVERITIES,
     _blocks_after,
     _check_flat,
     _one_of,
     check_anchor_or_citations,
-    check_citation_shape,
 )
 
 INFO = "findings-v2"
@@ -51,10 +50,6 @@ REFLECT_CATEGORIES = {
 }
 
 
-# cluster.py, card_convert.py and tests/review/test_review_cluster.py:794 import this name; keep it.
-_check_citation = check_citation_shape
-
-
 def check_finding(
     obj: dict,
     seen: set[str],
@@ -70,7 +65,7 @@ def check_finding(
     if "calibrated_confidence" in obj:
         return "calibrated_confidence is not allowed in a findings-v2 line"
     fid = obj.get("id")
-    if not isinstance(fid, str) or not _ID.match(fid):
+    if not isinstance(fid, str) or not ID.match(fid):
         return "id must match ^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$"
     if fid in seen:
         return f"duplicate id '{fid}'"
