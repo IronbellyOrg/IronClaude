@@ -46,6 +46,9 @@ NO_STAGE_PROMPT_PATTERN = re.compile(
 """The one prompt without ``--stage``: a Ready claim (issue 1057). It has no ``none``
 alternative: a Ready claim at Pipeline None never starts, so that prompt cannot exist."""
 
+# the program names, public for the status report of the cycle
+ORCA_CLIS = _ORCA_CLIS
+
 
 def prompt_allowed(prompt: object) -> bool:
     """Return True when ``prompt`` is a string either closed prompt pattern matches whole."""

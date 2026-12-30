@@ -23,7 +23,7 @@ import json
 import re
 
 from .defaults import Defaults
-from .github import _repo_arg
+from .github import repo_argument
 from .runner import CommandResult, Runner
 
 TIMEOUT_S = 30.0
@@ -62,7 +62,7 @@ def argv_label_list(repo: str) -> list[str]:
         "label",
         "list",
         "--repo",
-        _repo_arg(repo),
+        repo_argument(repo),
         "--json",
         "name",
         "--limit",
@@ -77,7 +77,7 @@ def argv_label_create(repo: str, label: str) -> list[str]:
         "create",
         label,
         "--repo",
-        _repo_arg(repo),
+        repo_argument(repo),
         "--color",
         LABEL_COLOR,
         "--description",

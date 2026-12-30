@@ -314,7 +314,7 @@ def test_a_projects_list_with_a_next_page_is_a_failed_read_not_a_complete_list()
             stdout=_projects_reply("PVT_a", more=True)
         )
     }
-    assert generate._projects(Runner(script), slug) is None
+    assert generate.list_projects(Runner(script), slug) is None
 
 
 def test_the_projects_query_asks_for_ids_and_numbers_only() -> None:

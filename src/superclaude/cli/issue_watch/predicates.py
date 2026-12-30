@@ -384,7 +384,8 @@ def approval_of(
         e for e in ordered if e.event == "unlabeled" and e.label == approval_label
     ]
     trig_on = [e for e in ordered if e.event == "labeled" and e.label == trigger_label]
-    on_seconds = {_second(e.created_at) for e in appr_on}
+    # only the newest approval can be used, so only its second can be ambiguous
+    on_seconds = {_second(e.created_at) for e in appr_on[-1:]}
     if on_seconds & {_second(e.created_at) for e in appr_off} or on_seconds & {
         _second(e.created_at) for e in trig_on
     }:

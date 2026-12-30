@@ -824,7 +824,9 @@ class GhWorld:
         script, repo = self.runner.script, self.config.repo
         posted = self.notices.setdefault((n, event_id), [])
         for page in range(1, github.PAGE_CAP + 1):
-            read = github.argv_comments(n, page, repo, notice.marker(event_id))
+            read = github.argv_comments(
+                n, page, repo=repo, marker=notice.marker(event_id)
+            )
             script[tuple(read)] = self._served(
                 "notice_read", n, lambda argv, p=page: self._paged(argv, posted, p)
             )
@@ -835,7 +837,7 @@ class GhWorld:
             )
             return result(stdout="9000", argv=argv)
 
-        script[tuple(notice.argv_post(n, event_id, repo))] = self._served(
+        script[tuple(notice.argv_post(n, event_id, repo=repo))] = self._served(
             "notice_post", n, post
         )
         return self
@@ -898,7 +900,9 @@ class GhWorld:
         script, cfg = self.runner.script, self.config
         script[tuple(github.argv_user())] = self._served("user", None, self._user_reply)
         try:
-            discover = github.argv_discover(cfg.trigger_label, self.login, cfg.repo)
+            discover = github.argv_discover(
+                cfg.trigger_label, self.login, repo=cfg.repo
+            )
         except ValueError:  # an invalid login never reaches discovery
             pass
         else:
@@ -920,31 +924,31 @@ class GhWorld:
     def _register_issue(self, n: int) -> None:
         script, repo = self.runner.script, self.config.repo
         for page in range(1, github.PAGE_CAP + 1):
-            script[tuple(github.argv_events(n, page, repo))] = self._served(
+            script[tuple(github.argv_events(n, page, repo=repo))] = self._served(
                 "events", n, lambda argv, p=page: self._events_reply(argv, n, p)
             )
-            script[tuple(github.argv_comments(n, page, repo))] = self._served(
+            script[tuple(github.argv_comments(n, page, repo=repo))] = self._served(
                 "comments", n, lambda argv, p=page: self._comments_reply(argv, n, p)
             )
             advance = github.argv_comments(
-                n, page, repo, cycle.predicates.ADVANCE_MARKER_PREFIX
+                n, page, repo=repo, marker=cycle.predicates.ADVANCE_MARKER_PREFIX
             )
             script[tuple(advance)] = self._served(
                 "advance", n, lambda argv, p=page: self._advance_reply(argv, n, p)
             )
-        script[tuple(github.argv_approval_events(n, None, repo))] = self._served(
+        script[tuple(github.argv_approval_events(n, None, repo=repo))] = self._served(
             "approval_events", n, lambda argv: self._approval_reply(argv, n)
         )
-        script[tuple(github.argv_status_events(n, None, repo))] = self._served(
+        script[tuple(github.argv_status_events(n, None, repo=repo))] = self._served(
             "status_events", n, lambda argv: self._status_events_reply(argv, n)
         )
-        script[tuple(github.argv_edits(n, None, repo))] = self._served(
+        script[tuple(github.argv_edits(n, None, repo=repo))] = self._served(
             "edits", n, lambda argv: self._ok(argv, self._edits_payload(n))
         )
-        script[tuple(github.argv_project_items(n, None, repo))] = self._served(
+        script[tuple(github.argv_project_items(n, None, repo=repo))] = self._served(
             "items", n, lambda argv: self._ok(argv, self._items_payload(n))
         )
-        script[tuple(github.argv_reread(n, repo))] = self._served(
+        script[tuple(github.argv_reread(n, repo=repo))] = self._served(
             "reread", n, lambda argv: self._ok(argv, self._reread_payload(n))
         )
 

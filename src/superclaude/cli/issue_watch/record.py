@@ -410,6 +410,38 @@ def migrate(
 
 
 STORE_FILE = "dispatch.json"
+GUESSED_WAIT_FILE = "guessed-wait.json"
+
+
+def write_state_file(path: Path, data: bytes) -> None:
+    """Replace a small state file: private temp file (0600), flush, rename."""
+    from superclaude.cli.swarm.atomic import write_prepared_bytes  # C18
+
+    write_prepared_bytes(path, data)
+
+
+def mark_guessed_wait(state_dir: Path, when: datetime) -> None:
+    """Note that the stored wait ``when`` is a guess, kept to this repository.
+
+    A side file, not a store field. Best effort: a failed write must not stop the
+    wait itself from being saved; without the file the wait counts as read.
+    """
+    data = json.dumps({"next_permitted_at": format_utc(when)}).encode() + b"\n"
+    try:
+        write_state_file(Path(state_dir) / GUESSED_WAIT_FILE, data)
+    except OSError:
+        pass
+
+
+def is_guessed_wait(state_dir: Path, wait: datetime) -> bool:
+    """True when the side file names ``wait`` (whole seconds, as the store does)."""
+    try:
+        raw = json.loads((Path(state_dir) / GUESSED_WAIT_FILE).read_bytes())
+        return raw["next_permitted_at"] == format_utc(wait)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 LOCK_FILE = "lock"
 DISABLED_FILE = "DISABLED"
 
@@ -576,10 +608,10 @@ class FileStore:
         return os.path.lexists(self.state_dir / DISABLED_FILE)
 
     def disabled_since(self) -> datetime | None:
-        """The ``DISABLED`` file's mtime as an aware UTC datetime, or None."""
+        """The ``DISABLED`` entry's own mtime (a link is not followed), or None if unreadable."""
         try:
-            mtime = os.stat(self.state_dir / DISABLED_FILE).st_mtime
-        except FileNotFoundError:
+            mtime = os.lstat(self.state_dir / DISABLED_FILE).st_mtime
+        except OSError:
             return None
         return datetime.fromtimestamp(mtime, tz=timezone.utc)
 
