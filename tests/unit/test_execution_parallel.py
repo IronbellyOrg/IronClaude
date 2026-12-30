@@ -1,7 +1,10 @@
 """Failed dependencies, task ids and timing in the parallel executor (issue 1776)."""
 
+import importlib
+
 import pytest
 
+import superclaude.execution
 from superclaude.execution import parallel
 from superclaude.execution.parallel import ParallelExecutor, Task, TaskStatus
 
@@ -92,3 +95,16 @@ def test_plan_names_what_is_wrong_with_the_ids(tasks, message):
 
     with pytest.raises(ValueError, match=message):
         _executor().plan(built)
+
+
+def test_the_package_holds_only_the_task_runner():
+    assert sorted(superclaude.execution.__all__) == [
+        "ExecutionPlan",
+        "ParallelExecutor",
+        "Task",
+        "TaskStatus",
+        "should_parallelize",
+    ]
+    for gone in ("reflection", "self_correction"):
+        with pytest.raises(ModuleNotFoundError):
+            importlib.import_module(f"superclaude.execution.{gone}")

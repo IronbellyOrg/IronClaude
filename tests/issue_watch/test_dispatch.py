@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 
 from superclaude.cli.issue_watch import (
     audit,
+    cli,
     cycle,
     defaults,
     dispatch,
@@ -1015,3 +1017,76 @@ def test_a_config_with_no_enabled_key_is_off_not_unreadable(world) -> None:
     out = sweep(world)
     assert [(s.name, s.reason) for s in out.skipped] == [("Beta", "not_enabled")]
     assert world.started() == ["Alpha", "Gamma"]
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_a_config_that_names_another_repo_is_never_run_or_retried(
+    world, monkeypatch, enabled
+) -> None:
+    world.names = ["Beta"]
+    prepare(world, ["Beta"])
+    path = world.config("Beta", enabled=enabled)
+    raw = json.loads(path.read_text())
+    raw["repo"] = "IronbellyOrg/Other"
+    path.write_text(json.dumps(raw))
+    world.report("Beta", FAILED_CONFIG, age_s=7200)
+    calls: list[str] = []
+    _spy_first_run(monkeypatch, calls, enable=True)
+    out = sweep(world)
+    assert [(s.name, s.reason) for s in out.skipped] == [("Beta", "repo_mismatch")]
+    assert calls == [] and out.children == ()
+
+
+@pytest.mark.parametrize("name", ["..", "a/b"])
+def test_a_name_that_is_not_a_file_name_never_becomes_a_config_path(
+    world, monkeypatch, name
+) -> None:
+    listing = dispatch.list_repos
+
+    def renamed(*args):
+        found = listing(*args)
+        return replace(found, repos=tuple(replace(r, name=name) for r in found.repos))
+
+    world.names = ["Beta"]
+    prepare(world, ["Beta"])
+    monkeypatch.setattr(dispatch, "list_repos", renamed)
+    monkeypatch.setattr(dispatch, "_config_path", lambda *_a: pytest.fail("used"))
+    out = sweep(world)
+    assert [(s.name, s.reason) for s in out.skipped] == [(name, "bad_name")]
+
+
+def test_a_mismatched_config_makes_the_sweep_exit_unhealthy() -> None:
+    result = dispatch.SweepResult(
+        True, skipped=(dispatch.Skipped("Beta", "repo_mismatch"),)
+    )
+    lines, code = cli._report(result, False)
+    assert lines[-1] == "sweep: unhealthy (a config was refused)" and code == 1
+
+
+def test_an_interrupted_state_write_keeps_the_old_file_and_blocks_nothing(
+    tmp_path, monkeypatch
+) -> None:
+    base = Base(tmp_path / "config", tmp_path / "state", tmp_path / "wt")
+    dispatch._write_rotation(base, 1)
+    dispatch._write_rate_wait(base, CYCLE_NOW)
+    cycle._remember_prompt(tmp_path, 1, "first")
+    paths = [
+        dispatch._rotation_path(base),
+        dispatch._rate_wait_path(base),
+        tmp_path / cycle.PROMPTS_FILE,
+    ]
+    before = [p.read_bytes() for p in paths]
+
+    def cut(*_a, **_k):
+        raise OSError("cut")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", cut)
+        dispatch._write_rotation(base, 2)
+        dispatch._write_rate_wait(base, CYCLE_NOW + timedelta(hours=1))
+        cycle._remember_prompt(tmp_path, 2, "second")
+    assert [p.read_bytes() for p in paths] == before
+    assert not list(tmp_path.rglob("*.tmp"))
+    dispatch._write_rotation(base, 2)
+    assert dispatch._read_rotation(base) == 2
+    assert all(p.stat().st_mode & 0o777 == 0o600 for p in paths)

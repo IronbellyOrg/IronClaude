@@ -363,6 +363,16 @@ def test_ac3_opposing_tie_is_events_incomplete__fr006(events) -> None:
     assert_skipped(decide(events), "events_incomplete")
 
 
+def test_an_old_same_second_pair_does_not_block_a_later_clean_approval() -> None:
+    events = [
+        trigger_on(),
+        approval_on(event_id=2, seconds=60),
+        approval_off(3, 60),
+        approval_on(event_id=4, seconds=90),
+    ]
+    assert decide(events).approved is True
+
+
 def test_ac3_missing_trigger_event_is_events_incomplete__fr006() -> None:
     """AC-3, FR-006: no trigger ``labeled`` event means incomplete history."""
     assert_skipped(decide([approval_on()]), "events_incomplete")

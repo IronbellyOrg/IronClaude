@@ -907,6 +907,18 @@ def test_ac12_disabled_counts_for_any_content_or_a_dangling_link__fr018(tmp_stat
     assert tmp_state.disabled() is True
 
 
+def test_disabled_since_reads_the_link_itself_and_never_raises(tmp_state, monkeypatch):
+    flag = tmp_state.state_dir / "DISABLED"
+    flag.symlink_to(tmp_state.state_dir / "nowhere")
+    assert tmp_state.disabled_since() is not None
+
+    def denied(*_a, **_k):
+        raise PermissionError("no")
+
+    monkeypatch.setattr(record.os, "lstat", denied)
+    assert tmp_state.disabled_since() is None
+
+
 def test_ac12_disabled_switch_never_touches_the_store_files__fr018(tmp_state):
     path = tmp_state.state_dir / "dispatch.json"
     before = (path.read_bytes(), path.stat().st_mtime_ns)

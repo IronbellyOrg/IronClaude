@@ -24,7 +24,6 @@ from pathlib import Path
 from typing import Any, Protocol
 from uuid import uuid4
 
-from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.engine.clock import utc_now
 
 from . import audit, github, launch, predicates, record
@@ -1201,8 +1200,15 @@ class _Cycle:
         """A rate limit with no header to read: clamp to 3600 s (DF-51, C22)."""
         assert self.doc is not None
         when = self.now() + _RATE_CLAMP
-        self._set(record.set_next_permitted(self.doc, when))
+        self._set_guessed_wait(when)
         return _Stop("rate_limit_clamped")
+
+    def _set_guessed_wait(self, when: datetime) -> None:
+        """Store a wait no header gave, marked so it stays with this repository."""
+        assert self.doc is not None
+        if not self.dry_run:
+            record.mark_guessed_wait(self.deps.store.state_dir, when)
+        self._set(record.set_next_permitted(self.doc, when))
 
     def _origin_ok(self, timeout: float) -> bool:
         """Run the origin check with a ``timeout`` the caller took from the deadline.
@@ -1333,7 +1339,10 @@ class _Cycle:
         if stop is not None:
             if wait is not None:
                 assert self.doc is not None
-                self._set(record.set_next_permitted(self.doc, wait))
+                if stop == "rate_limit_clamped":
+                    self._set_guessed_wait(wait)
+                else:
+                    self._set(record.set_next_permitted(self.doc, wait))
             raise _Stop(stop)
         issues = self._discover()
         by_number = {i.number: i for i in issues}
@@ -1362,7 +1371,9 @@ class _Cycle:
             self._save()  # DF-17: only a real cycle saves the migrated store
         wait = doc.next_permitted_at
         if wait is not None and self.now() < wait:
-            raise _Stop("rate_limited")
+            # a guessed wait keeps its own word, so the sweep does not spread it
+            guessed = record.is_guessed_wait(store.state_dir, wait)
+            raise _Stop("rate_limit_clamped" if guessed else "rate_limited")
 
     def _login_step(self) -> None:
         cfg = self.deps.config
@@ -1372,7 +1383,10 @@ class _Cycle:
             if read.kind == "rate_limited" and capture.last is not None:
                 assert self.doc is not None
                 when, reason = github.rate_limit_wait(capture.last, self.now())
-                self._set(record.set_next_permitted(self.doc, when))
+                if reason == "rate_limit_clamped":
+                    self._set_guessed_wait(when)
+                else:
+                    self._set(record.set_next_permitted(self.doc, when))
                 raise _Stop(reason)
             raise _Stop(read.reason)
         who = read.value
@@ -1807,7 +1821,7 @@ class _Cycle:
         raise _Skip("revalidation_failed")
 
     def _revalidate(self, c: _Cand) -> predicates.ProjectItem:
-        """FR-011: G7, G3' and G6' with the 3 reserved calls.
+        """FR-011: G7, G3' and G6' with the 4 reserved calls.
 
         Returns the live Project item the re-read confirmed: the Status and
         Pipeline must equal the ones examined (``revalidation_failed``).
@@ -2410,10 +2424,10 @@ def _is_stale(entry: Entry, now: datetime) -> bool:
 
 def _retry_orca(which: Callable[[str], str | None]) -> str:
     """First ``_ORCA_CLIS`` name ``which`` resolves, else the first name (OQ-50)."""
-    for name in launch._ORCA_CLIS:
+    for name in launch.ORCA_CLIS:
         if which(name):
             return name
-    return launch._ORCA_CLIS[0]
+    return launch.ORCA_CLIS[0]
 
 
 PROMPTS_FILE = "launch-prompts.json"
@@ -2442,7 +2456,7 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
         data = read_prompts(state_dir)
         data[str(n)] = prompt
         text = json.dumps(data, sort_keys=True)
-        write_bytes(state_dir / PROMPTS_FILE, text.encode("utf-8"), mode=0o600)
+        record.write_state_file(state_dir / PROMPTS_FILE, text.encode())
     except OSError:
         pass
 

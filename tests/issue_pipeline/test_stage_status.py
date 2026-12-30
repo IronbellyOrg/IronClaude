@@ -624,7 +624,10 @@ def test_the_command_only_reads_and_never_calls_orca(
     assert world.argvs
     graphql = [a for a in world.argvs if a[:3] == ["gh", "api", "graphql"]]
     # the watcher's fixed queries, untouched: the Approved field events, then edits
-    assert graphql == [gh.argv_approval_events(ISSUE), gh.argv_edits(ISSUE)]
+    assert graphql == [
+        gh.argv_approval_events(ISSUE, repo=REPO),
+        gh.argv_edits(ISSUE, repo=REPO),
+    ]
     for argv in world.argvs:
         assert argv[0] == "gh" and "orca" not in " ".join(argv).lower().split()
         if "--method" in argv:
