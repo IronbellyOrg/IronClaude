@@ -42,7 +42,7 @@ def _approvals(tmp_path, state: str | None = "recorded") -> Path:
     d = tmp_path / "approvals"
     ar.init_dir(d)
     if state is not None:
-        ar.adopt_create(d, ISSUE, "plan", STAMP)
+        ar.adopt_create(d, ISSUE, "plan", STAMP, repo="IronbellyOrg/IronClaude")
         ar.record_create(d, ISSUE, "plan", HASH, "comment", "c-1", "u_1", STAMP)
         for move in _MARKS[state]:
             ar.record_mark(d, ISSUE, "plan", HASH, move, STAMP)

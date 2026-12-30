@@ -288,8 +288,8 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 11" in lines[:10]
-    for old in range(1, 11):
+    assert "# launch-level-guard-version: 12" in lines[:10]
+    for old in range(1, 12):
         assert f"# launch-level-guard-version: {old}" not in lines[:10]
 
 

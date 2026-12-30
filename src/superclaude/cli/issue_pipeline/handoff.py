@@ -23,6 +23,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from . import start_mark
 from .approval_record import (
     HASH_PATTERN,
     ID_PATTERN,
@@ -31,12 +32,21 @@ from .approval_record import (
     ApprovalError,
     FileGuard,
     fsync_dir,
+    has_unsettled_row,
     init_dir,
     utc_now,
 )
 
 SCHEMA = "sc-handoff/v1"
 HANDOFF_DIR = "handoff"
+# The reason of the ``blocked`` record of a claim the watcher did not make (issue 985):
+# only the person's hand launch may start it.
+MANUAL_CLAIM = "manual-claim"
+# The ``error_code`` with which a person closes a ``ready`` record still ``handed-off``.
+PERSON_SETTLED = "person-settled"
+# Files of the claim's issue folder that the hand launch writes.
+WORKTREE_RECORD = "worktree.json"
+SAVED_LAUNCH = "launch-result.json"
 LEVELS = ("worktree", "full", "full-submit")
 STATES = (
     "handed-off",
@@ -62,6 +72,7 @@ ERROR_CODES = (
     "enforcement-absent",
     "uncertain-launch",
     "already-started",
+    PERSON_SETTLED,
 )
 WORKTREE_STATUSES = ("created", "reused", "none")
 FIRST_TABS = ("closed", "left", "unknown")
@@ -465,13 +476,15 @@ def open_claim_start(
 
     A claim that failed or was blocked may have no start time. A retry reuses the
     one of the unsettled record with the same ``same`` fields and claimer, so it
-    keeps one id; after that record is settled a new failure gets its own.
+    keeps one id; after that record is settled a new failure gets its own. A
+    ``manual-claim`` record is a rewritten ``ready`` claim, so it is never reused.
     """
     for record in read_all(issue_dir):
         claim = record["claim"]
         if (
             record["state"] != "settled"
             and record["outcome"] != "ready"
+            and record["reason"] != MANUAL_CLAIM
             and all(record[key] == value for key, value in same.items())
             and (claim["session_id"], claim["terminal"]) == (session_id, terminal)
         ):
@@ -507,6 +520,17 @@ _PLAIN_SETS = (
     "cleanup.backup",
 )
 SET_KEYS = frozenset((*_PLAIN_SETS, *_EXEC_WITH))
+# A closed record takes no further coordinator write; ``cleanup.backup`` stays writable.
+_FROZEN_WHEN_SETTLED = frozenset(
+    {
+        "approval_event_id",
+        "coordinator_id",
+        "cleanup.claim",
+        "cleanup.reason",
+        "cleanup.by",
+        "cleanup.at",
+    }
+)
 
 
 def _check_move(doc: dict[str, Any], to_state: str, sets: dict[str, Any]) -> None:
@@ -518,7 +542,10 @@ def _check_move(doc: dict[str, Any], to_state: str, sets: dict[str, Any]) -> Non
         _need(not (set(sets) & set(_EXEC_WITH)), "execution-key-misplaced")
         return
     if cur == "handed-off" and to_state == "settled":
-        _need(doc["outcome"] != "ready", "settle-not-allowed")
+        _need(
+            doc["outcome"] != "ready" or sets.get("error_code") == PERSON_SETTLED,
+            "settle-not-allowed",
+        )
         _need(not (set(sets) & set(_EXEC_WITH)), "execution-key-misplaced")
         return
     _need(STATES.index(to_state) > STATES.index(cur), "backward-move")
@@ -616,6 +643,92 @@ def write_dispatch_pointer(issue_dir: str | Path, dispatch_id: str, hid: str) ->
     return "already"
 
 
+# ---- settle rules (issue 985) ----
+
+
+def _issue_json(issue_dir: Path, name: str) -> dict[str, Any] | None:
+    """A JSON object file of the issue folder: ``None`` when absent, ``ValueError``
+    when it is there but cannot be read or is not an object."""
+    try:
+        doc = json.loads((issue_dir / name).read_bytes())
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, RecursionError):
+        raise ValueError(name) from None
+    if not isinstance(doc, dict):
+        raise ValueError(name)
+    return doc
+
+
+def _uncertain_launch(issue_dir: Path) -> bool:
+    """True when a hand launch of this folder may have started an agent unconfirmed.
+
+    That is a saved failed result with a ``hand_command`` and no ``launch`` entry, or a
+    saved result that cannot be read.
+    """
+    try:
+        saved = _issue_json(issue_dir, SAVED_LAUNCH)
+    except ValueError:
+        return True
+    if not saved or saved.get("status") != "failed" or not saved.get("hand_command"):
+        return False
+    try:
+        record = _issue_json(issue_dir, WORKTREE_RECORD)
+    except ValueError:
+        return True
+    return not (record and isinstance(record.get("launch"), dict))
+
+
+def _settle_mark(doc: dict[str, Any]) -> dict[str, Any] | None:
+    """The issue's start mark, after the two refusals that stop every settle."""
+    try:
+        found = start_mark.read(doc["repo"], doc["issue"])
+    except start_mark.MarkInvalid:
+        raise HandoffError("start-mark-invalid") from None
+    _need(
+        not (
+            found
+            and found["owner"] == "hand"
+            and found["handoff_id"] == doc["handoff_id"]
+            and found["state"] == "sending"
+        ),
+        "start-in-flight",
+    )
+    return found
+
+
+def _check_backstop(
+    issue_dir: Path, doc: dict[str, Any], found: dict[str, Any] | None
+) -> None:
+    """Refuse a person's close of a ``ready`` record while something may still start it.
+
+    A ``launched`` hand mark ends the question; otherwise any sign of a coordinator
+    (a field it writes, a start intent, an unsettled adoption row) refuses. Row 7 takes
+    the approvals lock while the handoff lock is held; ``adopt_create`` never takes the
+    handoff lock, so the two cannot deadlock.
+    """
+    _need(not _uncertain_launch(issue_dir), "launch-uncertain")
+    if found and found["owner"] == "hand" and found["state"] == "launched":
+        return
+    cleanup = doc["cleanup"]
+    intent = issue_dir / HANDOFF_DIR / f"{doc['handoff_id']}{INTENT_SUFFIX}"
+    busy = (
+        doc["approval_event_id"] is not None
+        or doc["coordinator_id"] is not None
+        or cleanup["claim"] != "pending"
+        or any(cleanup[key] is not None for key in ("reason", "by", "at"))
+        or os.path.lexists(intent)
+    )
+    if not busy and found and found["owner"] == "coordinator":
+        try:
+            busy = has_unsettled_row(found["approvals_dir"], doc["issue"])
+        except ApprovalError as exc:
+            if exc.reason == "lock-held":
+                raise
+            busy = True
+    _need(not busy, "coordinator-active")
+
+
 def mark(
     issue_dir: str | Path,
     hid: str,
@@ -629,6 +742,12 @@ def mark(
     ``None`` (or the current state) is a same-state write of ``sets`` only. The
     ``sets`` apply together with the move and the preconditions are checked on
     the result. A refusal raises ``HandoffError`` and never moves a state back.
+
+    Every move to ``settled`` first checks the issue's start mark
+    (``start-mark-invalid``; ``start-in-flight`` for this record's ``sending`` hand
+    mark). A ``ready`` record still ``handed-off`` settles only with
+    ``error_code=person-settled`` and passes ``_check_backstop``. A ``settled`` record
+    refuses the coordinator's keys with ``already-settled``.
     """
     sets = dict(sets or {})
     _need(isinstance(hid, str) and _HID.fullmatch(hid) is not None, "bad-handoff-id")
@@ -647,6 +766,10 @@ def mark(
         if doc["revision"] != expect_revision:
             return _result("conflict", doc, None, hid)
         target = to_state or doc["state"]
+        if doc["state"] == "settled":
+            _need(not (set(sets) & _FROZEN_WHEN_SETTLED), "already-settled")
+        settling = target == "settled" and doc["state"] != "settled"
+        found = _settle_mark(doc) if settling else None
         _check_move(doc, target, sets)
         new = _apply_sets(doc, sets)
         new["state"] = target
@@ -672,6 +795,8 @@ def mark(
             _need(new["execution"]["dispatch_id"] is not None, "dispatch-missing")
         validate_record(new)
         _need(setup_hash(new) == new["handoff_sha256"], "partition-mismatch")
+        if settling and doc["state"] == "handed-off" and doc["outcome"] == "ready":
+            _check_backstop(base, new, found)
         # Every refusal above ran first, so a refused mark never burns the one start.
         intent = folder / f"{hid}{INTENT_SUFFIX}"
         own_intent = False  # true only for an intent this call is creating
@@ -703,3 +828,124 @@ def _drop_unused_intent(folder: Path, name: str, intent: Path) -> None:
         fsync_dir(folder)
     except (OSError, HandoffError):
         pass
+
+
+# ---- the hand start: reserve before the send, confirm after it (issue 985) ----
+
+
+def _earlier_start(issue_dir: Path) -> bool:
+    """True when the claim folder shows that a hand launch already sent a start.
+
+    A ``launch`` entry in the worktree record, or a saved launch result that holds a
+    ``hand_command``; either file that is there but cannot be read counts too.
+    """
+    try:
+        record = _issue_json(issue_dir, WORKTREE_RECORD)
+        saved = _issue_json(issue_dir, SAVED_LAUNCH)
+    except ValueError:
+        return True
+    return bool(
+        (record and record.get("launch") is not None)
+        or (saved and saved.get("hand_command") is not None)
+    )
+
+
+def reserve_hand_start(
+    issue_dir: str | Path, issue: int, hid: str, level: str, worktree_path: str
+) -> dict[str, Any]:
+    """Create the ``sending`` hand mark; only ``reserved`` allows the one send.
+
+    Under the folder lock: the only record not ``settled`` must be ``hid``, a
+    ``handed-off`` manual claim of the same worktree and level (``full`` matches a
+    ``full-submit`` record); the issue has no mark; the folder shows no earlier start;
+    the repository is registered.
+    """
+    _need(isinstance(hid, str) and _HID.fullmatch(hid) is not None, "bad-handoff-id")
+    base = Path(issue_dir)
+    if base.is_symlink():
+        raise HandoffError("symlink-parent")
+    with FileGuard(base / HANDOFF_DIR):
+        records = [r for r in read_all(base) if r["state"] != "settled"]
+        doc = records[0] if len(records) == 1 else None
+        _need(
+            doc is not None
+            and doc["handoff_id"] == hid
+            and doc["issue"] == issue
+            and doc["outcome"] == "blocked"
+            and doc["reason"] == MANUAL_CLAIM
+            and doc["state"] == "handed-off",
+            "record-not-manual-claim",
+        )
+        _need(
+            doc["level"] == level
+            or (doc["level"] == "full-submit" and level == "full"),
+            "level-mismatch",
+        )
+        real = os.path.realpath(worktree_path)
+        _need(
+            doc["worktree_path"] is not None
+            and os.path.realpath(doc["worktree_path"]) == real,
+            "path-mismatch",
+        )
+        try:
+            _need(start_mark.read(doc["repo"], issue) is None, "start-exists")
+            _need(not _earlier_start(base), "earlier-start")
+            _need(start_mark.registered(doc["repo"]), "not-registered")
+            made = start_mark.hand_mark(doc["repo"], issue, hid, real, utc_now())
+            _need(start_mark.create(made), "start-exists")
+        except start_mark.MarkInvalid:
+            raise HandoffError("start-mark-invalid") from None
+    return {"status": "reserved"}
+
+
+def confirm_hand_start(
+    issue_dir: str | Path, issue: int, hid: str, only_if_launched: bool = False
+) -> dict[str, Any]:
+    """Mark the hand start ``launched``, then settle its record, under one folder lock.
+
+    It checks no send and trusts its caller: only the launch script, after a clear
+    success, may call it with ``only_if_launched`` false. With it true a ``sending``
+    mark is refused ``start-unconfirmed``. A crash between the two writes leaves a
+    ``launched`` mark and an open record, which the next call settles.
+    """
+    _need(isinstance(hid, str) and _HID.fullmatch(hid) is not None, "bad-handoff-id")
+    base = Path(issue_dir)
+    if base.is_symlink():
+        raise HandoffError("symlink-parent")
+    folder = base / HANDOFF_DIR
+    name = f"{hid}.json"
+    with FileGuard(folder):
+        _need(os.path.lexists(folder / name), "not-found")
+        doc = read_one(folder / name)
+        _need(setup_hash(doc) == doc["handoff_sha256"], "partition-mismatch")
+        try:
+            found = start_mark.read(doc["repo"], issue)
+            _need(
+                found is not None
+                and found["owner"] == "hand"
+                and found["handoff_id"] == hid
+                and doc["issue"] == issue,
+                "no-mark",
+            )
+            if found["state"] == "sending":
+                _need(not only_if_launched, "start-unconfirmed")
+                start_mark.set_launched(doc["repo"], issue, hid)
+        except start_mark.MarkInvalid:
+            raise HandoffError("start-mark-invalid") from None
+        except OSError:
+            raise HandoffError("write-failed") from None
+        if doc["state"] == "settled":
+            return {"status": "already"}
+        _check_move(doc, "settled", {})
+        new = {
+            **doc,
+            "state": "settled",
+            "revision": doc["revision"] + 1,
+            "updated_at": utc_now(),
+        }
+        validate_record(new)
+        try:
+            _rewrite(folder, name, new)
+        except OSError:
+            raise HandoffError("write-failed") from None
+    return {"status": "settled"}
