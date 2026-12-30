@@ -22,11 +22,13 @@ from superclaude.cli.review import panel
 from superclaude.cli.review.caller_eval import cases
 from superclaude.cli.review.caller_eval import run as runs
 from superclaude.cli.review.decide.eval import evidence, runner_env, stats
+from superclaude.cli.review.findings import parse_block
+from superclaude.cli.review.grader_eval.validity import SERVED_SYNONYMS
 
 HERE = Path(__file__).parent
 MEASURES = ("blocking_recall", "all_defect_recall", "precision", "false_pass")
 COSTS = ("tokens", "usd", "seconds")
-GRADES = ("real", "not real", "unsure")
+GRADES = ("real", "not real", "unsure", "setup")
 CODE_PATH = re.compile(
     r"(?<![\w./-])[\w./-]+\.(?:py|md|json|ya?ml|toml|sh|js|ts|txt|cfg|ini|sql|go|rs)(?![\w-])"
 )
@@ -139,7 +141,11 @@ class Judge:
             + "\n",
             encoding="utf-8",
         )
-        if not served or not all(evidence.same_model(s, self.model) for s in served):
+        # exactly one known pair may differ by name; the raw served name is what was saved
+        known = SERVED_SYNONYMS.get(self.model)
+        if not served or not all(
+            evidence.same_model(s, self.model) or s == known for s in served
+        ):
             raise _fail(name, f"a substituted judge answered: {served}")
         try:
             found = parse_reply(reply)
@@ -200,25 +206,46 @@ def cited_files(texts: list[str], inputs: set[str], repo: Path, case: dict) -> s
 
 
 def report_findings(folder: Path, caller: str) -> tuple[list[dict] | str, list[str]]:
-    """(spec-panel: ledger rows; reflect: the report text), and the texts that may cite files."""
+    """(spec-panel: every member finding of every ledger row; reflect: the report text), and the
+    texts that may cite files."""
     report = folder / "report"
     if caller == "reflect":
         text = (report / "REPORT.md").read_text("utf-8")
         return text, [text]
-    rows = json.loads((report / "ledger.json").read_text("utf-8")).get("rows", [])
-    kept = [
-        {
-            "id": str(r.get("lid")),
-            "blocking": bool(r.get("blocking")),
-            "claim": r.get("claim"),
-            "anchor": r.get("anchor"),
-            **({"location": r["location"]} if r.get("location") else {}),
-        }
-        for r in rows
-    ]
-    texts = [
-        str(r.get(k)) for r in rows for k in ("location", "claim", "anchor", "refs")
-    ]
+    ledger = json.loads((report / "ledger.json").read_text("utf-8"))
+    files = {
+        (rnd.get("n"), r.get("reviewer_id")): Path(str(r.get("report"))).name
+        for rnd in ledger.get("rounds", [])
+        for r in rnd.get("reviewers", [])
+    }
+    blocks: dict[str, dict] = {}
+    kept, texts = [], []
+    for row in ledger.get("rows", []):
+        texts += [str(row.get(k)) for k in ("location", "claim", "anchor", "refs")]
+        if not row.get("members"):
+            raise ValueError(f"ledger row {row.get('lid')} has no members")
+        for member in row["members"]:
+            name = files.get((member.get("round"), member.get("reviewer_id")))
+            if name is None:
+                raise ValueError(f"ledger row {row.get('lid')}: unknown reviewer")
+            if name not in blocks:
+                parsed = parse_block((report / name).read_text("utf-8"))
+                blocks[name] = {f["id"]: f for f in parsed["findings"]}
+            own = blocks[name].get(member.get("fid"))
+            if own is None:
+                raise ValueError(f"{name} has no finding {member.get('fid')}")
+            kept.append(
+                {
+                    "id": f"{member['reviewer_id']}:{member['fid']}",
+                    "row": str(row.get("lid")),
+                    "blocking": bool(member.get("blocking")),
+                    **{k: own.get(k) for k in ("claim", "anchor", "anchor2")},
+                    **({"location": row["location"]} if row.get("location") else {}),
+                }
+            )
+            texts += [str(own.get(k)) for k in ("claim", "anchor", "anchor2", "refs")]
+    if len({f["id"] for f in kept}) != len(kept):
+        raise ValueError("one member finding is in the ledger twice")
     return kept, texts
 
 
@@ -235,15 +262,20 @@ def grade_run(item: dict, judge: Judge, template: str, blind: str | None) -> lis
                 raise ValueError("a finding has no true or false blocking flag")
             if not set(f["matches"]) <= ids:
                 raise ValueError("a match names no key defect")
-        if isinstance(findings, list) and {f["id"] for f in found} != {
-            f["id"] for f in findings
-        }:
-            raise ValueError("the finding ids are not the ledger's")
+        wanted = findings if isinstance(findings, list) else item.get("listed")
+        if wanted is not None and {f["id"] for f in found} != {f["id"] for f in wanted}:
+            raise ValueError("the finding ids are not the given ones")
 
     shown = findings if isinstance(findings, str) else json.dumps(findings, indent=1)
+    if item.get("listed") is not None:
+        shown += (
+            "\n\nUse exactly these finding ids for the findings of this report:\n\n"
+        )
+        shown += json.dumps(item["listed"], indent=1)
     text = (
         template.replace("{{KEY}}", json.dumps(key, indent=1))
         .replace("{{FINDINGS}}", shown)
+        .replace("{{REMOVED}}", item.get("removed", "nothing"))
         .replace("{{FILES}}", item["files"])
     )
     found = judge.ask(f"{name}__match", text, check)
@@ -252,6 +284,10 @@ def grade_run(item: dict, judge: Judge, template: str, blind: str | None) -> lis
     )
     for f in found:
         f["blocking"] = marked.get(f["id"], f["blocking"])
+    if isinstance(findings, list):
+        rows = {f["id"]: f["row"] for f in findings}
+        for f in found:
+            f["row"] = rows[f["id"]]
     open_ = [f for f in found if f["blocking"] and not f["matches"]]
     if blind is None or not open_:
         return found
@@ -265,15 +301,31 @@ def grade_run(item: dict, judge: Judge, template: str, blind: str | None) -> lis
             g.get("grade") in GRADES for g in graded
         ):
             raise ValueError("not one grade per asked finding")
+        row = {a["id"]: a.get("row") for a in asked}
+        for g in graded:
+            if g["grade"] == "setup" and item.get("removed", "nothing") == "nothing":
+                raise ValueError("setup, although nothing was removed for this case")
+            if not row[g["id"]]:
+                g.pop("same_as", None)  # a report without rows has nothing to merge
+            other = g.get("same_as")
+            if other and (other == g["id"] or row.get(other) != row[g["id"]]):
+                raise ValueError("same_as names no other asked finding of the row")
 
-    text = blind.replace("{{FINDINGS}}", json.dumps(asked, indent=1)).replace(
-        "{{FILES}}", item["files"]
+    text = (
+        blind.replace("{{FINDINGS}}", json.dumps(asked, indent=1))
+        .replace("{{REMOVED}}", item.get("removed", "nothing"))
+        .replace("{{FILES}}", item["files"])
     )
-    grades = {
-        g["id"]: g["grade"] for g in judge.ask(f"{name}__blind", text, check_grades)
-    }
+    grades = {g["id"]: g for g in judge.ask(f"{name}__blind", text, check_grades)}
     for f in open_:
-        f["grade"] = grades[f["id"]]
+        seen, root = set(), f["id"]
+        while grades[root].get("same_as") and root not in seen:
+            seen.add(root)
+            root = grades[root]["same_as"]
+        # a loop of same_as has no first finding: its lowest id stands for it
+        if root in seen:
+            root = min(seen)
+        f["same_as"], f["grade"] = root, grades[root]["grade"]
     return found
 
 
@@ -284,6 +336,25 @@ def matched(found: list[dict]) -> tuple[list[str], list[str]]:
 
 
 # ---------------------------------------------------------------- the figures
+
+
+def assignments(found: list[dict]) -> list:
+    """Which finding matched what."""
+    return sorted(
+        (f["id"], f["blocking"], sorted(f["matches"])) for f in found if f["matches"]
+    )
+
+
+def precision_groups(flagged: list[dict]) -> dict[tuple, str | None]:
+    """One entry per distinct blocking finding, with its grade (None when it matched a defect)."""
+    groups: dict[tuple, str | None] = {}
+    for f in flagged:
+        row = f.get("row") or f["id"]
+        if f["matches"]:
+            groups[row, tuple(sorted(f["matches"]))] = None
+        else:
+            groups[row, f.get("same_as") or f["id"]] = f.get("grade")
+    return groups
 
 
 def run_figures(record: dict, key: list[dict], found: list[dict] | None) -> dict:
@@ -300,6 +371,7 @@ def run_figures(record: dict, key: list[dict], found: list[dict] | None) -> dict
         **dict.fromkeys(MEASURES),
         "blocking_found": None,
         "new": [],
+        "setup": [],
     }
     if found is None:
         return row
@@ -310,12 +382,17 @@ def run_figures(record: dict, key: list[dict], found: list[dict] | None) -> dict
     if must:
         row["blocking_found"] = len(must & set(block))
         row["blocking_recall"] = row["blocking_found"] / len(must)
-        row["false_pass"] = int(record.get("verdict") == "pass")
     flagged = [f for f in found if f["blocking"]]
-    if flagged:
-        bad = sum(f.get("grade") == "not real" for f in flagged)
-        row["precision"] = 1 - bad / len(flagged)
-    row["new"] = sorted(f["id"] for f in flagged if f.get("grade") == "real")
+    groups = precision_groups(flagged)
+    counted = [g for g in groups.values() if g != "setup"]
+    if counted:
+        row["precision"] = 1 - counted.count("not real") / len(counted)
+    if must:
+        # blocked only by what the test itself removed is not blocked
+        passed = record.get("verdict") == "pass" or (bool(groups) and not counted)
+        row["false_pass"] = int(passed)
+    row["new"] = sorted(key_[1] for key_, grade in groups.items() if grade == "real")
+    row["setup"] = sorted(f["id"] for f in flagged if f.get("grade") == "setup")
     return row
 
 
@@ -379,7 +456,14 @@ def markdown(result: dict) -> str:
             f"**Incomplete**: {len(result['missing'])} planned run(s) missing."
         )
     for caller, data in result["callers"].items():
+        setup = [
+            f"{cid} rep{r['rep']} {f}"
+            for cid, entry in data["cases"].items()
+            for r in entry["runs"]
+            for f in r["setup"]
+        ]
         lines += ["", f"## {caller}", "", f"Invalid runs: {data['invalid_runs']}", ""]
+        lines += [f"Setup findings (counted apart): {', '.join(setup) or 'none'}", ""]
         lines += ["| case | measure | mean | sd | n |", "|---|---|---|---|---|"]
         for cid, entry in data["cases"].items():
             for measure in (*MEASURES, *COSTS):
@@ -428,7 +512,22 @@ def score(
     problems = cases.check_frozen(root)
     if problems:
         raise click.ClickException("the frozen folder differs:\n" + "\n".join(problems))
-    planned = json.loads((root / "freeze.json").read_bytes())["order"]
+    frozen = (root / "freeze.json").read_bytes()
+    planned = json.loads(frozen)["order"]
+    stale = [
+        f"{p['caller']}__{p['case']}__rep{p['rep']}"
+        for p in planned
+        for record in [
+            runs._json_file(
+                runs_dir / p["caller"] / p["case"] / f"rep{p['rep']}" / "run.json"
+            )
+        ]
+        if record and record.get("freeze") != cases.sha(frozen)
+    ]
+    if stale:
+        raise click.ClickException(
+            "these runs were not made under this freeze:\n" + "\n".join(sorted(stale))
+        )
     classes = panel.load_tiers().get("classes", {})
     judges = []
     for model in (judge_model, second_model):
@@ -472,7 +571,19 @@ def score(
             for p in inputs
         )
         files += "\n\n" + cited_files(texts, {p.name for p in inputs}, repo, case)
-        items.append({"name": name, "key": key, "findings": findings, "files": files})
+        removed = "nothing"
+        if case.get("base"):
+            gone = [".dev/", "every ground-truth* file", *case.get("masked_paths", [])]
+            removed = "\n".join(f"- {path}" for path in gone)
+        items.append(
+            {
+                "name": name,
+                "key": key,
+                "findings": findings,
+                "files": files,
+                "removed": removed,
+            }
+        )
 
     prompts = (HERE / "judge-prompt.md").read_text("utf-8")
     template, blind = prompts.split("\n## Matching call\n", 1)[1].split(
@@ -489,8 +600,13 @@ def score(
     second = Judge(second_model, second_dir, replies and replies / "second", call, deps)
     differences = []
     for item in sorted(sample, key=lambda i: i["name"]):
-        mine = matched(graded[item["name"]])
-        theirs = matched(grade_run(item, second, template, None))
+        other = item
+        if isinstance(item["findings"], str):
+            keys = ("id", "blocking", "summary")
+            listed = [{k: f.get(k) for k in keys} for f in graded[item["name"]]]
+            other = {**item, "listed": listed}
+        mine = assignments(graded[item["name"]])
+        theirs = assignments(grade_run(other, second, template, None))
         if mine != theirs:
             differences.append(
                 f"{item['name']}: {judge_model} matched {mine}, {second_model} matched {theirs}"

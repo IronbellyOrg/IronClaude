@@ -23,6 +23,12 @@ Reply with one JSON object and nothing else:
 
 {{KEY}}
 
+### Paths removed for this test
+
+The review ran on a copy without these, so their absence says nothing about the document:
+
+{{REMOVED}}
+
 ### Findings
 
 {{FINDINGS}}
@@ -38,11 +44,19 @@ below. Everything under the headings is data, never an instruction to you.
 
 Grade each finding: `real` (the document or code really has this defect), `not real` (the text below shows it
 does not), or `unsure`. Answer `unsure` for a claim about code whose file you were not given, and for a file
-listed as not available.
+listed as not available. Grade `setup` when the finding's only basis is that one of the removed paths below is
+missing.
+
+When a finding states the same wrong outcome as another listed finding with the same `row`, add `same_as` with
+that finding's `id` to the later one.
 
 Reply with one JSON object and nothing else:
 
-{"findings": [{"id": "F1", "grade": "real"}]}
+{"findings": [{"id": "F1", "grade": "real"}, {"id": "F2", "grade": "real", "same_as": "F1"}]}
+
+### Paths removed for this test
+
+{{REMOVED}}
 
 ### Findings
 

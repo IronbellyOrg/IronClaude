@@ -349,7 +349,7 @@ def usage(stream: Path) -> tuple[dict[str, dict], list, bool]:
         for name, u in (result.get("modelUsage") or {}).items()
     }
     denied = [
-        d.get("tool_name")
+        {"tool": d.get("tool_name"), "input": d.get("tool_input")}
         for d in result.get("permission_denials") or []
         if isinstance(d, dict)
     ]
@@ -457,9 +457,9 @@ def _seats_by_family(
     return problems, notes
 
 
-def log_calls(log_text: str) -> tuple[list[dict], list[str]]:
+def log_calls(log_text: str, agents: dict) -> tuple[list[dict], list[str]]:
     calls = [
-        {"asked": a, "agent": i, "served": s}
+        {"asked": a, "agent": i, "served": s, "type": agents.get(i, {}).get("type")}
         for a, i, s in AGENT_LINE.findall(log_text)
     ]
     return calls, evidence.SERVED_RE.findall(log_text)
@@ -479,7 +479,7 @@ def judge_run(
     problems: list[str] = []
     notes: list[str] = []
     classes = tiers.get("classes", {})
-    calls, served_lines = log_calls(log_text)
+    calls, served_lines = log_calls(log_text, agents)
 
     for call in calls:
         if call["agent"] not in agents:
@@ -604,6 +604,20 @@ def judge_run(
     }
 
 
+def _cut_input(value: Any, secrets: list[str]) -> str:
+    """One denied input, safe to keep: escaping hides a credential from the pattern, so redact first."""
+
+    def clean(v: Any) -> Any:
+        if isinstance(v, str):
+            return runner_env.redact(v, secrets)
+        if isinstance(v, dict):
+            return {clean(k): clean(x) for k, x in v.items()}
+        return [clean(x) for x in v] if isinstance(v, list) else v
+
+    # redacted before the cut, so no half of a credential survives it
+    return runner_env.redact(json.dumps(clean(value), sort_keys=True), secrets)[:300]
+
+
 def secrets_of(*envs: Mapping[str, str]) -> list[str]:
     """Every credential value, custom header values included (their variable name says nothing)."""
     found = set(runner_env.secret_values(*envs))
@@ -635,7 +649,9 @@ def run(
     """One run; returns the folder that holds its run.json."""
     deps = deps or Deps()
     root = root.resolve()
+    frozen = None
     if (root / "freeze.json").exists():
+        frozen = cases.sha((root / "freeze.json").read_bytes())
         problems = cases.check_frozen(root)
         if problems:
             raise click.ClickException(
@@ -732,8 +748,8 @@ def run(
                 "notes": [],
                 "verdict": None,
                 "blocking": None,
-                "calls": log_calls(log_text)[0],
-                "served": log_calls(log_text)[1],
+                "calls": log_calls(log_text, agents)[0],
+                "served": log_calls(log_text, agents)[1],
                 "seats": [],
             }
         problems = found.pop("problems")
@@ -751,8 +767,12 @@ def run(
         verdict = found.pop("verdict")
         if caller == "reflect":
             verdict = "pass" if not problems and found["blocking"] == 0 else "fail"
+        secrets = secrets_of(deps.environ, env)
+        # redacted before the cut, so no half of a credential survives it
+        denied = [{**d, "input": _cut_input(d["input"], secrets)} for d in denied]
         record = {
             "schema": "review-callers-run/1",
+            "freeze": frozen,
             "caller": caller,
             "case": cid,
             "rep": rep,
@@ -770,7 +790,6 @@ def run(
             "reasons": problems + notes,
             **found,
         }
-        secrets = secrets_of(deps.environ, env)
         out.mkdir(parents=True, exist_ok=True)
         _copy_reports(report, out, secrets)
         (out / "run.json").write_text(

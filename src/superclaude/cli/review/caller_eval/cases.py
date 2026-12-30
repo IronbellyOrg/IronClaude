@@ -413,9 +413,18 @@ def check_frozen(root: Path, package: Path | None = None) -> list[str]:
     if not freeze.exists():
         return problems
     try:
-        frozen = json.loads(freeze.read_bytes())["files"]
+        plan = json.loads(freeze.read_bytes())
+        frozen = dict(plan["files"])
     except (OSError, ValueError, KeyError, TypeError):
         return [*problems, "unreadable: freeze.json"]
+    for key, value in (
+        ("order", run_order()),
+        ("repeats", REPEATS),
+        ("run_model", RUN_MODEL),
+        ("seed", SEED),
+    ):
+        if plan.get(key) != value:
+            problems.append(f"changed: freeze.json {key}")
     for name in sorted(set(frozen) | set(found)):
         if name not in found:
             if f"missing: {name}" not in problems:

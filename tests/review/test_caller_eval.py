@@ -325,6 +325,7 @@ class Fake:
         self.served = ["claude-sonnet-5-6"]
         self.used = {m for _, m, _ in self.agents} | {"claude-sonnet-5-6"}
         self.tools, self.code, self.order, self.seen = [], 0, [], {}
+        self.denials = []
 
     def open_proxy(self, slot, *, upstream, logfile):
         lines = [f"t RESPONSE backend served model={m}" for m in self.served]
@@ -411,6 +412,7 @@ class Fake:
         record = {
             "type": "result",
             "is_error": False,
+            "permission_denials": self.denials,
             "modelUsage": {
                 m: {"inputTokens": 1, "outputTokens": 2, "costUSD": 0.5}
                 for m in self.used
@@ -716,7 +718,9 @@ class FakeJudge:
         if self.text:
             return self.text, served
         if "You check review findings" in prompt:
-            return json.dumps({"findings": [{"id": "L2", "grade": "not real"}]}), served
+            return json.dumps(
+                {"findings": [{"id": "t:F2", "grade": "not real"}]}
+            ), served
         first = ["D01", "D03"]
         if (
             self.second is not None
@@ -724,10 +728,35 @@ class FakeJudge:
         ):
             first = self.second
         rows = [
-            {"id": "L1", "blocking": True, "matches": first},
-            {"id": "L2", "blocking": True, "matches": []},
+            {"id": "t:F1", "blocking": True, "matches": first},
+            {"id": "t:F2", "blocking": True, "matches": []},
         ]
         return "```json\n" + json.dumps({"findings": rows}) + "\n```", served
+
+
+def ledger(report, rows):
+    """A one-reviewer ledger and its report: row `L1` holds member `t:F1`, and so on."""
+    findings, out = [], []
+    for n, (lid, (claim, anchor)) in enumerate(rows.items(), 1):
+        findings.append(
+            {"id": f"F{n}", "severity": "MAJOR", "blocking": True, "category": "contradiction",
+             "anchor": f"{anchor} quoted text", "refs": [], "claim": claim}
+        )  # fmt: skip
+        member = {"round": 1, "reviewer_id": "t", "fid": f"F{n}", "blocking": True}
+        out.append({"lid": lid, "blocking": True, "members": [member]})
+    block = "\n".join(json.dumps(f) for f in findings)
+    write(report / "r.md", f"## Findings block\n\n```findings-v1\n{block}\n```\n")
+    reviewers = [{"reviewer_id": "t", "report": "/tmp/x/r.md"}]
+    write(
+        report / "ledger.json",
+        json.dumps({"rounds": [{"n": 1, "reviewers": reviewers}], "rows": out}),
+    )
+
+
+def stamp(records, root):
+    digest = cases.sha((root / "freeze.json").read_bytes())
+    for path in records.rglob("run.json"):
+        path.write_text(json.dumps({**json.loads(path.read_text()), "freeze": digest}))
 
 
 @pytest.fixture()
@@ -750,23 +779,15 @@ def scored(study, tmp_path):
             "seconds": 2.0,
         }
         write(folder / "run.json", json.dumps(record))
-        rows = [
+        ledger(
+            folder / "report",
             {
-                "lid": "L1",
-                "blocking": True,
-                "claim": "see src/a.py and src/gone.py",
-                "anchor": "a",
+                "L1": ("see src/a.py and src/gone.py", "a"),
+                "L2": ("c src/masked.py", "spec.md"),
             },
-            {
-                "lid": "L2",
-                "blocking": True,
-                "claim": "c",
-                "anchor": "spec.md",
-                "location": "src/masked.py:3",
-            },
-        ]
-        write(folder / "report/ledger.json", json.dumps({"rows": rows}))
+        )
     write(root / "freeze.json", json.dumps({"order": order}))
+    stamp(records, root)
     return repo, root, records, base
 
 
@@ -939,3 +960,169 @@ def test_the_judge_call_has_no_tools(study):
     assert seen["extra_args"][-3:] == ["--tools", "", "--strict-mcp-config"]
     assert seen["model"] == JUDGE and seen["reviewer_profile"] is True
     assert not scratch.exists()
+
+
+# ---------------------------------------------------------------- what the two trials showed
+
+TRIAL = Path(__file__).parent / "fixtures/caller_eval_trial_sd1"
+
+
+def test_every_member_of_a_trial_row_reaches_the_judge(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    shutil.copytree(TRIAL, tmp_path / "report")
+    ledger_file = json.loads((TRIAL / "ledger.json").read_text())
+    found, _ = scoring.report_findings(tmp_path, "spec-panel")
+    second = [f for f in found if f["row"] == "L2"]
+    assert len(second) == 19 == len(ledger_file["rows"][1]["members"])
+    assert len({f["claim"] for f in second}) == 19
+    assert len(found) == sum(len(r["members"]) for r in ledger_file["rows"])
+    assert {f["blocking"] for f in second} == {True, False}
+
+
+def finding(fid, matches=(), row=None, **more):
+    return {"id": fid, "blocking": True, "matches": list(matches), "row": row, **more}
+
+
+def test_precision_counts_one_wrong_finding_once_and_setup_apart():
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    found = [
+        finding("a", ["D01"], "L1"),
+        finding("b", ["D01"], "L1"),
+        finding("c", row="L2", grade="not real", same_as="c"),
+        finding("d", row="L2", grade="not real", same_as="c"),
+        finding("e", row="L2", grade="real", same_as="e"),
+        finding("f", row="L3", grade="setup", same_as="f"),
+    ]
+    record = {"rep": 1, "valid": True, "verdict": "fail"}
+    row = scoring.run_figures(record, KEY, found)
+    assert row["precision"] == pytest.approx(2 / 3)
+    assert row["setup"] == ["f"] and row["new"] == ["e"] and row["false_pass"] == 0
+    only = scoring.run_figures(record, KEY, [found[-1]])
+    assert only["precision"] is None and only["false_pass"] == 1
+
+
+def test_judges_are_compared_finding_by_finding():
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    one = [finding("a", ["D01"]), finding("b")]
+    other = [finding("a"), finding("b", ["D01"])]
+    assert scoring.matched(one) == scoring.matched(other)
+    assert scoring.assignments(one) != scoring.assignments(other)
+
+
+def blind_item(removed, row):
+    return {
+        "name": "n",
+        "key": KEY,
+        "findings": [
+            {"id": "F1", "row": row, "blocking": True},
+            {"id": "F2", "row": row, "blocking": True},
+        ],
+        "files": "",
+        "removed": removed,
+    }
+
+
+class Replies:
+    def __init__(self, grades):
+        self.grades = grades
+
+    def ask(self, name, text, check):
+        if name.endswith("match"):
+            found = [{"id": i, "blocking": True, "matches": []} for i in ("F1", "F2")]
+        else:
+            found = [dict(g) for g in self.grades]
+        check(found)
+        return found
+
+
+def test_same_as_without_rows_is_ignored_and_setup_needs_a_removed_path():
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    stray = [
+        {"id": "F1", "grade": "real"},
+        {"id": "F2", "grade": "real", "same_as": "F1"},
+    ]
+    report = {**blind_item("nothing", None), "findings": "a report"}
+    found = scoring.grade_run(report, Replies(stray), "", "")
+    assert [f["same_as"] for f in found] == ["F1", "F2"]
+    setup = [{"id": "F1", "grade": "setup"}, {"id": "F2", "grade": "real"}]
+    with pytest.raises(ValueError, match="nothing was removed"):
+        scoring.grade_run(blind_item("nothing", "L1"), Replies(setup), "", "")
+    assert (
+        scoring.grade_run(blind_item("- .dev/", "L1"), Replies(setup), "", "")[0][
+            "grade"
+        ]
+        == "setup"
+    )
+
+
+def test_the_one_known_served_name_is_accepted(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    def ask(model, served):
+        def call(*args):
+            return '{"findings": []}', [served]
+
+        scoring.Judge(model, tmp_path, None, call, None).ask("n", "t", lambda f: None)
+        return json.loads((tmp_path / "n.json").read_text())["served"]
+
+    assert ask("grok-4.7", "grok-4.7-build") == ["grok-4.7-build"]
+    for model, served in (
+        ("grok-4.7", "grok-4.7-mini"),
+        ("qwen4-max", "qwen4-max-build"),
+    ):
+        with pytest.raises(Exception, match="substituted"):
+            ask(model, served)
+
+
+def test_the_judge_is_told_what_the_runner_removed(scored, unchanged, tmp_path):
+    judge = FakeJudge()
+    run_score(scored, tmp_path / "out", judge)
+    for prompt in judge.prompts[:2]:
+        assert "- .dev/" in prompt and "- src/masked.py" in prompt
+
+
+def test_runs_of_another_freeze_are_named(scored, unchanged, tmp_path):
+    record = scored[2] / "spec-panel/C1/rep3/run.json"
+    record.write_text(json.dumps({**json.loads(record.read_text()), "freeze": "0"}))
+    with pytest.raises(
+        Exception, match="not made under this freeze:\nspec-panel__C1__rep3"
+    ):
+        run_score(scored, tmp_path / "out")
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("order", []), ("repeats", {}), ("run_model", "other"), ("seed", 1)],
+)
+def test_an_edited_plan_in_the_freeze_is_named(built, key, value):
+    out, package = built
+    path = cases.freeze(out, package)
+    path.write_text(json.dumps({**json.loads(path.read_text()), key: value}))
+    assert cases.check_frozen(out, package) == [f"changed: freeze.json {key}"]
+
+
+def test_a_record_names_the_freeze_the_denied_input_and_each_agent_type(
+    study, monkeypatch
+):
+    _, root, go = study
+    write(root / "freeze.json", "{}")
+    monkeypatch.setattr(cases, "check_frozen", lambda root, package=None: [])
+    fake = Fake()
+    command = f"echo {SECRET} " + "x" * 400
+    fake.denials = [{"tool_name": "Bash", "tool_input": {"command": command}}]
+    record, folder = go(fake)
+    assert record["freeze"] == cases.sha(b"{}")
+    (denied,) = record["denied_calls"]
+    assert denied["tool"] == "Bash" and len(denied["input"]) == 300
+    assert SECRET not in (folder / "run.json").read_text()
+    assert all("type" in c for c in record["calls"])
+
+
+def test_a_quoted_credential_in_a_denied_input_is_removed():
+    value = "made-up-" + "0123456789"
+    body = {"command": "curl -d '" + json.dumps({"token": value}) + "'"}
+    assert value not in runs._cut_input(body, [])
