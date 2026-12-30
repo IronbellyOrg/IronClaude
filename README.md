@@ -172,7 +172,7 @@ The `.claude/` directory contains development mirrors used directly by Claude Co
 src/superclaude/         Canonical Python package and framework source
 ├── cli/                 CLI commands and pipeline entrypoints
 ├── pm_agent/            Confidence, self-check, reflexion patterns
-├── execution/           Parallel execution and reflection helpers
+├── execution/           Parallel execution
 ├── commands/            Slash command definitions
 ├── agents/              Agent definition source files
 ├── skills/              Skill packages and support assets
