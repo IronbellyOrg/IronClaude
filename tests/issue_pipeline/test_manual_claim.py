@@ -25,6 +25,8 @@ ISSUE = 949
 REPO = "IronbellyOrg/IronClaude"
 STARTED = datetime(2026, 12, 1, 0, 0, 0, tzinfo=timezone.utc)
 UNKNOWN_WARNING = "watcher-store-unreadable"
+OLD = STARTED - timedelta(days=2)
+SLACK = record.RETRY_ID_FUTURE_SLACK
 
 
 @pytest.mark.parametrize(
@@ -43,6 +45,33 @@ UNKNOWN_WARNING = "watcher-store-unreadable"
         (watcher_entry(1, updated_at=STARTED - timedelta(seconds=1)), "manual"),
         (watcher_entry(1, launches=0), "manual"),
         (watcher_entry(1, state="failed", launches=0), "manual"),
+        # A launch explains only a claim that started soon after it.
+        (watcher_entry(1, state="abandoned", pending_at=OLD), "manual"),
+        (watcher_entry(1, state="unknown", pending_at=OLD), "manual"),
+        (watcher_entry(1, pending_at=OLD), "manual"),
+        (
+            watcher_entry(1, state="unknown", pending_at=OLD, retry_at=STARTED),
+            "watcher",
+        ),
+        (
+            watcher_entry(1, state="launched", pending_at=STARTED - record.LEASE),
+            "watcher",
+        ),
+        (
+            watcher_entry(
+                1,
+                state="launched",
+                pending_at=STARTED - record.LEASE - timedelta(seconds=1),
+            ),
+            "manual",
+        ),
+        (watcher_entry(1, state="launched", pending_at=STARTED + SLACK), "watcher"),
+        (
+            watcher_entry(
+                1, state="launched", pending_at=STARTED + SLACK + timedelta(seconds=1)
+            ),
+            "manual",
+        ),
     ],
 )
 def test_claim_origin_one_case_per_branch(

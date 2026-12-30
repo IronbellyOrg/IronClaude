@@ -15,6 +15,8 @@ from superclaude.cli.issue_watch import record
 
 # Later than every claim start time the tests use.
 LATER = datetime(2026, 12, 5, 0, 0, 0, tzinfo=timezone.utc)
+# The claim start time the tests use: the watcher launched that claim just then.
+LAUNCHED = datetime(2026, 12, 1, 0, 0, 0, tzinfo=timezone.utc)
 
 
 def watcher_entry(n: int, **fields: object) -> record.Entry:
@@ -32,7 +34,7 @@ def watcher_entry(n: int, **fields: object) -> record.Entry:
         launch_login="bot",
         launch_account_id=5,
         consumed_at=LATER,
-        pending_at=LATER,
+        pending_at=LAUNCHED,
         created_at=LATER,
         updated_at=LATER,
         lease_expires_at=None,

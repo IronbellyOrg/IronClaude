@@ -19,6 +19,7 @@ Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; ev
 3. Orca check: `uv run --no-project python "<skill base>/scripts/orca_worktree.py" preflight`. It prints `{"ok": true}` or `{"ok": false, "detail": "..."}`. `ok: false` is STOP `E-ORCA-REQUIRED`: print "/sc:issue --claim needs Orca running; start Orca and re-run" and then the script's `detail`. This is the only Orca call before Wave 7. It also runs for `--pipeline none`, which makes no later Orca call: Orca stays a dependency of every claim (design rule P1), so a claim never posts anything while Orca is down.
 4. Resolve the default branch `<B>` with `gh repo view <R> --json defaultBranchRef -q .defaultBranchRef.name` (the repo is named explicitly).
 5. Create `<D>`, and compute `<repository root>` here (computed once, see the definitions above).
+6. Run `date -u +%Y-%m-%dT%H:%M:%SZ` and keep its output as the claim's start time. It is the "UTC time of Wave 0" that later waves pass as `--claim-started-at`; never write it from memory, because a watcher claim is recognised only when it starts close to the watcher's launch.
 
 No GitHub or ClickUp write happens before Wave 3, and none happens before the Orca check passes.
 

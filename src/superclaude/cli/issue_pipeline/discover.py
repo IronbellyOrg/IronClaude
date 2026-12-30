@@ -282,9 +282,16 @@ def claim_origin(entry: record.Entry | None, claim_started_at: datetime) -> str:
     """'watcher' only with positive proof that the watcher launched this claim."""
     if entry is None or entry.last_reason == "spawn_error":
         return "manual"
-    if entry.state in ("pending", "launched", "unknown"):
-        return "watcher"
-    if entry.state == "abandoned" and entry.pending_at is not None:
+    # A claim session starts right after its launch, so an older attempt proves nothing.
+    if not any(
+        sent is not None
+        and sent - record.RETRY_ID_FUTURE_SLACK
+        <= claim_started_at
+        <= sent + record.LEASE
+        for sent in (entry.pending_at, entry.retry_at)
+    ):
+        return "manual"
+    if entry.state in ("pending", "launched", "unknown", "abandoned"):
         return "watcher"
     if (
         entry.state == "claimed"
