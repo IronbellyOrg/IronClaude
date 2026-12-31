@@ -98,7 +98,16 @@ def _run_sweep(
     )
 
     result = CliRunner().invoke(
-        sweep_group, ["run", "--run", RUN, "--root", str(sweep_root.root)]
+        sweep_group,
+        [
+            "run",
+            "--json-version",
+            str(contract.RELAY_JSON_VERSION),
+            "--run",
+            RUN,
+            "--root",
+            str(sweep_root.root),
+        ],
     )
     assert result.exit_code == 0, result.stderr
     payload = json.loads(result.stdout)
@@ -156,6 +165,8 @@ def _options_ok(value) -> bool:
 
 # The type the relay reads each path as (the code that reads it is named in the comment).
 TYPES = {
+    # run_sweep refuses any other version
+    "schema_version": lambda v: type(v) is int and v == 1,
     "asks[].ask_id": lambda v: (
         isinstance(v, str) and v
     ),  # store.observe, pending_relays
@@ -263,6 +274,8 @@ def test_the_prefixes_are_one_object_and_cover_every_transcript_source(sweep_pay
 #   be must-fail too; since issue 1324 (item c) ``coverage_unknown`` counts a payload without a
 #   usable root as unknown coverage, so a missing root is fail-open.
 MUTATION_CLASS = {
+    # only run_sweep reads it, and it fails the scan; ``check`` over a fixed payload returns 0
+    "schema_version": "fail-open",
     "asks[].ask_id": "fail-open",  # store.observe raises KeyError, check catches it
     "asks[].kind": "fail-open",  # recorded as None; the ask is still pending
     "asks[].row_id": "fail-open",  # own_project_asks keeps it by project_key; recorded as None

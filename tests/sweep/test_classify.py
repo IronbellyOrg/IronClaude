@@ -3101,13 +3101,16 @@ def test_fr015_one_modified_folder_in_3_worktrees_is_shared_by_all_3(now):
     ctx = make_ctx(now)
     result = run(sweep_input(now, worktrees=_three_worktrees((True, True, True))), ctx)
     assert [w.shared_package_ids for w in result.worktrees] == [("pkg-07",)] * 3
-    # One printed line names all 3 worktrees (report.py builds it from shared_package_ids).
+    # One printed line per package set; the ids and paths are under Worktrees.
     printed = [
         line
         for line in report_module.render(result, ctx).splitlines()
-        if "is in several worktrees" in line
+        if "active in several worktrees" in line
     ]
-    assert printed == ["- Active package pkg-07 is in several worktrees: /w1, /w2, /w3"]
+    # S1 is the 43 packages no worktree changed, S2 is pkg-07
+    assert printed[0] == "- S2: 1 packages active in several worktrees, see Worktrees"
+    assert printed[1].startswith("S2 (state ") and len(printed) == 2
+    assert printed[1].endswith("active in several worktrees, 1 packages, 3 worktrees)")
     for w in result.worktrees:
         assert w.removable == "no"
         assert (

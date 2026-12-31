@@ -417,7 +417,9 @@ def sweep_env(
 
 
 def _invoke(env):
-    return CliRunner().invoke(sweep_group, ["run", "--root", str(env.root)])
+    return CliRunner().invoke(
+        sweep_group, ["run", "--json-version", "1", "--root", str(env.root)]
+    )
 
 
 def _prepare(env, existing: str) -> None:
