@@ -73,7 +73,7 @@ The skill resolves model aliases from environment at Wave 0 step 0.5:
 
 An unset variable resolves to Claude Code's built-in alias for that slot (`opus`, `sonnet`, `haiku`) and still counts; the resolved count is the number of distinct models the three aliases name (`count_model_aliases` in `cli/reflect/runner.py`). Coder workspaces no longer set these variables (Coder issue #270).
 
-Aliases drive Tier 2 reviewer composition (see §7.1 and the alias-routing table below). An unset alias is not missing (it resolves to the built-in); aliases naming the same model degrade reviewer topology per the routing table. The skill emits `degraded_components: ["env-aliases"]` into the audit log and surfaces a WARN to the user when running with fewer than 3 distinct classes. The full degraded-mode envelope (env, MCPs, agents) is documented in §14.
+Aliases drive the composition and count of Tier 2 reviewers started on a short name (see §7.1 and the alias-routing table below); reviewers started by agent name are capped by the smaller of `--reviewers` and 3, whatever the aliases name (SKILL.md §4.3a D5). An unset alias is not missing (it resolves to the built-in); aliases naming the same model degrade that topology per the routing table. The skill emits `degraded_components: ["env-aliases"]` into the audit log and surfaces a WARN to the user when running with fewer than 3 distinct classes. The full degraded-mode envelope (env, MCPs, agents) is documented in §14.
 
 MCP availability is also probed at Wave 0:
 
@@ -81,7 +81,7 @@ MCP availability is also probed at Wave 0:
 
 ## Env routing table
 
-Step 0.5 routes Tier 2 reviewer count based on (resolved-alias count) × (`--tier` flag). Exact 4-row table from spec §4.0 step 0.5:
+Step 0.5 routes Tier 2 reviewer count based on (resolved-alias count) × (`--tier` flag). A panel pre-work check (`--mode pre`, `--t2-engine panel`, the default) records this count and does not force one reviewer (SKILL.md §4.3a D5); short-name reviewers, the older list included, keep the table's cap. Exact 4-row table from spec §4.0 step 0.5:
 
 | Aliases resolved | `--tier` flag | Routing | Telemetry |
 |------------------|---------------|---------|-----------|

@@ -30,11 +30,37 @@ LISTS = (
     "--new-files",
 )  # the paths inside such a list are not checked
 WRITES = ("--out", "--ledger", "--kept", "--report-draft")
+# the options the reviewed instructions give `review identity`, each with its value in the next word
+IDENTITY = {
+    "record": (
+        "--out",
+        "--run-id",
+        "--step",
+        "--round",
+        "--reviewer-id",
+        "--agent-id",
+        "--requested",
+        "--replaced-panel",
+        "--resolution",
+        "--failure-reason",
+    ),
+    "check": ("--out", "--run-id", "--agent-id", "--failed", "--contract"),
+}
+REPEATED = ("--agent-id", "--failed")  # by `check` alone
+# these two have no other form
+EXACT = (
+    ["review", "check-launch", "--launch-role", "reflect-reviewer"],
+    ["review", "identity", "check", "--help"],
+)
 REFUSED = (
     "Refused. Send one command at a time, each in its own call, with no `;`, `|`, redirect or substitution: "
     "`superclaude review "
-    "cluster|ledger|manifest|merge|panel|verify-citations` writing under the report folder, `test`, "
-    "`sha256sum <file>`, the REPORT.md rename, or the scoring script."
+    "cluster|ledger|manifest|merge|panel|verify-citations` writing under the report folder, "
+    "`superclaude review identity record|check`, "
+    "`superclaude review check-launch --launch-role reflect-reviewer`, `test`, "
+    "`sha256sum <file>`, the REPORT.md rename, or the scoring script. One joined call is allowed: "
+    "`identity check ... --contract <report folder>/return-contract.yaml && ` the REPORT.md rename or "
+    "its `manifest advance --stage published`."
 )
 
 
@@ -53,6 +79,152 @@ def rewrite(command: str, cwd: str, root: Path) -> str | None:
         values = [a.partition("=")[2] if a.startswith("-") else a for a in args]
         return all(inside(real(v, base)) for v in values if "/" in v or v == "..")
 
+    report = root / "report"
+
+    def options(
+        args: list[str], names: tuple[str, ...], repeated: tuple[str, ...] = ()
+    ) -> dict | None:
+        """``args`` as options of ``names``, each with its value; None for anything else."""
+        given: dict[str, list[str]] = {}
+        rest = iter(args)
+        for option in rest:
+            value = next(rest, "")
+            if option not in names or not value.strip() or value.startswith("-"):
+                return None
+            if option in given and option not in repeated:
+                return None
+            given.setdefault(option, []).append(value)
+        return given
+
+    def identity(args: list[str], base: str) -> bool:
+        """`review identity record|check` as the reviewed instructions write it."""
+        sub, rest = "".join(args[2:3]), args[3:]
+        if sub not in IDENTITY:
+            return False
+        if sub == "record" and rest.count("--reask") == 1:
+            rest = [a for a in rest if a != "--reask"]
+        given = options(rest, IDENTITY[sub], REPEATED if sub == "check" else ())
+        if given is None or "--out" not in given:
+            return False
+        out = real(given["--out"][0], base)
+        # a file the call reads is the one the instructions name
+        return inside(out, report) and all(
+            real(value, base) == path
+            for option, path in (
+                ("--resolution", out / "panel/resolution.json"),
+                ("--contract", report / "return-contract.yaml"),
+            )
+            for value in given.get(option, [])
+        )
+
+    def one(words: list[str], cwd: str) -> list[str] | None:
+        """The words to run for one command, or None."""
+        if not words:
+            return None
+        program, *args = words
+        found = (
+            str(real(program, cwd))
+            if "/" in program
+            else os.path.realpath(shutil.which(program) or "")
+        )
+
+        def named(name: str) -> bool:
+            return program == name or found == os.path.realpath(
+                shutil.which(name) or "-"
+            )
+
+        run: list[str] | None = None
+        if found == str(root / "bin/superclaude"):
+            if args in EXACT or (
+                args[:2] == ["review", "identity"] and identity(args, cwd)
+            ):
+                run = [found, *args]
+            elif (
+                args[:1] == ["review"]
+                and args[1:]
+                and args[1] in REVIEW
+                # named panel commands only, and no `--`, which would hide one from this check
+                and (args[1] != "panel" or args[2:3] in (["resolve"], ["validate"]))
+                and "--" not in args
+                and all(a.strip() for a in args)
+            ):
+                run = [found, *args]
+                for i, arg in enumerate(args):
+                    option, equals, value = arg.partition("=")
+                    if option in LISTS or (
+                        arg.startswith("-") and not arg.startswith("--")
+                    ):
+                        return None
+                    # a panel template of the session's own would name its seats: packaged names only
+                    if option == "--template" and not (
+                        value if equals else "".join(args[i + 1 : i + 2])
+                    ).startswith("@"):
+                        return None
+                    if option in WRITES:
+                        value = value if equals else "".join(args[i + 1 : i + 2])
+                        if not inside(real(value, cwd), report):
+                            return None
+        elif named("test"):
+            if contained(args, cwd):
+                run = ["test", *args]
+        elif named("sha256sum"):
+            # no option at all: `--check` would read whatever its list names
+            if args and all(
+                not a.startswith("-")
+                and inside(real(a, cwd))
+                and real(a, cwd).is_file()
+                for a in args
+            ):
+                run = ["sha256sum", *args]
+        elif named("mv"):
+            if [str(real(a, cwd)) for a in args] == [
+                str(report / "REPORT.md.draft"),
+                str(report / "REPORT.md"),
+            ]:
+                run = ["mv", str(report / "REPORT.md.draft"), str(report / "REPORT.md")]
+        else:
+            rest = list(args)
+            if program == "uv" and rest[:1] == ["run"]:
+                rest = rest[1:]
+                while rest and rest[0] in UV_FLAGS:
+                    rest = rest[1:]
+                interpreter, rest = (rest[0], rest[1:]) if rest else ("", [])
+            else:
+                interpreter = program
+            while rest and rest[0] == "-I":
+                rest = rest[1:]
+            script = root / SCORER
+            if (
+                interpreter in ("python", "python3")
+                and rest
+                and real(rest[0], cwd) == script
+                and contained(rest[1:], cwd)
+            ):
+                # this interpreter, so no project, `.venv` or config file of the folder is read
+                run = [sys.executable, "-I", "-B", str(script), *rest[1:]]
+        return run
+
+    def publishes(check: list[str], publish: list[str]) -> bool:
+        """The two publish calls: the identity check, then only when it passes the report."""
+        superclaude = str(root / "bin/superclaude")
+        if check[:4] != [superclaude, "review", "identity", "check"]:
+            return False
+        if "--contract" not in check:
+            return False
+        if real(check[check.index("--out") + 1], cwd) != report:
+            return False
+        if publish[0] == "mv":
+            return True
+        given = options(publish[4:], ("--out", "--stage", "--report-draft"))
+        return (
+            publish[:4] == [superclaude, "review", "manifest", "advance"]
+            and given is not None
+            and list(given) == ["--out", "--stage", "--report-draft"]
+            and real(given["--out"][0], cwd) == report
+            and given["--stage"] == ["published"]
+            and real(given["--report-draft"][0], cwd) == report / "REPORT.md.draft"
+        )
+
     parts = command.split(" && ")
     if len(parts) > 2 or any(FORBIDDEN.search(part) for part in parts):
         return None
@@ -65,6 +237,11 @@ def rewrite(command: str, cwd: str, root: Path) -> str | None:
                 word = home + word[1:]
             split.append(word)
         words.append(split)
+    if len(words) == 2 and words[0][:1] != ["cd"]:
+        check, publish = one(words[0], cwd), one(words[1], cwd)
+        if not (check and publish and publishes(check, publish)):
+            return None
+        return f"{shlex.join(check)} && {shlex.join(publish)}"
     prefix = ""
     if len(words) == 2:
         change, words = words[0], words[1:]
@@ -78,84 +255,12 @@ def rewrite(command: str, cwd: str, root: Path) -> str | None:
             or not target.is_dir()
         ):
             return None
+        # the instructions change no folder before these
+        if words[0][1:3] in (["review", "identity"], ["review", "check-launch"]):
+            return None
         cwd = str(target)
         prefix = f"cd {shlex.quote(cwd)} && "
-    if not words[0]:
-        return None
-    program, *args = words[0]
-    found = (
-        str(real(program, cwd))
-        if "/" in program
-        else os.path.realpath(shutil.which(program) or "")
-    )
-
-    def named(name: str) -> bool:
-        return program == name or found == os.path.realpath(shutil.which(name) or "-")
-
-    run: list[str] | None = None
-    if found == str(root / "bin/superclaude"):
-        if (
-            args[:1] == ["review"]
-            and args[1:]
-            and args[1] in REVIEW
-            # named panel commands only, and no `--`, which would hide one from this check
-            and (args[1] != "panel" or args[2:3] in (["resolve"], ["validate"]))
-            and "--" not in args
-            and all(a.strip() for a in args)
-        ):
-            run = [found, *args]
-            for i, arg in enumerate(args):
-                option, equals, value = arg.partition("=")
-                if option in LISTS or (
-                    arg.startswith("-") and not arg.startswith("--")
-                ):
-                    return None
-                # a panel template of the session's own would name its seats: packaged names only
-                if option == "--template" and not (
-                    value if equals else "".join(args[i + 1 : i + 2])
-                ).startswith("@"):
-                    return None
-                if option in WRITES:
-                    value = value if equals else "".join(args[i + 1 : i + 2])
-                    if not inside(real(value, cwd), root / "report"):
-                        return None
-    elif named("test"):
-        if contained(args, cwd):
-            run = ["test", *args]
-    elif named("sha256sum"):
-        # no option at all: `--check` would read whatever its list names
-        if args and all(
-            not a.startswith("-") and inside(real(a, cwd)) and real(a, cwd).is_file()
-            for a in args
-        ):
-            run = ["sha256sum", *args]
-    elif named("mv"):
-        report = root / "report"
-        if [str(real(a, cwd)) for a in args] == [
-            str(report / "REPORT.md.draft"),
-            str(report / "REPORT.md"),
-        ]:
-            run = ["mv", str(report / "REPORT.md.draft"), str(report / "REPORT.md")]
-    else:
-        rest = list(args)
-        if program == "uv" and rest[:1] == ["run"]:
-            rest = rest[1:]
-            while rest and rest[0] in UV_FLAGS:
-                rest = rest[1:]
-            interpreter, rest = (rest[0], rest[1:]) if rest else ("", [])
-        else:
-            interpreter = program
-        while rest and rest[0] == "-I":
-            rest = rest[1:]
-        script = root / SCORER
-        if (
-            interpreter in ("python", "python3")
-            and rest
-            and real(rest[0], cwd) == script
-            and contained(rest[1:], cwd)
-        ):
-            # this interpreter, so no project, `.venv` or config file of the folder is read
-            run = [sys.executable, "-I", "-B", str(script), *rest[1:]]
+    run = one(words[0], cwd)
     return None if run is None else prefix + shlex.join(run)
 
 

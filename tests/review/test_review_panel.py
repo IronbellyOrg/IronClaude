@@ -341,16 +341,32 @@ def test_round_robin_uses_sequence(tiers):
 
 
 def test_select_env_precedence():
-    assert pnl.select_env("gateway", {}) == "gateway"
-    assert (
-        pnl.select_env(
-            None, {"SUPERCLAUDE_REVIEW_ENV": "anthropic-only", "T3Model01": "x"}
-        )
-        == "anthropic-only"
-    )
+    """Gateway is the default; only the argument or the variable picks another environment."""
+    ao = {"SUPERCLAUDE_REVIEW_ENV": "anthropic-only"}
+    assert pnl.select_env(None, {}) == "gateway"
     assert pnl.select_env(None, {"T3Model01": "x"}) == "gateway"
-    assert pnl.select_env(None, {"T3Model01": ""}) == "anthropic-only"
-    assert pnl.select_env(None, {}) == "anthropic-only"
+    assert pnl.select_env(None, {"T3Model01": ""}) == "gateway"
+    assert pnl.select_env(None, {"SUPERCLAUDE_REVIEW_ENV": ""}) == "gateway"
+    assert pnl.select_env("anthropic-only", {}) == "anthropic-only"
+    assert pnl.select_env(None, {**ao, "T3Model01": "x"}) == "anthropic-only"
+    assert pnl.select_env("gateway", ao) == "gateway"
+
+
+@pytest.mark.parametrize(
+    ("environ", "present"),
+    [
+        ({}, False),
+        ({"T3Model01": ""}, False),
+        ({"T3Model01": "x"}, True),
+        ({"SUPERCLAUDE_REVIEW_ENV": ""}, False),
+        ({"SUPERCLAUDE_REVIEW_ENV": "", "T3Model01": "x"}, True),
+        ({"SUPERCLAUDE_REVIEW_ENV": "gateway"}, True),
+        ({"SUPERCLAUDE_REVIEW_ENV": "anthropic-only"}, False),
+        ({"SUPERCLAUDE_REVIEW_ENV": "anthropic-only", "T3Model01": "x"}, False),
+    ],
+)
+def test_gateway_present(environ, present):
+    assert pnl.gateway_present(environ) is present
 
 
 def test_template_lookup_precedence(tmp_path, monkeypatch):

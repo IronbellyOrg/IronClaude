@@ -311,6 +311,59 @@ Totals of 18: baseline 18, Sol 18, Terra 17, Wonder 16. A ninth call, to an agen
 
 Limits: 8 scored calls and one accepted run (run 1 gave 16, 17 and 17 for the baseline, Sol and Terra, and 17 for Wonder when its INVALID row was rescored with the fixed window, so differences of one or two points are noise); no request id in the log, a log shared with other sessions, and matching by time order; the baseline rows cannot be told apart from the session's own traffic; synthetic cards and a stand-in role, not the Decide module. This pilot does not choose a final model.
 
+## Which models the review panel asks by default
+
+The default environment is `gateway`; Claude only is an explicit choice (`--env anthropic-only` or `SUPERCLAUDE_REVIEW_ENV=anthropic-only`). The default reaches reflect's pre-work check and the document review loop, not reflect's post-work check or `superclaude reflect run`. The exception matters for reflect: its post-work check and its older reviewer list still start `reflect-reviewer` on a per-call short name (the per-call exceptions above), while its pre-work panel starts each reviewer by the route the panel resolution prints.
+
+## Launching an evaluation run on pinned Claude models
+
+An evaluation run is a Claude Code run that asks for stated Claude models, for its session and for the short names `opus`, `sonnet` and `haiku`. Do not start it with the `claude` command: that command is a wrapper that resets the three short-name variables. Use the launcher, which builds the run's environment and settings folder from nothing and then starts the real program:
+
+```bash
+uv run --project <checkout> python <checkout>/scripts/pinned_eval.py \
+  --review-env <anthropic-only|gateway> [--permission-mode <default|acceptEdits>] \
+  [--allowed-tools <rule>]... <prompt-file>
+```
+
+`<checkout>` is a SuperClaude checkout with its `.venv`. The current folder is only the run's working folder. The prompt file is the run's standard input. `--review-env` is required; `--permission-mode` is `default` unless you pass `acceptEdits`.
+
+It reads these variables from your shell:
+
+| Variable | What it is |
+|---|---|
+| `LITELLM_API_KEY` | the only key it uses; name it, never write its value down |
+| `EVAL_CLAUDE_BIN` | the real Claude Code program, not the `claude` wrapper |
+| `EVAL_PROXY_URL` | the local gateway proxy, `http://127.0.0.1:<port>` |
+| `EVAL_GATEWAY_URL` | the gateway address the key belongs to, which the proxy must forward to |
+| `EVAL_OPUS_MODEL` | the pinned Opus model id (`claude-opus-...`), also the session model |
+| `EVAL_SONNET_MODEL` | the pinned Sonnet model id (`claude-sonnet-...`) |
+| `EVAL_HAIKU_MODEL` | the pinned Haiku model id (`claude-haiku-...`) |
+| `PATH` | your program search path; the checkout's `.venv/bin` is put in front |
+
+`EVAL_PROXY_URL` is the value that `CCSESSION_SHIM_URL` shows inside a ccsession session; in a plain terminal you set it by hand. `EVAL_GATEWAY_URL` is the gateway you know the key belongs to. Do not copy it from the proxy's answer.
+
+The program gets these variables and no other: `HOME` and `CLAUDE_CONFIG_DIR` (a new folder holding this checkout's installed files), `PATH`, `ANTHROPIC_BASE_URL` (your `EVAL_PROXY_URL`), `ANTHROPIC_AUTH_TOKEN` (from `LITELLM_API_KEY`), `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `SUPERCLAUDE_REVIEW_ENV` (your `--review-env`), `GW_PROXY_LOGFILE` (the log the proxy says it writes), `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` and `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`. Use `--review-env anthropic-only` for a Claude-only panel.
+
+**What must be true**
+
+- The running proxy must be one that writes the `AGENT` lines and answers `log` on its health path: run `superclaude update`, then restart it.
+- The key goes only to the local proxy, which forwards it to `EVAL_GATEWAY_URL`. Nothing else from your shell, user settings or project settings reaches the run, so it has no MCP server, and it does not work where an HTTP proxy variable is needed.
+- It runs on Linux only, because only the Linux folder of administrator settings (`/etc/claude-code`) is checked. That folder may set only two keys, `cleanupPeriodDays` and `env.DISABLE_AUTOUPDATER`.
+- A session model that the proxy has a backup for is refused.
+- The coordinator starts the run from a terminal in the worktree (issue 1082).
+
+**A reflect run** needs `--permission-mode acceptEdits` with the `--allowed-tools` rules `Skill`, `Bash(superclaude:*)`, `Bash(git diff:*)`, `Bash(git log:*)` and `Bash(git status:*)`. A tool outside them is refused, and the run can then end without a report. These rules have not been tried with the real program.
+
+**What the pin shows, and what it does not**
+
+- A panel reviewer answered by another model reads `substituted` or `unknown` in its identity record, and a run that needs exact models is then invalid.
+- The record compares a panel reviewer with the model id the panel prints, not with your pin. For an exact-model reflect run, `EVAL_SONNET_MODEL` and `EVAL_HAIKU_MODEL` must equal the ids that `superclaude review panel resolve --template @wonsol --kind first --env anthropic-only --strict-distinct --run-id <any id>` prints.
+- Other agent calls (the calibrator, the evidence validator, the debate) are not recorded, and the gateway behind the proxy can still fail over.
+
+An optional check is one call with a one-line prompt file. It is a paid call.
+
+This launcher is not how reflect starts gateway reviewers.
+
 ## Known consequences
 
 - **Reflect reviewer diversity.** [count_model_aliases](../../src/superclaude/cli/reflect/runner.py) counts distinct strings across the three alias environment values, falling back to a built-in alias for a blank/unset value. The three suffixed tier requests above count as three. Overlapping tier contents, silent failover and an alias versus an explicit spelling can still reach the same backend: the count does not prove model/provider independence. This page does not prescribe reflect's default; [issue #927](https://github.com/IronbellyOrg/IronClaude/issues/927) owns that change.

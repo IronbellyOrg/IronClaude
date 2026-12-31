@@ -663,6 +663,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "service": "ccsession-gateway-alias-proxy",
                 "upstream": UPSTREAM,
                 "port": LISTEN[1],
+                "log": os.path.abspath(LOGFILE),
                 "model_data": rules["version"],
                 "show_all": SHOW_ALL,
                 "settings": model_data.settings_digest(),

@@ -293,7 +293,8 @@ def _preflight(seam: HandoffSeam) -> tuple[Roles, str, dict[str, bytes]]:
 
     Fails with the result line, before anything is created.
     """
-    if panel.select_env() != "gateway":
+    if not panel.gateway_present():
+        click.echo("set SUPERCLAUDE_REVIEW_ENV=gateway", err=True)
         _fail("env_not_gateway", EXIT_ROUTE)
     roles_path = seam.roles_file or Path(__file__).parent / "data" / ROLES_FILE
     try:

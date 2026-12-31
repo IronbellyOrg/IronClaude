@@ -8,6 +8,7 @@ import re
 import shutil
 from pathlib import Path
 
+import pytest
 import yaml
 from click.testing import CliRunner
 
@@ -73,20 +74,49 @@ def test_legacy_still_never_calls_the_panel():
     assert (
         "with `--t2-engine legacy`, never" in section
     )  # the table row of --depth standard
-    # every panel command still sits in the shadow and panel steps, so a legacy run (which skips them) never reaches one
-    start, end = t.index("**Shadow-mode steps"), t.index("### 4.5 ")
-    assert all(start <= m.start() < end for m in re.finditer(r"superclaude review ", t))
+    # every panel command still sits in the shadow and panel steps, so a legacy run (which skips them) never reaches one;
+    # step 5.1's check is only for a requested panel, and with no manifest a legacy run publishes with the plain mv
+    assert _panel_commands_outside_their_steps(t) == []
 
 
 # (b) with legacy the panel code is never called
 
 
+# Step 5.1 also names these two: the identity check and the publish command, with or without it.
+STEP_5_1_COMMANDS = (
+    "superclaude review identity check ",
+    "superclaude review manifest advance --out <output> --stage published",
+)
+
+
+def step_5_1(t: str) -> str:
+    return t[t.index("**Step 5.1 ") : t.index("### 4.6 ")]
+
+
+def _panel_commands_outside_their_steps(t: str) -> list[str]:
+    start, end = t.index("**Shadow-mode steps"), t.index("### 4.5 ")
+    first, last = t.index("**Step 5.1 "), t.index("### 4.6 ")
+    return [
+        t[m.start() : m.start() + 60]
+        for m in re.finditer(r"superclaude review ", t)
+        if not (
+            start <= m.start() < end
+            # the agent-file check is no panel command: every start by name takes it
+            or t.startswith("superclaude review check-launch ", m.start())
+            or (
+                first <= m.start() < last and t.startswith(STEP_5_1_COMMANDS, m.start())
+            )
+        )
+    ]
+
+
 def test_every_panel_command_sits_in_the_shadow_and_panel_steps():
     t = text()
-    start, end = t.index("**Shadow-mode steps"), t.index("### 4.5 ")
-    hits = [m.start() for m in re.finditer(r"superclaude review ", t)]
-    assert hits and all(start <= i < end for i in hits)
-    assert "the panel code is never called" in t[t.index("### 4.3a ") : start]
+    assert "superclaude review " in t and _panel_commands_outside_their_steps(t) == []
+    assert (
+        "the panel code is never called"
+        in t[t.index("### 4.3a ") : t.index("**Shadow-mode steps")]
+    )
 
 
 def test_no_reflect_module_imports_the_review_kernel():
@@ -174,6 +204,10 @@ def test_the_manifest_recipe_runs_with_panel_through_published(tmp_path):
         assert _invoke("advance", *out, "--stage", stage).exit_code == 0
     for name in ("REPORT.md", "return-contract.yaml", "audit.log"):
         (tmp_path / name).write_text("legacy writer output\n")
+    # no record names a model here, so the class floor is unmet and the file says so
+    (tmp_path / "return-contract.yaml").write_text(
+        "status: partial\ndegraded_components: [t2_floor_unmet]\n"
+    )
     assert _invoke("advance", *out, "--stage", "published").exit_code == 0
     manifest = json.loads((tmp_path / "panel/manifest.json").read_text())
     assert manifest["state"] == "published"
@@ -285,6 +319,13 @@ def test_the_panel_block_points_at_the_attempt_gate_of_the_manifest():
         "advancing `collected` is refused until every resolved reviewer has a `collected` attempt",
     ):
         assert word in block, word
+    # the bullet that records `collected` names the agent id itself: a record without it
+    # cannot be repaired, so following this bullet alone must not lose who answered
+    bullet = block.split("**(h) Record every attempt.**", 1)[1].split("\n", 1)[0]
+    assert (
+        "make the `collected` record with `--agent-id <agent id of the started reviewer>`"
+        in bullet
+    )
     # the old rule told the model to check after `calibrated`, which is too late to record an attempt
     assert "advance `calibrated`" not in block
     # the flags it names exist on the manifest command
@@ -338,3 +379,340 @@ def test_panel_block_uses_wonsol_and_shadow_keeps_reflect_pre():
     assert "--template @reflect-pre" in shadow and "--template @wonsol" not in shadow
     assert "--template @wonsol" in block and "--template @reflect-pre" not in block
     assert "the panel engine does not use it" in block
+
+
+# (i) the records of who answered each reviewer (issue 1086)
+
+
+def record_rules() -> str:
+    block = panel_block()
+    return block[block.index("- **(i) Records of who answered.**") :]
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "check before work starts, its final tier is 2 and `--t2-engine panel` was requested",
+        "a check of finished work and a `--t2-engine legacy` run are unaffected",
+        "the model requested, not proof of who answered",
+        "a reviewer's own statement of its model never fills `served_model`",
+        "run `superclaude review identity check --help` once",
+        'set `status: partial` and open `REPORT.md` with the banner "model records are missing"',
+        "`--agent-id <agent id of the started reviewer>`",
+        "a reviewer that already has a `collected` attempt is not started again",
+        "--resolution <output>/panel/resolution.json --reask",
+        "when another model answered the re-ask, the report says so",
+        "Once, after `collected` is advanced, run `superclaude review identity check --out <output> "
+        "--run-id <reflect run id> --agent-id <agent id> --failed <reviewer id>`",
+        "`--agent-id` for every started reviewer and `--failed` for every failed one",
+        "Copy its values into the report draft and the result file",
+        'asked for, answered by (or "unknown"), backup used',
+        "When no reviewer's model was proved, one line at the top of that list says so",
+        '"newer version of the same family"',
+        "`telemetry.reviewer_identity` with `reviewers` (the printed `records`), "
+        "`distinct_requested` and `distinct_served`",
+        "`reviewer_models`, `identity_source` and `contract_version` do not change",
+    ],
+)
+def test_the_panel_block_states_each_record_rule(rule):
+    assert rule in record_rules()
+
+
+def test_the_card_model_is_called_requested_not_proof_in_both_places():
+    spec = (SKILL.parent / "refs/reviewer-spec.md").read_text(encoding="utf-8")
+    assert "`model:` is the model requested, not proof of who answered" in spec
+    assert "`model:` (the model requested, not proof of who answered)" in text()
+
+
+def test_the_result_file_telemetry_names_the_reviewer_records():
+    t = text()
+    telemetry = t[t.index("### 9.2 ") : t.index("### 9.3 ")]
+    for key in (
+        "reviewer_identity:",
+        "reviewers:",
+        "distinct_requested:",
+        "distinct_served:",
+    ):
+        assert key in telemetry
+
+
+def publish_commands() -> tuple[list[str], list[str]]:
+    """``(for a run in scope, for every other run)``: the command of each list line of step 5.1."""
+    step = step_5_1(text())
+    joined, plain = step.split("For every other run, and for a run whose probe")
+    lines = [
+        [line.split("`: `")[-1] if "`: `" in line else line.split(": `", 1)[1].rstrip("`")
+         for line in part.splitlines() if line.startswith("- ")]
+        for part in (joined, plain)
+    ]  # fmt: skip
+    return lines[0], lines[1]
+
+
+def test_no_publish_command_of_a_run_in_scope_stands_without_the_check():
+    joined, plain = publish_commands()
+    assert len(joined) == len(plain) == 2
+    for command, publish in zip(joined, plain):
+        check, sep, then = command.partition(" && ")
+        assert sep and then == publish
+        assert check.startswith("superclaude review identity check ")
+        for option in (
+            "--agent-id <agent id>",
+            "--failed <reviewer id>",
+            "--contract ",
+        ):
+            assert option in check
+    assert plain[0].startswith("superclaude review manifest advance ")
+    assert plain[1] == "mv <output>/REPORT.md.draft <output>/REPORT.md"
+    assert all("identity check" not in command for command in plain)
+
+
+def test_the_commands_of_step_5_1_are_stated_nowhere_else():
+    t = text()
+    outside = t[: t.index("**Step 5.1 ")] + t[t.index("### 4.6 ") :]
+    assert "mv <output>/REPORT.md.draft" not in outside
+    assert "--stage published --report-draft" not in outside
+    assert "publish the report as step 5.1 of section 4.5 says" in outside
+
+
+# (i) reviewers start by the printed route, and the older list is loud (issue 1086)
+
+
+def rule_d4() -> str:
+    return next(line for line in text().splitlines() if line.startswith("- **D4.** "))
+
+
+def difference(letter: str) -> str:
+    block = panel_block()
+    tail = block[block.index(f"- **({letter}) ") :]
+    return tail.split(f"\n- **({chr(ord(letter) + 1)}) ", 1)[0]
+
+
+@pytest.mark.parametrize(
+    ("letter", "rule"),
+    [
+        ("a", "--strict-distinct --launch-role reflect-reviewer`"),
+        ("a", "no reviewer has route kind `none`"),
+        ("a", "no resolved model is a Fable model or sits in Tier 0"),
+        ("a", "no more than 3 reviewers"),
+        ("a", "every resolved model has a `classes` entry"),
+        ("c", "kind `agent` starts the agent type the route names, with no `model` argument"),
+        ("c", "kind `alias` starts `reflect-reviewer` with the route's name as `model`"),
+        ("c", "A backup model is chosen at resolve time, never at start"),
+        ("c", "A start failure is a `failed` attempt"),
+        ("c", "`--failure-reason agent_type_not_found`"),
+        ("c", "another code such as `model_error`"),
+        ("c", "Never retry it and never replace it with the session's own review"),
+        ("c", "set `SUPERCLAUDE_REVIEW_ENV=anthropic-only` and run it again"),
+        # before manifest init
+        ("a", "`reason: agent_file_differs` is the exception: difference (e) refuses the reviewer set"),
+        ("e", "When the `launch_route` of any reviewer in the resolution has `reason: agent_file_differs`"),
+        ("e", "no multi-reviewer set starts, whatever else the resolution breaks: not the older list"),
+        ("e", "Give the single-agent result (the Tier 1 card) with `status: partial`"),
+        ("e", "open `REPORT.md` with a banner: no reviewer set ran, the reason `agent_file_differs`"),
+        ("e", "Before `manifest init`, any other cause of D4 runs the older list"),
+        ("e", "The older list runs for no other cause"),
+        ("e", "after the agent-file check of §7.1 passes: record `t2_engine_effective: legacy`"),
+        ("e", "When the resolve command fails, does not know `--launch-role`, times out or prints no readable resolution"),
+        ("e", "`panel_fallback_reason: resolve_failed`"),
+        ("e", "The older list never runs for this"),
+        ("e", "`REPORT.md` opens with a banner: the panel did not run"),
+        ("e", "the models asked for"),
+        ("e", "the names used, and the fix `superclaude update`. `status` is `partial`"),
+        ("e", "--agent-id <agent id> --requested <short name> --replaced-panel <code>`"),
+        ("e", "then run the check of (j) with their agent ids"),
+        ("e", "record no older-list reviewer and run no check"),
+        ("e", "An explicit `--t2-engine legacy` run and a shadow fallback show no banner and no `partial`"),
+        # after manifest init
+        ("e", "After `manifest init` the reviewer set is fixed and the older list never starts"),
+        ("e", "`t2_engine_effective` stays `panel`"),
+        ("e", "Fewer than 2 finished reviewers gives the single-agent result with `status: partial` and a banner"),
+    ],
+)  # fmt: skip
+def test_the_panel_block_states_each_start_and_fallback_rule(letter, rule):
+    assert rule in difference(letter)
+
+
+def test_an_exhausted_first_reviewer_names_its_cause_and_not_an_update():
+    assert "an `ExclusionExhausted` anchor is a failed resolve" in difference("a")
+    assert "`ExclusionExhausted`" in rule_d4()
+    bullets = difference("e").splitlines()
+    cause = next(b for b in bullets if b.startswith("  - No eligible first reviewer."))
+    for rule in (
+        "fails with `ExclusionExhausted`",
+        "the executor's model class (the plan's author)",
+        "`panel_fallback_reason: resolve_failed`",
+        "a banner that says no reviewer set ran because no first reviewer is eligible",
+        "Do not tell the user to run `superclaude update`",
+        "The older list never runs for this",
+    ):
+        assert rule in cause
+    other = next(b for b in bullets if b.startswith("  - No readable resolve."))
+    assert "for any other reason" in other
+
+
+def test_the_fallback_rule_leaves_a_refused_route_out():
+    assert "except a route refused with `reason: agent_file_differs`" in rule_d4()
+
+
+def test_no_gateway_or_null_launch_is_left_as_an_unsupported_case():
+    searched = rule_d4() + panel_block()
+    assert "a null `launch`" not in searched
+    # the one gateway left names the log that proves who answered, not a cell the panel refuses
+    assert re.findall(r"gateway(?! proxy's `AGENT` line)", searched) == []
+    assert "`launch` is `sonnet`" not in searched
+
+
+def test_the_reviewer_types_are_named_in_both_places():
+    spec = (SKILL.parent / "refs/reviewer-spec.md").read_text(encoding="utf-8")
+    for source in (text(), spec):
+        assert (
+            "`reflect-reviewer` or a `reflect-reviewer-*` type, all with the same read-only tools"
+            in source
+        )
+        assert "spawned as the fixed read-only `reflect-reviewer`" not in source
+
+
+def test_the_skill_names_no_model_id_and_no_retired_word():
+    for path in SKILL.parent.rglob("*.md"):
+        body = path.read_text(encoding="utf-8")
+        for word in ("claude-gw-", "T3Model01", "gateway_absent"):
+            assert word not in body, f"{path.name}: {word}"
+
+
+def test_the_options_the_start_and_fallback_rules_name_exist():
+    runner = CliRunner()
+    resolve_help = runner.invoke(main, ["review", "panel", "resolve", "--help"]).output
+    assert "--launch-role" in resolve_help
+    record_help = runner.invoke(main, ["review", "identity", "record", "--help"]).output
+    for flag in ("--requested", "--replaced-panel", "--failure-reason"):
+        assert flag in record_help
+    for code in ("agent_file_missing", "launch_check_failed"):
+        assert f"`{code}`" in difference("e")
+        assert code in record_help.replace("\n", "").replace(" ", "")
+    check_help = runner.invoke(main, ["review", "check-launch", "--help"])
+    assert check_help.exit_code == 0
+    assert "--launch-role" in check_help.output
+
+
+def check_rule() -> str:
+    body = text()
+    start = body.index("**Agent-file check before any reviewer start")
+    return body[start : body.index("| Reviewer count |", start)]
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "no reviewer is started by agent name until the check has passed",
+        "the older list after a panel fallback",
+        "`--t2-engine legacy`",
+        "a shadow run",
+        "a check of finished work (post mode)",
+        "a repeat start of any of them",
+        "superclaude review check-launch --launch-role reflect-reviewer",
+        'exits 0 and prints JSON with `"passed": true`',
+        "another exit status, a timeout, a missing or older `superclaude` command, or output that is not that JSON",
+        "give the single-agent result (the Tier 1 card) with `status: partial` and `tier_reached: 1`",
+        "starts no agent by name at all",
+        "run no Wave 4 debate and no Wave 6 hand-off",
+    ],
+)
+def test_every_start_by_name_takes_the_check_first(rule):
+    assert rule in check_rule()
+
+
+@pytest.mark.parametrize(
+    "start",
+    ["- **D4.** ", "3. **Briefs and dispatch.**"],
+)
+def test_the_other_start_places_name_the_check(start):
+    assert "agent-file check of §7.1 passes" in line_starting(start)
+
+
+def test_an_unreadable_resolve_never_runs_the_older_list():
+    assert "times out after 120 seconds or prints no readable resolution" in rule_d4()
+    assert "no reviewer set runs at all" in rule_d4()
+    assert (
+        "the resolve command fails or does not know `--launch-role`, a reviewer"
+        not in rule_d4()
+    )
+
+
+def test_one_finished_reviewer_of_three_keeps_the_panel_engine(tmp_path):
+    out = _init(tmp_path)
+    res = _invoke(
+        "advance", *out, "--stage", "resolved", "--payload", _payload(tmp_path, 3, 3)
+    )
+    assert res.exit_code == 0, res.output
+    done = {"t5a-1": "complete", "t5b-1": "failed", "t5c-1": "failed"}
+    for stage in ("dispatched", "collected"):
+        for rid, completion in done.items():
+            res = _invoke(
+                "advance", *out, "--stage", stage, "--reviewer-id", rid,
+                "--attempt-id", "1", "--completion", completion,
+            )  # fmt: skip
+            assert res.exit_code == 0, res.output
+        res = _invoke("advance", *out, "--stage", stage)
+        assert res.exit_code == 0, res.output
+    manifest = json.loads((tmp_path / "panel/manifest.json").read_text())
+    assert manifest["state"] == "collected"
+    assert manifest["t2_engine_effective"] == "panel"
+
+
+# (j) seats and classes are counted by the reviewers that run (issue 1086)
+
+
+def line_starting(start: str) -> str:
+    return next(line for line in text().splitlines() if line.startswith(start))
+
+
+def test_both_manifest_init_commands_carry_the_author_class():
+    shadow_step = line_starting("1. **Resolve and freeze.**")
+    assert (
+        "--t2-engine-effective shadow --author-class <executor class>`" in shadow_step
+    )
+    assert "omit `--author-class` when the author's class is unknown" in shadow_step
+    assert (
+        "and `--author-class <executor class>` (omitted when the author's class is unknown)"
+        in difference("a")
+    )
+    res = CliRunner().invoke(main, ["review", "manifest", "init", "--help"])
+    assert "--author-class" in res.output
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "When the printed `floor_unmet` is true, add `t2_floor_unmet` to `degraded_components`",
+        "set `status: partial`, open `REPORT.md` with a banner naming the classes that reviewed, and keep the reviews",
+        "`telemetry.reviewer_identity.classes`",
+        "`t2_model_class_diversity` (`full` with 3 or more classes, else `degraded`)",
+        "come from the finished reviewers, not from the aliases",
+        "it reads `degraded`, and `REPORT.md` says that this is why",
+    ],
+)
+def test_the_panel_block_states_each_class_rule(rule):
+    assert rule in record_rules()
+
+
+@pytest.mark.parametrize(
+    ("start", "rule"),
+    [
+        ("**Panel pre-work check.**", "records the short-name count and does not force one reviewer"),
+        ("**Panel pre-work check.**", "capped by the smaller of `--reviewers` and 3"),
+        ("**Panel pre-work check.**", "the older list included, keep the cap of the table above"),
+        ("- **D5.** ", "the smaller of `--reviewers` and 3 for reviewers started by agent name, whatever the short-name count"),
+        ("- **D5.** ", "the older list included, it is `min(--reviewers, alias count, 3)`"),
+        ("- **D3.** ", "A GPT author leaves `@wonsol` two Muse reviewers, one class"),
+        ("- **D3.** ", "before `manifest init` and `executor_exclusion_degraded: true` is set"),
+        ("- **D3.** ", "a pinned run starts both, adds `t2_floor_unmet`, sets `status: partial` and opens `REPORT.md` with the banner"),
+        ("- **D3.** ", "an ordinary run gives the single-agent result with a warning"),
+    ],
+)  # fmt: skip
+def test_the_seat_counts_and_the_gpt_author_rule(start, rule):
+    assert rule in line_starting(start)
+
+
+def test_the_telemetry_names_the_classes():
+    t = text()
+    assert "classes: [<class>]" in t[t.index("### 9.2 ") : t.index("### 9.3 ")]

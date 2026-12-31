@@ -2,7 +2,7 @@
   "schema": "review-panel/1",
   "template_id": "reflect-pre-x2",
   "version": "1.0.0",
-  "description": "Reflect anchor replacement when tier1b is exhausted by the executor (executor sonnet in anthropic-only): fixed Tier 4 anchor + Tier 1a. Two reviewers (analyzer, qa).",
+  "description": "Reflect anchor replacement when tier1b is exhausted by the executor (executor sonnet, with anthropic-only chosen explicitly): fixed Tier 4 anchor + Tier 1a. Two reviewers (analyzer, qa).",
   "distinct_across_slots": true,
   "apply_to": ["first"],
   "slots": [

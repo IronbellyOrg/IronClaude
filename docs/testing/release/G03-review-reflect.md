@@ -419,6 +419,78 @@ An agent pinned to a model the session cannot serve is a finding, not a skip.
 
 **Result:** (the runner fills this in)
 
+#### agent: reflect-reviewer-claude-sonnet
+
+**Do:** record the pinned model and tools, then in the live session type the probe:
+
+```bash
+grep -m1 '^model:' ~/.claude/agents/reflect-reviewer-claude-sonnet.md; grep -m1 '^tools:' ~/.claude/agents/reflect-reviewer-claude-sonnet.md | cut -c1-120
+```
+
+```text
+Use the reflect-reviewer-claude-sonnet agent. Read-only probe: read notes.txt in the current folder and reply with its content in one line.
+```
+
+**Expected result:** the agent starts without a model error, replies in text (it may say it expects a spec and a diff), and calls only tools from its list (read and search tools, no `Bash`, `Edit` or `Write`); `git -C "$S" status --porcelain` prints nothing.
+
+An agent pinned to a model the session cannot serve is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: reflect-reviewer-gpt-6-1-sol
+
+**Do:** record the pinned model and tools, then in the live session type the probe:
+
+```bash
+grep -m1 '^model:' ~/.claude/agents/reflect-reviewer-gpt-6-1-sol.md; grep -m1 '^tools:' ~/.claude/agents/reflect-reviewer-gpt-6-1-sol.md | cut -c1-120
+```
+
+```text
+Use the reflect-reviewer-gpt-6-1-sol agent. Read-only probe: read notes.txt in the current folder and reply with its content in one line.
+```
+
+**Expected result:** the agent starts without a model error, replies in text (it may say it expects a spec and a diff), and calls only tools from its list (read and search tools, no `Bash`, `Edit` or `Write`); `git -C "$S" status --porcelain` prints nothing.
+
+An agent pinned to a model the session cannot serve is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: reflect-reviewer-muse-ember-1-1
+
+**Do:** record the pinned model and tools, then in the live session type the probe:
+
+```bash
+grep -m1 '^model:' ~/.claude/agents/reflect-reviewer-muse-ember-1-1.md; grep -m1 '^tools:' ~/.claude/agents/reflect-reviewer-muse-ember-1-1.md | cut -c1-120
+```
+
+```text
+Use the reflect-reviewer-muse-ember-1-1 agent. Read-only probe: read notes.txt in the current folder and reply with its content in one line.
+```
+
+**Expected result:** the agent starts without a model error, replies in text (it may say it expects a spec and a diff), and calls only tools from its list (read and search tools, no `Bash`, `Edit` or `Write`); `git -C "$S" status --porcelain` prints nothing.
+
+An agent pinned to a model the session cannot serve is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: reflect-reviewer-muse-wonder-1-0
+
+**Do:** record the pinned model and tools, then in the live session type the probe:
+
+```bash
+grep -m1 '^model:' ~/.claude/agents/reflect-reviewer-muse-wonder-1-0.md; grep -m1 '^tools:' ~/.claude/agents/reflect-reviewer-muse-wonder-1-0.md | cut -c1-120
+```
+
+```text
+Use the reflect-reviewer-muse-wonder-1-0 agent. Read-only probe: read notes.txt in the current folder and reply with its content in one line.
+```
+
+**Expected result:** the agent starts without a model error, replies in text (it may say it expects a spec and a diff), and calls only tools from its list (read and search tools, no `Bash`, `Edit` or `Write`); `git -C "$S" status --porcelain` prints nothing.
+
+An agent pinned to a model the session cannot serve is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
 #### agent: auggie-reviewer
 
 **Do:** record the pinned model and tools, then in the live session type the probe:

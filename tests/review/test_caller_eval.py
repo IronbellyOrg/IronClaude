@@ -1691,6 +1691,118 @@ def test_the_hook_denies_the_rest(run_folder, command):
     assert ask(run_folder, command) is None
 
 
+IDENTITY = "superclaude review identity "
+CHECK = IDENTITY + "check --out {report} --run-id r --agent-id a1"
+JOINED_CHECK = (
+    CHECK + " --agent-id a2 --failed t1-2 --contract {report}/return-contract.yaml"
+)
+ADVANCE = (
+    "superclaude review manifest advance --out {report} --stage published "
+    "--report-draft {report}/REPORT.md.draft"
+)
+RENAME = "mv {report}/REPORT.md.draft {report}/REPORT.md"
+RECORD = (
+    IDENTITY + "record --out {report} --run-id r --step document-loop --round 1 "
+    "--reviewer-id t1-1"
+)
+RESOLUTION = " --resolution {report}/panel/resolution.json"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "superclaude review check-launch --launch-role reflect-reviewer",
+        IDENTITY + "check --help",
+        RECORD + " --agent-id a1" + RESOLUTION,
+        RECORD + " --failure-reason agent_type_not_found" + RESOLUTION,
+        RECORD + " --agent-id a2 --reask" + RESOLUTION,
+        IDENTITY + "record --out {report} --run-id r --step reflect-pre --round 1 "
+        "--reviewer-id t1-1 --agent-id a1 --requested sonnet "
+        "--replaced-panel agent_file_missing",
+        CHECK + " --agent-id a2 --failed t1-2",
+        "{root}/bin/superclaude review identity check --out report --run-id r",
+        JOINED_CHECK + " && " + ADVANCE,
+        JOINED_CHECK + " && " + RENAME,
+    ],
+)  # fmt: skip
+def test_the_hook_allows_the_identity_and_launch_commands(run_folder, command):
+    command = command.format(root=run_folder, report=run_folder / "report")
+    expected = [
+        shlex.join(
+            [str(run_folder / "bin/superclaude"), *words[1:]]
+            if words[0].endswith("superclaude")
+            else words
+        )
+        for words in (shlex.split(part) for part in command.split(" && "))
+    ]
+    assert ask(run_folder, command) == " && ".join(expected)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # other subcommands and other roles
+        "superclaude review identity",
+        "superclaude review identity --help",
+        IDENTITY + "record --help",
+        IDENTITY + "show --out {report}",
+        IDENTITY + "check --help --out {report}",
+        "superclaude review check-launch",
+        "superclaude review check-launch --launch-role general-purpose",
+        "superclaude review check-launch --launch-role=reflect-reviewer",
+        "superclaude review check-launch --launch-role reflect-reviewer --help",
+        # other options, other spellings and repeats
+        CHECK + " --tiers report/a.md",
+        IDENTITY + "check --out={report} --run-id r",
+        CHECK + " --out home",
+        CHECK + " --failed",
+        CHECK + " --failed --help",
+        CHECK + " --reask",
+        RECORD + " --agent-id a1 --agent-id a2" + RESOLUTION,
+        RECORD + " --contract {report}/return-contract.yaml",
+        # paths outside the report folder, or not the file the instructions name
+        IDENTITY + "check --out home --run-id r",
+        IDENTITY + "check --out report/out --run-id r",
+        IDENTITY + "check --out report/../home --run-id r",
+        IDENTITY + "check --run-id r",
+        RECORD + " --resolution home/panel/resolution.json",
+        RECORD + " --resolution {report}/a.md",
+        CHECK + " --contract home/return-contract.yaml",
+        CHECK + " --contract {report}/a.md",
+        # other joined and redirected forms
+        CHECK + " && " + RENAME,
+        JOINED_CHECK + " && mv {report}/a.md {report}/REPORT.md",
+        JOINED_CHECK + " && env",
+        JOINED_CHECK + " && test -f report/a.md",
+        JOINED_CHECK + " && superclaude review manifest init --out {report}",
+        JOINED_CHECK + " && " + ADVANCE.replace("published", "validated"),
+        JOINED_CHECK + " && " + ADVANCE.replace("REPORT.md.draft", "a.md"),
+        JOINED_CHECK + " && " + ADVANCE + " --payload {report}/a.md",
+        JOINED_CHECK + " && " + ADVANCE.replace("--out {report}", "--out home"),
+        JOINED_CHECK + " && " + RENAME + " && env",
+        JOINED_CHECK + " || " + RENAME,
+        JOINED_CHECK + "; " + RENAME,
+        JOINED_CHECK + " | cat",
+        JOINED_CHECK + " > report/a.md",
+        CHECK + " 2>&1",
+        RENAME + " && " + JOINED_CHECK,
+        ADVANCE + " && " + RENAME,
+        RECORD + " --agent-id a1" + RESOLUTION + " && " + RENAME,
+        "superclaude review check-launch --launch-role reflect-reviewer && " + RENAME,
+        "superclaude review panel resolve --run-id t && " + CHECK,
+        # both joined calls must be superclaude's own, or the rename
+        "test " + JOINED_CHECK.removeprefix("superclaude ") + " && " + RENAME,
+        "test " + JOINED_CHECK.removeprefix("superclaude ") + " && " + ADVANCE,
+        JOINED_CHECK + " && test " + ADVANCE.removeprefix("superclaude "),
+        "cd {report} && " + CHECK,
+        "cd {report} && superclaude review check-launch --launch-role reflect-reviewer",
+    ],
+)  # fmt: skip
+def test_the_hook_still_refuses_around_the_new_commands(run_folder, command):
+    command = command.format(root=run_folder, report=run_folder / "report")
+    assert ask(run_folder, command) is None
+
+
 def test_the_hook_fails_closed_on_input_it_cannot_read(run_folder):
     done = subprocess.run(
         [sys.executable, "-I", str(run_folder / "bin/guard.py")],
@@ -1983,6 +2095,15 @@ def test_the_private_home_holds_only_the_needed_agents(tmp_path):
         "reuse-auditor",
     }
     assert seen <= found and not {"general-purpose", "Explore"} & found
+
+
+def test_the_private_home_keeps_exactly_the_shipped_reviewer_files(tmp_path):
+    agents = tmp_path / "home/.claude/agents"
+    write(agents / "reflect-reviewer-planted.md", "---\nname: planted\n---\n")
+    runs.install_home(tmp_path / "home")
+    kept = {p.name for p in agents.rglob("reflect-reviewer*.md")}
+    shipped = {p.name for p in (runs.PACKAGE / "agents").glob("reflect-reviewer*.md")}
+    assert kept == shipped and len(shipped) == 5
 
 
 @pytest.mark.parametrize(("total", "valid"), [(40, True), (41, False)])

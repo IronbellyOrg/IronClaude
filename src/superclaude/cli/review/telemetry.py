@@ -128,11 +128,20 @@ OPTIONAL_REVIEWER_GROUPS: dict[str, tuple[str, ...]] = {
     "token_lane": ("lane",) + TOKEN_COUNTERS + ("usd",),
     "reconciliation": ("status", "delta_tokens"),
     "formats": ("finding_format", "parser", "ledger_schema"),  # goal G3
+    # Who answered (issue 1086); the requested model is model.resolved. Keep new groups last.
+    "model_identity": (
+        "attempt",
+        "agent_id",
+        "fallback_used",
+        "fallback_from",
+        "served_count",
+    ),
 }
 EVIDENCE_PROOFS = ("gateway", "transcript", "label-only", "none")
 EVIDENCE_STATUSES = ("served", "substituted", "unserved", "unknown")
 TOKEN_LANES = ("reported", "gateway", "transcript")
 RECONCILIATION_STATUSES = ("match", "mismatch", "unknown")
+FALLBACK_USED = ("yes", "no", "unknown")
 
 
 def new_record_id() -> str:
@@ -340,6 +349,16 @@ def _optional_group_errors(rec: dict) -> list[str]:
             # A stored result is only a claim: it must equal the recomputation.
             if len(errors) == before and sub != reconcile(rec):
                 bad("status", f"does not match the recomputed {reconcile(rec)}")
+        elif group == "model_identity":
+            for key in ("attempt", "served_count"):
+                if key in sub and sub[key] is not None and not _is_count(sub[key]):
+                    bad(key, "must be a non-negative integer or null")
+            for key in ("agent_id", "fallback_from"):
+                if key in sub and not _is_label(sub[key]):
+                    bad(key, "must be a short label or null")
+            used = sub.get("fallback_used")
+            if used is not None and used not in FALLBACK_USED:
+                bad("fallback_used", "must be one of " + ", ".join(FALLBACK_USED))
         else:  # formats
             for key in keys:
                 if key in sub and not _is_format_label(sub[key]):

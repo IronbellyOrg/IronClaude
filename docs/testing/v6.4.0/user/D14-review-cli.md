@@ -25,7 +25,7 @@ Anchor: v6.4.0 (tag f06c16c61; `superclaude --version` prints 6.4.0). New guide:
 - `superclaude --version` prints `SuperClaude, version 6.4.0`.
 - `jq` and `cmp` on your `PATH`. A bash shell. `/tmp/d14` does not exist (`[ ! -e /tmp/d14 ] && echo OK` prints `OK`). Every file this guide creates is under `/tmp/d14`.
 - Nothing here reads or writes your home folder. If you want that guaranteed, put `HOME=$(mktemp -d)` in front of each `superclaude` command (the guide author ran every step in a throwaway home).
-- **Pass `--env anthropic-only` to `panel resolve` as the steps do.** Without `--env` the command picks `gateway` when the variable `T3Model01` is set in your shell and `anthropic-only` otherwise (`superclaude review panel resolve --help`, `--env`), so the result changes with your shell.
+- **Pass `--env anthropic-only` to `panel resolve` as the steps do.** Without `--env` the command uses `$SUPERCLAUDE_REVIEW_ENV`, else `gateway` (`superclaude review panel resolve --help`, `--env`). Claude only is an explicit choice, so these steps name it. The default reaches reflect's pre-work check and the document review loop, not reflect's post-work check or `superclaude reflect run`.
 - `PKG`, the folder that holds the installed `superclaude` package, is needed in Steps 5 and 6. For a pipx or venv install the first line of the `superclaude` script names its interpreter:
 
   ```bash
@@ -121,7 +121,7 @@ t4-2	tier4	claude-haiku-5-5	haiku
 live7	1.0.0	1.4.0
 ```
 
-With `--env anthropic-only` every random slot can only land on a Claude model, which is why six of the seven rows are `claude-haiku-5-5`. The seed of a random slot comes from the run id (here `d14`), so a different `--run-id` can change the model names in the `gateway` environment but not the ids or the order. The gateway result (seven different models and `"launch": null`) was also seen at the tag with `T3Model01` set; it is not asserted here because it depends on your shell. (source: real run at the tag; `data/review-panel.live7.json`, `data/review-tiers.default.json` version 1.4.0)
+With `--env anthropic-only` every random slot can only land on a Claude model, which is why six of the seven rows are `claude-haiku-5-5`. The seed of a random slot comes from the run id (here `d14`), so a different `--run-id` can change the model names in the `gateway` environment but not the ids or the order. The gateway result (seven different models and `"launch": null`) was also seen at the tag; it is not asserted here because it depends on your shell. (source: real run at the tag; `data/review-panel.live7.json`, `data/review-tiers.default.json` version 1.4.0)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL, notes: `______`
 
@@ -579,7 +579,7 @@ An invalid record is refused before any file is written. `telemetry load` on an 
 - `review verify-citations --cards <dir> --snapshot <file> --out <dir>` with real cards: by the leaf help it writes `<out>/panel/precheck.json` and is advisory (`verify_cmd.py`).
 - `review telemetry append --dir <dir> --record <file>` with a valid `reviewer_run` or `outcome` record, then `load`: the record shape is in `telemetry.py:339-400` and the fixtures of `tests/review/test_review_telemetry.py`.
 - `review manifest advance` through all nine stages with real payloads (`manifest_cmd.py:173-264`; `tests/review/test_review_manifest.py`).
-- `review panel resolve --env gateway` (or no `--env` with `T3Model01` set): the author saw the seven-reviewer gateway result with `"launch": null` and fallbacks, but did not record it as a fixed expected result because it changes with the tier file and your shell.
+- `review panel resolve --env gateway` (also what no `--env` gives when `SUPERCLAUDE_REVIEW_ENV` is unset): the author saw the seven-reviewer gateway result with `"launch": null` and fallbacks, but did not record it as a fixed expected result because it changes with the tier file and your shell.
 
 **Pass/Fail:** ☐ PASS ☐ FAIL ☐ NOT RUN, notes: `______`
 

@@ -8,6 +8,7 @@ Reads the SOURCE file, not the installed or `.claude/` copy.
 from __future__ import annotations
 
 import itertools
+import json
 import re
 from pathlib import Path
 
@@ -113,8 +114,10 @@ A failed nested run, or one with no return contract, counts as unusable even whe
 Choose the reviewers, with `<kind>` `first` in round 1 and `re-review` after it. Save the output as `panel-<round>.json`; the reviewer ids are `reviewers[].reviewer_id`.
 
 ```
-superclaude review panel resolve --run-id <review folder name> --kind <kind>
+superclaude review panel resolve --run-id <review folder name> --kind <kind> --claude-without-gateway
 ```
+
+On a machine with no gateway the reviewers are Claude models. A Claude model in the list is started on its family's short name (`opus`, `sonnet`, `haiku` or `fable`).
 
 Merge the round's reports, with one `--report` for each reviewer:
 
@@ -262,6 +265,59 @@ def test_every_review_call_is_accepted_by_the_cli():
     assert _unaccepted_review_calls(
         TEXT.replace("ledger revise --", "ledger revize --")
     )
+
+
+def _design_reviewers(monkeypatch, tmp_path, env, *extra) -> dict:
+    """What the resolve line of `design.md` prints on a machine with ``env``."""
+    for name in (
+        "SUPERCLAUDE_REVIEW_ENV",
+        "SUPERCLAUDE_REVIEW_TIERS",
+        "SUPERCLAUDE_REVIEW_PANEL",
+        "T3Model01",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    line = re.search(r"^superclaude review (panel resolve .+)$", TEXT, re.MULTILINE)
+    words = (
+        line[1].replace("<review folder name>", "review-1").replace("<kind>", "first")
+    )
+    result = CliRunner().invoke(review_group, [*words.split(), *extra])
+    assert result.exit_code == 0, result.output
+    return json.loads(result.output)
+
+
+@pytest.mark.parametrize(
+    "env", [{}, {"SUPERCLAUDE_REVIEW_ENV": "anthropic-only", "T3Model01": "x"}]
+)
+def test_without_the_gateway_design_gets_claude_reviewers(monkeypatch, tmp_path, env):
+    out = _design_reviewers(monkeypatch, tmp_path, env)
+    assert out["environment"] == "anthropic-only"
+    assert out["reviewers"]
+    assert all(r["model"].startswith("claude-") for r in out["reviewers"])
+
+
+@pytest.mark.parametrize(
+    "env", [{"T3Model01": "x"}, {"SUPERCLAUDE_REVIEW_ENV": "gateway"}]
+)
+def test_with_the_gateway_design_keeps_the_gateway_reviewers(
+    monkeypatch, tmp_path, env
+):
+    assert _design_reviewers(monkeypatch, tmp_path, env)["environment"] == "gateway"
+
+
+def test_a_named_environment_wins_for_design(monkeypatch, tmp_path):
+    out = _design_reviewers(monkeypatch, tmp_path, {}, "--env", "gateway")
+    assert out["environment"] == "gateway"
+
+
+def test_design_says_how_a_claude_model_is_started():
+    assert (
+        "A Claude model in the list is started on its family's short name "
+        "(`opus`, `sonnet`, `haiku` or `fable`)."
+    ) in _section(TEXT, "### Script calls")
 
 
 # Unattended status of each ending, as the Contract bullet words it.

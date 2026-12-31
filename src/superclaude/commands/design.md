@@ -147,8 +147,10 @@ A failed nested run, or one with no return contract, counts as unusable even whe
 Choose the reviewers, with `<kind>` `first` in round 1 and `re-review` after it. Save the output as `panel-<round>.json`; the reviewer ids are `reviewers[].reviewer_id`.
 
 ```
-superclaude review panel resolve --run-id <review folder name> --kind <kind>
+superclaude review panel resolve --run-id <review folder name> --kind <kind> --claude-without-gateway
 ```
+
+On a machine with no gateway the reviewers are Claude models. A Claude model in the list is started on its family's short name (`opus`, `sonnet`, `haiku` or `fable`).
 
 Merge the round's reports, with one `--report` for each reviewer:
 

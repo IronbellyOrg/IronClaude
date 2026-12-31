@@ -486,13 +486,14 @@ def load_panel(path: str | None = None) -> dict:
     return obj
 
 
+def packaged_tiers() -> dict:
+    """The model list shipped in the package."""
+    return _default("review-tiers.default.json")
+
+
 def load_tiers(path: str | None = None) -> dict:
     found = find_path("tiers", path)
-    obj = (
-        json.loads(found.read_text(encoding="utf-8"))
-        if found
-        else _default("review-tiers.default.json")
-    )
+    obj = json.loads(found.read_text(encoding="utf-8")) if found else packaged_tiers()
     errors = validate_tiers(obj)
     if errors:
         raise ValueError(
@@ -502,15 +503,22 @@ def load_tiers(path: str | None = None) -> dict:
 
 
 def select_env(env: str | None = None, environ: Mapping[str, str] | None = None) -> str:
-    """--env; else $SUPERCLAUDE_REVIEW_ENV; else 'gateway' when $T3Model01 is non-empty; else 'anthropic-only'."""
+    """--env; else a non-empty $SUPERCLAUDE_REVIEW_ENV; else 'gateway'."""
     e = os.environ if environ is None else environ
-    if env:
-        return env
-    if e.get("SUPERCLAUDE_REVIEW_ENV"):
-        return e["SUPERCLAUDE_REVIEW_ENV"]
-    if e.get("T3Model01"):
-        return "gateway"
-    return "anthropic-only"
+    return env or e.get("SUPERCLAUDE_REVIEW_ENV") or "gateway"
+
+
+def gateway_present(environ: Mapping[str, str] | None = None) -> bool:
+    """Whether this machine has the gateway. ``select_env`` cannot answer: it defaults to 'gateway'.
+
+    A non-empty $SUPERCLAUDE_REVIEW_ENV decides (true only for 'gateway'); else true only when
+    $T3Model01 is non-empty.
+    """
+    e = os.environ if environ is None else environ
+    chosen = e.get("SUPERCLAUDE_REVIEW_ENV")
+    if chosen:
+        return chosen == "gateway"
+    return bool(e.get("T3Model01"))
 
 
 # ---------------------------------------------------------------- resolution

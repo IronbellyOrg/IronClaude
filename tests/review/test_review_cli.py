@@ -102,12 +102,19 @@ def test_panel_resolve_prints_json():
     assert again.output == res.output
 
 
-def test_panel_resolve_gateway_when_t3model01_is_set(monkeypatch):
-    monkeypatch.setenv("T3Model01", "something")
+def test_panel_resolve_gateway_by_default(monkeypatch):
+    monkeypatch.delenv("T3Model01", raising=False)
     monkeypatch.delenv("SUPERCLAUDE_REVIEW_ENV", raising=False)
     res = run("review", "panel", "resolve", "--run-id", "x")
     assert res.exit_code == 0, res.output
     assert json.loads(res.output)["environment"] == "gateway"
+
+
+def test_panel_resolve_help_names_no_runtime_model_variable():
+    res = run("review", "panel", "resolve", "--help")
+    assert res.exit_code == 0, res.output
+    assert "T3Model01" not in res.output
+    assert "gateway" in res.output
 
 
 def test_panel_resolve_default_falls_back_to_classic_when_a_tier_file_lacks_tier5(

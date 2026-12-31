@@ -9,6 +9,7 @@ This fork is not published to PyPI, so there is no publishing script or workflow
 | File | What it does |
 |------|--------------|
 | `dev_submodule_probe.py` | Shows how git and pre-commit behave with `.dev` as a submodule, in throwaway repositories |
+| `pinned_eval.py` | Starts an evaluation run of Claude Code on pinned Claude models, with an environment and settings folder built from nothing |
 | `release_prep.py` | Read-only checks for `/sc:release-prep`: where a release prep stands and whether it is done |
 | `release_prep_write.py` | The fixed edits and the two commits of a release prep |
 | `gen_retired_install_data.py` | Generates the list of files an earlier release shipped that the installer now removes |

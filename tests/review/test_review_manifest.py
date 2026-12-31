@@ -1001,11 +1001,16 @@ def test_cli_publish_from_a_staging_directory_uses_temporaries_and_renames(cli_r
         run("advance", *out, "--stage", stage)
     staging = tmp / "staging"
     staging.mkdir()
-    for n, data in contents().items():
+    # no record names a model here, so the class floor is unmet and the file says so
+    files = {
+        **contents(),
+        "return-contract.yaml": b"status: partial\ndegraded_components: [t2_floor_unmet]\n",
+    }
+    for n, data in files.items():
         (staging / n).write_bytes(data)
     done = run("advance", *out, "--stage", "published", "--publish-from", str(staging))
     assert done.exit_code == 0, done.output
-    assert {n: (tmp / n).read_bytes() for n in mf.PUBLISH_FILES} == contents()
+    assert {n: (tmp / n).read_bytes() for n in mf.PUBLISH_FILES} == files
     assert not [p for p in tmp.iterdir() if ".tmp-" in p.name]
 
 
@@ -1079,6 +1084,9 @@ def test_report_draft_publishes_through_a_staging_directory(cli_run):
     staging = tmp / "staging"
     staging.mkdir()
     _siblings(staging)
+    (staging / "return-contract.yaml").write_text(
+        "status: partial\ndegraded_components: [t2_floor_unmet]\n"
+    )
     body = contents()["REPORT.md"]
     draft = staging / "REPORT.md.draft"
     draft.write_bytes(body)

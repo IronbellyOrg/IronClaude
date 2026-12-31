@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from dataclasses import dataclass, fields
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
 from superclaude.cli.review.handoff.runstate import atomic_write
+from superclaude.cli.review.launch import agent_for, claude_family, is_claude
 
 N_MAX_CAP = 30
 WAVE_SIZE = 3
@@ -96,22 +96,9 @@ class Budget:
         return max(0, min(N_MAX_CAP, WAVE_SIZE * waves))
 
 
-def _is_claude(model_id: str) -> bool:
-    return model_id.startswith(("claude", "anthropic"))
-
-
-def _family(model_id: str) -> str:
-    """A Claude model id without its version: its agent runs on the family name."""
-    return re.sub(r"(-\d+)+$", "", model_id)
-
-
 def agent_name(model_id: str) -> str:
-    """Agent file name of a model id (DD-8): no dots, so the name is always valid. A
-    Claude agent runs on its family's stand-in, so its name holds no version."""
-    name = model_id.lower()
-    if _is_claude(name):
-        name = _family(name)
-    return AGENT_PREFIX + name.replace(".", "-")
+    """Agent file name of a model id in the hand-off role."""
+    return agent_for(AGENT_PREFIX.removesuffix("-"), model_id)
 
 
 @dataclass(frozen=True)
@@ -130,8 +117,8 @@ class Roles:
         """The id an agent file names. A Claude model is named by its family (the
         gateway's stand-in for the newest one, issue 1716): the gateway gives no
         prefixed alias of an exact Claude id."""
-        if _is_claude(model):
-            return f"{self.gateway_prefix}current-{_family(model)}"
+        if is_claude(model):
+            return f"{self.gateway_prefix}current-{claude_family(model)}"
         return self.gateway_prefix + model
 
 

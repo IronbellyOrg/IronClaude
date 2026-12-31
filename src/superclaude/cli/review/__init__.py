@@ -17,12 +17,14 @@ def review_group() -> None:
 
 for _name in (
     "panel_cmd",
+    "launch_cmd",
     "merge_cmd",
     "ledger_cmd",
     "telemetry_cmd",
     "cluster_cmd",
     "verify_cmd",
     "manifest_cmd",
+    "identity_cmd",
     "safety_cmd",
     "fixcheck_cmd",
     "decide_cmd",
