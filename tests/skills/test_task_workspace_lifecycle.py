@@ -753,7 +753,8 @@ def test_retry_ref_revert_block_present():  # STATIC
     assert len(blocks) == 1
     b = blocks[0]
     for token in (
-        'cat-file -t "$START"',
+        '_sc_retry_saved "$top" . "$pin" "$START"',
+        'cat-file -t "$4"',  # that check reads the start tree's type
         "--no-renames",
         ":(literal)",
         'sc_top "$LEDGER"',

@@ -1243,7 +1243,7 @@ def shipped_command(marker_text, repo, shell=("bash",), **env):
     ):
         command = command.replace(slot, value)
     return subprocess.run(
-        [*shell, "-c", command + '\nprintf "%s" "${start-}"'],
+        [*shell, "-c", command + '\nrc=$?; printf "%s" "${start-}"; exit $rc'],
         env=_env(identity=False, **env),
         cwd=repo,
         capture_output=True,
@@ -2088,21 +2088,263 @@ def test_dev_with_a_linked_head_that_leads_nowhere_is_refused(tmp_path):
 
 
 # --- a command whose output is read fails: the steps stop, no part of it is used ---
-def failing(tmp_path, program, words, nth=1) -> str:
-    """A PATH where ``program`` does its work and then fails, on call ``nth`` of ``words``."""
+def failing(tmp_path, program, words, nth=1, code=1, work=True, after="") -> str:
+    """A PATH where ``program`` fails on call ``nth`` of ``words`` (0: on every such call).
+
+    With ``work`` it does its job first, so only its status says that it failed.
+    """
     real = shutil.which(program)
     shim = tmp_path / "shim"
     shim.mkdir()
+    job = f'{real} "$@"; ' if work else ""
     (shim / program).write_text(
         "#!/bin/bash\n"
         f"if [[ \" $* \" == *'{words}'* ]]; then\n"
         f'  echo >>"{shim}/calls"\n'
-        f'  if [ "$(wc -l <"{shim}/calls")" -eq {nth} ]; then {real} "$@"; exit 1; fi\n'
+        f'  if [ {nth} = 0 ] || [ "$(wc -l <"{shim}/calls")" -eq {nth} ]; then\n'
+        f"    {job}{after}\n"
+        f"    exit {code}\n"
+        "  fi\n"
         "fi\n"
         f'exec {real} "$@"\n'
     )
     (shim / program).chmod(0o755)
     return f"{shim}:{os.environ['PATH']}"
+
+
+def standing_in(tmp_path, definition) -> str:
+    """A BASH_ENV file: a shell function that stands in for a builtin."""
+    path = tmp_path / "stand-in.sh"
+    path.write_text(definition + "\n")
+    return str(path)
+
+
+def assert_stopped(repo, r, content="attempt\n"):
+    assert r.returncode == 3 and "DONE" not in r.stdout.splitlines(), r
+    assert not (task_dir(repo) / "revert-2.done").exists()
+    assert (repo / "a.txt").read_text() == content
+
+
+@pytest.mark.parametrize(
+    "program, words, how",
+    [
+        pytest.param("git", "write-tree", {}, id="snapshot"),
+        pytest.param("git", "show-ref --verify --hash", {}, id="pin-read"),
+        pytest.param(
+            "git",
+            "--format=%(refname) refs/superclaude/implement/s-12345678/T1 ",
+            {},
+            id="pin-lookup",
+        ),
+        pytest.param("git", "cat-file -t", {}, id="start-type"),
+        pytest.param("git", "rev-parse -q --verify HEAD", {"code": 128}, id="head"),
+        pytest.param("cat", "q0-head", {}, id="recorded-head"),
+        pytest.param("awk", "start sha=", {}, id="start-id"),
+        pytest.param("realpath", "progress.md", {"work": False}, id="ledger-path"),
+    ],
+)
+def test_undo_stops_when_a_guard_cannot_be_read(tmp_path, program, words, how):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    r = run_block(repo, ledger, PATH=failing(tmp_path, program, words, **how))
+    assert_stopped(repo, r)
+
+
+def test_undo_stops_when_the_dev_entry_of_the_start_cannot_be_read(tmp_path):
+    repo, ledger, _ = setup_dev(tmp_path)
+    shutil.rmtree(repo / ".dev/.git")
+    put(repo, "a.txt", "attempt\n")
+    path = failing(tmp_path, "git", "-- .dev", work=False)
+    r = run_block(repo, ledger, PATH=path, OWN_FILES=".dev/owned.md")
+    assert_stopped(repo, r)
+
+
+def test_undo_stops_when_a_domain_path_cannot_be_written(tmp_path):
+    repo, ledger, _ = setup(tmp_path, prep=lambda repo: put(repo, "z.txt", "q0\n"))
+    put(repo, "a.txt", "attempt\n")
+    put(repo, "z.txt", "attempt\n")  # a later path, so the loop itself ends well
+    stand_in = standing_in(
+        tmp_path,
+        'printf() { [ "$1" = \'%s\\0\' ] && [ "$2" = a.txt ] && return 1; '
+        'builtin printf "$@"; }',
+    )
+    r = run_block(repo, ledger, BASH_ENV=stand_in)
+    assert_stopped(repo, r)
+    assert (repo / "z.txt").read_text() == "attempt\n"  # no part of the list is used
+
+
+def test_undo_restores_without_asking_git_which_paths_the_start_holds(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    path = failing(tmp_path, "git", "cat-file -e", nth=0, work=False)
+    r = run_block(repo, ledger, PATH=path)
+    assert r.returncode == 0 and r.stdout.splitlines()[-1] == "DONE", r
+    assert (repo / "a.txt").read_text() == "base\n"
+
+
+def test_undo_stops_when_an_added_file_cannot_be_removed(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "new.txt", "attempt\n")
+    path = failing(tmp_path, "rm", "new.txt", work=False)
+    r = run_block(repo, ledger, PATH=path)
+    lines = r.stdout.splitlines()
+    assert r.returncode == 3 and "DONE" not in lines, r
+    assert "DELETED new.txt" not in lines, r
+
+
+@pytest.mark.parametrize(
+    "program, words", [("mv", "t1-test.log"), ("mkdir", "artifacts-2")]
+)
+def test_undo_stops_when_an_artifact_cannot_be_moved(tmp_path, program, words):
+    repo, ledger, _ = setup(tmp_path)
+    cited = art(repo, "t1-test.log")
+    put(repo, "a.txt", "attempt\n")
+    path = failing(tmp_path, program, words, work=False)
+    r = run_block(repo, ledger, PATH=path, ARTIFACTS="./artifacts/t1-test.log")
+    assert_stopped(repo, r)
+    assert cited.read_text() == "cited\n"
+
+
+@pytest.mark.parametrize("refused", [True, False], ids=["refusal", "redo"])
+def test_undo_stops_when_the_finished_marker_cannot_be_read(tmp_path, refused):
+    repo, ledger, q0 = setup(tmp_path)
+    (task_dir(repo) / "revert-2.done").write_text(q0 + "\n")
+    saved = put(repo, f"{SAVED}/saved.log", "saved\n")
+    cited = art(repo, "t1-test.log")
+    if refused:
+        move_head(repo)
+    path = failing(tmp_path, "cat", "revert-2.done")
+    r = run_block(repo, ledger, PATH=path, ARTIFACTS="./artifacts/t1-test.log")
+    assert r.returncode == 3 and "DONE" not in r.stdout.splitlines(), r
+    assert saved.exists() and cited.read_text() == "cited\n"
+    assert not (repo / ART / "saved.log").exists()
+
+
+def test_undo_block_reads_no_list_through_a_here_string():
+    assert "<<<" not in block()  # a here-string that fails just skips its loop
+
+
+def test_a_failed_read_of_the_block_runs_nothing(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    path = failing(tmp_path, "awk", "sc_retry_revert")
+    r = shipped_undo(repo, ledger, ("bash",), "a.txt", PATH=path)
+    assert_stopped(repo, r)
+
+
+@pytest.mark.parametrize(
+    "program, words",
+    [
+        pytest.param("mkdir", "/lfs", id="large-files"),
+        pytest.param("cp", "/HEAD", id="head"),
+        pytest.param("ln", "/refs", id="refs"),
+        pytest.param("find", "sharedindex", id="split-index-list"),
+        pytest.param("ln", "sharedindex", id="split-index-link"),
+    ],
+)
+def test_helper_stops_when_its_private_folder_is_incomplete(tmp_path, program, words):
+    repo = helper_repo(tmp_path)
+    git(repo, "update-index", "--split-index")
+    path = failing(tmp_path, program, words)
+    r = run_helper(repo, "read-tree", "HEAD", index=tmp_path / "temp.idx", PATH=path)
+    assert r.returncode != 0, r
+
+
+@pytest.mark.parametrize(
+    "definition",
+    [
+        pytest.param(
+            "printf() { [[ $1 == '[core]'* ]] && return 1; builtin printf \"$@\"; }",
+            id="settings",
+        ),
+        pytest.param(
+            "printf() { [[ $1 == '\\t%s'* ]] && return 1; builtin printf \"$@\"; }",
+            id="carried-setting",
+        ),
+        pytest.param(
+            'compgen() { builtin compgen "$@"; return 1; }', id="caller-variables"
+        ),
+    ],
+)
+def test_helper_stops_when_a_builtin_it_depends_on_fails(tmp_path, definition):
+    repo = helper_repo(tmp_path)
+    stand_in = standing_in(tmp_path, definition)
+    r = run_helper(
+        repo, "read-tree", "HEAD", index=tmp_path / "temp.idx", BASH_ENV=stand_in
+    )
+    assert r.returncode != 0, r
+
+
+def test_helper_stops_when_a_name_setting_cannot_be_read(tmp_path):
+    repo = helper_repo(tmp_path)
+    path = failing(tmp_path, "git", "config --file", code=2)
+    r = run_helper(repo, "read-tree", "HEAD", index=tmp_path / "temp.idx", PATH=path)
+    assert r.returncode != 0, r
+
+
+@pytest.mark.parametrize(
+    "words, after",
+    [
+        pytest.param("rev-parse -q --verify HEAD", "", id="submodule-commit"),
+        pytest.param("ls-files -s -z", 'rm -f "$GIT_DIR/sc-list"', id="list-file"),
+    ],
+)
+def test_snapshot_stops_when_a_submodule_cannot_be_recorded(tmp_path, words, after):
+    repo = make_repo(tmp_path)
+    add_submodule(repo, records_repo(tmp_path), "vendor")
+    idx = tmp_path / "temp.idx"
+    assert run_helper(repo, "read-tree", "HEAD", index=idx).returncode == 0
+    code = 0 if after else 1
+    path = failing(tmp_path, "git", words, code=code, after=after)
+    r = run_helper(repo, "add", "-A", index=idx, PATH=path)
+    assert r.returncode != 0, r
+
+
+def test_restore_stops_when_ignored_files_cannot_be_listed(tmp_path):
+    repo = helper_repo(tmp_path)
+    put(repo, "dir/thing", "tracked\n")
+    git(repo, "add", "dir")
+    git(repo, "commit", "-q", "-m", "thing")
+    tree = pinned_tree(repo)
+    (repo / "dir/thing").unlink()
+    kept = put(repo, "dir/thing/local.txt", "keep me\n")
+    args = (f"--source={tree}", "--worktree", "--", ":(literal)dir/thing")
+    path = failing(tmp_path, "git", "ls-files --others --ignored", work=False)
+    r = run_helper(repo, "restore", *args, PATH=path)
+    assert r.returncode != 0 and kept.read_text() == "keep me\n", r
+
+
+def test_start_step_reports_a_failed_snapshot(tmp_path):
+    repo = make_repo(tmp_path)
+    task_dir(repo)
+    path = failing(tmp_path, "git", "write-tree")
+    r = shipped_command("add -A && start=$(", repo, PATH=path)
+    assert r.returncode != 0, r
+    assert not (task_dir(repo) / "q0-head").exists()
+
+
+@pytest.mark.parametrize("fault", ["refused", "snapshot"])
+def test_start_step_reports_a_dev_state_it_could_not_save(tmp_path, fault):
+    repo = make_repo(tmp_path)
+    task_dir(repo)
+    env = {}
+    if fault == "refused":  # git files that are not a repository of .dev's own
+        (repo / ".dev/.git").mkdir()
+    else:
+        nest_dev(repo)
+        env["PATH"] = failing(tmp_path, "git", "write-tree")
+    r = shipped_command("write-tree) && sc_git", repo, **env)
+    assert r.returncode != 0, r
+    assert not (task_dir(repo) / "q0-dev").exists()
+
+
+def test_review_diff_prints_nothing_after_a_failed_snapshot(tmp_path):
+    repo = make_repo(tmp_path)
+    start = shipped_command("add -A && start=$(", repo).stdout
+    put(repo, "a.txt", "changed\n")
+    path = failing(tmp_path, "git", "write-tree")
+    r = review_diff(repo, start, "a.txt", PATH=path)
+    assert r.returncode != 0 and r.stdout == "", r
 
 
 @pytest.mark.parametrize(

@@ -141,6 +141,26 @@ _sc_temp_index() {
   fi
 }
 
+# fill the private folder $priv from $own and $common (the caller's locals); every step
+# must succeed, since git would go on without a missing link or setting
+_sc_private() {
+  local name shared
+  mkdir -p -- "$common/lfs" &&
+    printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n' >"$priv/config" &&
+    cp -- "$own/HEAD" "$priv/HEAD" || return 1
+  for name in objects refs packed-refs info logs shallow lfs; do
+    [ ! -e "$common/$name" ] || ln -s -- "$common/$name" "$priv/$name" || return 1
+  done
+  # a split index keeps a second file beside the index (find: the caller may set failglob)
+  shared=$(find "$own" -maxdepth 1 -name 'sharedindex.*') || return 1
+  while [ -n "$shared" ]; do
+    name=${shared%%$'\n'*}
+    shared=${shared:${#name}}
+    shared=${shared#$'\n'}
+    ln -s -- "$name" "$priv/" || return 1
+  done
+}
+
 sc_git() {
   local top=$1 which=$2 root own common priv name rc index
   shift 2
@@ -171,18 +191,16 @@ sc_git() {
   # data: no setting and no hook of the repository is read. lfs is linked so that a
   # filter the user installed keeps its files in the repository.
   priv=$(mktemp -d /tmp/sc-git.XXXXXXXX) || return 2
-  mkdir -p -- "$common/lfs"
-  printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n' >"$priv/config"
-  cp -- "$own/HEAD" "$priv/HEAD"
-  for name in objects refs packed-refs info logs shallow lfs; do
-    [ ! -e "$common/$name" ] || ln -s -- "$common/$name" "$priv/$name"
-  done
-  # a split index keeps a second file beside the index (find: the caller may set failglob)
-  find "$own" -maxdepth 1 -name 'sharedindex.*' -exec ln -s -- {} "$priv/" \;
+  _sc_private || {
+    echo "sc_git: failed: the private git folder is incomplete" >&2
+    rm -rf -- "$priv"
+    return 2
+  }
   (
     # none of the caller's GIT_ variables; HOME, PATH and XDG_CONFIG_HOME stay the user's
     IFS=$' \t\n'
-    for name in $(compgen -e); do
+    names=$(compgen -e) || { echo "sc_git: failed: compgen" >&2; exit 2; }
+    for name in $names; do
       [[ $name != GIT_* ]] || unset "$name"
     done
     export GIT_DIR=$priv GIT_WORK_TREE=$root GIT_INDEX_FILE=$index
@@ -191,8 +209,11 @@ sc_git() {
     # how this disk treats names, as the repository records it: plain true or false only
     for name in ignorecase precomposeunicode filemode symlinks; do
       for file in "$common/config" "$own/config.worktree"; do
-        value=$(git config --file "$file" --type=bool --get "core.$name" 2>/dev/null) || continue
-        printf '\t%s = %s\n' "$name" "$value" >>"$priv/config"
+        rc=0
+        value=$(git config --file "$file" --type=bool --get "core.$name") || rc=$?
+        [ "$rc" != 1 ] || continue # not set there
+        { [ "$rc" = 0 ] && printf '\t%s = %s\n' "$name" "$value" >>"$priv/config"; } ||
+          { echo "sc_git: failed: core.$name" >&2; exit 2; }
       done
     done
     cd -- "$root" || exit 2
@@ -210,10 +231,14 @@ sc_git() {
         sub=${rec#*$'\t'}
         # a submodule whose folder is gone, or is no folder now, is for the add to record
         [ -d "$root/$sub" ] && [ ! -L "$root/$sub" ] || continue
-        now=$(sc_git "$root/$sub" . rev-parse -q --verify HEAD 2>/dev/null) && sha=$now
+        # a checked-out submodule must give its commit: the old one never stands in for it
+        if [ -e "$root/$sub/.git" ] || [ -L "$root/$sub/.git" ]; then
+          sha=$(sc_git "$root/$sub" . rev-parse -q --verify HEAD) ||
+            { echo "sc_git: failed: HEAD of $sub" >&2; exit 2; }
+        fi
         "${run[@]}" update-index --cacheinfo "160000,$sha,$sub" &&
           "${run[@]}" update-index --skip-worktree -- "$sub" || exit 2
-      done <"$priv/sc-list"
+      done <"$priv/sc-list" || exit 2
     fi
     if [ "$1" = restore ]; then
       # from a tree the steps pinned, never from any other object
@@ -239,7 +264,9 @@ sc_git() {
           fi
           if { [ "$way" = "$file" ] && [ -d "$way" ] && [ ! -L "$way" ]; } ||
             { [ "$way" != "$file" ] && { [ -f "$way" ] || [ -L "$way" ]; }; }; then
-            [ -z "$("${run[@]}" ls-files --others --ignored --exclude-standard -- ":(literal)$way")" ] ||
+            ignored=$("${run[@]}" ls-files --others --ignored --exclude-standard -- ":(literal)$way") ||
+              { echo "sc_git: failed: ls-files" >&2; exit 2; }
+            [ -z "$ignored" ] ||
               { echo "sc_git: refused: ignored files are in the way of $spec" >&2; exit 2; }
           fi
           [[ $way == */* ]] || break
@@ -258,10 +285,10 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   case ${1-} in
     sc_top | sc_dev | sc_git) "$@" ;;
     sc_retry_revert) # read from refs/retry.md, so that the text run is the text reviewed
-      eval "$(awk '/^```bash$/ { on = 1; block = ""; next }
+      block=$(awk '/^```bash$/ { on = 1; block = ""; next }
         /^```$/ { if (on && block ~ /sc_retry_revert\(\)/) printf "%s", block; on = 0; next }
-        on { block = block $0 "\n" }' "$(dirname -- "$0")/../refs/retry.md")"
-      declare -F sc_retry_revert >/dev/null || { echo UNBOUND; exit 3; }
+        on { block = block $0 "\n" }' "$(dirname -- "$0")/../refs/retry.md") &&
+        eval "$block" && declare -F sc_retry_revert >/dev/null || { echo UNBOUND; exit 3; }
       sc_retry_revert
       ;;
     *) sc_git "$@" ;;

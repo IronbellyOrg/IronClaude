@@ -252,11 +252,11 @@ Exclusions are compared as literal strings, not as pathspec excludes, because an
 
 **Revert execution**, in this order:
 
-1. Bind, then guard. The block reads its target from the ledger, never from its caller: `top` as in Names; `RUN_DIR` and `RETRIES` must be non-empty; the last non-empty ledger line that is not a `Ruling:` line must be `T<id>: retry n=<n> step=revert …`, which gives the task id and k = n - 1. Otherwise the block prints `UNBOUND`, changes nothing and exits 3 (`erase-incomplete`: no ledger line, and the next resume dispatches from the ledger again). `START` is the sha of that task's latest `T<id>: start sha=` line, matched from the line start (task `aT1`'s line never supplies `T1`'s sha). Next, before any guard and before anything is written or moved, the block refuses links in the run folder: `<run dir>artifacts`, `<retries>/T<id>` or a folder above either being a symlink, or one of the files the block reads in `<retries>/T<id>/` being one: `q0-head`, `q0-dev`, `review-<k>.md` and `revert-<k>.done`; or `revert-<k>.log`, where the output is saved after the block returns. It then prints `LINKED <path>` and `UNBOUND` and exits 3; a person removes the link before the command is run again. A `.dev` for which `sc_dev` answers 2 stops the block the same way, printing `NOT-A-REPOSITORY .dev` and `UNBOUND`, whether or not the task names a `.dev/` file. Guards, in this order: `START` is 40 lowercase hex and `cat-file -t "$START"` prints `tree` (reason `no-snapshot`); the Q0 pin `refs/superclaude/implement/<slug>/T<id>` exists under exactly that name and equals `START` (reason `no-snapshot`), because the ledger, `q0-head` and the review are plain files that can be written by hand, while the pin is made at Q0; the HEAD check of When the ladder runs (reason `head-moved`); `review-<k>.md` exists and is non-empty (reason `no-evidence`). A nested `.dev` adds these, checked with their counterparts above: `q0-dev` names a 40-hex tree that exists in `.dev` and that the pin of the same name inside `.dev` equals (reason `no-snapshot`); its recorded HEAD equals the current HEAD of `.dev` (reason `head-moved`); and a `START` tree that records `.dev` with mode `160000`, with a `.dev/` path named as in A nested `.dev` repository, while `.dev` is no longer its own repository, is refused (reason `no-snapshot`). On the first failure the parent appends `halt review=<k> reason=<r>`, with r the failed guard's reason and k the k-rule value, here n - 1 (the last ladder record is `retry n step=revert`). In a fresh revert all guards run before anything changes: a refusal moves no artifact, takes no snapshot and restores nothing, so the operator review after the halt sees the failed attempt and its cited evidence as they were. A resumed refusal also restores no worktree path, but may move artifacts back (below).
+1. Bind, then guard. The block reads its target from the ledger, never from its caller: `top` as in Names; `RUN_DIR` and `RETRIES` must be non-empty; the last non-empty ledger line that is not a `Ruling:` line must be `T<id>: retry n=<n> step=revert …`, which gives the task id and k = n - 1. Otherwise the block prints `UNBOUND`, changes nothing and exits 3 (`erase-incomplete`: no ledger line, and the next resume dispatches from the ledger again). `START` is the sha of that task's latest `T<id>: start sha=` line, matched from the line start (task `aT1`'s line never supplies `T1`'s sha). Next, before any guard and before anything is written or moved, the block refuses links in the run folder: `<run dir>artifacts`, `<retries>/T<id>` or a folder above either being a symlink, or one of the files the block reads in `<retries>/T<id>/` being one: `q0-head`, `q0-dev`, `review-<k>.md` and `revert-<k>.done`; or `revert-<k>.log`, where the output is saved after the block returns. It then prints `LINKED <path>` and `UNBOUND` and exits 3; a person removes the link before the command is run again. A `.dev` for which `sc_dev` answers 2 stops the block the same way, printing `NOT-A-REPOSITORY .dev` and `UNBOUND`, whether or not the task names a `.dev/` file. Guards, in this order: `START` is 40 lowercase hex, the Q0 pin `refs/superclaude/implement/<slug>/T<id>` exists under exactly that name and equals `START`, and `cat-file -t "$START"` prints `tree` (reason `no-snapshot`; a guard command that fails is `FAILED`, not a refusal), because the ledger, `q0-head` and the review are plain files that can be written by hand, while the pin is made at Q0; the HEAD check of When the ladder runs (reason `head-moved`); `review-<k>.md` exists and is non-empty (reason `no-evidence`). A nested `.dev` adds these, checked with their counterparts above: `q0-dev` names a 40-hex tree that exists in `.dev` and that the pin of the same name inside `.dev` equals (reason `no-snapshot`); its recorded HEAD equals the current HEAD of `.dev` (reason `head-moved`); and a `START` tree that records `.dev` with mode `160000`, with a `.dev/` path named as in A nested `.dev` repository, while `.dev` is no longer its own repository, is refused (reason `no-snapshot`). On the first failure the parent appends `halt review=<k> reason=<r>`, with r the failed guard's reason and k the k-rule value, here n - 1 (the last ladder record is `retry n step=revert`). In a fresh revert all guards run before anything changes: a refusal moves no artifact, takes no snapshot and restores nothing, so the operator review after the halt sees the failed attempt and its cited evidence as they were. A resumed refusal also restores no worktree path, but may move artifacts back (below).
 2. Move failed-attempt artifacts (Failed-attempt artifacts), only after all guards passed.
 3. Snapshot `now`; pin it as a sweep ref (Sweep refs). Steps 3 to 6 run once for the checkout, then once inside a nested `.dev` when its rules apply.
 4. Compute the domain (Revert domain, above).
-5. For each domain path `p`: if `sc_git "$top" . cat-file -e "$start:$p"` succeeds, run `sc_git "$top" . restore --source="$start" --worktree -- ":(literal)$p"`; a failed restore is left for step 6 to report as residue. A path that now has ignored files or a git repository of its own in its way is not restored, and the error output says which: a person moves those out of the way before the command is run again. There is no blob-write fallback: a raw write follows a symlinked parent directory out of the worktree, and `git restore` already handles modes, symlinks and file/directory swaps. Otherwise `rm -f -- "$top/$p"`, never recursive, and only when no directory above `p` is a symlink at that moment (`_sc_retry_linked`) and something exists at `p`: an earlier restore in this loop may have turned an ancestor into a symlink, and the delete would follow it out of the worktree, or into a regular file, so nothing is left at `p`. A delete skipped for either reason prints no `DELETED` line, because the checkout holds nothing at `p`. Never `git checkout`, never the index. `git restore` from a bare tree object works on git 2.43.0.
+5. For each domain path `p`: if the listing of `$start` (`ls-tree -r`) holds `p`, run `sc_git "$top" . restore --source="$start" --worktree -- ":(literal)$p"`; a failed restore is left for step 6 to report as residue. A path that now has ignored files or a git repository of its own in its way is not restored, and the error output says which: a person moves those out of the way before the command is run again. There is no blob-write fallback: a raw write follows a symlinked parent directory out of the worktree, and `git restore` already handles modes, symlinks and file/directory swaps. Otherwise `rm -f -- "$top/$p"`, never recursive, and only when no directory above `p` is a symlink at that moment (`_sc_retry_linked`) and something exists at `p`: an earlier restore in this loop may have turned an ancestor into a symlink, and the delete would follow it out of the worktree, or into a regular file, so nothing is left at `p`. A delete skipped for either reason prints no `DELETED` line, because the checkout holds nothing at `p`. Never `git checkout`, never the index. `git restore` from a bare tree object works on git 2.43.0.
 6. Verify: take snapshot `v`; residue is every path of the domain recomputed from `v`, plus every path that `sc_git "$top" . diff --name-only "$now" "$v"` lists outside the domain of `now` (a change the revert must not make) → STOP `E-RESUME-NEEDED reason=erase-incomplete`, listing the paths, with no ledger line. Resume re-runs the revert. The finished marker `<retries>/T<id>/revert-<k>.done` is written and `DONE` is printed once, only after every run verified clean and the marker write succeeded; a run that fails ends the block with its code at once.
 
 `top` is `$top` as defined in Names (step 1). Every git command in this section runs through `sc_git` (Checked git calls): on the checkout, and with `.dev` for the guards on the tree and the HEAD in `q0-dev` and for all commands of the second run. Every listed path is top-relative, so a path of the second run carries the `.dev/` prefix.
@@ -267,7 +267,7 @@ Finished reverts and collisions: (a) after step 6's verify passes for every run,
 
 `no-evidence` is a terminal halt. An internal refusal that resume would fix by rewriting the evidence is impossible here: `review-<k>.md` holds the reviewer's text, which exists only in session memory once the session ends, so a transient stop would refuse again on every resume. The halt is written before any change, and the operator path (Resume row H in `refs/ledger.md`) judges the tree as it stands.
 
-**The revert block.** This file holds the revert as one fenced `bash` block that defines a shell function `sc_retry_revert`, in the order above: guards first, then the artifact move, then snapshot, domain, restore and verify (once per repository, see A nested `.dev` repository). The parent never pastes the block into its shell: the helper reads it from this file and runs it under bash, with this one command (the inputs below as its environment; without the helper the block prints `UNBOUND`): `LEDGER="<ledger>" RUN_DIR="<run dir>" RETRIES="<retries>" SOURCE="<source>" OWN_FILES="<files>" ARTIFACTS="<artifacts>" SLUG="<slug>" bash "<skill base>/scripts/checked_git.sh" sc_retry_revert`. The parent computes the artifact and `files=` lists from the ledger and passes them in; the block reads only the two ledger lines of step 1 and derives `START`, the task id, `K`, `RID` and `TASK_DIR` (`<retries>/T<id>`, which holds `review-<k>.md`, `q0-head` and, for a nested `.dev`, `q0-dev`) from them. Inputs are environment variables: `LEDGER` (absolute path, spelled through the run's own checkout and never symlink-resolved), `RUN_DIR`, `RETRIES`, `SOURCE` (empty when the source is outside the checkout; a nested `.dev` counts as inside), `OWN_FILES` (newline-separated `files=` paths), `ARTIFACTS` (newline-separated `./artifacts/…` paths from this task's `files=` and `evidence=` tokens, empty for legacy sources), `SLUG`. `RUN_DIR`, `RETRIES` and `SOURCE` are relative to `top`. The block uses these names directly in its code (for example `sc_git "$top" . cat-file -t "$START"`); the lowercase `$start` in the procedure text above is the same value; in the function that runs once per repository, `top` and `START` hold that repository's root and start tree. It prints one line per action (`REFUSED <no-snapshot|head-moved|no-evidence>`, `UNMOVED <p>`, `UNMOVED-CLASH <p>`, `ARTIFACTS-KEPT <dir>`, `MOVE-SKIPPED revert-<k>.done`, `MOVED <p> -> <destination>`, `RESTORED <p>`, `DELETED <p>`, `SUBMODULE <p> <sha>`, `UNMASKED-IGNORED <p>`, `RESIDUE <p>`, `SWEEP <ref>`, `SWEEP <ref> in .dev` for the sweep ref of the run inside a nested `.dev`, `LINKED <p>`, `NOT-A-REPOSITORY .dev`, `OLD-BASH …` (bash older than 4.4: the undo stops after its link check, before it changes anything), `FAILED …` (a command whose list the block reads did not succeed: no part of that list is used, and there is no `DONE` and no finished marker), `UNBOUND`, `DONE`; paths from that run carry the `.dev/` prefix) and exits 0 when clean, 2 when a guard refuses (the `REFUSED` line names which; no worktree path was reverted; a resumed refusal may also print `UNMOVED` or `ARTIFACTS-KEPT` lines), 3 on residue, on `UNBOUND`, on `FAILED` or when the finished marker cannot be written, 4 when the sweep ref cannot be written. The parent runs it with Bash and saves its output as `<retries>/T<id>/revert-<k>.log`, writing that file only after the block returns (never redirecting into `<retries>` while the block runs: the verify step counts every change between `now` and `v`, so a log growing under `<retries>` would read as residue). After a `LINKED` line, print the output and save no log: the write would go through the same link. The temp-repo test file extracts the same block from this file and runs it, so the text the parent executes is the text the tests check. Exit 2 maps to `halt review=<k> reason=<r>`, where r is the reason named on the `REFUSED` line; exit 3 to `erase-incomplete`; exit 4 to `ref-failed`. Every halt the parent writes uses the full form `halt review=<k> reason=<r>`.
+**The revert block.** This file holds the revert as one fenced `bash` block that defines a shell function `sc_retry_revert`, in the order above: guards first, then the artifact move, then snapshot, domain, restore and verify (once per repository, see A nested `.dev` repository). The parent never pastes the block into its shell: the helper reads it from this file and runs it under bash, with this one command (the inputs below as its environment; without the helper the block prints `UNBOUND`): `LEDGER="<ledger>" RUN_DIR="<run dir>" RETRIES="<retries>" SOURCE="<source>" OWN_FILES="<files>" ARTIFACTS="<artifacts>" SLUG="<slug>" bash "<skill base>/scripts/checked_git.sh" sc_retry_revert`. The parent computes the artifact and `files=` lists from the ledger and passes them in; the block reads only the two ledger lines of step 1 and derives `START`, the task id, `K`, `RID` and `TASK_DIR` (`<retries>/T<id>`, which holds `review-<k>.md`, `q0-head` and, for a nested `.dev`, `q0-dev`) from them. Inputs are environment variables: `LEDGER` (absolute path, spelled through the run's own checkout and never symlink-resolved), `RUN_DIR`, `RETRIES`, `SOURCE` (empty when the source is outside the checkout; a nested `.dev` counts as inside), `OWN_FILES` (newline-separated `files=` paths), `ARTIFACTS` (newline-separated `./artifacts/…` paths from this task's `files=` and `evidence=` tokens, empty for legacy sources), `SLUG`. `RUN_DIR`, `RETRIES` and `SOURCE` are relative to `top`. The block uses these names directly in its code (for example `sc_git "$top" . cat-file -t "$START"`); the lowercase `$start` in the procedure text above is the same value; in the function that runs once per repository, `top` and `START` hold that repository's root and start tree. It prints one line per action (`REFUSED <no-snapshot|head-moved|no-evidence>`, `UNMOVED <p>`, `UNMOVED-CLASH <p>`, `ARTIFACTS-KEPT <dir>`, `MOVE-SKIPPED revert-<k>.done`, `MOVED <p> -> <destination>`, `RESTORED <p>`, `DELETED <p>`, `SUBMODULE <p> <sha>`, `UNMASKED-IGNORED <p>`, `RESIDUE <p>`, `SWEEP <ref>`, `SWEEP <ref> in .dev` for the sweep ref of the run inside a nested `.dev`, `LINKED <p>`, `NOT-A-REPOSITORY .dev`, `OLD-BASH …` (bash older than 4.4: the undo stops after its link check, before it changes anything), `FAILED …` (a command the block depends on did not succeed: no part of its output is used, and there is no `DONE` and no finished marker), `UNBOUND`, `DONE`; paths from that run carry the `.dev/` prefix) and exits 0 when clean, 2 when a guard refuses (the `REFUSED` line names which; no worktree path was reverted; a resumed refusal may also print `UNMOVED` or `ARTIFACTS-KEPT` lines), 3 on residue, on `UNBOUND`, on `FAILED` or when the finished marker cannot be written, 4 when the sweep ref cannot be written. The parent runs it with Bash and saves its output as `<retries>/T<id>/revert-<k>.log`, writing that file only after the block returns (never redirecting into `<retries>` while the block runs: the verify step counts every change between `now` and `v`, so a log growing under `<retries>` would read as residue). After a `LINKED` line, print the output and save no log: the write would go through the same link. The temp-repo test file extracts the same block from this file and runs it, so the text the parent executes is the text the tests check. Exit 2 maps to `halt review=<k> reason=<r>`, where r is the reason named on the `REFUSED` line; exit 3 to `erase-incomplete`; exit 4 to `ref-failed`. Every halt the parent writes uses the full form `halt review=<k> reason=<r>`.
 
 ```bash
 # Q0 temp-index sequence: print a bare tree of the work tree $2 (. or .dev) of checkout $1,
@@ -277,7 +277,7 @@ _sc_retry_snapshot() {
   idx=$(mktemp -u /tmp/sc-index.XXXXXXXX)
   tree=$(GIT_INDEX_FILE="$idx" sc_git "$1" "$2" read-tree HEAD 2>/dev/null \
     && GIT_INDEX_FILE="$idx" sc_git "$1" "$2" add -A 2>/dev/null \
-    && GIT_INDEX_FILE="$idx" sc_git "$1" "$2" write-tree 2>/dev/null)
+    && GIT_INDEX_FILE="$idx" sc_git "$1" "$2" write-tree 2>/dev/null) || tree=""
   rm -f "$idx" "$idx.sc"
   [[ $tree =~ ^[0-9a-f]{40}$ ]] && printf '%s\n' "$tree"
 }
@@ -317,14 +317,39 @@ _sc_retry_domain() {
   local -a items
   _sc_retry_list sc_git "$co" "$w" diff -z --no-renames --name-only "$START" "$1" || return
   for p in "${items[@]}"; do
-    _sc_retry_excluded "$pre$p" || printf '%s\0' "$p"
+    _sc_retry_excluded "$pre$p" || printf '%s\0' "$p" || return 1
   done
 }
 
-# true when revert-<k>.done exists and holds START (anything else counts as absent)
+# 0: revert-<k>.done exists and holds START; 1: not so (anything else counts as absent);
+# 3: the file is there and cannot be read
 _sc_retry_done() {
-  [ -n "$START" ] && [ -f "$top/$TASK_DIR/revert-$K.done" ] \
-    && [ "$(cat "$top/$TASK_DIR/revert-$K.done")" = "$START" ]
+  local held
+  [ -n "$START" ] && [ -f "$top/$TASK_DIR/revert-$K.done" ] || return 1
+  held=$(cat "$top/$TASK_DIR/revert-$K.done") || return 3
+  [ "$held" = "$START" ]
+}
+
+# 0: the pin $3 of work tree $2 (checkout $1) names the tree $4; 1: it does not;
+# 3: a command failed, so neither is known
+_sc_retry_saved() {
+  local names sha kind
+  [[ $4 =~ ^[0-9a-f]{40}$ ]] || return 1
+  names=$(sc_git "$1" "$2" for-each-ref --format='%(refname)' "$3") || return 3
+  [[ $'\n'$names$'\n' == *$'\n'"$3"$'\n'* ]] || return 1
+  # show-ref takes the exact name, never a tag of that name
+  sha=$(sc_git "$1" "$2" show-ref --verify --hash "$3") || return 3
+  [ "$sha" = "$4" ] || return 1
+  kind=$(sc_git "$1" "$2" cat-file -t "$4") || return 3
+  [ "$kind" = tree ]
+}
+
+# 0: HEAD of work tree $2 (checkout $1) is $3; 1: it is not; 3: the command failed
+_sc_retry_at() {
+  local head rc=0
+  head=$(sc_git "$1" "$2" rev-parse -q --verify HEAD) || rc=$?
+  [ "$rc" -le 1 ] || return 3
+  [ "$rc" = 0 ] && [ "$head" = "$3" ]
 }
 
 # true when a directory between root $1 and the leaf of relative path $2 is a symlink
@@ -348,7 +373,12 @@ _sc_retry_bash_ok() {
 _sc_retry_refuse() {
   local dir="$top/$TASK_DIR/artifacts-$K" root="$top/${RUN_DIR%/}/artifacts" d f rel orig kept=1 i
   local -a items=() shown=() from=() files=()
-  _sc_retry_done || kept=0
+  _sc_retry_done
+  case $? in
+    0) ;;
+    1) kept=0 ;;
+    *) echo "FAILED read of revert-$K.done"; return 3 ;;
+  esac
   # every saved folder and file is listed before anything is moved back
   if [ -d "$top/$TASK_DIR" ]; then
     _sc_retry_list _sc_retry_dups || { echo "FAILED list of $TASK_DIR"; return 3; }
@@ -386,18 +416,18 @@ _sc_retry_dups() (
 _sc_retry_run() {
   local co=$1 w=$2 START=$3 top=$1 pre="" at="" now v ref names seq r p t rec head res
   local -a dom dv items
-  local -A sub indom bad
+  local -A sub indom bad atstart atnow
   [ "$w" = . ] || { top=$co/$w; pre=$w/; at=" in $w"; }
   # 3. snapshot now (the Q0 temp-index sequence) and pin it, create-only
   now=$(_sc_retry_snapshot "$co" "$w") || { echo UNBOUND; return 3; }
   ref=""
   names=$(sc_git "$co" "$w" for-each-ref --format='%(refname)' "refs/superclaude/implement/$SLUG/retry/T$RID/") ||
     { echo "FAILED for-each-ref$at"; return 3; }
-  while read -r r; do
+  for r in $names; do # ref names hold no space and no glob character
     case $r in
       */sweep-$K-*) [ "$(sc_git "$co" "$w" rev-parse "$r")" = "$now" ] && ref=$r ;;
     esac
-  done <<<"$names"
+  done
   if [ -z "$ref" ]; then
     seq=1
     while sc_git "$co" "$w" show-ref --verify -q "refs/superclaude/implement/$SLUG/retry/T$RID/sweep-$K-$seq"; do
@@ -411,6 +441,9 @@ _sc_retry_run() {
   for t in "$START" HEAD "$now"; do
     _sc_retry_list sc_git "$co" "$w" ls-tree -r -z "$t" || { echo "FAILED ls-tree$at"; return 3; }
     for rec in "${items[@]}"; do
+      # which paths each tree holds, so that no later call has to answer that
+      [ "$t" != "$START" ] || atstart[${rec#*$'\t'}]=1
+      [ "$t" != "$now" ] || atnow[${rec#*$'\t'}]=1
       [[ $rec == 160000\ * ]] || continue
       p=$pre${rec#*$'\t'}; head=${rec%%$'\t'*}
       if [ "$t" = "$START" ]; then sub[$p]=${head##* }; else [[ -n ${sub[$p]+x} ]] || sub[$p]=none; fi
@@ -422,12 +455,12 @@ _sc_retry_run() {
   for p in "${dom[@]}"; do indom[$p]=1; done
   # 5. restore from START, never the index; a path absent from START is removed (never recursively)
   for p in "${dom[@]}"; do
-    if sc_git "$co" "$w" cat-file -e "$START:$p" 2>/dev/null; then
+    if [[ -n ${atstart[$p]+x} ]]; then
       if sc_git "$co" "$w" restore --source="$START" --worktree -- ":(literal)$p"; then
         echo "RESTORED $pre$p"
       fi
     elif ! _sc_retry_linked "$top" "$p" && { [ -e "$top/$p" ] || [ -L "$top/$p" ]; }; then
-      rm -f -- "$top/$p"
+      rm -f -- "$top/$p" || { echo "FAILED rm of $pre$p"; return 3; }
       echo "DELETED $pre$p"
     fi
   done
@@ -443,7 +476,7 @@ _sc_retry_run() {
   done
   res=0
   for p in "${!bad[@]}"; do
-    if sc_git "$co" "$w" cat-file -e "$START:$p" 2>/dev/null || sc_git "$co" "$w" cat-file -e "$now:$p" 2>/dev/null; then
+    if [[ -n ${atstart[$p]+x} || -n ${atnow[$p]+x} ]]; then
       echo "RESIDUE $pre$p"; res=1
     else
       echo "UNMASKED-IGNORED $pre$p"
@@ -455,7 +488,7 @@ _sc_retry_run() {
 
 sc_retry_revert() {
   local top last id n K START RID TASK_DIR seq r p t ledger_rel rel src dest d pin m
-  local dev=0 nest devnest="" devtree="" devhead="" pre=""
+  local dev=0 nest devnest="" devtree="" devhead="" pre="" rc entry want rest
   local -a excl own
   # 1. bind from the ledger, never from the caller; sc_git comes from scripts/checked_git.sh
   if ! declare -F sc_git >/dev/null || [ -z "$RUN_DIR" ] || [ -z "$RETRIES" ] || [ ! -f "$LEDGER" ]; then
@@ -469,7 +502,8 @@ sc_retry_revert() {
     echo UNBOUND; return 3
   fi
   id=${BASH_REMATCH[1]}; n=${BASH_REMATCH[2]}; K=$((n - 1))
-  START=$(awk -v p="T$id: start sha=" 'index($0, p) == 1 { s = substr($0, length(p) + 1) } END { print s }' "$LEDGER")
+  START=$(awk -v p="T$id: start sha=" 'index($0, p) == 1 { s = substr($0, length(p) + 1) } END { print s }' "$LEDGER") ||
+    { echo UNBOUND; return 3; }
   RID=${id//./_2e}
   TASK_DIR="$RETRIES/T$id"
   # no link is followed: nothing below is read, written or moved through one, and a
@@ -493,16 +527,19 @@ sc_retry_revert() {
   nest=0; sc_dev "$top" 2>/dev/null || nest=$?
   [ "$nest" != 2 ] || { echo "NOT-A-REPOSITORY .dev"; echo UNBOUND; return 3; }
   # the fixed exclusions and this task's own files; the guards need both
-  ledger_rel=$(realpath -- "$LEDGER"); ledger_rel=${ledger_rel#"$top"/}
+  ledger_rel=$(realpath -- "$LEDGER") || { echo UNBOUND; return 3; }
+  ledger_rel=${ledger_rel#"$top"/}
   excl=("$RUN_DIR" "$ledger_rel" "$RETRIES" ".dev/troubleshoot")
   [ -n "$SOURCE" ] && excl+=("$SOURCE")
   for t in "${!excl[@]}"; do
     while [[ ${excl[t]} == */ ]]; do excl[t]=${excl[t]%/}; done
   done
-  while IFS= read -r p; do
+  rest=$OWN_FILES # one path a line, split here: no redirection that could fail
+  while [ -n "$rest" ]; do
+    p=${rest%%$'\n'*}; rest=${rest:${#p}}; rest=${rest#$'\n'}
     while [[ $p == */ ]]; do p=${p%/}; done
-    [ -n "$p" ] && own+=("$p")
-  done <<<"$OWN_FILES"
+    [ -z "$p" ] || own+=("$p")
+  done
   # a nested .dev repository is touched only when this task names a file of its own under .dev/
   for p in "${own[@]}"; do
     [[ $p == .dev/* ]] && ! _sc_retry_excluded "$p" && dev=1
@@ -511,38 +548,53 @@ sc_retry_revert() {
     devnest=1
     [ -f "$top/$TASK_DIR/q0-dev" ] && read -r devtree devhead < "$top/$TASK_DIR/q0-dev"
   fi
-  # guards, in order; nothing changes before all of them pass
-  if ! [[ $START =~ ^[0-9a-f]{40}$ ]] || [ "$(sc_git "$top" . cat-file -t "$START" 2>/dev/null)" != tree ]; then
-    _sc_retry_refuse no-snapshot; return
-  fi
-  # the Q0 pin proves Q0 took this snapshot; show-ref takes the exact name, never a tag of that name
+  # guards, in order; nothing changes before all of them pass. A command that fails here
+  # stops the undo (FAILED): it is neither a pass nor a refusal.
+  # the Q0 pin proves Q0 took this snapshot
   pin="refs/superclaude/implement/$SLUG/T$id"
-  if [ "$(sc_git "$top" . show-ref --verify --hash "$pin" 2>/dev/null)" != "$START" ]; then
-    _sc_retry_refuse no-snapshot; return
-  fi
+  _sc_retry_saved "$top" . "$pin" "$START"; rc=$?
   # START records .dev as a repository of its own, but it no longer is one
-  if [ "$dev" = 1 ] && [ -z "$devnest" ] && [[ $(sc_git "$top" . ls-tree "$START" -- .dev 2>/dev/null) == 160000\ * ]]; then
-    _sc_retry_refuse no-snapshot; return
+  if [ "$rc" = 0 ] && [ "$dev" = 1 ] && [ -z "$devnest" ]; then
+    if entry=$(sc_git "$top" . ls-tree "$START" -- .dev); then
+      [[ $entry != 160000\ * ]] || rc=1
+    else
+      rc=3
+    fi
   fi
-  if [ -n "$devnest" ] && { ! [[ $devtree =~ ^[0-9a-f]{40}$ ]] \
-    || [ "$(sc_git "$top" .dev cat-file -t "$devtree" 2>/dev/null)" != tree ] \
-    || [ "$(sc_git "$top" .dev show-ref --verify --hash "$pin" 2>/dev/null)" != "$devtree" ]; }; then
-    _sc_retry_refuse no-snapshot; return
+  if [ "$rc" = 0 ] && [ -n "$devnest" ]; then
+    _sc_retry_saved "$top" .dev "$pin" "$devtree"; rc=$?
   fi
-  if [ ! -f "$top/$TASK_DIR/q0-head" ] || [ "$(sc_git "$top" . rev-parse -q --verify HEAD 2>/dev/null)" != "$(cat "$top/$TASK_DIR/q0-head")" ]; then
+  case $rc in
+    0) ;;
+    1) _sc_retry_refuse no-snapshot; return ;;
+    *) echo "FAILED check of the start snapshot"; return 3 ;;
+  esac
+  if [ ! -f "$top/$TASK_DIR/q0-head" ]; then
     _sc_retry_refuse head-moved; return
   fi
-  if [ -n "$devnest" ] && [ "$(sc_git "$top" .dev rev-parse -q --verify HEAD 2>/dev/null)" != "$devhead" ]; then
-    _sc_retry_refuse head-moved; return
+  want=$(cat "$top/$TASK_DIR/q0-head") || { echo "FAILED read of q0-head"; return 3; }
+  _sc_retry_at "$top" . "$want"; rc=$?
+  if [ "$rc" = 0 ] && [ -n "$devnest" ]; then
+    _sc_retry_at "$top" .dev "$devhead"; rc=$?
   fi
+  case $rc in
+    0) ;;
+    1) _sc_retry_refuse head-moved; return ;;
+    *) echo "FAILED rev-parse of HEAD"; return 3 ;;
+  esac
   if [ ! -s "$top/$TASK_DIR/review-$K.md" ]; then
     _sc_retry_refuse no-evidence; return
   fi
   # 2. move failed-attempt artifacts out of the way, only after all guards passed
-  if _sc_retry_done; then
+  _sc_retry_done; rc=$?
+  if [ "$rc" = 0 ]; then
     echo "MOVE-SKIPPED revert-$K.done"
+  elif [ "$rc" != 1 ]; then
+    echo "FAILED read of revert-$K.done"; return 3
   else
-    while IFS= read -r p; do
+    rest=$ARTIFACTS
+    while [ -n "$rest" ]; do
+      p=${rest%%$'\n'*}; rest=${rest:${#p}}; rest=${rest#$'\n'}
       [[ $p == ./artifacts/* && $p != ./artifacts/retries/* ]] || continue
       rel=${p#./artifacts/}
       [[ /$rel/ != */../* ]] || continue
@@ -553,8 +605,10 @@ sc_retry_revert() {
         d="$top/$TASK_DIR/artifacts-$K.dup-$seq"; seq=$((seq + 1))
       done
       dest="$d/$rel"
-      mkdir -p "$(dirname "$dest")" && mv -n -- "$src" "$dest" && echo "MOVED $p -> ${dest#"$top"/}"
-    done <<<"$ARTIFACTS"
+      mkdir -p "${dest%/*}" && mv -n -- "$src" "$dest" && [ ! -e "$src" ] && [ ! -L "$src" ] ||
+        { echo "FAILED move of $p"; return 3; }
+      echo "MOVED $p -> ${dest#"$top"/}"
+    done
   fi
   # 3-6. the checkout first, then a nested .dev that holds files of this task
   _sc_retry_run "$top" . "$START" || return

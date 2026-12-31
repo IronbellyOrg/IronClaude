@@ -4021,7 +4021,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add",
-        '`h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "<retries>") && head=$(sc_git "$top" . rev-parse --verify -q HEAD); idx=$(mktemp -u /tmp/sc-index.XXXXXXXX); GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && start=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree) && mkdir -p "<retries>/T<id>" && rm -f "<retries>/T<id>/q0-head" && echo "$head" > "<retries>/T<id>/q0-head"; rm -f "$idx" "$idx.sc"`',
+        '`h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "<retries>") && head=$(sc_git "$top" . rev-parse --verify -q HEAD); idx=$(mktemp -u /tmp/sc-index.XXXXXXXX); GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && start=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree) && mkdir -p "<retries>/T<id>" && rm -f "<retries>/T<id>/q0-head" && echo "$head" > "<retries>/T<id>/q0-head"; rc=$?; rm -f "$idx" "$idx.sc"; [ "$rc" = 0 ]`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4045,7 +4045,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add+git update-ref",
-        '`h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; sc_dev() { bash "$h" sc_dev "$@"; }; sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "<retries>") && rm -f "<retries>/T<id>/q0-dev" && if sc_dev "$top"; then idx=$(mktemp -u /tmp/sc-index.XXXXXXXX); head=$(sc_git "$top" .dev rev-parse --verify -q HEAD) && tree=$(GIT_INDEX_FILE="$idx" sc_git "$top" .dev read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" .dev add -A && GIT_INDEX_FILE="$idx" sc_git "$top" .dev write-tree) && sc_git "$top" .dev update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $head" > "<retries>/T<id>/q0-dev"; rm -f "$idx" "$idx.sc"; fi`',
+        '`h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; sc_dev() { bash "$h" sc_dev "$@"; }; sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "<retries>") && rm -f "<retries>/T<id>/q0-dev" && { d=0; sc_dev "$top" || d=$?; if [ "$d" = 0 ]; then idx=$(mktemp -u /tmp/sc-index.XXXXXXXX); head=$(sc_git "$top" .dev rev-parse --verify -q HEAD) && tree=$(GIT_INDEX_FILE="$idx" sc_git "$top" .dev read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" .dev add -A && GIT_INDEX_FILE="$idx" sc_git "$top" .dev write-tree) && sc_git "$top" .dev update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $head" > "<retries>/T<id>/q0-dev"; rc=$?; rm -f "$idx" "$idx.sc"; [ "$rc" = 0 ]; else [ "$d" = 1 ]; fi; }`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4053,7 +4053,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add",
-        'Q2 DIFF    `$start` against a snapshot of now, both taken by the helper: `h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "<retries>") && idx=$(mktemp -u /tmp/sc-index.XXXXXXXX) && GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree HEAD && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && now=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree); rm -f "$idx" "$idx.sc"; sc_git "$top" . diff --no-renames --patch-with-stat "$start" "$now" -- \':(literal)<p>\'`',
+        'Q2 DIFF    `$start` against a snapshot of now, both taken by the helper: `h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "<retries>") && idx=$(mktemp -u /tmp/sc-index.XXXXXXXX) && GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree HEAD && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && now=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree); rc=$?; rm -f "$idx" "$idx.sc"; [ "$rc" = 0 ] && sc_git "$top" . diff --no-renames --patch-with-stat "$start" "$now" -- \':(literal)<p>\'`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
