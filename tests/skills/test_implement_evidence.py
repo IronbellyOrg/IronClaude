@@ -260,6 +260,7 @@ def test_retry_step_2_cites_the_summary_of_a_big_diff(repo):  # noqa: F811
     checkpoint = snapshot(repo.path)
     retries = f"{PKG}/artifacts/retries"
     slots = {"<retries>": retries, "<id>": "1", "<k>": "2", "<owner>": SLUG}
+    slots["<skill base>"] = str(PROTOCOL)  # step 2 diffs through its checked helper
     env = {"top": str(repo.path), "start": start}
     extras, attempt = (f"{retries}/T1/{n}-2.md" for n in ("extras", "attempt"))
 

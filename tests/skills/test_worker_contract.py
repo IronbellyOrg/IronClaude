@@ -3396,7 +3396,9 @@ AUDIT_ROOTS = (
 # Whole words, not followed by a word character or "-", so `git merge-base`
 # is not `git merge`. `git -C <path> <verb>` counts as `git <verb>`.
 WRITE_VERB_RE = re.compile(
-    r"\b(?:git(?:\s+-C\s+\S+)?(?:\s+-c\s+safe\.bareRepository=explicit)?(?:\s+--literal-pathspecs)?"
+    r"\b(?:(?:git(?:\s+-C\s+\S+)?(?:\s+-c\s+safe\.bareRepository=explicit)?(?:\s+--literal-pathspecs)?"
+    # sc_git <top> .|.dev <verb>: the checked helper of /sc:implement
+    r'|sc_git\s+(?:"\$\([^)]*\)"|\S+)\s+(?:\.dev|\.|"\$[w2]"))'
     r"\s+(?:add|commit|push|merge|stash|update-ref|worktree\s+(?:add|remove))"
     r"|gh\s+(?:pr|api))(?![\w-])"
 )
@@ -3446,6 +3448,8 @@ def _scan_write_verbs() -> list:
                     continue
                 verbs = []
                 for m in found:
+                    if m.startswith("sc_git"):
+                        m = "git " + m.split()[-1]
                     verb = re.sub(
                         r"\s+",
                         " ",
@@ -4009,7 +4013,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git stash",
-        "Else snapshot HEAD + tracked diffs + untracked (non-ignored) files **without** staging in the user index (`git stash create` omits untracked):",
+        "Else snapshot HEAD + tracked diffs + untracked (non-ignored) files **without** staging in the user index (`git stash create` omits untracked). Every git call of this step, its cleanup, the review snapshots and the retry ladder runs through `<skill base>/scripts/checked_git.sh` (`refs/retry.md`, Checked git calls), never as a plain `git` call:",
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4017,7 +4021,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add",
-        '`head=$(git rev-parse --verify -q HEAD); idx=$(mktemp); GIT_INDEX_FILE="$idx" git read-tree "$head" && GIT_INDEX_FILE="$idx" git add -A && start=$(GIT_INDEX_FILE="$idx" git write-tree) && mkdir -p "<retries>/T<id>" && rm -f "<retries>/T<id>/q0-head" && echo "$head" > "<retries>/T<id>/q0-head"; rm -f "$idx"`',
+        '`. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "<retries>") && head=$(sc_git "$top" . rev-parse --verify -q HEAD); idx=$(mktemp); GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && start=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree) && mkdir -p "<retries>/T<id>" && rm -f "<retries>/T<id>/q0-head" && echo "$head" > "<retries>/T<id>/q0-head"; rm -f "$idx"`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4025,7 +4029,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git update-ref",
-        '`git update-ref "refs/superclaude/implement/<slug>/T<id>" "$start"` (managed: `<slug>` is the package id)',
+        '`. "<skill base>/scripts/checked_git.sh" && sc_git "$(sc_top "<retries>")" . update-ref "refs/superclaude/implement/<slug>/T<id>" "$start"` (managed: `<slug>` is the package id)',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4033,7 +4037,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git update-ref",
-        'On task `complete`, delete the Q0 pin `git update-ref -d "refs/superclaude/implement/<slug>/T<id>"` and the task\'s checkpoint refs (`refs/retry.md`), except that a member of an unsettled commit boundary keeps its Q0 pin and checkpoint refs, and no `accepted/`, `boundary/`, `boundary-wt/` or `rewritten/` pin is deleted here, on any run, flagged or not (`refs/commit-step.md`, Pins and final summary); keep its sweep refs. The final summary lists each kept sweep ref with one `git update-ref -d <ref>` line for the operator. A sweep ref in `.dev` is listed with `git -C .dev -c safe.bareRepository=explicit update-ref -d <ref>` instead. Whenever the Q0 pin is deleted and `q0-dev` exists, delete the pin in `.dev` too: `git -C .dev -c safe.bareRepository=explicit update-ref -d "refs/superclaude/implement/<slug>/T<id>"`. The task\'s reviewed-tree refs `retry/T<rid>/r<k>-<j>` (`refs/qa.md`) are deleted at `complete` once `first=` and `origin=` are written, and once the accepted pin holds their tree where one is required; sweep refs are kept.',
+        'On task `complete`, delete the Q0 pin `sc_git "$top" . update-ref -d "refs/superclaude/implement/<slug>/T<id>"` and the task\'s checkpoint refs (`refs/retry.md`), except that a member of an unsettled commit boundary keeps its Q0 pin and checkpoint refs, and no `accepted/`, `boundary/`, `boundary-wt/` or `rewritten/` pin is deleted here, on any run, flagged or not (`refs/commit-step.md`, Pins and final summary); keep its sweep refs. The final summary lists each kept sweep ref with one `git update-ref -d <ref>` line for the operator. A sweep ref in `.dev` is listed with `git -C .dev -c safe.bareRepository=explicit update-ref -d <ref>` instead. Whenever the Q0 pin is deleted and `q0-dev` exists, delete the pin in `.dev` too: `sc_git "$top" .dev update-ref -d "refs/superclaude/implement/<slug>/T<id>"`. The task\'s reviewed-tree refs `retry/T<rid>/r<k>-<j>` (`refs/qa.md`) are deleted at `complete` once `first=` and `origin=` are written, and once the accepted pin holds their tree where one is required; sweep refs are kept.',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4041,7 +4045,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add+git update-ref",
-        '`top=$(git rev-parse --show-toplevel); rm -f "<retries>/T<id>/q0-dev"; if [ ! -L "$top/.dev" ] && [ -e "$top/.dev/.git" ] && [ "$(git -C "$top/.dev" -c safe.bareRepository=explicit rev-parse --show-toplevel 2>/dev/null)" = "$top/.dev" ]; then idx=$(mktemp -u); head=$(git -C "$top/.dev" -c safe.bareRepository=explicit rev-parse --verify -q HEAD) && tree=$(GIT_INDEX_FILE="$idx" git -C "$top/.dev" -c safe.bareRepository=explicit read-tree "$head" && GIT_INDEX_FILE="$idx" git -C "$top/.dev" -c safe.bareRepository=explicit add -A && GIT_INDEX_FILE="$idx" git -C "$top/.dev" -c safe.bareRepository=explicit write-tree) && git -C "$top/.dev" -c safe.bareRepository=explicit update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $head" > "<retries>/T<id>/q0-dev"; rm -f "$idx"; fi`',
+        '`. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "<retries>") && rm -f "<retries>/T<id>/q0-dev" && if sc_dev "$top"; then idx=$(mktemp -u); head=$(sc_git "$top" .dev rev-parse --verify -q HEAD) && tree=$(GIT_INDEX_FILE="$idx" sc_git "$top" .dev read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" .dev add -A && GIT_INDEX_FILE="$idx" sc_git "$top" .dev write-tree) && sc_git "$top" .dev update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $head" > "<retries>/T<id>/q0-dev"; rm -f "$idx"; fi`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4097,7 +4101,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git update-ref",
-        "1. **Procedure step 1, checkpoint.** From `$top` (Names), snapshot the worktree with the Q0 temp-index sequence (Q0 in `SKILL.md`) into tree `c`. Append `T<id>: retry n=<k+1> step=open checkpoint=<c> tier=<tier>`. Then `git update-ref <checkpoint ref> <c>`. No commit object is made, no git identity is needed, and no branch or index changes. The `step=open` record is written **before** `update-ref`, so a failed ref write never leaves the k = 2 failure without its feature marker (Resume row P in `refs/ledger.md`).",
+        '1. **Procedure step 1, checkpoint.** From `$top` (Names), snapshot the worktree with the Q0 temp-index sequence (Q0 in `SKILL.md`) into tree `c`. Append `T<id>: retry n=<k+1> step=open checkpoint=<c> tier=<tier>`. Then `sc_git "$top" . update-ref <checkpoint ref> <c>`. No commit object is made, no git identity is needed, and no branch or index changes. The `step=open` record is written **before** `update-ref`, so a failed ref write never leaves the k = 2 failure without its feature marker (Resume row P in `refs/ledger.md`).',
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
@@ -4105,7 +4109,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git update-ref",
-        "The checkpoint ref only pins the failed attempt's tree for recovery and for `attempt-<k>.md`; it never drives the revert. On any resume into this escalation, re-run `git update-ref <checkpoint ref> <recorded sha>`. Every `r<k>-<j>` ref of the task is also re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`). If the ref held another value (another linked worktree with the same slug), print `checkpoint ref moved; re-pinned to the recorded tree <sha>` and continue. If `update-ref` fails, STOP `E-RESUME-NEEDED reason=ref-failed` with no ledger line; the `step=open` record already exists, so resume retries. Halt messages print the recorded sha, not only the ref name (Halts and transient stops).",
+        'The checkpoint ref only pins the failed attempt\'s tree for recovery and for `attempt-<k>.md`; it never drives the revert. On any resume into this escalation, re-run `sc_git "$top" . update-ref <checkpoint ref> <recorded sha>`. Every `r<k>-<j>` ref of the task is also re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`). If the ref held another value (another linked worktree with the same slug), print `checkpoint ref moved; re-pinned to the recorded tree <sha>` and continue. If `update-ref` fails, STOP `E-RESUME-NEEDED reason=ref-failed` with no ledger line; the `step=open` record already exists, so resume retries. Halt messages print the recorded sha, not only the ref name (Halts and transient stops).',
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
@@ -4113,7 +4117,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git add",
-        '&& GIT_INDEX_FILE="$idx" git -C "$1" -c safe.bareRepository=explicit add -A 2>/dev/null \\',
+        '&& GIT_INDEX_FILE="$idx" sc_git "$1" "$2" add -A 2>/dev/null \\',
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
@@ -4121,7 +4125,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git update-ref",
-        'git -C "$top" -c safe.bareRepository=explicit update-ref "$ref" "$now" "" || { echo "sweep ref write failed: $ref" >&2; return 4; }',
+        'sc_git "$co" "$w" update-ref "$ref" "$now" "" || { echo "sweep ref write failed: $ref" >&2; return 4; }',
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
@@ -4129,7 +4133,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git update-ref",
-        'Before restoring, pin `now` as `refs/superclaude/implement/<slug>/retry/T<rid>/sweep-<k>-<seq>` with `git update-ref <ref> <now> ""` (create-only; `<seq>` is the next free integer). On a resumed revert, if a `sweep-<k>-*` ref exists, keep it and take a new `<seq>` only when `now` differs from it. Print the sweep ref at every revert.',
+        'Before restoring, pin `now` as `refs/superclaude/implement/<slug>/retry/T<rid>/sweep-<k>-<seq>` with `sc_git "$top" . update-ref <ref> <now> ""` (create-only; `<seq>` is the next free integer). On a resumed revert, if a `sweep-<k>-*` ref exists, keep it and take a new `<seq>` only when `now` differs from it. Print the sweep ref at every revert.',
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",

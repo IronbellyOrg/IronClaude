@@ -567,7 +567,7 @@ def test_retry_ref_rules_text():  # STATIC (wording pins only)
     assert "The order is evidence, then `blocked`." in step0
     # citation-stability rule and the captured diff
     assert (
-        'git -C "$top" diff --quiet "$start" <checkpoint tree> -- \':(literal)<path>\''
+        'sc_git "$top" . diff --quiet "$start" <checkpoint tree> -- \':(literal)<path>\''
         in r
     )
     assert '--kind diff --out "<retries>/T<id>/attempt-<k>.md"' in r
@@ -756,24 +756,24 @@ def test_retry_ref_revert_block_present():  # STATIC
         'cat-file -t "$START"',
         "--no-renames",
         ":(literal)",
-        "rev-parse --show-toplevel",
+        'sc_top "$LEDGER"',
     ):
         assert token in b, token
     assert re.search(r"\sdiff -z\s", b) or re.search(r"\s-z\s", b)
     sources = re.findall(r"--source=\S+", b)
     assert sources and all(s == '--source="$START"' for s in sources), sources
     forbidden = re.compile(
-        r"\bgit\s+(?:-C\s+\S+\s+)?(?:-c\s+\S+\s+)*"
+        r"\bsc_git\s+\S+\s+\S+\s+"
         r"(?:revert|reset|checkout|stash|clean|commit|commit-tree|update-index)\b"
     )
     assert not forbidden.search(b), forbidden.search(b)
     assert "cat-file -p" not in b
     assert not re.search(r"\brm\s+-[A-Za-z]*[rR]", b)
-    # every git call runs as git -C ...
+    # the block starts git only through the checked helper (scripts/checked_git.sh)
     for line in b.splitlines():
         if line.lstrip().startswith("#"):
             continue
-        assert not re.search(r"(?<!\.)\bgit\b(?!\s+-C\s)", line), line  # not .git
+        assert not re.search(r"(?<![.\w-])git\b", line), line  # not .git or sc_git
     # exit 4: the create-only sweep pin failure branch returns 4
     assert re.search(r'update-ref "\$ref" "\$now" ""\s*\|\|\s*\{[^}]*return 4', b)
 
