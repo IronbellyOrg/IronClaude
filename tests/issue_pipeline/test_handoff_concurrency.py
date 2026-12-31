@@ -10,11 +10,13 @@ import time
 from pathlib import Path
 from typing import Any
 
+import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.issue_pipeline import handoff as ho
 from superclaude.cli.issue_pipeline.approval_record import ApprovalError
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
+from tests.issue_pipeline.fake_watcher import put_watcher, watcher_entry
 
 T = "2026-12-01T10:00:00Z"
 H = "ab" * 32
@@ -119,7 +121,13 @@ def test_creates_with_different_claims_make_one_record_and_the_rest_blocked(
     assert len(list((tmp_path / "handoff").glob("*.json"))) == 1
 
 
-def test_two_creates_through_the_cli_at_once_make_one_record(tmp_path: Path) -> None:
+def test_two_creates_through_the_cli_at_once_make_one_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = "IronbellyOrg/IronClaude"
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))  # the forked workers inherit it
+    put_watcher(home, repo, watcher_entry(9))
     folder = tmp_path / "9"
     folder.mkdir()
     # the route floor check of handoff-create reads the summary and the steps (issue 1083):
@@ -138,7 +146,7 @@ def test_two_creates_through_the_cli_at_once_make_one_record(tmp_path: Path) -> 
     def worker(n: int, start, out) -> None:
         start.wait()
         args = [
-            "handoff-create", str(folder), "--issue", "9", "--repo", "Owner/repo",
+            "handoff-create", str(folder), "--issue", "9", "--repo", repo,
             "--stage", "implement", "--level", "full", "--outcome", "ready",
             "--path", "/tmp/wt/issue-9", "--branch", "me/issue-9",
             "--match-key", "k", "--claim-started-at", T,

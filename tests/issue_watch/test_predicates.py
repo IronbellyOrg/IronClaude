@@ -18,6 +18,7 @@ from superclaude.cli.issue_watch.predicates import (
     ORCA_ID_PATTERN,
     ApproverPolicy,
     ApproverSnapshot,
+    Blocker,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -28,6 +29,7 @@ from superclaude.cli.issue_watch.predicates import (
     Verdict,
     advance_marker_newer,
     approval_of,
+    blocker_verdict,
     eligibility_order,
     format_utc,
     implement_move_newer,
@@ -1212,3 +1214,46 @@ def test_static_snapshot_is_roles_off__t_verdict() -> None:
     assert snap.policy.role_rule == "off"
     assert snap.policy.repo == ""
     assert verdict(snap, 1).source == "static"
+
+
+# -- blocker_verdict (issue 999) ----------------------------------------------
+
+_SINCE = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+_OPEN = Blocker(True, None)
+_CLOSED_BEFORE = Blocker(False, _SINCE - timedelta(seconds=1))
+_CLOSED_AT = Blocker(False, _SINCE)
+_CLOSED_AFTER = Blocker(False, _SINCE + timedelta(seconds=1))
+_CLOSED_NO_TIME = Blocker(False, None)
+
+
+@pytest.mark.parametrize(
+    ("blockers", "complete", "expected"),
+    [
+        ((), True, "clear"),
+        ((), False, "unreadable"),
+        ((_OPEN,), True, "open"),
+        ((_OPEN,), False, "open"),  # an open blocker beside a failed page
+        ((_CLOSED_AFTER,), True, "clear"),
+        ((_CLOSED_AFTER,), False, "unreadable"),
+    ],
+)
+def test_blocker_verdict_before_a_start__i999(blockers, complete, expected):
+    assert blocker_verdict(blockers, complete) == expected
+
+
+@pytest.mark.parametrize(
+    ("blockers", "complete", "expected"),
+    [
+        ((), True, "clear"),
+        ((_OPEN,), True, "open"),
+        ((_OPEN,), False, "unreadable"),
+        ((_CLOSED_BEFORE,), True, "clear"),
+        ((_CLOSED_AT,), True, "clear"),
+        ((_CLOSED_NO_TIME,), True, "clear"),
+        ((_CLOSED_AFTER,), True, "open"),
+        ((_CLOSED_BEFORE, _CLOSED_AFTER), True, "open"),
+        ((_CLOSED_AFTER,), False, "unreadable"),
+    ],
+)
+def test_blocker_verdict_since_a_start__i999(blockers, complete, expected):
+    assert blocker_verdict(blockers, complete, since=_SINCE) == expected

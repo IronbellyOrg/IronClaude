@@ -53,6 +53,68 @@ Every row is an instruction that an agent follows, not a Python import: the kern
 | D | four grading rules, each checked against `findings.GRADING_STATEMENT` (issue 1002): optional anchor when citations exist, prior lines refused inside findings-v2, empty findings-v2 block needs assigned and observed coverage rows, `reflect_category` makes MAJOR blocking | executable: each case first requires the statement's own sentences for its rule, then runs the parser the statement names |
 | E | workflow calls reflect with defaults and no engine flag; reflect's default engine is `panel` | STATIC instruction-text check: it proves what the text says, not what an agent does |
 
+## Debate of disputed findings (review-debate/1)
+
+`superclaude review debate` runs between a first review and `review merge`. It looks for finding groups in which exactly one reviewer says blocking and another says not blocking, lets two agents argue and a third rule, and writes adjusted report copies. The session launches the agents; the engine calls no model. No caller uses the command yet. The module is `src/superclaude/cli/review/debate_cmd.py`.
+
+Who may call it: a first review in the gateway environment with a person present. An unattended run skips the debate, merges the original reports and says in its report that the debate was skipped. Elsewhere every disputed blocker stays blocking.
+
+```text
+superclaude review debate prepare --dir DIR --doc DOC --ledger LEDGER --resolution FILE --report REVIEWER_ID=PATH ...
+superclaude review debate judge   --dir DIR [--served SEAT=MODEL ...]
+superclaude review debate apply   --dir DIR [--served SEAT=MODEL ...]
+superclaude review debate confirm --dir DIR [--answer ITEM=yes|no ...]
+```
+
+**Input.** `DIR` must be absent or empty and holds one debate. `LEDGER` is the file `review merge` will create; it must not exist. `FILE` is the output of `review panel resolve`; every `REVIEWER_ID` must be in it. Two or more reports, each with a valid findings-v1 block. `SEAT` is `advocate-for`, `advocate-against` or `judge`, and `MODEL` is the model the session saw answer.
+
+**Call limit.** At most 3 agent calls and 5 debated blockers per review, one round, no retry. `prepare` prints the two advocate calls, `judge` the judge call. The advocates are `decide-seat-gpt-6-1-terra` (two fresh contexts), the judge is `decide-seat-claude-sonnet-5-6`; both are read-only and are called by name with no model.
+
+**Output.** `DIR` holds `input.json`, one brief `<seat>.md` per seat, the replies `<seat>.reply.md` (saved by the session, unchanged), `adjusted/<reviewer_id>.md` when a vote was lowered, and `record.json`. `apply` prints only the original reports as the `--report` values to merge, so a session that asks nobody merges the originals. When `apply` lists lowered findings, the caller asks a person one question per lowered finding: does it concern security, data loss or a safety boundary (`no` means it does not)? The caller never answers for them. Then `confirm` prints the adjusted copies only when every lowered finding has `no`, and otherwise the originals. This differs from the requirements (section 7 step 6), by manager condition C4.
+
+**Left out of a debate**, checked in this order: `environment`, `no-seat-model`, `agreed-blocking` (two or more reviewers block), `critical`, `protected-category` (`data-loss` or `safety`), `other-category`, `unlocated`, `repeated-quote`, `no-direct-match`, `over-limit`.
+
+**Reply format.** A heading `## Findings block` and one closed `findings-v1` fence, one line per item in the brief:
+
+```json
+{"id": "Q1", "severity": "MAJOR", "blocking": false, "category": "contradiction", "anchor": "<12 to 200 characters of the document>", "claim": "<the reason, at most 300 characters>"}
+```
+
+A reply line may hold only the keys `id`, `severity`, `blocking`, `category`, `anchor` and `claim`. Any other key refuses the reply with `E-REPLY-BLOCK`, except that a not-blocking line with `citations` and no `anchor` gets `E-EVIDENCE`. A vote is lowered only when the advocate against blocking and the judge both vote not blocking. It stays when a reply names `data-loss`, `safety` or `other` for it, when a not-blocking quote contains or is contained in the finding's own quote, or when another blocker of its group stays.
+
+**Refusal codes.** One fault refuses the whole reply, and the original reports are merged. Exit 1:
+
+- `E-REPLY-MISSING`: a reply file is absent, empty or not text (bytes that are not valid UTF-8).
+- `E-REPLY-BLOCK`: the findings block has an error, a prior line, a repeated or another key, or a value that cannot be encoded as UTF-8 (a lone surrogate escape).
+- `E-REPLY-IDS`: the ids are not exactly those of the brief.
+- `E-REPLY-FIELD`: `severity` is not MAJOR, or `claim` is empty.
+- `E-EVIDENCE`: a not-blocking vote has `citations` and no `anchor`, or its quote is not in the document. A line with neither gets `E-REPLY-BLOCK`.
+- `E-REWRITE`: an adjusted copy differs from its original by more than the lowered votes.
+
+Exit 2:
+
+- `E-NOT-FIRST`: the ledger exists, so this is not a first review.
+- `E-DIR`: the folder is not empty, an engine file is missing, or a symbolic link is in the way (also a linked `adjusted` folder, refused before anything is written).
+- `E-REPORT`: a report is unreadable or its findings block is not valid, a reviewer id is repeated or unsafe, or fewer than two reports were given.
+- `E-RESOLUTION`: the file is not a panel resolution, or a reviewer is not in it.
+- `E-CHANGED`: the document, a report or the resolution changed since `prepare`; `confirm` also compares `input.json` with its hash in the record.
+- `E-DONE`: `record.json` exists; in `confirm`, nothing was lowered or `confirm` already ran.
+
+A refusal by `prepare`, `E-DIR` and `E-DONE` write no record. Any other refusal by `judge` or `apply` ends with a record whose outcome is `refused`. A refusal by `confirm` leaves the record unchanged, and a wrong `--answer` is a usage error that changes nothing.
+
+**Record** (`record.json`, schema `review-debate/1`): `outcome` (`no-dispute`, `none-lowered`, `lowered` or `refused`), `refusal`, the hashes of the document and `input.json`, `calls` (requested and served model, `fallback_used`, reply hash), `items` (votes, ruling, reason, quote and `person_answer`: `null` until `confirm` sets `yes`, `no` or `none` for a lowered item), `left_out`, and `reports` (original path and hash, and the path and hash to merge).
+
+**Stage.** A caller with a run manifest advances `debated` after `confirm`, or after `apply` when nothing was lowered, with `{"method": "review-debate/1", "outputs": {"debate-record": "<SHA-256 of record.json>"}}`. A caller without a manifest skips this.
+
+**Limits.**
+
+- The quote check proves that the text exists, not that it supports the ruling.
+- No later review checks a lowered finding again. A re-review covers changed lines and prior blockers only.
+- Hashes show later edits. They do not prove that an agent wrote a reply, or that a person gave an answer. The session is trusted to save replies unchanged and to pass on only the person's answers.
+- Some fair disputes stay blocking, because nothing in the document can be quoted for them.
+- `review ledger capture` counts a lowered vote as not blocking. The record keeps the original vote.
+- How often disputes occur has not been measured.
+
 ## Rollback
 
 To undo this issue's change, revert the edit to `docs/reference/review-panel-callers.md` and delete `tests/review/test_review_cross_caller.py`. Reverting this issue does not revert RP-5, RP-6 or RP-10 production behavior. Per route, the controls that exist in source:

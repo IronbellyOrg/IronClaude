@@ -101,6 +101,8 @@ _FRESHNESS_SCRIPTS = [
     # PreToolUse + Stop + SubagentStop ask format check (issue 1298): warns by default, logs, blocks
     # only in enforce (owner switch); every failure to check is `unavailable`, always exit 0.
     "ask-format-check.sh",
+    # UserPromptExpansion on a typed /sc:troubleshoot: asks the preflight for --type (issue 612).
+    "preflight-troubleshoot.sh",
 ]
 
 # Seed data files: shipped as <src_name> in src/superclaude/hooks/, deployed to

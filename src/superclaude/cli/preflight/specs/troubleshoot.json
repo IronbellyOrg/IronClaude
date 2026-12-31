@@ -1,0 +1,27 @@
+{
+  "flag": "type",
+  "model": "jev-1.14.0",
+  "max_chars": 2000,
+  "fit_none_at_or_below": 0.3,
+  "fit_answer_above": 0.7,
+  "choice_question": {
+    "name": "problem_type",
+    "instructions": "Read the problem described in the prompt field of the state and pick the one type that describes it best.",
+    "criteria": {
+      "bug": "The program gives a wrong result or stops with an error because of a mistake in its own code.",
+      "build": "The steps that assemble the project, or check it before it runs, stop with an error.",
+      "performance": "The program works but uses too much time or memory for what it does.",
+      "deployment": "The program works where it was built but fails when it is installed, configured or started on the machine meant to run it.",
+      "security": "Someone could misuse the program to read or change data they should not, or to take control of something.",
+      "test": "The automated checks of the program fail, pass only some of the time, or do not check what they claim to check."
+    }
+  },
+  "fit_question": {
+    "name": "any_type_fits",
+    "instructions": "Read the problem described in the prompt field of the state. Decide whether any of the six problem types (bug, build, performance, deployment, security, test) describes it.",
+    "criteria": {
+      "true": "At least one of the six problem types describes the problem.",
+      "false": "None of the six problem types describes the problem."
+    }
+  }
+}

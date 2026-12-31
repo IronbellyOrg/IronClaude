@@ -57,29 +57,38 @@ with ``--level worktree`` is a bad argument (exit 2).
 
 ``enforce --number <N> --source <D> --level worktree|full|full-submit`` runs the
 pre-start checks of ``launch`` and installs the enforcement layers; it starts no
-agent and writes no launch record. For ``full-submit`` the worktree must be on a
-branch of issue ``<N>``. It prints ``{status, warning, detail, layers}``.
+agent and writes no launch record. It refuses when an earlier hand launch is
+recorded. For ``full-submit`` the worktree must be on a branch of issue ``<N>``.
+It prints ``{status, warning, detail, layers}``.
 
-``launch --number <N> --source <D> --level worktree|full [--submit]`` starts one
-Claude Code agent in the worktree recorded in ``<D>/worktree.json``. It first
-runs the IR-4 preflight (jq, uv, Linux, the installed guard and its settings
-registrations; read only) and refuses the launch with ``W-ENFORCEMENT-ABSENT``
-when the guard would not be effective. It then installs the owned L2
-pre-push hook (``install_l2``, advisory) and re-checks it read-only
-(``l2_status``); any state other than ``owned`` adds the warning
-``W-L2-ABSENT`` with the reason, and the launch goes ahead (IR-7 stays a
-warning while ``IR7_REFUSE`` is False). It then publishes the launch record the enforcement hook reads
-(``$HOME/.claude/state/launch-level/pending/<nonce>``, one word; with ``--submit``
-the word ``full-submit``, a newline and the worktree's branch, which must be the
-branch of issue ``<N>``, else the launch fails with no record), then runs
-``orca agent launch --surface terminal`` with a prompt that starts with
-``[sc-launch:v1:<nonce>]``, checks for the ccsession shim (its screen text, which
-is visible for only 1 to 2 seconds, or the ``sc-launch-v1-...`` session name that
-stays in the tab title, read with ``orca terminal show``), and writes a ``launch`` entry into ``worktree.json``. It prints ``{status, warning,
-detail, terminal, launched_at, enforcement_hook, hand_command, release,
-layers}`` with ``status`` ``launched``, ``failed`` or ``already_launched``;
-``release`` (how a person releases the session) and ``layers`` (one status line
-for L1 and one for L2) are set only for ``launched``, else null.
+``launch --number <N> --source <D> --level worktree|full`` is the person's hand
+start of a claim they typed. It starts at most one Claude Code agent per issue in
+the worktree recorded in ``<D>/worktree.json``. Handoff records and the per-issue
+start mark are read and written only through ``superclaude issue-pipeline``; a
+call that fails means nothing is sent. In order: it finishes the close of an
+earlier start that was sent but not closed; answers ``already_launched`` for a
+``launch`` entry; requires the folder's one open handoff to be the blocked
+``manual-claim`` record of this worktree and level (``full`` also for a
+``full-submit`` record); refuses ``--submit`` (a hand launch never gets push
+permission); runs the stale-prompt and route floor checks and the IR-4 preflight
+(jq, uv, Linux, the installed guard and its settings registrations; read only,
+refusing with ``W-ENFORCEMENT-ABSENT``); installs the owned L2 pre-push hook
+(``install_l2``, advisory) and re-checks it read-only (``l2_status``; any state
+other than ``owned`` adds ``W-L2-ABSENT`` and the launch goes ahead while
+``IR7_REFUSE`` is False); refuses when Orca lists an agent in the worktree;
+publishes the launch record the enforcement hook reads
+(``$HOME/.claude/state/launch-level/pending/<nonce>``, one word); reserves the
+start mark; runs ``orca agent launch --surface terminal`` once with a prompt that
+starts with ``[sc-launch:v1:<nonce>]``. Without a clear success the pending record
+and the mark stay and nothing is ever sent again. After one it checks for the
+ccsession shim (its screen text, which is visible for only 1 to 2 seconds, or the
+``sc-launch-v1-...`` session name that stays in the tab title, read with ``orca
+terminal show``), closes the handoff (``start-mark confirm``) and writes a
+``launch`` entry into ``worktree.json``. It prints ``{status, warning, detail,
+terminal, launched_at, enforcement_hook, hand_command, release, layers}`` with
+``status`` ``launched``, ``failed`` or ``already_launched``; ``hand_command`` is
+always null; ``release`` (how a person releases the session) and ``layers`` (one
+status line for L1 and one for L2) are set only for ``launched``, else null.
 """
 
 from __future__ import annotations
@@ -264,12 +273,20 @@ LAUNCH_RESULT_NAME = "launch-result.json"
 
 
 def write_launch_result(source: Path, result: dict) -> None:
-    """Save the launch JSON next to the issue files; best-effort, never raises."""
+    """Save the launch JSON next to the issue files; best-effort, never raises.
+
+    A saved result that holds a ``hand_command`` or cannot be parsed is left alone:
+    it may be the only trace of an earlier unclear start.
+    """
+    path = source / LAUNCH_RESULT_NAME
     try:
-        atomic_write_text(
-            source / LAUNCH_RESULT_NAME, json.dumps(result, indent=2) + "\n"
-        )
-    except OSError:
+        if os.path.lexists(path):
+            # strict: a bad byte must count as unreadable, never be replaced
+            old = json.loads(path.read_bytes())
+            if not isinstance(old, dict) or old.get("hand_command") is not None:
+                return
+        atomic_write_text(path, json.dumps(result, indent=2) + "\n")
+    except (OSError, ValueError, RecursionError):
         pass
 
 
@@ -1012,7 +1029,10 @@ SHIM_INTERVAL_ENV = "SC_ORCA_SHIM_INTERVAL"
 SHIM_INTERVAL = 2.0
 HOOK_SCRIPT = ".claude/hooks/launch-level-guard.sh"
 REMEDY = {
-    "W-LAUNCH-FAILED": "re-run the claim; the hand command is printed for reference",
+    "W-LAUNCH-FAILED": (
+        "fix the reason named above before you run it again; when it says a start "
+        "was sent, continue in that agent's session, because nothing is sent twice"
+    ),
     "W-LAUNCH-NOT-CCSESSION": (
         "this agent is NOT behind the ccsession shim, or could not be verified; "
         "close it. Orca's Claude command must be the ccsession-orca wrapper"
@@ -1057,7 +1077,7 @@ L2_UNBASELINED_REMEDY = "clear the reason above and claim the issue again"
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 11"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 12"
 L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
 L2_BRANCHES = "main master integration staging".split()  # identity-floor
 GOVERNED_TOOLS = (
@@ -2188,12 +2208,169 @@ def check_enforcement(
     return None, (l2, l2_reason), l2_notes
 
 
+def earlier_launch(source: Path, wt: str, number: int) -> tuple[dict | None, list[str]]:
+    """The ``launch`` entry of an earlier hand start, and the files that may hold it.
+
+    The claim folder's worktree record wins over the mirror in the worktree's git
+    folder. ``launch`` and ``enforce`` both use this.
+    """
+    record = read_record(source) or {}
+    mirror_path, mirrored = read_mirror(wt, number)
+    entry = record.get("launch")
+    if not isinstance(entry, dict):
+        entry = mirrored
+    files = [str(source / RECORD_NAME)] + ([str(mirror_path)] if mirror_path else [])
+    return (entry if isinstance(entry, dict) else None), files
+
+
+def start_sent_message(at: str, wt: str, confirmed: bool) -> str:
+    how = (
+        "It was confirmed."
+        if confirmed
+        else "The reply was not clear, so an agent may be running."
+    )
+    return (
+        f"A hand start was sent at {at} for {wt}. {how} Continue in that agent's "
+        "session. No tool will start this issue again."
+    )
+
+
+def pipeline(*args: str) -> tuple[dict | None, str]:
+    """``(reply, "")`` of one ``superclaude issue-pipeline`` call, else ``(None, word)``.
+
+    The script holds no copy of the handoff record or start mark formats. A call that
+    fails, times out or prints something unreadable means "no".
+    """
+    res = run(["superclaude", "issue-pipeline", *args])
+    if res.ok:
+        data = parse_json(res.out)
+        return (data, "") if isinstance(data, dict) else (None, "superclaude-failed")
+    first = next((ln.strip() for ln in res.out.splitlines() if ln.strip()), "")
+    if res.rc == 1 and first.startswith("refused:"):
+        return None, first.removeprefix("refused:")
+    if res.rc == 75:
+        return None, "lock-held"
+    return None, "superclaude-failed"
+
+
+def open_handoffs(source: Path, number: int) -> tuple[list[dict] | None, str]:
+    """The handoff records of the claim folder that are not ``settled``."""
+    reply, word = pipeline("handoff-show", str(source), f"--issue={number}")
+    if reply is None:
+        return None, word
+    records = reply.get("handoffs")
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        return None, "superclaude-failed"
+    return [r for r in records if r.get("state") != "settled"], ""
+
+
+def finish_close(
+    source: Path, number: int, record: dict, entry: dict | None, wt: str
+) -> tuple[dict | None, str]:
+    """Close the handoff of a hand start that was sent but not closed; send nothing.
+
+    Returns ``(result, "")`` when this issue's hand mark is this record's and the
+    start is known to have happened (``launched``, or ``sending`` with a ``launch``
+    entry, which only a clear success writes), ``(None, "")`` when there is nothing
+    to finish and ``(None, word)`` when the mark cannot be read.
+    """
+    repo, hid = record.get("repo"), record.get("handoff_id")
+    shown, word = pipeline(
+        "start-mark", "show", "--repo", str(repo), f"--issue={number}"
+    )
+    if shown is None:
+        return None, word
+    if shown.get("owner") != "hand" or shown.get("handoff_id") != hid:
+        return None, ""
+    if shown.get("state") == "launched":
+        only = ["--only-if-launched"]
+    elif entry is not None:
+        only = []
+    else:
+        return None, ""
+    at = str((entry or {}).get("at") or shown.get("created_at") or "")
+    detail = start_sent_message(at, wt, True)
+    done, word = pipeline(
+        "start-mark",
+        "confirm",
+        str(source),
+        f"--issue={number}",
+        "--handoff-id",
+        str(hid),
+        *only,
+    )
+    if done is None:
+        detail += (
+            f" Closing its handoff failed ({word}); run launch again to finish "
+            "the close."
+        )
+    return launch_result(
+        "already_launched", [], detail=detail, launched_at=at or None
+    ), ""
+
+
+HANDOFF_REFUSALS = {
+    "no-open-record": "this claim folder has no open handoff, so a hand launch has "
+    "nothing to close; claim the issue again",
+    "record-not-manual-claim": "the open handoff is not the blocked manual-claim "
+    "record of a claim you typed; the coordinator starts a ready one, and a person "
+    "settles any other",
+    "level-mismatch": "the handoff was written for another --level",
+    "path-mismatch": "the handoff was written for another worktree",
+}
+
+
+def handoff_gate(records: list[dict], level: str, wt: str) -> str:
+    """The closed word that refuses the hand launch, else ``""``."""
+    if not records:
+        return "no-open-record"
+    record = records[0]
+    if len(records) != 1 or (
+        record.get("outcome"),
+        record.get("reason"),
+        record.get("state"),
+    ) != ("blocked", "manual-claim", "handed-off"):
+        return "record-not-manual-claim"
+    stored = record.get("level")
+    # A full-submit claim is hand launched at full: a hand launch never pushes.
+    if stored != level and not (stored == "full-submit" and level == "full"):
+        return "level-mismatch"
+    path = record.get("worktree_path")
+    if not isinstance(path, str) or real(path) != real(wt):
+        return "path-mismatch"
+    return ""
+
+
+def agent_refusal(wt: str) -> str:
+    """Why the worktree's terminal list forbids a start, else ``""``.
+
+    It only refuses: a sleeping agent may be absent, so an empty list proves nothing
+    and the start mark is what protects.
+    """
+    listed = run(["orca", "terminal", "list", "--worktree", f"path:{wt}", "--json"])
+    data = parse_json(listed.out) if listed.ok else None
+    result = (
+        data.get("result")
+        if isinstance(data, dict) and data.get("ok") is True
+        else None
+    )
+    rows = result.get("terminals") if isinstance(result, dict) else None
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        return (
+            f"agent-list-unavailable: orca terminal list gave no usable terminal "
+            f"rows ({listed.first_error_line()}), so no agent was started"
+        )
+    if any(r.get("agentIdentity") for r in rows):
+        return f"agent-present: an agent already runs in {wt}; continue in that session"
+    return ""
+
+
 def cmd_enforce(args: argparse.Namespace) -> int:
     """Check (and install) the enforcement layers for the issue worktree; start nothing.
 
-    Runs the same pre-start checks as launch (the stale prompt and the route floor), then
-    the enforcement layers. Writes no pending record, no launch entry and no
-    launch-result.json.
+    Refuses when an earlier hand launch is recorded, then runs the same pre-start
+    checks as launch (the stale prompt and the route floor) and the enforcement
+    layers. Writes no pending record, no launch entry and no launch-result.json.
     """
     main_common = git_common_dir()
     wt = guarded_record_path(Path(args.source), main_common) if main_common else None
@@ -2205,7 +2382,13 @@ def cmd_enforce(args: argparse.Namespace) -> int:
     else:
         # The same stale-prompt and route floor refusals as launch (the handoff worker
         # reads these worktree copies), then the enforcement layers.
-        refusal = start_refusal(Path(args.source), Path(wt), args.number)
+        entry, _files = earlier_launch(Path(args.source), wt, args.number)
+        if entry is not None:
+            refusal = "already-launched: " + start_sent_message(
+                str(entry.get("at") or ""), wt, True
+            )
+        else:
+            refusal = start_refusal(Path(args.source), Path(wt), args.number)
         if not refusal and args.level == "full-submit":
             try:
                 issue_branch(wt, args.number)
@@ -2243,58 +2426,64 @@ def cmd_launch(args: argparse.Namespace) -> int:
         write_launch_result(source, result)
         return emit(result)
 
+    def refuse(why: str, **fields: object) -> int:
+        return finish(launch_result("failed", [(failed, why)], **fields))
+
     main_common = git_common_dir()
     wt = guarded_record_path(source, main_common) if main_common else None
     if wt is None:
-        return finish(launch_result("failed", [(failed, "no usable worktree record")]))
-    record = read_record(source) or {}
-    mirror_path, mirrored = read_mirror(wt, number)
-    earlier = record.get("launch")
-    if not isinstance(earlier, dict):
-        earlier = mirrored
-    if isinstance(earlier, dict):
-        at = str(earlier.get("at") or "")
-        files = [str(source / RECORD_NAME)] + (
-            [str(mirror_path)] if mirror_path else []
-        )
-        return emit(
-            launch_result(
-                "already_launched",
-                [],
-                detail=f"agent already launched at {at}; to launch again, remove the "
-                f"launch entry from {' and from '.join(files)}",
-                launched_at=at or None,
+        return refuse("no usable worktree record")
+    entry, _files = earlier_launch(source, wt, number)
+    records, unread = open_handoffs(source, number)
+    # A hand start that was sent but whose handoff was not closed is closed first.
+    if records and len(records) == 1 and records[0].get("reason") == "manual-claim":
+        closed, unread = finish_close(source, number, records[0], entry, wt)
+        if closed:
+            return emit(closed)
+    if entry is not None:
+        at = str(entry.get("at") or "")
+        detail = start_sent_message(at, wt, True)
+        if unread:
+            detail += (
+                f" Its handoff could not be checked or closed ({unread}); run "
+                "launch again to finish the close."
             )
+        return emit(
+            launch_result("already_launched", [], detail=detail, launched_at=at or None)
+        )
+    # The handoff gate: a hand launch starts only the open manual claim of this
+    # worktree and level, which the coordinator never starts.
+    if unread:
+        return refuse(
+            f"{unread}: the handoff or start mark could not be read, so no agent was started"
+        )
+    word = handoff_gate(records or [], args.level, wt)
+    if word:
+        return refuse(f"{word}: {HANDOFF_REFUSALS[word]}; no agent was started")
+    record = (records or [])[0]
+    if args.submit:
+        return refuse(
+            "submit-not-allowed: a hand launch never gets push permission; run it "
+            "again with --level full and without --submit"
         )
     # The stale prompt is refused first; the route floor check reads the worktree copies,
     # so a stale or edited copy is judged.
     refusal = start_refusal(source, Path(wt), number)
     if refusal:
-        return finish(launch_result("failed", [(failed, refusal)]))
-    # Order: the already-launched, stale-prompt and route-floor checks above come first,
-    # the enforcement helper next, and only then publish_pending, so a refusal leaves
-    # no launch record and starts no agent.
+        return refuse(refusal)
+    # Order: every check above comes first, the enforcement helper next, then the agent
+    # list, and only then publish_pending, so a refusal leaves no launch record and
+    # starts no agent.
     refused, (l2, l2_reason), l2_notes = check_enforcement(wt)
     if refused:
         return finish(refused)
     hook = "installed"
     notes: list[tuple[str, str]] = []
-    word = "full-submit" if args.submit else args.level
-    branch = None
-    if args.submit:
-        # Only the push permission of full-submit needs a branch; worktree and full
-        # launches never read one, so a detached HEAD still launches there.
-        try:
-            branch = issue_branch(wt, number)
-        except BranchError as exc:
-            return finish(
-                launch_result(
-                    "failed",
-                    [(failed, f"cannot bind the push permission to a branch: {exc}")],
-                )
-            )
+    refusal = agent_refusal(wt)
+    if refusal:
+        return refuse(refusal, enforcement_hook=hook)
     try:
-        nonce, pending = publish_pending(word, branch)
+        nonce, pending = publish_pending(args.level)
         # The guard keeps the bound session file as a hard link of this record, so
         # its inode number picks this launch's session file out of the sessions folder.
         try:
@@ -2302,39 +2491,56 @@ def cmd_launch(args: argparse.Namespace) -> int:
         except OSError:
             inode = None
     except OSError as exc:
-        return finish(
-            launch_result(
-                "failed",
-                [(failed, f"could not write the launch record: {exc}")],
-                enforcement_hook=hook,
-            )
+        return refuse(
+            f"could not write the launch record: {exc}", enforcement_hook=hook
         )
+    # The one start mark of the issue: only ``reserved`` allows the send.
+    hid = str(record.get("handoff_id"))
+    named = [str(source), f"--issue={number}", "--handoff-id", hid]
+    reply, word = pipeline(
+        "start-mark", "reserve", *named, "--level", args.level, "--path", wt
+    )
+    if reply is None or reply.get("status") != "reserved":
+        pending.unlink(missing_ok=True)
+        word = word or "superclaude-failed"
+        why = f"{word}: the hand start was not reserved, so no agent was started"
+        if word == "not-registered":
+            why += (
+                "; run superclaude issue-pipeline start-mark register <approvals dir> "
+                "--repo <owner/repo> once, then launch again"
+            )
+        elif word == "start-exists":
+            shown, _ = pipeline(
+                "start-mark",
+                "show",
+                "--repo",
+                str(record.get("repo")),
+                f"--issue={number}",
+            )
+            if shown and shown.get("owner") == "hand":
+                why += ". " + start_sent_message(
+                    str(shown.get("created_at")),
+                    str(shown.get("worktree_path")),
+                    shown.get("state") == "launched",
+                )
+        return refuse(why, enforcement_hook=hook)
     text = f"Read .dev/issues/{number}/launch-prompt.md and follow it."
     argv = ["orca", "agent", "launch", "--agent", "claude", "--worktree"]
     argv += [f"path:{wt}", "--surface", "terminal", "--prompt"]
-    marked = argv + [f"[sc-launch:v1:{nonce}] {text}", "--json"]
-    res = run(marked)
+    sent_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    res = run(argv + [f"[sc-launch:v1:{nonce}] {text}", "--json"])
     data = parse_json(res.out) if res.ok else None
     if not res.ok or not isinstance(data, dict) or data.get("ok") is not True:
-        pending.unlink(missing_ok=True)
+        # Nothing proves no agent started: the pending record and the ``sending``
+        # mark stay, and nothing is sent again.
         if res.timed_out:
-            why = "orca agent launch timed out; an agent may have started, check Orca before re-running"
+            why = "orca agent launch timed out"
         elif res.ok:
             why = "orca agent launch did not report ok"
         else:
             why = f"orca agent launch failed: {res.first_error_line()}"
-        hand = shlex.join(argv + [text, "--json"]) + (
-            "  # an agent started by hand is not governed by the launch-level hook; "
-            "re-running the claim is preferred"
-        )
-        return finish(
-            launch_result(
-                "failed",
-                [(failed, why)],
-                enforcement_hook=hook,
-                hand_command=hand,
-            )
-        )
+        why += f"; check Orca. {start_sent_message(sent_at, wt, False)}"
+        return refuse(why, enforcement_hook=hook)
     handle = find_handle(data)
     if handle is None or not behind_ccsession(handle):
         notes.append(
@@ -2345,12 +2551,18 @@ def cmd_launch(args: argparse.Namespace) -> int:
                 else "the launch result named no terminal",
             )
         )
+    done, word = pipeline("start-mark", "confirm", *named)
     at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    unrecorded = ""
+    extra = []
     problems = record_launch(source, args.level, args.submit, at, wt, number)
+    if done is None:
+        extra.append(
+            f"the agent started, but closing its handoff failed ({word}); run "
+            "launch again to finish the close (it starts no second agent)"
+        )
     if problems:
         # The agent is running, so "re-run the claim" would start a second one.
-        unrecorded = (
+        extra.append(
             f"the agent is running but its launch was not fully recorded "
             f"({'; '.join(problems)}); do not re-run the claim, add the launch entry "
             f"to {source / RECORD_NAME} by hand"
@@ -2365,8 +2577,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
         release=release,
         layers=layers,
     )
-    if unrecorded:
-        result["detail"] = "; ".join(filter(None, [result["detail"], unrecorded]))
+    result["detail"] = "; ".join(filter(None, [result["detail"], *extra]))
     return finish(result)
 
 
