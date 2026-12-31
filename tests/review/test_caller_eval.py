@@ -1942,3 +1942,39 @@ def test_a_missing_reviewer_is_invalid_when_a_family_is_unknown(study):
     record, _ = go(fake, "reflect", "C2")
     assert not record["valid"]
     assert any("1 briefed reviewer(s) ran, 2 needed" in r for r in record["reasons"])
+
+
+def test_the_private_home_holds_only_the_needed_agents(tmp_path):
+    runs.install_home(tmp_path / "home")
+    found = {p.stem for p in (tmp_path / "home/.claude/agents").rglob("*.md")}
+    assert found == runs.NEEDED_AGENTS
+    assert "python-expert" not in found
+    # every agent type the trial-1 to trial-7 records hold is installed or built in
+    seen = {
+        "audit-validator",
+        "confidence-calibrator",
+        "debate-orchestrator",
+        "decide-seat-gpt-6-1-sol",
+        "decide-seat-muse-ember-1-1",
+        "decide-seat-muse-wonder-1-0",
+        "evidence-validator",
+        "merge-executor",
+        "reflect-reviewer",
+        "reuse-auditor",
+    }
+    assert seen <= found and not {"general-purpose", "Explore"} & found
+
+
+@pytest.mark.parametrize(("total", "valid"), [(40, True), (41, False)])
+def test_a_run_that_starts_too_many_agents_is_invalid(study, total, valid):
+    _, _, go = study
+    fake = Fake()
+    fake.agents += [
+        (f"v{n}", "claude-sonnet-5-6", "claude-sonnet-5-6")
+        for n in range(2, total - len(fake.agents) + 2)
+    ]
+    assert len(fake.agents) == total
+    record, _ = go(fake)
+    assert record["valid"] is valid, record["reasons"]
+    if not valid:
+        assert f"the run started {total} agents, more than 40" in record["reasons"]

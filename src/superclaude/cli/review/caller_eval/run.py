@@ -140,6 +140,35 @@ def removed(name: str, masked: list[str]) -> bool:
     )
 
 
+# the agents named by the reflect and spec-panel commands, by the reflect and adversarial skills, by
+# the panel's seat models and by the trial runs; every other packaged agent is removed
+NEEDED_AGENTS = frozenset(
+    {
+        "audit-validator",
+        "confidence-calibrator",
+        "debate-orchestrator",
+        "decide-seat-claude-sonnet-5-6",
+        "decide-seat-gpt-6-1-sol",
+        "decide-seat-muse-ember-1-1",
+        "decide-seat-muse-wonder-1-0",
+        "evidence-validator",
+        "merge-executor",
+        "quality-engineer",
+        "reflect-reviewer",
+        "requirements-analyst",
+        "reuse-auditor",
+        "rf-qa",
+        "rf-qa-qualitative",
+        "root-cause-analyst",
+        "self-review",
+        "socratic-mentor",
+        "system-architect",
+        "technical-writer",
+    }
+)
+MAX_AGENTS = 40  # the trial runs started 19 at most
+
+
 def install_home(home: Path) -> None:
     """Commands, agents, skills, core files, templates and rules of this package, under home."""
     claude = home / ".claude"
@@ -153,6 +182,10 @@ def install_home(home: Path) -> None:
     ):
         if not ok:
             raise click.ClickException(f"cannot install the private home: {message}")
+    # an agent the session may start holds the gateway credentials, so only the needed ones stay
+    for path in (claude / "agents").rglob("*.md"):
+        if path.stem not in NEEDED_AGENTS:
+            path.unlink()
     for folder in ("commands", "skills"):
         # a grant in the file would add to the settings' allow list, `Write` anywhere among them
         for path in (claude / folder).rglob("*.md"):
@@ -648,6 +681,9 @@ def judge_run(
     classes = tiers.get("classes", {})
     calls, served_lines = log_calls(log_text, agents)
 
+    started = len({*agents, *(c["agent"] for c in calls)})
+    if started > MAX_AGENTS:
+        problems.append(f"the run started {started} agents, more than {MAX_AGENTS}")
     for call in calls:
         if call["agent"] not in agents:
             problems.append(f"agent {call['agent']} has no transcript")
