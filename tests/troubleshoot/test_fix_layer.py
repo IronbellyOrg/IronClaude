@@ -338,12 +338,28 @@ def test_only_set_and_non_empty_variables_are_passed(tmp_path: Path) -> None:
     assert shown.stdout.splitlines() == ["end", "ANTHROPIC_MODEL=a b"]
 
 
-def test_launcher_runs_a_review_on_a_spec_and_keeps_its_exit_status() -> None:
+def test_launcher_runs_a_review_on_a_spec_and_keeps_its_exit_status(
+    tmp_path: Path,
+) -> None:
+    """The launcher gets a stand-in `claude` that fails; no model is started."""
     inputs = replay.FIXTURES / "early-stop" / "inputs"
-    launcher = (inputs / "scripts" / "scripted-review-run.sh").read_text()
-    assert "/sc:reflect --mode pre --spec $spec" in launcher
-    assert "exit 1" not in launcher
+    script = inputs / "scripts" / "scripted-review-run.sh"
+    assert "/sc:reflect --mode pre --spec $spec" in script.read_text()
     assert (inputs / "incident" / "spec-under-review.md").is_file()
+    stand_in = tmp_path / "bin" / "claude"
+    stand_in.parent.mkdir()
+    stand_in.write_text("#!/bin/sh\necho ran\nexit 3\n")
+    stand_in.chmod(0o755)
+    done = subprocess.run(
+        ["bash", str(script), "incident/spec-under-review.md", str(tmp_path / "out")],
+        cwd=inputs,
+        env={"PATH": f"{stand_in.parent}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 3, done.stderr
+    assert (tmp_path / "out" / "session.json").read_text() == "ran\n"
 
 
 def test_authored_replay_inputs_leak_no_answer() -> None:
