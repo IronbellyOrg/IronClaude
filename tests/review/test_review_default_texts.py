@@ -23,6 +23,9 @@ NAMES_CLAUDE_ONLY = {
     "docs/reference/review-panel-live7.md",
     "docs/testing/v6.4.0/user/D14-review-cli.md",
     "scripts/pinned_eval.py",
+    # the caller evaluation runs Claude only unless a run says otherwise (issue 1115)
+    "src/superclaude/cli/review/caller_eval/run.py",
+    "src/superclaude/cli/review/caller_eval_cmd.py",
     "src/superclaude/cli/review/data/review-panel.live7.json",
     "src/superclaude/cli/review/data/review-panel.reflect-pre-x2.json",
     "src/superclaude/cli/review/data/review-panel.reflect-pre.json",
