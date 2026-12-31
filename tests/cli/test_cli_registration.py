@@ -50,6 +50,7 @@ EXPECTED_TOP_LEVEL_COMMANDS: frozenset[str] = frozenset(
         "issue-watch",
         "mcp",
         "observe",
+        "preflight",
         "recommend",
         "reflect",
         "review",

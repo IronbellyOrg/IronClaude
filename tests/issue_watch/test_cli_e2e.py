@@ -298,11 +298,13 @@ def expected_eligible_sequence(
         ("gh", github.argv_approval_events(ISSUE, repo=github.REPO)[1:]),
         ("gh", github.argv_edits(ISSUE, repo=github.REPO)[1:]),
         ("gh", github.argv_project_items(ISSUE, repo=github.REPO)[1:]),
+        ("gh", github.argv_blockers(ISSUE, 1, repo=github.REPO)[1:]),
         ("orca-ide", ["skills", "list", "--json"]),
         ("gh", github.argv_reread(ISSUE, repo=github.REPO)[1:]),
         ("gh", github.argv_events(ISSUE, 1, repo=github.REPO)[1:]),
         ("gh", github.argv_approval_events(ISSUE, repo=github.REPO)[1:]),
         ("gh", github.argv_project_items(ISSUE, repo=github.REPO)[1:]),
+        ("gh", github.argv_blockers(ISSUE, 1, repo=github.REPO)[1:]),
         ("git", git),
         ("orca-ide", launch_argv_literal("ORCA", watcher.config.worktree, op_id)[1:]),
     ]

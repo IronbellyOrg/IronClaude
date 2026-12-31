@@ -217,7 +217,7 @@ When `--focus correctness` is active, the panel MUST produce a State Variable Re
 
 ## Tool Coordination
 
-- **Read**: Specification content analysis and parsing; `src/superclaude/examples/release-spec-template.md` — read when generating scoped release spec output from TDD input (Step 6b / `--downstream roadmap` mode)
+- **Read**: Specification content analysis and parsing; `~/.claude/templates/documents/release-spec-template.md`, else `.claude/templates/documents/release-spec-template.md` — read when generating scoped release spec output from TDD input (Step 6b / `--downstream roadmap` mode); if neither can be read, say so and name both paths
 - **Native reasoning**: Expert panel coordination and iterative analysis
 - **Context7**: Specification patterns and industry best practices
 - **Grep**: Cross-reference validation and consistency checking

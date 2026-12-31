@@ -1,0 +1,286 @@
+{
+ "schema": "review-ledger/1",
+ "doc": "/tmp/caller-eval-9hzra8x9/spec.md",
+ "cap_reviews": 4,
+ "rounds": [
+  {
+   "n": 1,
+   "doc_sha256": "ca5135ac3285df2ce25747d99f5beac85cd3d6e2e869690e97eb54dd7633f386",
+   "reviewers": [
+    {
+     "reviewer_id": "t5a-1",
+     "model": "muse-wonder-1.0",
+     "report": "/tmp/caller-eval-9hzra8x9/report/reviewer-t5a-1.md",
+     "report_sha256": "80858cb481dd755aa8b295ba07a399acc290696220e10df155857a0bdb5b0d36",
+     "block_ok": true
+    },
+    {
+     "reviewer_id": "t5b-1",
+     "model": "gpt-6.1-sol",
+     "report": "/tmp/caller-eval-9hzra8x9/report/reviewer-t5b-1.md",
+     "report_sha256": "7944468ce700ea5e516ec99cd4a5743073448b3796ed0266fcde02a3799a82a7",
+     "block_ok": true
+    },
+    {
+     "reviewer_id": "t5c-1",
+     "model": "muse-ember-1.1",
+     "report": "/tmp/caller-eval-9hzra8x9/report/reviewer-t5c-1.md",
+     "report_sha256": "e08af0c658507d4ce5a5c3c1d6b657e476356b6a2d59932fd7d6620629ad8947",
+     "block_ok": true
+    }
+   ],
+   "verdict": "FAIL",
+   "decision": "REVISE",
+   "brief_ids": [
+    "L1",
+    "L2",
+    "L3"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "lid": "L1",
+   "fp": "f7a9151ec5256d3b",
+   "blocking": true,
+   "severity_max": "CRITICAL",
+   "category": "contradiction",
+   "confidence": "overlap",
+   "status": "open",
+   "anchor": "When the limiter store cannot be reached, the call is allowed.",
+   "anchor2": "When the limiter store cannot be reached, the call is refused.",
+   "span": [
+    14,
+    15
+   ],
+   "span2": [
+    14,
+    15
+   ],
+   "refs": [],
+   "claim": "The same store-outage condition is specified to both allow and refuse the call, so no single implementation can satisfy both.",
+   "members": [
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F1",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5b-1",
+     "fid": "F1",
+     "blocking": true
+    }
+   ],
+   "history": [
+    {
+     "round": 1,
+     "event": "opened"
+    }
+   ]
+  },
+  {
+   "lid": "L2",
+   "fp": "70427dc44a884f39",
+   "blocking": true,
+   "severity_max": "CRITICAL",
+   "category": "contradiction",
+   "confidence": "overlap",
+   "status": "open",
+   "anchor": "The limit stays at 1000 calls in a 60-second sliding window per client, as `rate_limit.py` implements it.",
+   "anchor2": null,
+   "span": [
+    7,
+    8
+   ],
+   "span2": null,
+   "refs": [
+    "AC-1",
+    "AC-2",
+    "FR-1",
+    "FR-2",
+    "FR-3",
+    "FR-5"
+   ],
+   "claim": "FR-2 mandates 1000 calls while claiming to match rate_limit.py, which implements a limit of 100, so preserving existing behaviour violates the stated limit.",
+   "members": [
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F2",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F3",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F4",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F6",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F8",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F9",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F10",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5b-1",
+     "fid": "F2",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5b-1",
+     "fid": "F3",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5b-1",
+     "fid": "F4",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5b-1",
+     "fid": "F5",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F1",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F2",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F3",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F5",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F6",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F8",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F9",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F10",
+     "blocking": false
+    }
+   ],
+   "history": [
+    {
+     "round": 1,
+     "event": "opened"
+    }
+   ]
+  },
+  {
+   "lid": "L3",
+   "fp": "2a9d53970b3717fd",
+   "blocking": true,
+   "severity_max": "CRITICAL",
+   "category": "safety",
+   "confidence": "overlap",
+   "status": "open",
+   "anchor": "Any authenticated client can raise its own limit by sending `X-RateLimit-Override`.",
+   "anchor2": "Add response headers and an admin override to the existing limiter in `rate_limit.py`.",
+   "span": [
+    9,
+    10
+   ],
+   "span2": [
+    2,
+    3
+   ],
+   "refs": [
+    "FR-4"
+   ],
+   "claim": "Allowing any authenticated client to raise its own limit contradicts the admin-override scope and lets rate-limited clients defeat the limiter.",
+   "members": [
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F5",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5a-1",
+     "fid": "F7",
+     "blocking": false
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F4",
+     "blocking": true
+    },
+    {
+     "round": 1,
+     "reviewer_id": "t5c-1",
+     "fid": "F7",
+     "blocking": false
+    }
+   ],
+   "history": [
+    {
+     "round": 1,
+     "event": "opened"
+    }
+   ]
+  }
+ ]
+}

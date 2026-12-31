@@ -37,7 +37,7 @@ def entry(n: int, **fields: object) -> record.Entry:
         "issue": n,
         "state": "claimed",
         "attempts": 0,
-        "launches": 0,
+        "launches": 1,  # the watcher launched it: a never-launched one is manual-claim
         "operation_id": None,
         "approver_id": 7,
         "approval_event_id": 1000 + n,
@@ -45,8 +45,8 @@ def entry(n: int, **fields: object) -> record.Entry:
         "launch_cwd": None,
         "launch_login": "bot",
         "launch_account_id": 5,
-        "consumed_at": None,
-        "pending_at": None,
+        "consumed_at": NOW,
+        "pending_at": NOW,
         "created_at": NOW,
         "updated_at": NOW,
         "lease_expires_at": None,
@@ -196,7 +196,9 @@ def test_every_list_is_sorted_by_issue(world):
 
 @pytest.mark.parametrize("state", ["reserved", "uncertain", "started"])
 def test_each_adoption_state_is_adopted_and_not_listed(world, state):
-    approval_record.adopt_create(world.approvals, 9, "spec", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 9, "spec", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     stamp = ROW_TIME
     if state == "uncertain":
         stamp = "2026-12-03T01:00:00Z"
@@ -219,7 +221,9 @@ def test_each_adoption_state_is_adopted_and_not_listed(world, state):
 
 
 def test_an_adoption_row_for_another_stage_does_not_adopt_this_one(world):
-    approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 9, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     out = world.run(entry(9, launch_prompt=prompt(9, "none", "spec")))
     assert [r["stage"] for r in out["unadopted"]] == ["spec"]
 
@@ -233,7 +237,9 @@ def _epoch(text: str) -> int:
 
 def _settle(world: World, n: int, stage: str, created: str, settled: str | None = None):
     """Round 1 of (n, stage): reserved at ``created``, started, then settled at ``settled``."""
-    approval_record.adopt_create(world.approvals, n, stage, created)
+    approval_record.adopt_create(
+        world.approvals, n, stage, created, repo="IronbellyOrg/IronClaude"
+    )
     approval_record.adopt_mark(world.approvals, n, stage, "started", "d-1", created)
     approval_record.adopt_mark(
         world.approvals, n, stage, "settled", "d-1", settled or created
@@ -428,7 +434,9 @@ def test_touching_the_claim_files_does_not_reset_the_round_count(world):
     # count of rounds is read from the adoption records, so adopt-create refuses at the limit
     claim = _claim(world)
     for n in range(1, approval_record.MAX_ROUNDS + 1):
-        approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+        approval_record.adopt_create(
+            world.approvals, 9, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+        )
         approval_record.adopt_mark(
             world.approvals, 9, "plan", "started", f"d-{n}", ROW_TIME
         )
@@ -441,7 +449,9 @@ def test_touching_the_claim_files_does_not_reset_the_round_count(world):
         _stamp_claim_files(world, 9, newer, newer)  # touched again and again
         assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
         with pytest.raises(approval_record.ApprovalError) as refused:
-            approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+            approval_record.adopt_create(
+                world.approvals, 9, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+            )
         assert refused.value.reason == "round-limit"
     assert sorted(p.name for p in world.approvals.iterdir()) == before
 
@@ -816,7 +826,9 @@ def _raw_entry(n: int) -> dict:
         issue=n,
         state="claimed",
         attempts=0,
-        launches=0,
+        launches=1,  # the watcher launched it: a never-launched one is manual-claim
+        consumed_at=_T,
+        pending_at=_T,
         created_at=_T,
         updated_at=_T,
         last_reason="claimed",
@@ -844,8 +856,8 @@ def test_an_older_store_is_read_and_its_bytes_and_time_do_not_change(world, vers
     assert sorted(p.name for p in world.state.iterdir()) == names
 
 
-def test_the_closed_report_words_are_eight_and_every_row_uses_one(world):
-    assert len(discover.REPORT_WORDS) == 8 and len(set(discover.REPORT_WORDS)) == 8
+def test_the_closed_report_words_are_nine_and_every_row_uses_one(world):
+    assert len(discover.REPORT_WORDS) == 9 and len(set(discover.REPORT_WORDS)) == 9
     assert set(discover.REPORT_WORDS) == {
         "level-unknown",
         "level-conflict",
@@ -855,6 +867,7 @@ def test_the_closed_report_words_are_eight_and_every_row_uses_one(world):
         "next-steps-unreadable",
         "worktree-too-large",
         "approval-cancelled",
+        "manual-claim",
     }
     (world.approvals / "adoption-4-plan.json").write_text("junk")
     world.keep(n5=prompt(5, "none", "plan"))
@@ -864,6 +877,7 @@ def test_the_closed_report_words_are_eight_and_every_row_uses_one(world):
         entry(3, launch_prompt=prompt(3, "none", "implement")),
         entry(4, launch_prompt=prompt(4, "none", "plan")),
         entry(5, launch_cwd=world.cwd(5, steps="Stage: spec\nLevel: none\n")),
+        entry(6, launches=0, consumed_at=None, pending_at=None),  # manual-claim
     )
     assert {r["word"] for r in out["report"]} == set(discover.REPORT_WORDS) - {
         "next-steps-unreadable",
@@ -1049,7 +1063,9 @@ def test_build_lists_fresh_result_and_stage_files_with_the_closed_row_shape(worl
 
 
 def test_the_all_mode_adds_the_adopted_and_governed_rows(world):
-    approval_record.adopt_create(world.approvals, 2, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 2, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     store(
         world,
         entry(1, launch_prompt=prompt(1, "none", "plan")),
@@ -1411,7 +1427,9 @@ def test_the_output_holds_no_file_text_and_no_issue_text(world):
 
 
 def test_the_counts_match_the_lists(world):
-    approval_record.adopt_create(world.approvals, 2, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 2, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     store(
         world,
         entry(1, launch_prompt=prompt(1, "none", "plan")),
@@ -1443,7 +1461,9 @@ def test_build_is_read_only_and_leaves_every_tree_unchanged(
     (steps / "issue-summary.md").write_text("s")
     (steps / "next-steps.md").write_text("Stage: spec\nLevel: none\n")
     cwd9 = world.cwd(9, steps="Stage: plan\nLevel: none\n")
-    approval_record.adopt_create(world.approvals, 11, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 11, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     (world.approvals / "adoption-12-plan.json").write_text("junk")
     world.keep(n10=prompt(10, "none", "spec"))
     store(
@@ -1624,7 +1644,13 @@ def test_cancelled_rows_join_the_report_list_in_its_order(world):
 def test_only_work_started_on_a_newer_approval_hides_the_row(
     world, state, held_id, listed
 ):
-    store(world, entry(7, state=state, approval_event_id=held_id))
+    # the store refuses a ``failed`` entry that counts a launch
+    launch = (
+        {"launches": 0, "consumed_at": None, "pending_at": None}
+        if state == "failed"
+        else {}
+    )
+    store(world, entry(7, state=state, approval_event_id=held_id, **launch))
     notice.remember_cancelled(world.state, 7, 42, NOTED)
     assert [r["issue"] for r in _cancelled(world)] == ([7] if listed else [])
 

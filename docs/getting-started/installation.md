@@ -509,6 +509,13 @@ The skill asks you before any live request to the TypeSafe API, and that request
 would use your own `TYPESAFE_API_KEY`. To opt out, set
 `"typesafe@ironclaude": false` under `enabledPlugins` in `~/.claude/settings.json`.
 
+`superclaude` has its own, separate route to TypeSafe that does not ask first: when
+`JEV_API_URL` and `JEV_API_KEY` are set, a typed `/sc:troubleshoot` can send its
+description through the company gateway, using a hook the installer registers,
+unless a flag or a check stops it. See
+[`superclaude preflight`](../user-guide/cli-groups.md#superclaude-preflight) for what
+is sent and how to turn it off.
+
 **Ponytail.** `ponytail@ironclaude` is Ponytail v5.4.0 from
 `DietrichGebert/ponytail`, pinned to commit
 `4b36f09c2754e7663f93afe1ee8b79b684e59356`. It adds the `ponytail-*` skills and
