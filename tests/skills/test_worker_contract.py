@@ -1316,8 +1316,13 @@ UNATTENDED_EXPECT: dict = {
     },
     "design": {
         "flags": ["--output"],
-        "phrases": ["design-report.md", "no gate", "consent is never given"],
-        "nested": [],
+        "phrases": [
+            "design-report.md",
+            "consent is never given",
+            "blocked_question",
+            "Only a passed review is `succeeded`",
+        ],
+        "nested": ["spec-panel"],
     },
     "test": {
         "flags": ["--watch", "--output"],
@@ -2978,6 +2983,7 @@ EXPECTED_NESTING = {
     "cli-eval": ["spec-panel", "adversarial", "document"],
     "reflect": ["adversarial", "workflow", "impact"],
     "implement": ["impact"],
+    "design": ["spec-panel"],
 }
 
 
@@ -3123,6 +3129,7 @@ def test_expected_nesting_is_the_spec_nesting():
         "auggie-review": ["impact"],
         "cli-eval": ["spec-panel", "adversarial", "document"],
         "implement": ["impact"],
+        "design": ["spec-panel"],
     }
 
 
