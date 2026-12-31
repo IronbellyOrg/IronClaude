@@ -1,0 +1,21 @@
+{
+  "schema": "gateway-model-candidates/1",
+  "checked_at": "2026-12-24T00:00:00+00:00",
+  "result": "ok",
+  "candidates": [
+    {
+      "candidate_id": "gateway-model:claude-opus-5-6",
+      "upstream_id": "claude-opus-5-6",
+      "first_seen": "2026-12-24T00:00:00+00:00",
+      "delivered": false
+    },
+    {
+      "candidate_id": "gateway-model:claude-sonnet-5-6",
+      "upstream_id": "claude-sonnet-5-6",
+      "first_seen": "2026-12-24T00:00:00+00:00",
+      "delivered": false
+    }
+  ],
+  "held": [],
+  "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455"
+}

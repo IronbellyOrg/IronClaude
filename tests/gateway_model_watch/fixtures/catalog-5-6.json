@@ -1,0 +1,4 @@
+{
+  "claude-opus-5-6": {"mode": "chat"},
+  "claude-sonnet-5-6": {"mode": "chat"}
+}

@@ -1,0 +1,9 @@
+{
+  "object": "list",
+  "data": [
+    {"id": "claude-opus-5-5", "object": "model"},
+    {"id": "claude-sonnet-5-5", "object": "model"},
+    {"id": "claude-haiku-5-5", "object": "model"},
+    {"id": "gpt-6.1-sol", "object": "model"}
+  ]
+}
