@@ -331,7 +331,10 @@ _BODY_SHA256 = {
     # fix-cycle cap"): owner 2026-12-26 22:03 UTC, relayed by the coordinator in chat,
     # "A4 - d1-b and yes.  Confirm that these are the only locations where the fixed
     # cycle was still listed as two."
-    "reflect-reviewer": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
+    # reflect-reviewer was refreshed for issue 2104 (one bullet, the unbounded-set check).
+    # issue 2104: decided by /sc:decide under the owner's chat words of 2026-12-27, "for
+    # my approvals coming up, run /sc:decide and decide for yourself".
+    "reflect-reviewer": "391d8790d42a1e26bc043ce58fdd8cf549b61847f081e5d39e2239ac04945dc4",
     # repo-index was refreshed for issue 1788 (the index files were removed): owner chat,
     # 2026-12-27, "for my approvals coming up, run /sc:decide and decide for yourself",
     # relayed by the coordinator with decision D3-a (run 20261227T082756Z-1788-1969-1674).
