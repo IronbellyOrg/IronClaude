@@ -8,8 +8,11 @@
 #   sc_dev <top>                   0: <top>/.dev is a repository of its own; 1: it is
 #                                  not; 2: it holds git files that are neither (refused)
 #   sc_git <top> .|.dev <args>...  run one git command on that work tree
+#   sc_retry_revert                run the revert block of refs/retry.md
 #
-# Source it, or run it: bash checked_git.sh <top> .|.dev <args>...
+# Run it, so that it runs under bash whatever the caller's shell is:
+#   bash checked_git.sh sc_top|sc_dev|sc_git|sc_retry_revert <args>...
+# A first word that is none of these is the <top> of sc_git.
 
 # set own (the work tree's git folder) and common (the folder holding objects and refs)
 # from $1/.git alone: a folder, or a file with one "gitdir:" line
@@ -173,12 +176,11 @@ sc_git() {
   # a split index keeps a second file beside the index (find: the caller may set failglob)
   find "$own" -maxdepth 1 -name 'sharedindex.*' -exec ln -s -- {} "$priv/" \;
   (
-    # none of the caller's git settings; HOME and PATH stay the user's
+    # none of the caller's GIT_ variables; HOME, PATH and XDG_CONFIG_HOME stay the user's
     IFS=$' \t\n'
     for name in $(compgen -e); do
       [[ $name != GIT_* ]] || unset "$name"
     done
-    unset XDG_CONFIG_HOME
     export GIT_DIR=$priv GIT_WORK_TREE=$root GIT_INDEX_FILE=$index
     # nothing is fetched and nothing asks for input
     export GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
@@ -206,13 +208,26 @@ sc_git() {
       done < <("${run[@]}" ls-files -s -z)
     fi
     if [ "$1" = restore ]; then
-      # one file of the source tree per path, with no ignored file in its way
+      # from a tree the steps pinned, never from any other object
+      src=${2#--source=}
+      "${run[@]}" for-each-ref --format='%(objecttype) %(objectname)' refs/superclaude/ |
+        grep -qx "tree $src" ||
+        { echo "sc_git: refused: $src is not a tree that a ref under refs/superclaude/ names" >&2; exit 2; }
+      # one file of the source tree per path, with no ignored file or repository in its way
       for spec in "${@:5}"; do
         file=${spec#':(literal)'}
         [ "$("${run[@]}" cat-file -t "${2#--source=}:$file" 2>/dev/null)" = blob ] ||
           { echo "sc_git: refused: $spec is not one file of the source tree" >&2; exit 2; }
+        if [ -d "$file" ] && [ ! -L "$file" ]; then
+          held=$(find "./$file" -name .git -print -quit) && [ -z "$held" ] ||
+            { echo "sc_git: refused: $spec is now a folder holding a git repository" >&2; exit 2; }
+        fi
         way=$file
         while :; do
+          if [ "$way" != "$file" ] && [ ! -L "$way" ] && { [ -e "$way/.git" ] || [ -L "$way/.git" ]; }; then
+            echo "sc_git: refused: $spec is now inside a git repository of its own" >&2
+            exit 2
+          fi
           if { [ "$way" = "$file" ] && [ -d "$way" ] && [ ! -L "$way" ]; } ||
             { [ "$way" != "$file" ] && { [ -f "$way" ] || [ -L "$way" ]; }; }; then
             [ -z "$("${run[@]}" ls-files --others --ignored --exclude-standard -- ":(literal)$way")" ] ||
@@ -231,5 +246,15 @@ sc_git() {
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
-  sc_git "$@"
+  case ${1-} in
+    sc_top | sc_dev | sc_git) "$@" ;;
+    sc_retry_revert) # read from refs/retry.md, so that the text run is the text reviewed
+      eval "$(awk '/^```bash$/ { on = 1; block = ""; next }
+        /^```$/ { if (on && block ~ /sc_retry_revert\(\)/) printf "%s", block; on = 0; next }
+        on { block = block $0 "\n" }' "$(dirname -- "$0")/../refs/retry.md")"
+      declare -F sc_retry_revert >/dev/null || { echo UNBOUND; exit 3; }
+      sc_retry_revert
+      ;;
+    *) sc_git "$@" ;;
+  esac
 fi

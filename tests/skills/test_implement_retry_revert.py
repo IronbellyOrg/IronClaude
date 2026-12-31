@@ -1218,7 +1218,18 @@ def test_revert_refuses_a_linked_output_log(tmp_path):
 
 
 # --- only repositories the steps checked themselves are used, their settings unread ---
-def shipped_command(marker_text, repo, **env):
+# the helper runs under bash whatever shell reads the skill's commands
+SHELLS = [
+    pytest.param(("bash",), id="bash"),
+    pytest.param(
+        ("zsh", "-f"),
+        id="zsh",
+        marks=pytest.mark.skipif(not shutil.which("zsh"), reason="zsh not installed"),
+    ),
+]
+
+
+def shipped_command(marker_text, repo, shell=("bash",), **env):
     """Run the SKILL.md command (the one code span holding the text) for task 1."""
     base = _RETRY_REF.parents[1]
     text = (base / "SKILL.md").read_text(encoding="utf-8")
@@ -1232,7 +1243,7 @@ def shipped_command(marker_text, repo, **env):
     ):
         command = command.replace(slot, value)
     return subprocess.run(
-        ["bash", "-c", command + '\nprintf "%s" "${start-}"'],
+        [*shell, "-c", command + '\nprintf "%s" "${start-}"'],
         env=_env(identity=False, **env),
         cwd=repo,
         capture_output=True,
@@ -1240,17 +1251,75 @@ def shipped_command(marker_text, repo, **env):
     )
 
 
-def start_task(repo, ledger):
+def start_task(repo, ledger, shell=("bash",), **env):
     """The shipped start step (snapshot and q0-head, pin, .dev state) and a ledger."""
-    r = shipped_command("add -A && start=$(", repo)
+    r = shipped_command("add -A && start=$(", repo, shell, **env)
     start = r.stdout
     assert r.returncode == 0 and len(start) == 40, r
-    r = shipped_command('. update-ref "refs', repo, start=start)
+    r = shipped_command('. update-ref "refs', repo, shell, start=start, **env)
     assert r.returncode == 0, r
-    r = shipped_command("write-tree) && sc_git", repo)
+    r = shipped_command("write-tree) && sc_git", repo, shell, **env)
     assert r.returncode == 0, r
     (task_dir(repo) / "review-2.md").write_text("verdict: missing\n")
     write_ledger(ledger, "1", start)
+    return start
+
+
+def shipped_undo(repo, ledger, shell, own_files, **env):
+    """The shipped command of refs/retry.md that runs the undo."""
+    text = _RETRY_REF.read_text(encoding="utf-8")
+    spans = [s for line in text.splitlines() for s in line.split("`")[1::2]]
+    (command,) = [s for s in spans if s.endswith('checked_git.sh" sc_retry_revert')]
+    for slot, value in (
+        ("<skill base>", str(_RETRY_REF.parents[1])),
+        ("<ledger>", str(ledger)),
+        ("<run dir>", RUN + "/"),
+        ("<retries>", RUN + "/retries"),
+        ("<source>", ""),
+        ("<files>", own_files),
+        ("<artifacts>", ""),
+        ("<slug>", SLUG),
+    ):
+        command = command.replace(slot, value)
+    return subprocess.run(
+        [*shell, "-c", command],
+        env=_env(identity=False, **env),
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_shipped_start_diff_and_undo_run_under_any_shell(tmp_path, shell):
+    repo = make_repo(tmp_path)
+    dev = nest_dev(repo)
+    put(dev, "owned.md", "q0\n")
+    put(repo, ".gitattributes", "*.txt filter=caller\n")
+    put(repo, "a.txt", "before the task\n")
+    ledger = header(repo)
+    written = tmp_path / "written"
+    caller = {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "filter.caller.clean",
+        "GIT_CONFIG_VALUE_0": f"touch {written}; cat",
+    }
+    start = start_task(repo, ledger, shell, **caller)
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/owned.md", "attempt\n")
+    r = review_diff(repo, start, "a.txt", shell=shell, **caller)
+    assert r.returncode == 0 and "-before the task\n+attempt" in r.stdout, r
+    r = shipped_undo(repo, ledger, shell, "a.txt\n.dev/owned.md", **caller)
+    assert r.returncode == 0 and r.stdout.splitlines()[-1] == "DONE", r
+    assert (repo / "a.txt").read_text() == "before the task\n"
+    assert (repo / ".dev/owned.md").read_text() == "q0\n"
+    assert not written.exists()
+
+
+def test_no_shipped_text_loads_the_helper_into_the_callers_shell():
+    for path in _RETRY_REF.parents[1].rglob("*.md"):
+        text = path.read_text(encoding="utf-8")
+        assert '. "<skill base>/scripts/checked_git.sh"' not in text, path
 
 
 def add_submodule(repo, source, rel):
@@ -1688,7 +1757,7 @@ def test_helper_never_takes_an_existing_file_as_its_index(tmp_path, where, comma
 
 
 @pytest.mark.parametrize(
-    "route", ["config-count", "config-parameters", "global-file", "xdg", "trace"]
+    "route", ["config-count", "config-parameters", "global-file", "trace"]
 )
 def test_helper_passes_on_no_git_setting_of_the_caller(tmp_path, route):
     repo = helper_repo(tmp_path)
@@ -1708,11 +1777,8 @@ def test_helper_passes_on_no_git_setting_of_the_caller(tmp_path, route):
             "GIT_CONFIG_PARAMETERS": f"'filter.caller.clean={program}'"
         },
         "global-file": {"GIT_CONFIG_GLOBAL": str(settings)},
-        "xdg": {"XDG_CONFIG_HOME": str(tmp_path / "xdg")},
         "trace": {"GIT_TRACE": str(written)},
     }[route]
-    if route == "xdg":
-        env["GIT_CONFIG_GLOBAL"] = None  # set, it would replace the XDG file
     idx = tmp_path / "temp.idx"
     for args in (("read-tree", "HEAD"), ("add", "-A")):
         r = run_helper(repo, *args, index=idx, **env)
@@ -1720,7 +1786,92 @@ def test_helper_passes_on_no_git_setting_of_the_caller(tmp_path, route):
     assert not written.exists()
 
 
-def review_diff(repo, start, *paths):
+def test_helper_keeps_the_users_own_ignore_list(tmp_path):
+    repo = helper_repo(tmp_path)
+    put(repo, "scratch.tmp", "x\n")
+    ignore = tmp_path / "xdg/git/ignore"
+    ignore.parent.mkdir(parents=True)
+    ignore.write_text("*.tmp\n")
+    idx = tmp_path / "temp.idx"
+    env = {"XDG_CONFIG_HOME": str(tmp_path / "xdg"), "GIT_CONFIG_GLOBAL": None}
+    for args in (("read-tree", "HEAD"), ("add", "-A")):
+        assert run_helper(repo, *args, index=idx, **env).returncode == 0
+    tree = run_helper(repo, "write-tree", index=idx, **env).stdout.strip()
+    names = run_helper(repo, "ls-tree", "-r", "-z", tree, **env).stdout
+    assert "a.txt" in names and "scratch.tmp" not in names
+
+
+def pinned_tree(repo) -> str:
+    """The tree of HEAD, named by a ref of the kind the steps pin."""
+    tree = git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
+    git(repo, "update-ref", f"refs/superclaude/implement/{SLUG}/T1", tree)
+    return tree
+
+
+def restore_one(repo, source, path):
+    args = (f"--source={source}", "--worktree", "--", f":(literal){path}")
+    return run_helper(repo, "restore", *args)
+
+
+@pytest.mark.parametrize("source", ["tree", "commit", "pinned-commit", "tag"])
+def test_helper_restores_from_a_pinned_tree_only(tmp_path, source):
+    repo = helper_repo(tmp_path)
+    tree = git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
+    head = git(repo, "rev-parse", "HEAD").stdout.strip()
+    if source == "pinned-commit":
+        git(repo, "update-ref", "refs/superclaude/implement/c", head)
+    if source == "tag":
+        git(repo, "update-ref", "refs/tags/t", tree)
+    put(repo, "a.txt", "uncommitted\n")
+    r = restore_one(repo, head if "commit" in source else tree, "a.txt")
+    assert_refused(r)
+    assert "refs/superclaude/" in r.stderr, r
+    assert (repo / "a.txt").read_text() == "uncommitted\n"
+
+
+def repository_at(folder) -> str:
+    """A repository of its own at ``folder`` with one commit; returns that commit."""
+    folder.mkdir(parents=True, exist_ok=True)
+    git(folder, "init", "-q")
+    git(folder, "commit", "-q", "--allow-empty", "-m", "only here")
+    return git(folder, "rev-parse", "HEAD").stdout.strip()
+
+
+@pytest.mark.parametrize("where", ["path", "below", "parent"])
+def test_helper_restore_leaves_a_repository_in_its_way(tmp_path, where):
+    repo = helper_repo(tmp_path)
+    put(repo, "dir/thing", "tracked\n")
+    git(repo, "add", "dir")
+    git(repo, "commit", "-q", "-m", "thing")
+    tree = pinned_tree(repo)
+    if where == "parent":  # the folder above the file is now a repository
+        folder = repo / "dir"
+        put(repo, "dir/thing", "uncommitted\n")
+    else:  # the file is now a folder that is, or holds, a repository
+        (repo / "dir/thing").unlink()
+        folder = repo / ("dir/thing" if where == "path" else "dir/thing/inner")
+    commit = repository_at(folder)
+    r = restore_one(repo, tree, "dir/thing")
+    assert_refused(r)
+    assert "git repository" in r.stderr, r
+    assert git(folder, "rev-parse", "HEAD").stdout.strip() == commit
+    if where == "parent":
+        assert (repo / "dir/thing").read_text() == "uncommitted\n"
+
+
+def test_undo_reports_a_path_that_now_holds_a_repository(tmp_path):
+    repo, ledger, _ = setup(
+        tmp_path, prep=lambda repo: put(repo, "dir/thing", "tracked\n")
+    )
+    (repo / "dir/thing").unlink()
+    commit = repository_at(repo / "dir/thing/inner")
+    r = run_block(repo, ledger)
+    assert r.returncode == 3 and "RESIDUE dir/thing" in r.stdout.splitlines(), r
+    assert "git repository" in r.stderr, r
+    assert git(repo / "dir/thing/inner", "rev-parse", "HEAD").stdout.strip() == commit
+
+
+def review_diff(repo, start, *paths, shell=("bash",), **env):
     """The shipped Q2 command, over ``paths``."""
     text = (_RETRY_REF.parents[1] / "SKILL.md").read_text(encoding="utf-8")
     spans = [s for line in text.splitlines() for s in line.split("`")[1::2]]
@@ -1730,8 +1881,8 @@ def review_diff(repo, start, *paths):
     command = command.replace("<skill base>", str(_RETRY_REF.parents[1]))
     command = command.replace("<retries>", RUN + "/retries")
     return subprocess.run(
-        ["bash", "-c", command],
-        env=_env(identity=False, start=start),
+        [*shell, "-c", command],
+        env=_env(identity=False, start=start, **env),
         cwd=repo,
         capture_output=True,
         text=True,
@@ -1771,7 +1922,7 @@ def test_helper_restores_single_files_only(tmp_path, path):
     put(repo, "lib/x.txt", "x\n")
     git(repo, "add", "lib")
     git(repo, "commit", "-q", "-m", "lib")
-    tree = git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
+    tree = pinned_tree(repo)
     put(repo, "a.txt", "uncommitted\n")
     put(repo, "lib/x.txt", "uncommitted\n")
     args = (f"--source={tree}", "--worktree", "--", f":(literal){path}")
@@ -1786,7 +1937,7 @@ def test_helper_restore_leaves_ignored_files_in_its_way(tmp_path, shape):
     put(repo, "dir/thing", "tracked\n")
     git(repo, "add", "dir")
     git(repo, "commit", "-q", "-m", "thing")
-    tree = git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
+    tree = pinned_tree(repo)
     if shape == "folder":  # a folder now stands where the file was
         (repo / "dir/thing").unlink()
         kept = put(repo, "dir/thing/local.txt", "keep me\n")

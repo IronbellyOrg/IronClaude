@@ -26,7 +26,7 @@ The one exception: an `EVIDENCE-H1` file is never repaired. Do not move it with 
 
 - It is in the evidence folder, and this task or a delegate it started wrote it there as new raw output. It is not an older file that was edited, renamed or copied, and not something the task has to deliver.
 - `<file>` is the plain repo-relative path, as a refusal line prints it: no leading `/`, no `//`, `.` or `..` part. Another spelling makes an old file look absent from `$start`.
-- The git commands of these points run through the checked helper (`refs/retry.md`, Checked git calls), loaded first: `. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "$PWD")`.
+- The git commands of these points run through the checked helper (`refs/retry.md`, Checked git calls), defined first: `h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "$PWD")`.
 - `sc_git "$top" . cat-file -t "$start"` prints `tree`, and `sc_git "$top" . cat-file -e "$start:<file>"` fails.
 - `sc_git "$top" . ls-tree -r "$start" | grep -F "$(sc_git "$top" . hash-object -- "<file>")"` prints nothing, so no file at the start had these bytes under another name.
 - `sc_git "$top" . check-ignore -q --no-index -- "<file>"` exits 1, and this task changed no ignore rule. The start snapshot leaves out every file that git ignores, so for an ignored file its absence there proves nothing. Ordinary staging skips such a file too, so it has no need to move.

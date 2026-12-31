@@ -69,7 +69,10 @@ def _repair(repo, source: str, out: str):
 def _proven_new(repo, start: str, path: str) -> bool:
     """Run the Repair rule's git commands as worded; True lets the file move."""
     section = _read("refs/evidence.md")
-    load = '. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "$PWD")'
+    load = (
+        'h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; '
+        'sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "$PWD")'
+    )
     commands = (
         'sc_git "$top" . cat-file -t "$start"',
         'sc_git "$top" . cat-file -e "$start:<file>"',

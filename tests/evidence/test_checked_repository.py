@@ -129,3 +129,10 @@ def test_capture_in_a_checkout_with_its_own_dev_repository(repo, tmp_path):
     result = capture(repo)
     assert result.exit_code == 0, result.output
     assert repo.spooled()
+
+
+def test_the_users_own_config_folder_is_kept(monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", "/nonexistent/xdg")
+    monkeypatch.setenv("GIT_DIR", "/nonexistent/repo")
+    kept = checked_repo.environment()
+    assert kept["XDG_CONFIG_HOME"] == "/nonexistent/xdg" and "GIT_DIR" not in kept
